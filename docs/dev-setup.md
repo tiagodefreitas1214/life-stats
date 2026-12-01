@@ -15,7 +15,7 @@ The development environment for Life Stats, as checked on 2026-12-01 (engineerin
 | `python` on PATH | optional | not on PATH | missing (not needed) | Use `py` instead, or re-run the Python 3.13 installer and tick "Add python.exe to PATH" |
 | Node.js | 22+ | v24.19.0 | OK | — |
 | npm | comes with Node 22+ | 11.17.0 | OK | — |
-| gh (GitHub CLI) | any recent, logged in | 2.106.0 (2026-11-25) | installed, **not logged in** | `gh auth login` |
+| gh (GitHub CLI) | any recent, logged in | 2.106.0 (2026-11-25), logged in to github.com over HTTPS | OK | — |
 
 ## Needed later (not blocking)
 
@@ -36,13 +36,8 @@ Run these from the repository root:
 
 The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the migration tests, not failures. The test run leaves the working tree unchanged.
 
-## Remaining action
+## Status
 
-The GitHub CLI is installed (re-checked 2026-12-01) but not logged in. Log in:
+All required tools are installed and both test suites pass (re-checked 2026-12-01). Docker, WSL and Rust are still to be installed before Phases 2 and 9.
 
-```powershell
-gh auth login
-gh auth status
-```
-
-Once `gh auth status` shows a logged-in account, change the gh row above to OK.
+If `gh` is "not recognized" in the VS Code terminal right after installing it, restart VS Code so new terminals pick up the updated PATH.
