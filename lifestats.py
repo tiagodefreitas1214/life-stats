@@ -258,7 +258,11 @@ def convert_levels(metrics):
 
 
 def backup_db():
-    """Once per calendar day, copy the database and the config into data/backups/."""
+    """Once per calendar day, copy the database and the config into data/backups/.
+
+    Only these dated daily copies are pruned. The patterns spell out the date, so a one-time backup such as
+    config-before-phase1-….json is never deleted and never takes the place of a daily copy.
+    """
     stamp = date.today().isoformat()
     target = BACKUP_DIR / f"tracker-{stamp}.db"
     if target.exists():
@@ -266,7 +270,7 @@ def backup_db():
     copy_db(target)
     if CONFIG_PATH.exists():
         shutil.copyfile(CONFIG_PATH, BACKUP_DIR / f"config-{stamp}.json")
-    for pattern in ("tracker-*.db", "config-*.json"):
+    for pattern in ("tracker-????-??-??.db", "config-????-??-??.json"):
         for old in sorted(BACKUP_DIR.glob(pattern))[:-KEEP_BACKUPS]:
             old.unlink()
 

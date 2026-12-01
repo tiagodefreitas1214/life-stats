@@ -39,6 +39,9 @@ def day_values(rnd, d, ago):
     stress = clamp(rnd.gauss(4.2 + (1.8 if new_job else 0) + (1.0 if flu else 0) - (0.6 if weekend else 0) - (0.4 if running else 0), 1.0), 1, 10, 0.25)
     exercise = (not flu) and rnd.random() < (0.75 if running and d.weekday() in (1, 5) else 0.38 + (0.15 if running else 0))
     happy = clamp(rnd.gauss(6.6 + 0.3 * (sleep - 7.4) - 0.35 * (stress - 4.2) + (0.6 if exercise else 0) + (1.2 if trip else 0) - (1.5 if flu else 0), 0.8), 1, 10, 0.25)
+    sad = clamp(rnd.gauss(2.4 + 0.35 * (stress - 4.2) - 0.3 * (happy - 6.6) + (1.2 if flu else 0), 0.8), 0, 10, 0.25)
+    # Anger is mostly "None"; stressful days make the other levels likelier.
+    angry = rnd.choice((1, 1, 1, 2, 2, 3)) if rnd.random() < 0.06 + 0.05 * max(0.0, stress - 4.2) else 0
     return {
         "study": clamp(0 if flu else rnd.gauss(0.6 if weekend else 1.4, 0.8), 0, 16, 0.5),
         "reading": rnd.random() < (0.55 if weekend else 0.4),
@@ -56,6 +59,8 @@ def day_values(rnd, d, ago):
         "happiness": happy,
         "stress": stress,
         "energy": int(clamp(rnd.gauss(6.5 + 0.4 * (sleep - 7.4) - (2.5 if flu else 0), 1.1), 1, 10, 1)),
+        "anger": angry,
+        "sadness": sad,
     }
 
 
