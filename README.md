@@ -160,6 +160,14 @@ Everything you track is defined in `data/config.json`. Edit it and reload the pa
   node --test "tests/*.test.mjs"        # records and streaks (Node 22 or newer)
   ```
 
+- The Windows app runs the server as `lifestats-server.exe`, built with PyInstaller (only at build time; see
+  [ADR 0008](docs/adr/0008-pyinstaller-server-exe.md)):
+
+  ```
+  py -3.13 tools\build_server.py                                           # dist\lifestats-server.exe
+  powershell -ExecutionPolicy Bypass -File tools\smoke-server-exe.ps1      # check it runs without Python
+  ```
+
 - Backing up the code to GitHub. The repository holds the code only, never `data/`. After a change:
 
   ```

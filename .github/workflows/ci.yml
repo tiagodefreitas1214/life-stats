@@ -49,6 +49,20 @@ jobs:
       - name: Server, migrations and validation tests on Windows
         run: python -m unittest discover tests
 
+  # Builds lifestats-server.exe with the pinned PyInstaller and checks that it runs with no Python on PATH.
+  windows:
+    name: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build lifestats-server.exe
+        run: python tools/build_server.py
+      - name: Smoke test the exe without Python
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/smoke-server-exe.ps1
+
   node:
     name: node
     runs-on: ubuntu-latest

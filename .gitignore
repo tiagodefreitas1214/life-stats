@@ -25,6 +25,10 @@ life-stats-*.json
 __pycache__/
 *.pyc
 node_modules/
+# The packaged server (tools/build_server.py) and the build venv it installs PyInstaller into
+/build/
+/dist/
+/.venv-build/
 
 # ---- Operating system clutter -------------------------------------------------------------------
 .DS_Store
