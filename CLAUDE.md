@@ -9,7 +9,8 @@ The tool versions on this PC are in `docs/dev-setup.md`.
 
 - **Never open, read, modify, copy or commit anything in `data/`.** It is the user's personal log. That includes
   `data/config.json`, `data/settings.json`, `data/tracker.db`, `data/backups/` and `data/tracker.log`.
-  If a task seems to need real data, ask instead.
+  The same goes for **`%APPDATA%\LifeStats`** (and any `%APPDATA%\LifeStats-before-import-*` folder): the
+  installed Windows app keeps the user's log there. If a task seems to need real data, ask instead.
 - Work on throwaway data only: the demo (`--demo`) or a temp folder (`--data DIR --port N`), as the tests do.
 - **Back up before anything touches real data.** Any change that rewrites stored data (a migration, a key rename,
   a conversion) takes a backup first that is never pruned, then runs in one transaction. Follow `migrate_db`,
@@ -47,6 +48,10 @@ the demo, never on the real log.
 - **`lifestats.py`**: the whole server. Python 3.9+ standard library only: `http.server` (`ThreadingHTTPServer`)
   and `sqlite3`. It listens on 127.0.0.1 only and rejects other `Host` headers. JSON API under `/api/`, static
   files from `static/`. Nothing to install.
+  - **Packaged** (frozen by PyInstaller as `lifestats-server.exe`, run by the desktop app): data defaults to
+    `%APPDATA%\LifeStats`, no browser opens, and `static/` and `config.example.json` come from inside the exe.
+    The app starts it with `--port 0 --port-file F --parent-pid P`. It writes the port it got to F, stops
+    when process P ends, and answers `GET /api/health`. Run from source, everything is as before.
 - **Database** `data/tracker.db`: `entries` (one row per day, values as a JSON object keyed by metric),
   `events` (timeline), `skipped_data` (values left blank on purpose). The format is versioned with
   `PRAGMA user_version` (`DATA_VERSION`); `migrate_db` brings old databases up to date.
@@ -68,6 +73,7 @@ the demo, never on the real log.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run
   first, backup before writing).
 - **Tests** in `tests/`: `test_server.py` (unittest, each test on a temp data folder and port 8799),
+  `test_embeddable.py` (real server processes on temp folders and system-picked ports),
   `test_upgrade_config.py` (the tools, on temp copies) and `records.test.mjs` (`node:test`).
 
 ## Target architecture (not built yet)

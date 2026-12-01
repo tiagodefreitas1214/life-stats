@@ -11,12 +11,17 @@ Options:
     --no-browser   start the server without opening anything
     --stop         stop Life Stats when it is running in the background
     --data DIR     use another data folder (tests run on a copy of the data this way)
-    --port N       use another port (default 8765)
+    --port N       use another port (default 8765); 0 picks a free one
     --demo         try it with made-up data in a temporary folder, on port 8766
+  Used by the desktop app, which runs this server inside its own window:
+    --port-file F  once the server is listening, write {"port": N, "pid": P} to F (removed on stop)
+    --parent-pid P stop when process P (the app) ends, so the server never outlives it
 
 It starts a small web server on http://localhost:8765 and opens your browser.
 Everything you log is stored in data/tracker.db (SQLite) next to this file, and the metrics you
 track are defined in data/config.json, created from config.example.json on first run.
+Packaged as lifestats-server.exe (the Windows app), the data lives in %APPDATA%\\LifeStats instead
+and no browser is opened.
 Only the Python standard library is used — nothing to install.
 """
 
@@ -31,6 +36,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import time
 import traceback
 import urllib.request
 import webbrowser
@@ -40,9 +46,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+# Packaged by PyInstaller (lifestats-server.exe), the code and its files are unpacked into a temporary folder
+# (sys._MEIPASS) at each start; run from source, they sit next to this file.
+FROZEN = bool(getattr(sys, "frozen", False))
 ROOT = Path(__file__).resolve().parent
-STATIC_DIR = ROOT / "static"
-EXAMPLE_CONFIG = ROOT / "config.example.json"
+RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", ROOT))
+STATIC_DIR = RESOURCE_DIR / "static"
+EXAMPLE_CONFIG = RESOURCE_DIR / "config.example.json"
 LEGACY_CONFIG = ROOT / "config.json"  # where the config lived before it moved into data/
 MAX_LOG_BYTES = 1_000_000
 
@@ -56,20 +66,39 @@ MAX_TAGS = 12
 DATA_VERSION = 2  # the database format this code writes; see migrate_db
 
 
+def default_data_dir(frozen=FROZEN, environ=os.environ):
+    """Where the log lives when no --data is given.
+
+    Run from source: data/ next to this file, as always. The packaged server can't keep data next to itself
+    (it is unpacked into a new temporary folder at each start), so it uses %APPDATA%\\LifeStats, a fixed
+    folder that also outlives uninstalling and reinstalling the app.
+    """
+    if not frozen:
+        return ROOT / "data"
+    base = environ.get("APPDATA")
+    return (Path(base) if base else Path.home() / "AppData" / "Roaming") / "LifeStats"
+
+
 def use_location(data_dir, port):
     """Point the app at a data folder and port. Tests and the demo use their own, never yours."""
-    global DATA_DIR, CONFIG_PATH, SETTINGS_PATH, DB_PATH, BACKUP_DIR, LOG_PATH, PORT, ALLOWED_HOSTS
+    global DATA_DIR, CONFIG_PATH, SETTINGS_PATH, DB_PATH, BACKUP_DIR, LOG_PATH
     DATA_DIR = Path(data_dir).resolve()
     CONFIG_PATH = DATA_DIR / "config.json"
     SETTINGS_PATH = DATA_DIR / "settings.json"
     DB_PATH = DATA_DIR / "tracker.db"
     BACKUP_DIR = DATA_DIR / "backups"
     LOG_PATH = DATA_DIR / "tracker.log"
+    use_port(port)
+
+
+def use_port(port):
+    """The port the server listens on. Requests must name it in their Host header (see Handler.route)."""
+    global PORT, ALLOWED_HOSTS
     PORT = port
     ALLOWED_HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
 
 
-use_location(ROOT / "data", DEFAULT_PORT)
+use_location(default_data_dir(), DEFAULT_PORT)
 
 DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 CONTENT_TYPES = {
@@ -604,6 +633,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, body, ctype)
 
     def api(self, method, parts, query):
+        if parts == ["health"] and method == "GET":
+            # For the desktop app to see that this server is up and is Life Stats. It reads no file, so a
+            # broken config can't make the server look dead.
+            return self.send_json(200, {"app": "life-stats", "ok": True})
+
         if parts == ["config"] and method == "GET":
             return self.send_json(200, load_config())
 
@@ -835,35 +869,97 @@ def stop_running():
         print("Life Stats wasn't running.")
 
 
-def parse_args():
+def write_port_file(path):
+    """Tell the app that started this server which port it got (--port-file). Written whole or not at all,
+    so the app never reads half a file."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps({"port": PORT, "pid": os.getpid()}), encoding="utf-8")
+    tmp.replace(path)
+
+
+def wait_for_exit(pid, poll=1.0):
+    """Return once process `pid` has ended. Returns False straight away if it can't be watched."""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        synchronize, infinite, invalid_parameter = 0x00100000, 0xFFFFFFFF, 87
+        handle = kernel32.OpenProcess(synchronize, False, pid)
+        if not handle:
+            # No such process means it has already ended; anything else (no access) means we can't watch it.
+            return ctypes.get_last_error() == invalid_parameter
+        try:
+            kernel32.WaitForSingleObject(handle, infinite)
+        finally:
+            kernel32.CloseHandle(handle)
+        return True
+    while True:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        except PermissionError:
+            pass  # it exists, under another user
+        time.sleep(poll)
+
+
+def watch_parent(pid, stop):
+    """Call stop() when process `pid` ends (--parent-pid), so a server started by the app never outlives it,
+    even when the app crashes or is killed and can't ask it to stop."""
+    def run():
+        if wait_for_exit(pid):
+            print(f"The app that started Life Stats (process {pid}) has closed, so the server stops too.")
+            stop()
+        else:
+            print(f"Can't watch process {pid}; the server keeps running until it is asked to stop.")
+    threading.Thread(target=run, name="watch-parent", daemon=True).start()
+
+
+def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Life Stats: a private, local log of the numbers behind your days.")
     p.add_argument("--app", action="store_true", help="open in its own Edge window")
     p.add_argument("--no-browser", action="store_true", help="start the server without opening anything")
     p.add_argument("--stop", action="store_true", help="stop Life Stats when it is running in the background")
-    p.add_argument("--data", default=str(ROOT / "data"), help="data folder (default: data/ next to this file)")
-    p.add_argument("--port", type=int, help=f"port (default: {DEFAULT_PORT}, or {DEMO_PORT} with --demo)")
+    p.add_argument("--data", help="data folder (default: data/ next to this file; %%APPDATA%%\\LifeStats when packaged)")
+    p.add_argument("--port", type=int, help=f"port (default: {DEFAULT_PORT}, or {DEMO_PORT} with --demo); 0 picks a free one")
     p.add_argument("--demo", action="store_true", help="try it with made-up data in a temporary folder; your data is not touched")
-    return p.parse_args()
+    p.add_argument("--port-file", help="once listening, write the port to this file as JSON (for the desktop app)")
+    p.add_argument("--parent-pid", type=int, help="stop when this process ends (for the desktop app)")
+    return p.parse_args(argv)
 
 
-def main():
-    args = parse_args()
+def chosen_port(args, default):
+    return args.port if args.port is not None else default  # not `or`: 0 means "pick a free port"
+
+
+def wants_browser(args, frozen=None):
+    """Open a page on start? Never for the packaged server: the desktop app shows the page in its own window."""
+    return not args.no_browser and not (FROZEN if frozen is None else frozen)
+
+
+def main(argv=None):
+    args = parse_args(argv)
     if args.demo:
         import tempfile
         import demo
-        use_location(tempfile.mkdtemp(prefix="life-stats-demo-"), args.port or DEMO_PORT)
+        use_location(tempfile.mkdtemp(prefix="life-stats-demo-"), chosen_port(args, DEMO_PORT))
         init_db()
         demo.seed(DATA_DIR, EXAMPLE_CONFIG)
         print(f"Demo with made-up data in {DATA_DIR}. Your own data is not used.")
     else:
-        use_location(args.data, args.port or DEFAULT_PORT)
+        use_location(args.data or default_data_dir(), chosen_port(args, DEFAULT_PORT))
     if sys.stdout is None or sys.stderr is None:
         log_to_file()
     if args.stop:
         return stop_running()
-    open_browser = not args.no_browser
+    open_browser = wants_browser(args)
     as_app = args.app
-    url = f"http://localhost:{PORT}"
 
     ensure_config()
     init_db()
@@ -877,16 +973,23 @@ def main():
     try:
         httpd = Server((HOST, PORT), Handler)
     except OSError:
+        url = f"http://localhost:{PORT}"
         print(f"Port {PORT} is already in use — Life Stats is probably already running.")
         print(f"Open {url} in your browser.")
         if open_browser:
             open_page(url, as_app)
-        return
+        return 1
+    use_port(httpd.server_address[1])  # with --port 0 the system picked it
+    url = f"http://localhost:{PORT}"
 
     print("Life Stats is running")
     print(f"  Open:  {url}")
     print(f"  Data:  {DATA_DIR}")
     print("  Stop:  press Ctrl+C in this terminal, or run this file with --stop")
+    if args.port_file:
+        write_port_file(args.port_file)
+    if args.parent_pid:
+        watch_parent(args.parent_pid, httpd.shutdown)
     if open_browser:
         threading.Timer(0.6, open_page, args=(url, as_app)).start()
     try:
@@ -896,9 +999,12 @@ def main():
         print("\nStopped." if args.demo else f"\nStopped. Your data is safe in {DB_PATH}")
     finally:
         httpd.server_close()
+        if args.port_file:
+            Path(args.port_file).unlink(missing_ok=True)  # a port file left behind would point at nothing
         if args.demo:
             shutil.rmtree(DATA_DIR, ignore_errors=True)  # the made-up data goes with the demo
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

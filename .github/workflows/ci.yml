@@ -36,6 +36,19 @@ jobs:
       - name: Server, migrations and validation tests
         run: python -m unittest discover tests
 
+  # The desktop app runs the server on Windows, and some of its code (watching the app's process) is
+  # Windows-only, so the same tests also run there. Not a required check (see the protect-main ruleset).
+  python-windows:
+    name: python (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Server, migrations and validation tests on Windows
+        run: python -m unittest discover tests
+
   node:
     name: node
     runs-on: ubuntu-latest
