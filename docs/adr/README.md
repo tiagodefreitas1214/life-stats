@@ -1,0 +1,13 @@
+# Architecture decision records
+
+One file per big decision, numbered in order. Start a new one from [0000-template.md](0000-template.md).
+An Accepted ADR is never rewritten. To change a decision, write a new one that supersedes it.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-supabase-in-the-eu.md) | Supabase in the EU (Frankfurt): Postgres, auth, row level security | Accepted (target) |
+| [0002](0002-powersync-local-sqlite.md) | PowerSync: SQLite on every device, synced with Supabase; UI behind a Repository interface | Accepted (target) |
+| [0003](0003-react-typescript-ui.md) | React + TypeScript UI, keeping the 3 styles, light/dark modes, palettes and accents | Accepted (target) |
+| [0004](0004-tauri-desktop-capacitor-mobile.md) | Tauri for desktop (Windows first), Capacitor for mobile (Android first) | Accepted (target) |
+| [0005](0005-security-option-1.md) | Security option 1: TLS, provider disk encryption, RLS, optional 2FA; no E2EE | Accepted |
+| [0006](0006-english-mit-no-personal-data.md) | English in the repo; MIT if public; personal data never in the repo | Accepted |
