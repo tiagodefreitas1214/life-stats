@@ -82,6 +82,30 @@ The app is moving from a local web server to desktop and mobile apps with sync. 
 
 Until a step of the plan builds a piece of this, the current architecture above is what exists.
 
+## Working a whole phase
+
+The user may hand over a whole phase of the engineering plan in one prompt. Do everything you can yourself
+(commands, code, tests, issues, PRs, merges); leave to the user only what truly needs them.
+
+1. **Plan round, nothing written yet.** Read this file, `docs/adr/`, `docs/dev-setup.md` and the phase's issues
+   (`gh issue list --milestone "<phase>" --state all`); skip steps whose issue is closed. Give one plan for the
+   whole phase: the steps in order, and for each the files it changes, its tests and what you will run. Then
+   the short list of what only the user can do (accept a Windows admin prompt, click through a window, run a
+   one-off command on their own data, decide something). Ask every question at once, then wait for the OK.
+2. **Run.** After the OK, work through every step without pausing between them. For each step: the issue
+   (create it if missing: label `plan-step`, milestone = the phase), a branch, code and tests, both test suites
+   locally, Conventional Commits, push, a PR with `Closes #N`, `gh pr checks --watch`, then
+   `gh pr merge --squash --delete-branch` only when every check is green, then `git switch main` and
+   `git pull`. Fix a red check on the same branch; after two failed fixes, stop and report.
+3. **Stop and ask first** before anything that would read or change `data/` (write a script or an app feature
+   instead, tested on throwaway data, and let the user run it on their own data), installing software (say
+   what and why, so the user can accept the admin prompt), changing repository or account settings, deleting
+   anything outside the repo, and any dependency or decision that is not in the approved plan (it needs an ADR).
+4. **Report.** After each merged PR, one line: step, PR, what changed. At the end: what the user must check by
+   hand, and anything left open.
+5. **Long sessions.** If the context is filling up, finish the current PR and say so. The user starts a new
+   session with the same prompt, and you resume from the issues that are still open.
+
 ## Conventions
 
 - **English** for code, comments, commits, issues, PRs and docs.
