@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import sqlite3
+import sys
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -248,6 +249,32 @@ class ExampleConfig(unittest.TestCase):
             values = demo.day_values(rnd, date.today() - timedelta(days=ago), ago)
             self.assertEqual(set(values), keys)
             ls.clean_values(values, self.metrics, {})
+
+
+class StaticFiles(unittest.TestCase):
+    def setUp(self):
+        self.real = ls.STATIC_DIR
+        self.addCleanup(setattr, ls, "STATIC_DIR", self.real)
+
+    def test_files_are_found_when_the_folder_is_not_written_the_canonical_way(self):
+        """The packaged server's static/ is in %TEMP%, which can be a short 8.3 path; a path with .. stands in for it."""
+        ls.STATIC_DIR = self.real.parent / "tools" / ".." / "static"
+        self.assertEqual(ls.static_file("/"), (self.real / "index.html").resolve())
+        self.assertEqual(ls.static_file("/js/main.js"), (self.real / "js" / "main.js").resolve())
+        self.assertEqual(ls.static_file("/favicon.ico"), (self.real / "icon.ico").resolve())
+
+    def test_nothing_outside_static_is_served(self):
+        for path in ("/../lifestats.py", "/js/../../config.example.json", "/missing.html", "/js"):
+            self.assertIsNone(ls.static_file(path), path)
+
+    @unittest.skipUnless(sys.platform == "win32", "8.3 short names exist on Windows only")
+    def test_a_real_short_path_works(self):
+        import ctypes
+        buf = ctypes.create_unicode_buffer(1024)
+        if not ctypes.windll.kernel32.GetShortPathNameW(str(self.real), buf, 1024) or buf.value == str(self.real):
+            self.skipTest("this folder has no different short name")
+        ls.STATIC_DIR = Path(buf.value)
+        self.assertEqual(ls.static_file("/index.html"), (self.real / "index.html").resolve())
 
 
 class Icons(unittest.TestCase):
