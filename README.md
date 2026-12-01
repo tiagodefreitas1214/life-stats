@@ -177,5 +177,8 @@ Everything you track is defined in `data/config.json`. Edit it and reload the pa
 
 ## License
 
-Copyright © 2026 Tiago de Freitas. All rights reserved. The typefaces in `static/fonts/` (Geist, IBM Plex,
-Inter, Newsreader, Plus Jakarta Sans) are under the SIL Open Font License; their licence texts are next to them.
+Copyright © 2026 Tiago de Freitas. All rights reserved. The code is public to read, but no licence is granted:
+using, copying, modifying or distributing it needs written permission. See [LICENSE](LICENSE).
+
+The typefaces in `static/fonts/` (Geist, IBM Plex, Inter, Newsreader, Plus Jakarta Sans) are under the SIL Open
+Font License; their licence texts are next to them.

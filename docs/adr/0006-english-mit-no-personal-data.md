@@ -1,6 +1,7 @@
 # 0006. English in the repo, MIT if public, personal data never in the repo
 
-- **Status:** Accepted
+- **Status:** Accepted; the licence part ("MIT if public") is superseded by
+  [0007](0007-public-source-all-rights-reserved.md)
 - **Date:** 2026-12-01
 
 ## Context
