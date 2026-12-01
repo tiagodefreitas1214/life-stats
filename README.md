@@ -60,7 +60,10 @@ Run the script again if you move the folder. After a new logo, open Life Stats o
 Windows keeps a copy of a pinned icon.
 
 Other options: `--app` (own Edge window), `--no-browser`, `--data DIR` and `--port N` (another data folder
-and port; the tests use these, so they never touch your data).
+and port; the tests use these, so they never touch your data; `--port 0` picks a free port). The desktop app
+also uses `--port-file FILE` (write the port it got to FILE) and `--parent-pid PID` (stop when the app ends).
+Packaged as the Windows app's `lifestats-server.exe`, the data lives in `%APPDATA%\LifeStats` instead of
+`data/`, and no browser opens.
 
 ## Your data stays yours
 
@@ -180,6 +183,7 @@ Everything you track is defined in `data/config.json`. Edit it and reload the pa
 | DELETE | `/api/skipped/YYYY-MM-DD/metric` | undo one skip |
 | GET | `/api/export/entries.csv`, `/api/export/events.csv`, `/api/export/data.json` | downloads |
 | POST | `/api/shutdown` | stop the server (what `--stop` calls; needs a JSON body) |
+| GET | `/api/health` | `{"app": "life-stats", "ok": true}` once the server is up (reads no file) |
 
 ## License
 
