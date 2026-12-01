@@ -1,0 +1,32 @@
+# ---- Personal data: never commit it -------------------------------------------------------------
+# Your log, metrics, settings, backups and log file all live in data/
+data/
+# The config used to live here; it now belongs in data/
+/config.json
+/settings.json
+# Belt and braces, wherever they turn up: databases, backups, log files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+backups/
+# Exports from the Stats tab, if one is ever saved into this folder
+life-stats-*.csv
+life-stats-*.json
+# Secrets and local-only tool settings
+.env
+.env.*
+.claude/settings.local.json
+
+# ---- Generated files ----------------------------------------------------------------------------
+__pycache__/
+*.pyc
+node_modules/
+
+# ---- Operating system clutter -------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini

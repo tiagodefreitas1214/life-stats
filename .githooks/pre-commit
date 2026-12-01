@@ -1,0 +1,24 @@
+#!/bin/sh
+# Life Stats - refuse any commit that would put personal data into the repository.
+#
+# Turned on once per clone with:   git config core.hooksPath .githooks
+# .gitignore already keeps these files out; this catches a `git add -f` or a changed .gitignore.
+
+blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E \
+  -e '(^|/)data/' \
+  -e '(^|/)backups/' \
+  -e '\.(db|db-journal|db-wal|db-shm|sqlite|sqlite3|log)$' \
+  -e '^(config|settings)\.json$' \
+  -e '(^|/)life-stats-[^/]*\.(csv|json)$' \
+  -e '(^|/)\.env(\..*)?$')
+
+if [ -n "$blocked" ]; then
+  echo "" >&2
+  echo "Commit stopped: these files may hold personal data and must stay on this computer:" >&2
+  echo "$blocked" | sed 's/^/    /' >&2
+  echo "" >&2
+  echo "Take them out of the commit with:   git reset -- <file>" >&2
+  echo "" >&2
+  exit 1
+fi
+exit 0

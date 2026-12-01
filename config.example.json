@@ -1,0 +1,301 @@
+{
+  "startDate": "2026-01-01",
+  "dayStartsAtHour": 4,
+  "categories": [
+    {
+      "key": "mind",
+      "label": "Mind & learning"
+    },
+    {
+      "key": "body",
+      "label": "Body & health"
+    },
+    {
+      "key": "home",
+      "label": "Home"
+    },
+    {
+      "key": "mood",
+      "label": "Mood"
+    }
+  ],
+  "eventTags": [
+    {
+      "key": "milestone",
+      "label": "Milestone"
+    },
+    {
+      "key": "change",
+      "label": "Life change"
+    },
+    {
+      "key": "health",
+      "label": "Health"
+    },
+    {
+      "key": "travel",
+      "label": "Travel"
+    },
+    {
+      "key": "work",
+      "label": "Work & study"
+    },
+    {
+      "key": "social",
+      "label": "Social"
+    }
+  ],
+  "metrics": [
+    {
+      "key": "study",
+      "label": "Focused study",
+      "short": "Study",
+      "category": "mind",
+      "type": "number",
+      "unit": "h",
+      "step": 0.5,
+      "min": 0,
+      "max": 16,
+      "stat": "sum",
+      "goal": {
+        "per": "week",
+        "floor": 5,
+        "target": 8
+      },
+      "hint": "Floor 5 h · target 8 h per week"
+    },
+    {
+      "key": "reading",
+      "label": "Reading session",
+      "short": "Reading",
+      "category": "mind",
+      "type": "bool",
+      "stat": "count",
+      "goal": {
+        "per": "week",
+        "floor": 3,
+        "target": 5
+      },
+      "hint": "Floor 3 · target 5 per week"
+    },
+    {
+      "key": "journal",
+      "label": "Journal entry",
+      "short": "Journal",
+      "category": "mind",
+      "type": "bool",
+      "stat": "count",
+      "goal": {
+        "per": "week",
+        "floor": 2,
+        "target": 4
+      },
+      "hint": "Floor 2 · target 4 per week"
+    },
+    {
+      "key": "screenTime",
+      "label": "Phone screen time",
+      "short": "Screen",
+      "category": "mind",
+      "type": "number",
+      "unit": "h",
+      "timeFormat": "hm",
+      "step": 0.25,
+      "min": 0,
+      "max": 24,
+      "stat": "avg",
+      "goal": {
+        "target": 4,
+        "lowerIsBetter": true
+      },
+      "required": true,
+      "hint": "From your phone's screen-time page · type 3:45 or 3.75 · limit 4 h a day"
+    },
+    {
+      "key": "exercise",
+      "label": "Exercise",
+      "short": "Exercise",
+      "category": "body",
+      "type": "bool",
+      "stat": "count",
+      "goal": {
+        "per": "week",
+        "floor": 3,
+        "target": 5
+      },
+      "hint": "Floor 3 · target 5 sessions per week"
+    },
+    {
+      "key": "steps",
+      "label": "Steps",
+      "short": "Steps",
+      "category": "body",
+      "type": "number",
+      "step": 500,
+      "min": 0,
+      "max": 100000,
+      "integer": true,
+      "stat": "avg",
+      "goal": {
+        "target": 4500
+      },
+      "hint": "From your phone or watch · goal 4,500 a day on average"
+    },
+    {
+      "key": "sleep",
+      "label": "Sleep",
+      "short": "Sleep",
+      "category": "body",
+      "type": "number",
+      "unit": "h",
+      "step": 0.5,
+      "min": 0,
+      "max": 14,
+      "stat": "countAtLeast",
+      "threshold": 7.5,
+      "goal": {
+        "per": "week",
+        "floor": 5,
+        "target": 7
+      },
+      "required": true,
+      "hint": "Hours slept last night · goal: 7.5 h or more on 5–7 nights a week"
+    },
+    {
+      "key": "water",
+      "label": "Water",
+      "short": "Water",
+      "category": "body",
+      "type": "number",
+      "unit": "L",
+      "step": 0.25,
+      "min": 0,
+      "max": 6,
+      "stat": "avg",
+      "goal": {
+        "floor": 2,
+        "target": 2.5
+      },
+      "hint": "Litres today · floor 2, target 2.5 on average"
+    },
+    {
+      "key": "diet",
+      "label": "Diet",
+      "short": "Diet",
+      "category": "body",
+      "type": "scale",
+      "min": 1,
+      "max": 10,
+      "step": 0.25,
+      "stat": "avg",
+      "goal": {
+        "floor": 7,
+        "target": 8
+      },
+      "required": true,
+      "hint": "Rate today from 1 to 10 · floor 7, target 8 on average"
+    },
+    {
+      "key": "coffee",
+      "label": "Coffee",
+      "short": "Coffee",
+      "category": "body",
+      "type": "number",
+      "step": 1,
+      "min": 0,
+      "max": 20,
+      "integer": true,
+      "stat": "sum",
+      "emptyValue": 0,
+      "hint": "Cups today"
+    },
+    {
+      "key": "alcohol",
+      "label": "Alcohol",
+      "short": "Alcohol",
+      "category": "body",
+      "type": "level",
+      "levels": [
+        "None",
+        "Low",
+        "Moderate",
+        "High"
+      ],
+      "levelHints": [
+        "No alcohol today",
+        "A small amount: a drink or two",
+        "A few beers or similar, without getting drunk",
+        "A larger amount"
+      ],
+      "emptyValue": 0,
+      "fromYes": 2,
+      "stat": "count",
+      "plainCount": true,
+      "countsAsDone": false,
+      "hint": "Low: a drink or two · Moderate: a few beers, not drunk · High: more than that"
+    },
+    {
+      "key": "tidy",
+      "label": "Tidied up",
+      "short": "Tidy",
+      "category": "home",
+      "type": "bool",
+      "stat": "count",
+      "goal": {
+        "per": "week",
+        "floor": 1
+      },
+      "hint": "At least once per week"
+    },
+    {
+      "key": "satisfaction",
+      "label": "Satisfaction & peace",
+      "short": "Satisf.",
+      "category": "mood",
+      "type": "scale",
+      "min": 1,
+      "max": 10,
+      "step": 0.25,
+      "stat": "avg",
+      "required": true,
+      "hint": "How calm and content did you feel today?"
+    },
+    {
+      "key": "happiness",
+      "label": "Happiness & enjoyment",
+      "short": "Happy",
+      "category": "mood",
+      "type": "scale",
+      "min": 1,
+      "max": 10,
+      "step": 0.25,
+      "stat": "avg",
+      "required": true,
+      "hint": "How much did you enjoy today?"
+    },
+    {
+      "key": "stress",
+      "label": "Stress",
+      "short": "Stress",
+      "category": "mood",
+      "type": "scale",
+      "min": 1,
+      "max": 10,
+      "step": 0.25,
+      "stat": "avg",
+      "required": true,
+      "hint": "How stressed did you feel today?"
+    },
+    {
+      "key": "energy",
+      "label": "Energy",
+      "short": "Energy",
+      "category": "mood",
+      "type": "scale",
+      "min": 1,
+      "max": 10,
+      "stat": "avg",
+      "hint": "How much energy did you have today?"
+    }
+  ]
+}

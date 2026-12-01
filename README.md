@@ -1,0 +1,181 @@
+# Life Stats
+
+A private log of the numbers behind your days, with the statistics to make sense of them over months and
+years. Each evening you log what you track (sleep, habits, study, mood, anything you define), and Life Stats
+turns it into charts, records and streaks, with a timeline of what was going on in your life when the
+numbers changed.
+
+It runs on your own computer. Your log stays in one folder on your disk: no account, no cloud, no tracking.
+
+![Stats: two metrics over three months, with goal lines and how they move together](docs/stats.png)
+
+## What it does
+
+- **Log** — one short entry per day, grouped by category: yes/no habits, counters, hours, and ratings on a
+  slider. Changes save as you go, with this week's progress against your goal under each metric.
+- **Stats** — any range, from this week to all time: every metric over time (and two side by side), a card
+  per metric with its change against the previous period, months and weekdays at a glance, and
+  **how your metrics move together**, with the honest caveats a correlation needs.
+- **Records** — streaks, best calendar weeks (Monday to Sunday) and months, highs and lows, all from the days you
+  actually logged.
+- **Timeline** — the events and circumstances that explain your numbers: a new job, a move, an illness, a
+  trip. Tagged, searchable, and shown on the charts, so a dip makes sense years later.
+- **Settings** — three styles (Field Notes on graph paper, Graphite on fine hatching, Daylight over faint contour
+  lines), light or dark with a palette for each (Cream or Sand; Midnight, Espresso or Plum), nine accent colours, and
+  cards or compact rows. Every palette and accent keeps text readable (WCAG AA contrast).
+
+| Log | Records | Timeline |
+|---|---|---|
+| ![Log](docs/log.png) | ![Records](docs/records.png) | ![Timeline](docs/timeline.png) |
+
+| How your metrics move together | Settings |
+|---|---|
+| ![Correlations](docs/correlations.png) | ![Settings](docs/settings.png) |
+
+## Try it
+
+You need [Python](https://www.python.org/downloads/) 3.9 or newer and a current browser. Nothing else: Life
+Stats uses only Python's standard library, and its typefaces are included.
+
+```
+python lifestats.py --demo      # on Windows: py lifestats.py --demo
+```
+
+This opens Life Stats with five months of made-up data in a temporary folder, on port 8766. Click around;
+nothing you do there touches a real log.
+
+## Use it for yourself
+
+```
+python lifestats.py             # on Windows: py lifestats.py
+```
+
+Your browser opens at <http://localhost:8765>. The first run creates `data/config.json` from
+`config.example.json`, with your log starting today. Stop it with Ctrl+C, or `python lifestats.py --stop`.
+
+**One click on Windows.** Run `make-shortcut.ps1` once (right-click → **Run with PowerShell**). It adds a
+**Life Stats** shortcut to the Start menu and the Desktop that starts the app without a terminal and opens it
+in its own Edge window. To pin it to the taskbar, find it in the Start menu, right-click, **Pin to taskbar**.
+Run the script again if you move the folder. After a new logo, open Life Stats once, then unpin and pin it again:
+Windows keeps a copy of a pinned icon.
+
+Other options: `--app` (own Edge window), `--no-browser`, `--data DIR` and `--port N` (another data folder
+and port; the tests use these, so they never touch your data).
+
+## Your data stays yours
+
+| What | Where |
+|---|---|
+| Every day you log and every timeline event | `data/tracker.db` (SQLite) |
+| The metrics you track | `data/config.json` |
+| Style, light or dark, palettes, accent, layout | `data/settings.json` |
+| Daily backups of the database and the config (last 30 days you opened the app) | `data/backups/` |
+| Backups taken before a one-time change to the data | `data/backups/pre-*.db`, never deleted |
+
+- The server only listens on your own computer (127.0.0.1) and refuses requests made for other hosts.
+- `data/` is in `.gitignore`: your log never ends up in a repository. As a second lock, a pre-commit check in
+  `.githooks/` refuses any commit holding `data/`, a database, a backup, a log file or an export, even one
+  added with `git add -f`.
+- Each change is written to disk before the page says **✓ Saved**; a failed save says so and offers **Retry**.
+- Stats has exports of everything as CSV or JSON. To move to another computer, copy the whole folder.
+
+## Make it yours
+
+Everything you track is defined in `data/config.json`. Edit it and reload the page; no restart needed.
+
+```json
+{ "key": "water", "label": "Water", "short": "Water", "category": "body", "type": "number", "unit": "L",
+  "step": 0.25, "min": 0, "max": 6, "stat": "avg", "goal": { "floor": 2, "target": 2.5 } }
+```
+
+- `categories` (top level) are the groups, in order: `{ "key": "body", "label": "Body & health" }`. A metric
+  names its group with `category`; one without a known category shows under "Other".
+- `type`: `bool` (yes/no), `number` (a box with − / +), `scale` (buttons from `min` to `max`, or a slider
+  when `step` is below 1, such as `0.25`; the server then accepts only values on that step) or `level` (named
+  levels, stored as 0, 1, 2…: `"levels": ["None", "Low", "Moderate", "High"]`, with an optional `levelHints` for
+  each; give it `"stat": "count"` to count the days above the first level).
+- A yes/no turned into a `level` keeps its history: at the next start each yes becomes level `fromYes` (default 1)
+  and each no becomes 0, after a backup.
+- `stat`: `sum`, `count` (yes-days), `countAtLeast` (days at or above `threshold`) or `avg`.
+- `goal`: `{ "floor": 5, "target": 8 }` on the average, or with `"per": "week"` for a weekly goal (scaled to any
+  range). `"lowerIsBetter": true` turns the target into a limit to stay under, such as screen time.
+- `integer: true` accepts whole numbers only; `emptyValue: 0` records 0 when a saved day leaves it blank.
+- `required: true` lists the metric under **Missing data** when it's blank (from `requiredFrom`, or the
+  metric's own `since` date).
+- A yes/no can have `plainCount: true` (just count the days), `yesLabel` / `noLabel`, and
+  `countsAsDone: false` (left out of the "x / y done" count).
+- `"timeFormat": "hm"` shows hours as hours and minutes and accepts `3:45`, `3h45` or `45m`.
+- `"records": false` leaves a metric out of the Records tab.
+- `eventTags` (top level) sets the timeline tags, and `eventMarkersOn` the categories whose charts show
+  timeline events (default `["mood"]`).
+- `dayStartsAtHour` (default 4): before that hour, it still counts as the previous day.
+- Removing a metric hides it but never deletes its old data. To rename a metric's `key`, add the old one as
+  `"renamedFrom": ["oldkey"]` and restart: its values move to the new key once, after a backup. A page left
+  open while the metrics changed can't save until it's reloaded, so it never blanks a metric it doesn't know.
+
+## How the numbers work
+
+- **Every metric starts at its own first entry.** A metric added later is counted from the day you first
+  logged it. After that, days you skipped or left blank stay gaps and never count as zero.
+- **Rates are fair across ranges.** Totals and yes/no habits are shown per week, over the days you logged;
+  ratings, sleep and screen time as averages, with the lowest and highest day. Weekly goals scale with the
+  range. Goal status is never colour alone: **★ target**, **✓ floor**, **! below floor** (or within / over a limit).
+- **Over time** charts by day, week or month, with a 7-day average (once 4 of 7 days are logged), weekends
+  shaded, and timeline events as small diamonds. Hover or use ← / → to read a day; **Show as table** lists it all.
+- **How your metrics move together** measures the correlation (−1 to +1) of every pair with at least 7 days
+  logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Each link gets a strength and
+  a confidence (**Fairly consistent** when its 95% range excludes zero over 14+ days, **Tentative** on fewer,
+  otherwise **Could easily be chance**), a chart of the days, checks for a shared trend over the weeks and for
+  weekends, and what it could and couldn't mean. A correlation is a pattern in your log, not a cause.
+- **Records** only use what you logged. A day you didn't log, left blank or skipped ends a streak; today,
+  until it's logged, doesn't. Weeks are calendar weeks, Monday to Sunday, and months calendar months, so they
+  compare like for like. A week's average needs 5 of its days logged, a month's 20. Of equal records the most
+  recent is shown, with how often it was reached. "Best" and "worst" appear only where a goal says which way
+  is better; otherwise it's "highest" and "lowest".
+- **Missing data** lists required values still blank, newest first. **Skip** leaves one blank on purpose
+  (and **Skipped** can undo it); recent gaps also show as a quiet line on the Log.
+
+## Development
+
+- `lifestats.py` is the whole server: an HTTP API over SQLite, standard library only. `demo.py` makes the demo.
+- `static/` is the page: `index.html`, `style.css` (every colour and font is a token; styles, light and dark,
+  palettes and accents are token sets chosen by attributes on `<html>`), and plain ES modules in `static/js/`, with
+  the calculations (`stats.js`, `correlate.js`, `records.js`) kept free of the DOM. A new setting value goes in
+  `SETTINGS` in `lifestats.py` and in `static/js/settings.js`, and a palette or accent also needs its block in
+  `style.css`; the tests check that they agree. The logo is `static/icon.svg`; `make-shortcut.ps1 -IconOnly` redraws
+  `static/icon.ico` from the same numbers.
+- Tests, which run on throwaway data:
+
+  ```
+  python -m unittest discover tests     # server, data migrations, validation
+  node --test "tests/*.test.mjs"        # records and streaks (Node 22 or newer)
+  ```
+
+- Backing up the code to GitHub. The repository holds the code only, never `data/`. After a change:
+
+  ```
+  git status                            # see what changed
+  git add -A
+  git commit -m "Describe the change"
+  git push
+  ```
+
+  In a fresh clone, turn the data check on once with `git config core.hooksPath .githooks`.
+
+| Method | Path | |
+|---|---|---|
+| GET | `/api/config` | metric definitions |
+| GET / PUT | `/api/settings` | style, mode, palettes, accent and layout (`{"accent": "teal"}`; PUT changes only what you send) |
+| GET | `/api/entries?from=YYYY-MM-DD&to=YYYY-MM-DD` | days in a range |
+| GET / PUT / DELETE | `/api/entries/YYYY-MM-DD` | one day (`{"values": {...}}`, with every metric of the config) |
+| GET / POST | `/api/events` | timeline events; add one (`{"day": "YYYY-MM-DD", "title": "...", "text": "...", "tags": ["health"]}`) |
+| PUT / DELETE | `/api/events/ID` | edit or delete one event |
+| GET / POST | `/api/skipped` | values left blank on purpose; skip some (`{"day": "YYYY-MM-DD", "metrics": ["sleep"]}`) |
+| DELETE | `/api/skipped/YYYY-MM-DD/metric` | undo one skip |
+| GET | `/api/export/entries.csv`, `/api/export/events.csv`, `/api/export/data.json` | downloads |
+| POST | `/api/shutdown` | stop the server (what `--stop` calls; needs a JSON body) |
+
+## License
+
+Copyright © 2026 Tiago de Freitas. All rights reserved. The typefaces in `static/fonts/` (Geist, IBM Plex,
+Inter, Newsreader, Plus Jakarta Sans) are under the SIL Open Font License; their licence texts are next to them.
