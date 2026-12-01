@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or PR cancels the run still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: python (${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported Python (README: 3.9 or newer). GitHub has no 3.9 build for
+          # Ubuntu 26.04 (ubuntu-latest), so it runs on 24.04. Revisit when that runner is retired.
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.13"
+            os: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Server, migrations and validation tests
+        run: python -m unittest discover tests
+
+  node:
+    name: node
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Records and streaks tests
+        run: node --test
+
+  personal-data:
+    name: personal-data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: No tracked file may hold personal data
+        # The same patterns as the pre-commit hook: both run .githooks/check-personal-data.sh.
+        run: |
+          if blocked=$(git -c core.quotePath=false ls-files | sh .githooks/check-personal-data.sh); then
+            echo "No tracked file looks like personal data."
+            exit 0
+          fi
+          if [ -z "$blocked" ]; then
+            echo "::error::The personal-data check (.githooks/check-personal-data.sh) could not run."
+            exit 1
+          fi
+          echo "These tracked files may hold personal data and must not be in the repository:"
+          echo "$blocked" | while IFS= read -r file; do
+            echo "::error file=$file::May hold personal data. Remove it from the repository with: git rm --cached \"$file\""
+          done
+          exit 1

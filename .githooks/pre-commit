@@ -3,14 +3,17 @@
 #
 # Turned on once per clone with:   git config core.hooksPath .githooks
 # .gitignore already keeps these files out; this catches a `git add -f` or a changed .gitignore.
+# The patterns live in check-personal-data.sh, which CI runs on every tracked file too.
+# core.quotePath=false keeps non-ASCII names unquoted, so a pattern like ^data/ still matches them.
 
-blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E \
-  -e '(^|/)data/' \
-  -e '(^|/)backups/' \
-  -e '\.(db|db-journal|db-wal|db-shm|sqlite|sqlite3|log)$' \
-  -e '^(config|settings)\.json$' \
-  -e '(^|/)life-stats-[^/]*\.(csv|json)$' \
-  -e '(^|/)\.env(\..*)?$')
+blocked=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR \
+  | sh "$(dirname "$0")/check-personal-data.sh")
+status=$?
+
+if [ $status -ne 0 ] && [ -z "$blocked" ]; then
+  echo "Commit stopped: the personal-data check (.githooks/check-personal-data.sh) could not run." >&2
+  exit 1
+fi
 
 if [ -n "$blocked" ]; then
   echo "" >&2
