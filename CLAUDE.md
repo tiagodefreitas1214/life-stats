@@ -77,7 +77,8 @@ The app is moving from a local web server to desktop and mobile apps with sync. 
   (Frankfurt) later (0001). Per-user isolation through row level security (0005).
 - The UI moves to **React + TypeScript**, keeping the 3 styles, light/dark modes, palettes and accents (0003).
 - **Tauri** for desktop, **Capacitor** for mobile (0004). Security: TLS, provider disk encryption, RLS,
-  optional 2FA; no end-to-end encryption (0005). English in the repo, MIT if public (0006).
+  optional 2FA; no end-to-end encryption (0005). English in the repo (0006); public, all rights
+  reserved, no licence granted (0007).
 
 Until a step of the plan builds a piece of this, the current architecture above is what exists.
 
