@@ -70,7 +70,7 @@ and port; the tests use these, so they never touch your data).
 | The metrics you track | `data/config.json` |
 | Style, light or dark, palettes, accent, layout | `data/settings.json` |
 | Daily backups of the database and the config (last 30 days you opened the app) | `data/backups/` |
-| Backups taken before a one-time change to the data | `data/backups/pre-*.db`, never deleted |
+| Backups taken before a one-time change to the data or the config | `data/backups/pre-*.db` and `config-before-*.json`, never deleted |
 
 - The server only listens on your own computer (127.0.0.1) and refuses requests made for other hosts.
 - `data/` is in `.gitignore`: your log never ends up in a repository. As a second lock, a pre-commit check in
@@ -109,6 +109,12 @@ Everything you track is defined in `data/config.json`. Edit it and reload the pa
 - `eventTags` (top level) sets the timeline tags, and `eventMarkersOn` the categories whose charts show
   timeline events (default `["mood"]`).
 - `dayStartsAtHour` (default 4): before that hour, it still counts as the previous day.
+- Mood is rated from 0 to 10: 0 is the worst possible day, or "none at all" where higher is worse, such as
+  stress and sadness. **Anger** has four levels (None, A little, Moderate, A lot) and **Sadness** is a 0–10
+  slider that stays "not rated" until you move it. A config made before these existed can be brought up to
+  date with `py tools\upgrade_config_phase1.py --config data\config.json --dry-run` (shows what would
+  change), then the same without `--dry-run`. It backs up the config to
+  `data/backups/config-before-phase1-….json` first and never opens the log, so a 3 stays a 3.
 - Removing a metric hides it but never deletes its old data. To rename a metric's `key`, add the old one as
   `"renamedFrom": ["oldkey"]` and restart: its values move to the new key once, after a backup. A page left
   open while the metrics changed can't save until it's reloaded, so it never blanks a metric it doesn't know.

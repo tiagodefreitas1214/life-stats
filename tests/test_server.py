@@ -167,6 +167,89 @@ class ConvertLevels(unittest.TestCase):
                 ls.clean_values({"alcohol": bad, "gym": True}, metrics, {})
 
 
+class Backups(unittest.TestCase):
+    def test_only_dated_daily_copies_are_pruned(self):
+        """A one-time backup such as config-before-phase1-….json is never deleted and never takes a daily copy's place."""
+        tmp = fresh_dir()
+        ls.init_db()
+        (tmp / "config.json").write_text('{"metrics": []}', encoding="utf-8")
+        ls.BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+        start = date.today() - timedelta(days=40)
+        for i in range(35):
+            day = (start + timedelta(days=i)).isoformat()
+            (ls.BACKUP_DIR / f"tracker-{day}.db").write_bytes(b"")
+            (ls.BACKUP_DIR / f"config-{day}.json").write_text("{}", encoding="utf-8")
+        one_time = ["config-before-phase1-2026-12-01-213005.json", "pre-rename-2026-11-01-100000.db"]
+        for name in one_time:
+            (ls.BACKUP_DIR / name).write_text("keep", encoding="utf-8")
+        ls.backup_db()
+        names = {p.name for p in ls.BACKUP_DIR.iterdir()}
+        for name in one_time:
+            self.assertIn(name, names)
+        daily_configs = sorted(n for n in names if n.startswith("config-") and n[7:8].isdigit())
+        daily_dbs = sorted(n for n in names if n.startswith("tracker-"))
+        self.assertEqual((len(daily_configs), len(daily_dbs)), (ls.KEEP_BACKUPS, ls.KEEP_BACKUPS))
+        self.assertEqual(daily_configs[-1], f"config-{date.today().isoformat()}.json")  # today's is among them
+
+
+class ExampleConfig(unittest.TestCase):
+    """config.example.json is what every new log starts from, and what the demo uses."""
+
+    def setUp(self):
+        self.config = json.loads(ls.EXAMPLE_CONFIG.read_text(encoding="utf-8"))
+        self.metrics = self.config["metrics"]
+
+    def test_every_metric_is_valid(self):
+        categories = [c["key"] for c in self.config["categories"]]
+        keys = [m["key"] for m in self.metrics]
+        self.assertEqual(len(keys), len(set(keys)), "metric keys must be unique")
+        for m in self.metrics:
+            with self.subTest(metric=m["key"]):
+                self.assertTrue(m.get("label"))
+                self.assertIn(m["category"], categories)
+                self.assertIn(m["type"], ("bool", "number", "scale", "level"))
+                self.assertIn(m["stat"], ("sum", "count", "countAtLeast", "avg"))
+                if m["type"] in ("number", "scale"):
+                    self.assertLess(m.get("min", 0), m["max"])
+                if m["type"] == "scale" and m.get("step"):
+                    steps = (m["max"] - m["min"]) / m["step"]
+                    self.assertAlmostEqual(steps, round(steps), msg="the step must fit between min and max")
+                if m["type"] == "level":
+                    self.assertGreaterEqual(len(m["levels"]), 2)
+                    self.assertTrue(all(isinstance(n, str) and n for n in m["levels"]))
+        blank = ls.clean_values({k: None for k in keys}, self.metrics, {})  # a saved day with nothing filled in
+        self.assertEqual({k: v for k, v in blank.items() if v is not None},
+                         {m["key"]: m["emptyValue"] for m in self.metrics if "emptyValue" in m})
+        for m in self.metrics:  # every emptyValue is itself a valid value
+            if "emptyValue" in m:
+                ls.clean_values({**{k: None for k in keys}, m["key"]: m["emptyValue"]}, self.metrics, {})
+
+    def test_mood_is_rated_from_0_to_10_with_anger_and_sadness(self):
+        mood = {m["key"]: m for m in self.metrics if m["category"] == "mood"}
+        self.assertEqual(list(mood), ["satisfaction", "happiness", "stress", "energy", "anger", "sadness"])
+        for key in ("satisfaction", "happiness", "stress", "energy", "sadness"):
+            self.assertEqual((mood[key]["type"], mood[key]["min"], mood[key]["max"]), ("scale", 0, 10), key)
+        self.assertIn("0 = none at all", mood["stress"]["hint"])
+        self.assertIn("0 = the worst possible day", mood["happiness"]["hint"])
+        anger, sadness = mood["anger"], mood["sadness"]
+        self.assertEqual((anger["type"], anger["levels"], anger["emptyValue"], anger["stat"], anger["required"]),
+                         ("level", ["None", "A little", "Moderate", "A lot"], 0, "count", True))
+        self.assertEqual((sadness["step"], sadness["stat"], sadness["required"]), (0.25, "avg", True))
+        self.assertNotIn("emptyValue", sadness)
+        self.assertNotIn("since", anger)  # a new config starts today, so the metric is there from the start
+
+    def test_the_demo_only_makes_values_the_config_accepts(self):
+        spec_demo = importlib.util.spec_from_file_location("demo", Path(__file__).resolve().parent.parent / "demo.py")
+        demo = importlib.util.module_from_spec(spec_demo)
+        spec_demo.loader.exec_module(demo)
+        rnd = demo.random.Random(7)
+        keys = {m["key"] for m in self.metrics}
+        for ago in range(demo.DAYS, 0, -1):
+            values = demo.day_values(rnd, date.today() - timedelta(days=ago), ago)
+            self.assertEqual(set(values), keys)
+            ls.clean_values(values, self.metrics, {})
+
+
 class Icons(unittest.TestCase):
     def test_icon_links_carry_the_file_date_so_a_new_logo_gets_a_new_address(self):
         fresh_dir()

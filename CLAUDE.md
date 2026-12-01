@@ -65,8 +65,10 @@ the demo, never on the real log.
     `timeline.js`, `missing.js`, `settings.js`, `charts.js` (SVG)
 - **Adding a setting value**: `SETTINGS` in `lifestats.py`, `static/js/settings.js`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
-- **Tests** in `tests/`: `test_server.py` (unittest, each test on a temp data folder and port 8799) and
-  `records.test.mjs` (`node:test`).
+- **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run
+  first, backup before writing).
+- **Tests** in `tests/`: `test_server.py` (unittest, each test on a temp data folder and port 8799),
+  `test_upgrade_config.py` (the tools, on temp copies) and `records.test.mjs` (`node:test`).
 
 ## Target architecture (not built yet)
 

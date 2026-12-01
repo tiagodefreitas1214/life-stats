@@ -253,12 +253,12 @@
       "short": "Satisf.",
       "category": "mood",
       "type": "scale",
-      "min": 1,
+      "min": 0,
       "max": 10,
       "step": 0.25,
       "stat": "avg",
       "required": true,
-      "hint": "How calm and content did you feel today?"
+      "hint": "How calm and content did you feel today? · 0 = the worst possible day"
     },
     {
       "key": "happiness",
@@ -266,12 +266,12 @@
       "short": "Happy",
       "category": "mood",
       "type": "scale",
-      "min": 1,
+      "min": 0,
       "max": 10,
       "step": 0.25,
       "stat": "avg",
       "required": true,
-      "hint": "How much did you enjoy today?"
+      "hint": "How much did you enjoy today? · 0 = the worst possible day"
     },
     {
       "key": "stress",
@@ -279,12 +279,12 @@
       "short": "Stress",
       "category": "mood",
       "type": "scale",
-      "min": 1,
+      "min": 0,
       "max": 10,
       "step": 0.25,
       "stat": "avg",
       "required": true,
-      "hint": "How stressed did you feel today?"
+      "hint": "How stressed did you feel today? · 0 = none at all"
     },
     {
       "key": "energy",
@@ -292,10 +292,42 @@
       "short": "Energy",
       "category": "mood",
       "type": "scale",
-      "min": 1,
+      "min": 0,
       "max": 10,
       "stat": "avg",
-      "hint": "How much energy did you have today?"
+      "hint": "How much energy did you have today? · 0 = the worst possible day"
+    },
+    {
+      "key": "anger",
+      "label": "Anger",
+      "short": "Anger",
+      "category": "mood",
+      "type": "level",
+      "levels": [
+        "None",
+        "A little",
+        "Moderate",
+        "A lot"
+      ],
+      "emptyValue": 0,
+      "stat": "count",
+      "plainCount": true,
+      "countsAsDone": false,
+      "required": true,
+      "hint": "How angry did you feel today?"
+    },
+    {
+      "key": "sadness",
+      "label": "Sadness",
+      "short": "Sadness",
+      "category": "mood",
+      "type": "scale",
+      "min": 0,
+      "max": 10,
+      "step": 0.25,
+      "stat": "avg",
+      "required": true,
+      "hint": "How sad did you feel today? · 0 = none at all"
     }
   ]
 }
