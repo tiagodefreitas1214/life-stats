@@ -554,6 +554,26 @@ def clean_event(body):
 
 # ---------------------------------------------------------------- HTTP
 
+def static_file(path):
+    """The file in static/ that a URL path asks for, or None when there is none or it lies outside static/.
+
+    Both sides are resolved before they are compared. The packaged server's static/ sits in %TEMP%, which
+    can be a short 8.3 path (C:/Users/RUNNER~1/…) while a resolved file path is the long one, and every page
+    would then look like it was outside static/.
+    """
+    if path in ("", "/"):
+        path = "/index.html"
+    elif path == "/favicon.ico":  # browsers ask for it on their own
+        path = "/icon.ico"
+    base = STATIC_DIR.resolve()
+    target = (base / path.lstrip("/")).resolve()
+    try:
+        target.relative_to(base)
+    except ValueError:
+        return None
+    return target if target.is_file() else None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "LifeStats/1.0"
 
@@ -615,16 +635,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(500, {"error": f"server error: {exc}"})
 
     def static(self, path):
-        if path in ("", "/"):
-            path = "/index.html"
-        elif path == "/favicon.ico":  # browsers ask for it on their own
-            path = "/icon.ico"
-        target = (STATIC_DIR / path.lstrip("/")).resolve()
-        try:
-            target.relative_to(STATIC_DIR)
-        except ValueError:
-            return self.send_json(404, {"error": "not found"})
-        if not target.is_file():
+        target = static_file(path)
+        if target is None:
             return self.send_json(404, {"error": "not found"})
         ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
         body = target.read_bytes()
