@@ -42,7 +42,8 @@ class Release(unittest.TestCase):
             path = ROOT / name
             if path.suffix.lower() in (".png", ".ico", ".woff2", ".exe") or not path.is_file():
                 continue
-            self.assertNotIn("make-shortcut", path.read_text(encoding="utf-8", errors="ignore"), name)
+            found = "make-shortcut" in path.read_text(encoding="utf-8", errors="ignore")
+            self.assertFalse(found, f"{name} still mentions make-shortcut")
 
 
 if __name__ == "__main__":

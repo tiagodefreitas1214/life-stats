@@ -9,7 +9,7 @@
 #
 # The drawing: the Notebook line (a line of days rising across graph paper to today's dot) on a deep green rounded
 # square, on a 64 x 64 grid, at four sizes packed as PNGs in one .ico. Small sizes get no grid and lines never
-# thinner than 1.4 px, so the icon still reads at 16 px. (Moved here from make-shortcut.ps1 in 0.1.0.)
+# thinner than 1.4 px, so the icon still reads at 16 px. (Until 0.1.0 the old shortcut script drew it.)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
