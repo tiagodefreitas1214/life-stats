@@ -16,6 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = ROOT / "lifestats.py"
+# The real interpreter, not a venv's python.exe: on Windows that one is a small launcher that starts the real
+# interpreter as a child process, so the server's pid would not be the pid of the process we started.
+PYTHON = getattr(sys, "_base_executable", None) or sys.executable
 
 spec = importlib.util.spec_from_file_location("lifestats_for_embeddable_tests", SERVER)
 ls = importlib.util.module_from_spec(spec)
@@ -42,7 +45,7 @@ class ServerProcess(unittest.TestCase):
         """Start a server like the desktop app does and wait for its port file. Returns (process, port file, info)."""
         tmp = Path(tempfile.mkdtemp())
         port_file = tmp / "run" / "server.json"  # in a folder that doesn't exist yet
-        proc = subprocess.Popen([sys.executable, str(SERVER), "--data", str(tmp / "data"), "--port", "0",
+        proc = subprocess.Popen([PYTHON, str(SERVER), "--data", str(tmp / "data"), "--port", "0",
                                  "--port-file", str(port_file), "--no-browser", *extra],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.addCleanup(lambda: proc.poll() is None and proc.kill())

@@ -1,0 +1,13 @@
+{
+  "name": "life-stats-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Life Stats Windows app: a Tauri window around the Life Stats server",
+  "license": "UNLICENSED",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

@@ -1,6 +1,7 @@
 # Development setup
 
-The development environment for Life Stats, as checked on 2026-12-01 (engineering plan step 0.2, issue #2).
+The development environment for Life Stats, as checked on 2026-12-02 (engineering plan steps 0.2 and 2.1,
+issues #2 and #12).
 
 - **Machine:** Windows 11 Home (10.0.26300)
 - **Shells:** PowerShell 5.1 and Git Bash
@@ -8,22 +9,29 @@ The development environment for Life Stats, as checked on 2026-12-01 (engineerin
 
 ## Required tools
 
-| Tool | Required version | Installed version | Status | Install command if missing |
-|---|---|---|---|---|
-| git | any recent | 2.53.0.windows.3 | OK | — |
-| Python (`py` launcher) | 3.9+ | 3.13.7 (3.12 also installed) | OK | — |
-| `python` on PATH | optional | not on PATH | missing (not needed) | Use `py` instead, or re-run the Python 3.13 installer and tick "Add python.exe to PATH" |
-| Node.js | 22+ | v24.19.0 | OK | — |
-| npm | comes with Node 22+ | 11.17.0 | OK | — |
-| gh (GitHub CLI) | any recent, logged in | 2.106.0 (2026-11-25), logged in to github.com over HTTPS | OK | — |
+| Tool | Needed for | Required version | Installed version | Status | Install command if missing |
+|---|---|---|---|---|---|
+| git | everything | any recent | 2.53.0.windows.3 | OK | — |
+| Python (`py` launcher) | the server, its tests | 3.9+ (3.13 to build the server exe) | 3.13.7 (3.12 also installed) | OK | — |
+| `python` on PATH | — | optional | not on PATH | not needed | Use `py` instead |
+| Node.js | records tests, Tauri CLI | 22+ | v24.19.0 | OK | — |
+| npm | comes with Node.js | — | 11.17.0 | OK | — |
+| gh (GitHub CLI) | issues, PRs, releases | any recent, logged in | 2.106.0, logged in to github.com over HTTPS | OK | — |
+| Rust (rustup, rustc, cargo) | the desktop app (Phase 2) | stable, `stable-x86_64-pc-windows-msvc` as default | rustup 1.29.3, rustc and cargo 1.100.1 | OK | `winget install --id Rustlang.Rustup -e`, then `rustup default stable-x86_64-pc-windows-msvc` |
+| MSVC C++ build tools | linking the desktop app (Phase 2) | Visual Studio Build Tools 2022 or newer, "Desktop development with C++" | Build Tools 2026 (18.6), with the C++ workload and Windows SDK 10.0.26100 | OK | `winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"` (admin prompt) |
+| WebView2 runtime | showing the desktop app's page | any | 158.0.4370.45 (ships with Windows 11) | OK | `winget install --id Microsoft.EdgeWebView2Runtime -e` |
+| Tauri CLI | building the desktop app (Phase 2) | 2.x, pinned in `desktop/package.json` | 2.13.0 | OK | `npm ci` in `desktop/` (a project dependency, never installed globally) |
+| PyInstaller | building `lifestats-server.exe` (Phase 2) | pinned with hashes in `tools/requirements-build.txt` | 6.22.3, in `.venv-build/` | OK | `py -3.13 tools\build_server.py` installs it |
+
+The Tauri sample app (`npm create tauri-app@latest`, vanilla template) was built and opened its window on this
+PC with these versions on 2026-12-02, so Rust finds the 2026 build tools without the 2022 ones.
 
 ## Needed later (not blocking)
 
 | Tool | Needed for | Required version | Installed version | Status | Install command |
 |---|---|---|---|---|---|
-| WSL + Linux distro | Phase 9 | WSL 2 | not installed | missing | `wsl --install` (admin terminal, then reboot; installs Ubuntu by default). Check with `wsl -l -v` |
-| Docker | Phase 2 | Docker Desktop on WSL 2 | not installed | missing | `winget install --id Docker.DockerDesktop -e` (install WSL first) |
-| Rust (rustc, cargo) | Phase 9 | stable | not installed | missing | `winget install --id Rustlang.Rustup -e`. Rust on Windows also needs the MSVC C++ build tools, and rustup offers to install them |
+| WSL + Linux distro | Phase 9 (Supabase on this PC) | WSL 2 | not installed | missing | `wsl --install` (admin terminal, then reboot; installs Ubuntu by default). Check with `wsl -l -v` |
+| Docker | Phase 9 (Supabase on this PC) | Docker Desktop on WSL 2 | not installed | missing | `winget install --id Docker.DockerDesktop -e` (install WSL first) |
 
 ## Tests
 
@@ -31,13 +39,20 @@ Run these from the repository root:
 
 | Suite | Command | Result |
 |---|---|---|
-| Python server | `py -m unittest discover tests` | 15 tests, all pass |
+| Python server | `py -m unittest discover tests` | 46 tests, all pass |
 | JavaScript records | `node --test` | 16 tests, all pass |
 
-The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the migration tests, not failures. The test run leaves the working tree unchanged.
+The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the
+migration tests, not failures. The test run leaves the working tree unchanged.
+
+VS Code may activate `.venv-build` (the build venv of `tools/build_server.py`) in its terminals, so `py` runs
+the venv's Python. The tests work in it too: the ones that start a server use the real interpreter, because a
+venv's `python.exe` on Windows is a launcher that starts the interpreter as a second process.
 
 ## Status
 
-All required tools are installed and both test suites pass (re-checked 2026-12-01). Docker, WSL and Rust are still to be installed before Phases 2 and 9.
+All tools needed up to Phase 2 are installed and both test suites pass (re-checked 2026-12-02). WSL and Docker
+come with Phase 9.
 
-If `gh` is "not recognized" in the VS Code terminal right after installing it, restart VS Code so new terminals pick up the updated PATH.
+If a tool is "not recognized" in the VS Code terminal right after installing it, restart VS Code so new
+terminals pick up the updated PATH.
