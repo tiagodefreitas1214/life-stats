@@ -1,22 +1,18 @@
-# Life Stats - create the one-click shortcut.
+# Life Stats - draw the Windows icon (.ico) from the same numbers as static\icon.svg.
 #
-# Run once from this folder (right-click > Run with PowerShell, or):
-#     powershell -ExecutionPolicy Bypass -File make-shortcut.ps1
+#     powershell -ExecutionPolicy Bypass -File tools\draw-icon.ps1
 #
-# It draws static\icon.ico and creates "Life Stats" shortcuts in the Start menu and on the Desktop.
-# The shortcut starts lifestats.py without a console window and opens the app in its own Edge window.
-# Run it again after moving this folder.
-# With -IconOnly it only redraws static\icon.ico and touches no shortcut.
-
-param([switch]$IconOnly)
+# Writes static\icon.ico (the page's icon and the server exe's) and the app's desktop\src-tauri\icons\icon.ico
+# (the window, the installer and the shortcuts): the same file, so a test can check they agree. The PNG icons of
+# the app come from icon.svg itself:  cd desktop; npx tauri icon ..\static\icon.svg -o src-tauri\icons
+# (then run this script again, as that command also writes an icon.ico of its own).
+#
+# The drawing: the Notebook line (a line of days rising across graph paper to today's dot) on a deep green rounded
+# square, on a 64 x 64 grid, at four sizes packed as PNGs in one .ico. Small sizes get no grid and lines never
+# thinner than 1.4 px, so the icon still reads at 16 px. (Moved here from make-shortcut.ps1 in 0.1.0.)
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$app = Join-Path $root 'lifestats.py'
-if (-not (Test-Path $app)) { throw "lifestats.py not found next to this script ($root)" }
-
-# ---- Icon: the Notebook line (a line of days rising across graph paper to today's dot) on a deep green rounded square,
-#      the same drawing as static\icon.svg (a 64 x 64 grid), at four sizes packed as PNGs in one .ico
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Add-Type -AssemblyName System.Drawing
 
 function New-IconPng([int]$size) {
@@ -70,7 +66,6 @@ $sizes = 16, 32, 48, 256
 $pngs = @()
 foreach ($size in $sizes) { $pngs += , (New-IconPng $size) }
 
-$icoPath = Join-Path $root 'static\icon.ico'
 $out = New-Object System.IO.MemoryStream
 $w = New-Object System.IO.BinaryWriter $out
 $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]$sizes.Count)      # ICONDIR
@@ -84,50 +79,12 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {                                       
 }
 foreach ($png in $pngs) { $w.Write([byte[]]$png) }
 $w.Flush()
-[System.IO.File]::WriteAllBytes($icoPath, $out.ToArray())
 
-# ---- Windows keeps icons in a cache: ask it to look again, so shortcuts show the icon just drawn.
-#      A pin on the taskbar holds its own copy of the shortcut; point that copy at the icon too.
-$pinned = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Life Stats.lnk'
-if (Test-Path $pinned) {
-    $pin = (New-Object -ComObject WScript.Shell).CreateShortcut($pinned)
-    $pin.IconLocation = "$icoPath,0"
-    $pin.Save()
+foreach ($target in 'static\icon.ico', 'desktop\src-tauri\icons\icon.ico') {
+    [System.IO.File]::WriteAllBytes((Join-Path $root $target), $out.ToArray())
+    Write-Host "Drew $target"
 }
+
+# Windows keeps icons in a cache: ask it to look again, so shortcuts show the icon just drawn.
 $ie4uinit = Join-Path $env:WINDIR 'System32\ie4uinit.exe'
 if (Test-Path $ie4uinit) { & $ie4uinit -show }
-
-if ($IconOnly) { Write-Host "Drew $icoPath"; return }
-
-# ---- Python without a console window: the py launcher's pyw.exe, or pythonw.exe
-$python = $null
-foreach ($name in 'pyw.exe', 'pythonw.exe') {
-    $cmd = Get-Command $name -ErrorAction SilentlyContinue
-    if ($cmd) { $python = $cmd.Source; break }
-}
-if (-not $python) { throw 'Python was not found (looked for pyw.exe and pythonw.exe). Install Python from python.org first.' }
-
-# ---- Shortcuts
-$shell = New-Object -ComObject WScript.Shell
-$programs = [Environment]::GetFolderPath('Programs')
-$desktopDir = [Environment]::GetFolderPath('Desktop')
-$startMenu = Join-Path $programs 'Life Stats.lnk'
-$desktop = Join-Path $desktopDir 'Life Stats.lnk'
-foreach ($lnk in $startMenu, $desktop) {
-    $sc = $shell.CreateShortcut($lnk)
-    $sc.TargetPath = $python
-    $sc.Arguments = '"' + $app + '" --app'
-    $sc.WorkingDirectory = $root
-    $sc.IconLocation = "$icoPath,0"
-    $sc.Description = 'Open Life Stats'
-    $sc.Save()
-}
-
-Write-Host ''
-Write-Host 'Done. Shortcuts created:'
-Write-Host "  $startMenu"
-Write-Host "  $desktop"
-Write-Host ''
-Write-Host 'To put it on the taskbar: open the Start menu, type "Life Stats",'
-Write-Host 'right-click it and choose "Pin to taskbar". (Windows only lets you do this by hand.)'
-Write-Host 'If the taskbar still shows an old logo: open Life Stats once, then unpin it and pin it again.'

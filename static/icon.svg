@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- Life Stats "Notebook line": a line of days rising across graph paper to today's dot.
-       The same drawing as the header logo, on its own tile; make-shortcut.ps1 draws icon.ico from these numbers. -->
+       The same drawing as the header logo, on its own tile; tools/draw-icon.ps1 draws icon.ico from these numbers. -->
   <rect x="0.5" y="0.5" width="63" height="63" rx="15" fill="#183a37"/>
   <path d="M16 8V56M28 8V56M40 8V56M52 8V56M8 16H56M8 28H56M8 40H56M8 52H56" stroke="#ffffff" stroke-width="1" opacity=".14"/>
   <polyline points="12,44 20,38 27,41 34,29 41,33 50,20" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
