@@ -47,6 +47,15 @@ class Pins(unittest.TestCase):
         self.assertIn("console=False", text)
         self.assertNotIn('"data"', text, "the spec must never pick up the data folder")
 
+    def test_the_tauri_cli_is_pinned_to_one_2_x_version_and_the_lockfile_agrees(self):
+        """The desktop app's build tool comes from desktop/package.json, never a global install (ADR 0004)."""
+        import json
+        package = json.loads((ROOT / "desktop" / "package.json").read_text(encoding="utf-8"))
+        version = package["devDependencies"]["@tauri-apps/cli"]
+        self.assertRegex(version, r"^2\.\d+\.\d+$", "pin one exact Tauri 2 version, with no ^ or ~")
+        lock = json.loads((ROOT / "desktop" / "package-lock.json").read_text(encoding="utf-8"))
+        self.assertEqual(lock["packages"]["node_modules/@tauri-apps/cli"]["version"], version)
+
 
 if __name__ == "__main__":
     unittest.main()
