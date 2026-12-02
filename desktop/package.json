@@ -5,7 +5,10 @@
   "description": "The Life Stats Windows app: a Tauri window around the Life Stats server",
   "license": "UNLICENSED",
   "scripts": {
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "server": "py -3.13 ../tools/build_server.py --copy-to src-tauri/binaries",
+    "dev": "tauri dev",
+    "build": "tauri build"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.0"

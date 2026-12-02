@@ -13,3 +13,4 @@ An Accepted ADR is never rewritten. To change a decision, write a new one that s
 | [0006](0006-english-mit-no-personal-data.md) | English in the repo; MIT if public; personal data never in the repo | Accepted; licence part superseded by 0007 |
 | [0007](0007-public-source-all-rights-reserved.md) | Public repository, all rights reserved (no licence granted) | Accepted |
 | [0008](0008-pyinstaller-server-exe.md) | PyInstaller packages the Python server as `lifestats-server.exe` (build time only, until Phase 4) | Accepted |
+| [0009](0009-desktop-app-dependencies.md) | Desktop app dependencies: Tauri, single-instance and dialog plugins, serde; no shell plugin, HTTP crate or page IPC | Accepted |
