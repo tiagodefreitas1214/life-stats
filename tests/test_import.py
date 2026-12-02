@@ -137,7 +137,8 @@ class Import(unittest.TestCase):
         config_before = (target / "config.json").read_bytes()
         result = ls.import_folder(str(src))
         copies = saved_copies(target)
-        self.assertEqual([str(p) for p in copies], [result["backup"]])
+        # Resolved: a temp folder can have a short 8.3 name (C:\Users\RUNNER~1\…) while the server reports the long one.
+        self.assertEqual([p.resolve() for p in copies], [Path(result["backup"]).resolve()])
         self.assertEqual((copies[0] / "config.json").read_bytes(), config_before)
         self.assertEqual(rows(copies[0] / "tracker.db", "SELECT count(*) FROM entries"), [(0,)])
 
