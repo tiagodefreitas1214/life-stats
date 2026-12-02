@@ -1,0 +1,47 @@
+/* The app's own pages, shown before the server's page (loading) or instead of it (error). */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f4ee;
+  --ink: #1d2422;
+  --muted: #55605c;
+  --accent: #183a37;
+  --dot: #c07a10;
+  --rule: #d9d5ca;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141917; --ink: #e8ebe7; --muted: #a3ada8; --accent: #8fc7bd; --dot: #f5b041; --rule: #2c3431; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+main { max-width: 34rem; padding: 2rem; }
+h1 { margin: 0 0 0.75rem; font-size: 1.4rem; font-weight: 600; color: var(--accent); }
+p { margin: 0 0 0.75rem; }
+.muted { color: var(--muted); }
+ol { margin: 0 0 1rem; padding-left: 1.25rem; }
+li { margin-bottom: 0.35rem; }
+code {
+  font: 0.9rem/1.4 Consolas, "Cascadia Mono", monospace;
+  background: color-mix(in srgb, var(--rule) 45%, transparent);
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.loading { text-align: center; }
+.dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-bottom: 1rem;
+  border-radius: 50%;
+  background: var(--dot);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; } }

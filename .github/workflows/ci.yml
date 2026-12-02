@@ -63,6 +63,31 @@ jobs:
       - name: Smoke test the exe without Python
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/smoke-server-exe.ps1
 
+  # The desktop app's Rust tests (desktop/src-tauri). Building the app needs the server exe as its sidecar.
+  # Not a required check (see the protect-main ruleset).
+  desktop:
+    name: desktop (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build lifestats-server.exe as the app's sidecar
+        run: python tools/build_server.py --copy-to desktop/src-tauri/binaries
+      - name: Current stable Rust (the dialog plugin needs 1.94 or newer)
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/src-tauri/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+      - name: Rust tests of the desktop app
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+
   node:
     name: node
     runs-on: ubuntu-latest

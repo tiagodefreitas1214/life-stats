@@ -29,6 +29,12 @@ node_modules/
 /build/
 /dist/
 /.venv-build/
+# The desktop app: Rust build output, its npm tools, the server exe copied in as its sidecar, and the
+# schemas Tauri generates at each build
+/desktop/src-tauri/target/
+/desktop/node_modules/
+/desktop/src-tauri/binaries/*.exe
+/desktop/src-tauri/gen/schemas/
 
 # ---- Operating system clutter -------------------------------------------------------------------
 .DS_Store
