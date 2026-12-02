@@ -318,6 +318,163 @@ def ensure_config():
     print(f"Created {CONFIG_PATH}")
 
 
+# ---------------------------------------------------------------- import from a folder
+
+IMPORT_LOCK = threading.Lock()  # one import at a time
+
+
+class ImportConflict(Exception):
+    """The data folder in use already holds a log, and replacing it wasn't asked for."""
+
+    def __init__(self, message, details):
+        super().__init__(message)
+        self.details = details
+
+
+def data_counts(conn):
+    """Days logged, timeline events and skipped values in a database. Before version 2, events were achievements."""
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+
+    def count(table):
+        return conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0] if table in tables else 0
+    return {"days": count("entries"), "events": count("events") + count("achievements"), "skipped": count("skipped_data")}
+
+
+def open_read_only(db_path):
+    """A database opened so that nothing can be written to it, not even a journal file next to it."""
+    return sqlite3.connect(f"{Path(db_path).resolve().as_uri()}?mode=ro", uri=True, timeout=10)
+
+
+def check_import_source(folder):
+    """The folder to import from, checked; returns its resolved path and its counts.
+
+    It must be a whole path to an existing Life Stats data folder (a tracker.db and a config.json with metrics)
+    that this version can read, and not the folder in use. Nothing in it is changed. Raises ValueError with a
+    message the user can act on.
+    """
+    if not isinstance(folder, str) or not folder.strip():
+        raise ValueError("choose the folder to import from")
+    path = Path(folder.strip())
+    if not path.is_absolute():
+        raise ValueError(f"give the whole path of the folder to import, such as C:\\Users\\you\\life-stats\\data (not {folder})")
+    if not path.is_dir():
+        raise ValueError(f"there is no folder at {path}")
+    path = path.resolve()
+    if path == DATA_DIR:
+        raise ValueError("that is the folder Life Stats is using now; choose the folder you want to bring in")
+    missing = [name for name in ("tracker.db", "config.json") if not (path / name).is_file()]
+    if missing:
+        raise ValueError(f"{path} isn't a Life Stats data folder: it has no {' and no '.join(missing)}")
+    try:
+        config = json.loads((path / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"the config.json in {path} can't be read ({exc}). Nothing was imported") from exc
+    if not isinstance(config, dict) or not isinstance(config.get("metrics"), list):
+        raise ValueError(f"the config.json in {path} has no list of metrics. Nothing was imported")
+    try:
+        with closing(open_read_only(path / "tracker.db")) as conn:
+            tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+            if "entries" not in tables:
+                raise ValueError(f"the tracker.db in {path} holds no Life Stats log. Nothing was imported")
+            version = conn.execute("PRAGMA user_version").fetchone()[0]
+            if version > DATA_VERSION:
+                raise ValueError(f"the log in {path} was saved by a newer Life Stats (data format {version}); "
+                                 "update this app first. Nothing was imported")
+            if version < 1 and conn.execute("SELECT 1 FROM entries LIMIT 1").fetchone():
+                raise ValueError(f"the log in {path} is from before November 2026 (data format 0) and can't be "
+                                 "imported. Nothing was imported")
+            return path, data_counts(conn)
+    except sqlite3.DatabaseError as exc:
+        raise ValueError(f"the tracker.db in {path} isn't a database Life Stats can read ({exc}). Nothing was imported") from exc
+
+
+def current_counts():
+    """The counts of the data folder in use (zero when it has no database yet)."""
+    if not DB_PATH.exists():
+        return {"days": 0, "events": 0, "skipped": 0}
+    with closing(connect()) as conn:
+        return data_counts(conn)
+
+
+def write_whole(path, data):
+    """Replace a file in one step, so it is never left half-written."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+
+
+def backup_before_import():
+    """Copy the whole data folder in use next to it, as <folder>-before-import-<time>, before an import changes it.
+
+    It lies outside backups/, so it is never pruned. The database is copied with SQLite's backup API, like every
+    other backup.
+    """
+    stamp = f"{datetime.now():%Y-%m-%d-%H%M%S}"
+    target = DATA_DIR.with_name(f"{DATA_DIR.name}-before-import-{stamp}")
+    n = 1
+    while target.exists():
+        n += 1
+        target = DATA_DIR.with_name(f"{DATA_DIR.name}-before-import-{stamp}-{n}")
+    target.mkdir(parents=True)
+    if DB_PATH.exists():
+        with closing(connect()) as src, closing(sqlite3.connect(target / "tracker.db")) as dst:
+            src.backup(dst)
+    for path in (CONFIG_PATH, SETTINGS_PATH):
+        if path.is_file():
+            shutil.copy2(path, target / path.name)
+    if BACKUP_DIR.is_dir():
+        shutil.copytree(BACKUP_DIR, target / "backups")
+    return target
+
+
+def import_folder(folder, overwrite=False, check=False, backups=True):
+    """Bring a Life Stats data folder (an old data/, say) into the data folder in use.
+
+    With check, only says what would be imported and what is there now. Otherwise, after a backup of the folder
+    in use (backup_before_import), it copies tracker.db with SQLite's backup API, config.json and settings.json,
+    and with backups the files in backups/, then brings the copy up to date like a start does (migrate_db,
+    rename_keys, convert_levels) and compares the counts. A folder in use that already holds a log is only
+    replaced with overwrite (ImportConflict otherwise). The source folder is opened read-only and never changed.
+    """
+    with IMPORT_LOCK:
+        source, wanted = check_import_source(folder)
+        before = current_counts()
+        has_data = any(before.values())
+        result = {"from": str(source), "source": wanted, "target": before, "targetHasData": has_data}
+        if check:
+            return result
+        if has_data and not overwrite:
+            raise ImportConflict(
+                f"Life Stats already holds {before['days']} days, {before['events']} events and {before['skipped']} "
+                "skipped values. Importing replaces them (a copy is kept first); confirm to go ahead", result)
+        saved = backup_before_import()
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with closing(open_read_only(source / "tracker.db")) as src, closing(connect()) as dst:
+            src.backup(dst)
+        write_whole(CONFIG_PATH, (source / "config.json").read_bytes())
+        if (source / "settings.json").is_file():
+            write_whole(SETTINGS_PATH, (source / "settings.json").read_bytes())
+        copied = 0
+        if backups and (source / "backups").is_dir():
+            BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+            for item in sorted((source / "backups").iterdir()):
+                if item.is_file():
+                    shutil.copy2(item, BACKUP_DIR / item.name)
+                    copied += 1
+        migrate_db()
+        try:
+            metrics = load_config()["metrics"]
+            rename_keys(metrics)
+            convert_levels(metrics)
+        except (RuntimeError, KeyError) as exc:  # a broken config is reported on the page instead
+            print(exc)
+        after = current_counts()
+        print(f"Imported {source}: {after['days']} days, {after['events']} events, {after['skipped']} skipped values; "
+              f"the previous data is in {saved}")
+        return {"from": str(source), "source": wanted, "target": after, "match": after == wanted,
+                "backup": str(saved), "backupsCopied": copied}
+
+
 def load_settings():
     """The saved settings, with the default for anything missing or no longer accepted."""
     try:
@@ -669,6 +826,18 @@ class Handler(BaseHTTPRequestHandler):
 
         if parts[:1] == ["export"] and method == "GET":
             return self.export(parts[1:])
+
+        if parts == ["import"] and method == "POST":
+            # Used by the desktop app's File > Import from a folder; see import_folder.
+            body = self.read_json()
+            if not isinstance(body, dict):
+                raise ValueError('send the folder to import as {"from": "C:\\\\path\\\\to\\\\data"}')
+            try:
+                return self.send_json(200, import_folder(body.get("from"), overwrite=body.get("overwrite") is True,
+                                                         check=body.get("check") is True,
+                                                         backups=body.get("backups") is not False))
+            except ImportConflict as exc:
+                return self.send_json(409, {"error": str(exc), **exc.details})
 
         if parts == ["shutdown"] and method == "POST":
             self.read_json()  # a JSON body can't be sent by a plain web form on another site
