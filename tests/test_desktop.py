@@ -62,6 +62,26 @@ class DesktopConfig(unittest.TestCase):
         cli = package["devDependencies"]["@tauri-apps/cli"]
         self.assertEqual(tauri.split(".")[:2], cli.split(".")[:2], "same minor version for the crate and the CLI")
 
+    def test_one_version_everywhere(self):
+        conf = tauri_conf()["version"]
+        cargo = re.search(r'^version\s*=\s*"([^"]+)"', (TAURI / "Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
+        npm = json.loads((ROOT / "desktop" / "package.json").read_text(encoding="utf-8"))["version"]
+        self.assertRegex(conf, r"^\d+\.\d+\.\d+$")
+        self.assertEqual((cargo, npm), (conf, conf), "tauri.conf.json, Cargo.toml and package.json give the same version")
+
+    def test_the_installer_is_nsis_for_the_current_user(self):
+        """Per user, as chosen for Phase 2: no admin prompt, the app goes into the user's profile."""
+        bundle = tauri_conf()["bundle"]
+        self.assertTrue(bundle["active"])
+        self.assertEqual(bundle["targets"], ["nsis"])
+        nsis = bundle["windows"]["nsis"]
+        self.assertEqual(nsis["installMode"], "currentUser")
+        self.assertNotIn("template", nsis, "Tauri's own installer script, so updates of Tauri bring its fixes")
+        self.assertNotIn("installerHooks", nsis, "nothing extra runs at install or uninstall")
+
+    def test_the_installed_exe_keeps_the_name_the_scripts_look_for(self):
+        self.assertEqual(tauri_conf()["mainBinaryName"], "life-stats")  # tools/smoke-desktop.ps1, tools/test-installer.ps1
+
     def test_the_app_pages_load_no_script_from_elsewhere(self):
         csp = tauri_conf()["app"]["security"]["csp"]
         self.assertIn("default-src 'self'", csp)

@@ -32,6 +32,23 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
 |---|---|
 | ![Correlations](docs/correlations.png) | ![Settings](docs/settings.png) |
 
+## Install on Windows
+
+Download `Life-Stats_<version>_x64-setup.exe` from the
+[Releases](https://github.com/tiagodefreitas1214/life-stats/releases) page and run it. It installs Life Stats for
+your Windows account only (no administrator prompt), with a Start menu entry and a desktop shortcut. Nothing else
+is needed: no Python, no terminal. To pin it to the taskbar, right-click it in the Start menu → **Pin to taskbar**.
+
+- **SmartScreen** may say "Windows protected your PC", because the installer isn't signed. Click **More info**,
+  then **Run anyway**.
+- **Your log** lives in `%APPDATA%\LifeStats`. Uninstalling never deletes it, and installing again picks it up.
+  The uninstaller's "delete the application data" box only clears the app's own cache (folders named
+  `com.tiagodefreitas.lifestats`), never your log.
+- **Updating**: run the newer installer. Your log stays where it is.
+- **Bringing in an existing log** (a `data` folder from running Life Stats with Python): **File → Import from a
+  folder…**. It shows what it found and asks first, keeps a copy of what the app held
+  (`%APPDATA%\LifeStats-before-import-…`), and never changes the folder you import from.
+
 ## Try it
 
 You need [Python](https://www.python.org/downloads/) 3.9 or newer and a current browser. Nothing else: Life
