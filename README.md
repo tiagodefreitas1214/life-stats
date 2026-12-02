@@ -190,6 +190,7 @@ Everything you track is defined in `data/config.json`. Edit it and reload the pa
 | GET / POST | `/api/skipped` | values left blank on purpose; skip some (`{"day": "YYYY-MM-DD", "metrics": ["sleep"]}`) |
 | DELETE | `/api/skipped/YYYY-MM-DD/metric` | undo one skip |
 | GET | `/api/export/entries.csv`, `/api/export/events.csv`, `/api/export/data.json` | downloads |
+| POST | `/api/import` | bring another Life Stats data folder into this one (`{"from": "C:\\...\\data"}`; `"check": true` only counts; a log in use is replaced only with `"overwrite": true`, after a backup to `<folder>-before-import-<time>`; `"backups": false` leaves its `backups/` behind). The source folder is never changed |
 | POST | `/api/shutdown` | stop the server (what `--stop` calls; needs a JSON body) |
 | GET | `/api/health` | `{"app": "life-stats", "ok": true}` once the server is up (reads no file) |
 

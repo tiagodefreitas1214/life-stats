@@ -9,6 +9,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod http;
+mod import;
 mod sidecar;
 
 use std::path::PathBuf;
@@ -26,9 +27,22 @@ fn main() {
     let port = Arc::new(AtomicU16::new(0)); // 0 until the server answers
 
     let setup_server = server.clone();
+    let menu_port = port.clone();
     let app = tauri::Builder::default()
         // First, so a second launch hands over to the running app before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_main(app)))
+        .plugin(tauri_plugin_dialog::init())
+        .menu(import::menu)
+        .on_menu_event(move |app, event| match event.id().as_ref() {
+            import::IMPORT => {
+                if let Some(window) = app.get_webview_window(MAIN) {
+                    let (app, p) = (app.clone(), menu_port.load(Ordering::SeqCst));
+                    std::thread::spawn(move || import::run(app, window, (p != 0).then_some(p)));
+                }
+            }
+            import::QUIT => app.exit(0),
+            _ => {}
+        })
         .setup(move |app| {
             let window = main_window(app.handle(), port.clone())?;
             std::thread::spawn(move || start_server(window, setup_server, port, options));
