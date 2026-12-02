@@ -1,0 +1,41 @@
+# Changelog
+
+Every notable change to Life Stats, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html): 0.x until the public launch.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-02
+
+The first version as a Windows app.
+
+### Added
+- **The Windows app.** An installer (`Life-Stats_0.1.0_x64-setup.exe`) puts Life Stats in the Start menu and opens
+  it in its own window, with no Python or terminal needed. It installs for your Windows account only, without an
+  administrator prompt. Your log lives in `%APPDATA%\LifeStats` and stays there when the app is uninstalled or
+  updated.
+- Opening Life Stats a second time brings the open window to the front.
+- **File → Import from a folder…** brings an existing Life Stats data folder into the app. It shows what it found
+  and asks first, keeps a copy of what the app held (`%APPDATA%\LifeStats-before-import-…`), compares the counts
+  after copying, and never changes the folder it imports from.
+- Mood is rated from 0 to 10: 0 is the worst possible day, or "none at all" where higher is worse. Two new mood
+  metrics: **Anger** (four levels) and **Sadness** (0 to 10). `tools/upgrade_config_phase1.py` brings an existing
+  config up to date, after a backup.
+- The server runs inside the app: a free port (`--port 0`) reported in a port file, `--parent-pid` so it never
+  outlives the app, `GET /api/health`, `POST /api/import`, and the data in `%APPDATA%\LifeStats` when packaged
+  as `lifestats-server.exe`.
+
+### Changed
+- Running from source (`py lifestats.py`) is now for development and the demo; the Windows app is the way to use
+  Life Stats day to day.
+
+### Removed
+- `make-shortcut.ps1` and the Start-menu shortcut it made, which started the Python server. The installer's
+  shortcuts replace them. Its icon drawing moved to `tools/draw-icon.ps1`.
+
+### Fixed
+- A one-time config backup (`config-before-*.json`) no longer takes the place of one of the 30 daily backups.
+
+[Unreleased]: https://github.com/tiagodefreitas1214/life-stats/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/tiagodefreitas1214/life-stats/releases/tag/v0.1.0

@@ -39,8 +39,11 @@ Run these from the repository root:
 
 | Suite | Command | Result |
 |---|---|---|
-| Python server | `py -m unittest discover tests` | 46 tests, all pass |
+| Python: server, import, app config, release | `py -m unittest discover tests` | 76 tests, all pass |
 | JavaScript records | `node --test` | 16 tests, all pass |
+| Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 24 tests, all pass |
+| The app end to end | `powershell -ExecutionPolicy Bypass -File tools\smoke-desktop.ps1` | all checks pass |
+| Install, uninstall, reinstall | `powershell -ExecutionPolicy Bypass -File tools\test-installer.ps1` | all checks pass (installs the app) |
 
 The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the
 migration tests, not failures. The test run leaves the working tree unchanged.

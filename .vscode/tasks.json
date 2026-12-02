@@ -2,10 +2,10 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Run Life Stats",
+      "label": "Run Life Stats (demo)",
       "type": "shell",
-      "command": "python lifestats.py",
-      "windows": { "command": "py lifestats.py" },
+      "command": "python lifestats.py --demo",
+      "windows": { "command": "py lifestats.py --demo" },
       "isBackground": true,
       "problemMatcher": [],
       "group": { "kind": "build", "isDefault": true },

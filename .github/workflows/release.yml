@@ -1,0 +1,134 @@
+name: Release
+
+# Builds the Windows installer on a clean runner from exactly the commit being released, tests it (the app's
+# smoke test, then a real install, uninstall and reinstall), and on a v* tag publishes a GitHub Release with the
+# installer and its SHA-256. On pull requests that touch what goes into the installer it only builds and tests,
+# so a change to this workflow is proved before a tag needs it. Not a required check (see protect-main).
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/release.yml"
+      - "desktop/**"
+      - "lifestats.py"
+      - "static/**"
+      - "config.example.json"
+      - "tools/build_server.py"
+      - "tools/lifestats-server.spec"
+      - "tools/requirements-build.txt"
+      - "tools/smoke-desktop.ps1"
+      - "tools/test-installer.ps1"
+      - "CHANGELOG.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    name: installer (windows)
+    runs-on: windows-latest
+    outputs:
+      name: ${{ steps.asset.outputs.name }}
+      sha256: ${{ steps.asset.outputs.sha256 }}
+      version: ${{ steps.asset.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Current stable Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/src-tauri/target
+          key: release-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+      - name: Build lifestats-server.exe as the app's sidecar
+        run: python tools/build_server.py --copy-to desktop/src-tauri/binaries
+      - name: Build the app and its installer
+        working-directory: desktop
+        run: |
+          npm ci
+          npx tauri build
+      - name: Smoke test the app (window, server, single instance, nothing left running)
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/smoke-desktop.ps1 -NoBuild
+      - name: Install test (install, uninstall and reinstall keep the data)
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/test-installer.ps1 -UninstallAtEnd
+      - name: Name the installer and take its SHA-256
+        id: asset
+        run: |
+          $version = (Get-Content desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $built = Get-ChildItem "desktop/src-tauri/target/release/bundle/nsis/*_${version}_x64-setup.exe" | Select-Object -First 1
+          if (-not $built) { throw "no installer for version $version" }
+          # GitHub turns spaces in asset names into dots, so the asset gets a name without any.
+          $name = "Life-Stats_${version}_x64-setup.exe"
+          Copy-Item $built.FullName $name
+          $sha = (Get-FileHash $name -Algorithm SHA256).Hash.ToLower()
+          "name=$name" >> $env:GITHUB_OUTPUT
+          "sha256=$sha" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "Installer: $name, SHA-256 $sha"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: Life-Stats_*_x64-setup.exe
+          if-no-files-found: error
+
+  release:
+    name: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # this job only: creating the release
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+      - name: The tag must be the app's version
+        run: |
+          if [ "${GITHUB_REF_NAME}" != "v${{ needs.installer.outputs.version }}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} but the app says version ${{ needs.installer.outputs.version }}."
+            exit 1
+          fi
+      - name: Release notes from CHANGELOG.md, with the SHA-256
+        run: |
+          version="${{ needs.installer.outputs.version }}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on && /^\[[^]]+\]: / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "::error::CHANGELOG.md has no section for $version."; exit 1; fi
+          {
+            echo
+            echo "### Download"
+            echo
+            echo "\`${{ needs.installer.outputs.name }}\` for Windows 10 and 11 (64-bit). The installer isn't signed, so"
+            echo "Windows SmartScreen may warn: choose **More info → Run anyway**."
+            echo
+            echo "SHA-256: \`${{ needs.installer.outputs.sha256 }}\`"
+            echo
+            echo "Check it in PowerShell: \`(Get-FileHash .\\${{ needs.installer.outputs.name }}).Hash\`"
+          } >> notes.md
+          cat notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "${{ needs.installer.outputs.name }}" \
+            --title "Life Stats ${{ needs.installer.outputs.version }}" --notes-file notes.md --verify-tag

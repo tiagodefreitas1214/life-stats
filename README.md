@@ -45,9 +45,13 @@ is needed: no Python, no terminal. To pin it to the taskbar, right-click it in t
   The uninstaller's "delete the application data" box only clears the app's own cache (folders named
   `com.tiagodefreitas.lifestats`), never your log.
 - **Updating**: run the newer installer. Your log stays where it is.
+- **Uninstalling**: Settings → Apps → Installed apps → Life Stats → Uninstall. Your log stays in
+  `%APPDATA%\LifeStats`; delete that folder yourself only if you really want it gone.
 - **Bringing in an existing log** (a `data` folder from running Life Stats with Python): **File → Import from a
   folder…**. It shows what it found and asks first, keeps a copy of what the app held
   (`%APPDATA%\LifeStats-before-import-…`), and never changes the folder you import from.
+- **Moving to another computer**: install Life Stats there, copy `%APPDATA%\LifeStats` to a USB stick or a
+  cloud folder, and import it with **File → Import from a folder…**.
 
 ## Try it
 
@@ -61,20 +65,18 @@ python lifestats.py --demo      # on Windows: py lifestats.py --demo
 This opens Life Stats with five months of made-up data in a temporary folder, on port 8766. Click around;
 nothing you do there touches a real log.
 
-## Use it for yourself
+## Run it from source
+
+On Windows, the app above is the way to use Life Stats. On other systems, or to work on it:
 
 ```
 python lifestats.py             # on Windows: py lifestats.py
 ```
 
-Your browser opens at <http://localhost:8765>. The first run creates `data/config.json` from
-`config.example.json`, with your log starting today. Stop it with Ctrl+C, or `python lifestats.py --stop`.
-
-**One click on Windows.** Run `make-shortcut.ps1` once (right-click → **Run with PowerShell**). It adds a
-**Life Stats** shortcut to the Start menu and the Desktop that starts the app without a terminal and opens it
-in its own Edge window. To pin it to the taskbar, find it in the Start menu, right-click, **Pin to taskbar**.
-Run the script again if you move the folder. After a new logo, open Life Stats once, then unpin and pin it again:
-Windows keeps a copy of a pinned icon.
+Your browser opens at <http://localhost:8765>, with the log in `data/` next to the code. The first run creates
+`data/config.json` from `config.example.json`, with your log starting today. Stop it with Ctrl+C, or
+`python lifestats.py --stop`. Once you use the Windows app, don't keep logging here as well: the app's log is a
+separate one, in `%APPDATA%\LifeStats` (bring a `data` folder into it with **File → Import from a folder…**).
 
 Other options: `--app` (own Edge window), `--no-browser`, `--data DIR` and `--port N` (another data folder
 and port; the tests use these, so they never touch your data; `--port 0` picks a free port). The desktop app
@@ -84,13 +86,19 @@ Packaged as the Windows app's `lifestats-server.exe`, the data lives in `%APPDAT
 
 ## Your data stays yours
 
-| What | Where |
+Your log is one folder: `%APPDATA%\LifeStats` with the Windows app (paste that into the Explorer address bar to
+open it), or `data/` when you run it from source. In it:
+
+| What | Where, inside that folder |
 |---|---|
-| Every day you log and every timeline event | `data/tracker.db` (SQLite) |
-| The metrics you track | `data/config.json` |
-| Style, light or dark, palettes, accent, layout | `data/settings.json` |
-| Daily backups of the database and the config (last 30 days you opened the app) | `data/backups/` |
-| Backups taken before a one-time change to the data or the config | `data/backups/pre-*.db` and `config-before-*.json`, never deleted |
+| Every day you log and every timeline event | `tracker.db` (SQLite) |
+| The metrics you track | `config.json` |
+| Style, light or dark, palettes, accent, layout | `settings.json` |
+| Daily backups of the database and the config (last 30 days you opened the app) | `backups/` |
+| Backups taken before a one-time change to the data or the config | `backups/pre-*.db` and `config-before-*.json`, never deleted |
+| Messages and errors of the server (when it runs without a window) | `tracker.log` |
+
+An import keeps the whole folder as it was next to it, in `LifeStats-before-import-<time>` (never deleted).
 
 - The server only listens on your own computer (127.0.0.1) and refuses requests made for other hosts.
 - `data/` is in `.gitignore`: your log never ends up in a repository. As a second lock, a pre-commit check in
@@ -101,7 +109,8 @@ Packaged as the Windows app's `lifestats-server.exe`, the data lives in `%APPDAT
 
 ## Make it yours
 
-Everything you track is defined in `data/config.json`. Edit it and reload the page; no restart needed.
+Everything you track is defined in `config.json` in your log's folder (`%APPDATA%\LifeStats\config.json` with the
+Windows app, `data/config.json` from source). Edit it and reload the page (F5); no restart needed.
 
 ```json
 { "key": "water", "label": "Water", "short": "Water", "category": "body", "type": "number", "unit": "L",
@@ -168,13 +177,13 @@ Everything you track is defined in `data/config.json`. Edit it and reload the pa
   palettes and accents are token sets chosen by attributes on `<html>`), and plain ES modules in `static/js/`, with
   the calculations (`stats.js`, `correlate.js`, `records.js`) kept free of the DOM. A new setting value goes in
   `SETTINGS` in `lifestats.py` and in `static/js/settings.js`, and a palette or accent also needs its block in
-  `style.css`; the tests check that they agree. The logo is `static/icon.svg`; `make-shortcut.ps1 -IconOnly` redraws
-  `static/icon.ico` from the same numbers.
+  `style.css`; the tests check that they agree. The logo is `static/icon.svg`; `tools\draw-icon.ps1` draws
+  `static/icon.ico` and the app's `icon.ico` from the same numbers.
 - Tests, which run on throwaway data:
 
   ```
-  python -m unittest discover tests     # server, data migrations, validation
-  node --test "tests/*.test.mjs"        # records and streaks (Node 22 or newer)
+  python -m unittest discover tests     # server, data migrations, validation, import, app config
+  node --test                           # records and streaks (Node 22 or newer)
   ```
 
 - The Windows app runs the server as `lifestats-server.exe`, built with PyInstaller (only at build time; see
@@ -184,6 +193,24 @@ Everything you track is defined in `data/config.json`. Edit it and reload the pa
   py -3.13 tools\build_server.py                                           # dist\lifestats-server.exe
   powershell -ExecutionPolicy Bypass -File tools\smoke-server-exe.ps1      # check it runs without Python
   ```
+
+- The Windows app is in `desktop/`: [Tauri](https://tauri.app) 2 around that server
+  ([ADR 0004](docs/adr/0004-tauri-desktop-capacitor-mobile.md), [ADR 0009](docs/adr/0009-desktop-app-dependencies.md)).
+  It needs Rust, the MSVC build tools and Node.js (see [docs/dev-setup.md](docs/dev-setup.md)):
+
+  ```
+  py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries      # the server, as the app's sidecar
+  cd desktop
+  npm ci                                                                   # the pinned Tauri CLI
+  npm run dev                                                              # run it (a debug build opens the demo)
+  npm run build                                                            # src-tauri\target\release\bundle\nsis\*-setup.exe
+  cd src-tauri; cargo test                                                 # the app's own tests
+  ```
+
+  `tools\smoke-desktop.ps1` builds the app and checks it end to end (window, server, single instance, nothing
+  left running); `tools\test-installer.ps1` installs, uninstalls and reinstalls it on a test-only data folder.
+  A `v*` tag makes GitHub Actions build, test and publish the installer (`.github/workflows/release.yml`);
+  changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 - Backing up the code to GitHub. The repository holds the code only, never `data/`. After a change:
 

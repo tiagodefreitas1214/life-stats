@@ -32,16 +32,29 @@ py lifestats.py --no-browser       # run the server only
 py lifestats.py --demo             # made-up data in a temp folder, port 8766; deleted on stop
 py lifestats.py --stop             # stop the running server (POST /api/shutdown)
 
-py -m unittest discover tests      # Python: server, migrations, validation
+py -m unittest discover tests      # Python: server, migrations, validation, import, desktop config
 node --test                        # Node 22+: records and streaks (tests/*.test.mjs)
+
+py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries   # lifestats-server.exe, the app's sidecar
+cd desktop; npm ci                 # once: the pinned Tauri CLI
+npm run dev                        # the app from source; a debug build opens the demo unless --data is given
+npm run build                      # the installer: src-tauri\target\release\bundle\nsis\Life Stats_<v>_x64-setup.exe
+cd src-tauri; cargo test           # Rust: port file, waits, HTTP client, import texts
+
+powershell -ExecutionPolicy Bypass -File tools\smoke-server-exe.ps1   # the server exe runs without Python
+powershell -ExecutionPolicy Bypass -File tools\smoke-desktop.ps1      # builds the app, checks it end to end
+powershell -ExecutionPolicy Bypass -File tools\test-installer.ps1     # installs, uninstalls, reinstalls (temp data)
 
 git config core.hooksPath .githooks   # once per clone: turns on the personal-data check
 ```
 
-The user's own copy usually runs headless (`pyw.exe`, from the Start-menu shortcut) on 8765. Static files are
-re-read on every request, but a change to `lifestats.py` needs a restart: `--stop`, wait until port 8765 stops
-answering, then start again. Starting too early fails with "Port 8765 is already in use". Do visual checks on
-the demo, never on the real log.
+The user's log lives in the **installed Windows app** (Start menu "Life Stats", data in `%APPDATA%\LifeStats`,
+protected like `data/`). `data/` holds the log from before 0.1.0, kept untouched as an extra backup: never run
+`py lifestats.py` without `--demo` or `--data`, which would open it. A change to `lifestats.py` or `static/` reaches
+the app only through a new server exe and installer. The smoke test and `test-installer.ps1` refuse to run while
+Life Stats is running (a second launch only focuses the open window) and `test-installer.ps1` refuses to replace
+an existing install unless `-AllowReinstall`: ask the user first. Do visual checks on the demo (`py lifestats.py
+--demo` or `npm run dev`), never on the real log.
 
 ## Current architecture
 
@@ -52,10 +65,25 @@ the demo, never on the real log.
     `%APPDATA%\LifeStats`, no browser opens, and `static/` and `config.example.json` come from inside the exe.
     The app starts it with `--port 0 --port-file F --parent-pid P`. It writes the port it got to F, stops
     when process P ends, and answers `GET /api/health`. Run from source, everything is as before.
+  - `POST /api/import` (`import_folder`) brings another data folder in: it checks it, backs up the folder in use
+    to `<folder>-before-import-<time>`, copies with SQLite's backup API from a read-only connection, migrates,
+    and compares the counts. The source is never changed.
+- **`desktop/`**: the Windows app, Tauri 2 (ADR 0004, 0009), with a plain front end (`src/`: loading and error
+  pages). It shows the server's page and nothing else; the page gets no IPC.
+  - `src-tauri/src/sidecar.rs`: starts `lifestats-server.exe` (from `binaries/`, built by `build_server.py`) with
+    `--port 0 --port-file %TEMP%\life-stats\server-<app pid>.json --parent-pid <app pid> --no-browser`, waits for
+    the port file and `/api/health` (20 s), then loads `http://localhost:<port>/`; on exit `POST /api/shutdown`,
+    5 s, then `taskkill /T`. App arguments `--data DIR` and `--demo` go to the server.
+  - `import.rs` (File → Import from a folder…), `http.rs` (a client for 127.0.0.1), `main.rs` (window, navigation
+    limits, single instance, menu).
+  - Installer: NSIS, per user, into `%LOCALAPPDATA%\Life Stats`. Uninstalling never deletes `%APPDATA%\LifeStats`;
+    the identifier (`com.tiagodefreitas.lifestats`, provisional) must never be `LifeStats`.
+  - Version in `tauri.conf.json`, `Cargo.toml` and `desktop/package.json` (kept equal by a test) and `CHANGELOG.md`.
+    `.github/workflows/release.yml` builds, tests and publishes the installer on a `v*` tag.
 - **Database** `data/tracker.db`: `entries` (one row per day, values as a JSON object keyed by metric),
   `events` (timeline), `skipped_data` (values left blank on purpose). The format is versioned with
   `PRAGMA user_version` (`DATA_VERSION`); `migrate_db` brings old databases up to date.
-- **Where things live** (all in `data/`, never committed):
+- **Where things live** (`%APPDATA%\LifeStats` for the app, `data/` run from source; never committed):
   - `config.json`: the metrics; created from `config.example.json` on first run; re-read on every request
   - `settings.json`: style, mode, palettes, accent, layout
   - `backups/`: daily copies (last 30) and `pre-*.db` copies before one-time changes (never deleted)
@@ -71,10 +99,15 @@ the demo, never on the real log.
 - **Adding a setting value**: `SETTINGS` in `lifestats.py`, `static/js/settings.js`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run
-  first, backup before writing).
+  first, backup before writing); the server build (`build_server.py`, `lifestats-server.spec`, pinned
+  `requirements-build.txt`, ADR 0008); `draw-icon.ps1` (the `.ico` from the numbers of `static/icon.svg`); and the
+  smoke and install tests (`smoke-server-exe.ps1`, `smoke-desktop.ps1`, `test-installer.ps1`).
 - **Tests** in `tests/`: `test_server.py` (unittest, each test on a temp data folder and port 8799),
-  `test_embeddable.py` (real server processes on temp folders and system-picked ports),
-  `test_upgrade_config.py` (the tools, on temp copies) and `records.test.mjs` (`node:test`).
+  `test_embeddable.py` (real server processes on temp folders and system-picked ports), `test_import.py`
+  (imports between temp folders), `test_upgrade_config.py` (the tools, on temp copies), `test_build_tools.py`,
+  `test_desktop.py` and `test_installer_guard.py` (the build and app config, the install test's guards),
+  `test_release.py` (version and changelog) and `records.test.mjs` (`node:test`); Rust tests in
+  `desktop/src-tauri/src` (`cargo test`).
 
 ## Target architecture (not built yet)
 
@@ -84,7 +117,7 @@ The app is moving from a local web server to desktop and mobile apps with sync. 
 - Each device keeps a **local SQLite** database, synced by **PowerSync** (0002) with **Supabase** in the EU
   (Frankfurt) later (0001). Per-user isolation through row level security (0005).
 - The UI moves to **React + TypeScript**, keeping the 3 styles, light/dark modes, palettes and accents (0003).
-- **Tauri** for desktop, **Capacitor** for mobile (0004). Security: TLS, provider disk encryption, RLS,
+- **Tauri** for desktop (built in Phase 2, around the Python server until Phase 4), **Capacitor** for mobile (0004). Security: TLS, provider disk encryption, RLS,
   optional 2FA; no end-to-end encryption (0005). English in the repo (0006); public, all rights
   reserved, no licence granted (0007).
 
