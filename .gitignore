@@ -19,6 +19,8 @@ life-stats-*.json
 # Secrets and local-only tool settings
 .env
 .env.*
+# Documents such as a printed plan or a bank statement dropped into the folder by mistake
+*.pdf
 .claude/settings.local.json
 
 # ---- Generated files ----------------------------------------------------------------------------

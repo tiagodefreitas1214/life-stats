@@ -139,7 +139,7 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
   timeline events (default `["mood"]`).
 - `dayStartsAtHour` (default 4): before that hour, it still counts as the previous day.
 - Mood is rated from 0 to 10: 0 is the worst possible day, or "none at all" where higher is worse, such as
-  stress and sadness. **Anger** has four levels (None, A little, Moderate, A lot) and **Sadness** is a 0–10
+  stress and sadness. **Anger** has four levels (None, Low, Moderate, High) and **Sadness** is a 0–10
   slider that stays "not rated" until you move it. A config made before these existed can be brought up to
   date with `py tools\upgrade_config_phase1.py --config data\config.json --dry-run` (shows what would
   change), then the same without `--dry-run`. It backs up the config to

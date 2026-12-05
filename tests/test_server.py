@@ -234,7 +234,7 @@ class ExampleConfig(unittest.TestCase):
         self.assertIn("0 = the worst possible day", mood["happiness"]["hint"])
         anger, sadness = mood["anger"], mood["sadness"]
         self.assertEqual((anger["type"], anger["levels"], anger["emptyValue"], anger["stat"], anger["required"]),
-                         ("level", ["None", "A little", "Moderate", "A lot"], 0, "count", True))
+                         ("level", ["None", "Low", "Moderate", "High"], 0, "count", True))
         self.assertEqual((sadness["step"], sadness["stat"], sadness["required"]), (0.25, "avg", True))
         self.assertNotIn("emptyValue", sadness)
         self.assertNotIn("since", anger)  # a new config starts today, so the metric is there from the start

@@ -38,7 +38,7 @@ def new_metrics(category, today):
     """The two metrics this step adds, in the order they are inserted."""
     return [
         {"key": "anger", "label": "Anger", "short": "Anger", "category": category, "type": "level",
-         "levels": ["No", "Poco", "Medio", "Mucho"], "emptyValue": 0, "stat": "count",
+         "levels": ["None", "Low", "Moderate", "High"], "emptyValue": 0, "stat": "count",
          # Like alcohol: Stats says "days per week" (not "days done"), and a level, which always has a value,
          # isn't counted in the "x / y done" line.
          "plainCount": True, "countsAsDone": False,
