@@ -305,9 +305,9 @@
       "type": "level",
       "levels": [
         "None",
-        "A little",
+        "Low",
         "Moderate",
-        "A lot"
+        "High"
       ],
       "emptyValue": 0,
       "stat": "count",

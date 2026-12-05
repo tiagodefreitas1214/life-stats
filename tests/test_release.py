@@ -27,6 +27,20 @@ class Release(unittest.TestCase):
         self.assertIn('tags: ["v*"]', text)
         self.assertIn("contents: write  # this job only", text)
 
+    def test_the_workflows_use_actions_that_run_on_node_24(self):
+        """GitHub is retiring Node 20 for actions. These are the first major versions of each action we use that
+        run on Node 24 (actions/cache v5, upload-artifact v6, download-artifact v7), so a copied old snippet
+        can't bring Node 20 back."""
+        first_on_node_24 = {"actions/checkout": 5, "actions/setup-python": 6, "actions/setup-node": 5,
+                            "actions/cache": 5, "actions/upload-artifact": 6, "actions/download-artifact": 7}
+        found = 0
+        for workflow in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            for action, major in re.findall(r"uses:\s*(actions/[\w-]+)@v(\d+)", workflow.read_text(encoding="utf-8")):
+                found += 1
+                self.assertIn(action, first_on_node_24, f"{workflow.name}: check which version of {action} runs on Node 24")
+                self.assertGreaterEqual(int(major), first_on_node_24[action], f"{workflow.name}: {action}@v{major} runs on Node 20")
+        self.assertGreater(found, 0)
+
     def test_the_page_and_the_app_use_the_same_icon(self):
         page = (ROOT / "static" / "icon.ico").read_bytes()
         app = (ROOT / "desktop" / "src-tauri" / "icons" / "icon.ico").read_bytes()

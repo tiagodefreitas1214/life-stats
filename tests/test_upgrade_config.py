@@ -128,13 +128,23 @@ class UpgradeConfig(unittest.TestCase):
 
         self.assertEqual(by_key["anger"], {
             "key": "anger", "label": "Anger", "short": "Anger", "category": "mood", "type": "level",
-            "levels": ["No", "Poco", "Medio", "Mucho"], "emptyValue": 0, "stat": "count", "plainCount": True,
+            "levels": ["None", "Low", "Moderate", "High"], "emptyValue": 0, "stat": "count", "plainCount": True,
             "countsAsDone": False, "required": True, "since": TODAY, "hint": "How angry did you feel today?"})
         sad = by_key["sadness"]
         self.assertEqual((sad["type"], sad["min"], sad["max"], sad["step"], sad["stat"], sad["required"], sad["since"]),
                          ("scale", 0, 10, 0.25, "avg", True, TODAY))
         self.assertNotIn("emptyValue", sad)  # an unrated slider stays "not rated"
         self.assertIn("Backup of the old config", out)
+
+    def test_an_upgraded_config_and_a_new_one_rate_mood_the_same_way(self):
+        """A user who upgrades an old config and one who starts fresh must get the same anger levels and sadness
+        scale, or their logs mean different things (the example once said "A little / A lot", the script "Poco")."""
+        example = {m["key"]: m for m in json.loads((ROOT / "config.example.json").read_text(encoding="utf-8"))["metrics"]}
+        for added in up.new_metrics("mood", TODAY):
+            fresh = example[added["key"]]
+            for field in ("type", "levels", "min", "max", "step", "emptyValue", "stat", "plainCount", "countsAsDone",
+                          "required", "hint"):
+                self.assertEqual(added.get(field), fresh.get(field), f'{added["key"]}.{field}')
 
     def test_a_second_run_changes_nothing(self):
         self.write()

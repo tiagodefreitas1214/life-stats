@@ -6,6 +6,13 @@ Every notable change to Life Stats, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+- A new config, and `tools/upgrade_config_phase1.py`, give **Anger** the levels None, Low, Moderate and High
+  (before: "A little" and "A lot" in a new config, Spanish words from the script). An existing log is not changed.
+- The build and release workflows use actions that run on Node 24 (`actions/cache` v5, `upload-artifact` v6,
+  `download-artifact` v7), as GitHub retires Node 20.
+- `.gitignore` also leaves out PDF files, so a document dropped into the folder can't be committed by mistake.
+
 ## [0.1.0] - 2026-12-02
 
 The first version as a Windows app.
