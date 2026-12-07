@@ -120,9 +120,11 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
     its markup in `legacy/*.html`; `legacy.ts`, what each old view draws when its tab opens; `Panel.tsx`, the
     section every view is drawn in; `BrandLogo.tsx`), `nav.ts` (how old views switch tabs without importing the
     shell)
-  - Views drawn by React: `settings/` (`options.ts`, the list of settings and their values; `SettingsView.tsx`)
+  - Views drawn by React (a view that shows the log reads the store through `useStore.ts`): `settings/`
+    (`options.ts`, the list of settings and their values; `SettingsView.tsx`), `missing/` (`days.ts`, the blank and
+    skipped days, also behind the Log tab's reminder; `MissingView.tsx`)
   - Old views, ported to React one by one in step 3.6: `log.js`, `statsview.js`, `corrview.js`, `recordsview.js`,
-    `timeline.js`, `missing.js`, `charts.js` (SVG)
+    `timeline.js`, `charts.js` (SVG)
 - **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run

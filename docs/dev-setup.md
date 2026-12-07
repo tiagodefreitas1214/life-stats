@@ -42,7 +42,7 @@ Run these from the repository root:
 |---|---|---|
 | Python: server, import, app config, release | `py -m unittest discover tests` | 85 tests, all pass |
 | The page: types, lint, formatting, unit tests, build | `npm ci`, then `npm run check`, in `web\` | all pass (checked in CI too); the repository tests start `py lifestats.py` on a temp folder |
-| The page end to end (Playwright) | `npm run e2e` in `web\` | 13 tests, all pass; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
+| The page end to end (Playwright) | `npm run e2e` in `web\` | 16 tests, all pass; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
 | The look, pixel for pixel, against `main` | `npm run visual:base` on `main`, then `npm run visual:compare` on the branch, in `web\` | 36 views, no pixel may differ (this PC only, never in CI) |
 | Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 24 tests, all pass |
 | The app end to end | `powershell -ExecutionPolicy Bypass -File tools\smoke-desktop.ps1` | all checks pass |
@@ -59,6 +59,10 @@ GPU, colour gradients come out a little differently on each run. The screenshots
 
 The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the
 migration tests, not failures. The test run leaves the working tree unchanged.
+
+If every Vitest file fails at once with "Vitest failed to find the runner", the terminal's folder starts with a
+lowercase drive letter (`c:\Programing\…`, as VS Code sometimes opens it): Vitest then loads itself twice. Open
+the folder again with a capital letter (`cd C:\Programing\life-stats\web`) and run the tests again.
 
 VS Code may activate `.venv-build` (the build venv of `tools/build_server.py`) in its terminals, so `py` runs
 the venv's Python. The tests work in it too: the ones that start a server use the real interpreter, because a

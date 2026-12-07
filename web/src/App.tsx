@@ -5,8 +5,8 @@ import { flushSync } from 'react-dom';
 import { initTips } from './charts.js';
 import { corrHashParts } from './corrview.js';
 import { CONFIG, reloadEntries, setConfig, setEvents, setSkipped, today } from './data';
-import { dirty, flushSave, loadDay, saving, selDay } from './log.js';
-import { renderReminder } from './missing.js';
+import { dirty, flushSave, loadDay, renderReminder, saving, selDay } from './log.js';
+import { MissingView } from './missing/MissingView';
 import { registerNav } from './nav';
 import type { ExportKind, Repository } from './repository/types';
 import { SettingsView } from './settings/SettingsView';
@@ -29,7 +29,7 @@ const EXPORTS: readonly string[] = ['data.json', 'entries.csv', 'events.csv'] sa
 const isExport = (s: string | undefined): s is ExportKind => s !== undefined && EXPORTS.includes(s);
 
 /** The views drawn by React; the others are still old modules inside a LegacyView (plan step 3.6). */
-const PORTED: Partial<Record<View, ComponentType>> = { settings: SettingsView };
+const PORTED: Partial<Record<View, ComponentType>> = { missing: MissingView, settings: SettingsView };
 
 // The page starts once, even when React runs an effect twice (StrictMode, in development).
 let started = false;
