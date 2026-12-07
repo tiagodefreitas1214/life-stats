@@ -1,9 +1,10 @@
 /* The Log tab: one day's values, edited in place and saved automatically. */
-import { $, addDays, daysInclusive, el, fmt, fmtClock, fmtTime, isHM, isSet, longDate, mondayOf, numText, parseNumber, scrollToView, shortDate, transition } from './util.js';
+import { $, addDays, daysInclusive, el, fmt, fmtClock, fmtTime, isHM, isSet, longDate, mondayOf, numText, parseNumber, scrollToView, shortDate, transition, weekdayShort } from './util.js';
 import { CONFIG, catDot, catHead, catStyle, entries, groupedMetrics, levelOf, putEntry, removeEntry, repository, today, valueOf } from './data.js';
 import { computeStat, goalText, withUnit } from './stats.js';
 import { progressBar } from './charts.js';
-import { renderReminder } from './missing.js';
+import { missingDays } from './missing/days';
+import { showView } from './nav';
 
 export let selDay = null;    // day shown in the Log view
 let draft = {};       // values shown for selDay
@@ -13,6 +14,16 @@ export let saving = null;    // promise of the save in progress
 const AUTOSAVE_MS = 600;
 
 // ------------------------------------------------------------ LOG view
+/** Quiet line at the top of the Log view; empty when the last 7 days are complete. */
+export function renderReminder() {
+  const from = addDays(today(), -7);
+  const recent = missingDays().filter((x) => x.day >= from);
+  $('missing-note').replaceChildren(...(recent.length ? [el('div', { class: 'reminder' },
+    el('span', { text: 'Missing data:' }),
+    recent.map((x) => el('button', { type: 'button', class: 'linkbtn', onclick: () => goDay(x.day) }, weekdayShort(x.day) + ' ' + shortDate(x.day))),
+    el('button', { type: 'button', class: 'linkbtn', onclick: () => showView('missing') }, 'See all'))] : []));
+}
+
 const emptyOf = (m) => (m.emptyValue !== undefined ? m.emptyValue : null);
 
 export function loadDay(day) {
