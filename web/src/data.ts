@@ -127,6 +127,8 @@ export const groupedMetrics = () => GROUPS;
 
 const catColor = (c: CategoryWithSlot) => (c.slot ? 'var(--cat-' + c.slot + ')' : 'var(--muted)');
 export const catStyle = (c: CategoryWithSlot) => '--cat:' + catColor(c);
+/** The same colour as a React style: { '--cat': … }. */
+export const catVars = (c: CategoryWithSlot) => ({ '--cat': catColor(c) });
 /** The category a metric belongs to (with its colour slot). */
 export const catOf = (m: Metric) => CAT_OF.get(m.key) || OTHER;
 export const colorOf = (m: Metric) => catColor(catOf(m));
