@@ -113,10 +113,14 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
     HTTP one against a real server on a temp folder, started by `web/test/api-server.mjs`)
   - The store: `data.ts` (config, days, events, skips and their lookups; changes go through setters, which notify
     `subscribe()` listeners, for `useSyncExternalStore` from 3.5) and the repository the views save through
-  - Views: `main.js` (entry: sets up the repository, tabs, URL hash; the only module that does anything when
-    imported, which `imports.test.ts` checks), `nav.ts` (how views switch tabs without importing `main.js`),
-    `log.js`, `statsview.js`, `corrview.js`, `recordsview.js`, `timeline.js`, `missing.js`, `settings.js`,
-    `charts.js` (SVG)
+  - The React shell: `main.tsx` (entry: the repository, then React draws into `<main id="root">`; the only module
+    that does anything when imported, which `imports.test.ts` checks), `App.tsx` (header, offline banner, loading,
+    tab switching, the address, Ctrl+S and leaving with unsaved work), `shell/` (`Tabs.tsx`, the WAI-ARIA tab
+    list; `hash.ts`, the address; `LegacyView.tsx`, a section whose inside an old view still draws, set once from
+    its markup in `legacy/*.html`; `legacy.ts`, what each old view draws when its tab opens), `nav.ts` (how old
+    views switch tabs without importing the shell)
+  - Old views, ported to React one by one in step 3.6: `log.js`, `statsview.js`, `corrview.js`, `recordsview.js`,
+    `timeline.js`, `missing.js`, `settings.js`, `charts.js` (SVG)
 - **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings.js`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run
@@ -130,7 +134,8 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   `test_desktop.py` and `test_installer_guard.py` (the build and app config, the install test's guards),
   `test_release.py` (version and changelog); the page's unit tests next to their modules in `web/src/*.test.ts`
   (Vitest: records and streaks, dates and numbers, the repository contract, the store; they need Python for the
-  HTTP repository's test server); end-to-end tests in `web/e2e/` (Playwright, on the demo; they
+  HTTP repository's test server), with component tests in `*.test.tsx` (React Testing Library, in jsdom: a
+  `// @vitest-environment jsdom` first line); end-to-end tests in `web/e2e/` (Playwright, on the demo; they
   find things by role and visible text so they survive the move to React, and fail on any error in the page);
   Rust tests in `desktop/src-tauri/src` (`cargo test`).
 

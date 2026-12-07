@@ -7,6 +7,8 @@ package-lock.json
 index.html
 src/*.js
 src/style.css
+# The old views' markup, moved out of index.html as it was (plan step 3.5); each file goes when its view is ported
+src/legacy/
 public/
 # Playwright's reports, and the pictures visual:base takes
 test-results/
