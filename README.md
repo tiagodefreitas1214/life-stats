@@ -178,7 +178,7 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 - `web/` is the page, built by [Vite](https://vite.dev) into `web/dist/`, which the server serves
   ([ADR 0010](docs/adr/0010-frontend-toolchain.md)): `index.html`, `src/style.css` (every colour and font is a
   token; styles, light and dark, palettes and accents are token sets chosen by attributes on `<html>`), the
-  modules in `src/`, with the calculations (`stats.js`, `correlate.js`, `records.js`) kept free of the DOM, and
+  modules in `src/`, with the calculations (`stats.ts`, `correlate.ts`, `records.ts`, typed) kept free of the DOM, and
   fonts, textures and icons in `public/`. A new setting value goes in `SETTINGS` in `lifestats.py` and in
   `web/src/settings.js`, and a palette or accent also needs its block in `style.css`; the tests check that they
   agree. The logo is `web/public/icon.svg`; `tools\draw-icon.ps1` draws `web/public/icon.ico` and the app's
@@ -199,8 +199,7 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 
   ```
   python -m unittest discover tests     # server, data migrations, validation, import, app config
-  node --test "tests/*.test.mjs"        # records and streaks (Node 22 or newer)
-  cd web && npm test                    # the page's unit tests (Vitest)
+  cd web && npm test                    # the page's unit tests (Vitest): records, streaks, dates, numbers
   ```
 
 - The Windows app runs the server as `lifestats-server.exe`, built with PyInstaller (only at build time; see

@@ -33,7 +33,6 @@ py lifestats.py --demo             # made-up data in a temp folder, port 8766; d
 py lifestats.py --stop             # stop the running server (POST /api/shutdown)
 
 py -m unittest discover tests      # Python: server, migrations, validation, import, desktop config
-node --test "tests/*.test.mjs"     # Node 22+: records and streaks
 
 cd web; npm ci                     # once per clone and after package-lock.json changes: the page's pinned tools
 npm run build                      # web/dist/, the page the server serves (needed before running from source)
@@ -104,7 +103,8 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   `package.json` with the lockfile; each one is listed in ADR 0010, and a test checks it. TypeScript is strict;
   Prettier formats `.ts` files (the old `.js` files keep their layout until they are ported).
 - **`web/src/`**: the modules (plain `.js` until each moves to TypeScript and React in Phase 3).
-  - Calculations with no DOM, testable in Node: `stats.js`, `records.js`, `correlate.js`, `util.js`
+  - Calculations with no DOM, in TypeScript with their unit tests: `stats.ts`, `records.ts`, `correlate.ts`,
+    `util.ts`; the shapes of the config and the log in `types.ts`; `data.d.ts` types `data.js` until 3.4
   - Shared state and the API client: `data.js`
   - Views: `main.js` (entry, tabs, URL hash), `log.js`, `statsview.js`, `corrview.js`, `recordsview.js`,
     `timeline.js`, `missing.js`, `settings.js`, `charts.js` (SVG)
@@ -119,8 +119,8 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   `test_embeddable.py` (real server processes on temp folders and system-picked ports), `test_import.py`
   (imports between temp folders), `test_upgrade_config.py` (the tools, on temp copies), `test_build_tools.py`,
   `test_desktop.py` and `test_installer_guard.py` (the build and app config, the install test's guards),
-  `test_release.py` (version and changelog) and `records.test.mjs` (`node:test`); the page's unit tests next to
-  their modules in `web/src/*.test.ts` (Vitest); end-to-end tests in `web/e2e/` (Playwright, on the demo; they
+  `test_release.py` (version and changelog); the page's unit tests next to their modules in `web/src/*.test.ts`
+  (Vitest: records and streaks, dates and numbers); end-to-end tests in `web/e2e/` (Playwright, on the demo; they
   find things by role and visible text so they survive the move to React, and fail on any error in the page);
   Rust tests in `desktop/src-tauri/src` (`cargo test`).
 
