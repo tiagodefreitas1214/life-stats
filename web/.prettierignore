@@ -8,3 +8,6 @@ index.html
 src/*.js
 src/style.css
 public/
+# Playwright's reports
+test-results/
+playwright-report/

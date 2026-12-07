@@ -39,6 +39,8 @@ cd web; npm ci                     # once per clone and after package-lock.json 
 npm run build                      # web/dist/, the page the server serves (needed before running from source)
 npm run dev                        # the page with live reload on :5173, /api/ sent to the demo on :8766
 npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
+npm run e2e                        # build, then end-to-end tests (Playwright) on a demo server on port 8790;
+                                   # Edge on Windows, Chromium elsewhere; screenshots in test-results/screenshots/
 
 py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries   # builds web/, then lifestats-server.exe
 cd desktop; npm ci                 # once: the pinned Tauri CLI
@@ -118,7 +120,9 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   (imports between temp folders), `test_upgrade_config.py` (the tools, on temp copies), `test_build_tools.py`,
   `test_desktop.py` and `test_installer_guard.py` (the build and app config, the install test's guards),
   `test_release.py` (version and changelog) and `records.test.mjs` (`node:test`); the page's unit tests next to
-  their modules in `web/src/*.test.ts` (Vitest); Rust tests in `desktop/src-tauri/src` (`cargo test`).
+  their modules in `web/src/*.test.ts` (Vitest); end-to-end tests in `web/e2e/` (Playwright, on the demo; they
+  find things by role and visible text so they survive the move to React, and fail on any error in the page);
+  Rust tests in `desktop/src-tauri/src` (`cargo test`).
 
 ## Target architecture (not built yet)
 

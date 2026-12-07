@@ -118,6 +118,46 @@ jobs:
         working-directory: web
         run: npm run check
 
+  # The end-to-end tests (plan step 3.3) on the demo, in Chromium, and screenshots of every tab in each style, light
+  # and dark, kept with the run as the "screenshots" artifact for checking the look by eye.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install the page's tools
+        working-directory: web
+        run: npm ci
+      - name: Install Chromium for Playwright
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests and screenshots
+        working-directory: web
+        run: npm run e2e
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: web/test-results/screenshots/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            web/playwright-report/
+            web/test-results/
+          retention-days: 14
+
   personal-data:
     name: personal-data
     runs-on: ubuntu-latest
