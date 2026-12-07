@@ -1,0 +1,116 @@
+// The Records tab: personal records, streaks and bests for every metric, over all time or one year. Everything is
+// calculated in records.ts, from logged days only; view.ts picks what to show.
+import { useState, type ReactNode } from 'react';
+import { CatDot } from '../components/CatDot';
+import { CatHead } from '../components/CatHead';
+import { CONFIG, catVars, firstLogged, groupedMetrics, today } from '../data';
+import { spanText, type RecordRow } from '../records';
+import type { Metric } from '../types';
+import { useStore } from '../useStore';
+import { loggingRow, metricRows, rangeOf, recordsNote, yearsLogged, type Range } from './view';
+
+export function RecordsView() {
+  useStore();
+  const [chosen, setChosen] = useState('all'); // 'all' or a year such as '2026'
+
+  if (!CONFIG) return <Frame />;
+  const years = yearsLogged();
+  const scope = chosen !== 'all' && !years.includes(chosen) ? 'all' : chosen; // a year with nothing left is all time
+  const range = rangeOf(scope, CONFIG.startDate, today());
+  const logging = loggingRow(range, CONFIG.requiredFrom);
+  return (
+    <Frame
+      scopes={['all', ...years].map((s) => (
+        <button key={s} type="button" aria-pressed={s === scope} onClick={() => setChosen(s)}>
+          {s === 'all' ? 'All time' : s}
+        </button>
+      ))}
+      note={recordsNote(scope, range)}
+      overview={
+        logging ? (
+          <article className="rec rec-wide">
+            <div className="rec-head">
+              <span className="rec-name">Logging</span>
+              <span className="hint">
+                a day counts when it was saved with every required value, or that value skipped on purpose
+              </span>
+            </div>
+            <Rows rows={[logging]} />
+          </article>
+        ) : null
+      }
+      list={groupedMetrics().map((g) => {
+        const ms = g.metrics.filter((m) => m.records !== false);
+        if (!ms.length) return null;
+        return (
+          <section key={g.cat.key} className="cat" style={catVars(g.cat)}>
+            <CatHead cat={g.cat} />
+            <div className="recgrid">
+              {ms.map((m) => (
+                <MetricCard key={m.key} m={m} range={range} scope={scope} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    />
+  );
+}
+
+/** The tab's layout: the heading with the period buttons, the note, the logging card and the categories. */
+function Frame(p: { scopes?: ReactNode; note?: string; overview?: ReactNode; list?: ReactNode }) {
+  return (
+    <>
+      <div className="viewhead">
+        <h2>Records</h2>
+        <div className="seg" id="records-scope" role="group" aria-label="Period">
+          {p.scopes}
+        </div>
+      </div>
+      <p className="muted" id="records-note">
+        {p.note}
+      </p>
+      <div id="records-overview">{p.overview}</div>
+      <div className="cats" id="records-list">
+        {p.list}
+      </div>
+    </>
+  );
+}
+
+function MetricCard({ m, range, scope }: { m: Metric; range: Range; scope: string }) {
+  const first = firstLogged[m.key];
+  const rows = metricRows(m, range);
+  return (
+    <article className="rec">
+      <div className="rec-head">
+        <span className="rec-name">
+          <CatDot />
+          <span data-user-text>{m.label}</span>
+        </span>
+        {first ? <span className="hint">{'since ' + spanText(first, first)}</span> : null}
+      </div>
+      {rows.length ? (
+        <Rows rows={rows} />
+      ) : (
+        <p className="rec-empty">{'Nothing logged ' + (scope === 'all' ? 'yet.' : 'in ' + scope + '.')}</p>
+      )}
+    </article>
+  );
+}
+
+function Rows({ rows }: { rows: RecordRow[] }) {
+  return (
+    <dl className="rec-rows">
+      {rows.map((r, i) => (
+        <div key={i} className="rec-row">
+          <dt>{r.label}</dt>
+          <dd>
+            <b>{r.value}</b>
+            {r.when ? <span>{r.when}</span> : null}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
