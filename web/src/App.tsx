@@ -9,6 +9,7 @@ import { dirty, flushSave, loadDay, renderReminder, saving, selDay } from './log
 import { MissingView } from './missing/MissingView';
 import { registerNav } from './nav';
 import type { ExportKind, Repository } from './repository/types';
+import { RecordsView } from './records/RecordsView';
 import { SettingsView } from './settings/SettingsView';
 import { BrandLogo } from './shell/BrandLogo';
 import { hashFor, readHash } from './shell/hash';
@@ -32,6 +33,7 @@ const isExport = (s: string | undefined): s is ExportKind => s !== undefined && 
 /** The views drawn by React, told whether their tab is open; the others are still old modules inside a LegacyView
     (plan step 3.6). */
 const PORTED: Partial<Record<View, ComponentType<{ open: boolean }>>> = {
+  records: RecordsView,
   timeline: TimelineView,
   missing: MissingView,
   settings: SettingsView,
