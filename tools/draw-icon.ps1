@@ -1,10 +1,10 @@
-# Life Stats - draw the Windows icon (.ico) from the same numbers as static\icon.svg.
+# Life Stats - draw the Windows icon (.ico) from the same numbers as web\public\icon.svg.
 #
 #     powershell -ExecutionPolicy Bypass -File tools\draw-icon.ps1
 #
-# Writes static\icon.ico (the page's icon and the server exe's) and the app's desktop\src-tauri\icons\icon.ico
+# Writes web\public\icon.ico (the page's icon and the server exe's) and the app's desktop\src-tauri\icons\icon.ico
 # (the window, the installer and the shortcuts): the same file, so a test can check they agree. The PNG icons of
-# the app come from icon.svg itself:  cd desktop; npx tauri icon ..\static\icon.svg -o src-tauri\icons
+# the app come from icon.svg itself:  cd desktop; npx tauri icon ..\web\public\icon.svg -o src-tauri\icons
 # (then run this script again, as that command also writes an icon.ico of its own).
 #
 # The drawing: the Notebook line (a line of days rising across graph paper to today's dot) on a deep green rounded
@@ -80,7 +80,7 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {                                       
 foreach ($png in $pngs) { $w.Write([byte[]]$png) }
 $w.Flush()
 
-foreach ($target in 'static\icon.ico', 'desktop\src-tauri\icons\icon.ico') {
+foreach ($target in 'web\public\icon.ico', 'desktop\src-tauri\icons\icon.ico') {
     [System.IO.File]::WriteAllBytes((Join-Path $root $target), $out.ToArray())
     Write-Host "Drew $target"
 }

@@ -3,8 +3,8 @@
 # Build it with:   py -3.13 tools\build_server.py
 # (not with a PyInstaller of your own: the script installs the pinned version into .venv-build\ first)
 #
-# One file, no console window. static\ and config.example.json travel inside the exe and are unpacked next to
-# the code at each start (lifestats.py finds them through sys._MEIPASS). The data never goes in here: the
+# One file, no console window. The built page (web\dist\, as static\) and config.example.json travel inside the
+# exe and are unpacked next to the code at each start (lifestats.py finds them through sys._MEIPASS). The data never goes in here: the
 # packaged server keeps it in %APPDATA%\LifeStats.
 from pathlib import Path
 
@@ -14,7 +14,7 @@ a = Analysis(
     [str(ROOT / "lifestats.py")],
     pathex=[str(ROOT)],
     datas=[
-        (str(ROOT / "static"), "static"),
+        (str(ROOT / "web" / "dist"), "static"),
         (str(ROOT / "config.example.json"), "."),
     ],
     hiddenimports=["demo"],  # imported only with --demo, which the smoke test uses
@@ -30,7 +30,7 @@ exe = EXE(
     [],
     name="lifestats-server",
     console=False,  # started by the app, never in a terminal window
-    icon=str(ROOT / "static" / "icon.ico"),
+    icon=str(ROOT / "web" / "public" / "icon.ico"),
     upx=False,  # compressed exes are flagged by virus scanners more often
     debug=False,
     strip=False,

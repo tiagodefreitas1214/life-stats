@@ -2,8 +2,8 @@
 // Run with:  node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestPeriod, extremeDay, metricRecords, mostFrequent, seriesOf, spanText, steadiestWeek, streaksOf, weekRuns } from '../static/js/records.js';
-import { addDays } from '../static/js/util.js';
+import { bestPeriod, extremeDay, metricRecords, mostFrequent, seriesOf, spanText, steadiestWeek, streaksOf, weekRuns } from '../web/src/records.js';
+import { addDays } from '../web/src/util.js';
 
 const START = '2026-11-02'; // a Monday
 /** A series from START: one item per day; `undefined` = nothing logged that day. */

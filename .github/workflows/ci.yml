@@ -58,6 +58,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - uses: actions/setup-node@v5  # build_server.py builds the page (web/) first
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - name: Build lifestats-server.exe
         run: python tools/build_server.py
       - name: Smoke test the exe without Python
@@ -73,6 +78,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - uses: actions/setup-node@v5  # build_server.py builds the page (web/) first
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - name: Build lifestats-server.exe as the app's sidecar
         run: python tools/build_server.py --copy-to desktop/src-tauri/binaries
       - name: Current stable Rust (the dialog plugin needs 1.94 or newer)
@@ -88,6 +98,7 @@ jobs:
         working-directory: desktop/src-tauri
         run: cargo test --locked
 
+  # The page (web/, ADR 0010): types, lint, formatting, unit tests and the build; and the records tests.
   node:
     name: node
     runs-on: ubuntu-latest
@@ -96,8 +107,16 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - name: Records and streaks tests
-        run: node --test
+        run: node --test "tests/*.test.mjs"
+      - name: Install the page's tools
+        working-directory: web
+        run: npm ci
+      - name: Types, lint, formatting, unit tests and build
+        working-directory: web
+        run: npm run check
 
   personal-data:
     name: personal-data

@@ -33,9 +33,14 @@ py lifestats.py --demo             # made-up data in a temp folder, port 8766; d
 py lifestats.py --stop             # stop the running server (POST /api/shutdown)
 
 py -m unittest discover tests      # Python: server, migrations, validation, import, desktop config
-node --test                        # Node 22+: records and streaks (tests/*.test.mjs)
+node --test "tests/*.test.mjs"     # Node 22+: records and streaks
 
-py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries   # lifestats-server.exe, the app's sidecar
+cd web; npm ci                     # once per clone and after package-lock.json changes: the page's pinned tools
+npm run build                      # web/dist/, the page the server serves (needed before running from source)
+npm run dev                        # the page with live reload on :5173, /api/ sent to the demo on :8766
+npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
+
+py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries   # builds web/, then lifestats-server.exe
 cd desktop; npm ci                 # once: the pinned Tauri CLI
 npm run dev                        # the app from source; a debug build opens the demo unless --data is given
 npm run build                      # the installer: src-tauri\target\release\bundle\nsis\Life Stats_<v>_x64-setup.exe
@@ -50,7 +55,7 @@ git config core.hooksPath .githooks   # once per clone: turns on the personal-da
 
 The user's log lives in the **installed Windows app** (Start menu "Life Stats", data in `%APPDATA%\LifeStats`,
 protected like `data/`). `data/` holds the log from before 0.1.0, kept untouched as an extra backup: never run
-`py lifestats.py` without `--demo` or `--data`, which would open it. A change to `lifestats.py` or `static/` reaches
+`py lifestats.py` without `--demo` or `--data`, which would open it. A change to `lifestats.py` or `web/` reaches
 the app only through a new server exe and installer. The smoke test and `test-installer.ps1` refuse to run while
 Life Stats is running (a second launch only focuses the open window) and `test-installer.ps1` refuses to replace
 an existing install unless `-AllowReinstall`: ask the user first. Do visual checks on the demo (`py lifestats.py
@@ -59,10 +64,12 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
 ## Current architecture
 
 - **`lifestats.py`**: the whole server. Python 3.9+ standard library only: `http.server` (`ThreadingHTTPServer`)
-  and `sqlite3`. It listens on 127.0.0.1 only and rejects other `Host` headers. JSON API under `/api/`, static
-  files from `static/`. Nothing to install.
+  and `sqlite3`. It listens on 127.0.0.1 only and rejects other `Host` headers. JSON API under `/api/`, the page
+  from `web/dist/` (built by Vite; without a build, `/` answers with a "build it first" page). Nothing to install
+  for the server itself.
   - **Packaged** (frozen by PyInstaller as `lifestats-server.exe`, run by the desktop app): data defaults to
-    `%APPDATA%\LifeStats`, no browser opens, and `static/` and `config.example.json` come from inside the exe.
+    `%APPDATA%\LifeStats`, no browser opens, and the page (`web/dist/`, packed as `static/`) and
+    `config.example.json` come from inside the exe.
     The app starts it with `--port 0 --port-file F --parent-pid P`. It writes the port it got to F, stops
     when process P ends, and answers `GET /api/health`. Run from source, everything is as before.
   - `POST /api/import` (`import_folder`) brings another data folder in: it checks it, backs up the folder in use
@@ -89,25 +96,29 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   - `backups/`: daily copies (last 30) and `pre-*.db` copies before one-time changes (never deleted)
   - `tracker.log`: output when started without a console
 - **`demo.py`**: seeds the demo's made-up data.
-- **`static/`**: `index.html`, `style.css` (every colour and font is a token; styles, modes, palettes and
-  accents are token sets chosen by attributes on `<html>`), fonts, textures, icons.
-- **`static/js/`**: plain ES modules, no build step, no dependencies.
+- **`web/`**: the page, a Vite project (ADR 0010), built into `web/dist/` (never committed). `index.html`;
+  `public/` (fonts, textures, icons, copied as they are); `src/style.css` (every colour and font is a token;
+  styles, modes, palettes and accents are token sets chosen by attributes on `<html>`). Tools pinned in
+  `package.json` with the lockfile; each one is listed in ADR 0010, and a test checks it. TypeScript is strict;
+  Prettier formats `.ts` files (the old `.js` files keep their layout until they are ported).
+- **`web/src/`**: the modules (plain `.js` until each moves to TypeScript and React in Phase 3).
   - Calculations with no DOM, testable in Node: `stats.js`, `records.js`, `correlate.js`, `util.js`
   - Shared state and the API client: `data.js`
   - Views: `main.js` (entry, tabs, URL hash), `log.js`, `statsview.js`, `corrview.js`, `recordsview.js`,
     `timeline.js`, `missing.js`, `settings.js`, `charts.js` (SVG)
-- **Adding a setting value**: `SETTINGS` in `lifestats.py`, `static/js/settings.js`, and for a palette or
+- **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings.js`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run
   first, backup before writing); the server build (`build_server.py`, `lifestats-server.spec`, pinned
-  `requirements-build.txt`, ADR 0008); `draw-icon.ps1` (the `.ico` from the numbers of `static/icon.svg`); and the
+  `requirements-build.txt`, ADR 0008); `draw-icon.ps1` (the `.ico` from the numbers of `web/public/icon.svg`); and the
   smoke and install tests (`smoke-server-exe.ps1`, `smoke-desktop.ps1`, `test-installer.ps1`).
-- **Tests** in `tests/`: `test_server.py` (unittest, each test on a temp data folder and port 8799),
+- **Tests** in `tests/`: `test_server.py` (unittest, each test on a temp data folder and port 8799; the static-file
+  tests use a small stand-in page, so the Python tests never need Node or a build),
   `test_embeddable.py` (real server processes on temp folders and system-picked ports), `test_import.py`
   (imports between temp folders), `test_upgrade_config.py` (the tools, on temp copies), `test_build_tools.py`,
   `test_desktop.py` and `test_installer_guard.py` (the build and app config, the install test's guards),
-  `test_release.py` (version and changelog) and `records.test.mjs` (`node:test`); Rust tests in
-  `desktop/src-tauri/src` (`cargo test`).
+  `test_release.py` (version and changelog) and `records.test.mjs` (`node:test`); the page's unit tests next to
+  their modules in `web/src/*.test.ts` (Vitest); Rust tests in `desktop/src-tauri/src` (`cargo test`).
 
 ## Target architecture (not built yet)
 

@@ -94,7 +94,7 @@ export const scrollToView = (node, block) => node.scrollIntoView({ behavior: red
 export function transition(update, types) {
   if (!document.startViewTransition || reducedMotion()) { update(); return Promise.resolve(); }
   let vt;
-  try { vt = document.startViewTransition({ update, types: types || [] }); } catch (e) { vt = document.startViewTransition(update); }
+  try { vt = document.startViewTransition({ update, types: types || [] }); } catch { vt = document.startViewTransition(update); }
   vt.ready.catch(() => {}); // a transition cut short by the next one only skips its animation; the update still runs
   return vt.updateCallbackDone;
 }

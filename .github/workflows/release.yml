@@ -14,7 +14,7 @@ on:
       - ".github/workflows/release.yml"
       - "desktop/**"
       - "lifestats.py"
-      - "static/**"
+      - "web/**"
       - "config.example.json"
       - "tools/build_server.py"
       - "tools/lifestats-server.spec"

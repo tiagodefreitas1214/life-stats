@@ -42,7 +42,7 @@ class Release(unittest.TestCase):
         self.assertGreater(found, 0)
 
     def test_the_page_and_the_app_use_the_same_icon(self):
-        page = (ROOT / "static" / "icon.ico").read_bytes()
+        page = (ROOT / "web" / "public" / "icon.ico").read_bytes()
         app = (ROOT / "desktop" / "src-tauri" / "icons" / "icon.ico").read_bytes()
         self.assertEqual(page, app, "draw both with tools/draw-icon.ps1")
 

@@ -51,7 +51,8 @@ from urllib.parse import parse_qs, urlparse
 FROZEN = bool(getattr(sys, "frozen", False))
 ROOT = Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", ROOT))
-STATIC_DIR = RESOURCE_DIR / "static"
+# The page is built by Vite from web/ into web/dist/ (ADR 0010); the exe carries that build as static/.
+STATIC_DIR = RESOURCE_DIR / "static" if FROZEN else ROOT / "web" / "dist"
 EXAMPLE_CONFIG = RESOURCE_DIR / "config.example.json"
 LEGACY_CONFIG = ROOT / "config.json"  # where the config lived before it moved into data/
 MAX_LOG_BYTES = 1_000_000
@@ -515,7 +516,7 @@ def page_with_settings(html):
     for name in ("icon.svg", "icon.ico"):
         icon = STATIC_DIR / name
         if icon.exists():
-            html = html.replace(f'href="{name}"'.encode(), f'href="{name}?v={int(icon.stat().st_mtime)}"'.encode())
+            html = html.replace(f'href="/{name}"'.encode(), f'href="/{name}?v={int(icon.stat().st_mtime)}"'.encode())
     return html
 
 
@@ -711,8 +712,23 @@ def clean_event(body):
 
 # ---------------------------------------------------------------- HTTP
 
+# Run from source before the page was ever built (a fresh clone), the browser gets this instead of a bare 404.
+NOT_BUILT_PAGE = b"""<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Life Stats</title>
+<body style="font-family: system-ui, sans-serif; max-width: 40em; margin: 4em auto; line-height: 1.5">
+<h1>The page hasn't been built yet</h1>
+<p>Life Stats is running, but its page in <code>web/dist/</code> is missing. Build it once (it needs Node.js) and
+reload this page:</p>
+<pre>cd web
+npm ci
+npm run build</pre>
+<p>Your data is fine: nothing was read or changed.</p>
+</body></html>
+"""
+
+
 def static_file(path):
-    """The file in static/ that a URL path asks for, or None when there is none or it lies outside static/.
+    """The file in the built page (STATIC_DIR) that a URL path asks for, or None when there is none or it lies outside.
 
     Both sides are resolved before they are compared. The packaged server's static/ sits in %TEMP%, which
     can be a short 8.3 path (C:/Users/RUNNER~1/…) while a resolved file path is the long one, and every page
@@ -793,6 +809,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def static(self, path):
         target = static_file(path)
+        if target is None and path in ("", "/", "/index.html") and not (STATIC_DIR / "index.html").exists():
+            return self.send(503, NOT_BUILT_PAGE, "text/html; charset=utf-8")
         if target is None:
             return self.send_json(404, {"error": "not found"})
         ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")

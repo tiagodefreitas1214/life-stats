@@ -1,9 +1,11 @@
 """Server tests on throwaway databases (never your data).  Run with:  py -m unittest discover tests"""
+import http.client
 import importlib.util
 import json
 import sqlite3
 import sys
 import tempfile
+import threading
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
@@ -251,17 +253,53 @@ class ExampleConfig(unittest.TestCase):
             ls.clean_values(values, self.metrics, {})
 
 
+def built_page():
+    """A stand-in for the page Vite builds into web/dist/, so these tests need neither Node nor a build."""
+    root = Path(tempfile.mkdtemp())
+    (root / "assets").mkdir()
+    (root / "index.html").write_text('<html lang="en">\n<link rel="icon" href="/icon.ico">\n<link rel="icon" href="/icon.svg">\n')
+    (root / "assets" / "index-abc123.js").write_text("console.log(1)")
+    (root / "icon.ico").write_bytes(b"\0\0\1\0")
+    (root / "icon.svg").write_text("<svg/>")
+    return root
+
+
 class StaticFiles(unittest.TestCase):
     def setUp(self):
-        self.real = ls.STATIC_DIR
-        self.addCleanup(setattr, ls, "STATIC_DIR", self.real)
+        self.addCleanup(setattr, ls, "STATIC_DIR", ls.STATIC_DIR)
+        self.real = ls.STATIC_DIR = built_page()
 
     def test_files_are_found_when_the_folder_is_not_written_the_canonical_way(self):
         """The packaged server's static/ is in %TEMP%, which can be a short 8.3 path; a path with .. stands in for it."""
-        ls.STATIC_DIR = self.real.parent / "tools" / ".." / "static"
+        ls.STATIC_DIR = self.real / "assets" / ".."
         self.assertEqual(ls.static_file("/"), (self.real / "index.html").resolve())
-        self.assertEqual(ls.static_file("/js/main.js"), (self.real / "js" / "main.js").resolve())
+        self.assertEqual(ls.static_file("/assets/index-abc123.js"), (self.real / "assets" / "index-abc123.js").resolve())
         self.assertEqual(ls.static_file("/favicon.ico"), (self.real / "icon.ico").resolve())
+
+    def test_an_unbuilt_page_explains_how_to_build_it(self):
+        ls.STATIC_DIR = Path(tempfile.mkdtemp()) / "dist"  # a fresh clone: web/dist/ doesn't exist yet
+        server = ls.ThreadingHTTPServer(("127.0.0.1", 0), ls.Handler)
+        port = server.server_address[1]
+        self.addCleanup(setattr, ls, "ALLOWED_HOSTS", ls.ALLOWED_HOSTS)
+        ls.ALLOWED_HOSTS = {f"127.0.0.1:{port}"}
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def get(path):
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            try:
+                conn.request("GET", path)
+                res = conn.getresponse()
+                return res.status, res.read()
+            finally:
+                conn.close()
+
+        status, body = get("/")
+        self.assertEqual(status, 503)
+        self.assertIn(b"npm run build", body)
+        self.assertEqual(get("/missing.js")[0], 404)  # anything else is a plain "not found"
+        self.assertEqual(get("/api/health")[0], 200)  # the API works without the page
 
     def test_nothing_outside_static_is_served(self):
         for path in ("/../lifestats.py", "/js/../../config.example.json", "/missing.html", "/js"):
@@ -280,10 +318,12 @@ class StaticFiles(unittest.TestCase):
 class Icons(unittest.TestCase):
     def test_icon_links_carry_the_file_date_so_a_new_logo_gets_a_new_address(self):
         fresh_dir()
-        page = ls.page_with_settings(b'<html lang="en">\n<link rel="icon" href="icon.ico">\n<link rel="icon" href="icon.svg">')
+        self.addCleanup(setattr, ls, "STATIC_DIR", ls.STATIC_DIR)
+        ls.STATIC_DIR = built_page()
+        page = ls.page_with_settings((ls.STATIC_DIR / "index.html").read_bytes())
         for name in ("icon.ico", "icon.svg"):
             stamp = int((ls.STATIC_DIR / name).stat().st_mtime)
-            self.assertIn(f'href="{name}?v={stamp}"'.encode(), page)
+            self.assertIn(f'href="/{name}?v={stamp}"'.encode(), page)
 
 
 class Validation(unittest.TestCase):
@@ -323,9 +363,9 @@ class Validation(unittest.TestCase):
                       b'data-accent="teal" data-metric-view="cards"', page)
 
     def test_every_setting_has_its_choice_in_settings_js_and_its_colours_in_style_css(self):
-        """A new setting value needs an entry in SETTINGS, one in static/js/settings.js and, for colours, a CSS block."""
-        js = (ls.STATIC_DIR / "js" / "settings.js").read_text(encoding="utf-8")
-        css = (ls.STATIC_DIR / "style.css").read_text(encoding="utf-8")
+        """A new setting value needs an entry in SETTINGS, one in web/src/settings.js and, for colours, a CSS block."""
+        js = (ls.ROOT / "web" / "src" / "settings.js").read_text(encoding="utf-8")
+        css = (ls.ROOT / "web" / "src" / "style.css").read_text(encoding="utf-8")
         for key, values in ls.SETTINGS.items():
             self.assertIn(f"key: '{key}'", js)
             for value in values:

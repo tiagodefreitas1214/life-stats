@@ -12,6 +12,10 @@ Every notable change to Life Stats, newest first. The format follows
 - The build and release workflows use actions that run on Node 24 (`actions/cache` v5, `upload-artifact` v6,
   `download-artifact` v7), as GitHub retires Node 20.
 - `.gitignore` also leaves out PDF files, so a document dropped into the folder can't be committed by mistake.
+- The page moved from `static/` to `web/` and is now built with Vite into `web/dist/`, with TypeScript, ESLint,
+  Prettier and Vitest ([ADR 0010](docs/adr/0010-frontend-toolchain.md)). It looks and works exactly as before.
+  Running from source needs the page built once (`cd web`, `npm ci`, `npm run build`); without it the server
+  shows how. `tools/build_server.py` builds the page before the exe.
 
 ## [0.1.0] - 2026-12-02
 
