@@ -1,9 +1,9 @@
 // No module may touch the page when it is imported: from plan step 3.5, React imports the old views before their
-// markup exists. Only main.js starts things, so it is the one module left out. This runs in Node, where there is no
+// markup exists. Only main.tsx starts things, so it is the one module left out. This runs in Node, where there is no
 // `document` or `window`, so a module that touches either while loading fails to import.
 import { expect, test } from 'vitest';
 
-const modules = import.meta.glob(['./**/*.{js,ts}', '!./main.js', '!./**/*.test.ts']);
+const modules = import.meta.glob(['./**/*.{js,ts,tsx}', '!./main.tsx', '!./**/*.test.{ts,tsx}']);
 
 test('there are modules to check', () => {
   expect(Object.keys(modules).length).toBeGreaterThan(10);

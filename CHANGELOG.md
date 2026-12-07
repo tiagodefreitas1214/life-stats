@@ -6,6 +6,11 @@ Every notable change to Life Stats, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+- The tabs work from the keyboard: once a tab has the focus, the arrow keys move to the next or previous one, Home
+  and End to the first or last, and the tab you land on opens. Screen readers announce them as tabs, each tied to its
+  section.
+
 ### Changed
 - A new config, and `tools/upgrade_config_phase1.py`, give **Anger** the levels None, Low, Moderate and High
   (before: "A little" and "A lot" in a new config, Spanish words from the script). An existing log is not changed.
@@ -16,6 +21,8 @@ Every notable change to Life Stats, newest first. The format follows
   Prettier and Vitest ([ADR 0010](docs/adr/0010-frontend-toolchain.md)). It looks and works exactly as before.
   Running from source needs the page built once (`cd web`, `npm ci`, `npm run build`); without it the server
   shows how. `tools/build_server.py` builds the page before the exe.
+- The page runs on React ([ADR 0003](docs/adr/0003-react-typescript-ui.md)), and reaches its data through one
+  interface, so a later version can keep it on the device instead of in a server. It looks the same.
 
 ## [0.1.0] - 2026-12-02
 

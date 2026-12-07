@@ -196,6 +196,7 @@ code { font-family: var(--font-num); font-size: .92em; }
 .brand svg { width: 30px; height: 30px; flex: none; color: var(--accent); }
 .brand span { font: var(--display-weight) 24px/1 var(--font-display); letter-spacing: var(--display-track); }
 .tabs { display: flex; flex-wrap: wrap; gap: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius-sm) + 4px); padding: 4px; box-shadow: var(--shadow); }
+.tablist { display: contents; } /* the tab list's role, without a box: the nav still lays out the tabs */
 .tabs button { border: 0; background: transparent; border-radius: var(--radius-sm); padding: 7px 13px; font-weight: 600; font-size: 14px; color: var(--muted); }
 .tabs button:hover { color: var(--fg); }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-ink); }

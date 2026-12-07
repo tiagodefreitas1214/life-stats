@@ -2,6 +2,7 @@
 // Builds the Life Stats page into dist/, which lifestats.py serves (and which goes inside lifestats-server.exe).
 // `npm run dev` serves the page from src/ with live reload and sends /api/ to a running Life Stats server: the demo
 // on port 8766 (`py lifestats.py --demo`) unless LIFESTATS_API names another one. See ADR 0010.
+import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 // process is Node's; this file runs in Node, but the page's type settings don't declare it.
@@ -42,7 +43,7 @@ function savedSettingsOnHtml(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [savedSettingsOnHtml()],
+  plugins: [react(), savedSettingsOnHtml()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
@@ -56,7 +57,8 @@ export default defineConfig({
     proxy: { '/api': { target: API, changeOrigin: true } },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    // Node by default; a component test asks for a DOM with a `// @vitest-environment jsdom` first line.
     environment: 'node',
     // A real Life Stats server on a temporary folder, for the HttpRepository tests.
     globalSetup: ['test/api-server.mjs'],

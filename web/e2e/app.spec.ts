@@ -7,7 +7,7 @@ test('every tab opens, and the address brings you back to it after a reload', as
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Sections' });
   for (const { view, name } of TABS) {
-    await nav.getByRole('button', { name, exact: true }).click();
+    await nav.getByRole('tab', { name, exact: true }).click();
     await expect(selectedTab(page)).toHaveText(name);
     await expect(page).toHaveURL(new RegExp('#' + view + '($|&)'));
   }
