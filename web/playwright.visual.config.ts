@@ -1,0 +1,27 @@
+// Pixel-for-pixel comparison of the 36 views (e2e/visual.spec.ts) with pictures from main, on this computer only:
+// fonts render a little differently on each system, so the pictures are never committed (e2e-baseline/ is
+// gitignored) and CI never runs this. Take them the same day you compare: the demo data follows today's date.
+//
+//   npm run visual:base      on main, right before branching: build the page and save the pictures
+//   npm run visual:compare   on the branch: build the page and compare; diffs land in test-results/visual/
+//
+// The browser draws without the GPU: GPU drawing dithers colour gradients (the correlation bar) a little differently
+// on each run, which a zero-tolerance comparison would report as a change.
+import { defineConfig } from '@playwright/test';
+import base from './playwright.config';
+
+export default defineConfig({
+  ...base,
+  testMatch: 'visual.spec.ts',
+  testIgnore: [],
+  outputDir: 'test-results/visual',
+  snapshotPathTemplate: '{testDir}/../e2e-baseline/{arg}{ext}',
+  expect: { ...base.expect, toHaveScreenshot: { maxDiffPixels: 0, threshold: 0 } },
+  projects: (base.projects ?? []).map((project) => ({
+    ...project,
+    use: {
+      ...project.use,
+      launchOptions: { ...project.use?.launchOptions, args: ['--disable-gpu'] },
+    },
+  })),
+});

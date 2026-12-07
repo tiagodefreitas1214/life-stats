@@ -8,6 +8,7 @@ index.html
 src/*.js
 src/style.css
 public/
-# Playwright's reports
+# Playwright's reports, and the pictures visual:base takes
 test-results/
 playwright-report/
+e2e-baseline/
