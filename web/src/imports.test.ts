@@ -1,0 +1,14 @@
+// No module may touch the page when it is imported: from plan step 3.5, React imports the old views before their
+// markup exists. Only main.js starts things, so it is the one module left out. This runs in Node, where there is no
+// `document` or `window`, so a module that touches either while loading fails to import.
+import { expect, test } from 'vitest';
+
+const modules = import.meta.glob(['./**/*.{js,ts}', '!./main.js', '!./**/*.test.ts']);
+
+test('there are modules to check', () => {
+  expect(Object.keys(modules).length).toBeGreaterThan(10);
+});
+
+test.each(Object.keys(modules))('%s does nothing to the page when imported', async (path) => {
+  await expect(modules[path]?.()).resolves.toBeDefined();
+});

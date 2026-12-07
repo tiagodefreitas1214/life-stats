@@ -5,7 +5,7 @@ import { catDot, catStyle, groupedMetrics, isMetric, nameOf } from './data.js';
 import { CONF_LABEL, MIN_PAIR_DAYS, confidenceOf, directionText, fisherCI, fmtR, headline, linkWords, medianSplit, pairFacts, pairValues, partial, pearson, slopeOf, strength, sureText } from './correlate.js';
 import { MONO, niceStep } from './charts.js';
 import { statRange } from './statsview.js';
-import { saveHash } from './main.js';
+import { saveHash } from './nav.js';
 
 let corrPair = null; // [keyA, keyB] picked in the correlation grid
 let corrLag = 0;     // 0 = same day, 1 = each metric against another one the next day

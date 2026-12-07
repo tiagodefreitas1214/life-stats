@@ -41,7 +41,7 @@ Run these from the repository root:
 | Suite | Command | Result |
 |---|---|---|
 | Python: server, import, app config, release | `py -m unittest discover tests` | 85 tests, all pass |
-| The page: types, lint, formatting, unit tests, build | `npm ci`, then `npm run check`, in `web\` | all pass (checked in CI too) |
+| The page: types, lint, formatting, unit tests, build | `npm ci`, then `npm run check`, in `web\` | all pass (checked in CI too); the repository tests start `py lifestats.py` on a temp folder |
 | The page end to end (Playwright) | `npm run e2e` in `web\` | 13 tests, all pass; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
 | The look, pixel for pixel, against `main` | `npm run visual:base` on `main`, then `npm run visual:compare` on the branch, in `web\` | 36 views, no pixel may differ (this PC only, never in CI) |
 | Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 24 tests, all pass |

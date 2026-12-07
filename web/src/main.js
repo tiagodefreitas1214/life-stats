@@ -1,6 +1,10 @@
-/* Entry point: loads the data, restores the place from the address, wires the tabs and global keys. */
+/* Entry point: sets up the repository, loads the data, restores the place from the address, wires the tabs and global
+   keys. The only module that does anything when imported: the others wait for init() to call them. */
 import { $, transition } from './util.js';
-import { CONFIG, api, reloadEntries, setConfig, setEvents, setSkipped, today } from './data.js';
+import { CONFIG, reloadEntries, setConfig, setEvents, setRepository, setSkipped, today } from './data.js';
+import { HttpRepository } from './repository/http.js';
+import { registerNav } from './nav.js';
+import { initTips } from './charts.js';
 import { dirty, flushSave, initLog, loadDay, saving, selDay } from './log.js';
 import { renderMissing, renderReminder } from './missing.js';
 import { initTimeline, renderTimeline } from './timeline.js';
@@ -13,7 +17,7 @@ import { renderSettings } from './settings.js';
 const VIEWS = ['today', 'stats', 'records', 'timeline', 'missing', 'settings'];
 
 /** Keep the open tab, range and charted metrics in the address, so a reload comes back to the same place. */
-export function saveHash() {
+function saveHash() {
   if (!CONFIG) return;
   const view = VIEWS.find((n) => !$('view-' + n).hidden) || 'today';
   const parts = [view];
@@ -29,7 +33,7 @@ function readHash() {
 }
 
 /** Switch tabs. What the new tab reads is saved and loaded first, so it fades in complete. */
-export async function showView(v, animate = true) {
+async function showView(v, animate = true) {
   if (v !== 'today') await flushSave(); // these views read saved data
   if (v === 'stats' || v === 'records') { try { await reloadEntries(); } catch { /* keep what we have; the banner explains */ } }
   const show = () => {
@@ -49,9 +53,15 @@ export async function showView(v, animate = true) {
 
 // ------------------------------------------------------------ start
 async function init() {
+  const repo = new HttpRepository();
+  setRepository(repo);
+  repo.onConnectionChange((online) => { $('offline').hidden = online; });
+  registerNav({ showView, saveHash });
+  for (const a of document.querySelectorAll('a[data-export]')) a.href = repo.exportUrl(a.dataset.export);
+  initTips();
   try {
-    setConfig(await api('GET', '/config'));
-    const [, list, skips] = await Promise.all([reloadEntries(), api('GET', '/events'), api('GET', '/skipped')]);
+    setConfig(await repo.getConfig());
+    const [, list, skips] = await Promise.all([reloadEntries(), repo.listEvents(), repo.listSkipped()]);
     setEvents(list);
     setSkipped(skips);
   } catch {

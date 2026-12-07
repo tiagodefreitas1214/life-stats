@@ -1,6 +1,6 @@
 /* The Log tab: one day's values, edited in place and saved automatically. */
 import { $, addDays, daysInclusive, el, fmt, fmtClock, fmtTime, isHM, isSet, longDate, mondayOf, numText, parseNumber, scrollToView, shortDate, transition } from './util.js';
-import { CONFIG, api, catDot, catHead, catStyle, entries, groupedMetrics, indexFirstLogged, levelOf, today, valueOf } from './data.js';
+import { CONFIG, catDot, catHead, catStyle, entries, groupedMetrics, levelOf, putEntry, removeEntry, repository, today, valueOf } from './data.js';
 import { computeStat, goalText, withUnit } from './stats.js';
 import { progressBar } from './charts.js';
 import { renderReminder } from './missing.js';
@@ -230,9 +230,8 @@ export async function flushSave() {
   dirty = false;
   $('save').hidden = true;
   $('savestate').textContent = 'Saving…';
-  saving = api('PUT', '/entries/' + day, { values }).then((saved) => {
-    entries[day] = saved;
-    indexFirstLogged();
+  saving = repository().saveDay(day, values).then((saved) => {
+    putEntry(saved);
     if (day === selDay) $('clear').hidden = false;
     if (day === selDay && !dirty) $('savestate').textContent = '✓ Saved for ' + shortDate(day) + ' at ' + fmtTime(saved.updatedAt);
     renderReminder();
@@ -255,9 +254,8 @@ async function deleteDay() {
   dirty = false;
   while (saving) await saving;
   try {
-    await api('DELETE', '/entries/' + selDay);
-    delete entries[selDay];
-    indexFirstLogged();
+    await repository().deleteDay(selDay);
+    removeEntry(selDay);
     const d = selDay; selDay = null; loadDay(d);
     $('savestate').textContent = 'Deleted';
     renderReminder();

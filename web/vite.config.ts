@@ -58,5 +58,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // A real Life Stats server on a temporary folder, for the HttpRepository tests.
+    globalSetup: ['test/api-server.mjs'],
   },
 });

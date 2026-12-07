@@ -7,7 +7,7 @@ import { MIN_PAIR_DAYS, fmtR, linkWords, pairValues, pearson } from './correlate
 import { progressBar } from './charts.js';
 import { goDay } from './log.js';
 import { openPair, renderCorrelations } from './corrview.js';
-import { saveHash, showView } from './main.js';
+import { saveHash, showView } from './nav.js';
 
 let rangePreset = 'week';
 let granChoice = null; // 'day' | 'week' | 'month' picked for the chart; null = automatic for the range
