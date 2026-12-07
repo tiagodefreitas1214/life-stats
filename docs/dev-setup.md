@@ -40,12 +40,22 @@ Run these from the repository root:
 
 | Suite | Command | Result |
 |---|---|---|
-| Python: server, import, app config, release | `py -m unittest discover tests` | 76 tests, all pass |
-| The page: types, lint, formatting, unit tests, build | `npm ci`, then `npm run check`, in `web\` | all pass (from Phase 3; checked in CI, run it once on this PC) |
-| The page end to end (Playwright) | `npm run e2e` in `web\` | uses Edge, already on Windows 11: nothing to download (from Phase 3; checked in CI) |
+| Python: server, import, app config, release | `py -m unittest discover tests` | 85 tests, all pass |
+| The page: types, lint, formatting, unit tests, build | `npm ci`, then `npm run check`, in `web\` | all pass (checked in CI too) |
+| The page end to end (Playwright) | `npm run e2e` in `web\` | 13 tests, all pass; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
+| The look, pixel for pixel, against `main` | `npm run visual:base` on `main`, then `npm run visual:compare` on the branch, in `web\` | 36 views, no pixel may differ (this PC only, never in CI) |
 | Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 24 tests, all pass |
 | The app end to end | `powershell -ExecutionPolicy Bypass -File tools\smoke-desktop.ps1` | all checks pass |
 | Install, uninstall, reinstall | `powershell -ExecutionPolicy Bypass -File tools\test-installer.ps1` | all checks pass (installs the app) |
+
+The visual comparison proves that a change meant to be invisible (a refactor, the move to React) really is. It
+takes pictures of every tab in each style, light and dark, on the demo, and compares them with pictures taken from
+`main` on this PC (`web\e2e-baseline\`, gitignored, because fonts render differently on each system). Take the
+pictures the same day you compare, since the demo data follows today's date: `git switch main`, `npm run
+visual:base`, then switch to the branch and run `npm run visual:compare`. Each view that differs leaves its
+expected, actual and diff pictures in `web\test-results\visual\`. The browser draws without the GPU for this: on the
+GPU, colour gradients come out a little differently on each run. The screenshots CI keeps with each pull request
+(the "screenshots" artifact) are for looking at, not for comparing.
 
 The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the
 migration tests, not failures. The test run leaves the working tree unchanged.

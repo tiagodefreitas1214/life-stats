@@ -4,6 +4,7 @@
 //
 //   npm run e2e                    build the page, then run every test
 //   npx playwright test --ui       the same, step by step in Playwright's window
+//   npm run visual:compare         the look against pictures from main (playwright.visual.config.ts)
 //
 // Browser: Edge on Windows (what the Windows app's WebView2 is built on, and already installed), Playwright's own
 // Chromium elsewhere (`npx playwright install chromium` once). PLAYWRIGHT_CHROMIUM_PATH points at another Chromium.
@@ -17,6 +18,7 @@ const executablePath = env?.env.PLAYWRIGHT_CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: 'visual.spec.ts', // compared on this computer only: playwright.visual.config.ts
   outputDir: 'test-results',
   // One server holds the data, and some tests change it: they run one after another.
   workers: 1,
