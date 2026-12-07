@@ -31,7 +31,7 @@ function readHash() {
 /** Switch tabs. What the new tab reads is saved and loaded first, so it fades in complete. */
 export async function showView(v, animate = true) {
   if (v !== 'today') await flushSave(); // these views read saved data
-  if (v === 'stats' || v === 'records') { try { await reloadEntries(); } catch (e) { /* keep what we have; the banner explains */ } }
+  if (v === 'stats' || v === 'records') { try { await reloadEntries(); } catch { /* keep what we have; the banner explains */ } }
   const show = () => {
     for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.view === v));
     for (const name of VIEWS) $('view-' + name).hidden = name !== v;
@@ -54,7 +54,7 @@ async function init() {
     const [, list, skips] = await Promise.all([reloadEntries(), api('GET', '/events'), api('GET', '/skipped')]);
     setEvents(list);
     setSkipped(skips);
-  } catch (e) {
+  } catch {
     $('offline').hidden = false;
     return;
   }

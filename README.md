@@ -55,10 +55,12 @@ is needed: no Python, no terminal. To pin it to the taskbar, right-click it in t
 
 ## Try it
 
-You need [Python](https://www.python.org/downloads/) 3.9 or newer and a current browser. Nothing else: Life
-Stats uses only Python's standard library, and its typefaces are included.
+You need [Python](https://www.python.org/downloads/) 3.9 or newer, a current browser, and once
+[Node.js](https://nodejs.org) 22 or newer to build the page. The server uses only Python's standard library, and
+the typefaces are included.
 
 ```
+cd web && npm ci && npm run build && cd ..   # once, and again after the page changes
 python lifestats.py --demo      # on Windows: py lifestats.py --demo
 ```
 
@@ -173,24 +175,37 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 ## Development
 
 - `lifestats.py` is the whole server: an HTTP API over SQLite, standard library only. `demo.py` makes the demo.
-- `static/` is the page: `index.html`, `style.css` (every colour and font is a token; styles, light and dark,
-  palettes and accents are token sets chosen by attributes on `<html>`), and plain ES modules in `static/js/`, with
-  the calculations (`stats.js`, `correlate.js`, `records.js`) kept free of the DOM. A new setting value goes in
-  `SETTINGS` in `lifestats.py` and in `static/js/settings.js`, and a palette or accent also needs its block in
-  `style.css`; the tests check that they agree. The logo is `static/icon.svg`; `tools\draw-icon.ps1` draws
-  `static/icon.ico` and the app's `icon.ico` from the same numbers.
+- `web/` is the page, built by [Vite](https://vite.dev) into `web/dist/`, which the server serves
+  ([ADR 0010](docs/adr/0010-frontend-toolchain.md)): `index.html`, `src/style.css` (every colour and font is a
+  token; styles, light and dark, palettes and accents are token sets chosen by attributes on `<html>`), the
+  modules in `src/`, with the calculations (`stats.js`, `correlate.js`, `records.js`) kept free of the DOM, and
+  fonts, textures and icons in `public/`. A new setting value goes in `SETTINGS` in `lifestats.py` and in
+  `web/src/settings.js`, and a palette or accent also needs its block in `style.css`; the tests check that they
+  agree. The logo is `web/public/icon.svg`; `tools\draw-icon.ps1` draws `web/public/icon.ico` and the app's
+  `icon.ico` from the same numbers.
+- Working on the page, from `web/`:
+
+  ```
+  npm ci                # once: the pinned tools
+  npm run dev           # the page from src/ with live reload, at http://localhost:5173, using a running
+                        # server for /api/ (start the demo first: py lifestats.py --demo)
+  npm run build         # web/dist/, which the server serves
+  npm run check         # types, lint, formatting, unit tests and build, as CI runs them
+  ```
+
 - Tests, which run on throwaway data:
 
   ```
   python -m unittest discover tests     # server, data migrations, validation, import, app config
-  node --test                           # records and streaks (Node 22 or newer)
+  node --test "tests/*.test.mjs"        # records and streaks (Node 22 or newer)
+  cd web && npm test                    # the page's unit tests (Vitest)
   ```
 
 - The Windows app runs the server as `lifestats-server.exe`, built with PyInstaller (only at build time; see
   [ADR 0008](docs/adr/0008-pyinstaller-server-exe.md)):
 
   ```
-  py -3.13 tools\build_server.py                                           # dist\lifestats-server.exe
+  py -3.13 tools\build_server.py                                           # the page, then dist\lifestats-server.exe
   powershell -ExecutionPolicy Bypass -File tools\smoke-server-exe.ps1      # check it runs without Python
   ```
 
@@ -243,5 +258,5 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 Copyright © 2026 Tiago de Freitas. All rights reserved. The code is public to read, but no licence is granted:
 using, copying, modifying or distributing it needs written permission. See [LICENSE](LICENSE).
 
-The typefaces in `static/fonts/` (Geist, IBM Plex, Inter, Newsreader, Plus Jakarta Sans) are under the SIL Open
+The typefaces in `web/public/fonts/` (Geist, IBM Plex, Inter, Newsreader, Plus Jakarta Sans) are under the SIL Open
 Font License; their licence texts are next to them.

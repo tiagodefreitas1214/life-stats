@@ -1,0 +1,73 @@
+// The date, number and parsing helpers every view leans on. They move to TypeScript in plan step 3.2; these tests
+// pin what they do now, so the move can't change it.
+import { describe, expect, it } from 'vitest';
+import {
+  addDays,
+  daysInclusive,
+  firstOfMonth,
+  fmt,
+  fmtClock,
+  isWeekend,
+  lastOfMonth,
+  listDays,
+  longDate,
+  mondayOf,
+  numText,
+  parseNumber,
+  weekdayIndex,
+} from './util.js';
+
+describe('days', () => {
+  it('counts across months, leap days and the clock change', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
+    expect(addDays('2026-03-28', 2)).toBe('2026-03-30'); // over the switch to summer time in Europe
+    expect(daysInclusive('2026-12-01', '2026-12-07')).toBe(7);
+    expect(listDays('2026-12-30', '2027-01-02')).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+  });
+
+  it('starts weeks on Monday', () => {
+    expect(mondayOf('2026-12-07')).toBe('2026-12-07'); // a Monday
+    expect(mondayOf('2026-12-13')).toBe('2026-12-07'); // the Sunday after
+    expect(weekdayIndex('2026-12-13')).toBe(6);
+    expect(isWeekend('2026-12-12')).toBe(true);
+    expect(isWeekend('2026-12-11')).toBe(false);
+  });
+
+  it('finds the ends of a month', () => {
+    expect(firstOfMonth('2026-02-17')).toBe('2026-02-01');
+    expect(lastOfMonth('2026-02-17')).toBe('2026-02-28');
+    expect(lastOfMonth('2028-02-03')).toBe('2028-02-29');
+  });
+
+  it('writes dates the European way', () => {
+    expect(longDate('2026-12-07')).toBe('Monday, 7 December 2026');
+  });
+});
+
+describe('numbers', () => {
+  const hours = { key: 'screen', timeFormat: 'hm' };
+  const litres = { key: 'water', unit: 'L' };
+
+  it('rounds to two decimals and groups thousands', () => {
+    expect(fmt(7.256)).toBe('7.26');
+    expect(fmt(4500.4)).toBe('4,500');
+    expect(fmtClock(3.75)).toBe('3:45');
+  });
+
+  it('shows a value with its unit, and hours as hours and minutes', () => {
+    expect(numText(litres, 0.1)).toBe('0.1 L');
+    expect(numText(hours, 3.75)).toBe('3 h 45 min');
+    expect(numText(hours, 0.5)).toBe('30 min');
+  });
+
+  it('reads what was typed, with a comma or a point', () => {
+    expect(parseNumber(' 2,5 ', litres)).toBe(2.5);
+    expect(parseNumber('', litres)).toBeNull();
+    expect(parseNumber('abc', litres)).toBeNull();
+    expect(parseNumber('3:45', hours)).toBe(3.75);
+    expect(parseNumber('3h45', hours)).toBe(3.75);
+    expect(parseNumber('45m', hours)).toBe(0.75);
+    expect(parseNumber('2h', hours)).toBe(2);
+  });
+});

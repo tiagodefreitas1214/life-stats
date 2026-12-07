@@ -1,0 +1,10 @@
+# Built output and installed packages
+dist/
+node_modules/
+package-lock.json
+# The plain .js modules, index.html and style.css from before the move keep their hand-made layout; each file is
+# formatted when it becomes TypeScript or a React component (plan steps 3.2 to 3.6).
+index.html
+src/*.js
+src/style.css
+public/

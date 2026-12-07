@@ -78,7 +78,8 @@ class ServerProcess(unittest.TestCase):
         self.assertEqual(info["pid"], proc.pid)
         self.assertEqual(call(port, "/api/health"), (200, {"app": "life-stats", "ok": True}))
         status, page = call(port, "/")
-        self.assertEqual(status, 200)
+        built = (ROOT / "web" / "dist" / "index.html").exists()  # the Python tests don't need Node to have built it
+        self.assertEqual(status, 200 if built else 503)
         self.assertIn(b"<html", page)
         self.assertEqual(call(port, "/api/health", host=f"localhost:{port}")[0], 200)
         self.assertEqual(call(port, "/api/health", host="localhost:8765" if port != 8765 else "localhost:1")[0], 403)
@@ -129,7 +130,7 @@ class PackagedDefaults(unittest.TestCase):
 
     def test_resources_come_from_the_source_folder_when_not_packaged(self):
         self.assertFalse(ls.FROZEN)
-        self.assertEqual(ls.STATIC_DIR, ROOT / "static")
+        self.assertEqual(ls.STATIC_DIR, ROOT / "web" / "dist")
         self.assertTrue(ls.EXAMPLE_CONFIG.is_file())
 
 

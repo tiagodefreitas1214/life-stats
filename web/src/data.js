@@ -64,7 +64,7 @@ export async function api(method, path, body) {
     });
   } catch (e) {
     $('offline').hidden = false;
-    throw new Error("can't reach the tracker server");
+    throw new Error("can't reach the tracker server", { cause: e });
   }
   $('offline').hidden = true;
   const data = await res.json().catch(() => null);

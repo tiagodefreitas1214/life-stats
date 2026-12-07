@@ -14,13 +14,14 @@ issues #2 and #12).
 | git | everything | any recent | 2.53.0.windows.3 | OK | — |
 | Python (`py` launcher) | the server, its tests | 3.9+ (3.13 to build the server exe) | 3.13.7 (3.12 also installed) | OK | — |
 | `python` on PATH | — | optional | not on PATH | not needed | Use `py` instead |
-| Node.js | records tests, Tauri CLI | 22+ | v24.19.0 | OK | — |
+| Node.js | building the page (`web/`, Phase 3), records tests, Tauri CLI | 22+ | v24.19.0 | OK | — |
 | npm | comes with Node.js | — | 11.17.0 | OK | — |
 | gh (GitHub CLI) | issues, PRs, releases | any recent, logged in | 2.106.0, logged in to github.com over HTTPS | OK | — |
 | Rust (rustup, rustc, cargo) | the desktop app (Phase 2) | stable, `stable-x86_64-pc-windows-msvc` as default | rustup 1.29.3, rustc and cargo 1.100.1 | OK | `winget install --id Rustlang.Rustup -e`, then `rustup default stable-x86_64-pc-windows-msvc` |
 | MSVC C++ build tools | linking the desktop app (Phase 2) | Visual Studio Build Tools 2022 or newer, "Desktop development with C++" | Build Tools 2026 (18.6), with the C++ workload and Windows SDK 10.0.26100 | OK | `winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"` (admin prompt) |
 | WebView2 runtime | showing the desktop app's page | any | 158.0.4370.45 (ships with Windows 11) | OK | `winget install --id Microsoft.EdgeWebView2Runtime -e` |
 | Tauri CLI | building the desktop app (Phase 2) | 2.x, pinned in `desktop/package.json` | 2.13.0 | OK | `npm ci` in `desktop/` (a project dependency, never installed globally) |
+| Vite, TypeScript, ESLint, Prettier, Vitest | the page (Phase 3, ADR 0010) | pinned in `web/package.json` | — | project dependencies | `npm ci` in `web\` (never installed globally) |
 | PyInstaller | building `lifestats-server.exe` (Phase 2) | pinned with hashes in `tools/requirements-build.txt` | 6.22.3, in `.venv-build/` | OK | `py -3.13 tools\build_server.py` installs it |
 
 The Tauri sample app (`npm create tauri-app@latest`, vanilla template) was built and opened its window on this
@@ -40,7 +41,8 @@ Run these from the repository root:
 | Suite | Command | Result |
 |---|---|---|
 | Python: server, import, app config, release | `py -m unittest discover tests` | 76 tests, all pass |
-| JavaScript records | `node --test` | 16 tests, all pass |
+| JavaScript records | `node --test "tests/*.test.mjs"` | 16 tests, all pass |
+| The page: types, lint, formatting, unit tests, build | `npm ci`, then `npm run check`, in `web\` | all pass (from Phase 3; checked in CI, run it once on this PC) |
 | Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 24 tests, all pass |
 | The app end to end | `powershell -ExecutionPolicy Bypass -File tools\smoke-desktop.ps1` | all checks pass |
 | Install, uninstall, reinstall | `powershell -ExecutionPolicy Bypass -File tools\test-installer.ps1` | all checks pass (installs the app) |

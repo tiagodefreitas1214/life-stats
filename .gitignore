@@ -27,6 +27,8 @@ life-stats-*.json
 __pycache__/
 *.pyc
 node_modules/
+# The built page (web/, ADR 0010): made by `npm run build`, served by the server and packed into the exe
+/web/dist/
 # The packaged server (tools/build_server.py) and the build venv it installs PyInstaller into
 /build/
 /dist/
