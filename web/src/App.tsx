@@ -1,6 +1,6 @@
 // The page: the header with the tab bar, the offline banner and the six sections. It loads the data through the
 // repository, starts the views, and keeps the open tab in the address.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
 import { initTips } from './charts.js';
 import { corrHashParts } from './corrview.js';
@@ -9,9 +9,12 @@ import { dirty, flushSave, loadDay, saving, selDay } from './log.js';
 import { renderReminder } from './missing.js';
 import { registerNav } from './nav';
 import type { ExportKind, Repository } from './repository/types';
+import { SettingsView } from './settings/SettingsView';
+import { BrandLogo } from './shell/BrandLogo';
 import { hashFor, readHash } from './shell/hash';
 import { LegacyView } from './shell/LegacyView';
 import { MARKUP, RENDER, startLegacyViews } from './shell/legacy';
+import { Panel } from './shell/Panel';
 import { Tabs } from './shell/Tabs';
 import { VIEWS, isView, type View } from './shell/views';
 import { statsHashParts } from './statsview.js';
@@ -24,6 +27,9 @@ export interface Connection {
 
 const EXPORTS: readonly string[] = ['data.json', 'entries.csv', 'events.csv'] satisfies ExportKind[];
 const isExport = (s: string | undefined): s is ExportKind => s !== undefined && EXPORTS.includes(s);
+
+/** The views drawn by React; the others are still old modules inside a LegacyView (plan step 3.6). */
+const PORTED: Partial<Record<View, ComponentType>> = { settings: SettingsView };
 
 // The page starts once, even when React runs an effect twice (StrictMode, in development).
 let started = false;
@@ -58,7 +64,7 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
         openNow.current = v;
         if (window.scrollY > 0) window.scrollTo(0, 0); // a new tab starts at its top
         saveHash();
-        RENDER[v]();
+        RENDER[v]?.();
       };
       return animate ? transition(show, ['tab']) : show();
     },
@@ -100,36 +106,7 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
     <>
       <header className="top">
         <div className="brand">
-          {/* The Notebook line: a line of days rising across graph paper to today's dot. web/public/icon.svg is the
-              same mark on its tile. */}
-          <svg id="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
-            <rect
-              x="4"
-              y="4"
-              width="56"
-              height="56"
-              rx="12"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              opacity=".9"
-            />
-            <path
-              d="M16 8V56M28 8V56M40 8V56M52 8V56M8 16H56M8 28H56M8 40H56M8 52H56"
-              stroke="currentColor"
-              strokeWidth="1"
-              opacity=".14"
-            />
-            <polyline
-              points="12,44 20,38 27,41 34,29 41,33 50,20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx="50" cy="20" r="5" style={{ fill: 'var(--logo-dot)' }} />
-          </svg>
+          <BrandLogo />
           <span>Life Stats</span>
         </div>
         <Tabs open={open} onOpen={(v) => void showView(v)} />
@@ -140,9 +117,16 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
         terminal), then reload this page.
       </div>
 
-      {VIEWS.map(({ view }) => (
-        <LegacyView key={view} view={view} markup={MARKUP[view]} hidden={view !== open} />
-      ))}
+      {VIEWS.map(({ view }) => {
+        const Ported = PORTED[view];
+        return Ported ? (
+          <Panel key={view} view={view} hidden={view !== open}>
+            <Ported />
+          </Panel>
+        ) : (
+          <LegacyView key={view} view={view} markup={MARKUP[view] ?? ''} hidden={view !== open} />
+        );
+      })}
     </>
   );
 }

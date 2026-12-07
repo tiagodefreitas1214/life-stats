@@ -1,7 +1,7 @@
 // What the repository tests share: the config both repositories run on, the default settings, and a fresh fake.
 // The HTTP repository's server gets TEST_CONFIG as config.json in its temporary data folder (test/api-server.mjs).
 // No vitest import here: see contract.test.ts.
-import { SETTING_OPTIONS } from '../settings.js';
+import { SETTING_OPTIONS } from '../settings/options';
 import type { Config } from '../types';
 import { MemoryRepository } from './memory';
 
@@ -29,7 +29,7 @@ export const TEST_CONFIG: Config = {
 };
 
 /** The values each setting accepts, its default first: the page's list, which tests/test_server.py ties to the server's. */
-export const SETTING_VALUES = SETTING_OPTIONS as Record<string, string[]>;
+export const SETTING_VALUES = SETTING_OPTIONS;
 
 /** The default of every setting. */
 export const DEFAULT_SETTINGS: Record<string, string> = Object.fromEntries(
