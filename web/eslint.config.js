@@ -4,10 +4,13 @@ import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+/** The page reaches its data only through the Repository (ADR 0002); the HTTP one is the only code that may fetch. */
+const NO_FETCH = 'Talk to the repository (src/repository), never to the network: only src/repository/http.ts fetches.';
+
 export default tseslint.config(
   { ignores: ['dist/', 'node_modules/', 'test-results/', 'playwright-report/', 'e2e-baseline/'] },
   {
-    files: ['**/*.{js,ts}'],
+    files: ['**/*.{js,mjs,ts}'],
     extends: [js.configs.recommended],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser } },
   },
@@ -16,7 +19,19 @@ export default tseslint.config(
     extends: [tseslint.configs.recommended],
   },
   {
-    files: ['vite.config.ts', 'eslint.config.js'],
+    files: ['src/**/*.{js,ts}'],
+    ignores: ['src/repository/http.ts'],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'fetch', message: NO_FETCH }],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'fetch', message: NO_FETCH },
+        { object: 'globalThis', property: 'fetch', message: NO_FETCH },
+      ],
+    },
+  },
+  {
+    files: ['vite.config.ts', 'eslint.config.js', 'test/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },
 );

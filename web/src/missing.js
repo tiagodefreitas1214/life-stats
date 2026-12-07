@@ -1,8 +1,8 @@
 /* Missing data: required values still blank, and the values skipped on purpose. */
 import { $, addDays, el, isSet, listDays, longDate, shortDate, weekdayShort } from './util.js';
-import { CONFIG, api, entries, isSkipped, setSkipped, today, valueOf } from './data.js';
+import { CONFIG, entries, isSkipped, repository, setSkipped, today, valueOf } from './data.js';
 import { goDay } from './log.js';
-import { showView } from './main.js';
+import { showView } from './nav.js';
 
 // ------------------------------------------------------------ missing data
 const isBlankRequired = (day, m) => m.required && day >= (m.since || CONFIG.startDate) && !isSet(valueOf(day, m.key));
@@ -26,8 +26,8 @@ async function changeSkipped(send, failure) {
   } catch (e) { $('missing-status').textContent = failure + ': ' + e.message; }
 }
 
-const skipMissing = (day, metrics) => changeSkipped(() => api('POST', '/skipped', { day, metrics: metrics.map((m) => m.key) }), 'Not skipped');
-const undoSkip = (day, m) => changeSkipped(() => api('DELETE', '/skipped/' + day + '/' + m.key), 'Not restored');
+const skipMissing = (day, metrics) => changeSkipped(() => repository().skip(day, metrics.map((m) => m.key)), 'Not skipped');
+const undoSkip = (day, m) => changeSkipped(() => repository().unskip(day, m.key), 'Not restored');
 
 function openDay(day) {
   showView('today');

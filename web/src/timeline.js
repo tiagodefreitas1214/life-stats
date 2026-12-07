@@ -2,7 +2,7 @@
    One continuous timeline, newest first, grouped by year and month, with search and tag filters.
    Each month can show its numbers next to the month before. */
 import { $, addDays, el, fmt, fmtDate, lastOfMonth, listDays, monthName, monthOf, monthShort, plural } from './util.js';
-import { CONFIG, api, catDot, catStyle, entries, events, groupedMetrics, setEvents, today, valueOf } from './data.js';
+import { CONFIG, catDot, catStyle, entries, events, groupedMetrics, repository, setEvents, today, valueOf } from './data.js';
 import { computeStat } from './stats.js';
 
 let query = '';                 // search text
@@ -44,7 +44,7 @@ async function addEvent() {
   if (p) { status.textContent = p; return; }
   status.textContent = 'Saving…';
   try {
-    const saved = await api('POST', '/events', { day, title, text, tags: [...newTags] });
+    const saved = await repository().createEvent({ day, title, text, tags: [...newTags] });
     setEvents(events.concat(saved).sort(byDay));
     $('ev-title').value = ''; $('ev-text').value = ''; $('ev-day').value = today();
     newTags.clear();
@@ -79,7 +79,7 @@ function eventCard(ev) {
       if (p) { status.textContent = p; return; }
       status.textContent = 'Saving…';
       try {
-        const saved = await api('PUT', '/events/' + ev.id, { day: day.value, title: title.value.trim(), text: text.value.trim(), tags: [...tags] });
+        const saved = await repository().updateEvent(ev.id, { day: day.value, title: title.value.trim(), text: text.value.trim(), tags: [...tags] });
         setEvents(events.map((x) => (x.id === ev.id ? saved : x)).sort(byDay));
         renderTimeline();
       } catch (e) { status.textContent = 'Not saved: ' + e.message; }
@@ -98,7 +98,7 @@ function eventCard(ev) {
   async function remove() {
     if (!confirm('Delete "' + (ev.title || fmtDate(ev.day, { day: 'numeric', month: 'long', year: 'numeric' })) + '" from the timeline?')) return;
     try {
-      await api('DELETE', '/events/' + ev.id);
+      await repository().deleteEvent(ev.id);
       setEvents(events.filter((x) => x.id !== ev.id));
       renderTimeline();
     } catch (e) { $('ev-status').textContent = 'Not deleted: ' + e.message; }

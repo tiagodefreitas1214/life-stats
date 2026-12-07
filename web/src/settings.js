@@ -3,7 +3,7 @@
    saved ones on <html> before the page loads, so a new setting needs an entry in both places (and, for a palette or
    an accent, its colours in style.css). tests/test_server.py checks that they agree. */
 import { $, el, transition } from './util.js';
-import { api } from './data.js';
+import { repository } from './data.js';
 
 const SETTINGS = [
   { group: 'Appearance', items: [
@@ -50,14 +50,15 @@ const SETTINGS = [
   ] },
 ];
 
-const root = document.documentElement;
 const ITEMS = Object.fromEntries(SETTINGS.flatMap((g) => g.items).map((item) => [item.key, item]));
-const current = (item) => root.getAttribute(item.attr) || item.options[0].value;
+/** The values each setting accepts, its default first (the server's SETTINGS): what the tests' MemoryRepository checks. */
+export const SETTING_OPTIONS = Object.fromEntries(Object.values(ITEMS).map((item) => [item.key, item.options.map((o) => o.value)]));
+const current = (item) => document.documentElement.getAttribute(item.attr) || item.options[0].value;
 const now = (key) => current(ITEMS[key]);
 
 /** Put a value on <html>, where the CSS reads it; the mode and palette in use are then resolved by index.html. */
 function apply(item, value) {
-  root.setAttribute(item.attr, value);
+  document.documentElement.setAttribute(item.attr, value);
   if (['mode', 'lightPalette', 'darkPalette'].includes(item.key) && window.applyMode) window.applyMode();
 }
 
@@ -76,7 +77,7 @@ async function choose(item, value) {
   await transition(show(value), ['theme']);
   status.textContent = 'Saving…';
   try {
-    await api('PUT', '/settings', { [item.key]: value });
+    await repository().saveSettings({ [item.key]: value });
     status.textContent = '✓ Saved';
   } catch (e) {
     transition(show(before), ['theme']);

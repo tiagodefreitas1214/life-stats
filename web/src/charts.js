@@ -41,8 +41,11 @@ function hideTip() {
   if (onHide) { onHide(); onHide = null; }
 }
 
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('[data-tips]')) hideTip(); });
-window.addEventListener('scroll', hideTip, { passive: true, capture: true });
+/** Hide the tooltip on a tap elsewhere or a scroll. Called once at start, not on import, so importing touches nothing. */
+export function initTips() {
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('[data-tips]')) hideTip(); });
+  window.addEventListener('scroll', hideTip, { passive: true, capture: true });
+}
 
 /**
  * Show tooltips for marks inside `box`. A mark with data-i="n" shows opts.tips[n] (HTML) and calls

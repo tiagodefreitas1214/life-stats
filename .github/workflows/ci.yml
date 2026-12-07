@@ -104,6 +104,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # The HttpRepository tests run against a real lifestats.py on a temporary folder (web/test/api-server.mjs).
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
       - uses: actions/setup-node@v5
         with:
           node-version: 22
