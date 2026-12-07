@@ -122,9 +122,10 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
     shell)
   - Views drawn by React (a view that shows the log reads the store through `useStore.ts`): `settings/`
     (`options.ts`, the list of settings and their values; `SettingsView.tsx`), `missing/` (`days.ts`, the blank and
-    skipped days, also behind the Log tab's reminder; `MissingView.tsx`)
+    skipped days, also behind the Log tab's reminder; `MissingView.tsx`), `timeline/` (`events.ts`, the rules with no
+    DOM; `TimelineView.tsx`, `EventCard.tsx`, `MonthNumbers.tsx`, `tags.tsx`); small shared pieces in `components/`
   - Old views, ported to React one by one in step 3.6: `log.js`, `statsview.js`, `corrview.js`, `recordsview.js`,
-    `timeline.js`, `charts.js` (SVG)
+    `charts.js` (SVG)
 - **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run

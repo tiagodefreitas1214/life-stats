@@ -16,6 +16,7 @@ import { LegacyView } from './shell/LegacyView';
 import { MARKUP, RENDER, startLegacyViews } from './shell/legacy';
 import { Panel } from './shell/Panel';
 import { Tabs } from './shell/Tabs';
+import { TimelineView } from './timeline/TimelineView';
 import { VIEWS, isView, type View } from './shell/views';
 import { statsHashParts } from './statsview.js';
 import { transition } from './util';
@@ -28,8 +29,13 @@ export interface Connection {
 const EXPORTS: readonly string[] = ['data.json', 'entries.csv', 'events.csv'] satisfies ExportKind[];
 const isExport = (s: string | undefined): s is ExportKind => s !== undefined && EXPORTS.includes(s);
 
-/** The views drawn by React; the others are still old modules inside a LegacyView (plan step 3.6). */
-const PORTED: Partial<Record<View, ComponentType>> = { missing: MissingView, settings: SettingsView };
+/** The views drawn by React, told whether their tab is open; the others are still old modules inside a LegacyView
+    (plan step 3.6). */
+const PORTED: Partial<Record<View, ComponentType<{ open: boolean }>>> = {
+  timeline: TimelineView,
+  missing: MissingView,
+  settings: SettingsView,
+};
 
 // The page starts once, even when React runs an effect twice (StrictMode, in development).
 let started = false;
@@ -121,7 +127,7 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
         const Ported = PORTED[view];
         return Ported ? (
           <Panel key={view} view={view} hidden={view !== open}>
-            <Ported />
+            <Ported open={view === open} />
           </Panel>
         ) : (
           <LegacyView key={view} view={view} markup={MARKUP[view] ?? ''} hidden={view !== open} />
