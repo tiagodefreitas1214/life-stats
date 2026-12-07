@@ -1,7 +1,8 @@
 /* Shared helpers with no app state: DOM, dates, number formatting. */
 import type { Metric } from './types';
 
-export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+/** The element with this id, or null: callers check (log.js skips a missing box). Goes away with the old views in 3.6. */
+export const $ = (id: string): HTMLElement | null => document.getElementById(id);
 const DAY_MS = 86400000;
 
 // ------------------------------------------------------------ dates
