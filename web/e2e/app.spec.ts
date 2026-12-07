@@ -1,0 +1,91 @@
+// The reference end-to-end tests of plan step 3.3: what a person does in the app, on the demo's made-up data. They
+// are the safety net for the move to React (steps 3.5 and 3.6), so they find things by role and visible text, which
+// the new views keep, rather than by the old views' ids and classes.
+import { TABS, expect, openView, selectedTab, test } from './fixtures';
+
+test('every tab opens, and the address brings you back to it after a reload', async ({ page }) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  for (const { view, name } of TABS) {
+    await nav.getByRole('button', { name, exact: true }).click();
+    await expect(selectedTab(page)).toHaveText(name);
+    await expect(page).toHaveURL(new RegExp('#' + view + '($|&)'));
+  }
+  await page.reload();
+  await expect(selectedTab(page)).toHaveText('Settings');
+});
+
+test('a logged value is saved and still there after a reload', async ({ page }) => {
+  await openView(page, 'today');
+  const coffee = page.getByRole('textbox', { name: 'Coffee', exact: true });
+  const before = Number((await coffee.inputValue()) || 0);
+  await page.getByRole('button', { name: 'Increase Coffee' }).click();
+  await page.getByRole('button', { name: 'Increase Coffee' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  await page.reload();
+  await expect(coffee).toHaveValue(String(before + 2));
+});
+
+test('Stats charts a metric and shows every metric of the range', async ({ page }) => {
+  await openView(page, 'stats');
+  await page.getByRole('button', { name: 'All time' }).click();
+  await expect(page).toHaveURL(/range=all/);
+  await page.getByRole('combobox', { name: 'Metric to chart' }).selectOption({ label: 'Sleep' });
+  await expect(page.locator('#chart svg').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Every metric in this range' })).toBeVisible();
+  for (const name of ['Focused study', 'Sleep', 'Anger', 'Sadness']) {
+    await expect(page.locator('#stat-cards').getByText(name, { exact: true }).first()).toBeVisible();
+  }
+  await expect(page.getByRole('heading', { name: 'How your metrics move together' })).toBeVisible();
+});
+
+test('Records shows the logging streak and the best days', async ({ page }) => {
+  await openView(page, 'records');
+  await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible();
+  await expect(page.getByText('Fully logged days in a row')).toBeVisible();
+  await expect(page.getByText('Best day').first()).toBeVisible();
+});
+
+test('a new timeline event is added and kept', async ({ page }) => {
+  await openView(page, 'timeline');
+  const title = 'Started learning the cello';
+  await page.getByRole('textbox', { name: 'Title' }).fill(title);
+  await page.getByRole('group', { name: 'Tags for the new event' }).getByRole('button', { name: 'Milestone' }).click();
+  await page.getByRole('textbox', { name: 'What happened, and how it affected you' }).fill('Lessons on Thursdays.');
+  await page.getByRole('button', { name: 'Add to the timeline' }).click();
+  await expect(page.getByText(title)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(title)).toBeVisible();
+  await expect(page.getByText('Lessons on Thursdays.')).toBeVisible();
+});
+
+test('a required value skipped on purpose leaves Missing data', async ({ page }) => {
+  await openView(page, 'missing');
+  const skip = page.getByRole('button', { name: /^Skip Sleep, / }).first();
+  const label = (await skip.getAttribute('aria-label'))!;
+  await skip.click();
+  await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Missing data' })).toBeVisible();
+  await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
+});
+
+test('style, mode and palette change the page and are kept', async ({ page }) => {
+  await openView(page, 'settings');
+  const html = page.locator('html');
+  await page
+    .getByRole('radiogroup', { name: 'Style' })
+    .getByRole('radio', { name: /Graphite/ })
+    .click();
+  await expect(html).toHaveAttribute('data-style', 'graphite');
+  await page.getByRole('radiogroup', { name: 'Light or dark' }).getByRole('radio', { name: 'Light' }).click();
+  await expect(html).toHaveAttribute('data-mode', 'light');
+  await page.getByRole('radiogroup', { name: 'Light palette' }).getByRole('radio', { name: /Cream/ }).click();
+  await expect(html).toHaveAttribute('data-palette', 'cream');
+  await page.getByRole('radiogroup', { name: 'Accent' }).getByRole('radio', { name: 'Teal' }).click();
+  await expect(html).toHaveAttribute('data-accent', 'teal');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-style', 'graphite');
+  await expect(html).toHaveAttribute('data-palette', 'cream');
+  await expect(html).toHaveAttribute('data-accent', 'teal');
+});

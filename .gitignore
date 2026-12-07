@@ -29,6 +29,9 @@ __pycache__/
 node_modules/
 # The built page (web/, ADR 0010): made by `npm run build`, served by the server and packed into the exe
 /web/dist/
+# Playwright: reports and screenshots of the end-to-end tests
+/web/test-results/
+/web/playwright-report/
 # The packaged server (tools/build_server.py) and the build venv it installs PyInstaller into
 /build/
 /dist/

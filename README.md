@@ -191,6 +191,8 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
                         # server for /api/ (start the demo first: py lifestats.py --demo)
   npm run build         # web/dist/, which the server serves
   npm run check         # types, lint, formatting, unit tests and build, as CI runs them
+  npm run e2e           # end-to-end tests on a demo server (port 8790), in Edge on Windows; they also save
+                        # screenshots of every tab in each style to test-results/screenshots/
   ```
 
 - Tests, which run on throwaway data:

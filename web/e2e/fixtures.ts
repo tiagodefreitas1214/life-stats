@@ -1,0 +1,36 @@
+// Shared setup for the end-to-end tests: every test fails on an error in the page or its console, so a broken view
+// can't pass just because the element a test looks for happens to be there.
+import { test as base, expect, type Page } from '@playwright/test';
+
+export const test = base.extend<{ page: Page }>({
+  page: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    await use(page);
+    expect(errors, 'errors in the page').toEqual([]);
+  },
+});
+export { expect };
+
+export const TABS = [
+  { view: 'today', name: 'Log' },
+  { view: 'stats', name: 'Stats' },
+  { view: 'records', name: 'Records' },
+  { view: 'timeline', name: 'Timeline' },
+  { view: 'missing', name: 'Missing data' },
+  { view: 'settings', name: 'Settings' },
+] as const;
+
+/** The tab that is open: the one the tab bar marks with aria-selected. */
+export const selectedTab = (page: Page) =>
+  page.getByRole('navigation', { name: 'Sections' }).locator('[aria-selected="true"]');
+
+/** Open a tab by its address, as a reload or a bookmark would. */
+export async function openView(page: Page, view: string) {
+  await page.goto('/#' + view);
+  await page.reload(); // a change of hash alone doesn't reload the page, and the page reads the hash as it loads
+  await expect(selectedTab(page)).toHaveText(TABS.find((t) => t.view === view.split('&')[0])!.name);
+}
