@@ -114,7 +114,7 @@ CONTENT_TYPES = {
 }
 
 # What the Settings tab can change, and the values each setting accepts; the first value is the default.
-# A new setting needs an entry here and one in static/js/settings.js.
+# A new setting needs an entry here and one in web/src/settings.js.
 SETTINGS = {
     "style": ("fieldnotes", "graphite", "daylight"),
     "mode": ("system", "light", "dark"),

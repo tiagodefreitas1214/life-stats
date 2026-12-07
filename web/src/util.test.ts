@@ -46,7 +46,7 @@ describe('days', () => {
 });
 
 describe('numbers', () => {
-  const hours = { key: 'screen', timeFormat: 'hm' };
+  const hours = { key: 'screen', timeFormat: 'hm' } as const;
   const litres = { key: 'water', unit: 'L' };
 
   it('rounds to two decimals and groups thousands', () => {

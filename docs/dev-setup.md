@@ -41,7 +41,6 @@ Run these from the repository root:
 | Suite | Command | Result |
 |---|---|---|
 | Python: server, import, app config, release | `py -m unittest discover tests` | 76 tests, all pass |
-| JavaScript records | `node --test "tests/*.test.mjs"` | 16 tests, all pass |
 | The page: types, lint, formatting, unit tests, build | `npm ci`, then `npm run check`, in `web\` | all pass (from Phase 3; checked in CI, run it once on this PC) |
 | The page end to end (Playwright) | `npm run e2e` in `web\` | uses Edge, already on Windows 11: nothing to download (from Phase 3; checked in CI) |
 | Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 24 tests, all pass |
