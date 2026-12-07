@@ -180,7 +180,7 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
   token; styles, light and dark, palettes and accents are token sets chosen by attributes on `<html>`), the
   modules in `src/`, with the calculations (`stats.ts`, `correlate.ts`, `records.ts`, typed) kept free of the DOM, and
   fonts, textures and icons in `public/`. A new setting value goes in `SETTINGS` in `lifestats.py` and in
-  `web/src/settings.js`, and a palette or accent also needs its block in `style.css`; the tests check that they
+  `web/src/settings/options.ts`, and a palette or accent also needs its block in `style.css`; the tests check that they
   agree. The logo is `web/public/icon.svg`; `tools\draw-icon.ps1` draws `web/public/icon.ico` and the app's
   `icon.ico` from the same numbers.
 - Working on the page, from `web/`:

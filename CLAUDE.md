@@ -117,11 +117,13 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
     that does anything when imported, which `imports.test.ts` checks), `App.tsx` (header, offline banner, loading,
     tab switching, the address, Ctrl+S and leaving with unsaved work), `shell/` (`Tabs.tsx`, the WAI-ARIA tab
     list; `hash.ts`, the address; `LegacyView.tsx`, a section whose inside an old view still draws, set once from
-    its markup in `legacy/*.html`; `legacy.ts`, what each old view draws when its tab opens), `nav.ts` (how old
-    views switch tabs without importing the shell)
+    its markup in `legacy/*.html`; `legacy.ts`, what each old view draws when its tab opens; `Panel.tsx`, the
+    section every view is drawn in; `BrandLogo.tsx`), `nav.ts` (how old views switch tabs without importing the
+    shell)
+  - Views drawn by React: `settings/` (`options.ts`, the list of settings and their values; `SettingsView.tsx`)
   - Old views, ported to React one by one in step 3.6: `log.js`, `statsview.js`, `corrview.js`, `recordsview.js`,
-    `timeline.js`, `missing.js`, `settings.js`, `charts.js` (SVG)
-- **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings.js`, and for a palette or
+    `timeline.js`, `missing.js`, `charts.js` (SVG)
+- **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run
   first, backup before writing); the server build (`build_server.py`, `lifestats-server.spec`, pinned
