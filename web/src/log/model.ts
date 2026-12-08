@@ -1,6 +1,7 @@
 // The Log tab's rules, with no DOM: the values a day starts with, how the controls change a value, the "This week"
 // line under each card, the category counts, what a save sends, and the status line's words.
 import { levelOf, valueOf } from '../data';
+import { t } from '../i18n';
 import type { Entry } from '../repository/types';
 import { computeStat, goalText, withUnit, type Stat } from '../stats';
 import type { Metric, Value, Values } from '../types';
@@ -60,12 +61,12 @@ export const isSlider = (m: Metric): boolean => m.type === 'scale' && !!m.step &
 
 /** The yes/no button's words: the config's own, or the default ones. */
 export const toggleText = (m: Metric, v: Value): string =>
-  v === true ? m.yesLabel || '✓ Done' : m.noLabel || 'Not done — tap if you did';
+  v === true ? m.yesLabel || t('log.done') : m.noLabel || t('log.notDone');
 
 /** "Today", "Yesterday", "3 days ago": above the open day's date. */
 export function dayEyebrow(day: string, todayDay: string): string {
   const ago = daysInclusive(day, todayDay) - 1;
-  return ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : ago + ' days ago';
+  return ago === 0 ? t('log.today') : ago === 1 ? t('log.yesterday') : t('log.daysAgo', { count: ago });
 }
 
 /**
@@ -76,12 +77,13 @@ export function weekLine(m: Metric, day: string, draft: Draft): { text: string; 
   const mon = mondayOf(day);
   const get = (d: string, key: string) => (d === day ? draft[key] : valueOf(d, key));
   const s = computeStat(m, mon, addDays(mon, 6), get);
-  let text: string;
+  let week: string;
   if (m.stat === 'avg') {
-    const none = m.type === 'scale' ? 'no ratings yet' : 'nothing logged yet';
-    text = 'This week: ' + (s.value === null ? none : 'average ' + (m.unit ? numText(m, s.value) : fmt(s.value)));
-  } else if (m.stat === 'sum') text = 'This week: ' + s.main;
-  else text = 'This week: ' + withUnit(s.value ?? 0, s.unitWord);
+    const none = t(m.type === 'scale' ? 'log.noRatings' : 'log.nothingYet');
+    week = s.value === null ? none : t('stat.average', { v: m.unit ? numText(m, s.value) : fmt(s.value) });
+  } else if (m.stat === 'sum') week = s.main;
+  else week = withUnit(s.value ?? 0, s.unitWord);
+  let text = t('log.thisWeek', { text: week });
   if (s.goal) text += ' · ' + goalText(m, s.goal, m.stat === 'sum' ? (m.unit ?? '') : s.unitWord).toLowerCase();
   return { text, stat: s };
 }
@@ -105,21 +107,22 @@ export function valuesToSave(metrics: Metric[], draft: Draft): Values {
 
 /** The status line's words. */
 export function saveStateText(s: SaveState): string {
-  const at = (iso: string | undefined) => (iso ? ' at ' + fmtTime(iso) : '');
   switch (s.kind) {
     case 'none':
-      return 'Not logged yet';
+      return t('log.notLogged');
     case 'stored':
-      return '✓ Saved' + (s.at ? ' on ' + shortDate(s.at.slice(0, 10)) : '') + at(s.at);
+      return s.at ? t('log.savedOn', { date: shortDate(s.at.slice(0, 10)), time: fmtTime(s.at) }) : t('common.saved');
     case 'saving':
-      return 'Saving…';
+      return t('common.saving');
     case 'saved':
-      return '✓ Saved for ' + shortDate(s.day) + at(s.at);
+      return s.at
+        ? t('log.savedForAt', { date: shortDate(s.day), time: fmtTime(s.at) })
+        : t('log.savedFor', { date: shortDate(s.day) });
     case 'failed':
-      return 'Not saved: ' + s.message;
+      return t('common.notSaved', { message: s.message });
     case 'deleted':
-      return 'Deleted';
+      return t('log.deleted');
     case 'deleteFailed':
-      return 'Not deleted: ' + s.message;
+      return t('common.notDeleted', { message: s.message });
   }
 }

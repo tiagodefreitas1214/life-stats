@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
 import { CONFIG, catVars, firstLogged, groupedMetrics, today } from '../data';
+import { t } from '../i18n';
 import { spanText, type RecordRow } from '../records';
 import type { Metric } from '../types';
 import { useStore } from '../useStore';
@@ -22,7 +23,7 @@ export function RecordsView() {
     <Frame
       scopes={['all', ...years].map((s) => (
         <button key={s} type="button" aria-pressed={s === scope} onClick={() => setChosen(s)}>
-          {s === 'all' ? 'All time' : s}
+          {s === 'all' ? t('records.allTime') : s}
         </button>
       ))}
       note={recordsNote(scope, range)}
@@ -30,10 +31,8 @@ export function RecordsView() {
         logging ? (
           <article className="rec rec-wide">
             <div className="rec-head">
-              <span className="rec-name">Logging</span>
-              <span className="hint">
-                a day counts when it was saved with every required value, or that value skipped on purpose
-              </span>
+              <span className="rec-name">{t('records.logging')}</span>
+              <span className="hint">{t('records.loggingHint')}</span>
             </div>
             <Rows rows={[logging]} />
           </article>
@@ -62,8 +61,8 @@ function Frame(p: { scopes?: ReactNode; note?: string; overview?: ReactNode; lis
   return (
     <>
       <div className="viewhead">
-        <h2>Records</h2>
-        <div className="seg" id="records-scope" role="group" aria-label="Period">
+        <h2>{t('records.heading')}</h2>
+        <div className="seg" id="records-scope" role="group" aria-label={t('records.period')}>
           {p.scopes}
         </div>
       </div>
@@ -88,12 +87,14 @@ function MetricCard({ m, range, scope }: { m: Metric; range: Range; scope: strin
           <CatDot />
           <span data-user-text>{m.label}</span>
         </span>
-        {first ? <span className="hint">{'since ' + spanText(first, first)}</span> : null}
+        {first ? <span className="hint">{t('records.since', { span: spanText(first, first) })}</span> : null}
       </div>
       {rows.length ? (
         <Rows rows={rows} />
       ) : (
-        <p className="rec-empty">{'Nothing logged ' + (scope === 'all' ? 'yet.' : 'in ' + scope + '.')}</p>
+        <p className="rec-empty">
+          {scope === 'all' ? t('records.nothingYet') : t('records.nothingIn', { year: scope })}
+        </p>
       )}
     </article>
   );

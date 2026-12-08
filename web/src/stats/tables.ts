@@ -1,8 +1,9 @@
 // Months at a glance and Everything logged, with no DOM: what each cell says.
 import { firstLogged, isYes, levelName, valueOf } from '../data';
 import { bucketValue, refStatus, refsFor, statusLabel, valueText, type Bucket, type Status } from '../stats';
+import { t } from '../i18n';
 import type { Metric } from '../types';
-import { fmt1, fmtClock, isHM, isSet, monthName, plural } from '../util';
+import { fmt1, fmtClock, inputNumber, isHM, isSet, monthName } from '../util';
 
 export type MonthCell =
   { kind: 'notyet'; title: string } | { kind: 'value'; status: Status; text: string; title: string };
@@ -11,7 +12,7 @@ export type MonthCell =
 export function monthCell(m: Metric, b: Bucket): MonthCell {
   const first = firstLogged[m.key];
   if (!first || b.days[b.days.length - 1]! < first) {
-    return { kind: 'notyet', title: m.label + ' was not tracked yet in ' + monthName(b.key) };
+    return { kind: 'notyet', title: t('months.notYet', { name: m.label, month: monthName(b.key) }) };
   }
   const refs = refsFor(m, 'month');
   const r = bucketValue(m, b.days, 'month');
@@ -23,14 +24,11 @@ export function monthCell(m: Metric, b: Bucket): MonthCell {
     monthName(b.key) +
     ': ' +
     (r.v === null
-      ? 'nothing logged'
+      ? t('months.nothing')
       : valueText(m, r.v, 'month') +
         (st !== 'neutral' ? ' · ' + statusLabel(st, refs) : '') +
         ' · ' +
-        r.logged +
-        ' of ' +
-        plural(r.n, 'day') +
-        ' logged');
+        t('series.loggedOf', { logged: r.logged, count: r.n }));
   return { kind: 'value', status: st, text: r.v === null ? '·' : icon + fmt1(r.v), title };
 }
 
@@ -43,5 +41,8 @@ export function loggedCell(m: Metric, day: string): { text: string; cls: string 
     return isYes(m, v) ? { cls: 'yes', text: levelName(m, v) } : { cls: 'none', text: '–' };
   }
   if (!isSet(v)) return { cls: 'none', text: '·' };
-  return { cls: '', text: isHM(m) && typeof v === 'number' ? fmtClock(v) : String(v) };
+  return {
+    cls: '',
+    text: isHM(m) && typeof v === 'number' ? fmtClock(v) : typeof v === 'number' ? inputNumber(v) : String(v),
+  };
 }

@@ -25,7 +25,7 @@ test('a named tab list inside the Sections navigation, with one tab per view', (
     within(list)
       .getAllByRole('tab')
       .map((t) => t.textContent),
-  ).toEqual(VIEWS.map((v) => v.name));
+  ).toEqual(['Log', 'Stats', 'Records', 'Timeline', 'Missing data', 'Settings']);
 });
 
 test('each tab names the panel it controls', () => {

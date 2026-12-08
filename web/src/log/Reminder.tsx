@@ -1,6 +1,7 @@
 // The quiet line at the top of the Log tab: days of the last week with required values still blank. Empty when they
 // are complete.
 import { CONFIG, today } from '../data';
+import { t } from '../i18n';
 import { missingDays } from '../missing/days';
 import { showView } from '../nav';
 import { addDays, shortDate, weekdayShort } from '../util';
@@ -13,14 +14,14 @@ export function Reminder() {
     <div id="missing-note">
       {recent.length ? (
         <div className="reminder">
-          <span>Missing data:</span>
+          <span>{t('log.missing')}</span>
           {recent.map((x) => (
             <button key={x.day} type="button" className="linkbtn" onClick={() => void goDay(x.day)}>
               {weekdayShort(x.day) + ' ' + shortDate(x.day)}
             </button>
           ))}
           <button type="button" className="linkbtn" onClick={() => void showView('missing')}>
-            See all
+            {t('log.seeAll')}
           </button>
         </div>
       ) : null}

@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
 import { catOf, catVars, groupedMetrics } from '../data';
+import { t } from '../i18n';
 import { TimeSeries, type TimeSeriesProps } from '../charts/TimeSeries';
 import { MIN_PAIR_DAYS, fmtR, linkWords, pairValues, pearson } from '../correlate';
 import { openPair } from '../corr/selection';
@@ -13,12 +14,9 @@ import { fmt, fmt1, fmtClock, isHM, listDays, plural, shortDate } from '../util'
 import { chooseCompare, chooseGran, chooseMetric, type StatsPlace } from './place';
 import { UNIT_WORD, chartGran, legendItems, overTime, seriesSummary, type Series } from './series';
 
-const GRANS: { gran: Gran; label: string }[] = [
-  { gran: 'day', label: 'Day' },
-  { gran: 'week', label: 'Week' },
-  { gran: 'month', label: 'Month' },
-];
-const COLUMN: Record<Gran, string> = { day: 'Day', week: 'Week', month: 'Month' };
+const GRANS: Gran[] = ['day', 'week', 'month'];
+/** "Day", "Week", "Month": a grouping's button, and the table's first column. */
+const granName = (g: Gran) => t('overTime.' + g);
 
 type ChartProps = Omit<TimeSeriesProps, 'width' | 'animate' | 'active' | 'onHover'>;
 
@@ -73,11 +71,11 @@ export function OverTime(p: {
   const anyBool = data.ms.some((x) => x.type === 'bool');
   const shownGran = chartGran(place.gran, from, to, data.ms);
   const active = hover.draw === draw ? hover.i : null;
-  const names = data.ms.map((x) => x.label).join(' or ');
+  const names = data.ms.map((x) => x.label).join(t('common.or'));
 
   let body: ReactNode = null;
   if (!chart) {
-    body = <div className="empty">{'Nothing logged for ' + names + ' in this range yet.'}</div>;
+    body = <div className="empty">{t('overTime.nothingFor', { names })}</div>;
   } else if (width) {
     body = chart.list.map((s, k) => {
       const props = data.charts[k]!;
@@ -98,7 +96,7 @@ export function OverTime(p: {
               onHover={(i) => setHover({ draw, i })}
             />
           ) : (
-            <div className="empty">{'Nothing logged for ' + s.m.label + ' in this range yet.'}</div>
+            <div className="empty">{t('overTime.nothingFor', { names: s.m.label })}</div>
           )}
         </div>
       );
@@ -108,11 +106,11 @@ export function OverTime(p: {
   return (
     <div className="panel" id="chart-panel">
       <div className="panelhead">
-        <h2>Over time</h2>
+        <h2>{t('overTime.heading')}</h2>
         <div className="chartctl">
           <select
             id="chart-metric"
-            aria-label="Metric to chart"
+            aria-label={t('overTime.metric')}
             value={m.key}
             onChange={(e) => chooseMetric(e.target.value)}
           >
@@ -120,27 +118,27 @@ export function OverTime(p: {
           </select>
           <select
             id="chart-compare"
-            aria-label="Second metric to compare with"
+            aria-label={t('overTime.compare')}
             value={m2 ? m2.key : ''}
             onChange={(e) => chooseCompare(e.target.value)}
           >
-            <option value="">Compare with…</option>
+            <option value="">{t('overTime.compareWith')}</option>
             <MetricOptions />
           </select>
-          <div className="seg" id="gran" role="group" aria-label="Group by">
+          <div className="seg" id="gran" role="group" aria-label={t('overTime.groupBy')}>
             {GRANS.map((g) => {
-              const off = g.gran === 'day' && anyBool;
+              const off = g === 'day' && anyBool;
               return (
                 <button
-                  key={g.gran}
+                  key={g}
                   type="button"
-                  data-gran={g.gran}
-                  aria-pressed={g.gran === shownGran}
+                  data-gran={g}
+                  aria-pressed={g === shownGran}
                   disabled={off}
-                  title={off ? 'Yes/no habits are shown per week or month' : ''}
-                  onClick={() => chooseGran(g.gran)}
+                  title={off ? t('overTime.boolGran') : ''}
+                  onClick={() => chooseGran(g)}
                 >
-                  {g.label}
+                  {granName(g)}
                 </button>
               );
             })}
@@ -266,11 +264,11 @@ function ChartNotes(p: { from: string; to: string; start: string; m: Metric; m2:
       r = pearson(v.xs, v.ys);
     pair = (
       <span>
-        {v.n < MIN_PAIR_DAYS || r === null
-          ? 'Not enough days with both logged to measure how they move together yet. '
-          : 'On the same days they show ' + linkWords(r) + ' (r = ' + fmtR(r) + ', ' + plural(v.n, 'day') + '). '}
+        {(v.n < MIN_PAIR_DAYS || r === null
+          ? t('overTime.notEnough')
+          : t('overTime.sameDays', { link: linkWords(r), r: fmtR(r), days: plural(v.n, 'day') })) + ' '}
         <button type="button" className="linkbtn" onClick={() => openPair(m, m2)}>
-          Explain this pair
+          {t('overTime.explain')}
         </button>
       </span>
     );
@@ -279,7 +277,7 @@ function ChartNotes(p: { from: string; to: string; start: string; m: Metric; m2:
     <>
       {p.start > p.from && (
         <span>
-          {'Starts on ' + shortDate(p.start) + ', the first entry for ' + (m2 ? 'either metric' : m.label) + '.'}
+          {t('overTime.startsOn', { date: shortDate(p.start), what: m2 ? t('overTime.eitherMetric') : m.label })}
         </span>
       )}
       {pair}
@@ -305,12 +303,12 @@ function ChartTable({ list, gran }: { list: Series[]; gran: Gran }) {
   ));
   return (
     <details>
-      <summary>Show as table</summary>
+      <summary>{t('overTime.table')}</summary>
       <div className="scroll">
         <table className="log charttable">
           <thead>
             <tr>
-              <th>{COLUMN[gran]}</th>
+              <th>{granName(gran)}</th>
               {list.map((s) => (
                 <th key={s.m.key} data-user-text>
                   {s.m.label}

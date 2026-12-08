@@ -8,6 +8,7 @@
    - of equal records the most recent is shown, with how many times it was reached;
    - "best" and "worst" only where a goal says which way is better, otherwise "highest" and "lowest". */
 import { fmt, fmtDate, isHM, isSet, listDays, mean, mondayOf, monthName, monthOf, numText, plural } from './util';
+import { t } from './i18n';
 import type { Metric } from './types';
 
 const MIN_WEEK = 5;
@@ -237,7 +238,8 @@ export function spanText(from: string, to: string): string {
   if (monthOf(from) === monthOf(to)) return fmtDate(from, { day: 'numeric' }) + '–' + full(to);
   return fmtDate(from, { day: 'numeric', month: 'short' }) + ' – ' + full(to);
 }
-const tiesText = (r: { ties: number } | null) => (r && r.ties > 1 ? ' · reached ' + plural(r.ties, 'time') : '');
+const tiesText = (r: { ties: number } | null) =>
+  r && r.ties > 1 ? ' · ' + t('records.reached', { times: plural(r.ties, 'time') }) : '';
 
 /** Which way is better for this metric, from its goal; null when nothing says so. */
 function directionOf(m: Metric): Dir | null {
@@ -246,17 +248,24 @@ function directionOf(m: Metric): Dir | null {
   return m.goal.lowerIsBetter ? 'low' : 'high';
 }
 
-/** Labels for the two ends: best/worst where a goal sets the direction, otherwise highest/lowest. */
-function ends(m: Metric): { high: string; low: string } {
+type End = 'best' | 'worst' | 'highest' | 'lowest';
+
+/** The two ends: best/worst where a goal sets the direction, otherwise highest/lowest. */
+function ends(m: Metric): { high: End; low: End } {
   const dir = directionOf(m);
-  if (!dir) return { high: 'Highest', low: 'Lowest' };
-  return dir === 'high' ? { high: 'Best', low: 'Worst' } : { high: 'Worst', low: 'Best' };
+  if (!dir) return { high: 'highest', low: 'lowest' };
+  return dir === 'high' ? { high: 'best', low: 'worst' } : { high: 'worst', low: 'best' };
 }
 
-const runText = (s: Streaks, now: boolean, unit: string) =>
-  now ? 'now ' + s.current.len + ' · best ' + s.longest!.len : plural(s.longest!.len, unit);
+/** "now 3 · best 12", or "12 days" when the series doesn't reach today. */
+export const nowAndBest = (now: number, best: number) => t('records.nowBest', { now, best });
+/** "best: 3–9 Nov 2026" while a current run is shown, otherwise just the span. */
+export const bestWhen = (span: string, now: boolean) => (now ? t('records.bestWhen', { span }) : span);
+
+const runText = (s: Streaks, now: boolean, unit: 'day' | 'week' | 'night') =>
+  now ? nowAndBest(s.current.len, s.longest!.len) : plural(s.longest!.len, unit);
 const runWhen = (s: Streaks, now: boolean) =>
-  s.longest ? (now ? 'best: ' : '') + spanText(s.longest.from, s.longest.to) + tiesText(s.longest) : '';
+  s.longest ? bestWhen(spanText(s.longest.from, s.longest.to), now) + tiesText(s.longest) : '';
 
 export interface RecordRow {
   label: string;
@@ -277,68 +286,74 @@ export function metricRecords(m: Metric, series: Series<Logged>, now: boolean): 
   const val = (v: number) => (m.unit || isHM(m) ? numText(m, v) : fmt(v));
   const weekly = m.goal && m.goal.per === 'week' ? m.goal : null;
   const num = (x: Point<Logged>) => x.v as number;
-  const weekGoal = (need: number, word: string) => {
+  const weekGoal = (need: number, label: string) => {
     const yes: Series<Logged> =
       m.stat === 'countAtLeast'
         ? series.map((x) => ({ day: x.day, v: x.v === undefined ? undefined : num(x) >= m.threshold! }))
         : series;
     const r = weekRuns(yes, (total) => total >= need - EPS, today);
-    add('Weeks in a row at ' + word, r.longest ? runText(r, now, 'week') : 'Not yet', r.longest ? runWhen(r, now) : '');
+    add(label, r.longest ? runText(r, now, 'week') : t('records.notYet'), r.longest ? runWhen(r, now) : '');
   };
   /** The most in a calendar week (Monday to Sunday) and in a calendar month: yes-days, or the total. */
   const mostInPeriods = (s: Series<Logged>, text: (n: number) => string) => {
     const wk = bestPeriod(s, 'week', 'sum', 'high');
-    if (wk && wk.value) add('Most in a week', text(wk.value), spanText(wk.from, wk.to) + tiesText(wk));
+    if (wk && wk.value) add(t('records.mostInWeek'), text(wk.value), spanText(wk.from, wk.to) + tiesText(wk));
     const mo = bestPeriod(s, 'month', 'sum', 'high');
-    if (mo && mo.value) add('Most in a month', text(mo.value), monthName(mo.key) + tiesText(mo));
+    if (mo && mo.value) add(t('records.mostInMonth'), text(mo.value), monthName(mo.key) + tiesText(mo));
   };
 
   if (m.type === 'level') {
     // Levels (alcohol): days in a row without, the most days with any, the last time, and the days by level.
     const any = series.map((x) => ({ day: x.day, v: x.v === undefined ? undefined : num(x) > 0 }));
     const s = streaksOf(any, (v) => v === false, now);
-    if (s.longest) add('Days in a row without', runText(s, now, 'day'), runWhen(s, now));
+    if (s.longest) add(t('records.daysWithout'), runText(s, now, 'day'), runWhen(s, now));
     mostInPeriods(any, (n) => plural(n, 'day'));
     const last = [...logged].reverse().find((x) => num(x) > 0);
-    add('Last time', last ? dayText(last.day) : 'Not yet', last ? (m.levels || [])[num(last)] || '' : '');
+    add(
+      t('records.lastTime'),
+      last ? dayText(last.day) : t('records.notYet'),
+      last ? (m.levels || [])[num(last)] || '' : '',
+    );
     const names = (m.levels || []).slice(1);
     if (last && names.length) {
       add(
-        'Days by level',
+        t('records.byLevel'),
         names.map((n, i) => logged.filter((x) => x.v === i + 1).length + ' ' + n.toLowerCase()).join(' · '),
-        'of ' + plural(logged.length, 'day') + ' logged',
+        t('records.ofDaysLogged', { count: logged.length }),
       );
     }
   } else if (m.type === 'bool' && !m.plainCount) {
     const s = streaksOf(series, (v) => v === true, now);
     if (s.longest)
       add(
-        'Days in a row',
+        t('records.daysInRow'),
         runText(s, now, 'day'),
-        runWhen(s, now) + (now && s.current.throughYesterday && s.current.len ? ' · now: through yesterday' : ''),
+        runWhen(s, now) +
+          (now && s.current.throughYesterday && s.current.len ? ' · ' + t('records.throughYesterday') : ''),
       );
     mostInPeriods(series, (n) => plural(n, 'day'));
-    if (weekly && weekly.floor != null) weekGoal(weekly.floor, 'the floor (' + weekly.floor + '+)');
-    if (weekly && weekly.target != null) weekGoal(weekly.target, 'the target (' + weekly.target + '+)');
+    if (weekly && weekly.floor != null) weekGoal(weekly.floor, t('records.weeksAtFloor', { n: fmt(weekly.floor) }));
+    if (weekly && weekly.target != null) weekGoal(weekly.target, t('records.weeksAtTarget', { n: fmt(weekly.target) }));
   } else if (m.type === 'bool') {
     const s = streaksOf(series, (v) => v === false, now);
-    if (s.longest) add('Days in a row without', runText(s, now, 'day'), runWhen(s, now));
+    if (s.longest) add(t('records.daysWithout'), runText(s, now, 'day'), runWhen(s, now));
     mostInPeriods(series, (n) => plural(n, 'day'));
     const last = [...logged].reverse().find((x) => x.v === true);
-    add('Last time', last ? dayText(last.day) : 'Not yet', '');
+    add(t('records.lastTime'), last ? dayText(last.day) : t('records.notYet'), '');
   } else if (m.stat === 'sum') {
     const hi = extremeDay(series, 'high')!;
-    add(ends(m).high + ' day', val(hi.value), dayText(hi.day) + tiesText(hi));
+    add(t('records.day.' + ends(m).high), val(hi.value), dayText(hi.day) + tiesText(hi));
     mostInPeriods(series, val);
-    if (weekly && weekly.floor != null) weekGoal(weekly.floor, 'the floor (' + val(weekly.floor) + '+)');
+    if (weekly && weekly.floor != null) weekGoal(weekly.floor, t('records.weeksAtFloor', { n: val(weekly.floor) }));
   } else {
     // ratings, averages and nights over a threshold
     const e = ends(m);
     if (m.stat === 'countAtLeast') {
       const s = streaksOf(series, (v) => (v as number) >= m.threshold!, now);
       if (s.longest)
-        add('Nights in a row at ' + val(m.threshold!) + ' or more', runText(s, now, 'night'), runWhen(s, now));
-      if (weekly && weekly.floor != null) weekGoal(weekly.floor, 'the floor (' + weekly.floor + '+ nights)');
+        add(t('records.nightsAtLeast', { v: val(m.threshold!) }), runText(s, now, 'night'), runWhen(s, now));
+      if (weekly && weekly.floor != null)
+        weekGoal(weekly.floor, t('records.weeksAtFloorNights', { n: fmt(weekly.floor) }));
     } else if (m.goal && (m.goal.floor != null || m.goal.target != null)) {
       const line = (
         m.goal.lowerIsBetter
@@ -355,7 +370,7 @@ export function metricRecords(m: Metric, series: Series<Logged>, now: boolean): 
       const s = streaksOf(series, ok, now);
       if (s.longest)
         add(
-          'Days in a row ' + (m.goal.lowerIsBetter ? 'within ' + val(line) : 'at ' + val(line) + ' or more'),
+          t(m.goal.lowerIsBetter ? 'records.daysWithin' : 'records.daysAtLeast', { v: val(line) }),
           runText(s, now, 'day'),
           runWhen(s, now),
         );
@@ -363,22 +378,22 @@ export function metricRecords(m: Metric, series: Series<Logged>, now: boolean): 
     const hi = extremeDay(series, 'high')!,
       lo = extremeDay(series, 'low')!;
     const night = m.stat === 'countAtLeast';
-    add(night ? 'Longest night' : e.high + ' day', val(hi.value), dayText(hi.day) + tiesText(hi));
-    add(night ? 'Shortest night' : e.low + ' day', val(lo.value), dayText(lo.day) + tiesText(lo));
+    add(t(night ? 'records.longestNight' : 'records.day.' + e.high), val(hi.value), dayText(hi.day) + tiesText(hi));
+    add(t(night ? 'records.shortestNight' : 'records.day.' + e.low), val(lo.value), dayText(lo.day) + tiesText(lo));
     // Calendar weeks, Monday to Sunday, each with at least MIN_WEEK of its days logged.
     const whi = bestPeriod(series, 'week', 'mean', 'high', MIN_WEEK),
       wlo = bestPeriod(series, 'week', 'mean', 'low', MIN_WEEK);
-    const cover = (w: BestPeriod) => ' · ' + w.logged + ' of ' + w.size + ' logged';
-    const word = night ? ' week (average night)' : ' week (average)';
-    if (whi) add(e.high + word, val(whi.value), spanText(whi.from, whi.to) + cover(whi) + tiesText(whi));
+    const cover = (w: BestPeriod) => ' · ' + t('records.cover', { logged: w.logged, size: w.size });
+    const week = (end: End) => t((night ? 'records.weekNight.' : 'records.week.') + end);
+    if (whi) add(week(e.high), val(whi.value), spanText(whi.from, whi.to) + cover(whi) + tiesText(whi));
     if (wlo && (!whi || Math.abs(wlo.value - whi.value) > EPS))
-      add(e.low + word, val(wlo.value), spanText(wlo.from, wlo.to) + cover(wlo) + tiesText(wlo));
+      add(week(e.low), val(wlo.value), spanText(wlo.from, wlo.to) + cover(wlo) + tiesText(wlo));
     const months = periodsOf(series, 'month').filter((p) => valuesIn(p.days).length >= MIN_MONTH);
     if (months.length >= 2) {
       const mhi = bestPeriod(series, 'month', 'mean', 'high', MIN_MONTH)!,
         mlo = bestPeriod(series, 'month', 'mean', 'low', MIN_MONTH)!;
       add(
-        e.high + ' and ' + e.low.toLowerCase() + ' month',
+        t('records.months.' + e.high),
         val(mhi.value) + ' · ' + val(mlo.value),
         monthName(mhi.key) + ' · ' + monthName(mlo.key),
       );
@@ -387,16 +402,18 @@ export function metricRecords(m: Metric, series: Series<Logged>, now: boolean): 
       const f = mostFrequent(series as Series<number>);
       if (f)
         add(
-          'Most frequent',
-          f.values.map(val).join(' and '),
-          'on ' + plural(f.count, 'day') + (f.values.length > 1 ? ' each' : ''),
+          t('records.mostFrequent'),
+          f.values.map(val).join(t('common.and')),
+          t(f.values.length > 1 ? 'records.onDaysEach' : 'records.onDays', { count: f.count }),
         );
       const st = steadiestWeek(series);
       if (st)
         add(
-          'Steadiest week',
-          st.lo === st.hi ? val(st.lo) + ' every day' : val(st.lo) + ' to ' + val(st.hi),
-          'week of ' + spanText(st.from, st.from) + tiesText(st),
+          t('records.steadiestWeek'),
+          st.lo === st.hi
+            ? t('records.everyDay', { v: val(st.lo) })
+            : t('records.range', { lo: val(st.lo), hi: val(st.hi) }),
+          t('records.weekOf', { span: spanText(st.from, st.from) }) + tiesText(st),
         );
     }
   }

@@ -95,7 +95,7 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   `PRAGMA user_version` (`DATA_VERSION`); `migrate_db` brings old databases up to date.
 - **Where things live** (`%APPDATA%\LifeStats` for the app, `data/` run from source; never committed):
   - `config.json`: the metrics; created from `config.example.json` on first run; re-read on every request
-  - `settings.json`: style, mode, palettes, accent, layout
+  - `settings.json`: style, mode, palettes, accent, layout, language
   - `backups/`: daily copies (last 30) and `pre-*.db` copies before one-time changes (never deleted)
   - `tracker.log`: output when started without a console
 - **`demo.py`**: seeds the demo's made-up data.
@@ -106,7 +106,14 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   Prettier formats every file, `style.css` and `index.html` included.
 - **`web/src/`**: the modules, all TypeScript; views are React components (`.tsx`).
   - Calculations with no DOM, in TypeScript with their unit tests: `stats.ts`, `records.ts`, `correlate.ts`,
-    `util.ts`; the shapes of the config and the log in `types.ts`
+    `util.ts` (dates and numbers in the page's language); the shapes of the config and the log in `types.ts`
+  - **Words**: `i18n.ts` (i18next, ADR 0010: `t()`, `setLanguage()`, `locale()` for `Intl`, `useLanguage()` so a
+    view redraws when the language changes) and `locales/en.json`, `es.json`. Every word the page shows, `aria-label`,
+    `title` and `placeholder` included, goes through `t()`; plurals use `count` with `_one`/`_other` keys. Names the
+    user wrote are never translated and carry `data-user-text`; a default event tag and the "Other" category are
+    translated by key. `locales.test.ts` checks both files have the same keys and placeholders and that every key
+    is used; `e2e/spanish.spec.ts` walks every tab in Spanish looking for English left over. Server errors and the
+    desktop menu stay English until Phase 4
   - **`repository/`**: the only way to the data (ADR 0002). `types.ts` (the `Repository` interface), `http.ts`
     (`HttpRepository` over the server's API: the only module that may call `fetch`, which ESLint enforces),
     `memory.ts` (`MemoryRepository`, the fake), and `contract.test.ts`, the tests every repository passes (the
@@ -133,8 +140,9 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   - Charts, SVG drawn by our own code (no chart library) in `charts/`: `timeSeriesPlan.ts` (the over-time chart's
     scale, marks and labels, with no DOM), `TimeSeries.tsx`, `Sparkline.tsx` (and the dot strip), `Scatter.tsx`
     (a pair's scatter and its yes/no strip), `tip.tsx` (one tooltip for every chart, mounted once by App)
-- **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, and for a palette or
-  accent its block in `style.css`. The tests check that they agree.
+- **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, its words in both
+  `locales/*.json` (`settings.<key>.<value>`), and for a palette or accent its block in `style.css`. The tests check
+  that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run
   first, backup before writing); the server build (`build_server.py`, `lifestats-server.spec`, pinned
   `requirements-build.txt`, ADR 0008); `draw-icon.ps1` (the `.ico` from the numbers of `web/public/icon.svg`); and the

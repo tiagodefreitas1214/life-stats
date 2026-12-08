@@ -77,8 +77,8 @@ test('goal lines outside the scale are left out; the others carry their label', 
       kind: 'columns',
       points: [point(2), point(3)],
       refs: [
-        { v: 3, cls: 'good', label: 'target 3' },
-        { v: -5, cls: 'ok', label: 'floor −5' },
+        { v: 3, cls: 'good', label: 'target 3', amount: '3' },
+        { v: -5, cls: 'ok', label: 'floor −5', amount: '−5' },
       ],
     }),
   );

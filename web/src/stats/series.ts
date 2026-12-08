@@ -30,15 +30,16 @@ import {
   type Ref,
   type Status,
 } from '../stats';
+import { t } from '../i18n';
 import type { Metric } from '../types';
-import { excerpt, fmt, isWeekend, mean, plural } from '../util';
+import { excerpt, fmt, isWeekend, mean, plural, type Counted } from '../util';
 
 /** Why a day has no value: before the metric existed, skipped on purpose, left blank, or never saved. */
 export function blankReason(m: Metric, day: string): string {
   const first = firstLogged[m.key];
-  if (!first || day < first) return 'Not tracked yet';
-  if (isSkipped(day, m)) return 'Skipped on purpose';
-  return entries[day] ? 'Left blank' : 'Day not logged';
+  if (!first || day < first) return t('series.notTracked');
+  if (isSkipped(day, m)) return t('series.skipped');
+  return t(entries[day] ? 'series.blank' : 'series.dayNotLogged');
 }
 
 /** The chart's grouping: the one picked, or one chosen from the range's length; never single days for yes/no. */
@@ -93,20 +94,20 @@ export function chartSeries(m: Metric, buckets: Bucket[], gran: Gran): Series {
     const r = bucketValue(m, b.days, gran);
     const status = refStatus(r.v, refs);
     const extra: string[] = [];
-    const t = trend?.[i] ?? null;
+    const avg7 = trend?.[i] ?? null;
     if (r.v !== null && gran === 'day') {
-      if (t !== null) extra.push('7-day average ' + valueText(m, t, 'day'));
+      if (avg7 !== null) extra.push(t('series.average7', { v: valueText(m, avg7, 'day') }));
       if (dayMean !== null && buckets.length > 2) {
         const d = r.v - dayMean;
         extra.push(
           Math.abs(d) < 0.005
-            ? 'right at the average for this range'
-            : valueText(m, Math.abs(d), 'day') + (d > 0 ? ' above' : ' below') + ' the average for this range',
+            ? t('series.atAverage')
+            : t(d > 0 ? 'series.above' : 'series.below', { v: valueText(m, Math.abs(d), 'day') }),
         );
       }
     }
     if (r.v !== null && r.hi !== null && r.lo !== null && gran !== 'day')
-      extra.push('lowest ' + fmt(r.lo) + ' · highest ' + fmt(r.hi));
+      extra.push(t('series.lowHigh', { lo: fmt(r.lo), hi: fmt(r.hi) }));
     if (r.v !== null && m.type === 'level' && gran !== 'day')
       extra.push(
         levelBreakdown(
@@ -114,7 +115,7 @@ export function chartSeries(m: Metric, buckets: Bucket[], gran: Gran): Series {
           b.days.map((d) => valueOf(d, m.key)).filter((v) => v !== undefined),
         ),
       );
-    if (gran !== 'day') extra.push(r.logged + ' of ' + plural(r.n, 'day') + ' logged');
+    if (gran !== 'day') extra.push(t('series.loggedOf', { logged: r.logged, count: r.n }));
     const notes = marked ? events.filter((a) => b.days.includes(a.day)) : [];
     for (const a of notes.slice(0, 3)) extra.push('◆ ' + excerpt(a.title || a.text));
     return {
@@ -129,14 +130,16 @@ export function chartSeries(m: Metric, buckets: Bucket[], gran: Gran): Series {
       long: bucketLong(b, gran),
       weekend: gran === 'day' && isWeekend(b.key),
       major: gran === 'day' && b.key.endsWith('-01'),
-      valueStr: r.v !== null ? valueText(m, r.v, gran) : gran === 'day' ? blankReason(m, b.key) : 'Nothing logged',
+      valueStr:
+        r.v !== null ? valueText(m, r.v, gran) : gran === 'day' ? blankReason(m, b.key) : t('stat.nothingLogged'),
       statusStr: status === 'neutral' || status === 'empty' ? '' : statusLabel(status, refs),
     };
   });
   return { m, refs, pts, trend, overall, color: colorOf(m), withData: pts.filter((p) => p.v !== null) };
 }
 
-export const UNIT_WORD: Record<Gran, string> = { day: 'day', week: 'week', month: 'month' };
+/** What one bucket is, as a counted word. */
+export const UNIT_WORD: Record<Gran, Counted> = { day: 'day', week: 'week', month: 'month' };
 
 /** One plain sentence: the average, the highest bucket, and how often the goal was met. */
 export function seriesSummary(s: Series, gran: Gran): string {
@@ -145,24 +148,24 @@ export function seriesSummary(s: Series, gran: Gran): string {
     unitWord = UNIT_WORD[gran];
   if (s.overall.v !== null)
     parts.push(
-      'Average ' +
-        valueText(m, s.overall.v, isAverage(m) ? gran : 'week') +
-        ' over ' +
-        plural(s.withData.length, unitWord),
+      t('series.average', {
+        v: valueText(m, s.overall.v, isAverage(m) ? gran : 'week'),
+        n: plural(s.withData.length, unitWord),
+      }),
     );
   const fullOnes = s.withData.filter((p) => p.full);
   if (fullOnes.length >= 2) {
     const best = fullOnes.reduce((a, b) => ((b.v ?? 0) > (a.v ?? 0) ? b : a));
-    parts.push('highest: ' + best.long + ' (' + valueText(m, best.v ?? 0, gran) + ')');
+    parts.push(t('series.highest', { when: best.long, v: valueText(m, best.v ?? 0, gran) }));
   }
   if (s.refs.length) {
     const hits = s.withData.filter((p) => p.status === 'good' || p.status === 'ok').length;
     const bar = isLimit(s.refs)
-      ? 'at or under ' + s.refs[s.refs.length - 1]!.label.replace(/^(limit|at most) /, '')
+      ? t('series.atOrUnder', { v: s.refs[s.refs.length - 1]!.amount })
       : s.refs.some((r) => r.cls === 'ok')
-        ? 'at floor or above'
-        : 'at ' + s.refs[0]!.label + ' or above';
-    parts.push(hits + ' of ' + plural(s.withData.length, unitWord) + ' ' + bar);
+        ? t('series.atFloor')
+        : t('series.atOrAbove', { label: s.refs[0]!.label });
+    parts.push(t('series.hits', { hits, n: plural(s.withData.length, unitWord), bar }));
   }
   return parts.join(' · ');
 }
@@ -183,18 +186,22 @@ export function legendItems(list: Series[], gran: Gran): LegendItem[] {
     const refs = goals[0]!.refs,
       mixed = goals.length > 1;
     if (goals.some((s) => s.refs.some((r) => r.cls === 'good')))
-      items.push({ sw: 'f-good', text: mixed ? '★ Goal met' : statusLabel('good', refs) });
+      items.push({ sw: 'f-good', text: mixed ? t('series.goalMet') : statusLabel('good', refs) });
     if (goals.some((s) => s.refs.some((r) => r.cls === 'ok')))
-      items.push({ sw: 'f-ok', text: mixed ? '✓ Floor met' : statusLabel('ok', refs) });
-    items.push({ sw: 'f-low', text: mixed ? '! Goal missed' : statusLabel('low', refs) });
+      items.push({ sw: 'f-ok', text: mixed ? t('series.floorMet') : statusLabel('ok', refs) });
+    items.push({ sw: 'f-low', text: mixed ? t('series.goalMissed') : statusLabel('low', refs) });
   }
   const trended = list.find((s) => s.trend);
   if (trended)
-    items.push({ sw: 'trend', background: isAverage(trended.m) ? trended.color : 'var(--fg)', text: '7-day average' });
-  if (gran !== 'day' && ms.some(isAverage)) items.push({ sw: 'band', text: 'lowest–highest day' });
-  if (gran === 'day') items.push({ sw: 'weekend', text: 'weekend' });
-  if (list.some((s) => s.pts.some((p) => p.mark))) items.push({ sw: 'mark', text: 'timeline event' });
-  if (gran !== 'day' && !ms.every(isAverage)) items.push({ text: 'Rates count only the days you logged.' });
+    items.push({
+      sw: 'trend',
+      background: isAverage(trended.m) ? trended.color : 'var(--fg)',
+      text: t('series.trend'),
+    });
+  if (gran !== 'day' && ms.some(isAverage)) items.push({ sw: 'band', text: t('series.band') });
+  if (gran === 'day') items.push({ sw: 'weekend', text: t('series.weekend') });
+  if (list.some((s) => s.pts.some((p) => p.mark))) items.push({ sw: 'mark', text: t('series.event') });
+  if (gran !== 'day' && !ms.every(isAverage)) items.push({ text: t('series.rates') });
   return items;
 }
 

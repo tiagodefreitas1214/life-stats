@@ -6,6 +6,7 @@ import { meterOf } from '../components/meter';
 import { ProgressBar } from '../components/ProgressBar';
 import { Sparkline } from '../charts/Sparkline';
 import { catVars, groupedMetrics, valueOf } from '../data';
+import { t } from '../i18n';
 import { computeStat, goalText, granFor, statusWord, type Gran } from '../stats';
 import type { Metric } from '../types';
 import { deltaOf, sparkOf, splitMain } from './cards';
@@ -58,7 +59,7 @@ function StatCard(p: {
       role="button"
       tabIndex={0}
       aria-pressed={p.pressed}
-      title={'Show ' + m.label + ' in the chart'}
+      title={t('stats.showInChart', { name: m.label })}
       onClick={open}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -87,7 +88,7 @@ function StatCard(p: {
       </div>
       <div className="sc-trend">{spark && <Sparkline spark={spark} />}</div>
       <div className="sc-goal">
-        {meterOf(s) ? <ProgressBar stat={s} /> : <span className="nogoal">{m.goal ? '' : 'No goal set'}</span>}
+        {meterOf(s) ? <ProgressBar stat={s} /> : <span className="nogoal">{m.goal ? '' : t('goal.none')}</span>}
       </div>
       <div className="sc-goaltext hint">{s.goal ? goalText(m, s.goal, s.unitWord) : ''}</div>
     </div>

@@ -1,12 +1,22 @@
-// The Settings tab: how the app looks and is laid out (the list is in options.ts). The values live on <html>, where
-// the server puts the saved ones and the CSS reads them. A choice shows at once (cross-faded), then is saved; if
-// saving fails, the old value comes back.
+// The Settings tab: how the app looks, is laid out and which language it speaks (the list is in options.ts). The
+// values live on <html>, where the server puts the saved ones and the CSS reads them. A choice shows at once
+// (cross-faded), then is saved; if saving fails, the old value comes back.
 import { useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { repository } from '../data';
+import { setLanguage, t } from '../i18n';
 import { BrandLogo } from '../shell/BrandLogo';
-import { transition } from '../util';
-import { ALL_SETTINGS, SETTINGS, type Setting, type SettingOption } from './options';
+import { fmt, transition } from '../util';
+import {
+  ALL_SETTINGS,
+  SETTINGS,
+  optionLabel,
+  optionNote,
+  settingHelp,
+  settingLabel,
+  type Setting,
+  type SettingOption,
+} from './options';
 
 type Values = Record<string, string>;
 
@@ -20,10 +30,11 @@ export const readSettings = (): Values => Object.fromEntries(ALL_SETTINGS.map((i
 // The mode and palette in use follow from these three; index.html's applyMode works them out.
 const RESOLVED = new Set(['mode', 'lightPalette', 'darkPalette']);
 
-/** Put a value on <html>, where the CSS reads it. */
+/** Put a value on <html>, where the CSS reads it; a language also changes every word on the page. */
 function apply(item: Setting, value: string) {
   document.documentElement.setAttribute(item.attr, value);
   if (RESOLVED.has(item.key)) window.applyMode?.();
+  if (item.key === 'language') setLanguage(value);
 }
 
 export function SettingsView() {
@@ -40,33 +51,33 @@ export function SettingsView() {
         setValues((old) => ({ ...old, [item.key]: v }));
       });
     await transition(show(value), ['theme']);
-    setStatus('Saving…');
+    setStatus(t('common.saving')); // after the change, so a new language writes it in its own words
     try {
       await repository().saveSettings({ [item.key]: value });
-      setStatus('✓ Saved');
+      setStatus(t('common.saved'));
     } catch (e) {
       void transition(show(before), ['theme']);
-      setStatus('Not saved: ' + (e instanceof Error ? e.message : String(e)));
+      setStatus(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) }));
     }
   }
 
   return (
     <>
       <div className="viewhead">
-        <h2>Settings</h2>
+        <h2>{t('settings.heading')}</h2>
         <span className="savestate" id="settings-status" role="status">
           {status}
         </span>
       </div>
       <div className="settings">
         {SETTINGS.map((g) => (
-          <section key={g.group} className="setgroup" aria-label={g.group}>
-            <div className="eyebrow">{g.group}</div>
+          <section key={g.group} className="setgroup" aria-label={t('settings.group.' + g.group)}>
+            <div className="eyebrow">{t('settings.group.' + g.group)}</div>
             {g.items.map((item) => (
               <div key={item.key} className="setting" id={'setting-' + item.key}>
                 <div className="sethead">
-                  <b id={'label-' + item.key}>{item.label}</b>
-                  <span className="hint">{item.help}</span>
+                  <b id={'label-' + item.key}>{settingLabel(item)}</b>
+                  <span className="hint">{settingHelp(item)}</span>
                 </div>
                 <Choices item={item} values={values} onChoose={(v) => void choose(item, v)} />
               </div>
@@ -101,7 +112,7 @@ function Choices({ item, values, onChoose }: { item: Setting; values: Values; on
   if (item.kind === 'segmented')
     return group(
       'seg',
-      item.options.map((o) => radio(o, undefined, o.label)),
+      item.options.map((o) => radio(o, undefined, optionLabel(item, o))),
     );
   if (item.kind === 'accent') {
     return group(
@@ -112,7 +123,7 @@ function Choices({ item, values, onChoose }: { item: Setting; values: Values; on
           'swatch',
           <>
             <AccentDot accent={o.value} />
-            <span>{o.label}</span>
+            <span>{optionLabel(item, o)}</span>
           </>,
         ),
       ),
@@ -127,10 +138,10 @@ function Choices({ item, values, onChoose }: { item: Setting; values: Values; on
         <>
           <Preview item={item} value={o.value} values={values} />
           <span className="clabel">
-            {o.label}
+            {optionLabel(item, o)}
             <i aria-hidden="true" />
           </span>
-          <span className="cnote">{o.note}</span>
+          <span className="cnote">{optionNote(item, o)}</span>
         </>,
       ),
     ),
@@ -189,7 +200,8 @@ function Half({
       </span>
       <span className="sp-card">
         <span className="sp-fig">
-          7.25<small>/ 10</small>
+          {fmt(7.25)}
+          <small>/ 10</small>
         </span>
         <span className="meter">
           <span className="track">
@@ -199,7 +211,7 @@ function Half({
           </span>
         </span>
       </span>
-      <span className="sp-btn">Save</span>
+      <span className="sp-btn">{t('common.save')}</span>
       <span className="sp-dots">
         {[1, 2, 3, 4, 5].map((n) => (
           <i key={n} style={{ background: `var(--cat-${n})` }} />

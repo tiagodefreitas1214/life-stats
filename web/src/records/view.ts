@@ -1,8 +1,10 @@
 // What the Records tab shows, worked out from the store with no DOM: the years to pick from, the days that count as
 // fully logged, the range a choice covers, and the rows of each card. The record rules themselves are in records.ts.
 import { CONFIG, entries, firstLogged, isSkipped, levelOf, valueOf } from '../data';
-import { metricRecords, seriesOf, spanText, streaksOf, type RecordRow } from '../records';
+import { t } from '../i18n';
+import { bestWhen, metricRecords, nowAndBest, seriesOf, spanText, streaksOf, type RecordRow } from '../records';
 import type { Metric } from '../types';
+import { plural } from '../util';
 
 /** The years with anything logged, oldest first. */
 export const yearsLogged = (): string[] => [...new Set(Object.keys(entries).map((d) => d.slice(0, 4)))].sort();
@@ -40,9 +42,9 @@ export function loggingRow({ from, to, now }: Range, requiredFrom: string | unde
   const full = streaksOf(seriesOf(logFrom, to, completeOn), (v) => v === true, now);
   if (!full.longest) return null;
   return {
-    label: 'Fully logged days in a row',
-    value: now ? 'now ' + full.current.len + ' · best ' + full.longest.len : full.longest.len + ' days',
-    when: (now ? 'best: ' : '') + spanText(full.longest.from, full.longest.to),
+    label: t('records.fullDays'),
+    value: now ? nowAndBest(full.current.len, full.longest.len) : plural(full.longest.len, 'day'),
+    when: bestWhen(spanText(full.longest.from, full.longest.to), now),
   };
 }
 
@@ -61,6 +63,7 @@ export function metricRows(m: Metric, { from, to, now }: Range): RecordRow[] {
 
 /** The line under the heading: the range, and how records are counted. */
 export const recordsNote = (scope: string, { from, to }: Range): string =>
-  (scope === 'all' ? 'All time, ' : scope + ', ') +
-  (from === undefined ? '' : spanText(from, to)) +
-  ". Records come only from days you logged: a day not logged, left blank or skipped ends a streak and never counts as zero. Weeks run Monday to Sunday and months follow the calendar; a week's average needs at least 5 of its days logged, a month's 20. Of equal records the most recent is shown.";
+  t('records.note', {
+    scope: scope === 'all' ? t('records.allTime') : scope,
+    span: from === undefined ? '' : spanText(from, to),
+  });

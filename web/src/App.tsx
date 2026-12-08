@@ -2,9 +2,11 @@
 // repository, starts the views, and keeps the open tab in the address.
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
+import { Trans } from 'react-i18next';
 import { TipLayer } from './charts/tip';
 import { corrHashParts, startCorr } from './corr/selection';
 import { CONFIG, reloadEntries, setConfig, setEvents, setSkipped, today } from './data';
+import { t, useLanguage } from './i18n';
 import { LogView } from './log/LogView';
 import { flushSave, isDirty, isSaving, loadDay, newDayStarted, setDayUi } from './log/session';
 import { MissingView } from './missing/MissingView';
@@ -41,6 +43,7 @@ const VIEW_OF: Record<View, ComponentType<{ open: boolean }>> = {
 let started = false;
 
 export function App({ repo, connection }: { repo: Repository; connection?: Connection }) {
+  useLanguage(); // a new language draws the whole page again
   const [open, setOpen] = useState<View>('today');
   const [offline, setOffline] = useState(false);
   const openNow = useRef<View>('today'); // for saveHash, which views call between renders
@@ -112,14 +115,13 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
       <header className="top">
         <div className="brand">
           <BrandLogo />
-          <span>Life Stats</span>
+          <span>{t('app.title')}</span>
         </div>
         <Tabs open={open} onOpen={(v) => void showView(v)} />
       </header>
 
       <div className="notice error" id="offline" hidden={!offline}>
-        Can't reach Life Stats. Click the <b>Life Stats</b> icon again (or run <code>py lifestats.py</code> in a
-        terminal), then reload this page.
+        <Trans i18nKey="app.offline" components={{ b: <b />, code: <code /> }} />
       </div>
 
       {VIEWS.map(({ view }) => {
@@ -159,9 +161,9 @@ function followTheDay() {
   let lastToday = today();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
-    const t = today();
-    if (t === lastToday) return;
-    newDayStarted(lastToday, t);
-    lastToday = t;
+    const now = today();
+    if (now === lastToday) return;
+    newDayStarted(lastToday, now);
+    lastToday = now;
   });
 }

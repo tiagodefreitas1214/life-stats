@@ -66,6 +66,11 @@ test('the logging streak: now and best up to today, the best alone in a past yea
   });
 });
 
+test('a best streak of one day says “1 day”, not “1 days”', () => {
+  setEntries([{ day: '2025-08-10', values: { sleep: 7 } }]);
+  expect(loggingRow(rangeOf('2025', '2025-06-01', '2026-12-07'), undefined)?.value).toBe('1 day');
+});
+
 test('the logging streak starts at requiredFrom when that is later, and is absent with no full day', () => {
   expect(loggingRow(rangeOf('2025', '2025-06-01', '2026-12-07'), '2025-09-01')).toBeNull();
   expect(loggingRow(rangeOf('all', undefined, '2026-12-07'), undefined)).toBeNull();

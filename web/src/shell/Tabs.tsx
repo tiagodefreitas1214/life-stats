@@ -1,7 +1,8 @@
 // The tab bar: a tab list as WAI-ARIA describes it (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). Only the open
 // tab is in the Tab order; the arrow keys, Home and End move between tabs and open the one they land on.
 import { useRef, type KeyboardEvent } from 'react';
-import { VIEWS, type View } from './views';
+import { t } from '../i18n';
+import { VIEWS, viewName, type View } from './views';
 
 export const tabId = (view: View) => 'tab-' + view;
 export const panelId = (view: View) => 'view-' + view;
@@ -35,10 +36,10 @@ export function Tabs({ open, onOpen }: { open: View; onOpen: (view: View) => voi
   }
 
   return (
-    <nav className="tabs" aria-label="Sections">
+    <nav className="tabs" aria-label={t('tabs.label')}>
       {/* display: contents, so the tabs stay laid out by the nav as before */}
-      <div className="tablist" role="tablist" aria-label="Sections" ref={list}>
-        {VIEWS.map(({ view, name }) => (
+      <div className="tablist" role="tablist" aria-label={t('tabs.label')} ref={list}>
+        {VIEWS.map(({ view }) => (
           <button
             key={view}
             type="button"
@@ -50,7 +51,7 @@ export function Tabs({ open, onOpen }: { open: View; onOpen: (view: View) => voi
             onClick={() => onOpen(view)}
             onKeyDown={onKeyDown}
           >
-            {name}
+            {viewName(view)}
           </button>
         ))}
       </div>

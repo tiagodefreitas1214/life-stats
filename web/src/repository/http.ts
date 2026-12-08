@@ -1,5 +1,6 @@
 // The Repository over the Life Stats server's JSON API (README "API"). The only module allowed to call fetch: ESLint
 // stops any other, so the page can move to local storage in Phase 4 by swapping this one class.
+import { t } from '../i18n';
 import type { Config, Values } from '../types';
 import type { Entry, EventDraft, ExportKind, Repository, Settings, Skip, TimelineEvent } from './types';
 
@@ -71,7 +72,7 @@ export class HttpRepository implements Repository {
 
   /**
    * One request. Errors carry the server's own message (it is written for the user), or "HTTP <status>" when it
-   * sent none, or "can't reach the tracker server" when nothing answered.
+   * sent none, or "can't reach the tracker server" (in the page's language) when nothing answered.
    */
   private async call<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
     let res: Response;
@@ -84,7 +85,7 @@ export class HttpRepository implements Repository {
       });
     } catch (e) {
       this.tell(false);
-      throw new Error("can't reach the tracker server", { cause: e });
+      throw new Error(t('app.unreachable'), { cause: e });
     }
     this.tell(true);
     const data: unknown = await res.json().catch(() => null);

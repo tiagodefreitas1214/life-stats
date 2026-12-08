@@ -2,8 +2,8 @@
 // against another the next day), the pair to explain, the findings worth reading first, and the words and numbers
 // of one pair's explanation. The statistics themselves are in correlate.ts.
 import {
-  CONF_LABEL,
   MIN_PAIR_DAYS,
+  confText,
   confidenceOf,
   fmtR,
   linkWords,
@@ -15,6 +15,7 @@ import {
   type PairFacts,
 } from '../correlate';
 import { nameOf, type CategoryWithSlot } from '../data';
+import { t } from '../i18n';
 import type { Metric } from '../types';
 import { isWeekend, mean, numText, plural } from '../util';
 import { niceStep } from '../charts/timeSeriesPlan';
@@ -97,39 +98,31 @@ export function findingsOf(real: RealCell[]): Findings | null {
     nothingClear,
     together: top.filter((c) => c.r > 0),
     opposite: top.filter((c) => c.r < 0),
-    hint:
-      plural(real.length, 'pair') +
-      ' were compared. With that many, around ' +
-      Math.max(1, Math.round(real.length * 0.05)) +
-      ' would look like a pattern by pure chance, so a single result is a hint to watch, not a conclusion. ' +
-      'None of these show that one thing causes the other.',
+    hint: t('corr.findingsHint', {
+      pairs: plural(real.length, 'pair'),
+      k: Math.max(1, Math.round(real.length * 0.05)),
+    }),
   };
 }
 
 /** A finding's title: "Sleep & Happiness", "Sleep → Happiness next day". */
 export const findingTitle = (c: Cell, lag: number) =>
-  nameOf(c.a) + (lag ? ' → ' : ' & ') + nameOf(c.b) + (lag ? ' next day' : '');
+  t(lag ? 'corr.titleNextDay' : 'corr.titleSameDay', { a: nameOf(c.a), b: nameOf(c.b) });
 
 /** A square of the All pairs grid, in words. */
 export function cellTitle(c: Cell, lag: number): string {
-  return (
-    nameOf(c.a) +
-    (lag ? ' → next day ' : ' × ') +
-    nameOf(c.b) +
-    ': ' +
-    (c.n < MIN_PAIR_DAYS
-      ? 'only ' + plural(c.n, 'day') + ' with both logged'
+  const rest =
+    c.n < MIN_PAIR_DAYS
+      ? t('corr.cellOnly', { days: plural(c.n, 'day') })
       : c.r === null
-        ? 'one of them never changed in this range'
-        : 'r = ' +
-          fmtR(c.r) +
-          ' (' +
-          linkWords(c.r) +
-          '), ' +
-          plural(c.n, 'day') +
-          ' — ' +
-          CONF_LABEL[c.conf!].toLowerCase())
-  );
+        ? t('corr.cellConstant')
+        : t('corr.cellMeasured', {
+            r: fmtR(c.r),
+            link: linkWords(c.r),
+            days: plural(c.n, 'day'),
+            conf: confText(c.conf!).toLowerCase(),
+          });
+  return t(lag ? 'corr.cellNextDay' : 'corr.cellSameDay', { a: nameOf(c.a), b: nameOf(c.b), rest });
 }
 
 /** A square's colour: blue-ish or red-ish by direction, deeper when stronger, faded when it could be chance. */
@@ -167,32 +160,18 @@ export function meaningsOf(f: PairFacts, conf: Confidence): Meaning[] {
   const r = f.r ?? 0;
   const A = f.first.label,
     B = f.second.label;
+  const days = plural(n, 'day');
   if (strength(r) === 'no' || conf === 'chance') {
-    return [
-      {
-        text:
-          'Nothing reliable shows up here yet. That is not proof that ' +
-          A +
-          ' and ' +
-          B +
-          ' are unrelated, only that ' +
-          plural(n, 'day') +
-          ' cannot show a link.',
-      },
-      { text: 'If you expected one, keep logging and look again in a few weeks.' },
-    ];
+    return [{ text: t('corr.meaning.nothing', { a: A, b: B, days }) }, { text: t('corr.meaning.keepLogging') }];
   }
   const items = lag
-    ? [
-        A + ' came first, which fits ' + A + ' affecting ' + B + ' the day after. The order alone does not prove it.',
-        'Both may follow something that lasted several days: a stressful week, a trip, being ill.',
-      ]
+    ? [t('corr.meaning.cameFirst', { a: A, b: B }), t('corr.meaning.lasting')]
     : [
-        A + ' may affect ' + B + '.',
-        B + ' may affect ' + A + '.',
-        'Something else may drive both: a busy or stressful week, weekends, being ill, travel, the weather.',
+        t('corr.meaning.affects', { a: A, b: B }),
+        t('corr.meaning.affects', { a: B, b: A }),
+        t('corr.meaning.somethingElse'),
       ];
-  items.push('It may be coincidence. ' + plural(n, 'day') + ' is a small sample.');
+  items.push(t('corr.meaning.coincidence', { days }));
   const out: Meaning[] = items.map((text) => ({ text }));
 
   // Check 1: did both simply drift over the weeks?
@@ -203,14 +182,7 @@ export function meaningsOf(f: PairFacts, conf: Confidence): Meaning[] {
     if (rp !== null) {
       out.push({
         check: true,
-        text:
-          'Checked: both drifted over this period. Allowing for that drift, the link is ' +
-          fmtR(rp) +
-          ' (' +
-          linkWords(rp) +
-          ') instead of ' +
-          fmtR(r) +
-          '.',
+        text: t('corr.meaning.drift', { rp: fmtR(rp), link: linkWords(rp), r: fmtR(r) }),
       });
     }
   }
@@ -223,14 +195,9 @@ export function meaningsOf(f: PairFacts, conf: Confidence): Meaning[] {
     if (rp !== null) {
       out.push({
         check: true,
-        text:
-          Math.abs(rp) < Math.abs(r) / 2
-            ? 'Checked: much of this follows weekends against weekdays, where both differ. Looking within each, the link drops to ' +
-              fmtR(rp) +
-              '.'
-            : 'Checked: weekends do not explain it. Allowing for weekday against weekend, the link is still ' +
-              fmtR(rp) +
-              '.',
+        text: t(Math.abs(rp) < Math.abs(r) / 2 ? 'corr.meaning.weekendDrop' : 'corr.meaning.weekendNot', {
+          rp: fmtR(rp),
+        }),
       });
     }
   }
@@ -241,19 +208,17 @@ export function meaningsOf(f: PairFacts, conf: Confidence): Meaning[] {
 export function sizeText(f: PairFacts, direction: string, slope: number): string {
   const { a, b } = f;
   const r = f.r ?? 0;
-  let size = direction + ' r = ' + fmtR(r) + ', where 0 means no link and ±1 means perfectly in step.';
+  let size = direction + ' ' + t('corr.size.r', { r: fmtR(r) });
   if (a.type !== 'bool' && b.type !== 'bool' && strength(r) !== 'no') {
-    const one = a.unit ? '1 ' + a.unit : a.type === 'scale' ? '1 point' : '1';
+    const one = a.unit ? '1 ' + a.unit : a.type === 'scale' ? t('corr.size.onePoint') : '1';
     size +=
-      ' On average, ' +
-      one +
-      ' more ' +
-      a.label +
-      ' went along with ' +
-      numText(b, Math.abs(slope)) +
-      (slope > 0 ? ' more ' : ' less ') +
-      b.label +
-      '.';
+      ' ' +
+      t(slope > 0 ? 'corr.size.more' : 'corr.size.less', {
+        one,
+        a: a.label,
+        v: numText(b, Math.abs(slope)),
+        b: b.label,
+      });
   }
   return size;
 }
@@ -263,11 +228,12 @@ export function groupSentence(g: Metric, v: Metric, gs: number[], vs: number[]):
   const yes = vs.filter((_, i) => gs[i] === 1),
     no = vs.filter((_, i) => gs[i] === 0);
   const part = (arr: number[]) =>
-    arr.length ? numText(v, mean(arr)!) + ' (' + plural(arr.length, 'day') + ')' : 'no days';
-  const gap = yes.length && no.length ? ' A difference of ' + numText(v, Math.abs(mean(yes)! - mean(no)!)) + '.' : '';
-  return (
-    'Days with ' + g.label + ' ✓: ' + v.label + ' averages ' + part(yes) + '. Days without: ' + part(no) + '.' + gap
-  );
+    arr.length
+      ? t('corr.group.part', { v: numText(v, mean(arr)!), days: plural(arr.length, 'day') })
+      : t('corr.group.noDays');
+  const gap =
+    yes.length && no.length ? ' ' + t('corr.group.gap', { v: numText(v, Math.abs(mean(yes)! - mean(no)!)) }) : '';
+  return t('corr.group.sentence', { g: g.label, v: v.label, yes: part(yes), no: part(no) }) + gap;
 }
 
 /** Two yes/no habits: for days with and without the first, how many had the second, and the share. */

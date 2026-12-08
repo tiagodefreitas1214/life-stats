@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { setRepository } from '../data';
 import { memoryRepository } from '../repository/fixtures';
 import type { MemoryRepository } from '../repository/memory';
-import { ALL_SETTINGS } from './options';
+import { ALL_SETTINGS, settingLabel } from './options';
 import { SettingsView } from './SettingsView';
 
 const root = document.documentElement;
@@ -39,11 +39,12 @@ test('a radio group per setting, named by its label, in Appearance and Layout', 
   expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
   expect(screen.getByRole('region', { name: 'Appearance' })).toBeTruthy();
   expect(screen.getByRole('region', { name: 'Layout' })).toBeTruthy();
+  expect(screen.getByRole('region', { name: 'Language' })).toBeTruthy();
   expect(screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-labelledby'))).toEqual(
     ALL_SETTINGS.map((s) => 'label-' + s.key),
   );
   for (const s of ALL_SETTINGS) {
-    expect(within(group(s.label)).getAllByRole('radio')).toHaveLength(s.options.length);
+    expect(within(group(settingLabel(s))).getAllByRole('radio')).toHaveLength(s.options.length);
   }
 });
 

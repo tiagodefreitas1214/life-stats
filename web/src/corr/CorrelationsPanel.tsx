@@ -5,20 +5,23 @@ import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { Scatter, Strip } from '../charts/Scatter';
 import { CatDot } from '../components/CatDot';
 import {
-  CONF_LABEL,
   MIN_PAIR_DAYS,
+  confText,
   confidenceOf,
   directionText,
   fisherCI,
   fmtR,
   headline,
   pairFacts,
+  signedStrength,
   slopeOf,
   strength,
+  strengthText,
   sureText,
   type PairFacts,
 } from '../correlate';
 import { catOf, catVars, groupedMetrics, nameOf } from '../data';
+import { t, useLanguage } from '../i18n';
 import { saveHash } from '../nav';
 import type { Metric } from '../types';
 import { listDays, plural, scrollToView } from '../util';
@@ -42,21 +45,22 @@ import {
 import { chooseLag, getCorr, pickPair, subscribeCorr } from './selection';
 
 const LAGS = [
-  { lag: 0, label: 'Same day' },
-  { lag: 1, label: 'Next day' },
+  { lag: 0, label: 'corr.sameDay' },
+  { lag: 1, label: 'corr.nextDay' },
 ] as const;
 
 export function CorrelationsPanel({ from, to, version }: { from: string; to: string; version: number }) {
   const { pair, lag } = useSyncExternalStore(subscribeCorr, getCorr);
+  const language = useLanguage();
 
-  // Every pair is measured once per range, log and lag; picking a pair only changes what is explained.
+  // Every pair is measured once per range, log, lag and language; picking a pair only changes what is explained.
   const all = useMemo(() => {
     const days = listDays(from, to);
     const ms = groupedMetrics().flatMap((g) => g.metrics); // by category, so related metrics sit together
     const cells = cellsFor(ms, days, lag);
     const real = realCells(cells);
-    return { version, days, ms, cells, real, findings: findingsOf(real) };
-  }, [from, to, lag, version]);
+    return { version, language, days, ms, cells, real, findings: findingsOf(real) };
+  }, [from, to, lag, version, language]);
   const sel = selectedCell(all.cells, all.real, pair);
 
   useEffect(() => {
@@ -72,9 +76,9 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
   return (
     <div className="panel" id="corr-panel">
       <div className="panelhead">
-        <h2>How your metrics move together</h2>
+        <h2>{t('corr.heading')}</h2>
         <div className="chartctl">
-          <div className="seg" id="corr-lag" role="group" aria-label="Compare">
+          <div className="seg" id="corr-lag" role="group" aria-label={t('corr.compare')}>
             {LAGS.map((x) => (
               <button
                 key={x.lag}
@@ -83,22 +87,21 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
                 aria-pressed={x.lag === lag}
                 onClick={() => chooseLag(x.lag)}
               >
-                {x.label}
+                {t(x.label)}
               </button>
             ))}
           </div>
         </div>
       </div>
-      <p className="muted">
-        A correlation measures how closely two things rise and fall together, from −1 (opposite) through 0 (no link) to
-        +1 (together). It shows a pattern in your log, never what caused it.
-      </p>
+      <p className="muted">{t('corr.intro')}</p>
       <div id="corr-findings" className="stack tight">
         {all.findings && <FindingList findings={all.findings} days={all.days} lag={lag} sel={sel} pick={pick} />}
       </div>
       <details className="allpairs">
         <summary>
-          All pairs <span className="hint">· click a square to see that pair</span>
+          {/* One text node with its space, as before: two nodes shift the hint by a sub-pixel. */}
+          {`${t('corr.allPairs')} `}
+          <span className="hint">{t('corr.allPairsHint')}</span>
         </summary>
         <div className="scroll" id="corr-matrix">
           <PairMatrix ms={all.ms} cells={all.cells} lag={lag} sel={sel} pick={pick} />
@@ -136,14 +139,10 @@ function FindingList(p: {
     ) : null;
   return (
     <>
-      {f.nothingClear && (
-        <p className="muted">
-          Nothing stands out clearly yet. These are the strongest links so far, and each of them could still be chance.
-        </p>
-      )}
+      {f.nothingClear && <p className="muted">{t('corr.nothingClear')}</p>}
       <div className="findings">
-        {group('Tend to move together', 'pos', f.together)}
-        {group('Tend to move in opposite directions', 'neg', f.opposite)}
+        {group(t('corr.together'), 'pos', f.together)}
+        {group(t('corr.opposite'), 'neg', f.opposite)}
       </div>
       <p className="hint">{f.hint}</p>
     </>
@@ -156,9 +155,9 @@ function Finding(p: { c: RealCell; days: string[]; lag: number; pressed: boolean
     <button type="button" className="finding" aria-pressed={p.pressed} onClick={() => p.pick(c, true)}>
       <span className="ftitle" data-user-text>
         {findingTitle(c, p.lag)}
-        <span className="pill s-neutral">{strength(c.r)}</span>
-        <span className={'pill conf-' + c.conf}>{CONF_LABEL[c.conf]}</span>
-        {c.a.category === c.b.category ? <span className="pill s-empty">same category</span> : null}
+        <span className="pill s-neutral">{strengthText(c.r)}</span>
+        <span className={'pill conf-' + c.conf}>{confText(c.conf)}</span>
+        {c.a.category === c.b.category ? <span className="pill s-empty">{t('corr.sameCategory')}</span> : null}
       </span>
       <span className="ftext">{headline(pairFacts(c.a, c.b, p.days, p.lag))}</span>
       <span className="fmeta">{'r = ' + fmtR(c.r) + ' · ' + plural(c.n, 'day')}</span>
@@ -218,7 +217,7 @@ function PairMatrix(p: { ms: Metric[]; cells: Map<string, Cell>; lag: number; se
                       {c.ok && c.r !== null ? (
                         <>
                           <span className="r">{fmtR(c.r)}</span>
-                          <span className="w">{strength(c.r) === 'no' ? 'none' : strength(c.r)}</span>
+                          <span className="w">{strength(c.r) === 'no' ? t('corr.none') : strengthText(c.r)}</span>
                         </>
                       ) : (
                         '·'
@@ -232,12 +231,12 @@ function PairMatrix(p: { ms: Metric[]; cells: Map<string, Cell>; lag: number; se
         </tbody>
       </table>
       <div className="corrlegend">
-        <span>−1 move opposite</span>
+        <span>{t('corr.legendOpposite')}</span>
         <i className="corrscale" />
-        <span>move together +1</span>
-        <span className="sep">Faded = could easily be chance</span>
-        <span className="sep">{'· = fewer than ' + MIN_PAIR_DAYS + ' days with both logged'}</span>
-        {lag ? <span className="sep">Columns are one day, rows are the day after</span> : null}
+        <span>{t('corr.legendTogether')}</span>
+        <span className="sep">{t('corr.legendFaded')}</span>
+        <span className="sep">{t('corr.legendThin', { n: MIN_PAIR_DAYS })}</span>
+        {lag ? <span className="sep">{t('corr.legendLag')}</span> : null}
       </div>
     </>
   );
@@ -250,7 +249,7 @@ function Gauge({ r, ci }: { r: number; ci: [number, number] | null }) {
     <div
       className="gauge"
       role="img"
-      aria-label={'r = ' + fmtR(r) + (ci ? ', plausible range ' + fmtR(ci[0]) + ' to ' + fmtR(ci[1]) : '')}
+      aria-label={'r = ' + fmtR(r) + (ci ? ', ' + t('corr.plausible', { lo: fmtR(ci[0]), hi: fmtR(ci[1]) }) : '')}
     >
       <div className="gtrack">
         {ci ? (
@@ -260,19 +259,19 @@ function Gauge({ r, ci }: { r: number; ci: [number, number] | null }) {
         <i className="gmark" style={{ left: at(r) }} />
       </div>
       <div className="glabels">
-        <span>−1 opposite</span>
-        <span>0 no link</span>
-        <span>together +1</span>
+        <span>{t('corr.gaugeOpposite')}</span>
+        <span>{t('corr.gaugeNone')}</span>
+        <span>{t('corr.gaugeTogether')}</span>
       </div>
       <div className="gkey">
         <span>
           <i className="gmark" />
-          measured
+          {t('corr.measured')}
         </span>
         {ci ? (
           <span>
             <i className="gci" />
-            plausible range for the true value
+            {t('corr.plausibleKey')}
           </span>
         ) : null}
       </div>
@@ -283,13 +282,7 @@ function Gauge({ r, ci }: { r: number; ci: [number, number] | null }) {
 /** One pair explained: what the log shows, how big and how sure, its chart, and what it could mean. */
 function PairDetail({ cell, days, lag }: { cell: Cell | null; days: string[]; lag: number }) {
   if (!cell) {
-    return (
-      <p className="muted">
-        {'Correlations need at least ' +
-          MIN_PAIR_DAYS +
-          ' days where both metrics are logged. Keep logging, or pick a longer range such as "All time".'}
-      </p>
-    );
+    return <p className="muted">{t('corr.needDays', { n: MIN_PAIR_DAYS, all: t('presets.all') })}</p>;
   }
   const f = pairFacts(cell.a, cell.b, days, lag);
   const { a, b, xs, n, r } = f;
@@ -300,25 +293,18 @@ function PairDetail({ cell, days, lag }: { cell: Cell | null; days: string[]; la
           <h3 data-user-text>{a.label + ' × ' + b.label}</h3>
           <p>
             {n < MIN_PAIR_DAYS
-              ? 'Only ' +
-                plural(n, 'day') +
-                ' with both logged in this range. At least ' +
-                MIN_PAIR_DAYS +
-                ' are needed before this means anything.'
-              : (n >= MIN_PAIR_DAYS && new Set(xs).size === 1 ? a : b).label +
-                ' was the same on every one of these days, so there is nothing to compare yet.'}
+              ? t('corr.onlyDays', { days: plural(n, 'day'), n: MIN_PAIR_DAYS })
+              : t('corr.sameEvery', { name: (n >= MIN_PAIR_DAYS && new Set(xs).size === 1 ? a : b).label })}
           </p>
         </>
       ) : (
         <Measured f={f} r={r} />
       )}
       {n > 0 && <PairChart f={f} />}
-      {n > 0 && !(a.type === 'bool' && b.type === 'bool') && (
-        <p className="hint">Each dot is a day; a bigger dot is several days with the same values.</p>
-      )}
+      {n > 0 && !(a.type === 'bool' && b.type === 'bool') && <p className="hint">{t('corr.dotHint')}</p>}
       {n >= MIN_PAIR_DAYS && r !== null && (
         <>
-          <h4>What it could mean</h4>
+          <h4>{t('corr.couldMean')}</h4>
           <ul className="notes plain">
             {meaningsOf(f, confidenceOf(r, n)).map((x, k) => (
               <li key={k} className={x.check ? 'check' : undefined}>
@@ -328,11 +314,7 @@ function PairDetail({ cell, days, lag }: { cell: Cell | null; days: string[]; la
           </ul>
         </>
       )}
-      <p className="hint caution">
-        {'Correlation is not causation. This describes how two things moved together in your log' +
-          (n ? ' over ' + plural(n, 'day') : '') +
-          '. It cannot show that one caused the other.'}
-      </p>
+      <p className="hint caution">{n ? t('corr.cautionOver', { days: plural(n, 'day') }) : t('corr.caution')}</p>
     </>
   );
 }
@@ -345,15 +327,13 @@ function Measured({ f, r }: { f: PairFacts; r: number }) {
     <>
       <div className="pairhead">
         <h3 data-user-text>{f.a.label + ' × ' + f.b.label}</h3>
-        <span className="pill s-neutral">
-          {strength(r) === 'no' ? 'no clear link' : strength(r) + (r > 0 ? ' positive' : ' negative')}
-        </span>
-        <span className={'pill conf-' + conf}>{CONF_LABEL[conf]}</span>
+        <span className="pill s-neutral">{signedStrength(r)}</span>
+        <span className={'pill conf-' + conf}>{confText(conf)}</span>
       </div>
       <p className="lead">{headline(f)}</p>
       <Gauge r={r} ci={ci} />
       <p>{sizeText(f, directionText(f), slopeOf(f.xs, f.ys))}</p>
-      <h4>How sure is this?</h4>
+      <h4>{t('corr.howSure')}</h4>
       <p>{sureText(f, ci, conf)}</p>
     </>
   );
@@ -379,13 +359,13 @@ function PairChart({ f }: { f: PairFacts }): ReactNode {
             <tr>
               <th />
               <th scope="col">{nameOf(b) + ' ✓'}</th>
-              <th scope="col">{'No ' + nameOf(b)}</th>
-              <th scope="col">{'% with ' + nameOf(b)}</th>
+              <th scope="col">{t('corr.withoutName', { name: nameOf(b) })}</th>
+              <th scope="col">{t('corr.shareWith', { name: nameOf(b) })}</th>
             </tr>
           </thead>
           <tbody>
             {row(nameOf(a) + ' ✓', withA!)}
-            {row('No ' + nameOf(a), withoutA!)}
+            {row(t('corr.withoutName', { name: nameOf(a) }), withoutA!)}
           </tbody>
         </table>
       </div>
