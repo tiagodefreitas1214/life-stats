@@ -118,7 +118,12 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   - **`repository/`**: the only way to the data (ADR 0002). `types.ts` (the `Repository` interface), `http.ts`
     (`HttpRepository` over the server's API: the only module that may call `fetch`, which ESLint enforces),
     `memory.ts` (`MemoryRepository`, the fake), and `contract.test.ts`, the tests every repository passes (the
-    HTTP one against a real server on a temp folder, started by `web/test/api-server.mjs`)
+    HTTP one against a real server on a temp folder, started by `web/test/api-server.mjs` through `test/server.mjs`)
+  - **`model/`**: the new data model (ADR 0011), not used by the app yet. `schema.sql` (the tables for SQLite and,
+    by the type map in the ADR, Postgres), `types.ts` (a row type per table, column for column), `convert.ts`
+    (`fromLegacy` and `toLegacy` between today's export, config and settings and the model, local times to UTC
+    with `Intl`), `convert.test.ts` (hand-made edge cases) and `roundtrip.test.ts` (the demo's whole log there and
+    back, read by `web/test/demo-export.mjs` from `lifestats.py --demo`)
   - The store: `data.ts` (config, days, events, skips, the week start, and their lookups; changes go through setters,
     which notify `subscribe()` listeners, for `useSyncExternalStore` from 3.5) and the repository the views save
     through
@@ -154,7 +159,8 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   `test_embeddable.py` (real server processes on temp folders and system-picked ports), `test_import.py`
   (imports between temp folders), `test_upgrade_config.py` (the tools, on temp copies), `test_build_tools.py`,
   `test_desktop.py` and `test_installer_guard.py` (the build and app config, the install test's guards),
-  `test_release.py` (version and changelog); the page's unit tests next to their modules in `web/src/*.test.ts`
+  `test_release.py` (version and changelog), `test_model_schema.py` (the new model's `schema.sql` in Python's
+  sqlite3); the page's unit tests next to their modules in `web/src/*.test.ts`
   (Vitest: records and streaks, dates and numbers, the repository contract, the store; they need Python for the
   HTTP repository's test server), with component tests in `*.test.tsx` (React Testing Library, in jsdom: a
   `// @vitest-environment jsdom` first line); end-to-end tests in `web/e2e/` (Playwright, on the demo; they
@@ -167,7 +173,8 @@ The app is moving from a local web server to desktop and mobile apps with sync. 
 
 - The UI talks only to a **Repository interface**, never to storage or the network directly (0002).
 - Each device keeps a **local SQLite** database, synced by **PowerSync** (0002) with **Supabase** in the EU
-  (Frankfurt) later (0001). Per-user isolation through row level security (0005).
+  (Frankfurt) later (0001). Per-user isolation through row level security (0005). Its tables are the data model of
+  0011 (`web/src/model/`): one row per value, UUIDs, UTC times, soft deletes.
 - The UI moves to **React + TypeScript**, keeping the 3 styles, light/dark modes, palettes and accents (0003).
 - **Tauri** for desktop (built in Phase 2, around the Python server until Phase 4), **Capacitor** for mobile (0004). Security: TLS, provider disk encryption, RLS,
   optional 2FA; no end-to-end encryption (0005). English in the repo (0006); public, all rights
