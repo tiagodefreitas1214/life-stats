@@ -1,5 +1,6 @@
 // The timeline's rules, with no DOM: what may be saved, which events the search and tags show, how they group by
 // year and month, and which days a month's numbers cover.
+import { t } from '../i18n';
 import type { TimelineEvent } from '../repository/types';
 import { addDays, lastOfMonth, monthOf, plural } from '../util';
 
@@ -9,9 +10,9 @@ export const byDay = (a: TimelineEvent, b: TimelineEvent): number =>
 
 /** Why an event can't be saved yet, or null. */
 export function problem(day: string, title: string, text: string, today: string): string | null {
-  if (!day) return 'Pick a date first.';
-  if (day > today) return "An event can't be dated in the future.";
-  if (!title && !text) return 'Write a title or a description first.';
+  if (!day) return t('timeline.pickDate');
+  if (day > today) return t('timeline.future');
+  if (!title && !text) return t('timeline.writeSomething');
   return null;
 }
 
@@ -31,7 +32,7 @@ export function shownEvents(events: TimelineEvent[], query: string, tags: readon
 
 /** "3 events", or "1 event of 12" while the search or tags hide some. */
 export const countText = (shown: number, total: number): string =>
-  shown < total ? plural(shown, 'event') + ' of ' + total : plural(total, 'event');
+  shown < total ? t('timeline.countOf', { count: shown, total }) : plural(total, 'event');
 
 export interface YearGroup {
   year: string;

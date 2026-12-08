@@ -3,6 +3,7 @@
 // next to the month before.
 import { useState } from 'react';
 import { CONFIG, events, repository, setEvents, today } from '../data';
+import { t } from '../i18n';
 import { useStore } from '../useStore';
 import { fmtDate, monthName, plural } from '../util';
 import { EventCard } from './EventCard';
@@ -36,7 +37,7 @@ export function TimelineView({ open }: { open: boolean }) {
       setStatus(p);
       return;
     }
-    setStatus('Saving…');
+    setStatus(t('common.saving'));
     try {
       const saved = await repository().createEvent(draft);
       setEvents(events.concat(saved).sort(byDay));
@@ -44,9 +45,9 @@ export function TimelineView({ open }: { open: boolean }) {
       setText('');
       setDay(today());
       setNewTags([]);
-      setStatus('✓ Saved');
+      setStatus(t('common.saved'));
     } catch (e) {
-      setStatus('Not saved: ' + (e instanceof Error ? e.message : String(e)));
+      setStatus(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) }));
     }
   }
 
@@ -55,13 +56,13 @@ export function TimelineView({ open }: { open: boolean }) {
   return (
     <>
       <div className="viewhead">
-        <h2>Timeline Events</h2>
-        <span className="hint">What was going on in your life, to read your numbers by later</span>
+        <h2>{t('timeline.heading')}</h2>
+        <span className="hint">{t('timeline.hint')}</span>
       </div>
       <div className="journalcard">
         <div className="formrow">
           <label className="fieldlabel">
-            Date{' '}
+            {t('timeline.date')}{' '}
             <input
               type="date"
               id="ev-day"
@@ -71,33 +72,33 @@ export function TimelineView({ open }: { open: boolean }) {
             />
           </label>
           <label className="fieldlabel grow">
-            Title{' '}
+            {t('timeline.title')}{' '}
             <input
               className="text"
               id="ev-title"
               maxLength={120}
-              placeholder="Started a new job, moved, got ill…"
+              placeholder={t('timeline.titlePlaceholder')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
         </div>
         <div className="fieldlabel">
-          Tags{' '}
+          {t('timeline.tags')}{' '}
           <TagPicker
-            label="Tags for the new event"
+            label={t('timeline.newTags')}
             id="ev-tags"
             selected={newTags}
             onToggle={(k) => setNewTags((t) => toggled(t, k))}
           />
         </div>
         <label className="fieldlabel">
-          What happened, and how it affected you
+          {t('timeline.what')}
           <textarea id="ev-text" maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} />
         </label>
         <div className="actions">
           <button className="primary" id="ev-save" type="button" onClick={() => void add()}>
-            Add to the timeline
+            {t('timeline.add')}
           </button>
           <span className="savestate" id="ev-status" role="status">
             {status}
@@ -109,13 +110,13 @@ export function TimelineView({ open }: { open: boolean }) {
         <input
           type="search"
           id="ev-search"
-          placeholder="Search titles and descriptions"
-          aria-label="Search events"
+          placeholder={t('timeline.search')}
+          aria-label={t('timeline.searchLabel')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         <TagPicker
-          label="Show events with these tags"
+          label={t('timeline.filter')}
           id="ev-filter"
           selected={filter}
           onToggle={(k) => setFilter((f) => toggled(f, k))}
@@ -126,11 +127,7 @@ export function TimelineView({ open }: { open: boolean }) {
       </div>
       <div className="timeline" id="ev-list">
         {!loaded ? null : !shown.length ? (
-          <div className="empty">
-            {events.length
-              ? 'No events match the search or the tags.'
-              : 'Nothing recorded yet. Add the first event above: a new job, a move, an illness, a trip — anything that might explain your numbers later.'}
-          </div>
+          <div className="empty">{t(events.length ? 'timeline.noMatch' : 'timeline.empty')}</div>
         ) : (
           groupByMonth(shown).map(({ year, months: list }) => (
             <section key={year} className="ev-year" aria-label={year}>
@@ -154,7 +151,7 @@ export function TimelineView({ open }: { open: boolean }) {
                       setMonths((m) => ({ ...m, [month]: isOpen }));
                     }}
                   >
-                    <summary>The month in numbers</summary>
+                    <summary>{t('timeline.inNumbers')}</summary>
                     {month in months ? <MonthNumbers month={month} /> : null}
                   </details>
                 </section>

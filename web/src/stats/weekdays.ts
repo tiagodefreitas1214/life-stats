@@ -1,8 +1,9 @@
 // By weekday, with no DOM: each metric's average on each day of the week, from its first entry on, and the weekdays
 // that stand out. Yes/no habits and levels show the share of days done (a level counts as a day with any).
 import { dataStart, groupedMetrics, numOf, type CategoryWithSlot } from '../data';
+import { t } from '../i18n';
 import type { Metric } from '../types';
-import { fmt, listDays, mean, numText, plural, weekdayIndex, WEEKDAYS } from '../util';
+import { fmt, listDays, mean, numText, plural, weekdayIndex } from '../util';
 
 const yesNoLike = (m: Metric) => m.type === 'bool' || m.type === 'level';
 
@@ -27,7 +28,7 @@ export interface WeekdayRow {
 export interface WeekdayNote {
   m: Metric;
   cat: CategoryWithSlot;
-  /** "has been highest on Mondays so far: 7.5 h against 7 h overall (5 Mondays)." */
+  /** "has been highest on Mondays so far: 7.5 h against 7 h overall (5 Mondays)." (after the metric's name) */
   text: string;
 }
 
@@ -53,7 +54,7 @@ export function weekdays(from: string, to: string): Weekdays | null {
     const rows: WeekdayRow[] = [];
     for (const m of g.metrics) {
       const start = dataStart([m], from);
-      const byDay: number[][] = WEEKDAYS.map(() => []);
+      const byDay: number[][] = Array.from({ length: 7 }, () => []);
       if (start !== null && start <= to) {
         for (const d of listDays(start, to)) {
           const n = numOf(d, m);
@@ -74,13 +75,14 @@ export function weekdays(from: string, to: string): Weekdays | null {
           v,
           text: v === null ? '·' : weekdayText(m, v),
           title:
-            m.label +
-            ' on ' +
-            WEEKDAYS[i] +
-            's: ' +
-            (v === null
-              ? 'fewer than 2 days logged'
-              : weekdayText(m, v) + ' on average over ' + plural(byDay[i]!.length, 'day')),
+            v === null
+              ? t('weekdays.cellFew', { name: m.label, on: t('weekday.on.' + i) })
+              : t('weekdays.cell', {
+                  name: m.label,
+                  on: t('weekday.on.' + i),
+                  v: weekdayText(m, v),
+                  days: plural(byDay[i]!.length, 'day'),
+                }),
           // One hue, light to dark within the row: the darkest cell is that metric's highest weekday.
           shade: v === null || hi - lo < 1e-9 ? 0 : (v - lo) / (hi - lo),
         })),
@@ -104,31 +106,18 @@ export function weekdays(from: string, to: string): Weekdays | null {
   if (!groups.length) return null;
   found.sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
   const notes = found.slice(0, 4).map((f) => {
-    const word = yesNoLike(f.m) ? (f.z > 0 ? 'most common' : 'least common') : f.z > 0 ? 'highest' : 'lowest';
-    const day = WEEKDAYS[f.i]!;
+    const word = yesNoLike(f.m) ? (f.z > 0 ? 'mostCommon' : 'leastCommon') : f.z > 0 ? 'highest' : 'lowest';
     return {
       m: f.m,
       cat: f.cat,
-      text:
-        ' has been ' +
-        word +
-        ' on ' +
-        day +
-        's so far: ' +
-        weekdayText(f.m, f.v) +
-        ' against ' +
-        weekdayText(f.m, f.avg) +
-        ' overall (' +
-        plural(f.n, day) +
-        ').',
+      text: t('weekdays.' + word, {
+        on: t('weekday.on.' + f.i),
+        v: weekdayText(f.m, f.v),
+        avg: weekdayText(f.m, f.avg),
+        days: t('weekday.count.' + f.i, { count: f.n }),
+      }),
     };
   });
-  const hint =
-    (most < 6
-      ? 'With only ' +
-        plural(most, 'week') +
-        ' of data, one unusual day can move a weekday average a lot — read these as early hints. '
-      : '') +
-    "Darker cells are that metric's higher weekdays; yes/no habits show the share of days done. Click a name to chart it.";
+  const hint = (most < 6 ? t('weekdays.early', { weeks: plural(most, 'week') }) + ' ' : '') + t('weekdays.read');
   return { groups, notes, hint };
 }

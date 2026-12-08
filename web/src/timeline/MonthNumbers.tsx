@@ -1,17 +1,18 @@
 // A month's numbers next to the month before, per metric (the same numbers as Stats), under "The month in numbers".
 import { CatDot } from '../components/CatDot';
 import { CONFIG, catVars, entries, groupedMetrics, today, valueOf } from '../data';
+import { t } from '../i18n';
 import { computeStat } from '../stats';
 import type { Metric } from '../types';
 import { fmt, listDays, monthShort } from '../util';
 import { monthBefore, monthSpan } from './events';
 
 export function MonthNumbers({ month }: { month: string }) {
-  const t = today();
-  const [from, to] = monthSpan(month, CONFIG?.startDate, t);
-  if (!listDays(from, to).some((d) => entries[d])) return <p className="muted">Nothing logged this month.</p>;
+  const now = today();
+  const [from, to] = monthSpan(month, CONFIG?.startDate, now);
+  if (!listDays(from, to).some((d) => entries[d])) return <p className="muted">{t('timeline.nothingThisMonth')}</p>;
   const prev = monthBefore(month);
-  const [pf, pt] = monthSpan(prev, CONFIG?.startDate, t);
+  const [pf, pt] = monthSpan(prev, CONFIG?.startDate, now);
   return (
     <div className="scroll">
       <table className="months monthsum">
@@ -54,7 +55,9 @@ function Cell({ m, from, to }: { m: Metric; from: string; to: string }) {
     <td>
       {s.main}
       {m.stat === 'sum' ? (
-        <span className="unit">{fmt((s.value ?? 0) / s.logged) + (m.unit ? ' ' + m.unit : '') + ' per day'}</span>
+        <span className="unit">
+          {t('timeline.perDay', { v: fmt((s.value ?? 0) / s.logged) + (m.unit ? ' ' + m.unit : '') })}
+        </span>
       ) : null}
     </td>
   );

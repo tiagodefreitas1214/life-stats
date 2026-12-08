@@ -2,8 +2,9 @@
 // for fine-grained ratings, and a number box with − and + for amounts and times. Each shows `value` and reports a new
 // one through `onChange`; saving is the session's job.
 import { useState, type CSSProperties } from 'react';
+import { t } from '../i18n';
 import type { Metric, Value } from '../types';
-import { fmt, fmtClock, isHM, isSet, parseNumber } from '../util';
+import { fmt, fmtClock, inputNumber, isHM, isSet, parseNumber } from '../util';
 import { clamp, emptyOf, isSlider, sliderStart, snap, stepBy, toggleText } from './model';
 
 interface ControlProps {
@@ -100,17 +101,17 @@ function Slider({ m, value, onChange }: ControlProps) {
     <div className={'slider' + (unset ? ' unset' : '')}>
       <div className="sliderhead">
         <span className="readout">{unset ? '–' : fmt(at)}</span>
-        <span className="of">{unset ? 'not rated — drag to rate' : '/ ' + m.max}</span>
+        <span className="of">{unset ? t('log.notRated') : '/ ' + m.max}</span>
         <span className="spacer" />
         <button className="textbtn" type="button" hidden={unset} onClick={() => onChange(null)}>
-          Clear
+          {t('log.clear')}
         </button>
       </div>
       <div className="sliderrow">
         <button
           className="iconbtn"
           type="button"
-          aria-label={'Decrease ' + m.label}
+          aria-label={t('log.decrease', { name: m.label })}
           onClick={() => onChange(snap(m, at - step))}
         >
           −
@@ -129,7 +130,7 @@ function Slider({ m, value, onChange }: ControlProps) {
         <button
           className="iconbtn"
           type="button"
-          aria-label={'Increase ' + m.label}
+          aria-label={t('log.increase', { name: m.label })}
           onClick={() => onChange(snap(m, at + step))}
         >
           +
@@ -146,13 +147,13 @@ function Slider({ m, value, onChange }: ControlProps) {
 function Stepper({ m, value, onChange }: ControlProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const hm = isHM(m);
-  const shown = (v: Value) => (typeof v !== 'number' ? '' : hm ? fmtClock(v) : String(v));
+  const shown = (v: Value) => (typeof v !== 'number' ? '' : hm ? fmtClock(v) : inputNumber(v));
   return (
     <div className="stepper">
       <button
         className="iconbtn"
         type="button"
-        aria-label={'Decrease ' + m.label}
+        aria-label={t('log.decrease', { name: m.label })}
         onClick={() => onChange(stepBy(m, value, -1))}
       >
         −
@@ -174,7 +175,7 @@ function Stepper({ m, value, onChange }: ControlProps) {
       <button
         className="iconbtn"
         type="button"
-        aria-label={'Increase ' + m.label}
+        aria-label={t('log.increase', { name: m.label })}
         onClick={() => onChange(stepBy(m, value, 1))}
       >
         +

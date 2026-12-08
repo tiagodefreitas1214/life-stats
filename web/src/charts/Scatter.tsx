@@ -4,6 +4,7 @@
 import { medianSplit, slopeOf } from '../correlate';
 import { axisFor, groupPoints } from '../corr/model';
 import { nameOf } from '../data';
+import { t } from '../i18n';
 import type { Metric } from '../types';
 import { fmt, mean, plural } from '../util';
 import { tipProps } from './tip';
@@ -58,24 +59,32 @@ export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r
   const split = medianSplit(a, xs, ys);
   return (
     <div className="chartbox" {...tipProps()}>
-      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={b.label + ' against ' + a.label + ', one dot per day'}>
-        {ay.ticks.map((t) => [
-          <line key={'l' + t} x1={L} x2={W - R} y1={py(t)} y2={py(t)} stroke="var(--line)" />,
+      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('chart.scatter', { a: a.label, b: b.label })}>
+        {ay.ticks.map((tick) => [
+          <line key={'l' + tick} x1={L} x2={W - R} y1={py(tick)} y2={py(tick)} stroke="var(--line)" />,
           <text
-            key={'t' + t}
+            key={'t' + tick}
             x={L - 8}
-            y={py(t) + 4}
+            y={py(tick) + 4}
             textAnchor="end"
             fontSize="11"
             className="num"
             fill="var(--muted)"
           >
-            {fmt(t)}
+            {fmt(tick)}
           </text>,
         ])}
-        {ax.ticks.map((t) => (
-          <text key={t} x={px(t)} y={H - B + 18} textAnchor="middle" fontSize="11" className="num" fill="var(--muted)">
-            {fmt(t)}
+        {ax.ticks.map((tick) => (
+          <text
+            key={tick}
+            x={px(tick)}
+            y={H - B + 18}
+            textAnchor="middle"
+            fontSize="11"
+            className="num"
+            fill="var(--muted)"
+          >
+            {fmt(tick)}
           </text>
         ))}
         <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="var(--muted)" />
@@ -98,7 +107,7 @@ export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r
               opacity=".6"
             />
             <text x={px(split.med) + 5} y={T + 11} fontSize="11" fill="var(--muted)">
-              {'higher ' + nameOf(a) + ' →'}
+              {t('chart.higher', { name: nameOf(a) })}
             </text>
           </>
         )}
@@ -130,19 +139,19 @@ export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; col
   const px = (x: number) => L + ((x - ax.lo) / (ax.hi - ax.lo)) * (W - L - R);
   return (
     <div className="chartbox" {...tipProps()}>
-      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={v.label + ' on days with and without ' + g.label}>
-        {ax.ticks.map((t) => [
-          <line key={'l' + t} x1={px(t)} x2={px(t)} y1={T} y2={H - B} stroke="var(--line)" />,
+      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('chart.strip', { v: v.label, g: g.label })}>
+        {ax.ticks.map((tick) => [
+          <line key={'l' + tick} x1={px(tick)} x2={px(tick)} y1={T} y2={H - B} stroke="var(--line)" />,
           <text
-            key={'t' + t}
-            x={px(t)}
+            key={'t' + tick}
+            x={px(tick)}
             y={H - B + 18}
             textAnchor="middle"
             fontSize="11"
             className="num"
             fill="var(--muted)"
           >
-            {fmt(t)}
+            {fmt(tick)}
           </text>,
         ])}
         <text x={W - R} y={H - 6} textAnchor="end" fontSize="12" fill="var(--muted)">
@@ -154,7 +163,7 @@ export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; col
           const avg = mean(vals);
           return [
             <text key={'n' + yes} x={L - 14} y={y + 4} textAnchor="end" fontSize="12.5" fill="var(--fg)">
-              {nameOf(g) + (yes ? ': yes' : ': no')}
+              {t(yes ? 'chart.yes' : 'chart.no', { name: nameOf(g) })}
             </text>,
             ...groupPoints(
               vals,
@@ -190,7 +199,7 @@ export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; col
                 className="num"
                 fill="var(--fg)"
               >
-                {'avg ' + fmt(avg)}
+                {t('chart.avg', { v: fmt(avg) })}
               </text>
             ),
           ];

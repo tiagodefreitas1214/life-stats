@@ -1,6 +1,7 @@
 // A Stats card's pieces, with no DOM: the big number, the change against the period before, and the small trend.
 import { dataStart, isYes, levelName, numOf, valueOf } from '../data';
 import { bucketValue, bucketsOf, computeStat, isAverage, withUnit, type Gran, type Stat } from '../stats';
+import { t } from '../i18n';
 import type { Metric } from '../types';
 import { isHM, listDays, shortDate } from '../util';
 import type { Previous } from './range';
@@ -24,8 +25,8 @@ export function deltaOf(m: Metric, s: Stat, prev: Previous | null): Delta | null
   if (!p.logged || p.value === null) return null;
   const d = (s.value ?? 0) - p.value;
   const word = (m.stat === 'sum' ? m.unit : s.unitWord) || '';
-  const text = Math.abs(d) < 0.005 ? '= no change' : (d > 0 ? '▲ +' : '▼ −') + withUnit(Math.abs(d), word);
-  return { text, against: ' vs ' + prev.label };
+  const text = Math.abs(d) < 0.005 ? t('stats.noChange') : (d > 0 ? '▲ +' : '▼ −') + withUnit(Math.abs(d), word);
+  return { text, against: ' ' + t('stats.vs', { label: prev.label }) };
 }
 
 /** The small trend: a line or columns per bucket, or for yes/no and levels over single days one square per day. */
@@ -44,21 +45,21 @@ export function sparkOf(m: Metric, from: string, to: string, gran: Gran): Spark 
         const none = v === undefined || v === null;
         return {
           v: none ? undefined : isYes(m, v) ? 1 : 0,
-          tip: shortDate(d) + ': ' + (none ? 'not logged' : levelName(m, v)),
+          tip: shortDate(d) + ': ' + (none ? t('stats.notLogged') : levelName(m, v)),
         };
       }),
     };
   }
   if (m.type === 'bool' && gran === 'day') {
-    const yes = m.plainCount ? 'yes' : 'done',
-      no = m.plainCount ? 'no' : 'not done';
+    const yes = t(m.plainCount ? 'stats.yes' : 'stats.done'),
+      no = t(m.plainCount ? 'stats.no' : 'stats.notDone');
     return {
       kind: 'dots',
       points: listDays(start, to).map((d) => {
         const v = numOf(d, m);
         return {
           v: v === 1 ? 1 : v === 0 ? 0 : undefined,
-          tip: shortDate(d) + ': ' + (v === 1 ? yes : v === 0 ? no : 'not logged'),
+          tip: shortDate(d) + ': ' + (v === 1 ? yes : v === 0 ? no : t('stats.notLogged')),
         };
       }),
     };

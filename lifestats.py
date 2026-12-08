@@ -122,6 +122,7 @@ SETTINGS = {
     "darkPalette": ("default", "midnight", "espresso", "plum"),
     "accent": ("classic", "royal", "teal", "forest", "amber", "terracotta", "rose", "plum", "ink"),
     "metricView": ("cards", "rows"),
+    "language": ("system", "en", "es"),  # system: the first of English and Spanish in the browser's languages
 }
 
 # Tags for timeline events, used when the config has no "eventTags" of its own.
@@ -504,14 +505,18 @@ def save_settings(changes):
 
 
 def page_with_settings(html):
-    """Put the saved style, mode, palettes, accent and layout on <html>, so the page is drawn in them from the first frame.
+    """Put the saved style, mode, palettes, accent, layout and language on <html>, so the first frame is drawn in them.
+
+    lang is the saved language, or "en" for "system": the page sets it to the browser's language when it starts.
 
     The icon links get the icon file's date as ?v=, so a new logo has a new address: Edge keeps the icon of an
     address it has seen (also for the taskbar) and would otherwise go on showing the old one.
     """
     st = load_settings()
-    tag = (f'<html lang="en" data-style="{st["style"]}" data-mode-pref="{st["mode"]}" data-light-palette="{st["lightPalette"]}" '
-           f'data-dark-palette="{st["darkPalette"]}" data-accent="{st["accent"]}" data-metric-view="{st["metricView"]}">')
+    lang = "es" if st["language"] == "es" else "en"
+    tag = (f'<html lang="{lang}" data-style="{st["style"]}" data-mode-pref="{st["mode"]}" data-light-palette="{st["lightPalette"]}" '
+           f'data-dark-palette="{st["darkPalette"]}" data-accent="{st["accent"]}" data-metric-view="{st["metricView"]}" '
+           f'data-language="{st["language"]}">')
     html = html.replace(b'<html lang="en">', tag.encode("utf-8"), 1)
     for name in ("icon.svg", "icon.ico"):
         icon = STATIC_DIR / name

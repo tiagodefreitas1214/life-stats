@@ -4,6 +4,7 @@
 import { memo, useEffect, useState, useSyncExternalStore } from 'react';
 import { CorrelationsPanel } from '../corr/CorrelationsPanel';
 import { CONFIG, entries, today } from '../data';
+import { t, useLanguage, type Language } from '../i18n';
 import { saveHash } from '../nav';
 import type { Metric } from '../types';
 import { useStore } from '../useStore';
@@ -22,13 +23,14 @@ import {
   subscribePlace,
   type StatsPlace,
 } from './place';
-import { PRESETS, previousRange, rangeSummary } from './range';
+import { PRESETS, presetName, previousRange, rangeSummary } from './range';
 import { StatCards } from './StatCards';
 
 /** One drawing of the tab: what it was drawn from. A new one draws the charts in again. */
 interface Drawn {
   n: number;
   version: number;
+  language: Language;
   place: StatsPlace;
   from: string;
   to: string;
@@ -38,14 +40,20 @@ const pickingDates = (p: StatsPlace) => p.range === 'custom' && (!p.from || !p.t
 
 export function StatsView({ open }: { open: boolean }) {
   const version = useStore();
+  const language = useLanguage();
   const place = useSyncExternalStore(subscribePlace, getPlace);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
 
-  // Drawn while the tab is open, when the log or the place changes; while a picked date is still empty, what was
-  // drawn stays. Opening the tab reloads the log, so it always draws afresh.
-  if (open && CONFIG && (!drawn || drawn.version !== version || (drawn.place !== place && !pickingDates(place)))) {
+  // Drawn while the tab is open, when the log, the language or the place changes; while a picked date is still
+  // empty, what was drawn stays. Opening the tab reloads the log, so it always draws afresh.
+  const stale =
+    !drawn ||
+    drawn.version !== version ||
+    drawn.language !== language ||
+    (drawn.place !== place && !pickingDates(place));
+  if (open && CONFIG && stale) {
     const [from, to] = currentRange();
-    setDrawn({ n: (drawn?.n ?? 0) + 1, version, place, from, to });
+    setDrawn({ n: (drawn?.n ?? 0) + 1, version, language, place, from, to });
   }
 
   useEffect(() => {
@@ -66,42 +74,42 @@ function RangeBar(p: { place: StatsPlace; from: string; to: string; startDate?: 
   const picking = pickingDates(p.place);
   const from = picking ? p.place.from : p.from;
   const to = picking ? p.place.to : p.to;
-  const t = today();
+  const now = today();
   return (
     <div className="bar-card rangebar">
       <div className="presets" id="presets">
         {PRESETS.map((x) => (
           <button
-            key={x.key}
+            key={x}
             type="button"
-            data-range={x.key}
-            aria-pressed={p.place.range === x.key}
-            onClick={() => choosePreset(x.key)}
+            data-range={x}
+            aria-pressed={p.place.range === x}
+            onClick={() => choosePreset(x)}
           >
-            {x.label}
+            {presetName(x)}
           </button>
         ))}
       </div>
       <div className="custom">
         <label>
-          From{' '}
+          {t('stats.from')}{' '}
           <input
             type="date"
             id="r-from"
             value={from}
             min={p.startDate}
-            max={t}
+            max={now}
             onChange={(e) => chooseDates(e.target.value, to)}
           />
         </label>
         <label>
-          To{' '}
+          {t('stats.to')}{' '}
           <input
             type="date"
             id="r-to"
             value={to}
             min={p.startDate}
-            max={t}
+            max={now}
             onChange={(e) => chooseDates(from, e.target.value)}
           />
         </label>
@@ -134,8 +142,8 @@ const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
       </p>
       <OverTime draw={drawn.n} from={from} to={to} place={place} m={m} m2={comparedMetric()} />
       <div className="sectionhead">
-        <h2>Every metric in this range</h2>
-        <span className="hint">Click a metric to chart it</span>
+        <h2>{t('stats.everyMetric')}</h2>
+        <span className="hint">{t('stats.clickMetric')}</span>
       </div>
       <StatCards
         from={from}

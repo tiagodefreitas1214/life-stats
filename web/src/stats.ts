@@ -16,6 +16,7 @@ import {
   shortDate,
 } from './util';
 import { firstLogged, isYes, levelBreakdown, levelName, numOf, valueOf } from './data';
+import { t } from './i18n';
 import type { Metric, Value, ValueGetter } from './types';
 
 /** How a value compares with its goal: target reached, floor reached, below the floor, no goal, nothing logged. */
@@ -34,32 +35,24 @@ export interface Ref {
   v: number;
   cls: 'ok' | 'good';
   lower?: boolean;
+  /** "target 8 h", "at most 2 h". */
   label: string;
+  /** The number alone, with its unit: "8 h". */
+  amount: string;
 }
 
 // Status is never colour alone: gold ★ target, green ✓ floor, red ! below floor.
-const STATUS_LABEL: Record<Status, string> = {
-  good: '★ Target',
-  ok: '✓ Floor',
-  low: '! Below floor',
-  neutral: 'Logged',
-  empty: 'No data',
-};
+const statusText = (status: Status): string => t('status.' + status);
 // "Lower is better" goals (screen time): the target is a limit to stay under.
-const LIMIT_LABEL: Record<Status, string> = {
-  good: '★ Within limit',
-  ok: '✓ Near limit',
-  low: '! Over limit',
-  neutral: 'Logged',
-  empty: 'No data',
-};
+const limitText = (status: Status): string =>
+  status === 'neutral' || status === 'empty' ? statusText(status) : t('limit.' + status);
 /** The status in words. A goal with a target and no floor (steps) has no floor to be below. */
 export const statusWord = (status: Status, goal: ScaledGoal | null): string =>
   goal && goal.lower
-    ? LIMIT_LABEL[status]
+    ? limitText(status)
     : status === 'low' && goal && goal.floor == null && goal.target != null
-      ? '! Below target'
-      : STATUS_LABEL[status];
+      ? t('status.belowTarget')
+      : statusText(status);
 
 // ------------------------------------------------------------ statistics
 /** Weekly goals are scaled to the number of days in the range; average goals are not. */
@@ -146,7 +139,7 @@ export function computeStat(m: Metric, from: string, to: string, get: ValueGette
     unitWord = '';
 
   if (!n) {
-    sub = 'Not tracked yet in this range';
+    sub = t('stat.notTracked');
     unitWord = m.stat === 'sum' ? m.unit || '' : m.stat === 'count' ? 'day' : m.stat === 'countAtLeast' ? 'night' : '';
   } else if (m.stat === 'sum') {
     const sum = (logged as number[]).reduce((a, b) => a + b, 0);
@@ -154,10 +147,10 @@ export function computeStat(m: Metric, from: string, to: string, get: ValueGette
     main = fmt(sum) + u;
     const perDay = logged.length ? sum / logged.length : 0; // over saved days, like the charts
     sub = !logged.length
-      ? 'Nothing logged'
+      ? t('stat.nothingLogged')
       : n >= 14
-        ? fmt1(perDay * 7) + u + ' per week on average'
-        : fmt(perDay) + u + ' per day on average';
+        ? t('stat.perWeek', { v: fmt1(perDay * 7) + u })
+        : t('stat.perDay', { v: fmt(perDay) + u });
     unitWord = m.unit || '';
   } else if (m.stat === 'count') {
     const count = logged.filter((v) => isYes(m, v)).length;
@@ -167,22 +160,24 @@ export function computeStat(m: Metric, from: string, to: string, get: ValueGette
       main = plural(count, 'day');
       if (m.type === 'level' && count) sub = levelBreakdown(m, logged);
     } else {
-      main = count + ' of ' + plural(n, 'day');
+      main = t('stat.ofDays', { done: count, count: n });
       const s = streaks(vals);
-      sub = 'Best streak ' + plural(s.best, 'day') + ' · current ' + s.current;
+      sub = t('stat.streak', { best: plural(s.best, 'day'), current: s.current });
     }
   } else if (m.stat === 'countAtLeast') {
     const nums = logged as number[];
     value = nums.filter((v) => v >= m.threshold!).length;
-    main = value + ' of ' + plural(n, 'night');
+    main = t('stat.ofNights', { done: value, count: n });
     const avg = mean(nums);
-    sub = 'with ' + m.threshold + u + ' or more' + (avg !== null ? ' · average ' + fmt(avg) + u : '');
+    sub =
+      t('stat.atLeast', { v: fmt(m.threshold!) + u }) +
+      (avg !== null ? ' · ' + t('stat.average', { v: fmt(avg) + u }) : '');
     unitWord = 'night';
   } else if (m.stat === 'avg') {
     const avg = mean(logged as number[]);
     value = avg;
     main = avg === null ? '—' : m.type === 'scale' ? fmt(avg) + ' / ' + m.max : numText(m, avg);
-    sub = plural(logged.length, 'day') + (m.type === 'scale' ? ' rated' : ' logged');
+    sub = t(m.type === 'scale' ? 'stat.daysRated' : 'stat.daysLogged', { count: logged.length });
     unitWord = m.unit || '';
   }
 
@@ -194,7 +189,8 @@ export function computeStat(m: Metric, from: string, to: string, get: ValueGette
 /** "5 days", "1 day", "8 h" — counted words are pluralised, units like h are not. */
 export function withUnit(v: number, word: string): string {
   if (!word) return fmt(v);
-  if (word === 'day' || word === 'night') return fmt(v) + ' ' + word + (Math.abs(v - 1) < 1e-9 ? '' : 's');
+  if (word === 'day' || word === 'night')
+    return t('count.' + word, { count: Math.abs(v - 1) < 1e-9 ? 1 : v, n: fmt(v) });
   return fmt(v) + ' ' + word;
 }
 
@@ -202,11 +198,11 @@ export const goalNum = (v: number, word: string): number =>
   word === 'day' || word === 'night' ? Math.round(v) : Math.round(v * 10) / 10;
 
 export function goalText(_m: Metric, goal: ScaledGoal | null, unitWord: string): string {
-  if (!goal) return 'No goal set';
+  if (!goal) return t('goal.none');
   const parts: string[] = [];
-  const words = goal.lower ? ['limit ', 'at most '] : ['target ', 'floor '];
-  if (goal.target != null) parts.push(words[0] + withUnit(goalNum(goal.target, unitWord), unitWord));
-  if (goal.floor != null) parts.push(words[1] + withUnit(goalNum(goal.floor, unitWord), unitWord));
+  const words = goal.lower ? ['goal.limit', 'goal.atMost'] : ['goal.target', 'goal.floor'];
+  if (goal.target != null) parts.push(t(words[0]!, { v: withUnit(goalNum(goal.target, unitWord), unitWord) }));
+  if (goal.floor != null) parts.push(t(words[1]!, { v: withUnit(goalNum(goal.floor, unitWord), unitWord) }));
   const s = parts.join(' · ');
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -242,7 +238,7 @@ export function bucketsOf(from: string, to: string, gran: Gran): Bucket[] {
 
 export const bucketShort = (b: Bucket, gran: Gran): string => (gran === 'month' ? monthShort(b.key) : shortDate(b.key));
 export const bucketLong = (b: Bucket, gran: Gran): string =>
-  gran === 'day' ? longDate(b.key) : gran === 'week' ? 'Week of ' + shortDate(b.key) : monthName(b.key);
+  gran === 'day' ? longDate(b.key) : gran === 'week' ? t('stat.weekOf', { date: shortDate(b.key) }) : monthName(b.key);
 
 export interface BucketValue {
   v: number | null;
@@ -283,18 +279,22 @@ export function bucketValue(m: Metric, days: string[], gran: Gran): BucketValue 
 
 /** Floor / target lines in the chart's own units (weekly goals become per-day goals on the Day view). */
 export function refsFor(m: Metric, gran: Gran): Ref[] {
-  if (m.stat === 'countAtLeast')
-    return [{ v: m.threshold!, cls: 'good', label: m.threshold + (m.unit ? ' ' + m.unit : '') }];
+  if (m.stat === 'countAtLeast') {
+    const amount = fmt(m.threshold!) + (m.unit ? ' ' + m.unit : '');
+    return [{ v: m.threshold!, cls: 'good', label: amount, amount }];
+  }
   const g = m.goal;
   if (!g || (m.stat === 'count' && gran === 'day')) return [];
   const k = g.per === 'week' && gran === 'day' ? 1 / 7 : 1;
   const lower = !!g.lowerIsBetter,
     u = lower && m.unit ? ' ' + m.unit : '';
   const refs: Ref[] = [];
-  if (g.floor != null)
-    refs.push({ v: g.floor * k, cls: 'ok', lower, label: (lower ? 'at most ' : 'floor ') + fmt1(g.floor * k) + u });
-  if (g.target != null)
-    refs.push({ v: g.target * k, cls: 'good', lower, label: (lower ? 'limit ' : 'target ') + fmt1(g.target * k) + u });
+  const ref = (v: number, cls: Ref['cls'], word: string): Ref => {
+    const amount = fmt1(v) + u;
+    return { v, cls, lower, label: t(word, { v: amount }), amount };
+  };
+  if (g.floor != null) refs.push(ref(g.floor * k, 'ok', lower ? 'goal.atMost' : 'goal.floor'));
+  if (g.target != null) refs.push(ref(g.target * k, 'good', lower ? 'goal.limit' : 'goal.target'));
   return refs;
 }
 
@@ -304,10 +304,10 @@ export const isLimit = (refs: Ref[]): boolean => refs.some((r) => r.lower);
 /** Status words for a bucket; a metric with only a target (sleep) has no floor to be below. */
 export const statusLabel = (st: Status, refs: Ref[]): string =>
   isLimit(refs)
-    ? LIMIT_LABEL[st]
+    ? limitText(st)
     : st === 'low' && !refs.some((r) => r.cls === 'ok') && refs.length
-      ? '! Below ' + refs[0]!.label
-      : STATUS_LABEL[st];
+      ? t('status.below', { label: refs[0]!.label })
+      : statusText(st);
 
 export function refStatus(v: number | null, refs: Ref[]): Status {
   if (v === null) return 'empty';
@@ -319,33 +319,33 @@ export function refStatus(v: number | null, refs: Ref[]): Status {
 
 /** What one unit on the y-axis means. */
 export function yLabelFor(m: Metric, gran: Gran): string {
-  const per = gran === 'day' ? 'per day' : 'per week';
-  if (m.type === 'level') return gran === 'day' ? 'level' : 'days with any, per week';
-  if (m.stat === 'sum') return (m.unit || 'times') + ' ' + per;
-  if (m.stat === 'count') return m.plainCount ? 'days per week' : 'days done per week';
+  if (m.type === 'level') return t(gran === 'day' ? 'axis.level' : 'axis.levelWeek');
+  if (m.stat === 'sum') return t(gran === 'day' ? 'axis.perDay' : 'axis.perWeek', { unit: m.unit || t('axis.times') });
+  if (m.stat === 'count') return t(m.plainCount ? 'axis.daysPerWeek' : 'axis.daysDonePerWeek');
   if (m.stat === 'countAtLeast')
-    return gran === 'day' ? (m.unit || '') + ' slept' : 'average ' + (m.unit || '') + ' per night';
+    return t(gran === 'day' ? 'axis.slept' : 'axis.averagePerNight', { unit: m.unit || '' });
   if (m.type !== 'scale') {
-    const unit = m.unit === 'h' ? 'hours' : m.unit || (m.short || m.label).toLowerCase();
-    return gran === 'day' ? unit : 'average ' + unit + ' per day';
+    const unit = m.unit === 'h' ? t('axis.hours') : m.unit || (m.short || m.label).toLowerCase();
+    return gran === 'day' ? unit : t('axis.averagePerDay', { unit });
   }
-  return (gran === 'day' ? 'rating' : 'average rating') + ' (' + m.min + '–' + m.max + ')';
+  return t(gran === 'day' ? 'axis.rating' : 'axis.averageRating', { min: m.min, max: m.max });
 }
 
 /** "6.5 h / week", "3.2 days / week", "7.4 h", "3 h 45 min", "7.25". */
 export function valueText(m: Metric, v: number, gran: Gran): string {
-  const per = gran === 'day' ? '' : ' / week';
-  if (m.type === 'level' && gran === 'day') return levelName(m, v);
-  if (m.stat === 'sum') return fmt1(v) + ' ' + (m.unit || 'times') + per;
-  if (m.stat === 'count') return fmt1(v) + ' days' + per;
+  const day = gran === 'day';
+  if (m.type === 'level' && day) return levelName(m, v);
+  if (m.stat === 'sum')
+    return t(day ? 'value.amount' : 'value.amountPerWeek', { v: fmt1(v), unit: m.unit || t('axis.times') });
+  if (m.stat === 'count') return t(day ? 'value.days' : 'value.daysPerWeek', { v: fmt1(v) });
   return m.unit ? numText(m, v) : fmt(v);
 }
 
 /** Short unit for the months table row headers. */
 export function unitShort(m: Metric): string {
-  if (m.stat === 'sum') return (m.unit || '×') + ' / wk';
-  if (m.stat === 'count') return 'days / wk';
-  return 'average' + (m.unit ? ' ' + m.unit : '');
+  if (m.stat === 'sum') return t('value.unitPerWeek', { unit: m.unit || '×' });
+  if (m.stat === 'count') return t('value.daysPerWk');
+  return m.unit ? t('value.averageUnit', { unit: m.unit }) : t('value.average');
 }
 
 /** Trailing 7-day average for each day, over the days that were logged; null with fewer than 4 of them. */

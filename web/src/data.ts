@@ -1,6 +1,7 @@
 /* The loaded data every view shares (config, logged days, timeline events, skipped values), the lookups on it, and the
    repository the views save through. Changes go through the setters, which tell subscribers: the React views of plan
    step 3.5 on read the store with useSyncExternalStore(subscribe, storeVersion). */
+import { t } from './i18n';
 import { isSet } from './util';
 import type { Category, Config, Metric, Value } from './types';
 import type { Entry, Repository, Skip, TimelineEvent } from './repository/types';
@@ -110,7 +111,14 @@ export function today(): string {
 // Built once per config instead of on every lookup: catOf() runs for every metric on every render.
 let GROUPS: { cat: CategoryWithSlot; metrics: Metric[] }[] = [];
 let CAT_OF = new Map<string, CategoryWithSlot>();
-const OTHER: CategoryWithSlot = { key: 'other', label: 'Other', slot: 0 };
+// Its name is read each time, so it follows the page's language.
+const OTHER: CategoryWithSlot = {
+  key: 'other',
+  slot: 0,
+  get label() {
+    return t('common.other');
+  },
+};
 
 /** Metrics grouped by config.categories, in that order. Unknown or missing categories land in "Other". */
 function buildGroups(c: Config) {

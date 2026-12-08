@@ -1,4 +1,6 @@
-/* Shared helpers with no app state: dates, number formatting, motion. */
+/* Shared helpers with no app state: dates, number formatting, motion. Dates and numbers are written the way the
+   page's language writes them (en-GB or es-ES, from i18n.ts). */
+import { locale, t } from './i18n';
 import type { Metric } from './types';
 
 const DAY_MS = 86400000;
@@ -25,22 +27,34 @@ export const listDays = (a: string, b: string): string[] => {
   return out;
 };
 export const fmtDate = (s: string, o?: Intl.DateTimeFormatOptions): string =>
-  new Date(toMs(s)).toLocaleDateString('en-GB', Object.assign({ timeZone: 'UTC' }, o));
+  new Date(toMs(s)).toLocaleDateString(locale(), Object.assign({ timeZone: 'UTC' }, o));
 export const longDate = (s: string): string =>
   fmtDate(s, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 export const shortDate = (s: string): string => fmtDate(s, { day: 'numeric', month: 'short' });
 export const weekdayShort = (s: string): string => fmtDate(s, { weekday: 'short' });
 export const monthName = (m: string): string => fmtDate(m + '-01', { month: 'long', year: 'numeric' });
 export const fmtTime = (iso: string): string =>
-  new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
-/** At most two decimals; from 1,000 on, whole numbers with thousands grouped ("12,500"). */
+/**
+ * At most two decimals; from 1,000 on, whole numbers with thousands grouped. English writes "2.5" and "12,500";
+ * Spanish "2,5" and "12.500" (and "4500": Spanish groups only from five digits).
+ */
 export const fmt = (v: number): string => {
-  const r = Math.round(v * 100) / 100;
-  return Math.abs(r) >= 1000 ? Math.round(r).toLocaleString('en-GB') : String(r);
+  const r = Math.round(v * 100) / 100 + 0; // + 0 turns -0 into 0
+  return Math.abs(r) >= 1000
+    ? Math.round(r).toLocaleString(locale())
+    : r.toLocaleString(locale(), { maximumFractionDigits: 2, useGrouping: false });
 };
 export const fmt1 = (v: number): string => fmt(Math.round(v * 10) / 10);
-export const plural = (n: number, w: string): string => n + ' ' + w + (n === 1 ? '' : 's');
+/** A number for an input box: no grouping, the language's decimal mark ("7.5", "7,5"). */
+export const inputNumber = (v: number): string =>
+  v.toLocaleString(locale(), { maximumFractionDigits: 10, useGrouping: false });
+
+/** The words the page counts in. */
+export type Counted = 'day' | 'night' | 'week' | 'month' | 'event' | 'pair' | 'time';
+/** "1 day", "3 days", "3 días". */
+export const plural = (n: number, w: Counted): string => t('count.' + w, { count: n, n });
 
 /** Hours as "3 h 45 min" — for metrics with "timeFormat": "hm" (screen time). */
 function fmtHM(v: number): string {
@@ -87,8 +101,9 @@ export const excerpt = (s: string): string => {
   return one.length > 80 ? one.slice(0, 80).trimEnd() + '…' : one;
 };
 export const isWeekend = (day: string): boolean => new Date(toMs(day)).getUTCDay() % 6 === 0;
-export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const weekdayIndex = (day: string): number => (new Date(toMs(day)).getUTCDay() + 6) % 7;
+/** "Mon", "lun": a weekday's short name, from its index (Monday is 0). 2024-01-01 was a Monday. */
+export const weekdayAbbr = (i: number): string => weekdayShort(addDays('2024-01-01', i));
 
 // ------------------------------------------------------------ motion
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

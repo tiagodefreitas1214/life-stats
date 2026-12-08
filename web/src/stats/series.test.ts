@@ -113,7 +113,7 @@ test('by weekday: the share of days done, shaded within the row, and the weekday
   expect(gym.cells[0]).toMatchObject({ shade: 1, title: 'Gym on Mondays: 100% on average over 6 days' });
   expect(gym.cells[1]?.shade).toBe(0);
   expect(w.notes.find((n) => n.m.key === 'gym')?.text).toBe(
-    ' has been most common on Mondays so far: 100% against 31% overall (6 Mondays).',
+    'has been most common on Mondays so far: 100% against 31% overall (6 Mondays).',
   );
   expect(w.hint).toBe(
     "Darker cells are that metric's higher weekdays; yes/no habits show the share of days done. Click a name to chart it.",

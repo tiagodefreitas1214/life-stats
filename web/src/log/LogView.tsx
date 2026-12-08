@@ -6,6 +6,7 @@ import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
 import { ProgressBar } from '../components/ProgressBar';
 import { CONFIG, catVars, entries, groupedMetrics, today } from '../data';
+import { t } from '../i18n';
 import type { Metric } from '../types';
 import { useStore } from '../useStore';
 import { addDays, longDate, scrollToView } from '../util';
@@ -19,7 +20,7 @@ export function LogView() {
   const s = useSyncExternalStore(subscribeDay, getDayState);
   const sections = useRef(new Map<string, HTMLElement>());
   const day = CONFIG ? s.day : null;
-  const t = day ? today() : null;
+  const now = day ? today() : null;
   const start = CONFIG?.startDate;
   const groups = day ? groupedMetrics() : [];
 
@@ -32,7 +33,7 @@ export function LogView() {
           className="iconbtn"
           id="day-prev"
           type="button"
-          aria-label="Previous day"
+          aria-label={t('log.previousDay')}
           disabled={!!day && !!start && day <= start}
           onClick={() => day && void goDay(addDays(day, -1))}
         >
@@ -40,7 +41,7 @@ export function LogView() {
         </button>
         <div className="label">
           <div className="eyebrow" id="day-eyebrow">
-            {day && t ? dayEyebrow(day, t) : 'Today'}
+            {day && now ? dayEyebrow(day, now) : t('log.today')}
           </div>
           <div className="daylabel" id="day-label">
             {day ? longDate(day) : '—'}
@@ -50,25 +51,25 @@ export function LogView() {
           className="iconbtn"
           id="day-next"
           type="button"
-          aria-label="Next day"
-          disabled={!!day && !!t && day >= t}
+          aria-label={t('log.nextDay')}
+          disabled={!!day && !!now && day >= now}
           onClick={() => day && void goDay(addDays(day, 1))}
         >
           ›
         </button>
-        <DayPicker day={day} min={start} max={t ?? undefined} />
+        <DayPicker day={day} min={start} max={now ?? undefined} />
         <button
           className="textbtn"
           id="day-today"
           type="button"
-          disabled={!!day && day === t}
+          disabled={!!day && day === now}
           onClick={() => void goDay(today())}
         >
-          Today
+          {t('log.today')}
         </button>
       </div>
 
-      <nav className="catnav" id="catnav" aria-label="Jump to a category">
+      <nav className="catnav" id="catnav" aria-label={t('log.jump')}>
         {groups.map((g) => (
           <button
             key={g.cat.key}
@@ -106,7 +107,7 @@ export function LogView() {
                       className={'catcount' + (count.done === count.total ? ' full' : '')}
                       id={'count-' + g.cat.key}
                     >
-                      {count.done + ' / ' + count.total + ' done'}
+                      {t('log.doneCount', count)}
                     </span>
                   </CatHead>
                   <div className="grid">
@@ -122,7 +123,7 @@ export function LogView() {
 
       <div className="actions">
         <button className="primary" id="save" type="button" hidden={!s.retry} onClick={() => void flushSave()}>
-          Retry
+          {t('log.retry')}
         </button>
         <span className="savestate" id="savestate" role="status">
           {day ? saveStateText(s.status) : ''}
@@ -135,7 +136,7 @@ export function LogView() {
           hidden={!day || !entries[day]}
           onClick={() => void deleteDay()}
         >
-          Delete this day
+          {t('log.deleteDay')}
         </button>
       </div>
     </>
@@ -189,5 +190,5 @@ function DayPicker({ day, min, max }: { day: string | null; min?: string; max?: 
     node.addEventListener('change', onPick);
     return () => node.removeEventListener('change', onPick);
   }, []);
-  return <input type="date" id="day-pick" aria-label="Pick a day" ref={input} min={min} max={max} />;
+  return <input type="date" id="day-pick" aria-label={t('log.pickDay')} ref={input} min={min} max={max} />;
 }

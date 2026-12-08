@@ -349,18 +349,32 @@ class Validation(unittest.TestCase):
     def test_settings(self):
         fresh_dir()
         defaults = {"style": "fieldnotes", "mode": "system", "lightPalette": "default", "darkPalette": "default",
-                    "accent": "classic", "metricView": "cards"}
+                    "accent": "classic", "metricView": "cards", "language": "system"}
         self.assertEqual(ls.load_settings(), defaults)
         self.assertEqual(ls.save_settings({"style": "daylight"})["style"], "daylight")
         self.assertEqual(ls.save_settings({"darkPalette": "espresso", "accent": "teal"})["darkPalette"], "espresso")
-        for bad in ({"style": "neon"}, {"font": "x"}, {}, ["style"], {"lightPalette": "midnight"}, {"accent": "#ff0000"}):
+        for bad in ({"style": "neon"}, {"font": "x"}, {}, ["style"], {"lightPalette": "midnight"}, {"accent": "#ff0000"},
+                    {"language": "pt"}):
             with self.assertRaises(ValueError):
                 ls.save_settings(bad)
         ls.SETTINGS_PATH.write_text('{"style": "neon", "mode": "dark", "accent": "teal"}', encoding="utf-8")  # an edited file
         self.assertEqual(ls.load_settings(), {**defaults, "mode": "dark", "accent": "teal"})
         page = ls.page_with_settings(b'<!doctype html>\n<html lang="en">\n<head>')
-        self.assertIn(b'data-style="fieldnotes" data-mode-pref="dark" data-light-palette="default" data-dark-palette="default" '
-                      b'data-accent="teal" data-metric-view="cards"', page)
+        self.assertIn(b'<html lang="en" data-style="fieldnotes" data-mode-pref="dark" data-light-palette="default" '
+                      b'data-dark-palette="default" data-accent="teal" data-metric-view="cards" data-language="system">', page)
+
+    def test_the_language_setting_is_on_the_page_as_lang_and_data_language(self):
+        """Spanish is lang="es" from the first frame; "system" starts as English and the page picks the browser's."""
+        fresh_dir()
+        page = lambda: ls.page_with_settings(b'<!doctype html>\n<html lang="en">\n<head>')
+        self.assertIn(b'<html lang="en" ', page())
+        self.assertIn(b'data-language="system">', page())
+        ls.save_settings({"language": "es"})
+        self.assertIn(b'<html lang="es" ', page())
+        self.assertIn(b'data-language="es">', page())
+        ls.save_settings({"language": "en"})
+        self.assertIn(b'<html lang="en" ', page())
+        self.assertIn(b'data-language="en">', page())
 
     def test_every_setting_has_its_choice_in_the_page_and_its_colours_in_style_css(self):
         """A new setting value needs an entry in SETTINGS, one in web/src/settings/options.ts and, for colours, a CSS block."""

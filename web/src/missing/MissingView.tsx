@@ -2,6 +2,7 @@
 // skipped on purpose, which stay blank in your data and can be brought back here.
 import { useState } from 'react';
 import { CONFIG, entries, repository, setSkipped } from '../data';
+import { t } from '../i18n';
 import { goDay } from '../log/session';
 import { showView } from '../nav';
 import type { Skip } from '../repository/types';
@@ -15,12 +16,12 @@ export function MissingView() {
   const [status, setStatus] = useState('');
 
   /** Change what's skipped. The store then redraws this tab and the Log tab's reminder. */
-  async function changeSkipped(send: () => Promise<Skip[]>, failure: string) {
+  async function changeSkipped(send: () => Promise<Skip[]>, failure: 'missing.notSkipped' | 'missing.notRestored') {
     try {
       setSkipped(await send());
       setStatus('');
     } catch (e) {
-      setStatus(failure + ': ' + (e instanceof Error ? e.message : String(e)));
+      setStatus(t(failure, { message: e instanceof Error ? e.message : String(e) }));
     }
   }
   const skip = (day: string, metrics: Metric[]) =>
@@ -30,9 +31,10 @@ export function MissingView() {
           day,
           metrics.map((m) => m.key),
         ),
-      'Not skipped',
+      'missing.notSkipped',
     );
-  const undo = (day: string, m: Metric) => void changeSkipped(() => repository().unskip(day, m.key), 'Not restored');
+  const undo = (day: string, m: Metric) =>
+    void changeSkipped(() => repository().unskip(day, m.key), 'missing.notRestored');
   const openDay = (day: string) => {
     void showView('today');
     void goDay(day);
@@ -44,11 +46,8 @@ export function MissingView() {
   return (
     <>
       <div>
-        <h2>Missing data</h2>
-        <p className="muted">
-          Days with required values still blank. Fill them in, or skip anything you've decided to leave blank. Today
-          appears here once it's over.
-        </p>
+        <h2>{t('missing.heading')}</h2>
+        <p className="muted">{t('missing.intro')}</p>
       </div>
       <span className="savestate" id="missing-status" role="status">
         {status}
@@ -60,34 +59,34 @@ export function MissingView() {
               <div className="misshead">
                 <span className="missday">
                   {longDate(x.day)}
-                  {entries[x.day] ? null : <span className="pill s-low">Never saved</span>}
+                  {entries[x.day] ? null : <span className="pill s-low">{t('missing.neverSaved')}</span>}
                 </span>
                 <span className="spacer" />
                 <button type="button" className="textbtn fillin" onClick={() => openDay(x.day)}>
-                  Fill in
+                  {t('missing.fillIn')}
                 </button>
                 {x.metrics.length > 1 ? (
                   <button type="button" className="textbtn skipall" onClick={() => skip(x.day, x.metrics)}>
-                    Skip all
+                    {t('missing.skipAll')}
                   </button>
                 ) : null}
               </div>
-              <Chips blank={x} word="Skip" act={(day, m) => skip(day, [m])} />
+              <Chips blank={x} action="skip" act={(day, m) => skip(day, [m])} />
             </div>
           ))
         ) : (
-          <div className="empty">All caught up — nothing left to fill in.</div>
+          <div className="empty">{t('missing.caughtUp')}</div>
         )}
       </div>
       <div id="missing-skipped">
         {done.length ? (
           <details>
-            <summary>Skipped</summary>
+            <summary>{t('missing.skipped')}</summary>
             <div className="stack">
               {done.map((x) => (
                 <div key={x.day} className="missrow">
                   <span className="missday">{longDate(x.day)}</span>
-                  <Chips blank={x} word="Undo" act={undo} />
+                  <Chips blank={x} action="undo" act={undo} />
                 </div>
               ))}
             </div>
@@ -99,7 +98,15 @@ export function MissingView() {
 }
 
 /** A day's blank metrics, each with its Skip or Undo button. */
-function Chips({ blank, word, act }: { blank: BlankDay; word: string; act: (day: string, m: Metric) => void }) {
+function Chips({
+  blank,
+  action,
+  act,
+}: {
+  blank: BlankDay;
+  action: 'skip' | 'undo';
+  act: (day: string, m: Metric) => void;
+}) {
   return (
     <div className="misschips">
       {blank.metrics.map((m) => (
@@ -108,10 +115,10 @@ function Chips({ blank, word, act }: { blank: BlankDay; word: string; act: (day:
           <button
             type="button"
             className="linkbtn"
-            aria-label={word + ' ' + m.label + ', ' + longDate(blank.day)}
+            aria-label={t('missing.' + action + 'Label', { name: m.label, date: longDate(blank.day) })}
             onClick={() => act(blank.day, m)}
           >
-            {word}
+            {t('missing.' + action)}
           </button>
         </span>
       ))}

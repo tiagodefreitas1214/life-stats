@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { events, setConfig, setEntries, setEvents, setRepository } from '../data';
+import { setLanguage } from '../i18n';
 import { DEFAULT_SETTINGS, SETTING_VALUES } from '../repository/fixtures';
 import { MemoryRepository } from '../repository/memory';
 import type { TimelineEvent } from '../repository/types';
@@ -14,8 +15,8 @@ const CONFIG: Config = {
   startDate: '2026-01-01',
   categories: [{ key: 'body', label: 'Body' }],
   eventTags: [
-    { key: 'milestone', label: 'Milestone' },
-    { key: 'health', label: 'Health' },
+    { key: 'milestone', label: 'Milestone' }, // the default name, shown in the page's language
+    { key: 'health', label: 'Doctor visits' }, // a name someone wrote
   ],
   metrics: [
     { key: 'sleep', label: 'Sleep', type: 'number', unit: 'h', stat: 'avg', category: 'body' },
@@ -142,7 +143,7 @@ test('a tag no longer in the config shows its key, in grey, and stays pickable o
   const card = cardOf('Moved to Lisbon');
   const chip = within(card).getByText('retired-tag');
   expect(chip.style.getPropertyValue('--tag')).toBe('var(--muted)');
-  expect(within(cardOf('Flu')).getByText('Health').style.getPropertyValue('--tag')).toBe('var(--cat-2)');
+  expect(within(cardOf('Flu')).getByText('Doctor visits').style.getPropertyValue('--tag')).toBe('var(--cat-2)');
   fireEvent.click(within(card).getByRole('button', { name: 'Edit' }));
   expect(tagButton('Tags', 'retired-tag').getAttribute('aria-pressed')).toBe('true');
 });
@@ -233,8 +234,21 @@ test('what the user wrote is marked as theirs (titles, descriptions, tags, metri
   render(<TimelineView open />);
   openNumbers('November 2026');
   const marked = new Set([...document.querySelectorAll('[data-user-text]')].map((e) => e.textContent));
-  for (const text of ['Flu', 'A week in bed.', 'Ran my first 10 km.', 'Health', 'Milestone', 'retired-tag', 'Sleep']) {
+  for (const text of ['Flu', 'A week in bed.', 'Ran my first 10 km.', 'Doctor visits', 'retired-tag', 'Sleep']) {
     expect(marked).toContain(text);
   }
+  expect(marked).not.toContain('Milestone'); // a default tag name is the page's, translated with it
   expect(screen.getByRole('button', { name: 'Add to the timeline' }).closest('[data-user-text]')).toBeNull();
+});
+
+test('in Spanish a default tag name is translated, and a name someone wrote is kept', () => {
+  setLanguage('es');
+  try {
+    render(<TimelineView open />);
+    expect(within(cardOf('Ran my first 10 km.')).getByText('Hito')).toBeTruthy();
+    expect(within(cardOf('Flu')).getByText('Doctor visits')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Añadir a la cronología' })).toBeTruthy();
+  } finally {
+    setLanguage('en');
+  }
 });

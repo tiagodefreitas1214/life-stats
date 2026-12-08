@@ -3,6 +3,7 @@
 // retried. No DOM: LogView draws this, and the shell saves it before switching tabs or leaving (App.tsx). What needs
 // the page (asking a question, animating a change of day) comes through setDayUi.
 import { CONFIG, entries, putEntry, removeEntry, repository, today } from '../data';
+import { t } from '../i18n';
 import type { Metric, Value } from '../types';
 import { longDate } from '../util';
 import { draftFor, valuesToSave, type Draft, type SaveState } from './model';
@@ -128,17 +129,13 @@ export async function flushSave(): Promise<boolean> {
  * asked whether to throw the changes away. Resolves false when they keep them, and the day stays open.
  */
 export async function goDay(to: string): Promise<boolean> {
-  const t = today();
+  const now = today();
   const start = CONFIG?.startDate;
-  let day = to > t ? t : to;
+  let day = to > now ? now : to;
   if (start && day < start) day = start;
   const from = state.day;
   if (day === from) return true;
-  if (
-    !(await flushSave()) &&
-    from &&
-    !ui.confirm('Changes for ' + longDate(from) + " couldn't be saved. Discard them?")
-  ) {
+  if (!(await flushSave()) && from && !ui.confirm(t('log.discard', { date: longDate(from) }))) {
     return false;
   }
   // The values slide in from the side you are moving towards.
@@ -149,7 +146,7 @@ export async function goDay(to: string): Promise<boolean> {
 /** Delete everything logged for the open day, once the person has said yes. */
 export async function deleteDay(): Promise<void> {
   const day = state.day;
-  if (day === null || !ui.confirm('Delete everything logged for ' + longDate(day) + '?')) return;
+  if (day === null || !ui.confirm(t('log.confirmDelete', { date: longDate(day) }))) return;
   // Cancel the pending save first, so it can't bring the day back.
   const hadChanges = state.dirty;
   stopTimer();

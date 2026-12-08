@@ -1,14 +1,13 @@
-// Settings: how the app looks and is laid out.
+// Settings: how the app looks, is laid out and which language it speaks.
 // Each setting is one entry in SETTINGS. The server checks the same values (SETTINGS in lifestats.py) and puts the
 // saved ones on <html> before the page loads, so a new setting needs an entry in both places (and, for a palette or
 // an accent, its colours in style.css). tests/test_server.py checks that they agree, by reading the `key: '…'` and
-// `value: '…'` lines below: keep them in that form.
+// `value: '…'` lines below: keep them in that form. The words are in the locales: `settings.<key>.label` and `.help`,
+// each choice's name `settings.<key>.<value>`, and for choices with a line under the name `settings.<key>.<value>Note`.
+import { t } from '../i18n';
 
 export interface SettingOption {
   value: string;
-  label: string;
-  /** The line under a choice's name; segmented and accent choices have none. */
-  note?: string;
 }
 
 /** How a setting is shown: what its choices look like. */
@@ -21,109 +20,95 @@ export interface Setting {
   kind: SettingKind;
   /** For a palette: the mode it colours. */
   mode?: 'light' | 'dark';
-  label: string;
-  help: string;
   /** The default first, as in the server's SETTINGS. */
   options: SettingOption[];
 }
 
 export interface SettingGroup {
+  /** Its heading is `settings.group.<group>`. */
   group: string;
   items: Setting[];
 }
 
 export const SETTINGS: SettingGroup[] = [
   {
-    group: 'Appearance',
+    group: 'appearance',
     items: [
       {
         key: 'style',
         attr: 'data-style',
         kind: 'style',
-        label: 'Style',
-        help: 'Typefaces, shapes and the texture under the page. Your numbers and charts are the same in each.',
-        options: [
-          { value: 'fieldnotes', label: 'Field Notes', note: 'Graph paper, serif figures, sharp corners' },
-          { value: 'graphite', label: 'Graphite', note: 'Monochrome and precise, on fine hatching' },
-          { value: 'daylight', label: 'Daylight', note: 'Bright and rounded, over faint contour lines' },
-        ],
+        options: [{ value: 'fieldnotes' }, { value: 'graphite' }, { value: 'daylight' }],
       },
       {
         key: 'mode',
         attr: 'data-mode-pref',
         kind: 'segmented',
-        label: 'Light or dark',
-        help: 'Match system follows the Windows setting, also while the app is open.',
-        options: [
-          { value: 'system', label: 'Match system' },
-          { value: 'light', label: 'Light' },
-          { value: 'dark', label: 'Dark' },
-        ],
+        options: [{ value: 'system' }, { value: 'light' }, { value: 'dark' }],
       },
       {
         key: 'lightPalette',
         attr: 'data-light-palette',
         kind: 'palette',
         mode: 'light',
-        label: 'Light palette',
-        help: 'The page and card colours in light mode, in every style.',
-        options: [
-          { value: 'default', label: 'Style default', note: "The style's own colours" },
-          { value: 'cream', label: 'Cream', note: 'Warm off-white, soft brown ink' },
-          { value: 'sand', label: 'Sand', note: 'Beige page, deeper and earthier' },
-        ],
+        options: [{ value: 'default' }, { value: 'cream' }, { value: 'sand' }],
       },
       {
         key: 'darkPalette',
         attr: 'data-dark-palette',
         kind: 'palette',
         mode: 'dark',
-        label: 'Dark palette',
-        help: 'The page and card colours in dark mode, in every style.',
-        options: [
-          { value: 'default', label: 'Style default', note: "The style's own colours" },
-          { value: 'midnight', label: 'Midnight', note: 'Deep navy' },
-          { value: 'espresso', label: 'Espresso', note: 'Dark roast brown, warm light text' },
-          { value: 'plum', label: 'Plum', note: 'Aubergine, quietly violet' },
-        ],
+        options: [{ value: 'default' }, { value: 'midnight' }, { value: 'espresso' }, { value: 'plum' }],
       },
       {
         key: 'accent',
         attr: 'data-accent',
         kind: 'accent',
-        label: 'Accent',
-        help: 'Buttons, selected tabs, links and the logo. Each accent has a shade for light mode (top left of the dot) and one for dark mode.',
         options: [
-          { value: 'classic', label: 'Classic' },
-          { value: 'royal', label: 'Royal blue' },
-          { value: 'teal', label: 'Teal' },
-          { value: 'forest', label: 'Forest' },
-          { value: 'amber', label: 'Amber' },
-          { value: 'terracotta', label: 'Terracotta' },
-          { value: 'rose', label: 'Rose' },
-          { value: 'plum', label: 'Plum' },
-          { value: 'ink', label: 'Ink' },
+          { value: 'classic' },
+          { value: 'royal' },
+          { value: 'teal' },
+          { value: 'forest' },
+          { value: 'amber' },
+          { value: 'terracotta' },
+          { value: 'rose' },
+          { value: 'plum' },
+          { value: 'ink' },
         ],
       },
     ],
   },
   {
-    group: 'Layout',
+    group: 'layout',
     items: [
       {
         key: 'metricView',
         attr: 'data-metric-view',
         kind: 'layout',
-        label: 'Metrics',
-        help: 'How metrics are laid out on the Log and Stats tabs.',
-        options: [
-          { value: 'cards', label: 'Metric cards', note: 'A card for each metric' },
-          { value: 'rows', label: 'Compact rows', note: 'One line for each metric, denser' },
-        ],
+        options: [{ value: 'cards' }, { value: 'rows' }],
+      },
+    ],
+  },
+  {
+    group: 'language',
+    items: [
+      {
+        key: 'language',
+        attr: 'data-language',
+        kind: 'segmented',
+        options: [{ value: 'system' }, { value: 'en' }, { value: 'es' }],
       },
     ],
   },
 ];
+
+/** A setting's name and the line under it. */
+export const settingLabel = (item: Setting): string => t('settings.' + item.key + '.label');
+export const settingHelp = (item: Setting): string => t('settings.' + item.key + '.help');
+/** A choice's name, and the line under it (segmented and accent choices have none). */
+export const optionLabel = (item: Setting, o: SettingOption): string => t('settings.' + item.key + '.' + o.value);
+export const optionNote = (item: Setting, o: SettingOption): string | undefined =>
+  item.kind === 'segmented' || item.kind === 'accent' ? undefined : t('settings.' + item.key + '.' + o.value + 'Note');
 
 /** Every setting, in the order the page shows them. */
 export const ALL_SETTINGS: Setting[] = SETTINGS.flatMap((g) => g.items);

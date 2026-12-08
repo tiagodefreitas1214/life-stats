@@ -7,6 +7,11 @@ Every notable change to Life Stats, newest first. The format follows
 ## [Unreleased]
 
 ### Added
+- **Spanish.** Settings → Language chooses System, English or Español; System follows the language Windows or the
+  browser prefers (Spanish if it comes first, otherwise English). The page switches at once, without a reload, and
+  dates and numbers follow it (7 de diciembre, 2,5). The default event tags and the "Other" category are
+  translated; names you wrote yourself (metrics, categories, tags, events) stay as you wrote them. Messages from the
+  server and the app's File menu are still in English.
 - The tabs work from the keyboard: once a tab has the focus, the arrow keys move to the next or previous one, Home
   and End to the first or last, and the tab you land on opens. Screen readers announce them as tabs, each tied to its
   section.
@@ -14,6 +19,7 @@ Every notable change to Life Stats, newest first. The format follows
   move together as soon as you pick it, so a reload or a bookmark comes back to them.
 
 ### Changed
+- Records says "1 day" instead of "1 days" when the logging streak is one day long.
 - A new config, and `tools/upgrade_config_phase1.py`, give **Anger** the levels None, Low, Moderate and High
   (before: "A little" and "A lot" in a new config, Spanish words from the script). An existing log is not changed.
 - The build and release workflows use actions that run on Node 24 (`actions/cache` v5, `upload-artifact` v6,

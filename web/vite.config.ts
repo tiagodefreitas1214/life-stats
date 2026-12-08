@@ -10,8 +10,9 @@ const env = (globalThis as { process?: { env: Record<string, string | undefined>
 const API = env.LIFESTATS_API || 'http://127.0.0.1:8766';
 
 /**
- * The server puts the saved style, mode, palettes and accent on <html> before it sends the page (page_with_settings
- * in lifestats.py), so the first frame is drawn in them. The dev server does the same from /api/settings.
+ * The server puts the saved style, mode, palettes, accent, layout and language on <html> before it sends the page
+ * (page_with_settings in lifestats.py), so the first frame is drawn in them. The dev server does the same from
+ * /api/settings.
  */
 function savedSettingsOnHtml(): Plugin {
   return {
@@ -27,9 +28,10 @@ function savedSettingsOnHtml(): Plugin {
           'data-dark-palette': st.darkPalette,
           'data-accent': st.accent,
           'data-metric-view': st.metricView,
+          'data-language': st.language,
         };
         const tag =
-          '<html lang="en" ' +
+          `<html lang="${st.language === 'es' ? 'es' : 'en'}" ` +
           Object.entries(attrs)
             .map(([k, v]) => `${k}="${v}"`)
             .join(' ') +

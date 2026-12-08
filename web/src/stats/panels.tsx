@@ -2,11 +2,12 @@
 // links. (How the metrics move together is in corr/.)
 import { CatDot } from '../components/CatDot';
 import { catVars, entries, groupedMetrics, repository } from '../data';
+import { t } from '../i18n';
 import { goDay } from '../log/session';
 import { showView } from '../nav';
 import { bucketsOf, unitShort } from '../stats';
 import type { Metric } from '../types';
-import { listDays, longDate, monthShort, shortDate, weekdayShort, WEEKDAYS } from '../util';
+import { listDays, longDate, monthShort, shortDate, weekdayAbbr, weekdayShort } from '../util';
 import { loggedCell, monthCell } from './tables';
 import { weekdays } from './weekdays';
 
@@ -16,14 +17,12 @@ export function MonthsPanel(p: { from: string; to: string; onMonth: (m: Metric, 
   return (
     <div className="panel">
       <div className="panelhead">
-        <h2>Months at a glance</h2>
-        <span className="hint">Click a month to open it in the chart</span>
+        <h2>{t('months.heading')}</h2>
+        <span className="hint">{t('months.hint')}</span>
       </div>
       <div className="scroll" id="months">
         {months.length < 2 ? (
-          <p className="muted">
-            Pick a range that covers two or more months (3 months, 6 months or All time) to compare months side by side.
-          </p>
+          <p className="muted">{t('months.needTwo')}</p>
         ) : (
           <table className="months">
             <thead>
@@ -89,8 +88,8 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
   return (
     <div className="panel">
       <div className="panelhead">
-        <h2>By weekday</h2>
-        <span className="hint">Each metric's average on each day of the week</span>
+        <h2>{t('weekdays.heading')}</h2>
+        <span className="hint">{t('weekdays.hint')}</span>
       </div>
       <div id="weekday-notes" className="stack tight">
         {w && w.notes.length > 0 && (
@@ -100,7 +99,7 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
                 <CatDot />
                 <span>
                   <b data-user-text>{n.m.label}</b>
-                  {n.text}
+                  {' ' + n.text}
                 </span>
               </li>
             ))}
@@ -110,15 +109,15 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
       </div>
       <div className="scroll" id="weekdays">
         {!w ? (
-          <p className="muted">Nothing logged in this range yet.</p>
+          <p className="muted">{t('weekdays.nothing')}</p>
         ) : (
           <table className="months weekdays">
             <thead>
               <tr>
                 <th />
-                {WEEKDAYS.map((d, i) => (
-                  <th key={d} scope="col" className={i > 4 ? 'wkend' : undefined}>
-                    {d.slice(0, 3)}
+                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                  <th key={i} scope="col" className={i > 4 ? 'wkend' : undefined}>
+                    {weekdayAbbr(i)}
                   </th>
                 ))}
               </tr>
@@ -137,7 +136,7 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
                       <button
                         type="button"
                         className="linkbtn plain"
-                        title={'Show ' + r.m.label + ' in the chart'}
+                        title={t('stats.showInChart', { name: r.m.label })}
                         onClick={() => p.onChart(r.m)}
                         data-user-text
                       >
@@ -184,8 +183,8 @@ export function LoggedPanel({ from, to }: { from: string; to: string }) {
   return (
     <div className="panel">
       <div className="panelhead">
-        <h2>Everything logged in this range</h2>
-        <span className="hint">Click a day to edit it</span>
+        <h2>{t('logged.heading')}</h2>
+        <span className="hint">{t('logged.hint')}</span>
       </div>
       <div className="scroll">
         <table className="log" id="log">
@@ -200,7 +199,7 @@ export function LoggedPanel({ from, to }: { from: string; to: string }) {
               ))}
             </tr>
             <tr>
-              <th className="daycol">Day</th>
+              <th className="daycol">{t('logged.day')}</th>
               {ms.map((m) => (
                 <th key={m.key} data-user-text>
                   {m.short || m.label}
@@ -212,7 +211,7 @@ export function LoggedPanel({ from, to }: { from: string; to: string }) {
             {!days.length && (
               <tr>
                 <td colSpan={ms.length + 1} className="none">
-                  Nothing logged in this range yet.
+                  {t('logged.nothing')}
                 </td>
               </tr>
             )}
@@ -220,7 +219,7 @@ export function LoggedPanel({ from, to }: { from: string; to: string }) {
               <tr
                 key={d}
                 className="row"
-                title={'Edit ' + longDate(d)}
+                title={t('logged.edit', { date: longDate(d) })}
                 onClick={() => {
                   void showView('today');
                   void goDay(d);
@@ -245,9 +244,9 @@ export function LoggedPanel({ from, to }: { from: string; to: string }) {
 }
 
 const EXPORTS = [
-  { kind: 'entries.csv', label: 'Daily entries (CSV)' },
-  { kind: 'events.csv', label: 'Timeline events (CSV)' },
-  { kind: 'data.json', label: 'Everything (JSON)' },
+  { kind: 'entries.csv', label: 'export.entries' },
+  { kind: 'events.csv', label: 'export.events' },
+  { kind: 'data.json', label: 'export.all' },
 ] as const;
 
 /** Everything saved, not just this range, as files. */
@@ -255,13 +254,13 @@ export function ExportPanel() {
   return (
     <div className="panel">
       <div className="panelhead">
-        <h2>Export your data</h2>
-        <span className="hint">Everything you've saved, not just this range</span>
+        <h2>{t('export.heading')}</h2>
+        <span className="hint">{t('export.hint')}</span>
       </div>
       <div className="actions">
         {EXPORTS.map((x) => (
           <a key={x.kind} className="textbtn" data-export={x.kind} href={repository().exportUrl(x.kind)} download>
-            {x.label}
+            {t(x.label)}
           </a>
         ))}
       </div>

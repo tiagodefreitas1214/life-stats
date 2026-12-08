@@ -1,6 +1,7 @@
 // One event on the timeline: its date, title, tags and description, with Edit (in place) and Delete.
 import { useState } from 'react';
 import { events, repository, setEvents, today } from '../data';
+import { t } from '../i18n';
 import type { TimelineEvent } from '../repository/types';
 import { fmtDate } from '../util';
 import { byDay, problem } from './events';
@@ -14,12 +15,12 @@ export function EventCard({ ev, onProblem }: { ev: TimelineEvent; onProblem: (te
 
   async function remove() {
     const name = ev.title || fmtDate(ev.day, { day: 'numeric', month: 'long', year: 'numeric' });
-    if (!confirm('Delete "' + name + '" from the timeline?')) return;
+    if (!confirm(t('timeline.confirmDelete', { name }))) return;
     try {
       await repository().deleteEvent(ev.id);
       setEvents(events.filter((x) => x.id !== ev.id));
     } catch (e) {
-      onProblem('Not deleted: ' + message(e));
+      onProblem(t('common.notDeleted', { message: message(e) }));
     }
   }
 
@@ -56,10 +57,10 @@ export function EventCard({ ev, onProblem }: { ev: TimelineEvent; onProblem: (te
             ) : null}
             <div className="ev-actions">
               <button className="textbtn" type="button" onClick={() => setEditing(true)}>
-                Edit
+                {t('common.edit')}
               </button>
               <button className="textbtn danger" type="button" onClick={() => void remove()}>
-                Delete
+                {t('common.delete')}
               </button>
             </div>
           </div>
@@ -84,38 +85,49 @@ function EventEdit({ ev, onClose }: { ev: TimelineEvent; onClose: () => void }) 
       setStatus(p);
       return;
     }
-    setStatus('Saving…');
+    setStatus(t('common.saving'));
     try {
       const saved = await repository().updateEvent(ev.id, draft);
       setEvents(events.map((x) => (x.id === ev.id ? saved : x)).sort(byDay));
       onClose();
     } catch (e) {
-      setStatus('Not saved: ' + message(e));
+      setStatus(t('common.notSaved', { message: message(e) }));
     }
   }
 
   return (
     <div className="ev-edit">
       <div className="formrow">
-        <input type="date" max={today()} aria-label="Date" value={day} onChange={(e) => setDay(e.target.value)} />
+        <input
+          type="date"
+          max={today()}
+          aria-label={t('timeline.date')}
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+        />
         <input
           className="text"
           maxLength={120}
-          aria-label="Title"
-          placeholder="Title (optional)"
+          aria-label={t('timeline.title')}
+          placeholder={t('timeline.titleOptional')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           autoFocus
         />
       </div>
-      <TagPicker label="Tags" selected={tags} onToggle={(k) => setTags((t) => toggled(t, k))} />
-      <textarea maxLength={5000} aria-label="Description" value={text} onChange={(e) => setText(e.target.value)} />
+      <TagPicker label={t('timeline.tags')} selected={tags} onToggle={(k) => setTags((t) => toggled(t, k))} />
+      <textarea
+        maxLength={5000}
+        aria-label={t('timeline.description')}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
       <div className="actions">
         <button className="primary" type="button" onClick={() => void save()}>
-          Save
+          {t('common.save')}
         </button>
         <button className="textbtn" type="button" onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <span className="savestate" role="status">
           {status}
