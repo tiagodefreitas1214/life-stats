@@ -60,6 +60,9 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     // Node by default; a component test asks for a DOM with a `// @vitest-environment jsdom` first line.
     environment: 'node',
+    // The first test in a component file pays for loading React and jsdom while the other files run alongside: a
+    // second or two alone, more than the default 5 s on a busy machine.
+    testTimeout: 20_000,
     // A real Life Stats server on a temporary folder, for the HttpRepository tests.
     globalSetup: ['test/api-server.mjs'],
   },

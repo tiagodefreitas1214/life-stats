@@ -1,11 +1,13 @@
 /* Stats: how metrics move together — the findings, the grid and one pair explained. */
-import * as Charts from './charts.js';
 import { $, el, esc, fmt, isWeekend, listDays, mean, numText, plural, scrollToView } from './util.js';
 import { catDot, catStyle, groupedMetrics, isMetric, nameOf } from './data.js';
 import { CONF_LABEL, MIN_PAIR_DAYS, confidenceOf, directionText, fisherCI, fmtR, headline, linkWords, medianSplit, pairFacts, pairValues, partial, pearson, slopeOf, strength, sureText } from './correlate.js';
-import { MONO, niceStep } from './charts.js';
-import { statRange } from './statsview.js';
-import { saveHash } from './nav.js';
+import { bindTips } from './charts/tip';
+import { niceStep } from './charts/timeSeriesPlan';
+import { currentRange } from './stats/place';
+import { saveHash } from './nav';
+
+const MONO = 'class="num"'; // numbers in charts use the style's number font (see .num in style.css)
 
 let corrPair = null; // [keyA, keyB] picked in the correlation grid
 let corrLag = 0;     // 0 = same day, 1 = each metric against another one the next day
@@ -18,7 +20,7 @@ const corrFill = (r, faded) => 'color-mix(in oklab, var(--' + (r < 0 ? 'neg' : '
 export function openPair(a, b) {
   corrLag = 0;
   corrPair = [a.key, b.key];
-  renderCorrelations(statRange[0], statRange[1]);
+  renderCorrelations(...currentRange());
   scrollToView($('corr-detail'));
 }
 
@@ -220,9 +222,9 @@ function pairDetail(c, days) {
     if (a.type === 'bool' && b.type === 'bool') out.push(twoByTwo(a, b, xs, ys));
     else if (a.type === 'bool') {
       out.push(el('p', { class: 'muted', text: groupSentence(a, b, xs, ys) }));
-      out.push(Charts.bindTips(el('div', { class: 'chartbox' }, svgNode(stripSvg(a, b, xs, ys, f.color)))));
+      out.push(bindTips(el('div', { class: 'chartbox' }, svgNode(stripSvg(a, b, xs, ys, f.color)))));
     } else {
-      out.push(Charts.bindTips(el('div', { class: 'chartbox' }, svgNode(scatterSvg(a, b, xs, ys, r, f.color)))));
+      out.push(bindTips(el('div', { class: 'chartbox' }, svgNode(scatterSvg(a, b, xs, ys, r, f.color)))));
     }
   }
   const dots = n && !(a.type === 'bool' && b.type === 'bool');
@@ -350,10 +352,17 @@ function stripSvg(g, v, gs, vs, color) {
 }
 
 // ------------------------------------------------------------ setup
+/** Pick up the selected pair and lag from the address. */
 export function initCorr(at) {
+  corrPair = null;
+  corrLag = 0;
   if (at.pair && at.pair.split(',').length === 2 && at.pair.split(',').every(isMetric)) corrPair = at.pair.split(',');
   if (at.lag === '1') corrLag = 1;
-  for (const b of document.querySelectorAll('#corr-lag button')) b.addEventListener('click', () => { corrLag = Number(b.dataset.lag); renderCorrelations(statRange[0], statRange[1]); saveHash(); });
+}
+
+/** Wire the Same day / Next day buttons, once the panel's markup is on the page (twice is harmless). */
+export function bindCorr() {
+  for (const b of document.querySelectorAll('#corr-lag button')) b.onclick = () => { corrLag = Number(b.dataset.lag); renderCorrelations(...currentRange()); saveHash(); };
 }
 
 /** Selected pair and lag for the address. */
