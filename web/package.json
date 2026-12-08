@@ -1,6 +1,6 @@
 {
   "name": "life-stats-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The Life Stats page: built by Vite into web/dist/, which the server serves",
   "license": "UNLICENSED",

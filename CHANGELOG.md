@@ -6,6 +6,12 @@ Every notable change to Life Stats, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
+Life Stats in Spanish, with settings for reading: the day weeks start on, the font and the text size. The page was
+rebuilt on React and TypeScript underneath, and looks and works as before; the data model that will sync the log
+across devices is designed and tested, though not used yet. Install it over 0.1.0: your log stays where it is.
+
 ### Added
 - **Spanish.** Settings → Language chooses System, English or Español; System follows the language Windows or the
   browser prefers (Spanish if it comes first, otherwise English). The page switches at once, without a reload, and
@@ -33,11 +39,18 @@ Every notable change to Life Stats, newest first. The format follows
   `download-artifact` v7), as GitHub retires Node 20.
 - `.gitignore` also leaves out PDF files, so a document dropped into the folder can't be committed by mistake.
 - The page moved from `static/` to `web/` and is now built with Vite into `web/dist/`, with TypeScript, ESLint,
-  Prettier and Vitest ([ADR 0010](docs/adr/0010-frontend-toolchain.md)). It looks and works exactly as before.
-  Running from source needs the page built once (`cd web`, `npm ci`, `npm run build`); without it the server
-  shows how. `tools/build_server.py` builds the page before the exe.
-- The page runs on React ([ADR 0003](docs/adr/0003-react-typescript-ui.md)), and reaches its data through one
-  interface, so a later version can keep it on the device instead of in a server. It looks the same.
+  Prettier and Vitest
+  ([ADR 0010](https://github.com/tiagodefreitas1214/life-stats/blob/main/docs/adr/0010-frontend-toolchain.md)).
+  It looks and works exactly as before. Running from source needs the page built once (`cd web`, `npm ci`,
+  `npm run build`); without it the server shows how. `tools/build_server.py` builds the page before the exe.
+- The page runs on React
+  ([ADR 0003](https://github.com/tiagodefreitas1214/life-stats/blob/main/docs/adr/0003-react-typescript-ui.md)),
+  and reaches its data through one interface, so a later version can keep it on the device instead of in a server.
+  It looks the same.
+- The new data model, for a log kept on each device and synced
+  ([ADR 0011](https://github.com/tiagodefreitas1214/life-stats/blob/main/docs/adr/0011-data-model.md)):
+  one row per value, with ids made on the device and times in UTC, and a converter from today's export with nothing
+  lost. The app doesn't use it yet.
 
 ## [0.1.0] - 2026-12-02
 
@@ -70,5 +83,6 @@ The first version as a Windows app.
 ### Fixed
 - A one-time config backup (`config-before-*.json`) no longer takes the place of one of the 30 daily backups.
 
-[Unreleased]: https://github.com/tiagodefreitas1214/life-stats/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/tiagodefreitas1214/life-stats/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/tiagodefreitas1214/life-stats/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/tiagodefreitas1214/life-stats/releases/tag/v0.1.0
