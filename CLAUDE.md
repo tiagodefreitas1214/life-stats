@@ -115,20 +115,24 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
     `subscribe()` listeners, for `useSyncExternalStore` from 3.5) and the repository the views save through
   - The React shell: `main.tsx` (entry: the repository, then React draws into `<main id="root">`; the only module
     that does anything when imported, which `imports.test.ts` checks), `App.tsx` (header, offline banner, loading,
-    tab switching, the address, Ctrl+S and leaving with unsaved work), `shell/` (`Tabs.tsx`, the WAI-ARIA tab
-    list; `hash.ts`, the address; `LegacyView.tsx`, a section whose inside an old view still draws, set once from
-    its markup in `legacy/*.html`; `legacy.ts`, what each old view draws when its tab opens; `Panel.tsx`, the
-    section every view is drawn in; `BrandLogo.tsx`), `nav.ts` (how old views switch tabs without importing the
-    shell)
+    tab switching, the address, Ctrl+S and leaving with unsaved work, the one chart tooltip), `shell/` (`Tabs.tsx`,
+    the WAI-ARIA tab list; `hash.ts`, the address; `Panel.tsx`, the section every view is drawn in;
+    `BrandLogo.tsx`), `nav.ts` (how views switch tabs and update the address without importing the shell)
   - Views drawn by React (a view that shows the log reads the store through `useStore.ts`): `settings/`
     (`options.ts`, the list of settings and their values; `SettingsView.tsx`), `missing/` (`days.ts`, the blank and
     skipped days, also behind the Log tab's reminder; `MissingView.tsx`), `timeline/` (`events.ts`, the rules with no
     DOM; `TimelineView.tsx`, `EventCard.tsx`, `MonthNumbers.tsx`, `tags.tsx`), `records/` (`view.ts`, what the tab
     shows, from `records.ts`; `RecordsView.tsx`), `log/` (`session.ts`, the open day, its unsaved draft and its
     saving, with no DOM, which the shell flushes before switching tabs or leaving; `model.ts`, the rules;
-    `LogView.tsx`, `controls.tsx`, `Reminder.tsx`); small shared pieces in `components/` (`ProgressBar.tsx`, the goal
-    bar, with `meter.ts`)
-  - Old views, ported to React one by one in step 3.6: `statsview.js`, `corrview.js`, `charts.js` (SVG)
+    `LogView.tsx`, `controls.tsx`, `Reminder.tsx`), `stats/` (`place.ts`, the range, grouping and charted metrics,
+    a small store the address reads; `range.ts`, `series.ts`, `cards.ts`, `weekdays.ts`, `tables.ts`, what each part
+    shows, with no DOM; `StatsView.tsx`, which draws only while its tab is open, `OverTime.tsx`, `StatCards.tsx`,
+    `panels.tsx`); small shared pieces in `components/` (`ProgressBar.tsx`, the goal bar, with `meter.ts`)
+  - Charts, SVG drawn by our own code (no chart library) in `charts/`: `timeSeriesPlan.ts` (the over-time chart's
+    scale, marks and labels, with no DOM), `TimeSeries.tsx`, `Sparkline.tsx` (and the dot strip), `tip.tsx` (one
+    tooltip for every chart, mounted once by App)
+  - The last old view, ported in step 3.6.7: `corrview.js` (How your metrics move together), which draws into its
+    markup in `legacy/corr.html`, set once by `LegacyCorrPanel` in `stats/panels.tsx`
 - **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run

@@ -68,6 +68,8 @@ export interface Config {
   metrics: Metric[];
   categories?: Category[];
   eventTags?: EventTag[];
+  /** Categories whose Stats charts mark timeline events with a small diamond (default ['mood']). */
+  eventMarkersOn?: string[];
   startDate?: string;
   requiredFrom?: string;
   dayStartsAtHour?: number;

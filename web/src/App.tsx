@@ -2,25 +2,24 @@
 // repository, starts the views, and keeps the open tab in the address.
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
-import { initTips } from './charts.js';
-import { corrHashParts } from './corrview.js';
+import { TipLayer } from './charts/tip';
+import { corrHashParts, initCorr } from './corrview.js';
 import { CONFIG, reloadEntries, setConfig, setEvents, setSkipped, today } from './data';
 import { LogView } from './log/LogView';
 import { flushSave, isDirty, isSaving, loadDay, newDayStarted, setDayUi } from './log/session';
 import { MissingView } from './missing/MissingView';
 import { registerNav } from './nav';
-import type { ExportKind, Repository } from './repository/types';
+import type { Repository } from './repository/types';
 import { RecordsView } from './records/RecordsView';
 import { SettingsView } from './settings/SettingsView';
 import { BrandLogo } from './shell/BrandLogo';
 import { hashFor, readHash } from './shell/hash';
-import { LegacyView } from './shell/LegacyView';
-import { MARKUP, RENDER, startLegacyViews } from './shell/legacy';
 import { Panel } from './shell/Panel';
 import { Tabs } from './shell/Tabs';
 import { TimelineView } from './timeline/TimelineView';
 import { VIEWS, isView, type View } from './shell/views';
-import { statsHashParts } from './statsview.js';
+import { startStatsPlace, statsHashParts } from './stats/place';
+import { StatsView } from './stats/StatsView';
 import { transition } from './util';
 
 /** Something that can tell whether the server answers (HttpRepository); a local repository has nothing to tell. */
@@ -28,13 +27,10 @@ export interface Connection {
   onConnectionChange(listener: (online: boolean) => void): () => void;
 }
 
-const EXPORTS: readonly string[] = ['data.json', 'entries.csv', 'events.csv'] satisfies ExportKind[];
-const isExport = (s: string | undefined): s is ExportKind => s !== undefined && EXPORTS.includes(s);
-
-/** The views drawn by React, told whether their tab is open; the others are still old modules inside a LegacyView
-    (plan step 3.6). */
-const PORTED: Partial<Record<View, ComponentType<{ open: boolean }>>> = {
+/** What each tab draws, told whether its tab is open. */
+const VIEW_OF: Record<View, ComponentType<{ open: boolean }>> = {
   today: LogView,
+  stats: StatsView,
   records: RecordsView,
   timeline: TimelineView,
   missing: MissingView,
@@ -47,7 +43,7 @@ let started = false;
 export function App({ repo, connection }: { repo: Repository; connection?: Connection }) {
   const [open, setOpen] = useState<View>('today');
   const [offline, setOffline] = useState(false);
-  const openNow = useRef<View>('today'); // for the old views, which ask between renders
+  const openNow = useRef<View>('today'); // for saveHash, which views call between renders
 
   /** Keep the open tab, range and charted metrics in the address, so a reload comes back to the same place. */
   const saveHash = useCallback(() => {
@@ -74,7 +70,6 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
         openNow.current = v;
         if (window.scrollY > 0) window.scrollTo(0, 0); // a new tab starts at its top
         saveHash();
-        RENDER[v]?.();
       };
       return animate ? transition(show, ['tab']) : show();
     },
@@ -88,10 +83,6 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
     if (started) return;
     started = true;
     void (async () => {
-      for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-export]')) {
-        if (isExport(a.dataset.export)) a.href = repo.exportUrl(a.dataset.export);
-      }
-      initTips();
       try {
         setConfig(await repo.getConfig());
         const [, list, skips] = await Promise.all([reloadEntries(), repo.listEvents(), repo.listSkipped()]);
@@ -103,7 +94,8 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
       }
       // Come back to where the address says we were (tab, range, charted metrics, selected pair).
       const at = readHash(location.hash);
-      startLegacyViews(at);
+      startStatsPlace(at);
+      initCorr(at);
       setDayUi({
         confirm: (question) => window.confirm(question),
         present: (apply, direction) => transition(() => flushSync(apply), [direction]),
@@ -131,15 +123,14 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
       </div>
 
       {VIEWS.map(({ view }) => {
-        const Ported = PORTED[view];
-        return Ported ? (
+        const Drawn = VIEW_OF[view];
+        return (
           <Panel key={view} view={view} hidden={view !== open}>
-            <Ported open={view === open} />
+            <Drawn open={view === open} />
           </Panel>
-        ) : (
-          <LegacyView key={view} view={view} markup={MARKUP[view] ?? ''} hidden={view !== open} />
         );
       })}
+      <TipLayer />
     </>
   );
 }

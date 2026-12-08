@@ -1,7 +1,7 @@
 /* Shared helpers with no app state: DOM, dates, number formatting. */
 import type { Metric } from './types';
 
-/** The element with this id, or null. Only the old Stats and correlation modules use it; it goes with them in 3.6.7. */
+/** The element with this id, or null. Only the old correlation module uses it; it goes with it in 3.6.7. */
 export const $ = (id: string): HTMLElement | null => document.getElementById(id);
 const DAY_MS = 86400000;
 
