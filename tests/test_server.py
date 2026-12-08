@@ -349,32 +349,42 @@ class Validation(unittest.TestCase):
     def test_settings(self):
         fresh_dir()
         defaults = {"style": "fieldnotes", "mode": "system", "lightPalette": "default", "darkPalette": "default",
-                    "accent": "classic", "metricView": "cards", "language": "system"}
+                    "accent": "classic", "metricView": "cards", "language": "system", "weekStart": "monday",
+                    "font": "default", "textSize": "normal"}
         self.assertEqual(ls.load_settings(), defaults)
         self.assertEqual(ls.save_settings({"style": "daylight"})["style"], "daylight")
         self.assertEqual(ls.save_settings({"darkPalette": "espresso", "accent": "teal"})["darkPalette"], "espresso")
         for bad in ({"style": "neon"}, {"font": "x"}, {}, ["style"], {"lightPalette": "midnight"}, {"accent": "#ff0000"},
-                    {"language": "pt"}):
+                    {"language": "pt"}, {"weekStart": "saturday"}, {"textSize": "huge"}, {"zoom": "large"}):
             with self.assertRaises(ValueError):
                 ls.save_settings(bad)
         ls.SETTINGS_PATH.write_text('{"style": "neon", "mode": "dark", "accent": "teal"}', encoding="utf-8")  # an edited file
         self.assertEqual(ls.load_settings(), {**defaults, "mode": "dark", "accent": "teal"})
         page = ls.page_with_settings(b'<!doctype html>\n<html lang="en">\n<head>')
         self.assertIn(b'<html lang="en" data-style="fieldnotes" data-mode-pref="dark" data-light-palette="default" '
-                      b'data-dark-palette="default" data-accent="teal" data-metric-view="cards" data-language="system">', page)
+                      b'data-dark-palette="default" data-accent="teal" data-metric-view="cards" data-language="system" '
+                      b'data-week-start="monday" data-font="default" data-text-size="normal">', page)
+
+    def test_the_reading_settings_are_on_the_page(self):
+        """Week start, font and text size reach <html> as data-week-start, data-font and data-text-size."""
+        fresh_dir()
+        ls.save_settings({"weekStart": "sunday", "font": "newsreader", "textSize": "large"})
+        page = ls.page_with_settings(b'<!doctype html>\n<html lang="en">\n<head>')
+        self.assertIn(b'data-week-start="sunday" data-font="newsreader" data-text-size="large">', page)
+        self.assertEqual(set(ls.SETTING_ATTRS), set(ls.SETTINGS))  # every setting has its attribute
 
     def test_the_language_setting_is_on_the_page_as_lang_and_data_language(self):
         """Spanish is lang="es" from the first frame; "system" starts as English and the page picks the browser's."""
         fresh_dir()
         page = lambda: ls.page_with_settings(b'<!doctype html>\n<html lang="en">\n<head>')
         self.assertIn(b'<html lang="en" ', page())
-        self.assertIn(b'data-language="system">', page())
+        self.assertIn(b'data-language="system" ', page())
         ls.save_settings({"language": "es"})
         self.assertIn(b'<html lang="es" ', page())
-        self.assertIn(b'data-language="es">', page())
+        self.assertIn(b'data-language="es" ', page())
         ls.save_settings({"language": "en"})
         self.assertIn(b'<html lang="en" ', page())
-        self.assertIn(b'data-language="en">', page())
+        self.assertIn(b'data-language="en" ', page())
 
     def test_every_setting_has_its_choice_in_the_page_and_its_colours_in_style_css(self):
         """A new setting value needs an entry in SETTINGS, one in web/src/settings/options.ts and, for colours, a CSS block."""
@@ -392,6 +402,10 @@ class Validation(unittest.TestCase):
         for value in ls.SETTINGS["accent"][1:]:  # the first is the mode's own
             for mode in ("light", "dark"):
                 self.assertIn(f'[data-accent="{value}"][data-mode="{mode}"]', css)
+        for value in ls.SETTINGS["font"][1:]:  # the first is the style's own
+            self.assertIn(f'[data-font="{value}"]', css)
+        for value in ls.SETTINGS["textSize"][1:]:  # the first is 100 %
+            self.assertIn(f'[data-text-size="{value}"]', css)
 
     def test_default_event_tags_come_with_the_config(self):
         tmp = fresh_dir()

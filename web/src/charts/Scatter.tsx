@@ -6,7 +6,7 @@ import { axisFor, groupPoints } from '../corr/model';
 import { nameOf } from '../data';
 import { t } from '../i18n';
 import type { Metric } from '../types';
-import { fmt, mean, plural } from '../util';
+import { fmt, mean, plural, textPx } from '../util';
 import { tipProps } from './tip';
 
 const axisTitle = (m: Metric) => m.label + (m.unit ? ' (' + m.unit + ')' : '');
@@ -67,7 +67,7 @@ export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r
             x={L - 8}
             y={py(tick) + 4}
             textAnchor="end"
-            fontSize="11"
+            style={{ fontSize: textPx(11) }}
             className="num"
             fill="var(--muted)"
           >
@@ -80,7 +80,7 @@ export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r
             x={px(tick)}
             y={H - B + 18}
             textAnchor="middle"
-            fontSize="11"
+            style={{ fontSize: textPx(11) }}
             className="num"
             fill="var(--muted)"
           >
@@ -88,10 +88,10 @@ export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r
           </text>
         ))}
         <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="var(--muted)" />
-        <text x={W - R} y={H - 6} textAnchor="end" fontSize="12" fill="var(--muted)">
+        <text x={W - R} y={H - 6} textAnchor="end" style={{ fontSize: textPx(12) }} fill="var(--muted)">
           {axisTitle(a) + ' →'}
         </text>
-        <text x={L} y="14" fontSize="12" fill="var(--muted)">
+        <text x={L} y="14" style={{ fontSize: textPx(12) }} fill="var(--muted)">
           {'↑ ' + axisTitle(b)}
         </text>
         {trend}
@@ -106,7 +106,7 @@ export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r
               strokeWidth="1"
               opacity=".6"
             />
-            <text x={px(split.med) + 5} y={T + 11} fontSize="11" fill="var(--muted)">
+            <text x={px(split.med) + 5} y={T + 11} style={{ fontSize: textPx(11) }} fill="var(--muted)">
               {t('chart.higher', { name: nameOf(a) })}
             </text>
           </>
@@ -147,14 +147,14 @@ export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; col
             x={px(tick)}
             y={H - B + 18}
             textAnchor="middle"
-            fontSize="11"
+            style={{ fontSize: textPx(11) }}
             className="num"
             fill="var(--muted)"
           >
             {fmt(tick)}
           </text>,
         ])}
-        <text x={W - R} y={H - 6} textAnchor="end" fontSize="12" fill="var(--muted)">
+        <text x={W - R} y={H - 6} textAnchor="end" style={{ fontSize: textPx(12) }} fill="var(--muted)">
           {axisTitle(v) + ' →'}
         </text>
         {[1, 0].map((yes) => {
@@ -162,7 +162,14 @@ export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; col
           const vals = vs.filter((_, i) => gs[i] === yes);
           const avg = mean(vals);
           return [
-            <text key={'n' + yes} x={L - 14} y={y + 4} textAnchor="end" fontSize="12.5" fill="var(--fg)">
+            <text
+              key={'n' + yes}
+              x={L - 14}
+              y={y + 4}
+              textAnchor="end"
+              style={{ fontSize: textPx(12.5) }}
+              fill="var(--fg)"
+            >
               {t(yes ? 'chart.yes' : 'chart.no', { name: nameOf(g) })}
             </text>,
             ...groupPoints(
@@ -195,7 +202,7 @@ export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; col
                 x={px(avg)}
                 y={y - 22}
                 textAnchor="middle"
-                fontSize="11"
+                style={{ fontSize: textPx(11) }}
                 className="num"
                 fill="var(--fg)"
               >

@@ -123,6 +123,23 @@ SETTINGS = {
     "accent": ("classic", "royal", "teal", "forest", "amber", "terracotta", "rose", "plum", "ink"),
     "metricView": ("cards", "rows"),
     "language": ("system", "en", "es"),  # system: the first of English and Spanish in the browser's languages
+    "weekStart": ("monday", "sunday"),
+    "font": ("default", "geist", "ibm-plex", "inter", "newsreader", "plus-jakarta-sans"),  # default: the style's own
+    "textSize": ("normal", "small", "large"),
+}
+
+# The attribute on <html> each setting is written to, where the page's CSS and code read it.
+SETTING_ATTRS = {
+    "style": "data-style",
+    "mode": "data-mode-pref",
+    "lightPalette": "data-light-palette",
+    "darkPalette": "data-dark-palette",
+    "accent": "data-accent",
+    "metricView": "data-metric-view",
+    "language": "data-language",
+    "weekStart": "data-week-start",
+    "font": "data-font",
+    "textSize": "data-text-size",
 }
 
 # Tags for timeline events, used when the config has no "eventTags" of its own.
@@ -505,7 +522,7 @@ def save_settings(changes):
 
 
 def page_with_settings(html):
-    """Put the saved style, mode, palettes, accent, layout and language on <html>, so the first frame is drawn in them.
+    """Put every saved setting on <html> (SETTING_ATTRS), so the first frame is drawn in them.
 
     lang is the saved language, or "en" for "system": the page sets it to the browser's language when it starts.
 
@@ -514,9 +531,8 @@ def page_with_settings(html):
     """
     st = load_settings()
     lang = "es" if st["language"] == "es" else "en"
-    tag = (f'<html lang="{lang}" data-style="{st["style"]}" data-mode-pref="{st["mode"]}" data-light-palette="{st["lightPalette"]}" '
-           f'data-dark-palette="{st["darkPalette"]}" data-accent="{st["accent"]}" data-metric-view="{st["metricView"]}" '
-           f'data-language="{st["language"]}">')
+    attrs = " ".join(f'{SETTING_ATTRS[key]}="{st[key]}"' for key in SETTINGS)
+    tag = f'<html lang="{lang}" {attrs}>'
     html = html.replace(b'<html lang="en">', tag.encode("utf-8"), 1)
     for name in ("icon.svg", "icon.ico"):
         icon = STATIC_DIR / name

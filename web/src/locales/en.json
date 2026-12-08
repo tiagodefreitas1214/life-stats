@@ -143,7 +143,11 @@
     "since": "since {{span}}",
     "nothingYet": "Nothing logged yet.",
     "nothingIn": "Nothing logged in {{year}}.",
-    "note": "{{scope}}, {{span}}. Records come only from days you logged: a day not logged, left blank or skipped ends a streak and never counts as zero. Weeks run Monday to Sunday and months follow the calendar; a week's average needs at least 5 of its days logged, a month's 20. Of equal records the most recent is shown.",
+    "note": "{{scope}}, {{span}}. Records come only from days you logged: a day not logged, left blank or skipped ends a streak and never counts as zero. {{weeks}} and months follow the calendar; a week's average needs at least 5 of its days logged, a month's 20. Of equal records the most recent is shown.",
+    "weeks": {
+      "monday": "Weeks run Monday to Sunday",
+      "sunday": "Weeks run Sunday to Saturday"
+    },
     "reached": "reached {{times}}",
     "nowBest": "now {{now}} · best {{best}}",
     "bestWhen": "best: {{span}}",
@@ -527,6 +531,7 @@
     "group": {
       "appearance": "Appearance",
       "layout": "Layout",
+      "reading": "Reading",
       "language": "Language"
     },
     "style": {
@@ -588,6 +593,29 @@
       "cardsNote": "A card for each metric",
       "rows": "Compact rows",
       "rowsNote": "One line for each metric, denser"
+    },
+    "weekStart": {
+      "label": "Week starts on",
+      "help": "For This week and Last week, the calendar weeks in Records, week bars in charts and the order of By weekday.",
+      "monday": "Monday",
+      "sunday": "Sunday"
+    },
+    "font": {
+      "label": "Font",
+      "help": "The font of the text. Numbers keep the style’s own.",
+      "default": "The style’s own",
+      "geist": "Geist",
+      "ibm-plex": "IBM Plex",
+      "inter": "Inter",
+      "newsreader": "Newsreader",
+      "plus-jakarta-sans": "Plus Jakarta Sans"
+    },
+    "textSize": {
+      "label": "Text size",
+      "help": "Every text on the page, charts included.",
+      "small": "Small",
+      "normal": "Normal",
+      "large": "Large"
     },
     "language": {
       "label": "Language",

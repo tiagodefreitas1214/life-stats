@@ -1,6 +1,6 @@
 // The Over time chart's data, the Stats cards' pieces, By weekday and the two tables, on the Stats test log.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { setEntries, setSkipped } from '../data';
+import { setEntries, setSkipped, setWeekStart } from '../data';
 import { LOG_CONFIG } from '../log/fixtures';
 import { bucketsOf } from '../stats';
 import { deltaOf, sparkOf, splitMain } from './cards';
@@ -22,6 +22,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  setWeekStart('monday');
 });
 
 test('a day without a value says why', () => {
@@ -108,6 +109,7 @@ test('a card’s figure, its change against the period before, and its small tre
 
 test('by weekday: the share of days done, shaded within the row, and the weekday that stands out', () => {
   const w = weekdays('2026-11-02', '2026-12-07')!;
+  expect(w.order).toEqual([0, 1, 2, 3, 4, 5, 6]);
   const gym = w.groups.flatMap((g) => g.rows).find((r) => r.m.key === 'gym')!;
   expect(gym.cells.map((c) => c.text)).toEqual(['100%', '0%', '0%', '100%', '0%', '0%', '0%']);
   expect(gym.cells[0]).toMatchObject({ shade: 1, title: 'Gym on Mondays: 100% on average over 6 days' });
@@ -119,6 +121,22 @@ test('by weekday: the share of days done, shaded within the row, and the weekday
     "Darker cells are that metric's higher weekdays; yes/no habits show the share of days done. Click a name to chart it.",
   );
   expect(weekdays('2026-12-08', '2026-12-08')).toBeNull();
+});
+
+test('weeks start on the weekStart setting: in the chart’s week bars and the order of By weekday', () => {
+  const keys = (from: string, to: string) => bucketsOf(from, to, 'week').map((b) => b.key);
+  expect(keys('2026-12-05', '2026-12-08')).toEqual(['2026-11-30', '2026-12-07']); // Sat, Sun | Mon, Tue
+  setWeekStart('sunday');
+  expect(keys('2026-12-05', '2026-12-08')).toEqual(['2026-11-29', '2026-12-06']); // Sat | Sun, Mon, Tue
+  expect(bucketsOf('2026-12-05', '2026-12-08', 'week', 'monday').map((b) => b.key)).toEqual([
+    '2026-11-30',
+    '2026-12-07',
+  ]);
+  const w = weekdays('2026-11-02', '2026-12-07')!;
+  expect(w.order).toEqual([6, 0, 1, 2, 3, 4, 5]);
+  // cells stay by weekday (0 = Monday); only the order they are shown in changes
+  const gym = w.groups.flatMap((g) => g.rows).find((r) => r.m.key === 'gym')!;
+  expect(gym.cells[0]?.title).toBe('Gym on Mondays: 100% on average over 6 days');
 });
 
 test('a month cell: not tracked yet, or the month’s value with its goal status', () => {

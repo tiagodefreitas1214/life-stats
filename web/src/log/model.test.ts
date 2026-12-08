@@ -1,7 +1,7 @@
 // The Log tab's rules: the values a day starts with, the controls' arithmetic, the "This week" line, the counts, what a
 // save sends, and the status words.
-import { beforeEach, expect, test } from 'vitest';
-import { setConfig, setEntries } from '../data';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { setConfig, setEntries, setWeekStart } from '../data';
 import type { Metric } from '../types';
 import { LOG_CONFIG } from './fixtures';
 import {
@@ -24,6 +24,10 @@ const metric = (key: string): Metric => LOG_CONFIG.metrics.find((m) => m.key ===
 beforeEach(() => {
   setConfig(LOG_CONFIG);
   setEntries([]);
+});
+
+afterEach(() => {
+  setWeekStart('monday');
 });
 
 test('a new day: yes/no as not done, emptyValue where there is one (the first level), everything else blank', () => {
@@ -93,6 +97,18 @@ test('the This week line counts the saved days of the week and the unsaved draft
     'This week: average 3 h 45 min',
   );
   expect(weekLine(metric('sleep'), '2026-12-08', draft).stat.status).toBe('good');
+});
+
+test('with weeks starting on Sunday, the This week line counts from the Sunday', () => {
+  setWeekStart('sunday');
+  setEntries([
+    { day: '2026-12-06', values: { sleep: 4, gym: true, coffee: 9 } }, // Sunday: now this week
+    { day: '2026-12-07', values: { sleep: 7, gym: true, coffee: 3 } },
+  ]);
+  const draft = { ...draftFor(LOG_CONFIG.metrics, undefined), sleep: 10, gym: true, coffee: 2 };
+  expect(weekLine(metric('sleep'), '2026-12-08', draft).text).toBe('This week: average 7 h · target 8 h');
+  expect(weekLine(metric('gym'), '2026-12-08', draft).text).toBe('This week: 3 days · target 3 days · floor 2 days');
+  expect(weekLine(metric('coffee'), '2026-12-08', draft).text).toBe('This week: 14 cups · limit 14 cups');
 });
 
 test('a category counts its done yes/no habits and filled-in values; some metrics opt out', () => {

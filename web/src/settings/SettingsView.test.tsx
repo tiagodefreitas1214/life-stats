@@ -3,10 +3,10 @@
 // old value back when saving fails.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { setRepository } from '../data';
+import { setRepository, setWeekStart, weekStart } from '../data';
 import { memoryRepository } from '../repository/fixtures';
 import type { MemoryRepository } from '../repository/memory';
-import { ALL_SETTINGS, settingLabel } from './options';
+import { ALL_SETTINGS, settingLabel, shownOptions } from './options';
 import { SettingsView } from './SettingsView';
 
 const root = document.documentElement;
@@ -22,6 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   delete window.applyMode;
+  setWeekStart('monday');
 });
 
 const group = (name: string) => screen.getByRole('radiogroup', { name });
@@ -34,11 +35,12 @@ async function choose(groupName: string, choice: string | RegExp) {
   await waitFor(() => expect(status().textContent).not.toMatch(/^(|Saving…)$/));
 }
 
-test('a radio group per setting, named by its label, in Appearance and Layout', () => {
+test('a radio group per setting, named by its label, in Appearance, Layout, Reading and Language', () => {
   render(<SettingsView />);
   expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
   expect(screen.getByRole('region', { name: 'Appearance' })).toBeTruthy();
   expect(screen.getByRole('region', { name: 'Layout' })).toBeTruthy();
+  expect(screen.getByRole('region', { name: 'Reading' })).toBeTruthy();
   expect(screen.getByRole('region', { name: 'Language' })).toBeTruthy();
   expect(screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-labelledby'))).toEqual(
     ALL_SETTINGS.map((s) => 'label-' + s.key),
@@ -46,6 +48,38 @@ test('a radio group per setting, named by its label, in Appearance and Layout', 
   for (const s of ALL_SETTINGS) {
     expect(within(group(settingLabel(s))).getAllByRole('radio')).toHaveLength(s.options.length);
   }
+});
+
+test('a setting shown in its own order still offers exactly its values', () => {
+  for (const s of ALL_SETTINGS) {
+    expect(
+      shownOptions(s)
+        .map((o) => o.value)
+        .sort(),
+    ).toEqual(s.options.map((o) => o.value).sort());
+  }
+  render(<SettingsView />);
+  expect(
+    within(group('Text size'))
+      .getAllByRole('radio')
+      .map((r) => r.textContent),
+  ).toEqual(['Small', 'Normal', 'Large']);
+  expect(checked('Text size').textContent).toBe('Normal');
+  expect(checked('Font').textContent).toBe('The style’s own');
+  expect(checked('Week starts on').textContent).toBe('Monday');
+});
+
+test('the reading settings go on <html>, and a week start reaches every view that counts weeks', async () => {
+  render(<SettingsView />);
+  await choose('Text size', 'Large');
+  expect(root.getAttribute('data-text-size')).toBe('large');
+  await choose('Font', 'Newsreader');
+  expect(root.getAttribute('data-font')).toBe('newsreader');
+  expect(weekStart()).toBe('monday');
+  await choose('Week starts on', 'Sunday');
+  expect(root.getAttribute('data-week-start')).toBe('sunday');
+  expect(weekStart()).toBe('sunday');
+  expect(await repo.getSettings()).toMatchObject({ textSize: 'large', font: 'newsreader', weekStart: 'sunday' });
 });
 
 test('the values on <html> are checked, and the default where there is none', () => {

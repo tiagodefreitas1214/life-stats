@@ -12,6 +12,11 @@ Every notable change to Life Stats, newest first. The format follows
   dates and numbers follow it (7 de diciembre, 2,5). The default event tags and the "Other" category are
   translated; names you wrote yourself (metrics, categories, tags, events) stay as you wrote them. Messages from the
   server and the app's File menu are still in English.
+- **Reading settings.** Settings → Reading chooses the day weeks start on (Monday or Sunday), the font of the text
+  (the style's own, Geist, IBM Plex, Inter, Newsreader or Plus Jakarta Sans; numbers keep the style's own) and the
+  text size (Small, Normal or Large). The week start applies everywhere weeks are counted: This week and Last week,
+  the calendar weeks in Records and weekly goals, week bars in the charts, the Log's "This week" line and the order
+  of By weekday. The text size scales every text on the page, charts included.
 - The tabs work from the keyboard: once a tab has the focus, the arrow keys move to the next or previous one, Home
   and End to the first or last, and the tab you land on opens. Screen readers announce them as tabs, each tied to its
   section.
@@ -20,6 +25,8 @@ Every notable change to Life Stats, newest first. The format follows
 
 ### Changed
 - Records says "1 day" instead of "1 days" when the logging streak is one day long.
+- A record's name stays in one piece when the note under its value is long; the note wraps instead of running over it.
+  A square in the correlation grid grows instead of cutting off its words.
 - A new config, and `tools/upgrade_config_phase1.py`, give **Anger** the levels None, Low, Moderate and High
   (before: "A little" and "A lot" in a new config, Spanish words from the script). An existing log is not changed.
 - The build and release workflows use actions that run on Node 24 (`actions/cache` v5, `upload-artifact` v6,

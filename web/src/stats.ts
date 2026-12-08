@@ -7,15 +7,16 @@ import {
   listDays,
   longDate,
   mean,
-  mondayOf,
   monthName,
   monthOf,
   monthShort,
   numText,
   plural,
   shortDate,
+  weekStartOf,
+  type WeekStart,
 } from './util';
-import { firstLogged, isYes, levelBreakdown, levelName, numOf, valueOf } from './data';
+import { firstLogged, isYes, levelBreakdown, levelName, numOf, valueOf, weekStart } from './data';
 import { t } from './i18n';
 import type { Metric, Value, ValueGetter } from './types';
 
@@ -214,17 +215,18 @@ export const granFor = (from: string, to: string): Gran => {
 };
 export const isAverage = (m: Metric): boolean => m.stat === 'avg' || m.stat === 'countAtLeast';
 
-/** A day, a calendar week (keyed by its Monday) or a calendar month ('YYYY-MM'), with its days. */
+/** A day, a calendar week (keyed by its first day) or a calendar month ('YYYY-MM'), with its days. */
 export interface Bucket {
   key: string;
   days: string[];
 }
 
-export function bucketsOf(from: string, to: string, gran: Gran): Bucket[] {
+/** Weeks start on the weekStart setting unless `start` says otherwise. */
+export function bucketsOf(from: string, to: string, gran: Gran, start: WeekStart = weekStart()): Bucket[] {
   const out: Bucket[] = [],
     index = new Map<string, Bucket>();
   for (const d of listDays(from, to)) {
-    const k = gran === 'day' ? d : gran === 'week' ? mondayOf(d) : monthOf(d);
+    const k = gran === 'day' ? d : gran === 'week' ? weekStartOf(d, start) : monthOf(d);
     let b = index.get(k);
     if (!b) {
       b = { key: k, days: [] };

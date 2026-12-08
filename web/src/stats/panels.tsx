@@ -115,7 +115,7 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
             <thead>
               <tr>
                 <th />
-                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                {w.order.map((i) => (
                   <th key={i} scope="col" className={i > 4 ? 'wkend' : undefined}>
                     {weekdayAbbr(i)}
                   </th>
@@ -143,25 +143,27 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
                         {r.m.short || r.m.label}
                       </button>
                     </th>
-                    {r.cells.map((c, i) => (
-                      <td
-                        key={i}
-                        className={'wdcell' + (c.v === null ? ' none' : '')}
-                        title={c.title}
-                        style={
-                          c.v === null
-                            ? undefined
-                            : {
-                                background:
-                                  'color-mix(in oklab, var(--cat) ' +
-                                  Math.round(6 + 38 * c.shade) +
-                                  '%, var(--surface))',
-                              }
-                        }
-                      >
-                        {c.text}
-                      </td>
-                    ))}
+                    {w.order
+                      .map((i) => [i, r.cells[i]!] as const)
+                      .map(([i, c]) => (
+                        <td
+                          key={i}
+                          className={'wdcell' + (c.v === null ? ' none' : '')}
+                          title={c.title}
+                          style={
+                            c.v === null
+                              ? undefined
+                              : {
+                                  background:
+                                    'color-mix(in oklab, var(--cat) ' +
+                                    Math.round(6 + 38 * c.shade) +
+                                    '%, var(--surface))',
+                                }
+                          }
+                        >
+                          {c.text}
+                        </td>
+                      ))}
                   </tr>
                 ))}
               </tbody>

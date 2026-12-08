@@ -95,13 +95,14 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   `PRAGMA user_version` (`DATA_VERSION`); `migrate_db` brings old databases up to date.
 - **Where things live** (`%APPDATA%\LifeStats` for the app, `data/` run from source; never committed):
   - `config.json`: the metrics; created from `config.example.json` on first run; re-read on every request
-  - `settings.json`: style, mode, palettes, accent, layout, language
+  - `settings.json`: style, mode, palettes, accent, layout, week start, font, text size, language
   - `backups/`: daily copies (last 30) and `pre-*.db` copies before one-time changes (never deleted)
   - `tracker.log`: output when started without a console
 - **`demo.py`**: seeds the demo's made-up data.
 - **`web/`**: the page, a Vite project (ADR 0010), built into `web/dist/` (never committed). `index.html`;
   `public/` (fonts, textures, icons, copied as they are); `src/style.css` (every colour and font is a token;
-  styles, modes, palettes and accents are token sets chosen by attributes on `<html>`). Tools pinned in
+  styles, modes, palettes, accents and fonts are token sets chosen by attributes on `<html>`; every font size is
+  `calc(Npx * var(--text-scale))`, `textPx()` in TypeScript, which `style.test.ts` checks). Tools pinned in
   `package.json` with the lockfile; each one is listed in ADR 0010, and a test checks it. TypeScript is strict;
   Prettier formats every file, `style.css` and `index.html` included.
 - **`web/src/`**: the modules, all TypeScript; views are React components (`.tsx`).
@@ -118,8 +119,9 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
     (`HttpRepository` over the server's API: the only module that may call `fetch`, which ESLint enforces),
     `memory.ts` (`MemoryRepository`, the fake), and `contract.test.ts`, the tests every repository passes (the
     HTTP one against a real server on a temp folder, started by `web/test/api-server.mjs`)
-  - The store: `data.ts` (config, days, events, skips and their lookups; changes go through setters, which notify
-    `subscribe()` listeners, for `useSyncExternalStore` from 3.5) and the repository the views save through
+  - The store: `data.ts` (config, days, events, skips, the week start, and their lookups; changes go through setters,
+    which notify `subscribe()` listeners, for `useSyncExternalStore` from 3.5) and the repository the views save
+    through
   - The React shell: `main.tsx` (entry: the repository, then React draws into `<main id="root">`; the only module
     that does anything when imported, which `imports.test.ts` checks), `App.tsx` (header, offline banner, loading,
     tab switching, the address, Ctrl+S and leaving with unsaved work, the one chart tooltip), `shell/` (`Tabs.tsx`,
