@@ -68,8 +68,9 @@ export default defineConfig({
     // The first test in a component file pays for loading React and jsdom while the other files run alongside: a
     // second or two alone, more than the default 5 s on a busy machine.
     testTimeout: 20_000,
-    // A real Life Stats server on a temporary folder, for the HttpRepository tests.
-    globalSetup: ['test/api-server.mjs'],
+    // A real Life Stats server on a temporary folder, for the HttpRepository tests; the demo's log, for the new data
+    // model's round trip.
+    globalSetup: ['test/api-server.mjs', 'test/demo-export.mjs'],
     // Vitest empties style sheets it isn't told to process; style.test.ts reads style.css's text (?raw).
     css: { include: [/style\.css/] },
   },
