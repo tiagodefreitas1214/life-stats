@@ -1,19 +1,16 @@
 // The views not yet ported to React (plan step 3.6 ports them one by one): their markup, what each draws when its
 // tab opens, and how they start. Each port removes its lines here.
 import { initCorr } from '../corrview.js';
-import { initLog, renderReminder } from '../log.js';
 import { initStats, renderStats } from '../statsview.js';
 import stats from '../legacy/stats.html?raw';
-import today from '../legacy/today.html?raw';
 import type { Place } from './hash';
 import type { View } from './views';
 
 /** What is inside each section until its view is ported. */
-export const MARKUP: Partial<Record<View, string>> = { today, stats };
+export const MARKUP: Partial<Record<View, string>> = { stats };
 
 /** What each old view draws when its tab opens. */
 export const RENDER: Partial<Record<View, () => void>> = {
-  today: renderReminder,
   stats: renderStats,
 };
 
@@ -21,5 +18,4 @@ export const RENDER: Partial<Record<View, () => void>> = {
 export function startLegacyViews(at: Place) {
   initStats(at);
   initCorr(at);
-  initLog();
 }

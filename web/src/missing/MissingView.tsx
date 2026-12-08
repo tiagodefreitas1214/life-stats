@@ -2,7 +2,7 @@
 // skipped on purpose, which stay blank in your data and can be brought back here.
 import { useState } from 'react';
 import { CONFIG, entries, repository, setSkipped } from '../data';
-import { goDay, renderReminder } from '../log.js';
+import { goDay } from '../log/session';
 import { showView } from '../nav';
 import type { Skip } from '../repository/types';
 import type { Metric } from '../types';
@@ -14,12 +14,11 @@ export function MissingView() {
   useStore();
   const [status, setStatus] = useState('');
 
-  /** Change what's skipped. The store then redraws this tab; the Log tab's reminder is redrawn by hand until 3.6.5. */
+  /** Change what's skipped. The store then redraws this tab and the Log tab's reminder. */
   async function changeSkipped(send: () => Promise<Skip[]>, failure: string) {
     try {
       setSkipped(await send());
       setStatus('');
-      renderReminder();
     } catch (e) {
       setStatus(failure + ': ' + (e instanceof Error ? e.message : String(e)));
     }

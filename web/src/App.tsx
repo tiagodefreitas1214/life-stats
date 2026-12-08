@@ -5,7 +5,8 @@ import { flushSync } from 'react-dom';
 import { initTips } from './charts.js';
 import { corrHashParts } from './corrview.js';
 import { CONFIG, reloadEntries, setConfig, setEvents, setSkipped, today } from './data';
-import { dirty, flushSave, loadDay, renderReminder, saving, selDay } from './log.js';
+import { LogView } from './log/LogView';
+import { flushSave, isDirty, isSaving, loadDay, newDayStarted, setDayUi } from './log/session';
 import { MissingView } from './missing/MissingView';
 import { registerNav } from './nav';
 import type { ExportKind, Repository } from './repository/types';
@@ -33,6 +34,7 @@ const isExport = (s: string | undefined): s is ExportKind => s !== undefined && 
 /** The views drawn by React, told whether their tab is open; the others are still old modules inside a LegacyView
     (plan step 3.6). */
 const PORTED: Partial<Record<View, ComponentType<{ open: boolean }>>> = {
+  today: LogView,
   records: RecordsView,
   timeline: TimelineView,
   missing: MissingView,
@@ -102,10 +104,13 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
       // Come back to where the address says we were (tab, range, charted metrics, selected pair).
       const at = readHash(location.hash);
       startLegacyViews(at);
+      setDayUi({
+        confirm: (question) => window.confirm(question),
+        present: (apply, direction) => transition(() => flushSync(apply), [direction]),
+      });
       keepUnsavedWork(() => openNow.current);
       followTheDay();
       loadDay(today());
-      renderReminder();
       if (at.view !== 'today') void showView(at.view, false);
     })();
   }, [repo, showView, saveHash]);
@@ -148,10 +153,10 @@ function keepUnsavedWork(openView: () => View) {
     }
   });
   window.addEventListener('beforeunload', (e) => {
-    if (dirty) void flushSave();
+    if (isDirty()) void flushSave();
     const draft = (id: string) =>
       document.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)?.value.trim();
-    if (dirty || saving || draft('ev-text') || draft('ev-title')) {
+    if (isDirty() || isSaving() || draft('ev-text') || draft('ev-title')) {
       e.preventDefault();
       e.returnValue = ''; // what older browsers look for
     }
@@ -165,8 +170,7 @@ function followTheDay() {
     if (document.visibilityState !== 'visible') return;
     const t = today();
     if (t === lastToday) return;
-    if (!dirty && selDay === lastToday) loadDay(t);
+    newDayStarted(lastToday, t);
     lastToday = t;
-    renderReminder();
   });
 }

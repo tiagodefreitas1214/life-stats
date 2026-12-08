@@ -5,7 +5,7 @@ import { CONFIG, catDot, catHead, catOf, catStyle, colorOf, dataStart, entries, 
 import { bucketLong, bucketShort, bucketValue, bucketsOf, computeStat, goalText, granFor, isAverage, isLimit, refStatus, refsFor, rollingAverage, statusLabel, statusWord, unitShort, valueText, withUnit, yLabelFor } from './stats.js';
 import { MIN_PAIR_DAYS, fmtR, linkWords, pairValues, pearson } from './correlate.js';
 import { progressBar } from './charts.js';
-import { goDay } from './log.js';
+import { goDay } from './log/session';
 import { openPair, renderCorrelations } from './corrview.js';
 import { saveHash, showView } from './nav.js';
 
