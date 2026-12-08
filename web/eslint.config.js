@@ -1,5 +1,5 @@
 // Lint rules for the page (ADR 0010). TypeScript files get the type-aware-free recommended rules of
-// typescript-eslint; the plain .js modules from before the move get the core recommended rules.
+// typescript-eslint on top of the core recommended rules, which also check this file and the test server.
 import js from '@eslint/js';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
@@ -25,7 +25,7 @@ export default tseslint.config(
     extends: [reactHooks.configs.flat.recommended],
   },
   {
-    files: ['src/**/*.{js,ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/repository/http.ts'],
     rules: {
       'no-restricted-globals': ['error', { name: 'fetch', message: NO_FETCH }],

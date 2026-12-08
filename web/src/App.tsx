@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
 import { TipLayer } from './charts/tip';
-import { corrHashParts, initCorr } from './corrview.js';
+import { corrHashParts, startCorr } from './corr/selection';
 import { CONFIG, reloadEntries, setConfig, setEvents, setSkipped, today } from './data';
 import { LogView } from './log/LogView';
 import { flushSave, isDirty, isSaving, loadDay, newDayStarted, setDayUi } from './log/session';
@@ -95,7 +95,7 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
       // Come back to where the address says we were (tab, range, charted metrics, selected pair).
       const at = readHash(location.hash);
       startStatsPlace(at);
-      initCorr(at);
+      startCorr(at);
       setDayUi({
         confirm: (question) => window.confirm(question),
         present: (apply, direction) => transition(() => flushSync(apply), [direction]),

@@ -1,6 +1,6 @@
 /* Correlation maths and the plain-language facts about one pair. No DOM. */
-import { mean, numText, plural } from './util.js';
-import { colorOf, nameOf, numOf } from './data.js';
+import { mean, numText, plural } from './util';
+import { colorOf, nameOf, numOf } from './data';
 import type { Metric } from './types';
 
 // ------------------------------------------------------------ correlations

@@ -103,8 +103,8 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   `public/` (fonts, textures, icons, copied as they are); `src/style.css` (every colour and font is a token;
   styles, modes, palettes and accents are token sets chosen by attributes on `<html>`). Tools pinned in
   `package.json` with the lockfile; each one is listed in ADR 0010, and a test checks it. TypeScript is strict;
-  Prettier formats `.ts` files (the old `.js` files keep their layout until they are ported).
-- **`web/src/`**: the modules (plain `.js` until each moves to TypeScript and React in Phase 3).
+  Prettier formats every file, `style.css` and `index.html` included.
+- **`web/src/`**: the modules, all TypeScript; views are React components (`.tsx`).
   - Calculations with no DOM, in TypeScript with their unit tests: `stats.ts`, `records.ts`, `correlate.ts`,
     `util.ts`; the shapes of the config and the log in `types.ts`
   - **`repository/`**: the only way to the data (ADR 0002). `types.ts` (the `Repository` interface), `http.ts`
@@ -127,12 +127,12 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
     `LogView.tsx`, `controls.tsx`, `Reminder.tsx`), `stats/` (`place.ts`, the range, grouping and charted metrics,
     a small store the address reads; `range.ts`, `series.ts`, `cards.ts`, `weekdays.ts`, `tables.ts`, what each part
     shows, with no DOM; `StatsView.tsx`, which draws only while its tab is open, `OverTime.tsx`, `StatCards.tsx`,
-    `panels.tsx`); small shared pieces in `components/` (`ProgressBar.tsx`, the goal bar, with `meter.ts`)
+    `panels.tsx`), `corr/` (How your metrics move together: `model.ts`, the pairs, the findings and one pair's words,
+    with no DOM; `selection.ts`, the picked pair and Same day / Next day, kept in the address;
+    `CorrelationsPanel.tsx`); small shared pieces in `components/` (`ProgressBar.tsx`, the goal bar, with `meter.ts`)
   - Charts, SVG drawn by our own code (no chart library) in `charts/`: `timeSeriesPlan.ts` (the over-time chart's
-    scale, marks and labels, with no DOM), `TimeSeries.tsx`, `Sparkline.tsx` (and the dot strip), `tip.tsx` (one
-    tooltip for every chart, mounted once by App)
-  - The last old view, ported in step 3.6.7: `corrview.js` (How your metrics move together), which draws into its
-    markup in `legacy/corr.html`, set once by `LegacyCorrPanel` in `stats/panels.tsx`
+    scale, marks and labels, with no DOM), `TimeSeries.tsx`, `Sparkline.tsx` (and the dot strip), `Scatter.tsx`
+    (a pair's scatter and its yes/no strip), `tip.tsx` (one tooltip for every chart, mounted once by App)
 - **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run

@@ -15,7 +15,7 @@ import {
   numText,
   parseNumber,
   weekdayIndex,
-} from './util.js';
+} from './util';
 
 describe('days', () => {
   it('counts across months, leap days and the clock change', () => {

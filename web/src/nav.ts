@@ -1,5 +1,5 @@
-// How a view switches tabs or updates the address without importing main.js, which starts the app when it is
-// imported. The shell (main.js now, the React shell from plan step 3.5) registers the real functions at start.
+// How a view switches tabs or updates the address without importing the shell (App.tsx), which would make every
+// view depend on every other. App registers the real functions at start.
 export type ShowView = (view: string, animate?: boolean) => Promise<void> | void;
 
 let show: ShowView = () => {

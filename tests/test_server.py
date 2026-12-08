@@ -365,7 +365,8 @@ class Validation(unittest.TestCase):
     def test_every_setting_has_its_choice_in_the_page_and_its_colours_in_style_css(self):
         """A new setting value needs an entry in SETTINGS, one in web/src/settings/options.ts and, for colours, a CSS block."""
         js = (ls.ROOT / "web" / "src" / "settings" / "options.ts").read_text(encoding="utf-8")
-        css = (ls.ROOT / "web" / "src" / "style.css").read_text(encoding="utf-8")
+        # Prettier writes attribute selectors with single quotes; either kind is the same selector.
+        css = (ls.ROOT / "web" / "src" / "style.css").read_text(encoding="utf-8").replace("'", '"')
         for key, values in ls.SETTINGS.items():
             self.assertIn(f"key: '{key}'", js)
             for value in values:
