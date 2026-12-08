@@ -1,6 +1,6 @@
 [package]
 name = "life-stats"
-version = "0.1.0"
+version = "0.2.0"
 description = "Life Stats for Windows: a window around the Life Stats server"
 authors = ["Tiago de Freitas"]
 edition = "2021"

@@ -88,7 +88,8 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
     limits, single instance, menu).
   - Installer: NSIS, per user, into `%LOCALAPPDATA%\Life Stats`. Uninstalling never deletes `%APPDATA%\LifeStats`;
     the identifier (`com.tiagodefreitas.lifestats`, provisional) must never be `LifeStats`.
-  - Version in `tauri.conf.json`, `Cargo.toml` and `desktop/package.json` (kept equal by a test) and `CHANGELOG.md`.
+  - Version in `tauri.conf.json`, `Cargo.toml` + `Cargo.lock`, `desktop/package.json` and `web/package.json` (each
+    with its lockfile; `test_release.py` keeps them equal) and `CHANGELOG.md`.
     `.github/workflows/release.yml` builds, tests and publishes the installer on a `v*` tag.
 - **Database** `data/tracker.db`: `entries` (one row per day, values as a JSON object keyed by metric),
   `events` (timeline), `skipped_data` (values left blank on purpose). The format is versioned with

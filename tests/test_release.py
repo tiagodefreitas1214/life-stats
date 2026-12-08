@@ -21,6 +21,20 @@ class Release(unittest.TestCase):
         self.assertIn("## [Unreleased]", text)
         self.assertIn(f"[{version}]: https://github.com/", text, "each version links to its release")
 
+    def test_every_version_file_gives_the_app_version(self):
+        """The installer, the page and their lockfiles carry one version: tauri.conf.json's."""
+        version = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["version"]
+        read = lambda *parts: ROOT.joinpath(*parts).read_text(encoding="utf-8")  # newlines as \n, also from CRLF
+        cargo = re.search(r'^version\s*=\s*"([^"]+)"', read("desktop", "src-tauri", "Cargo.toml"), re.M).group(1)
+        locked = re.search(r'name = "life-stats"\nversion = "([^"]+)"', read("desktop", "src-tauri", "Cargo.lock"))
+        found = {"Cargo.toml": cargo, "Cargo.lock": locked.group(1) if locked else None}
+        for folder in ("desktop", "web"):
+            found[f"{folder}/package.json"] = json.loads(read(folder, "package.json"))["version"]
+            lock = json.loads(read(folder, "package-lock.json"))
+            found[f"{folder}/package-lock.json"] = lock["version"]
+            found[f"{folder}/package-lock.json (packages)"] = lock["packages"][""]["version"]
+        self.assertEqual(found, {name: version for name in found})
+
     def test_the_release_workflow_names_the_installer_without_spaces(self):
         text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         self.assertIn('$name = "Life-Stats_${version}_x64-setup.exe"', text)
