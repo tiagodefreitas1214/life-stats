@@ -14,7 +14,12 @@ const toMs = (s: string): number => {
 export const fromMs = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 export const addDays = (s: string, n: number): string => fromMs(toMs(s) + n * DAY_MS);
 export const daysInclusive = (a: string, b: string): number => Math.round((toMs(b) - toMs(a)) / DAY_MS) + 1;
-export const mondayOf = (s: string): string => addDays(s, -((new Date(toMs(s)).getUTCDay() + 6) % 7));
+/** The day a week starts on: a setting, Monday unless the user picks Sunday. */
+export type WeekStart = 'monday' | 'sunday';
+export const asWeekStart = (s: string | null | undefined): WeekStart => (s === 'sunday' ? 'sunday' : 'monday');
+/** The first day of the calendar week `s` is in. */
+export const weekStartOf = (s: string, start: WeekStart): string =>
+  addDays(s, -((new Date(toMs(s)).getUTCDay() + (start === 'monday' ? 6 : 0)) % 7));
 export const monthOf = (s: string): string => s.slice(0, 7);
 export const firstOfMonth = (s: string): string => s.slice(0, 7) + '-01';
 export const lastOfMonth = (s: string): string => {
@@ -33,6 +38,8 @@ export const longDate = (s: string): string =>
 export const shortDate = (s: string): string => fmtDate(s, { day: 'numeric', month: 'short' });
 export const weekdayShort = (s: string): string => fmtDate(s, { weekday: 'short' });
 export const monthName = (m: string): string => fmtDate(m + '-01', { month: 'long', year: 'numeric' });
+/** A font size of `px` at the normal text size, scaled by the text size setting (--text-scale in style.css). */
+export const textPx = (px: number): string => `calc(${px}px * var(--text-scale))`;
 export const fmtTime = (iso: string): string =>
   new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
@@ -104,6 +111,9 @@ export const isWeekend = (day: string): boolean => new Date(toMs(day)).getUTCDay
 export const weekdayIndex = (day: string): number => (new Date(toMs(day)).getUTCDay() + 6) % 7;
 /** "Mon", "lun": a weekday's short name, from its index (Monday is 0). 2024-01-01 was a Monday. */
 export const weekdayAbbr = (i: number): string => weekdayShort(addDays('2024-01-01', i));
+/** The weekday indices (0 = Monday) in the order a week runs. */
+export const weekdayOrder = (start: WeekStart): number[] =>
+  start === 'monday' ? [0, 1, 2, 3, 4, 5, 6] : [6, 0, 1, 2, 3, 4, 5];
 
 // ------------------------------------------------------------ motion
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

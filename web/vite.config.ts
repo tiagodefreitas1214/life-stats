@@ -29,6 +29,9 @@ function savedSettingsOnHtml(): Plugin {
           'data-accent': st.accent,
           'data-metric-view': st.metricView,
           'data-language': st.language,
+          'data-week-start': st.weekStart,
+          'data-font': st.font,
+          'data-text-size': st.textSize,
         };
         const tag =
           `<html lang="${st.language === 'es' ? 'es' : 'en'}" ` +
@@ -67,5 +70,7 @@ export default defineConfig({
     testTimeout: 20_000,
     // A real Life Stats server on a temporary folder, for the HttpRepository tests.
     globalSetup: ['test/api-server.mjs'],
+    // Vitest empties style sheets it isn't told to process; style.test.ts reads style.css's text (?raw).
+    css: { include: [/style\.css/] },
   },
 });

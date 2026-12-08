@@ -1,9 +1,9 @@
-// The Settings tab: how the app looks, is laid out and which language it speaks (the list is in options.ts). The
+// The Settings tab: how the app looks, is laid out and reads, and which language it speaks (the list is in options.ts). The
 // values live on <html>, where the server puts the saved ones and the CSS reads them. A choice shows at once
 // (cross-faded), then is saved; if saving fails, the old value comes back.
 import { useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { repository } from '../data';
+import { repository, setWeekStart } from '../data';
 import { setLanguage, t } from '../i18n';
 import { BrandLogo } from '../shell/BrandLogo';
 import { fmt, transition } from '../util';
@@ -13,6 +13,7 @@ import {
   optionLabel,
   optionNote,
   settingHelp,
+  shownOptions,
   settingLabel,
   type Setting,
   type SettingOption,
@@ -30,11 +31,12 @@ export const readSettings = (): Values => Object.fromEntries(ALL_SETTINGS.map((i
 // The mode and palette in use follow from these three; index.html's applyMode works them out.
 const RESOLVED = new Set(['mode', 'lightPalette', 'darkPalette']);
 
-/** Put a value on <html>, where the CSS reads it; a language also changes every word on the page. */
+/** Put a value on <html>, where the CSS reads it; a language also changes every word, a week start every week. */
 function apply(item: Setting, value: string) {
   document.documentElement.setAttribute(item.attr, value);
   if (RESOLVED.has(item.key)) window.applyMode?.();
   if (item.key === 'language') setLanguage(value);
+  if (item.key === 'weekStart') setWeekStart(value);
 }
 
 export function SettingsView() {
@@ -109,10 +111,10 @@ function Choices({ item, values, onChoose }: { item: Setting; values: Values; on
       {children}
     </div>
   );
-  if (item.kind === 'segmented')
+  if (item.kind === 'segmented' || item.kind === 'font')
     return group(
-      'seg',
-      item.options.map((o) => radio(o, undefined, optionLabel(item, o))),
+      item.kind === 'font' ? 'seg fonts' : 'seg',
+      shownOptions(item).map((o) => radio(o, undefined, optionLabel(item, o))),
     );
   if (item.kind === 'accent') {
     return group(

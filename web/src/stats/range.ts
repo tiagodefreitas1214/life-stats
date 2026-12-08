@@ -1,7 +1,17 @@
 // The Stats tab's range, with no DOM: the preset buttons, the days each one covers, the custom range kept between the
 // start date and today, the period it is compared with, and the line that sums it up.
 import { t } from '../i18n';
-import { addDays, daysInclusive, firstOfMonth, fromMs, lastOfMonth, longDate, mondayOf, plural } from '../util';
+import {
+  addDays,
+  daysInclusive,
+  firstOfMonth,
+  fromMs,
+  lastOfMonth,
+  longDate,
+  plural,
+  weekStartOf,
+  type WeekStart,
+} from '../util';
 
 /** The preset buttons, in order; each one's name is `presets.<key>` in the locales. */
 export const PRESETS = ['week', 'lastweek', 'month', 'lastmonth', '3m', '6m', '12m', 'year', 'all'] as const;
@@ -21,14 +31,17 @@ export function monthsBack(s: string, k: number): string {
   return fromMs(Date.UTC(y, m - 1 - k, 1));
 }
 
-/** The days a preset covers, up to today. "All time" starts on `firstDay`, the first day anything was logged. */
-export function presetRange(p: Preset, today: string, firstDay: string): [string, string] {
+/**
+ * The days a preset covers, up to today. "All time" starts on `firstDay`, the first day anything was logged. This and
+ * last week are calendar weeks starting on `weekStart`.
+ */
+export function presetRange(p: Preset, today: string, firstDay: string, weekStart: WeekStart): [string, string] {
   switch (p) {
     case 'week':
-      return [mondayOf(today), today];
+      return [weekStartOf(today, weekStart), today];
     case 'lastweek': {
-      const mon = addDays(mondayOf(today), -7);
-      return [mon, addDays(mon, 6)];
+      const first = addDays(weekStartOf(today, weekStart), -7);
+      return [first, addDays(first, 6)];
     }
     case 'month':
       return [firstOfMonth(today), today];
@@ -58,6 +71,7 @@ export interface RangeInputs {
   startDate?: string;
   /** The first day anything was logged, for "All time". */
   firstDay: string;
+  weekStart: WeekStart;
 }
 
 /**
@@ -70,7 +84,7 @@ export function shownRange(r: RangeInputs): [string, string] | null {
     if (!r.from || !r.to) return null;
     [from, to] = r.from > r.to ? [r.to, r.from] : [r.from, r.to];
   } else {
-    [from, to] = presetRange(r.choice, r.today, r.firstDay);
+    [from, to] = presetRange(r.choice, r.today, r.firstDay, r.weekStart);
   }
   if (to > r.today) to = r.today;
   if (r.startDate && from < r.startDate) from = r.startDate;

@@ -2,7 +2,7 @@
 // pixel width so text stays readable on a phone. It answers with the shapes in the order they are painted, which
 // TimeSeries.tsx turns into SVG, and the geometry the crosshair and the keyboard need.
 import type { Ref, Status } from '../stats';
-import { fmt } from '../util';
+import { fmt, textPx } from '../util';
 
 /** One bucket of the chart. */
 export interface SeriesPoint {
@@ -46,12 +46,16 @@ export interface TimeSeriesInput {
   gradientId: string;
 }
 
-/** An SVG element: its tag, its React props, its text. */
+/** An SVG element: its tag, its React props, its text, and for text its font size (scaled with the text size). */
 export interface Shape {
   tag: 'rect' | 'line' | 'text' | 'path' | 'circle';
   attrs: Record<string, string | number>;
   text?: string;
+  style?: { fontSize: string };
 }
+
+/** A text's font size: `px` at the normal text size. */
+const sized = (px: number) => ({ fontSize: textPx(px) });
 
 export interface TimeSeriesPlan {
   width: number;
@@ -128,22 +132,20 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
   const f = o.fmt,
     tf = o.tickFmt || fmt;
   const shapes: Shape[] = [];
-  const add = (tag: Shape['tag'], attrs: Shape['attrs'], text?: string) => shapes.push({ tag, attrs, text });
+  const add = (tag: Shape['tag'], attrs: Shape['attrs']) => shapes.push({ tag, attrs });
+  const addText = (attrs: Shape['attrs'], text: string, px: number) =>
+    shapes.push({ tag: 'text', attrs, text, style: sized(px) });
 
   // Weekends as faint bands, so a weekly rhythm is visible at a glance.
   pts.forEach((p, i) => {
     if (p.weekend) add('rect', { x: L + i * bw, y: T, width: bw, height: ph, fill: 'var(--fg)', opacity: '.045' });
   });
 
-  add('text', { x: 2, y: 13, fontSize: 12, fill: 'var(--muted)' }, o.yLabel);
+  addText({ x: 2, y: 13, fill: 'var(--muted)' }, o.yLabel, 12);
   for (let k = Math.round(lo / step); k * step <= hi + 1e-9; k++) {
     const gy = y(k * step);
     add('line', { x1: L, x2: L + pw, y1: gy, y2: gy, stroke: 'var(--line)' });
-    add(
-      'text',
-      { x: L - 8, y: gy + 4, textAnchor: 'end', fontSize: 11, className: 'num', fill: 'var(--muted)' },
-      tf(k * step),
-    );
+    addText({ x: L - 8, y: gy + 4, textAnchor: 'end', className: 'num', fill: 'var(--muted)' }, tf(k * step), 11);
   }
 
   // Direct labels only where they earn their place: the latest value and the extremes.
@@ -170,7 +172,6 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
         x: Math.max(L + 14, Math.min(L + pw - 14, cx(i))),
         y: top - 8,
         textAnchor: 'middle',
-        fontSize: 11,
         className: 'num',
         fill: 'var(--fg)',
         stroke: 'var(--surface)',
@@ -178,6 +179,7 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
         paintOrder: 'stroke',
       },
       text: f(v),
+      style: sized(11),
     });
   };
 
@@ -359,7 +361,7 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
       strokeWidth: 1.5,
       strokeDasharray: '6 4',
     });
-    add('text', { x: L + pw + 6, y: ry + 4, fontSize: 11, fill: 'var(--muted)' }, r.label);
+    addText({ x: L + pw + 6, y: ry + 4, fill: 'var(--muted)' }, r.label, 11);
   }
   shapes.push(...labels);
 
@@ -378,18 +380,17 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
     const p = pts[i]!;
     const major = p.major && i > 0;
     if (major) add('line', { x1: L + i * bw, x2: L + i * bw, y1: T + ph, y2: T + ph + 6, stroke: 'var(--muted)' });
-    add(
-      'text',
+    addText(
       {
         x: cx(i),
         y: H - 9,
         textAnchor: 'middle',
-        fontSize: 11,
         className: 'num',
         fill: major ? 'var(--fg)' : 'var(--muted)',
         ...(major ? { fontWeight: '500' } : {}),
       },
       p.short,
+      11,
     );
   }
 

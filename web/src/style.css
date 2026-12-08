@@ -2,7 +2,9 @@
    The look comes only from tokens, set by attributes on <html>: data-style (fieldnotes | graphite | daylight),
    data-mode (light | dark), data-palette (the page and card colours for that mode) and data-accent. The same attributes
    on any element restyle just that element, which is how Settings previews every choice at once. Components below use
-   tokens, never a literal colour. */
+   tokens, never a literal colour. The reading settings sit on <html> too: data-font (the text's font) and
+   data-text-size, which sets --text-scale; every font size is calc(Npx * var(--text-scale)), never a bare px size
+   (style.test.ts checks). */
 
 /* ---------------------------------------------------------------- fonts: self-hosted latin subsets, SIL OFL (see fonts/).
    They come from this computer in milliseconds, so the text waits for them (block) instead of flashing a fallback. */
@@ -141,12 +143,12 @@
   --display-weight: 600;
   --display-track: -0.02em;
   --figure-weight: 600;
-  --figure-size: 26px;
-  --label-size: 11.5px;
+  --figure-size: calc(26px * var(--text-scale));
+  --label-size: calc(11.5px * var(--text-scale));
   --label-weight: 600;
   --label-track: 0.07em;
   --cathead-font: var(--font-display);
-  --cathead-size: 17px;
+  --cathead-size: calc(17px * var(--text-scale));
   --cathead-case: none;
   --cathead-track: -0.01em;
   --cathead-weight: 600;
@@ -203,12 +205,12 @@
   --display-weight: 600;
   --display-track: 0;
   --figure-weight: 500;
-  --figure-size: 30px;
-  --label-size: 11px;
+  --figure-size: calc(30px * var(--text-scale));
+  --label-size: calc(11px * var(--text-scale));
   --label-weight: 500;
   --label-track: 0.08em;
   --cathead-font: var(--font-label);
-  --cathead-size: 12px;
+  --cathead-size: calc(12px * var(--text-scale));
   --cathead-case: uppercase;
   --cathead-track: 0.08em;
   --cathead-weight: 500;
@@ -263,12 +265,12 @@
   --display-weight: 800;
   --display-track: -0.025em;
   --figure-weight: 700;
-  --figure-size: 26px;
-  --label-size: 11.5px;
+  --figure-size: calc(26px * var(--text-scale));
+  --label-size: calc(11.5px * var(--text-scale));
   --label-weight: 700;
   --label-track: 0.06em;
   --cathead-font: var(--font-display);
-  --cathead-size: 17px;
+  --cathead-size: calc(17px * var(--text-scale));
   --cathead-case: none;
   --cathead-track: -0.015em;
   --cathead-weight: 800;
@@ -292,6 +294,66 @@
   --cat-4: #8c76f5;
   --cat-5: #d95c8e;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+/* ---------------------------------------------------------------- reading: text size and font, in any style */
+/* The text size scales every font size: small 90 %, normal 100 %, large 115 %. A font other than "default" replaces
+   the style's text fonts (titles, body, labels); numbers and figures keep the style's own. :root outranks the style
+   blocks above, which set the same tokens on the same element. */
+:root {
+  --text-scale: 1;
+  --family-geist: 'Geist', 'Segoe UI', system-ui, sans-serif;
+  --family-ibm-plex: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --family-inter: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --family-newsreader: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --family-plus-jakarta-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+}
+:root[data-text-size='small'] {
+  --text-scale: 0.9;
+}
+:root[data-text-size='large'] {
+  --text-scale: 1.15;
+}
+:root[data-font='geist'] {
+  --font-display: var(--family-geist);
+  --font-body: var(--family-geist);
+  --font-label: var(--family-geist);
+}
+:root[data-font='ibm-plex'] {
+  --font-display: var(--family-ibm-plex);
+  --font-body: var(--family-ibm-plex);
+  --font-label: var(--family-ibm-plex);
+}
+:root[data-font='inter'] {
+  --font-display: var(--family-inter);
+  --font-body: var(--family-inter);
+  --font-label: var(--family-inter);
+}
+:root[data-font='newsreader'] {
+  --font-display: var(--family-newsreader);
+  --font-body: var(--family-newsreader);
+  --font-label: var(--family-newsreader);
+}
+:root[data-font='plus-jakarta-sans'] {
+  --font-display: var(--family-plus-jakarta-sans);
+  --font-body: var(--family-plus-jakarta-sans);
+  --font-label: var(--family-plus-jakarta-sans);
+}
+/* The font choices in Settings, each written in its own font. */
+.seg.fonts button[data-value='geist'] {
+  font-family: var(--family-geist);
+}
+.seg.fonts button[data-value='ibm-plex'] {
+  font-family: var(--family-ibm-plex);
+}
+.seg.fonts button[data-value='inter'] {
+  font-family: var(--family-inter);
+}
+.seg.fonts button[data-value='newsreader'] {
+  font-family: var(--family-newsreader);
+}
+.seg.fonts button[data-value='plus-jakarta-sans'] {
+  font-family: var(--family-plus-jakarta-sans);
 }
 
 /* ---------------------------------------------------------------- palettes: page and card colours, in any style */
@@ -456,7 +518,7 @@ body {
   background-size: var(--paper-size);
   background-position: -1px -1px;
   color: var(--fg);
-  font: 15px/1.5 var(--font-body);
+  font: calc(15px * var(--text-scale))/1.5 var(--font-body);
 }
 /* The style's texture: a fixed picture under everything, drawn in the palette's line colour, faint enough to read over. */
 body::before,
@@ -490,7 +552,7 @@ h3 {
   text-wrap: balance;
 }
 h2 {
-  font-size: 19px;
+  font-size: calc(19px * var(--text-scale));
 }
 p {
   margin: 0;
@@ -508,7 +570,7 @@ code {
 .hint,
 .muted {
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 .spacer {
   flex: 1;
@@ -543,7 +605,7 @@ code {
   color: var(--accent);
 }
 .brand span {
-  font: var(--display-weight) 24px/1 var(--font-display);
+  font: var(--display-weight) calc(24px * var(--text-scale))/1 var(--font-display);
   letter-spacing: var(--display-track);
 }
 .tabs {
@@ -565,7 +627,7 @@ code {
   border-radius: var(--radius-sm);
   padding: 7px 13px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   color: var(--muted);
 }
 .tabs button:hover {
@@ -605,7 +667,7 @@ button:disabled {
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--raised);
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   line-height: 1;
 }
 .iconbtn:hover:not(:disabled),
@@ -617,7 +679,7 @@ button:disabled {
   background: var(--raised);
   border-radius: var(--radius-sm);
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
 }
 .primary {
   background: var(--accent);
@@ -636,7 +698,7 @@ select,
 input.text,
 textarea {
   font: inherit;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--text-scale));
   color: var(--fg);
   background: var(--raised);
   border: 1px solid var(--line);
@@ -673,7 +735,7 @@ textarea {
 }
 .daylabel {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   font-weight: var(--display-weight);
   letter-spacing: var(--display-track);
 }
@@ -684,7 +746,7 @@ textarea {
   align-items: center;
 }
 .savestate {
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
   color: var(--muted);
 }
 
@@ -741,7 +803,7 @@ textarea {
   border: 1px solid var(--line);
   background: var(--raised);
   font-family: var(--font-num);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-variant-numeric: tabular-nums;
 }
 .scale button[aria-pressed='true'] {
@@ -771,16 +833,16 @@ textarea {
   min-height: 38px;
 }
 .sliderhead .readout {
-  font: var(--figure-weight) 24px/1.1 var(--font-figure);
+  font: var(--figure-weight) calc(24px * var(--text-scale))/1.1 var(--font-figure);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .sliderhead .of {
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 .sliderhead .textbtn {
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   align-self: center;
 }
 .sliderrow {
@@ -809,7 +871,7 @@ textarea {
   width: 84px;
   text-align: center;
   font-family: var(--font-num);
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   padding: 6px 4px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -819,13 +881,13 @@ textarea {
 }
 .stepper .unit {
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 .weekline {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
   color: var(--muted);
   border-top: 1px solid var(--line);
   padding-top: 9px;
@@ -864,7 +926,7 @@ textarea {
 }
 .catcount {
   margin-left: auto;
-  font: 12px var(--font-num);
+  font: calc(12px * var(--text-scale)) var(--font-num);
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   background: var(--surface);
@@ -902,7 +964,7 @@ textarea {
   background: var(--surface);
   border-radius: 999px;
   padding: 6px 13px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
   font-weight: 600;
 }
 .chip:hover {
@@ -938,7 +1000,7 @@ textarea {
   border-top: 0;
   padding-top: 0;
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 [data-metric-view='rows'] #metrics .toggle {
   justify-self: start;
@@ -957,10 +1019,10 @@ textarea {
   min-height: 0;
 }
 [data-metric-view='rows'] #metrics .sliderhead .readout {
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
 }
 [data-metric-view='rows'] #metrics .stepper input {
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   padding-block: 4px;
 }
 [data-metric-view='rows'] #metrics .iconbtn {
@@ -1022,7 +1084,7 @@ textarea {
 .meter .ticks {
   position: relative;
   height: 15px;
-  font: 11px/15px var(--font-num);
+  font: calc(11px * var(--text-scale)) / calc(15px * var(--text-scale)) var(--font-num);
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
@@ -1033,7 +1095,7 @@ textarea {
 }
 
 .pill {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: 600;
   border-radius: 999px;
   padding: 2px 9px;
@@ -1072,7 +1134,7 @@ textarea {
   background: var(--raised);
   border-radius: 999px;
   padding: 6px 12px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
 }
 .presets button:hover {
   border-color: var(--line-strong);
@@ -1102,7 +1164,7 @@ textarea {
   background: transparent;
   border-radius: var(--radius-xs);
   padding: 4px 12px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
   font-weight: 600;
   color: var(--muted);
 }
@@ -1121,7 +1183,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
   color: var(--muted);
 }
 .custom label {
@@ -1131,10 +1193,10 @@ textarea {
 }
 .rangesum {
   color: var(--muted);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
 }
 .delta {
-  font: 12.5px var(--font-num);
+  font: calc(12.5px * var(--text-scale)) var(--font-num);
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
@@ -1229,7 +1291,7 @@ textarea {
   align-items: center;
   gap: 7px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
 }
 .statcard .sc-status {
   grid-row: 1;
@@ -1272,12 +1334,12 @@ textarea {
   letter-spacing: -0.01em;
 }
 .sc-value span {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   color: var(--muted);
 }
 .nogoal {
   display: block;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   color: var(--muted);
   border-top: 1px dashed var(--line);
   padding-top: 5px;
@@ -1325,7 +1387,7 @@ textarea {
 }
 [data-metric-view='rows'] .statcard .sc-sub {
   grid-area: 2 / 1;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 [data-metric-view='rows'] .statcard .sc-value {
   grid-area: 1 / 2 / 3 / 3;
@@ -1337,7 +1399,7 @@ textarea {
   font-size: calc(var(--figure-size) * 0.72);
 }
 [data-metric-view='rows'] .statcard .sc-value span {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 [data-metric-view='rows'] .statcard .sc-trend {
   grid-area: 1 / 3 / 3 / 4;
@@ -1351,7 +1413,7 @@ textarea {
 }
 [data-metric-view='rows'] .statcard .sc-goaltext {
   grid-area: 2 / 4;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 [data-metric-view='rows'] .statcard .sc-status {
   grid-area: 1 / 5;
@@ -1435,14 +1497,14 @@ svg text.num {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 9px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
 }
 .serieshead .catdot {
   align-self: center;
 }
 .serieshead b {
   font-family: var(--font-display);
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--text-scale));
   font-weight: var(--display-weight);
   letter-spacing: var(--display-track);
 }
@@ -1453,7 +1515,7 @@ svg text.num {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
   color: var(--muted);
 }
 .chartsum:empty {
@@ -1464,7 +1526,7 @@ svg text.num {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
   color: var(--muted);
 }
 .chartlegend:empty {
@@ -1516,7 +1578,7 @@ svg text.num {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
   box-shadow: var(--tip-shadow);
@@ -1527,18 +1589,18 @@ svg text.num {
 .tip .tipval {
   font-family: var(--font-num);
   margin-top: 2px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   font-weight: 500;
   color: var(--fg);
 }
 .tip .tipval .pill {
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--text-scale));
   margin-left: 4px;
 }
 .tip .tipsub {
   color: var(--muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
 }
 .tip .tipser {
   margin-top: 6px;
@@ -1548,7 +1610,7 @@ svg text.num {
   border-top: 1px solid var(--line);
 }
 .tip .tipname {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: 600;
   color: var(--muted);
 }
@@ -1562,7 +1624,7 @@ svg text.num {
 .tableview summary,
 .allpairs summary {
   cursor: pointer;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
   font-weight: 600;
   color: var(--muted);
   width: fit-content;
@@ -1588,7 +1650,7 @@ table.charttable td:first-child {
 table.months {
   border-collapse: separate;
   border-spacing: 3px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 table.months th {
   font-weight: 500;
@@ -1599,7 +1661,7 @@ table.months th {
 }
 table.months thead th {
   text-align: center;
-  font: 12px var(--font-num);
+  font: calc(12px * var(--text-scale)) var(--font-num);
   padding: 2px;
 }
 table.months tbody th[scope='row'] {
@@ -1611,13 +1673,13 @@ table.months tbody th[scope='row'] {
 }
 table.months tbody th .unit {
   display: block;
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   color: var(--muted);
 }
 table.months tr.catrow th {
   padding-top: 12px;
   color: var(--fg);
-  font: var(--cathead-weight) 13px var(--cathead-font);
+  font: var(--cathead-weight) calc(13px * var(--text-scale)) var(--cathead-font);
   text-transform: var(--cathead-case);
   letter-spacing: var(--cathead-track);
 }
@@ -1632,7 +1694,7 @@ table.months tr.catrow th .catdot {
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: var(--raised);
-  font: 12.5px var(--font-num);
+  font: calc(12.5px * var(--text-scale)) var(--font-num);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1680,7 +1742,7 @@ table.months tr.catrow th .catdot {
 table.log {
   border-collapse: collapse;
   width: 100%;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
   min-width: 640px;
 }
 table.log th,
@@ -1699,7 +1761,7 @@ table.log .daycol {
 table.log tr.catrow th {
   color: var(--fg);
   font-weight: 600;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   border-bottom: 2px solid var(--cat, var(--line));
 }
 table.log tr.catrow th .catdot {
@@ -1708,7 +1770,7 @@ table.log tr.catrow th .catdot {
 table.log th {
   color: var(--muted);
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
 }
 table.log th:first-child,
 table.log td:first-child {
@@ -1749,7 +1811,7 @@ table.weekdays thead th.wkend {
   padding: 0 6px;
   border-radius: var(--radius-xs);
   text-align: center;
-  font: 12.5px var(--font-num);
+  font: calc(12.5px * var(--text-scale)) var(--font-num);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--fg);
@@ -1769,7 +1831,7 @@ ul.notes {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
 }
 ul.notes li {
   display: flex;
@@ -1795,7 +1857,7 @@ ul.notes.plain li.check {
 table.corr {
   border-collapse: separate;
   border-spacing: 2px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
 }
 table.corr th {
   color: var(--muted);
@@ -1832,19 +1894,19 @@ table.corr td {
   justify-content: center;
   width: 100%;
   min-width: 60px;
-  height: 46px;
+  min-height: 46px; /* grows when a larger text size wraps the strength onto another line */
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: var(--empty);
   color: var(--fg);
   font-family: var(--font-num);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 .corrcell .w {
   font-family: var(--font-body);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--text-scale));
   color: var(--fg);
   opacity: 0.7;
 }
@@ -1868,7 +1930,7 @@ table.corr td {
   align-items: center;
   gap: 6px 10px;
   margin-top: 10px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
   color: var(--muted);
 }
 .corrlegend .sep {
@@ -1908,7 +1970,7 @@ table.corr td {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--text-scale));
 }
 .fdir {
   width: 10px;
@@ -1944,13 +2006,13 @@ table.corr td {
 }
 .ftitle .pill,
 .pairhead .pill {
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--text-scale));
 }
 .ftext {
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
 }
 .fmeta {
-  font: 12px var(--font-num);
+  font: calc(12px * var(--text-scale)) var(--font-num);
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
@@ -1976,7 +2038,7 @@ table.corr td {
   padding-top: 14px;
 }
 .corrdetail h3 {
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
 }
 .corrdetail .chartbox svg {
   max-width: 640px;
@@ -1989,10 +2051,10 @@ table.corr td {
 }
 .corrdetail h4 {
   margin: 6px 0 -4px;
-  font: 600 14px var(--font-body);
+  font: 600 calc(14px * var(--text-scale)) var(--font-body);
 }
 .corrdetail .lead {
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--text-scale));
   font-weight: 500;
 }
 .corrdetail p,
@@ -2005,7 +2067,7 @@ table.corr td {
 }
 table.twobytwo {
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
 }
 table.twobytwo th,
 table.twobytwo td {
@@ -2074,14 +2136,14 @@ table.twobytwo td {
 .glabels {
   display: flex;
   justify-content: space-between;
-  font: 11px var(--font-num);
+  font: calc(11px * var(--text-scale)) var(--font-num);
   color: var(--muted);
 }
 .gkey {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   color: var(--muted);
 }
 .gkey i {
@@ -2121,7 +2183,7 @@ table.twobytwo td {
   align-items: flex-start;
   gap: 6px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
 }
 .fieldlabel textarea {
   font-weight: 400;
@@ -2157,7 +2219,7 @@ table.twobytwo td {
   border-radius: 999px;
   background: var(--chip);
   color: var(--fg);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
   font-weight: 600;
   line-height: 1.5;
 }
@@ -2206,7 +2268,7 @@ button.tag[aria-pressed='true'] {
   gap: 16px;
 }
 .ev-yearhead {
-  font: var(--figure-weight) 32px/1 var(--font-figure);
+  font: var(--figure-weight) calc(32px * var(--text-scale))/1 var(--font-figure);
   letter-spacing: -0.01em;
   font-variant-numeric: lining-nums;
 }
@@ -2273,12 +2335,12 @@ button.tag[aria-pressed='true'] {
   padding-top: 1px;
 }
 .ev-date b {
-  font: var(--figure-weight) 25px/1 var(--font-figure);
+  font: var(--figure-weight) calc(25px * var(--text-scale))/1 var(--font-figure);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .ev-date span {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   color: var(--muted);
 }
 .ev-body {
@@ -2290,7 +2352,7 @@ button.tag[aria-pressed='true'] {
 }
 .ev-title {
   margin: 0;
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--text-scale));
   font-weight: 600;
   text-wrap: pretty;
 }
@@ -2305,7 +2367,7 @@ button.tag[aria-pressed='true'] {
 }
 .ev-actions .textbtn {
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 .ev-edit {
   grid-column: 1 / -1;
@@ -2323,7 +2385,7 @@ button.tag[aria-pressed='true'] {
 .ev-numbers summary {
   cursor: pointer;
   width: fit-content;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
   font-weight: 600;
   color: var(--muted);
 }
@@ -2332,13 +2394,13 @@ button.tag[aria-pressed='true'] {
 }
 .monthsum td {
   padding: 4px 10px;
-  font: 12.5px var(--font-num);
+  font: calc(12.5px * var(--text-scale)) var(--font-num);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .monthsum td .unit {
   display: block;
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   color: var(--muted);
 }
 
@@ -2348,7 +2410,7 @@ button.tag[aria-pressed='true'] {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
   color: var(--muted);
 }
 .linkbtn {
@@ -2389,10 +2451,10 @@ button.tag[aria-pressed='true'] {
   background: var(--raised);
   border-radius: 999px;
   padding: 4px 12px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--text-scale));
 }
 .misschip .linkbtn {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
 }
 #missing-status:empty {
   display: none;
@@ -2425,7 +2487,7 @@ a.textbtn {
   color: var(--ok);
   border-radius: var(--radius-sm);
   padding: 10px 14px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
 }
 .notice.error {
   background: var(--low-soft);
@@ -2460,7 +2522,7 @@ a.textbtn {
 }
 .sethead b {
   font-weight: 600;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
 }
 .setting > .seg {
   align-self: flex-start;
@@ -2505,7 +2567,7 @@ a.textbtn {
   border: 5px solid var(--accent);
 }
 .choice .cnote {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
   color: var(--muted);
 }
 /* style previews: each half carries its own data-style and data-mode, so it shows that style's real tokens */
@@ -2526,7 +2588,7 @@ a.textbtn {
   min-width: 0;
   color: var(--fg);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   background-color: var(--bg);
   background-image: var(--paper);
   background-size: var(--paper-size-sm);
@@ -2541,7 +2603,7 @@ a.textbtn {
   display: flex;
   align-items: center;
   gap: 5px;
-  font: var(--display-weight) 12px/1 var(--font-display);
+  font: var(--display-weight) calc(12px * var(--text-scale))/1 var(--font-display);
   letter-spacing: var(--display-track);
 }
 .sp-bar svg {
@@ -2561,17 +2623,17 @@ a.textbtn {
   box-shadow: var(--shadow);
 }
 .sp-fig {
-  font: var(--figure-weight) 21px/1 var(--font-figure);
+  font: var(--figure-weight) calc(21px * var(--text-scale))/1 var(--font-figure);
   font-variant-numeric: lining-nums;
 }
 .sp-fig small {
-  font: 10.5px var(--font-body);
+  font: calc(10.5px * var(--text-scale)) var(--font-body);
   color: var(--muted);
   margin-left: 3px;
 }
 .sp-btn {
   align-self: flex-start;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--text-scale));
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -2645,7 +2707,7 @@ a.textbtn {
   border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
   line-height: 1.2;
   text-align: center;
 }
@@ -2720,7 +2782,8 @@ a.textbtn {
 }
 .rec-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* The name never narrower than its longest word: a long note under the value wraps instead of running over it. */
+  grid-template-columns: minmax(min-content, 1fr) auto;
   align-items: baseline;
   gap: 2px 14px;
   padding: 7px 0;
@@ -2731,7 +2794,7 @@ a.textbtn {
 }
 .rec-row dt {
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 .rec-row dd {
   margin: 0;
@@ -2742,17 +2805,17 @@ a.textbtn {
   min-width: 0;
 }
 .rec-row dd b {
-  font: var(--figure-weight) 16px/1.25 var(--font-figure);
+  font: var(--figure-weight) calc(16px * var(--text-scale))/1.25 var(--font-figure);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .rec-row dd span {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   color: var(--muted);
 }
 .rec-empty {
   margin: 4px 0 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 #records-overview:empty {
   display: none;
@@ -2977,6 +3040,6 @@ details[open]::details-content {
     padding: 14px 12px;
   }
   .brand span {
-    font-size: 21px;
+    font-size: calc(21px * var(--text-scale));
   }
 }

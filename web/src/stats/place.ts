@@ -1,6 +1,6 @@
 // Where the Stats tab is: the range, the chart's grouping and the charted metrics. A small store (like data.ts), so
 // the view redraws when it changes and the correlation panel and the address can read it.
-import { CONFIG, entries, groupedMetrics, isMetric, today } from '../data';
+import { CONFIG, entries, groupedMetrics, isMetric, today, weekStart } from '../data';
 import type { Gran } from '../stats';
 import type { Metric } from '../types';
 import type { Place } from '../shell/hash';
@@ -56,15 +56,16 @@ function firstEntryDay(): string | null {
 }
 
 function rangeFor(p: StatsPlace): [string, string] | null {
-  const t = today();
+  const now = today();
   const startDate = CONFIG?.startDate;
   return shownRange({
     choice: p.range,
     from: p.from,
     to: p.to,
-    today: t,
+    today: now,
     startDate,
-    firstDay: firstEntryDay() || startDate || t,
+    firstDay: firstEntryDay() || startDate || now,
+    weekStart: weekStart(),
   });
 }
 

@@ -1,9 +1,9 @@
 // By weekday, with no DOM: each metric's average on each day of the week, from its first entry on, and the weekdays
 // that stand out. Yes/no habits and levels show the share of days done (a level counts as a day with any).
-import { dataStart, groupedMetrics, numOf, type CategoryWithSlot } from '../data';
+import { dataStart, groupedMetrics, numOf, weekStart, type CategoryWithSlot } from '../data';
 import { t } from '../i18n';
 import type { Metric } from '../types';
-import { fmt, listDays, mean, numText, plural, weekdayIndex } from '../util';
+import { fmt, listDays, mean, numText, plural, weekdayIndex, weekdayOrder } from '../util';
 
 const yesNoLike = (m: Metric) => m.type === 'bool' || m.type === 'level';
 
@@ -22,6 +22,7 @@ export interface WeekdayCell {
 
 export interface WeekdayRow {
   m: Metric;
+  /** By weekday index, 0 = Monday; shown in `Weekdays.order`. */
   cells: WeekdayCell[];
 }
 
@@ -33,6 +34,8 @@ export interface WeekdayNote {
 }
 
 export interface Weekdays {
+  /** The weekday indices in the order the columns go: the week as the weekStart setting starts it. */
+  order: number[];
   groups: { cat: CategoryWithSlot; rows: WeekdayRow[] }[];
   notes: WeekdayNote[];
   hint: string;
@@ -119,5 +122,5 @@ export function weekdays(from: string, to: string): Weekdays | null {
     };
   });
   const hint = (most < 6 ? t('weekdays.early', { weeks: plural(most, 'week') }) + ' ' : '') + t('weekdays.read');
-  return { groups, notes, hint };
+  return { order: weekdayOrder(weekStart()), groups, notes, hint };
 }

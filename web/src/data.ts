@@ -1,8 +1,8 @@
-/* The loaded data every view shares (config, logged days, timeline events, skipped values), the lookups on it, and the
-   repository the views save through. Changes go through the setters, which tell subscribers: the React views of plan
+/* The loaded data every view shares (config, logged days, timeline events, skipped values, the day weeks start on),
+   the lookups on it, and the repository the views save through. Changes go through the setters, which tell subscribers: the React views of plan
    step 3.5 on read the store with useSyncExternalStore(subscribe, storeVersion). */
 import { t } from './i18n';
-import { isSet } from './util';
+import { asWeekStart, isSet, type WeekStart } from './util';
 import type { Category, Config, Metric, Value } from './types';
 import type { Entry, Repository, Skip, TimelineEvent } from './repository/types';
 
@@ -22,6 +22,7 @@ export let firstLogged: Record<string, string | undefined> = {};
 /** Timeline events, oldest first. */
 export let events: TimelineEvent[] = [];
 let skipped = new Set<string>(); // 'YYYY-MM-DD|metric' left out of Missing data on purpose
+let WEEK_START: WeekStart = 'monday';
 
 // ------------------------------------------------------------ changes
 const listeners = new Set<() => void>();
@@ -49,6 +50,13 @@ export function setConfig(c: Config) {
   CONFIG = c;
   GROUPS = buildGroups(c);
   CAT_OF = new Map(GROUPS.flatMap((g) => g.metrics.map((m) => [m.key, g.cat] as const)));
+  changed();
+}
+/** The day calendar weeks start on (the weekStart setting): records' weeks, This/Last week, week bars, weekday order. */
+export const weekStart = (): WeekStart => WEEK_START;
+/** Set it from the setting's value; everything that counts weeks redraws. */
+export function setWeekStart(value: string | null) {
+  WEEK_START = asWeekStart(value);
   changed();
 }
 /** Replace every logged day, as loaded from the repository. */

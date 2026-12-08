@@ -11,10 +11,11 @@ import {
   lastOfMonth,
   listDays,
   longDate,
-  mondayOf,
   numText,
   parseNumber,
   weekdayIndex,
+  weekdayOrder,
+  weekStartOf,
 } from './util';
 
 describe('days', () => {
@@ -26,9 +27,15 @@ describe('days', () => {
     expect(listDays('2026-12-30', '2027-01-02')).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
   });
 
-  it('starts weeks on Monday', () => {
-    expect(mondayOf('2026-12-07')).toBe('2026-12-07'); // a Monday
-    expect(mondayOf('2026-12-13')).toBe('2026-12-07'); // the Sunday after
+  it('starts weeks on Monday, or on Sunday when the setting says so', () => {
+    expect(weekStartOf('2026-12-07', 'monday')).toBe('2026-12-07'); // a Monday
+    expect(weekStartOf('2026-12-13', 'monday')).toBe('2026-12-07'); // the Sunday after
+    expect(weekStartOf('2026-12-13', 'sunday')).toBe('2026-12-13'); // a Sunday starts its own week
+    expect(weekStartOf('2026-12-12', 'sunday')).toBe('2026-12-06'); // the Saturday before it
+    expect(weekStartOf('2026-12-07', 'sunday')).toBe('2026-12-06');
+    expect(weekStartOf('2027-01-01', 'sunday')).toBe('2026-12-27'); // across the new year
+    expect(weekdayOrder('monday')).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(weekdayOrder('sunday')).toEqual([6, 0, 1, 2, 3, 4, 5]);
     expect(weekdayIndex('2026-12-13')).toBe(6);
     expect(isWeekend('2026-12-12')).toBe(true);
     expect(isWeekend('2026-12-11')).toBe(false);

@@ -16,14 +16,15 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
 - **Stats** — any range, from this week to all time: every metric over time (and two side by side), a card
   per metric with its change against the previous period, months and weekdays at a glance, and
   **how your metrics move together**, with the honest caveats a correlation needs.
-- **Records** — streaks, best calendar weeks (Monday to Sunday) and months, highs and lows, all from the days you
-  actually logged.
+- **Records** — streaks, best calendar weeks (Monday to Sunday, or Sunday to Saturday) and months, highs and
+  lows, all from the days you actually logged.
 - **Timeline** — the events and circumstances that explain your numbers: a new job, a move, an illness, a
   trip. Tagged, searchable, and shown on the charts, so a dip makes sense years later.
 - **Settings** — three styles (Field Notes on graph paper, Graphite on fine hatching, Daylight over faint contour
   lines), light or dark with a palette for each (Cream or Sand; Midnight, Espresso or Plum), nine accent colours, and
-  cards or compact rows. Every palette and accent keeps text readable (WCAG AA contrast). English or Spanish
-  (Español), or whichever of the two your system prefers.
+  cards or compact rows. Every palette and accent keeps text readable (WCAG AA contrast). Weeks that start on Monday
+  or Sunday, the font of the text and its size (small, normal or large). English or Spanish (Español), or whichever
+  of the two your system prefers.
 
 | Log | Records | Timeline |
 |---|---|---|
@@ -96,7 +97,7 @@ open it), or `data/` when you run it from source. In it:
 |---|---|
 | Every day you log and every timeline event | `tracker.db` (SQLite) |
 | The metrics you track | `config.json` |
-| Style, light or dark, palettes, accent, layout, language | `settings.json` |
+| Style, light or dark, palettes, accent, layout, week start, font, text size, language | `settings.json` |
 | Daily backups of the database and the config (last 30 days you opened the app) | `backups/` |
 | Backups taken before a one-time change to the data or the config | `backups/pre-*.db` and `config-before-*.json`, never deleted |
 | Messages and errors of the server (when it runs without a window) | `tracker.log` |
@@ -166,10 +167,10 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
   otherwise **Could easily be chance**), a chart of the days, checks for a shared trend over the weeks and for
   weekends, and what it could and couldn't mean. A correlation is a pattern in your log, not a cause.
 - **Records** only use what you logged. A day you didn't log, left blank or skipped ends a streak; today,
-  until it's logged, doesn't. Weeks are calendar weeks, Monday to Sunday, and months calendar months, so they
-  compare like for like. A week's average needs 5 of its days logged, a month's 20. Of equal records the most
-  recent is shown, with how often it was reached. "Best" and "worst" appear only where a goal says which way
-  is better; otherwise it's "highest" and "lowest".
+  until it's logged, doesn't. Weeks are calendar weeks, Monday to Sunday (or Sunday to Saturday, a setting), and
+  months calendar months, so they compare like for like. A week's average needs 5 of its days logged, a month's 20.
+  Of equal records the most recent is shown, with how often it was reached. "Best" and "worst" appear only where a
+  goal says which way is better; otherwise it's "highest" and "lowest".
 - **Missing data** lists required values still blank, newest first. **Skip** leaves one blank on purpose
   (and **Skipped** can undo it); recent gaps also show as a quiet line on the Log.
 
@@ -245,7 +246,7 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 | Method | Path | |
 |---|---|---|
 | GET | `/api/config` | metric definitions |
-| GET / PUT | `/api/settings` | style, mode, palettes, accent, layout and language (`{"accent": "teal"}`; PUT changes only what you send) |
+| GET / PUT | `/api/settings` | style, mode, palettes, accent, layout, week start, font, text size and language (`{"accent": "teal"}`; PUT changes only what you send) |
 | GET | `/api/entries?from=YYYY-MM-DD&to=YYYY-MM-DD` | days in a range |
 | GET / PUT / DELETE | `/api/entries/YYYY-MM-DD` | one day (`{"values": {...}}`, with every metric of the config) |
 | GET / POST | `/api/events` | timeline events; add one (`{"day": "YYYY-MM-DD", "title": "...", "text": "...", "tags": ["health"]}`) |

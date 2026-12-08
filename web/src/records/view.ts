@@ -1,6 +1,6 @@
 // What the Records tab shows, worked out from the store with no DOM: the years to pick from, the days that count as
 // fully logged, the range a choice covers, and the rows of each card. The record rules themselves are in records.ts.
-import { CONFIG, entries, firstLogged, isSkipped, levelOf, valueOf } from '../data';
+import { CONFIG, entries, firstLogged, isSkipped, levelOf, valueOf, weekStart } from '../data';
 import { t } from '../i18n';
 import { bestWhen, metricRecords, nowAndBest, seriesOf, spanText, streaksOf, type RecordRow } from '../records';
 import type { Metric } from '../types';
@@ -58,7 +58,7 @@ export function metricRows(m: Metric, { from, to, now }: Range): RecordRow[] {
     const v = valueOf(d, m.key);
     return m.type === 'level' && v !== null && v !== undefined ? levelOf(m, v) : v;
   };
-  return metricRecords(m, seriesOf(start, to, get), now);
+  return metricRecords(m, seriesOf(start, to, get), now, weekStart());
 }
 
 /** The line under the heading: the range, and how records are counted. */
@@ -66,4 +66,5 @@ export const recordsNote = (scope: string, { from, to }: Range): string =>
   t('records.note', {
     scope: scope === 'all' ? t('records.allTime') : scope,
     span: from === undefined ? '' : spanText(from, to),
+    weeks: t('records.weeks.' + weekStart()),
   });

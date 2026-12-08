@@ -1,11 +1,11 @@
 // The Log tab's rules, with no DOM: the values a day starts with, how the controls change a value, the "This week"
 // line under each card, the category counts, what a save sends, and the status line's words.
-import { levelOf, valueOf } from '../data';
+import { levelOf, valueOf, weekStart } from '../data';
 import { t } from '../i18n';
 import type { Entry } from '../repository/types';
 import { computeStat, goalText, withUnit, type Stat } from '../stats';
 import type { Metric, Value, Values } from '../types';
-import { addDays, daysInclusive, fmt, fmtTime, isSet, mondayOf, numText, shortDate } from '../util';
+import { addDays, daysInclusive, fmt, fmtTime, isSet, numText, shortDate, weekStartOf } from '../util';
 
 /** The values shown for the open day, by metric key: what the controls show before they are saved. */
 export type Draft = Record<string, Value>;
@@ -71,12 +71,12 @@ export function dayEyebrow(day: string, todayDay: string): string {
 
 /**
  * The "This week" line under a card and the stat behind its goal bar, counting the unsaved draft for the open day.
- * Weeks run Monday to Sunday.
+ * Weeks start on the weekStart setting.
  */
 export function weekLine(m: Metric, day: string, draft: Draft): { text: string; stat: Stat } {
-  const mon = mondayOf(day);
+  const first = weekStartOf(day, weekStart());
   const get = (d: string, key: string) => (d === day ? draft[key] : valueOf(d, key));
-  const s = computeStat(m, mon, addDays(mon, 6), get);
+  const s = computeStat(m, first, addDays(first, 6), get);
   let week: string;
   if (m.stat === 'avg') {
     const none = t(m.type === 'scale' ? 'log.noRatings' : 'log.nothingYet');

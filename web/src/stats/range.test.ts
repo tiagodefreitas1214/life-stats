@@ -5,15 +5,22 @@ import { monthsBack, presetRange, previousRange, rangeSummary, shownRange } from
 const TODAY = '2026-12-08'; // a Tuesday
 
 test('each preset covers its days up to today', () => {
-  expect(presetRange('week', TODAY, '2026-01-01')).toEqual(['2026-12-07', TODAY]);
-  expect(presetRange('lastweek', TODAY, '2026-01-01')).toEqual(['2026-11-30', '2026-12-06']);
-  expect(presetRange('month', TODAY, '2026-01-01')).toEqual(['2026-12-01', TODAY]);
-  expect(presetRange('lastmonth', TODAY, '2026-01-01')).toEqual(['2026-11-01', '2026-11-30']);
-  expect(presetRange('3m', TODAY, '2026-01-01')).toEqual(['2026-10-01', TODAY]);
-  expect(presetRange('6m', TODAY, '2026-01-01')).toEqual(['2026-07-01', TODAY]);
-  expect(presetRange('12m', TODAY, '2026-01-01')).toEqual(['2026-01-01', TODAY]);
-  expect(presetRange('year', TODAY, '2026-01-01')).toEqual(['2026-01-01', TODAY]);
-  expect(presetRange('all', TODAY, '2025-03-14')).toEqual(['2025-03-14', TODAY]);
+  expect(presetRange('week', TODAY, '2026-01-01', 'monday')).toEqual(['2026-12-07', TODAY]);
+  expect(presetRange('lastweek', TODAY, '2026-01-01', 'monday')).toEqual(['2026-11-30', '2026-12-06']);
+  expect(presetRange('month', TODAY, '2026-01-01', 'monday')).toEqual(['2026-12-01', TODAY]);
+  expect(presetRange('lastmonth', TODAY, '2026-01-01', 'monday')).toEqual(['2026-11-01', '2026-11-30']);
+  expect(presetRange('3m', TODAY, '2026-01-01', 'monday')).toEqual(['2026-10-01', TODAY]);
+  expect(presetRange('6m', TODAY, '2026-01-01', 'monday')).toEqual(['2026-07-01', TODAY]);
+  expect(presetRange('12m', TODAY, '2026-01-01', 'monday')).toEqual(['2026-01-01', TODAY]);
+  expect(presetRange('year', TODAY, '2026-01-01', 'monday')).toEqual(['2026-01-01', TODAY]);
+  expect(presetRange('all', TODAY, '2025-03-14', 'monday')).toEqual(['2025-03-14', TODAY]);
+});
+
+test('with weeks starting on Sunday, this week starts on the last Sunday and last week is the 7 days before', () => {
+  expect(presetRange('week', TODAY, '2026-01-01', 'sunday')).toEqual(['2026-12-06', TODAY]);
+  expect(presetRange('lastweek', TODAY, '2026-01-01', 'sunday')).toEqual(['2026-11-29', '2026-12-05']);
+  expect(presetRange('week', '2026-12-13', '2026-01-01', 'sunday')).toEqual(['2026-12-13', '2026-12-13']); // a Sunday
+  expect(presetRange('week', '2026-12-13', '2026-01-01', 'monday')).toEqual(['2026-12-07', '2026-12-13']);
 });
 
 test('months back cross the year', () => {
@@ -21,7 +28,7 @@ test('months back cross the year', () => {
 });
 
 test('the shown range never starts before the log or ends after today, and takes dates in either order', () => {
-  const base = { today: TODAY, startDate: '2026-11-01', firstDay: '2026-11-01' };
+  const base = { today: TODAY, startDate: '2026-11-01', firstDay: '2026-11-01', weekStart: 'monday' as const };
   expect(shownRange({ ...base, choice: '12m', from: '', to: '' })).toEqual(['2026-11-01', TODAY]);
   expect(shownRange({ ...base, choice: 'custom', from: '2026-12-31', to: '2026-11-20' })).toEqual([
     '2026-11-20',

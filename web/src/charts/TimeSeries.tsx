@@ -17,7 +17,7 @@ export interface TimeSeriesProps extends Omit<TimeSeriesInput, 'gradientId'> {
 
 /** The marks, drawn once per plan: moving the crosshair redraws only the crosshair. */
 const Marks = memo(function Marks({ plan }: { plan: ReturnType<typeof timeSeriesPlan> }) {
-  return plan.shapes.map((s, k) => createElement(s.tag, { key: k, ...s.attrs }, s.text));
+  return plan.shapes.map((s, k) => createElement(s.tag, { key: k, ...s.attrs, style: s.style }, s.text));
 });
 
 export function TimeSeries(p: TimeSeriesProps) {

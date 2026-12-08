@@ -64,6 +64,22 @@ test('the most in a week uses calendar weeks, Monday to Sunday, never a window a
   expect(tie.from).toBe(day(7));
 });
 
+test('with weeks starting on Sunday, a week runs Sunday to Saturday', () => {
+  // 2 Nov 2026 is a Monday: Sunday-start weeks are 1-7 Nov (day 0..5 here) and 8-14 Nov (day 6..12)
+  const s = ser([0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]);
+  const w = present(bestPeriod(s, 'week', 'sum', 'high', 1, 'sunday'));
+  expect(w.value).toBe(4); // Sun 8 to Wed 11 Nov; Thu to Sat of the week before hold 3
+  expect(w.from).toBe(day(6)); // Sunday 8 Nov
+  expect(w.to).toBe(day(12)); // Saturday 14 Nov
+  expect(w.key).toBe('2026-11-08');
+  // the open week of a weekly goal is the one holding today, Sunday to Saturday
+  const yes = [T, T, T, F, F, F, T, T, T]; // Mon 2 .. Tue 10 Nov
+  const r = weekRuns(ser(yes), (total) => total >= 3, day(8), 'sunday'); // today Tue 10 Nov
+  expect(r.current.len).toBe(2); // 1-7 Nov met (3 of the days here), 8-14 Nov met by Tuesday
+  expect(present(r.longest).from).toBe(day(0));
+  expect(present(r.longest).to).toBe(day(8));
+});
+
 test('a week that starts in one month and ends in the next is one week', () => {
   const w = present(bestPeriod(ser([1, 1, 1, 1, 1, 1, 1], '2026-11-30'), 'week', 'sum', 'high')); // Mon 30 Nov - Sun 6 Dec
   expect(w.value).toBe(7);
@@ -157,7 +173,7 @@ test('a habit with a weekly goal gets its streaks, best week, best month and goa
     day(10),
     (d) => ({ [day(0)]: true, [day(1)]: true, [day(2)]: true, [day(3)]: false, [day(8)]: true, [day(9)]: true })[d],
   );
-  const rows = metricRecords(gym, s, true); // day 10 is "today", not logged yet
+  const rows = metricRecords(gym, s, true, 'monday'); // day 10 is "today", not logged yet
   const by = Object.fromEntries(rows.map((r) => [r.label, r]));
   expect(present(by['Days in a row']).value).toBe('now 2 · best 3');
   expect(present(by['Days in a row']).when).toMatch(/^best: 2–4 Nov 2026/);
@@ -170,7 +186,7 @@ test('a habit with a weekly goal gets its streaks, best week, best month and goa
 
 test('ratings without a goal say highest and lowest, never best and worst', () => {
   const mood: Metric = { key: 'happy', label: 'Happy', type: 'scale', min: 1, max: 10, step: 0.25, stat: 'avg' };
-  const rows = metricRecords(mood, ser([6, 7, 7, 8, 5, 7, 6.5]), false).map((r) => r.label);
+  const rows = metricRecords(mood, ser([6, 7, 7, 8, 5, 7, 6.5]), false, 'monday').map((r) => r.label);
   expect(rows.includes('Highest day') && rows.includes('Lowest day')).toBe(true);
   expect(!rows.some((l) => /best|worst/i.test(l))).toBe(true);
   const screen: Metric = {
@@ -182,7 +198,7 @@ test('ratings without a goal say highest and lowest, never best and worst', () =
     stat: 'avg',
     goal: { target: 4, lowerIsBetter: true },
   };
-  const sr = metricRecords(screen, ser([3.5, 4.5, 3, 3.75, 5, 3.25, 3.5]), false);
+  const sr = metricRecords(screen, ser([3.5, 4.5, 3, 3.75, 5, 3.25, 3.5]), false, 'monday');
   const lowest = present(sr.find((r) => r.label === 'Best day')); // lower is better: the best day is the lowest
   expect(lowest.value).toBe('3 h');
   expect(sr.some((r) => r.label === 'Days in a row within 4 h' && r.value === '2 days')).toBe(true);
@@ -197,7 +213,7 @@ test('a level metric (alcohol) counts days with any, and splits them by level', 
     stat: 'count',
     plainCount: true,
   };
-  const rows = metricRecords(alcohol, ser([0, 2, 0, 0, 1, 3, 0, 0, 0, 2]), false);
+  const rows = metricRecords(alcohol, ser([0, 2, 0, 0, 1, 3, 0, 0, 0, 2]), false, 'monday');
   const by = Object.fromEntries(rows.map((r) => [r.label, r]));
   expect(present(by['Days in a row without']).value).toBe('3 days');
   expect(present(by['Most in a week']).value).toBe('3 days'); // Mon 2 - Sun 8 Nov: three days with any
@@ -208,11 +224,16 @@ test('a level metric (alcohol) counts days with any, and splits them by level', 
 
 test('sums and averages get calendar weeks and months, not rolling 7 or 30 days', () => {
   const coffee: Metric = { key: 'coffee', label: 'Coffee', type: 'number', stat: 'sum' };
-  const labels = metricRecords(coffee, ser(Array.from({ length: 40 }, () => 2)), false).map((r) => r.label);
+  const labels = metricRecords(coffee, ser(Array.from({ length: 40 }, () => 2)), false, 'monday').map((r) => r.label);
   expect(labels.includes('Most in a week') && labels.includes('Most in a month')).toBe(true);
   expect(!labels.some((l) => /any 7|any 30|7-day|30-day/.test(l))).toBe(true);
   const steps: Metric = { key: 'steps', label: 'Steps', type: 'number', stat: 'avg', goal: { target: 4500 } };
-  const sr = metricRecords(steps, ser([5000, 6000, 4000, 4500, 7000, 3000, 5500, 4000, 4000, 4000, 4000, 4000]), false);
+  const sr = metricRecords(
+    steps,
+    ser([5000, 6000, 4000, 4500, 7000, 3000, 5500, 4000, 4000, 4000, 4000, 4000]),
+    false,
+    'monday',
+  );
   const best = present(sr.find((r) => r.label === 'Best week (average)'));
   expect(best.value).toBe('5,000');
   expect(best.when).toMatch(/^2–8 Nov 2026 · 7 of 7 logged/);

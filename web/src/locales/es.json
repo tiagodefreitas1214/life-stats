@@ -143,7 +143,11 @@
     "since": "desde {{span}}",
     "nothingYet": "Aún no hay nada registrado.",
     "nothingIn": "Nada registrado en {{year}}.",
-    "note": "{{scope}}, {{span}}. Los récords salen solo de los días que registraste: un día sin registrar, en blanco u omitido corta una racha y nunca cuenta como cero. Las semanas van de lunes a domingo y los meses siguen el calendario; la media de una semana necesita al menos 5 de sus días registrados, y la de un mes, 20. Entre récords iguales se muestra el más reciente.",
+    "note": "{{scope}}, {{span}}. Los récords salen solo de los días que registraste: un día sin registrar, en blanco u omitido corta una racha y nunca cuenta como cero. {{weeks}} y los meses siguen el calendario; la media de una semana necesita al menos 5 de sus días registrados, y la de un mes, 20. Entre récords iguales se muestra el más reciente.",
+    "weeks": {
+      "monday": "Las semanas van de lunes a domingo",
+      "sunday": "Las semanas van de domingo a sábado"
+    },
     "reached": "alcanzado {{times}}",
     "nowBest": "ahora {{now}} · mejor {{best}}",
     "bestWhen": "mejor: {{span}}",
@@ -527,6 +531,7 @@
     "group": {
       "appearance": "Apariencia",
       "layout": "Diseño",
+      "reading": "Lectura",
       "language": "Idioma"
     },
     "style": {
@@ -588,6 +593,29 @@
       "cardsNote": "Una tarjeta para cada métrica",
       "rows": "Filas compactas",
       "rowsNote": "Una línea para cada métrica, más densa"
+    },
+    "weekStart": {
+      "label": "La semana empieza el",
+      "help": "Para Esta semana y Semana pasada, las semanas de los récords, las barras por semana de los gráficos y el orden de Por día de la semana.",
+      "monday": "Lunes",
+      "sunday": "Domingo"
+    },
+    "font": {
+      "label": "Tipo de letra",
+      "help": "El tipo de letra del texto. Los números mantienen el del estilo.",
+      "default": "El del estilo",
+      "geist": "Geist",
+      "ibm-plex": "IBM Plex",
+      "inter": "Inter",
+      "newsreader": "Newsreader",
+      "plus-jakarta-sans": "Plus Jakarta Sans"
+    },
+    "textSize": {
+      "label": "Tamaño del texto",
+      "help": "Todo el texto de la página, gráficos incluidos.",
+      "small": "Pequeño",
+      "normal": "Normal",
+      "large": "Grande"
     },
     "language": {
       "label": "Idioma",
