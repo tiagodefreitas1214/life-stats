@@ -2,13 +2,14 @@
 // everything logged and the export links. Where it is (range, grouping, charted metrics) lives in place.ts and in
 // the address; the numbers come from stats.ts and the modules next to this one.
 import { memo, useEffect, useState, useSyncExternalStore } from 'react';
+import { CorrelationsPanel } from '../corr/CorrelationsPanel';
 import { CONFIG, entries, today } from '../data';
 import { saveHash } from '../nav';
 import type { Metric } from '../types';
 import { useStore } from '../useStore';
 import { listDays, scrollToView } from '../util';
 import { OverTime } from './OverTime';
-import { ExportPanel, LegacyCorrPanel, LoggedPanel, MonthsPanel, WeekdaysPanel } from './panels';
+import { ExportPanel, LoggedPanel, MonthsPanel, WeekdaysPanel } from './panels';
 import {
   chartedMetric,
   chooseDates,
@@ -152,7 +153,7 @@ const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
         }}
       />
       <WeekdaysPanel from={from} to={to} onChart={chartMetric} />
-      <LegacyCorrPanel from={from} to={to} version={drawn.version} />
+      <CorrelationsPanel from={from} to={to} version={drawn.version} />
       <LoggedPanel from={from} to={to} />
       <ExportPanel />
     </>

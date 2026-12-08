@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 // The Stats tab as the user meets it: the range, the chart and its controls, the cards, the months and weekdays,
-// everything logged, the export links, and the correlation panel corrview.js still draws (recorded here).
+// everything logged and the export links. CorrelationsPanel.test.tsx covers the correlation panel.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { TipLayer } from '../charts/tip';
-import { renderCorrelations } from '../corrview.js';
 import { setRepository } from '../data';
 import { goDay } from '../log/session';
 import { registerNav } from '../nav';
@@ -16,7 +15,6 @@ import { getPlace, startStatsPlace } from './place';
 import { StatsView } from './StatsView';
 
 vi.mock('../log/session', () => ({ goDay: vi.fn() }));
-vi.mock('../corrview.js', () => ({ bindCorr: vi.fn(), renderCorrelations: vi.fn(), openPair: vi.fn() }));
 
 const showView = vi.fn();
 const saveHash = vi.fn();
@@ -141,15 +139,4 @@ test('a day in Everything logged opens on the Log tab', () => {
 test('the export links come from the repository', () => {
   open();
   expect(screen.getByRole('link', { name: 'Everything (JSON)' }).getAttribute('href')).toBe('memory:export/data.json');
-});
-
-test('the correlation panel keeps what corrview.js drew, and is drawn again for a new range', () => {
-  open();
-  expect(renderCorrelations).toHaveBeenLastCalledWith('2026-12-07', '2026-12-08');
-  const findings = document.getElementById('corr-findings')!;
-  findings.textContent = 'drawn by corrview.js';
-  fireEvent.click(screen.getByRole('button', { name: 'Last week' }));
-  expect(renderCorrelations).toHaveBeenLastCalledWith('2026-11-30', '2026-12-06');
-  expect(document.getElementById('corr-findings')).toBe(findings);
-  expect(findings.textContent).toBe('drawn by corrview.js');
 });

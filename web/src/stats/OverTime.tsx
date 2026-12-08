@@ -6,7 +6,7 @@ import { CatDot } from '../components/CatDot';
 import { catOf, catVars, groupedMetrics } from '../data';
 import { TimeSeries, type TimeSeriesProps } from '../charts/TimeSeries';
 import { MIN_PAIR_DAYS, fmtR, linkWords, pairValues, pearson } from '../correlate';
-import { openPair } from '../corrview.js';
+import { openPair } from '../corr/selection';
 import { isAverage, yLabelFor, type Gran } from '../stats';
 import type { Metric } from '../types';
 import { fmt, fmt1, fmtClock, isHM, listDays, plural, shortDate } from '../util';

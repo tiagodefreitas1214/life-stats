@@ -15,7 +15,7 @@ test(
   'a view that fetches is stopped by the linter',
   async () => {
     expect(await rulesBroken("fetch('/api/config');\n", 'src/log/session.ts')).toContain('no-restricted-globals');
-    expect(await rulesBroken("window.fetch('/api/config');\n", 'src/corrview.js')).toContain(
+    expect(await rulesBroken("window.fetch('/api/config');\n", 'src/stats/place.ts')).toContain(
       'no-restricted-properties',
     );
     expect(await rulesBroken("export const x = () => fetch('/api');\n", 'src/repository/memory.ts')).toContain(

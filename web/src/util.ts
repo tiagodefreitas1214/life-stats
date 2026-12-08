@@ -1,8 +1,6 @@
-/* Shared helpers with no app state: DOM, dates, number formatting. */
+/* Shared helpers with no app state: dates, number formatting, motion. */
 import type { Metric } from './types';
 
-/** The element with this id, or null. Only the old correlation module uses it; it goes with it in 3.6.7. */
-export const $ = (id: string): HTMLElement | null => document.getElementById(id);
 const DAY_MS = 86400000;
 
 // ------------------------------------------------------------ dates
@@ -78,30 +76,7 @@ export function parseNumber(text: string, m: Partial<Metric>): number | null {
   return isFinite(n) ? n : null;
 }
 
-// ------------------------------------------------------------ DOM helper
-type Attr = string | number | boolean | null | undefined | EventListener;
-type Kid = Node | string | number | null | undefined | false | Kid[];
-
-export function el(tag: string, attrs?: Record<string, Attr> | null, ...kids: Kid[]): HTMLElement {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (v === null || v === undefined || v === false) continue;
-    if (k === 'class') node.className = String(v);
-    else if (k === 'text') node.textContent = String(v);
-    else if (k === 'value') (node as HTMLInputElement).value = String(v);
-    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v as EventListener);
-    else node.setAttribute(k, v === true ? '' : String(v));
-  }
-  for (const kid of (kids as unknown[]).flat()) {
-    if (kid === null || kid === undefined || kid === false) continue;
-    node.append((kid as Node).nodeType ? (kid as Node) : document.createTextNode(String(kid)));
-  }
-  return node;
-}
-
 // ------------------------------------------------------------ small pieces
-export const esc = (s: unknown): string =>
-  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const isSet = <T>(v: T | null | undefined): v is T => v !== null && v !== undefined;
 export function mean(a: number[]): number | null {
   return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;

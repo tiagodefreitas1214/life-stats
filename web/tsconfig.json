@@ -1,6 +1,5 @@
 {
-  // Type-checks src/ and the build config; Vite does the compiling, so nothing is emitted here.
-  // The plain .js modules from before the move are type-checked only once they become .ts (plan step 3.2 onwards).
+  // Type-checks src/, the end-to-end tests and the build config; Vite does the compiling, so nothing is emitted here.
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
@@ -13,12 +12,10 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "allowJs": true,
-    "checkJs": false,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts", "playwright.visual.config.ts", "eslint.config.js"]
+  "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts", "playwright.visual.config.ts"]
 }

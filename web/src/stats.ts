@@ -14,8 +14,8 @@ import {
   numText,
   plural,
   shortDate,
-} from './util.js';
-import { firstLogged, isYes, levelBreakdown, levelName, numOf, valueOf } from './data.js';
+} from './util';
+import { firstLogged, isYes, levelBreakdown, levelName, numOf, valueOf } from './data';
 import type { Metric, Value, ValueGetter } from './types';
 
 /** How a value compares with its goal: target reached, floor reached, below the floor, no goal, nothing logged. */

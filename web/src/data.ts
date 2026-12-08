@@ -1,7 +1,7 @@
 /* The loaded data every view shares (config, logged days, timeline events, skipped values), the lookups on it, and the
    repository the views save through. Changes go through the setters, which tell subscribers: the React views of plan
    step 3.5 on read the store with useSyncExternalStore(subscribe, storeVersion). */
-import { el, isSet } from './util.js';
+import { isSet } from './util';
 import type { Category, Config, Metric, Value } from './types';
 import type { Entry, Repository, Skip, TimelineEvent } from './repository/types';
 
@@ -126,17 +126,11 @@ function buildGroups(c: Config) {
 export const groupedMetrics = () => GROUPS;
 
 const catColor = (c: CategoryWithSlot) => (c.slot ? 'var(--cat-' + c.slot + ')' : 'var(--muted)');
-export const catStyle = (c: CategoryWithSlot) => '--cat:' + catColor(c);
-/** The same colour as a React style: { '--cat': … }. */
+/** A category's colour as a React style: { '--cat': … }. */
 export const catVars = (c: CategoryWithSlot) => ({ '--cat': catColor(c) });
 /** The category a metric belongs to (with its colour slot). */
 export const catOf = (m: Metric) => CAT_OF.get(m.key) || OTHER;
 export const colorOf = (m: Metric) => catColor(catOf(m));
-export const catDot = () => el('i', { class: 'catdot', 'aria-hidden': 'true' });
-
-export function catHead(c: CategoryWithSlot, extra?: Node | null) {
-  return el('div', { class: 'cathead' }, catDot(), el('h2', { text: c.label }), extra || null);
-}
 
 export const nameOf = (m: Pick<Metric, 'short' | 'label'>) => m.short || m.label;
 

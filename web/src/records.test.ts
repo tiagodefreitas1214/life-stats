@@ -12,7 +12,7 @@ import {
   streaksOf,
   weekRuns,
 } from './records.js';
-import { addDays } from './util.js';
+import { addDays } from './util';
 import type { Series } from './records';
 import type { Metric } from './types';
 

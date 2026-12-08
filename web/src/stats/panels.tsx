@@ -1,10 +1,7 @@
-// The Stats panels under the cards: Months at a glance, By weekday, the correlation panel (still drawn by
-// corrview.js until plan step 3.6.7), Everything logged in this range, and the export links.
-import { useEffect } from 'react';
+// The Stats panels under the cards: Months at a glance, By weekday, Everything logged in this range, and the export
+// links. (How the metrics move together is in corr/.)
 import { CatDot } from '../components/CatDot';
-import { bindCorr, renderCorrelations } from '../corrview.js';
 import { catVars, entries, groupedMetrics, repository } from '../data';
-import corrMarkup from '../legacy/corr.html?raw';
 import { goDay } from '../log/session';
 import { showView } from '../nav';
 import { bucketsOf, unitShort } from '../stats';
@@ -175,15 +172,6 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
       </div>
     </div>
   );
-}
-
-/** How the metrics move together: drawn by corrview.js into its own markup, which React sets once and leaves. */
-export function LegacyCorrPanel({ from, to, version }: { from: string; to: string; version: number }) {
-  useEffect(() => bindCorr(), []);
-  useEffect(() => {
-    renderCorrelations(from, to);
-  }, [from, to, version]);
-  return <div className="panel" id="corr-panel" dangerouslySetInnerHTML={{ __html: corrMarkup }} />;
 }
 
 /** Every day logged in the range, newest first; a click opens the day in the Log. */

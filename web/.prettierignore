@@ -2,13 +2,7 @@
 dist/
 node_modules/
 package-lock.json
-# The plain .js modules, index.html and style.css from before the move keep their hand-made layout; each file is
-# formatted when it becomes TypeScript or a React component (plan steps 3.2 to 3.6).
-index.html
-src/*.js
-src/style.css
-# The old views' markup, moved out of index.html as it was (plan step 3.5); each file goes when its view is ported
-src/legacy/
+# Fonts, textures and icons, copied as they are
 public/
 # Playwright's reports, and the pictures visual:base takes
 test-results/

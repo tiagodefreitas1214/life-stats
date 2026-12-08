@@ -7,7 +7,7 @@
    - an average over a week or month needs most of its days logged (MIN_WEEK of 7 days, MIN_MONTH days in a month);
    - of equal records the most recent is shown, with how many times it was reached;
    - "best" and "worst" only where a goal says which way is better, otherwise "highest" and "lowest". */
-import { fmt, fmtDate, isHM, isSet, listDays, mean, mondayOf, monthName, monthOf, numText, plural } from './util.js';
+import { fmt, fmtDate, isHM, isSet, listDays, mean, mondayOf, monthName, monthOf, numText, plural } from './util';
 import type { Metric } from './types';
 
 const MIN_WEEK = 5;

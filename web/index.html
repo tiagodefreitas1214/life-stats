@@ -1,32 +1,36 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Life Stats</title>
-<link rel="icon" href="/icon.ico" sizes="16x16 32x32 48x48">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<script>
-  // The server puts the saved style, mode, palettes and accent on <html>. "Match system" is resolved here, before the
-  // first paint, and followed when Windows switches between light and dark while the page is open. The palette in use
-  // is the light one in light mode and the dark one in dark mode.
-  (function () {
-    var root = document.documentElement, dark = matchMedia('(prefers-color-scheme: dark)');
-    window.applyMode = function () {
-      var pref = root.getAttribute('data-mode-pref') || 'system';
-      var mode = pref === 'system' ? (dark.matches ? 'dark' : 'light') : pref;
-      root.setAttribute('data-mode', mode);
-      root.setAttribute('data-palette', root.getAttribute(mode === 'dark' ? 'data-dark-palette' : 'data-light-palette') || 'default');
-    };
-    window.applyMode();
-    dark.addEventListener('change', window.applyMode);
-  })();
-</script>
-<link rel="stylesheet" href="/src/style.css">
-</head>
-<body>
-<!-- React draws the page in here (src/main.tsx, src/App.tsx). -->
-<main class="wrap" id="root"></main>
-<script type="module" src="/src/main.tsx"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Life Stats</title>
+    <link rel="icon" href="/icon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script>
+      // The server puts the saved style, mode, palettes and accent on <html>. "Match system" is resolved here, before the
+      // first paint, and followed when Windows switches between light and dark while the page is open. The palette in use
+      // is the light one in light mode and the dark one in dark mode.
+      (function () {
+        var root = document.documentElement,
+          dark = matchMedia('(prefers-color-scheme: dark)');
+        window.applyMode = function () {
+          var pref = root.getAttribute('data-mode-pref') || 'system';
+          var mode = pref === 'system' ? (dark.matches ? 'dark' : 'light') : pref;
+          root.setAttribute('data-mode', mode);
+          root.setAttribute(
+            'data-palette',
+            root.getAttribute(mode === 'dark' ? 'data-dark-palette' : 'data-light-palette') || 'default',
+          );
+        };
+        window.applyMode();
+        dark.addEventListener('change', window.applyMode);
+      })();
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- React draws the page in here (src/main.tsx, src/App.tsx). -->
+    <main class="wrap" id="root"></main>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
