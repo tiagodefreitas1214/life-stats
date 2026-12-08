@@ -124,8 +124,11 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
     (`options.ts`, the list of settings and their values; `SettingsView.tsx`), `missing/` (`days.ts`, the blank and
     skipped days, also behind the Log tab's reminder; `MissingView.tsx`), `timeline/` (`events.ts`, the rules with no
     DOM; `TimelineView.tsx`, `EventCard.tsx`, `MonthNumbers.tsx`, `tags.tsx`), `records/` (`view.ts`, what the tab
-    shows, from `records.ts`; `RecordsView.tsx`); small shared pieces in `components/`
-  - Old views, ported to React one by one in step 3.6: `log.js`, `statsview.js`, `corrview.js`, `charts.js` (SVG)
+    shows, from `records.ts`; `RecordsView.tsx`), `log/` (`session.ts`, the open day, its unsaved draft and its
+    saving, with no DOM, which the shell flushes before switching tabs or leaving; `model.ts`, the rules;
+    `LogView.tsx`, `controls.tsx`, `Reminder.tsx`); small shared pieces in `components/` (`ProgressBar.tsx`, the goal
+    bar, with `meter.ts`)
+  - Old views, ported to React one by one in step 3.6: `statsview.js`, `corrview.js`, `charts.js` (SVG)
 - **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, and for a palette or
   accent its block in `style.css`. The tests check that they agree.
 - **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run

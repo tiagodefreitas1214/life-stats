@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // The Missing data tab as the user meets it: blank days newest first, filled in or skipped, and skipped values
-// brought back. The Log tab is still an old module, so what it does is only recorded.
+// brought back. Opening a day on the Log tab is only recorded here (LogView.test.tsx covers the tab).
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { setConfig, setEntries, setRepository, setSkipped } from '../data';
-import { goDay, renderReminder } from '../log.js';
+import { goDay } from '../log/session';
 import { registerNav } from '../nav';
 import { DEFAULT_SETTINGS, SETTING_VALUES } from '../repository/fixtures';
 import { MemoryRepository } from '../repository/memory';
@@ -12,7 +12,7 @@ import type { Config } from '../types';
 import { longDate } from '../util';
 import { MissingView } from './MissingView';
 
-vi.mock('../log.js', () => ({ goDay: vi.fn(), renderReminder: vi.fn() }));
+vi.mock('../log/session', () => ({ goDay: vi.fn() }));
 
 const CONFIG: Config = {
   startDate: '2026-12-04',
@@ -72,7 +72,6 @@ test('a skipped value leaves the list, is saved, and can be brought back from Sk
   fireEvent.click(skipButton('Sleep', '2026-12-04')!);
   await waitFor(() => expect(skipButton('Sleep', '2026-12-04')).toBeNull());
   expect(await repo.listSkipped()).toEqual([{ day: '2026-12-04', metric: 'sleep' }]);
-  expect(renderReminder).toHaveBeenCalledTimes(1);
   expect(rows().map((r) => r.day)).toEqual([longDate('2026-12-06'), longDate('2026-12-05')]);
 
   const skipped = document.querySelector('#missing-skipped details')!;
@@ -103,7 +102,6 @@ test('when skipping fails, nothing moves and the page says why', async () => {
     expect(screen.getByRole('status').textContent).toBe("Not skipped: can't reach the tracker server"),
   );
   expect(skipButton('Gym', '2026-12-06')).not.toBeNull();
-  expect(renderReminder).not.toHaveBeenCalled();
 });
 
 test('Fill in opens that day on the Log tab', () => {
