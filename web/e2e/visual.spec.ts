@@ -4,12 +4,12 @@
 //   npm run visual:compare   on the branch
 // Soft checks, so one run reports every view that differs, with its diff picture in test-results/visual/.
 import { expect, test } from './fixtures';
-import { LOOKS, forEachTab, useLook } from './views';
+import { LOOKS, forEachView, useLook } from './views';
 
 for (const { style, mode } of LOOKS) {
   test(`looks the same: ${style}, ${mode}`, async ({ page, request }) => {
     await useLook(request, style, mode);
-    await forEachTab(page, style, async (view) => {
+    await forEachView(page, style, async (view) => {
       await expect.soft(page).toHaveScreenshot(`${style}-${mode}-${view}.png`, { fullPage: true });
     });
   });

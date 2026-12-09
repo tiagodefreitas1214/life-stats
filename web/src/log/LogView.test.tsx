@@ -138,9 +138,14 @@ test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Cl
   const slider = within(happy).getByRole('slider', { name: 'Happiness' }) as HTMLInputElement;
   expect(happy.querySelector('.slider')?.classList.contains('unset')).toBe(true);
   expect(within(happy).getByText('not rated — drag to rate')).toBeTruthy();
+  expect(slider.title).toBe('not rated — drag to rate'); // compact rows show the hint only as the tooltip
+  expect(within(happy).getByText('/ 10')).toBeTruthy(); // cards hide it while unrated; compact rows keep it
   expect(slider.value).toBe('5');
 
   fireEvent.click(slider); // tapping the waiting thumb rates it there
+  expect(happy.querySelector('.slider')?.classList.contains('unset')).toBe(false);
+  expect(within(happy).queryByText('not rated — drag to rate')).toBeNull();
+  expect(slider.title).toBe('');
   expect(within(happy).getByText('/ 10')).toBeTruthy();
   expect(happy.querySelector('.readout')?.textContent).toBe('5');
 
@@ -153,6 +158,8 @@ test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Cl
 
   fireEvent.click(within(happy).getByRole('button', { name: 'Clear' }));
   expect(happy.querySelector('.slider')?.classList.contains('unset')).toBe(true);
+  expect(within(happy).getByText('not rated — drag to rate')).toBeTruthy();
+  expect(slider.title).toBe('not rated — drag to rate');
   await save();
   expect(entries['2026-12-08']?.values.happy).toBeNull();
 });

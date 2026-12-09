@@ -836,7 +836,8 @@ textarea {
   font: var(--figure-weight) calc(24px * var(--text-scale))/1.1 var(--font-figure);
   font-variant-numeric: lining-nums tabular-nums;
 }
-.sliderhead .of {
+.sliderhead .of,
+.sliderhead .notrated {
   color: var(--muted);
   font-size: calc(13px * var(--text-scale));
 }
@@ -861,6 +862,11 @@ textarea {
 }
 .slider.unset .readout {
   color: var(--muted);
+}
+/* Unrated, a card shows the hint in place of "/ 10" and Clear. */
+.slider.unset .of,
+.slider.unset .textbtn {
+  display: none;
 }
 .stepper {
   display: flex;
@@ -942,18 +948,31 @@ textarea {
 .cat .metric {
   border-top: 3px solid var(--cat);
 }
+/* The category bar sticks to the top. The page and its texture show through it until it is stuck over the cards. */
 .catnav {
   position: sticky;
   top: 0;
   z-index: 5;
+  container-type: scroll-state;
+  margin: -10px -16px;
+}
+.catnav-chips {
   display: flex;
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin: -10px -16px;
   padding: 10px 16px;
-  background: color-mix(in oklab, var(--bg) 90%, transparent);
-  backdrop-filter: blur(6px);
+  transition:
+    background-color 0.2s,
+    backdrop-filter 0.2s,
+    box-shadow 0.2s;
+}
+@container scroll-state(stuck: top) {
+  .catnav-chips {
+    background-color: color-mix(in oklab, var(--bg) 90%, transparent);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.55);
+  }
 }
 .chip {
   display: inline-flex;
@@ -1019,7 +1038,21 @@ textarea {
   min-height: 0;
 }
 [data-metric-view='rows'] #metrics .sliderhead .readout {
+  min-width: 4ch; /* "9.75" */
+  text-align: end;
   font-size: calc(20px * var(--text-scale));
+}
+/* The head keeps one width whatever the slider shows, so the bar beside it never changes length: "/ 10" stays,
+   Clear keeps its place while unrated, and the hint is only the slider's tooltip. */
+[data-metric-view='rows'] #metrics .slider.unset .of {
+  display: inline;
+}
+[data-metric-view='rows'] #metrics .slider.unset .textbtn {
+  display: block;
+  visibility: hidden;
+}
+[data-metric-view='rows'] #metrics .notrated {
+  display: none;
 }
 [data-metric-view='rows'] #metrics .stepper input {
   font-size: calc(17px * var(--text-scale));
@@ -2988,9 +3021,8 @@ details[open]::details-content {
   block-size: auto;
 }
 
-/* sticky bars lift off the page once it scrolls under them */
+/* the range bar lifts off the page once it scrolls under it (the category bar lifts once stuck: .catnav-chips) */
 @supports (animation-timeline: scroll()) {
-  .catnav,
   .rangebar {
     animation: lift linear both;
     animation-timeline: scroll(root);

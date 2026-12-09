@@ -69,22 +69,25 @@ export function LogView() {
         </button>
       </div>
 
+      {/* The nav sticks; the box inside gets a background only while it is stuck (style.css). */}
       <nav className="catnav" id="catnav" aria-label={t('log.jump')}>
-        {groups.map((g) => (
-          <button
-            key={g.cat.key}
-            type="button"
-            className="chip"
-            style={catVars(g.cat)}
-            onClick={() => {
-              const section = sections.current.get(g.cat.key);
-              if (section) scrollToView(section);
-            }}
-          >
-            <CatDot />
-            <span data-user-text>{g.cat.label}</span>
-          </button>
-        ))}
+        <div className="catnav-chips">
+          {groups.map((g) => (
+            <button
+              key={g.cat.key}
+              type="button"
+              className="chip"
+              style={catVars(g.cat)}
+              onClick={() => {
+                const section = sections.current.get(g.cat.key);
+                if (section) scrollToView(section);
+              }}
+            >
+              <CatDot />
+              <span data-user-text>{g.cat.label}</span>
+            </button>
+          ))}
+        </div>
       </nav>
       {/* Every load starts the controls fresh, as a new day should (a box half typed in is not carried over). */}
       <div className="cats" id="metrics" key={s.loads}>

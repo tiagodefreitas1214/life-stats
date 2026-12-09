@@ -40,7 +40,7 @@ npm run dev                        # the page with live reload on :5173, /api/ s
 npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
 npm run e2e                        # build, then end-to-end tests (Playwright) on a demo server on port 8790;
                                    # Edge on Windows, Chromium elsewhere; screenshots in test-results/screenshots/
-npm run visual:base                # on main, before branching: pictures of the 36 views into e2e-baseline/ (gitignored)
+npm run visual:base                # on main, before branching: pictures of the 42 views into e2e-baseline/ (gitignored)
 npm run visual:compare             # on the branch, the same day: every view must match them pixel for pixel
 
 py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries   # builds web/, then lifestats-server.exe
