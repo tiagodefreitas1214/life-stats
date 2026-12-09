@@ -76,6 +76,7 @@ function cutOff(page: Page): Promise<string[]> {
 
 for (const style of ['fieldnotes', 'graphite', 'daylight']) {
   test(`at the large text size no control cuts off its text: ${style}`, async ({ page, request }) => {
+    test.slow(); // 7 views: on a busy PC they take more than the usual 30 s
     await useLook(request, style, 'light');
     expect((await request.put('/api/settings', { data: { textSize: 'large' } })).ok()).toBe(true);
     await forEachView(page, style, async (view) => {

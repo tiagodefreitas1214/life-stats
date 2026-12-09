@@ -8,7 +8,7 @@
 // The browser draws without the GPU: GPU drawing dithers colour gradients (the correlation bar) a little differently
 // on each run, which a zero-tolerance comparison would report as a change.
 // A view gets 15 s (not 5) to settle into two identical pictures in a row: the long Stats page sometimes needs it.
-// A look gets 60 s (not 30) for its 7 views: drawn without the GPU, one has taken over 30 s.
+// A look gets 150 s (not 30) for its 7 views: a view that differs uses its whole 15 s before it is reported.
 import { defineConfig } from '@playwright/test';
 import base from './playwright.config';
 
@@ -18,7 +18,7 @@ export default defineConfig({
   testIgnore: [],
   outputDir: 'test-results/visual',
   snapshotPathTemplate: '{testDir}/../e2e-baseline/{arg}{ext}',
-  timeout: 60_000,
+  timeout: 150_000,
   expect: { ...base.expect, timeout: 15_000, toHaveScreenshot: { maxDiffPixels: 0, threshold: 0 } },
   projects: (base.projects ?? []).map((project) => ({
     ...project,

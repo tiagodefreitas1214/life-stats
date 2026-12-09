@@ -87,8 +87,7 @@ test('cards: an unrated slider shows the hint and no Clear; a rated one shows "/
 
 test.describe('compact rows', () => {
   test.afterEach(async ({ request }) => {
-    // Whatever happened, the next tests get cards and the default look back.
-    await useMetricView(request, 'cards');
+    // Whatever happened, the next tests get the default look back, cards included.
     await useLook(request, 'fieldnotes', 'system');
   });
 

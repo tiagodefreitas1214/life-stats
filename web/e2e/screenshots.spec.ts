@@ -8,6 +8,7 @@ import { LOOKS, forEachView, useLook } from './views';
 
 for (const { style, mode } of LOOKS) {
   test(`screenshots: ${style}, ${mode}`, async ({ page, request }) => {
+    test.slow(); // 7 views: on a busy PC they take more than the usual 30 s
     await useLook(request, style, mode);
     await forEachView(page, style, async (view) => {
       await page.screenshot({ path: `test-results/screenshots/${style}-${mode}-${view}.png`, fullPage: true });

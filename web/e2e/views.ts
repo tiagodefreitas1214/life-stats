@@ -9,9 +9,19 @@ const MODES = ['light', 'dark'] as const;
 /** Every style in light and dark. */
 export const LOOKS = STYLES.flatMap((style) => MODES.map((mode) => ({ style, mode })));
 
-/** Save a look with the default palettes and accent, as the Settings tab would. */
+/**
+ * Save a look with the default palettes and accent and the Log in cards, as the Settings tab would. Cards too, so a look
+ * starts the same even after a test that timed out in compact rows.
+ */
 export async function useLook(request: APIRequestContext, style: string, mode: string) {
-  const settings = { style, mode, lightPalette: 'default', darkPalette: 'default', accent: 'classic' };
+  const settings = {
+    style,
+    mode,
+    lightPalette: 'default',
+    darkPalette: 'default',
+    accent: 'classic',
+    metricView: 'cards',
+  };
   const saved = await request.put('/api/settings', { data: settings });
   expect(saved.ok()).toBe(true);
 }
