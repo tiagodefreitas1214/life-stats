@@ -1,4 +1,4 @@
-// Pixel-for-pixel comparison of the 36 views (e2e/visual.spec.ts) with pictures from main, on this computer only:
+// Pixel-for-pixel comparison of the 42 views (e2e/visual.spec.ts) with pictures from main, on this computer only:
 // fonts render a little differently on each system, so the pictures are never committed (e2e-baseline/ is
 // gitignored) and CI never runs this. Take them the same day you compare: the demo data follows today's date.
 //

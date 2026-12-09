@@ -1,8 +1,9 @@
 // The reading settings from end to end: the week start, the font and the text size are saved, go on <html> and stay
-// after a reload; and at the large text size no control cuts off its text, in any style, on any tab.
+// after a reload; and at the large text size no control cuts off its text, in any style, on any tab or in the Log's
+// compact rows.
 import type { Page } from '@playwright/test';
 import { expect, openView, test } from './fixtures';
-import { forEachTab, useLook } from './views';
+import { forEachView, useLook } from './views';
 
 const DEFAULTS = { weekStart: 'monday', font: 'default', textSize: 'normal' };
 
@@ -77,7 +78,7 @@ for (const style of ['fieldnotes', 'graphite', 'daylight']) {
   test(`at the large text size no control cuts off its text: ${style}`, async ({ page, request }) => {
     await useLook(request, style, 'light');
     expect((await request.put('/api/settings', { data: { textSize: 'large' } })).ok()).toBe(true);
-    await forEachTab(page, style, async (view) => {
+    await forEachView(page, style, async (view) => {
       await expect(page.locator('html')).toHaveAttribute('data-text-size', 'large');
       expect(await cutOff(page), `${view} in ${style}`).toEqual([]);
     });
