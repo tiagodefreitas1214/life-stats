@@ -6,7 +6,7 @@ Every notable change to Life Stats, newest first. The format follows
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-08
+## [0.2.0] - 2026-12-09
 
 Life Stats in Spanish, with settings for reading: the day weeks start on, the font and the text size. The page was
 rebuilt on React and TypeScript underneath, and looks and works as before; the data model that will sync the log
@@ -51,6 +51,13 @@ across devices is designed and tested, though not used yet. Install it over 0.1.
   ([ADR 0011](https://github.com/tiagodefreitas1214/life-stats/blob/main/docs/adr/0011-data-model.md)):
   one row per value, with ids made on the device and times in UTC, and a converter from today's export with nothing
   lost. The app doesn't use it yet.
+
+### Fixed
+- In compact rows (Settings → Metrics), a slider's bar no longer grows and shrinks as you move it, press − or +, or
+  clear it: the number beside it keeps one width, "/ 10" stays and Clear keeps its place. While a slider is unrated,
+  "not rated — drag to rate" shows when you point at it.
+- The Log's category bar lets the page's background and texture show through at the top of the page; it gets its
+  soft background and shadow only while it is stuck over the cards.
 
 ## [0.1.0] - 2026-12-02
 

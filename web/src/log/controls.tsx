@@ -99,11 +99,14 @@ function Slider({ m, value, onChange }: ControlProps) {
   };
   return (
     <div className={'slider' + (unset ? ' unset' : '')}>
+      {/* Unrated, a card shows the hint in place of "/ 10" and Clear; compact rows keep "/ 10" and Clear's place, so
+          the bar beside them never changes length, and show the hint only as the slider's tooltip (style.css). */}
       <div className="sliderhead">
         <span className="readout">{unset ? '–' : fmt(at)}</span>
-        <span className="of">{unset ? t('log.notRated') : '/ ' + m.max}</span>
+        <span className="of">{'/ ' + m.max}</span>
+        {unset ? <span className="notrated">{t('log.notRated')}</span> : null}
         <span className="spacer" />
-        <button className="textbtn" type="button" hidden={unset} onClick={() => onChange(null)}>
+        <button className="textbtn" type="button" onClick={() => onChange(null)}>
           {t('log.clear')}
         </button>
       </div>
@@ -122,6 +125,7 @@ function Slider({ m, value, onChange }: ControlProps) {
           max={String(m.max ?? 10)}
           step={String(step)}
           aria-label={m.label}
+          title={unset ? t('log.notRated') : undefined}
           data-user-text
           value={String(at)}
           onChange={(e) => take(Number(e.currentTarget.value))}

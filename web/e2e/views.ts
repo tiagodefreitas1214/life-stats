@@ -3,7 +3,7 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { TABS, expect, openView } from './fixtures';
 
-const STYLES = ['fieldnotes', 'graphite', 'daylight'] as const;
+export const STYLES = ['fieldnotes', 'graphite', 'daylight'] as const;
 const MODES = ['light', 'dark'] as const;
 
 /** Every style in light and dark. */
