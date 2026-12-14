@@ -48,7 +48,7 @@ export function chartGran(chosen: Gran | null, from: string, to: string, metrics
   return gran === 'day' && metrics.some((m) => m.type === 'bool') ? 'week' : gran; // a single yes/no is not a trend
 }
 
-export interface SeriesPoint {
+interface SeriesPoint {
   v: number | null;
   lo: number | null;
   hi: number | null;
@@ -207,24 +207,19 @@ export function legendItems(list: Series[], gran: Gran): LegendItem[] {
 
 /** The Over time chart for one range: the charted metrics, their grouping, and their series from the first entry. */
 export interface OverTime {
-  ms: Metric[];
   gran: Gran;
-  /** Single days can't be picked: a yes/no habit is charted. */
-  anyBool: boolean;
   /** Where the chart starts: the first entry of the charted metrics, never before the range. */
   start: string;
-  buckets: Bucket[];
   list: Series[];
 }
 
 /** null when nothing was logged for the charted metrics in the range. */
 export function overTime(from: string, to: string, ms: Metric[], chosen: Gran | null): OverTime | null {
-  const anyBool = ms.some((x) => x.type === 'bool');
   const gran = chartGran(chosen, from, to, ms);
   const start = dataStart(ms, from);
   if (start === null || start > to) return null;
   const buckets = bucketsOf(start, to, gran);
   const list = ms.map((x) => chartSeries(x, buckets, gran));
   if (!list.some((s) => s.withData.length)) return null;
-  return { ms, gran, anyBool, start, buckets, list };
+  return { gran, start, list };
 }

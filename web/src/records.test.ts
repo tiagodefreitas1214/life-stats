@@ -1,5 +1,5 @@
 // Records are computed only from logged days. Each test builds a small series by hand with a known answer.
-// Run with:  npm test  (in web/). Moved from tests/records.test.mjs (node:test) in plan step 3.2, unchanged.
+// Run with:  npm test  (in web/).
 import { expect, test } from 'vitest';
 import {
   bestPeriod,

@@ -37,7 +37,7 @@ export function Tabs({ open, onOpen }: { open: View; onOpen: (view: View) => voi
 
   return (
     <nav className="tabs" aria-label={t('tabs.label')}>
-      {/* display: contents, so the tabs stay laid out by the nav as before */}
+      {/* display: contents, so the nav lays out the tabs as if this element weren't there */}
       <div className="tablist" role="tablist" aria-label={t('tabs.label')} ref={list}>
         {VIEWS.map(({ view }) => (
           <button

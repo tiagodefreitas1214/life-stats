@@ -6,7 +6,7 @@ import type { Place } from '../shell/hash';
 import type { Metric } from '../types';
 import { scrollToView } from '../util';
 
-export interface CorrSelection {
+interface CorrSelection {
   /** The pair picked in the grid or the findings; null: the clearest one is shown. */
   pair: [string, string] | null;
   /** 0: the same day; 1: each metric against another one the next day. */

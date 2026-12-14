@@ -542,7 +542,6 @@ body::before,
   flex-direction: column;
   gap: 24px;
 }
-h1,
 h2,
 h3 {
   font-family: var(--font-display);
@@ -1100,8 +1099,7 @@ textarea {
 .sw.f-low {
   background: var(--low-mark);
 }
-.meter .fill.f-empty,
-.meter .fill.f-neutral {
+.meter .fill.f-empty {
   background: transparent;
 }
 .meter .tick {
@@ -2516,8 +2514,6 @@ a.textbtn {
 }
 
 .notice {
-  background: var(--ok-soft);
-  color: var(--ok);
   border-radius: var(--radius-sm);
   padding: 10px 14px;
   font-size: calc(14px * var(--text-scale));

@@ -198,7 +198,7 @@ export function withUnit(v: number, word: string): string {
 export const goalNum = (v: number, word: string): number =>
   word === 'day' || word === 'night' ? Math.round(v) : Math.round(v * 10) / 10;
 
-export function goalText(_m: Metric, goal: ScaledGoal | null, unitWord: string): string {
+export function goalText(goal: ScaledGoal | null, unitWord: string): string {
   if (!goal) return t('goal.none');
   const parts: string[] = [];
   const words = goal.lower ? ['goal.limit', 'goal.atMost'] : ['goal.target', 'goal.floor'];

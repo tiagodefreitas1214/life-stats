@@ -77,18 +77,6 @@ export function tipProps(o: TipOptions = {}) {
   };
 }
 
-/** The same for a box drawn outside React (the correlation panel until plan step 3.6.7): data-tip marks only. */
-export function bindTips<T extends HTMLElement>(box: T): T {
-  box.setAttribute('data-tips', '');
-  const move = (e: PointerEvent) => handle(box, e.target, e.clientX, e.clientY, {});
-  box.addEventListener('pointermove', move);
-  box.addEventListener('pointerdown', move);
-  box.addEventListener('pointerleave', (e) => {
-    if (e.pointerType === 'mouse') hideTip();
-  });
-  return box;
-}
-
 /** The tooltip box itself, once per page (App). */
 export function TipLayer() {
   const shown = useSyncExternalStore(subscribe, () => tip);

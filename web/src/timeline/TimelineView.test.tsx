@@ -5,7 +5,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { events, setConfig, setEntries, setEvents, setRepository } from '../data';
 import { setLanguage } from '../i18n';
-import { DEFAULT_SETTINGS, SETTING_VALUES } from '../repository/fixtures';
+import { DEFAULT_SETTINGS } from '../repository/fixtures';
+import { SETTING_OPTIONS } from '../settings/options';
 import { MemoryRepository } from '../repository/memory';
 import type { TimelineEvent } from '../repository/types';
 import type { Config } from '../types';
@@ -37,7 +38,7 @@ beforeEach(async () => {
   repo = new MemoryRepository({
     config: CONFIG,
     settings: DEFAULT_SETTINGS,
-    settingOptions: SETTING_VALUES,
+    settingOptions: SETTING_OPTIONS,
     events: EVENTS,
   });
   setRepository(repo);

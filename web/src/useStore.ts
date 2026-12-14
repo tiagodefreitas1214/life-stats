@@ -1,4 +1,4 @@
-// How a React view reads the store (data.ts): it draws again after every change, whoever made it (an old view, a
+// How a React view reads the store (data.ts): it draws again after every change, whoever made it (another view, a
 // save, a reload).
 import { useSyncExternalStore } from 'react';
 import { storeVersion, subscribe } from './data';

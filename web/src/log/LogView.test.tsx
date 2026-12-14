@@ -5,7 +5,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { entries, setConfig, setEntries, setRepository, setSkipped } from '../data';
 import { registerNav } from '../nav';
-import { DEFAULT_SETTINGS, SETTING_VALUES } from '../repository/fixtures';
+import { DEFAULT_SETTINGS } from '../repository/fixtures';
+import { SETTING_OPTIONS } from '../settings/options';
 import { MemoryRepository } from '../repository/memory';
 import { longDate } from '../util';
 import { LOG_CONFIG } from './fixtures';
@@ -19,7 +20,7 @@ const showView = vi.fn();
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 8, 12)); // Tuesday 8 December, noon
-  repo = new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_VALUES });
+  repo = new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_OPTIONS });
   const blank = Object.fromEntries(LOG_CONFIG.metrics.map((m) => [m.key, null]));
   await repo.saveDay('2026-12-07', { ...blank, sleep: 7, coffee: 3, anger: 1, gym: true });
   setRepository(repo);

@@ -11,7 +11,7 @@ export interface SettingOption {
 }
 
 /** How a setting is shown: what its choices look like. A font's choices are segmented, each in its own font. */
-export type SettingKind = 'style' | 'segmented' | 'font' | 'palette' | 'accent' | 'layout';
+type SettingKind = 'style' | 'segmented' | 'font' | 'palette' | 'accent' | 'layout';
 
 export interface Setting {
   key: string;

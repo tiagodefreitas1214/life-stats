@@ -7,7 +7,8 @@ import { TipLayer } from '../charts/tip';
 import { setRepository } from '../data';
 import { goDay } from '../log/session';
 import { registerNav } from '../nav';
-import { DEFAULT_SETTINGS, SETTING_VALUES } from '../repository/fixtures';
+import { DEFAULT_SETTINGS } from '../repository/fixtures';
+import { SETTING_OPTIONS } from '../settings/options';
 import { MemoryRepository } from '../repository/memory';
 import { LOG_CONFIG } from '../log/fixtures';
 import { loadStatsLog } from './fixtures';
@@ -26,7 +27,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList); // jsdom has none: less motion
   setRepository(
-    new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_VALUES }),
+    new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_OPTIONS }),
   );
   loadStatsLog();
   startStatsPlace({ view: 'stats' });

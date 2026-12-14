@@ -99,7 +99,7 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
       </div>
       <details className="allpairs">
         <summary>
-          {/* One text node with its space, as before: two nodes shift the hint by a sub-pixel. */}
+          {/* One text node with its space: two nodes shift the hint by a sub-pixel. */}
           {`${t('corr.allPairs')} `}
           <span className="hint">{t('corr.allPairsHint')}</span>
         </summary>
@@ -294,7 +294,7 @@ function PairDetail({ cell, days, lag }: { cell: Cell | null; days: string[]; la
           <p>
             {n < MIN_PAIR_DAYS
               ? t('corr.onlyDays', { days: plural(n, 'day'), n: MIN_PAIR_DAYS })
-              : t('corr.sameEvery', { name: (n >= MIN_PAIR_DAYS && new Set(xs).size === 1 ? a : b).label })}
+              : t('corr.sameEvery', { name: (new Set(xs).size === 1 ? a : b).label })}
           </p>
         </>
       ) : (
