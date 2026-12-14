@@ -151,14 +151,14 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
 - **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, its words in both
   `locales/*.json` (`settings.<key>.<value>`), and for a palette or accent its block in `style.css`. The tests check
   that they agree.
-- **`tools/`**: one-off scripts the user runs on their own data, such as `upgrade_config_phase1.py` (dry run
-  first, backup before writing); the server build (`build_server.py`, `lifestats-server.spec`, pinned
-  `requirements-build.txt`, ADR 0008); `draw-icon.ps1` (the `.ico` from the numbers of `web/public/icon.svg`); and the
-  smoke and install tests (`smoke-server-exe.ps1`, `smoke-desktop.ps1`, `test-installer.ps1`).
+- **`tools/`**: the server build (`build_server.py`, `lifestats-server.spec`, pinned `requirements-build.txt`, ADR
+  0008); `draw-icon.ps1` (the `.ico` from the numbers of `web/public/icon.svg`); and the smoke and install tests
+  (`smoke-server-exe.ps1`, `smoke-desktop.ps1`, `test-installer.ps1`). A one-off script for the user's own data goes
+  here too: dry run first, backup before writing.
 - **Tests** in `tests/`: `test_server.py` (unittest, each test on a temp data folder and port 8799; the static-file
   tests use a small stand-in page, so the Python tests never need Node or a build),
   `test_embeddable.py` (real server processes on temp folders and system-picked ports), `test_import.py`
-  (imports between temp folders), `test_upgrade_config.py` (the tools, on temp copies), `test_build_tools.py`,
+  (imports between temp folders), `test_build_tools.py`,
   `test_desktop.py` and `test_installer_guard.py` (the build and app config, the install test's guards),
   `test_release.py` (version and changelog), `test_model_schema.py` (the new model's `schema.sql` in Python's
   sqlite3); the page's unit tests next to their modules in `web/src/*.test.ts`

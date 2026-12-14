@@ -6,6 +6,12 @@ Every notable change to Life Stats, newest first. The format follows
 
 ## [Unreleased]
 
+### Removed
+- `tools/upgrade_config_phase1.py`, which brought a config from before Phase 1 up to date (Anger's levels, Sadness):
+  it has done its job. A config that still needs it can be updated with 0.2.0's copy of the script.
+- A `config.json` next to `lifestats.py`, where the config lived before `data/`, is no longer copied into a new data
+  folder: a new folder always starts from `config.example.json`.
+
 ## [0.2.0] - 2026-12-14
 
 Life Stats in Spanish, with settings for reading: the day weeks start on, the font and the text size. The page was

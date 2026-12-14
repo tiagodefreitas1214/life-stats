@@ -260,12 +260,6 @@ impl Server {
         self.state.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    /// The port the server answers on, once it does.
-    #[allow(dead_code)]
-    pub fn port(&self) -> Option<u16> {
-        self.lock().port
-    }
-
     /// Whether the server process has stopped, and with which exit code.
     fn exited(&self) -> Option<Option<i32>> {
         let mut state = self.lock();
