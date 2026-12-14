@@ -1,6 +1,6 @@
 # Cleanup before Phase 4
 
-**Status:** planned on 2026-12-10, waiting for the go-ahead. Milestone
+**Status:** in progress since 2026-12-14. Milestone
 [Cleanup (before Phase 4)](https://github.com/tiagodefreitas1214/life-stats/milestone/17), one issue per PR.
 
 **Goal, in this order:**
@@ -108,11 +108,13 @@ switch = from the click to the new view drawn plus two frames; long tasks = main
 Order: safest and most useful first (dead code, docs), then tests, structure, CSS, speed, release.
 
 - [x] **C.P This plan** (#73).
-- [ ] **C.0 Stable `visual:compare` on Stats** (#71, bug). The over-time chart's labels move by a fraction of a pixel
-  between some runs, so a zero-tolerance comparison can't be trusted on Stats. Not seen in two runs on 2026-12-10 at
-  full speed; first reproduce it (a slow CPU through CDP throttling is the likely trigger), then a test that fails,
-  then the fix. The chart's width is a whole number (`clientWidth`), so the cause is elsewhere. *Expect:* `visual:compare` passes twice in a row on
-  the same page. *Risk:* low; the one PR allowed to move Stats by a sub-pixel (checked by eye).
+- [x] **C.0 Stable `visual:compare` on Stats** (#71, bug). The over-time chart's labels move by a fraction of a pixel
+  between some runs, so a zero-tolerance comparison can't be trusted on Stats. *Found:* not the width. A picture
+  taken while the chart's columns were still growing in came out with greyscale text and bar edges a fraction of a
+  pixel off, even with Playwright's `animations: 'disabled'`. *Fix:* the visual pictures are taken with animations
+  and transitions switched off (`holdStill` in `e2e/views.ts`); the page itself is unchanged. A test takes Stats
+  while it grows and once settled and wants the same picture (failed 3 of 3 without the fix, passed 5 of 5 with it);
+  `visual:compare` passed twice in a row on the same page.
 - [ ] **C.1 Dead code in the page** (#74). `bindTips` (never called); `export` dropped from 8 names and 13 types only
   their own file uses (knip); the unused fields of `overTime()`'s result; `goalText`'s unused parameter; an
   always-true condition; the `data.ts` re-export and the `SETTING_VALUES` alias; the CSS that can't match (`h1`,
