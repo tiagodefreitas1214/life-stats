@@ -119,7 +119,7 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   their own file uses (knip); the unused fields of `overTime()`'s result; `goalText`'s unused parameter; an
   always-true condition; the `data.ts` re-export and the `SETTING_VALUES` alias; the CSS that can't match (`h1`,
   `.meter .fill.f-neutral`, the `.notice` colours `.notice.error` overrides); comments naming files or steps that are
-  gone. `format.test.ts` → `prettier.test.ts`. *Expect:* −100 to −150 lines. *Risk:* low. *Done:* −17 lines in 40
+  gone. `format.test.ts` → `prettier.test.ts`. *Expect:* −100 to −150 lines. *Risk:* low. *Done:* −13 lines in 40
   files: most items were an `export` or a comment, which keep their line.
 - [ ] **C.2 Leftovers outside the page** (#75). `sidecar.rs` `port()`; `desktop/src/page.css` `.muted`;
   `icons/64x64.png`; `LEGACY_CONFIG` in `lifestats.py` (a root `config.json` from before `data/`; `.gitignore` keeps
