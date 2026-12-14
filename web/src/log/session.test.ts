@@ -2,7 +2,8 @@
 // against an old list of metrics, deleting, and moving between days.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { entries, setConfig, setEntries, setRepository } from '../data';
-import { DEFAULT_SETTINGS, SETTING_VALUES } from '../repository/fixtures';
+import { DEFAULT_SETTINGS } from '../repository/fixtures';
+import { SETTING_OPTIONS } from '../settings/options';
 import { MemoryRepository } from '../repository/memory';
 import type { Entry } from '../repository/types';
 import { LOG_CONFIG } from './fixtures';
@@ -25,7 +26,7 @@ const directions: string[] = [];
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: new Date(2026, 11, 8, 12) }); // Tuesday 8 December, noon
-  repo = new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_VALUES });
+  repo = new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_OPTIONS });
   await repo.saveDay('2026-12-07', { ...allBlank(), sleep: 7 });
   setRepository(repo);
   setConfig(LOG_CONFIG);

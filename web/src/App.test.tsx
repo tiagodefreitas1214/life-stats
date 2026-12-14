@@ -7,7 +7,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { App, type Connection } from './App';
 import { entries, setRepository } from './data';
 import { LOG_CONFIG } from './log/fixtures';
-import { DEFAULT_SETTINGS, SETTING_VALUES } from './repository/fixtures';
+import { DEFAULT_SETTINGS } from './repository/fixtures';
+import { SETTING_OPTIONS } from './settings/options';
 import { MemoryRepository } from './repository/memory';
 
 afterEach(() => {
@@ -18,7 +19,11 @@ afterEach(() => {
 test('the page loads, follows the connection, and Ctrl+S saves the open day at once', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 8, 12));
-  const repo = new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_VALUES });
+  const repo = new MemoryRepository({
+    config: LOG_CONFIG,
+    settings: DEFAULT_SETTINGS,
+    settingOptions: SETTING_OPTIONS,
+  });
   setRepository(repo);
   let tell: (online: boolean) => void = () => {};
   const connection: Connection = {

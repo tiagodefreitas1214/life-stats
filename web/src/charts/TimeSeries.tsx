@@ -1,4 +1,4 @@
-// The over-time chart: columns or a line drawn at the real pixel width (timeSeries.ts plans it), with a crosshair
+// The over-time chart: columns or a line drawn at the real pixel width (timeSeriesPlan.ts plans it), with a crosshair
 // that follows the pointer, a tooltip per bucket, and ← / → to walk the buckets from the keyboard. Stacked charts
 // share one crosshair through `active`.
 import { createElement, memo, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';

@@ -84,7 +84,7 @@ export function weekLine(m: Metric, day: string, draft: Draft): { text: string; 
   } else if (m.stat === 'sum') week = s.main;
   else week = withUnit(s.value ?? 0, s.unitWord);
   let text = t('log.thisWeek', { text: week });
-  if (s.goal) text += ' · ' + goalText(m, s.goal, m.stat === 'sum' ? (m.unit ?? '') : s.unitWord).toLowerCase();
+  if (s.goal) text += ' · ' + goalText(s.goal, m.stat === 'sum' ? (m.unit ?? '') : s.unitWord).toLowerCase();
   return { text, stat: s };
 }
 

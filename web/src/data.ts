@@ -1,12 +1,10 @@
 /* The loaded data every view shares (config, logged days, timeline events, skipped values, the day weeks start on),
-   the lookups on it, and the repository the views save through. Changes go through the setters, which tell subscribers: the React views of plan
-   step 3.5 on read the store with useSyncExternalStore(subscribe, storeVersion). */
+   the lookups on it, and the repository the views save through. Changes go through the setters, which tell
+   subscribers: the views read the store with useSyncExternalStore(subscribe, storeVersion), through useStore.ts. */
 import { t } from './i18n';
 import { asWeekStart, isSet, type WeekStart } from './util';
 import type { Category, Config, Metric, Value } from './types';
 import type { Entry, Repository, Skip, TimelineEvent } from './repository/types';
-
-export type { Entry, TimelineEvent } from './repository/types';
 
 export interface CategoryWithSlot extends Category {
   /** 1–5: which category colour it uses; 0 for "Other". */
@@ -40,7 +38,7 @@ function changed() {
   for (const listener of listeners) listener();
 }
 
-/** The config, once loaded. Everything that needs it runs after main.js has loaded it. */
+/** The config, once loaded. Everything that needs it runs after App has loaded it. */
 function config(): Config {
   if (!CONFIG) throw new Error('the config is not loaded yet');
   return CONFIG;
@@ -92,7 +90,7 @@ export function setSkipped(list: Skip[]) {
 // ------------------------------------------------------------ the repository
 let repo: Repository | null = null;
 
-/** Set once at start (main.js): every view saves through it. */
+/** Set once at start (main.tsx): every view saves through it. */
 export function setRepository(r: Repository) {
   repo = r;
 }

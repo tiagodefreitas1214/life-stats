@@ -90,7 +90,7 @@ function StatCard(p: {
       <div className="sc-goal">
         {meterOf(s) ? <ProgressBar stat={s} /> : <span className="nogoal">{m.goal ? '' : t('goal.none')}</span>}
       </div>
-      <div className="sc-goaltext hint">{s.goal ? goalText(m, s.goal, s.unitWord) : ''}</div>
+      <div className="sc-goaltext hint">{s.goal ? goalText(s.goal, s.unitWord) : ''}</div>
     </div>
   );
 }

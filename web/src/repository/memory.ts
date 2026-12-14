@@ -1,6 +1,6 @@
 // A Repository that keeps everything in memory: the fake for tests. It follows the server's rules (clean_values,
 // clean_event, clean_skip and save_settings in lifestats.py) with the same messages, and the contract tests in
-// contract.ts hold both to them.
+// contract.test.ts hold both to them.
 import { isSet } from '../util';
 import type { Config, Metric, Value, Values } from '../types';
 import type { Entry, EventDraft, ExportKind, Repository, Settings, Skip, TimelineEvent } from './types';

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { setConfig, setEntries, setRepository, setSkipped } from '../data';
 import { goDay } from '../log/session';
 import { registerNav } from '../nav';
-import { DEFAULT_SETTINGS, SETTING_VALUES } from '../repository/fixtures';
+import { DEFAULT_SETTINGS } from '../repository/fixtures';
+import { SETTING_OPTIONS } from '../settings/options';
 import { MemoryRepository } from '../repository/memory';
 import type { Config } from '../types';
 import { longDate } from '../util';
@@ -30,7 +31,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 7, 12)); // 7 December, noon: the 4th to the 6th can be missing
   vi.clearAllMocks();
-  repo = new MemoryRepository({ config: CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_VALUES });
+  repo = new MemoryRepository({ config: CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_OPTIONS });
   setRepository(repo);
   setConfig(CONFIG);
   setEntries([{ day: '2026-12-05', values: { mood: 6 } }]);

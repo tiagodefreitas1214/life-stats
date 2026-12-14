@@ -8,10 +8,10 @@ import { fmt, listDays, mean, numText, plural, weekdayIndex, weekdayOrder } from
 const yesNoLike = (m: Metric) => m.type === 'bool' || m.type === 'level';
 
 /** A weekday average in the metric's own words: "70%" for yes/no, "7.5 h", "3 h 45 min", "6.8". */
-export const weekdayText = (m: Metric, v: number) =>
+const weekdayText = (m: Metric, v: number) =>
   yesNoLike(m) ? Math.round(v * 100) + '%' : m.unit ? numText(m, v) : fmt(v);
 
-export interface WeekdayCell {
+interface WeekdayCell {
   /** null with fewer than 2 days logged on that weekday. */
   v: number | null;
   text: string;
@@ -20,13 +20,13 @@ export interface WeekdayCell {
   shade: number;
 }
 
-export interface WeekdayRow {
+interface WeekdayRow {
   m: Metric;
   /** By weekday index, 0 = Monday; shown in `Weekdays.order`. */
   cells: WeekdayCell[];
 }
 
-export interface WeekdayNote {
+interface WeekdayNote {
   m: Metric;
   cat: CategoryWithSlot;
   /** "has been highest on Mondays so far: 7.5 h against 7 h overall (5 Mondays)." (after the metric's name) */

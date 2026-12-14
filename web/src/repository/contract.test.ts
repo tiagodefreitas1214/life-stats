@@ -6,7 +6,8 @@
 // copy of it when the terminal's path starts with a lowercase "c:" (as VS Code's does), and its tests never register.
 import { beforeEach, describe, expect, inject, test } from 'vitest';
 import type { Values } from '../types';
-import { DEFAULT_SETTINGS, SETTING_VALUES, TEST_CONFIG, memoryRepository } from './fixtures';
+import { SETTING_OPTIONS } from '../settings/options';
+import { DEFAULT_SETTINGS, TEST_CONFIG, memoryRepository } from './fixtures';
 import { HttpRepository } from './http';
 import type { EventDraft, Repository } from './types';
 
@@ -53,7 +54,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
     test('a setting that does not exist, or a value it does not accept, is refused', async () => {
       await expect(repo.saveSettings({ colour: 'red' })).rejects.toThrow('unknown setting: colour');
       await expect(repo.saveSettings({ style: 'neon' })).rejects.toThrow(
-        'style must be one of: ' + SETTING_VALUES.style?.join(', '),
+        'style must be one of: ' + SETTING_OPTIONS.style?.join(', '),
       );
       expect(await repo.getSettings()).toEqual(DEFAULT_SETTINGS);
     });

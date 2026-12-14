@@ -1,6 +1,6 @@
 // The only way the page reaches its data (ADR 0002). Today HttpRepository talks to lifestats.py; Phase 4 adds a
-// repository on local SQLite, and the views don't change. MemoryRepository is the fake for tests, and contract.ts holds
-// the tests every repository must pass.
+// repository on local SQLite, and the views don't change. MemoryRepository is the fake for tests, and contract.test.ts
+// holds the tests every repository must pass.
 import type { Config, Values } from '../types';
 
 /** One logged day, as stored. Values of metrics that left the config stay in `values`. */
@@ -11,7 +11,7 @@ export interface Entry {
   updatedAt?: string;
 }
 
-/** A timeline event. Ids are numbers today; the new model (plan step 3.9) keeps them as legacy ids. */
+/** A timeline event. Ids are numbers today; the new data model (web/src/model/, ADR 0011) keeps them as legacy ids. */
 export interface TimelineEvent {
   id: number;
   day: string;

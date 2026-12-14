@@ -9,7 +9,7 @@ import { TagChip, TagPicker, toggled } from './tags';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** `onProblem` shows a message under the add form (where a failed delete is reported, as before). */
+/** `onProblem` shows a message under the add form, where a failed delete is reported. */
 export function EventCard({ ev, onProblem }: { ev: TimelineEvent; onProblem: (text: string) => void }) {
   const [editing, setEditing] = useState(false);
 

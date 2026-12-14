@@ -47,7 +47,7 @@ export interface TimeSeriesInput {
 }
 
 /** An SVG element: its tag, its React props, its text, and for text its font size (scaled with the text size). */
-export interface Shape {
+interface Shape {
   tag: 'rect' | 'line' | 'text' | 'path' | 'circle';
   attrs: Record<string, string | number>;
   text?: string;

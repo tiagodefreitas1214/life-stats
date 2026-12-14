@@ -28,13 +28,10 @@ export const TEST_CONFIG: Config = {
   ],
 };
 
-/** The values each setting accepts, its default first: the page's list, which tests/test_server.py ties to the server's. */
-export const SETTING_VALUES = SETTING_OPTIONS;
-
 /** The default of every setting. */
 export const DEFAULT_SETTINGS: Record<string, string> = Object.fromEntries(
-  Object.entries(SETTING_VALUES).map(([key, values]) => [key, values[0] ?? '']),
+  Object.entries(SETTING_OPTIONS).map(([key, values]) => [key, values[0] ?? '']),
 );
 
 export const memoryRepository = () =>
-  new MemoryRepository({ config: TEST_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_VALUES });
+  new MemoryRepository({ config: TEST_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_OPTIONS });

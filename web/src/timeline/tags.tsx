@@ -25,13 +25,13 @@ const isDefaultTag = (key: string): boolean => {
 };
 
 /** A tag's name from the config (a default one in the page's language); a tag no longer there shows its key. */
-export const tagLabel = (key: string): string => (isDefaultTag(key) ? t('tags.' + key) : (ownLabel(key) ?? key));
+const tagLabel = (key: string): string => (isDefaultTag(key) ? t('tags.' + key) : (ownLabel(key) ?? key));
 
 /** data-user-text marks the names someone wrote, which are never translated. */
 const userText = (key: string) => (isDefaultTag(key) ? undefined : true);
 
 /** Tags take the category colours in turn; a tag no longer in the config is grey. */
-export function tagVars(key: string) {
+function tagVars(key: string) {
   const i = tagList().findIndex((x) => x.key === key);
   return { '--tag': i < 0 ? 'var(--muted)' : `var(--cat-${(i % 5) + 1})` };
 }

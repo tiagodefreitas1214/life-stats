@@ -62,7 +62,7 @@ export function Sparkline({ spark }: { spark: Spark }) {
 }
 
 /** One square per day: filled for yes, outlined for no, blank when not logged. */
-export function DotStrip({ points }: { points: { v: 1 | 0 | undefined; tip: string }[] }) {
+function DotStrip({ points }: { points: { v: 1 | 0 | undefined; tip: string }[] }) {
   return (
     <div className="dotstrip" {...tipProps()}>
       {points.map((p, i) => (

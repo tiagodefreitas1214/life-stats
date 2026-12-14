@@ -115,11 +115,12 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   and transitions switched off (`holdStill` in `e2e/views.ts`); the page itself is unchanged. A test takes Stats
   while it grows and once settled and wants the same picture (failed 3 of 3 without the fix, passed 5 of 5 with it);
   `visual:compare` passed twice in a row on the same page.
-- [ ] **C.1 Dead code in the page** (#74). `bindTips` (never called); `export` dropped from 8 names and 13 types only
+- [x] **C.1 Dead code in the page** (#74). `bindTips` (never called); `export` dropped from 8 names and 13 types only
   their own file uses (knip); the unused fields of `overTime()`'s result; `goalText`'s unused parameter; an
   always-true condition; the `data.ts` re-export and the `SETTING_VALUES` alias; the CSS that can't match (`h1`,
   `.meter .fill.f-neutral`, the `.notice` colours `.notice.error` overrides); comments naming files or steps that are
-  gone. `format.test.ts` → `prettier.test.ts`. *Expect:* −100 to −150 lines. *Risk:* low.
+  gone. `format.test.ts` → `prettier.test.ts`. *Expect:* −100 to −150 lines. *Risk:* low. *Done:* −17 lines in 40
+  files: most items were an `export` or a comment, which keep their line.
 - [ ] **C.2 Leftovers outside the page** (#75). `sidecar.rs` `port()`; `desktop/src/page.css` `.muted`;
   `icons/64x64.png`; `LEGACY_CONFIG` in `lifestats.py` (a root `config.json` from before `data/`; `.gitignore` keeps
   its lines); `tools/upgrade_config_phase1.py` with `tests/test_upgrade_config.py` and its README section (already

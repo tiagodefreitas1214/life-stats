@@ -1,5 +1,5 @@
 // The shapes of the config, the log and the settings as the server sends them (see README "Make it yours").
-// These are today's formats; the new data model of plan step 3.9 gets its own types.
+// These are today's formats; the new data model (web/src/model/, ADR 0011) has its own types.
 
 /** A stored value: a number (amounts, ratings, levels as 0, 1, 2…), yes/no, or null for "left blank". */
 export type Value = number | boolean | null;
@@ -7,12 +7,12 @@ export type Value = number | boolean | null;
 /** A day's values by metric key. A key that is missing was not logged. */
 export type Values = Record<string, Value | undefined>;
 
-export type MetricType = 'bool' | 'number' | 'scale' | 'level';
+type MetricType = 'bool' | 'number' | 'scale' | 'level';
 
 /** How a metric is summarised over a range: a total, the days with a yes, the nights over a threshold, the mean. */
-export type StatKind = 'sum' | 'count' | 'countAtLeast' | 'avg';
+type StatKind = 'sum' | 'count' | 'countAtLeast' | 'avg';
 
-export interface Goal {
+interface Goal {
   floor?: number | null;
   target?: number | null;
   /** 'week' scales the goal to the days in a range; without it the goal applies to the average. */
@@ -59,7 +59,7 @@ export interface Category {
   label: string;
 }
 
-export interface EventTag {
+interface EventTag {
   key: string;
   label: string;
 }

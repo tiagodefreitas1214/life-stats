@@ -26,7 +26,7 @@ const valueOf = (item: Setting): string =>
   document.documentElement.getAttribute(item.attr) || item.options[0]?.value || '';
 
 /** Every setting's value as <html> has it now. */
-export const readSettings = (): Values => Object.fromEntries(ALL_SETTINGS.map((item) => [item.key, valueOf(item)]));
+const readSettings = (): Values => Object.fromEntries(ALL_SETTINGS.map((item) => [item.key, valueOf(item)]));
 
 // The mode and palette in use follow from these three; index.html's applyMode works them out.
 const RESOLVED = new Set(['mode', 'lightPalette', 'darkPalette']);

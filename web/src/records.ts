@@ -31,14 +31,14 @@ const EPS = 1e-9;
 // ------------------------------------------------------------ building blocks (structured results)
 
 /** One calendar day of a series: v is undefined when nothing was recorded. */
-export interface Point<V> {
+interface Point<V> {
   day: string;
   v: V | undefined;
 }
 export type Series<V> = Point<V>[];
 
 /** A run of consecutive days (or weeks), with how many runs reached the same length. */
-export interface Run {
+interface Run {
   from: string;
   to: string;
   len: number;

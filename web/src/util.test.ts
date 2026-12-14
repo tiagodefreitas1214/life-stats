@@ -1,5 +1,5 @@
-// The date, number and parsing helpers every view leans on. They move to TypeScript in plan step 3.2; these tests
-// pin what they do now, so the move can't change it.
+// The date, number and parsing helpers every view leans on: these tests pin what they do, so a change to them can't
+// go unnoticed.
 import { describe, expect, it } from 'vitest';
 import {
   addDays,

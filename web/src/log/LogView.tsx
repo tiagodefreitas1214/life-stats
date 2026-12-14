@@ -173,8 +173,8 @@ function MetricCard({ m, day, draft }: { m: Metric; day: string; draft: Draft })
 }
 
 /**
- * The date picker. It listens to the native change event, as before the move; if the day can't change (its changes
- * failed to save and the person keeps them), it shows the open day again.
+ * The date picker. It listens to the native change event, not React's onChange (which follows every input event); if
+ * the day can't change (its changes failed to save and the person keeps them), it shows the open day again.
  */
 function DayPicker({ day, min, max }: { day: string | null; min?: string; max?: string }) {
   const input = useRef<HTMLInputElement>(null);

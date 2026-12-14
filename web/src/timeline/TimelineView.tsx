@@ -23,7 +23,7 @@ export function TimelineView({ open }: { open: boolean }) {
   // Months whose numbers have been opened: true while open. Their table is drawn from the first opening on.
   const [months, setMonths] = useState<Record<string, boolean>>({});
 
-  // As before: when the tab opens with no date in the form, the date is today.
+  // When the tab opens with no date in the form, the date is today.
   const [shownOpen, setShownOpen] = useState(false);
   if (open !== shownOpen) {
     setShownOpen(open);

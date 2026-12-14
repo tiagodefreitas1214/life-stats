@@ -1,10 +1,11 @@
 // A small log for the Stats tests: the Log tab's config (a metric of every kind), today on Tuesday 8 December 2026,
 // and five weeks of days from Monday 2 November. No vitest import here, so the component tests can use it too.
-import { setConfig, setEntries, setEvents, setSkipped, type Entry } from '../data';
+import { setConfig, setEntries, setEvents, setSkipped } from '../data';
+import type { Entry } from '../repository/types';
 import { LOG_CONFIG } from '../log/fixtures';
 import { addDays, listDays } from '../util';
 
-export const TODAY = '2026-12-08';
+const TODAY = '2026-12-08';
 
 /** Sleep 6–8 h (8 on weekends), the gym on Mondays and Thursdays, two cups of coffee, happiness from 5 to 8. */
 export function statsEntries(): Entry[] {
