@@ -7,7 +7,7 @@ Run it from the project folder:
     py lifestats.py              (Windows)
 
 Options:
-    --app          open in its own Edge window (used by the taskbar shortcut)
+    --app          open in its own Edge window
     --no-browser   start the server without opening anything
     --stop         stop Life Stats when it is running in the background
     --data DIR     use another data folder (tests run on a copy of the data this way)
@@ -54,7 +54,6 @@ RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", ROOT))
 # The page is built by Vite from web/ into web/dist/ (ADR 0010); the exe carries that build as static/.
 STATIC_DIR = RESOURCE_DIR / "static" if FROZEN else ROOT / "web" / "dist"
 EXAMPLE_CONFIG = RESOURCE_DIR / "config.example.json"
-LEGACY_CONFIG = ROOT / "config.json"  # where the config lived before it moved into data/
 MAX_LOG_BYTES = 1_000_000
 
 HOST = "127.0.0.1"
@@ -324,16 +323,14 @@ def backup_db():
 
 
 def ensure_config():
-    """Create data/config.json on first run: from where it used to live, otherwise from the example."""
+    """Create data/config.json on first run from the example. The log begins today, so earlier days never count as
+    missed."""
     if CONFIG_PATH.exists():
         return
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    if LEGACY_CONFIG.exists():
-        shutil.copyfile(LEGACY_CONFIG, CONFIG_PATH)
-    else:  # a fresh start: the log begins today, so earlier days never count as missed
-        config = json.loads(EXAMPLE_CONFIG.read_text(encoding="utf-8"))
-        config["startDate"] = date.today().isoformat()
-        CONFIG_PATH.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    config = json.loads(EXAMPLE_CONFIG.read_text(encoding="utf-8"))
+    config["startDate"] = date.today().isoformat()
+    CONFIG_PATH.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Created {CONFIG_PATH}")
 
 
@@ -1069,7 +1066,8 @@ def open_page(url, as_app):
 
 
 def log_to_file():
-    """Started without a console (pyw.exe, the shortcut): keep messages and errors in data/tracker.log."""
+    """Started without a console (pyw.exe, or the app's server exe): keep messages and errors in tracker.log in the
+    data folder."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if LOG_PATH.exists() and LOG_PATH.stat().st_size > MAX_LOG_BYTES:
         LOG_PATH.write_bytes(LOG_PATH.read_bytes()[-MAX_LOG_BYTES // 2:])

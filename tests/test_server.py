@@ -2,6 +2,7 @@
 import http.client
 import importlib.util
 import json
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -201,6 +202,23 @@ class ExampleConfig(unittest.TestCase):
     def setUp(self):
         self.config = json.loads(ls.EXAMPLE_CONFIG.read_text(encoding="utf-8"))
         self.metrics = self.config["metrics"]
+
+    def test_a_new_data_folder_starts_from_it(self):
+        """Even with a config.json next to lifestats.py, where the config lived before data/ (no longer read)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copy(ls.ROOT / "lifestats.py", root)
+            shutil.copy(ls.EXAMPLE_CONFIG, root)
+            made_up = {"metrics": [{"key": "old", "label": "Old", "type": "number", "stat": "sum"}]}
+            (root / "config.json").write_text(json.dumps(made_up), encoding="utf-8")
+            copy_spec = importlib.util.spec_from_file_location("lifestats_copy", root / "lifestats.py")
+            copy = importlib.util.module_from_spec(copy_spec)
+            copy_spec.loader.exec_module(copy)
+            copy.use_location(root / "data", 8799)
+            copy.ensure_config()
+            made = json.loads((root / "data" / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(made["metrics"], self.metrics)
+        self.assertEqual(made["startDate"], date.today().isoformat())
 
     def test_every_metric_is_valid(self):
         categories = [c["key"] for c in self.config["categories"]]

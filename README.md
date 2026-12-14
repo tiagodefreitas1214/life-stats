@@ -144,10 +144,7 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 - `dayStartsAtHour` (default 4): before that hour, it still counts as the previous day.
 - Mood is rated from 0 to 10: 0 is the worst possible day, or "none at all" where higher is worse, such as
   stress and sadness. **Anger** has four levels (None, Low, Moderate, High) and **Sadness** is a 0–10
-  slider that stays "not rated" until you move it. A config made before these existed can be brought up to
-  date with `py tools\upgrade_config_phase1.py --config data\config.json --dry-run` (shows what would
-  change), then the same without `--dry-run`. It backs up the config to
-  `data/backups/config-before-phase1-….json` first and never opens the log, so a 3 stays a 3.
+  slider that stays "not rated" until you move it.
 - Removing a metric hides it but never deletes its old data. To rename a metric's `key`, add the old one as
   `"renamedFrom": ["oldkey"]` and restart: its values move to the new key once, after a backup. A page left
   open while the metrics changed can't save until it's reloaded, so it never blanks a metric it doesn't know.

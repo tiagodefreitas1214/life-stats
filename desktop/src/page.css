@@ -3,13 +3,12 @@
   color-scheme: light dark;
   --bg: #f6f4ee;
   --ink: #1d2422;
-  --muted: #55605c;
   --accent: #183a37;
   --dot: #c07a10;
   --rule: #d9d5ca;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #141917; --ink: #e8ebe7; --muted: #a3ada8; --accent: #8fc7bd; --dot: #f5b041; --rule: #2c3431; }
+  :root { --bg: #141917; --ink: #e8ebe7; --accent: #8fc7bd; --dot: #f5b041; --rule: #2c3431; }
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -23,7 +22,6 @@ body {
 main { max-width: 34rem; padding: 2rem; }
 h1 { margin: 0 0 0.75rem; font-size: 1.4rem; font-weight: 600; color: var(--accent); }
 p { margin: 0 0 0.75rem; }
-.muted { color: var(--muted); }
 ol { margin: 0 0 1rem; padding-left: 1.25rem; }
 li { margin-bottom: 0.35rem; }
 code {

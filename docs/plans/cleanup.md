@@ -121,10 +121,11 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   `.meter .fill.f-neutral`, the `.notice` colours `.notice.error` overrides); comments naming files or steps that are
   gone. `format.test.ts` → `prettier.test.ts`. *Expect:* −100 to −150 lines. *Risk:* low. *Done:* −13 lines in 40
   files: most items were an `export` or a comment, which keep their line.
-- [ ] **C.2 Leftovers outside the page** (#75). `sidecar.rs` `port()`; `desktop/src/page.css` `.muted`;
+- [x] **C.2 Leftovers outside the page** (#75). `sidecar.rs` `port()`; `desktop/src/page.css` `.muted`;
   `icons/64x64.png`; `LEGACY_CONFIG` in `lifestats.py` (a root `config.json` from before `data/`; `.gitignore` keeps
   its lines); `tools/upgrade_config_phase1.py` with `tests/test_upgrade_config.py` and its README section (already
-  run); stale comments. CHANGELOG [Unreleased] → Removed. *Expect:* about −500 lines. *Risk:* low.
+  run); stale comments. CHANGELOG [Unreleased] → Removed. *Expect:* about −500 lines. *Risk:* low. *Done:* −464
+  lines; Python tests 93 → 81 (the tool's 13 go with it; a new one: a new data folder starts from the example).
 - [ ] **C.3 CLAUDE.md as a map; docs match the code** (#76). CLAUDE.md keeps where each thing lives, the commands and
   the hard rules, with each fact once; history and the "not built yet" list go (ADR index instead). README,
   `dev-setup.md` (counts, tools), the ADR index statuses and the issue/PR templates match the code; `docs/*.png` retaken
