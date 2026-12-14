@@ -6,7 +6,7 @@ Every notable change to Life Stats, newest first. The format follows
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-09
+## [0.2.0] - 2026-12-14
 
 Life Stats in Spanish, with settings for reading: the day weeks start on, the font and the text size. The page was
 rebuilt on React and TypeScript underneath, and looks and works as before; the data model that will sync the log
