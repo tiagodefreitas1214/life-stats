@@ -26,6 +26,18 @@ export async function useLook(request: APIRequestContext, style: string, mode: s
   expect(saved.ok()).toBe(true);
 }
 
+/**
+ * Hold the page still for a picture that is compared pixel for pixel: no animation or transition, so each element
+ * shows its own style, which is where every animation here ends. Playwright's own `animations: 'disabled'` only
+ * fast-forwards them: a picture taken while the Stats chart's columns were growing in still came out with greyscale
+ * text and bar edges a fraction of a pixel off (#71).
+ */
+export async function holdStill(page: Page) {
+  await page.addStyleTag({
+    content: '*, *::before, *::after { animation: none !important; transition: none !important; }',
+  });
+}
+
 /** Show the Log's metrics as cards or as compact rows (Settings > Metrics). */
 export async function useMetricView(request: APIRequestContext, metricView: 'cards' | 'rows') {
   const saved = await request.put('/api/settings', { data: { metricView } });
