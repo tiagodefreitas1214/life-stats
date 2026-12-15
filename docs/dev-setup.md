@@ -40,7 +40,7 @@ Run these from the repository root:
 | Suite | Command | Result |
 |---|---|---|
 | Python: the server, migrations, validation, import, the build and app config, the installer test's guards, release, the new model's schema | `py -m unittest discover tests` | 81 tests, all pass; each on a temp data folder, deleted when it ends (`tests/helpers.py`); the static-file tests use a small stand-in page, so they never need Node or a build |
-| The page: types, lint, formatting, unit and component tests (Vitest), build | `npm ci`, then `npm run check`, in `web\` | 328 tests, all pass (checked in CI too); the repository tests start `py lifestats.py` on a temp folder |
+| The page: types, lint, formatting, unit and component tests (Vitest), build | `npm ci`, then `npm run check`, in `web\` | 329 tests, all pass (checked in CI too); the test files of a worker share their modules (`isolate: false`), so each set-up fills the store itself (`seedStore`, `web\src\testing\`); the repository tests start `py lifestats.py` on a temp folder |
 | The page end to end (Playwright) | `npm run e2e` in `web\` | 30 tests, all pass, on a demo server (port 8790); a test fails on any error in the page; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
 | The look, pixel for pixel, against `main` | `npm run visual:base` on `main`, then `npm run visual:compare` on the branch, in `web\` | 42 views (every tab, and the Log in compact rows), no pixel may differ (this PC only, never in CI) |
 | Speed on a long log | `npm run perf` in `web\` | 5 tests on five years of the demo's made-up days (port 8791); prints the medians of 5 runs and saves `web\test-results\perf.json` (this PC only, never in CI) |
@@ -68,9 +68,10 @@ every action would be most of what it measures.
 The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the
 migration tests, not failures. The test run leaves the working tree unchanged.
 
-If every Vitest file fails at once with "Vitest failed to find the runner", the terminal's folder starts with a
-lowercase drive letter (`c:\Programing\…`, as VS Code sometimes opens it): Vitest then loads itself twice. Open
-the folder again with a capital letter (`cd C:\Programing\life-stats\web`) and run the tests again.
+If every Vitest file fails at once with "Vitest failed to find the runner" (or "… the current suite"), the
+terminal's folder starts with a lowercase drive letter (`c:\Programing\…`, as VS Code sometimes opens it): Vitest
+then loads itself twice. Open the folder again with a capital letter (`cd C:\Programing\life-stats\web`) and run the
+tests again.
 
 VS Code may activate `.venv-build` (the build venv of `tools/build_server.py`) in its terminals, so `py` runs
 the venv's Python. The tests work in it too: the ones that start a server use the real interpreter, because a

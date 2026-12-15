@@ -73,6 +73,10 @@ export default defineConfig({
     globalSetup: ['test/api-server.mjs', 'test/demo-export.mjs'],
     // After each test, the real clock again and a component test's drawing taken away.
     setupFiles: ['src/testing/setup.ts'],
+    // The test files of a worker share their modules instead of loading them again for each file: most of the time a
+    // run took went into loading. So each set-up puts what it needs in the store itself (seedStore, testing/), and
+    // nothing one file leaves behind reaches the next.
+    isolate: false,
     // Vitest empties style sheets it isn't told to process; style.test.ts reads style.css's text (?raw).
     css: { include: [/style\.css/] },
   },

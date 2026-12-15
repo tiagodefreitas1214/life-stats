@@ -149,8 +149,10 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   is the only one, with the gym now required so the repository contract can skip two metrics; e2e `resetSettings()`
   (every setting, not only the look) and `choose()`. −41 lines (+303 −344): each copy was a few lines. 329 tests (one
   more: the import check of `clock.ts`).
-- [ ] **C.7 Vitest without per-file isolation** (#80). `isolate: false` once every set-up resets the store; kept only if
-  5 runs in a row pass. *Expect:* about −7 s. *Risk:* medium (state shared between files).
+- [x] **C.7 Vitest without per-file isolation** (#80). `isolate: false` once every set-up resets the store; kept only if
+  5 runs in a row pass. *Expect:* about −7 s. *Risk:* medium (state shared between files). *Done:* kept: 5 runs in a
+  row passed (329 tests each). `vitest run` took 26.2 s on main and 21.8 s with it (medians), a fifth less, measured
+  back to back while Windows' power mode held the CPU at about 60% ("Best power efficiency"); to retake at full speed.
 - [ ] **C.8 `records/`** (#81). `records.ts` → `records/calc.ts` (series, streaks, best periods) and
   `records/rows.ts` (what each record says, with today's `records/view.ts`). *Risk:* low.
 - [ ] **C.9 `correlations/`** (#82). `corr/` → `correlations/`: `maths.ts` and `words.ts` (from `correlate.ts`),
