@@ -2,18 +2,15 @@
 
 The exe itself is checked by tools/smoke-server-exe.ps1 (locally and in CI).  Run with:  py -m unittest discover tests
 """
-import importlib.util
+import json
 import os
 import re
-import tempfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location("build_server", ROOT / "tools" / "build_server.py")
-build = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(build)
+from helpers import ROOT, load, temp_dir
+
+build = load(ROOT / "tools" / "build_server.py")
 
 
 class SidecarName(unittest.TestCase):
@@ -32,7 +29,7 @@ class SidecarName(unittest.TestCase):
 
 class Page(unittest.TestCase):
     def setUp(self):
-        self.web = Path(tempfile.mkdtemp())
+        self.web = temp_dir(self)
         (self.web / "package-lock.json").write_text("{}")
 
     def installed(self, age):
@@ -90,7 +87,6 @@ class Pins(unittest.TestCase):
 
     def test_the_tauri_cli_is_pinned_to_one_2_x_version_and_the_lockfile_agrees(self):
         """The desktop app's build tool comes from desktop/package.json, never a global install (ADR 0004)."""
-        import json
         package = json.loads((ROOT / "desktop" / "package.json").read_text(encoding="utf-8"))
         version = package["devDependencies"]["@tauri-apps/cli"]
         self.assertRegex(version, r"^2\.\d+\.\d+$", "pin one exact Tauri 2 version, with no ^ or ~")
@@ -99,7 +95,6 @@ class Pins(unittest.TestCase):
 
     def test_the_page_tools_are_pinned_and_the_lockfile_agrees(self):
         """Every package the page is built or checked with has one exact version, explained in ADR 0010."""
-        import json
         package = json.loads((ROOT / "web" / "package.json").read_text(encoding="utf-8"))
         lock = json.loads((ROOT / "web" / "package-lock.json").read_text(encoding="utf-8"))
         adr = (ROOT / "docs" / "adr" / "0010-frontend-toolchain.md").read_text(encoding="utf-8")

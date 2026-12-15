@@ -107,10 +107,10 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
 - **`tools/`**: the server exe build (`build_server.py`, `lifestats-server.spec`, `requirements-build.txt`),
   `draw-icon.ps1` (the `.ico` from `web/public/icon.svg`), and the smoke and install tests. A one-off script for the
   user's own data goes here too: dry run first, backup before writing.
-- **Tests**: Python in `tests/`; the page's next to their modules (`*.test.ts`, Vitest; `*.test.tsx` components start
-  with `// @vitest-environment jsdom`); end to end in `web/e2e/` (Playwright on the demo, by role and visible text);
-  Rust in `desktop/src-tauri/src/`. Most rules above have a test that checks them. Each suite's command and what it
-  covers: `docs/dev-setup.md`.
+- **Tests**: Python in `tests/` (their shared set-up in `tests/helpers.py`); the page's next to their modules
+  (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`); end to end in `web/e2e/`
+  (Playwright on the demo, by role and visible text); Rust in `desktop/src-tauri/src/`. Most rules above have a test
+  that checks them. Each suite's command and what it covers: `docs/dev-setup.md`.
 
 ## Where it's going
 

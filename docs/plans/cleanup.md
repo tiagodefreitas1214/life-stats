@@ -137,9 +137,11 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   30–60 ms either way on the other two (switch to Log, back to 3 months). Playwright's trace is off in it: on, every
   action took 2–3 times as long. A run while the computer is busy gives numbers up to 10 times too high, so the CPU
   check before and after each run matters.
-- [ ] **C.5 One helper for the Python tests** (#78). `tests/helpers.py`: loading the module, temp folders that are
+- [x] **C.5 One helper for the Python tests** (#78). `tests/helpers.py`: loading the module, temp folders that are
   deleted afterwards, starting the server and waiting for its port file, the HTTP helper, the old schema; now copied
-  2–5 times. *Expect:* −80 to −120 lines, no temp folders left behind. *Risk:* low.
+  2–5 times. *Expect:* −80 to −120 lines, no temp folders left behind. *Risk:* low. *Done:* `tests/` 1,287 → 1,266
+  lines (the helper's 102 included); a run left 57 folders in `%TEMP%`, now none (the server tests' databases are
+  closed, so Windows can delete them). Same 81 tests.
 - [ ] **C.6 Shared fixtures for the page's tests** (#79). `memoryRepository(config)`, `seedStore()`, `fakeToday()`
   and the jsdom clean-up in one place (now in 5–11 files each); one "every kind of metric" config instead of two;
   e2e `resetLook()` and `choose()` shared. *Expect:* −150 to −250 lines. *Risk:* low.

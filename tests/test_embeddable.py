@@ -3,70 +3,30 @@
 Each server test starts a real server process on a temporary data folder, on a port the system picks
 (never 8765, so your own Life Stats can keep running).  Run with:  py -m unittest discover tests
 """
-import importlib.util
-import json
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
-import urllib.error
-import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SERVER = ROOT / "lifestats.py"
-# The real interpreter, not a venv's python.exe: on Windows that one is a small launcher that starts the real
-# interpreter as a child process, so the server's pid would not be the pid of the process we started.
-PYTHON = getattr(sys, "_base_executable", None) or sys.executable
+from helpers import ROOT, call, load, start_server, temp_dir
 
-spec = importlib.util.spec_from_file_location("lifestats_for_embeddable_tests", SERVER)
-ls = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(ls)
+ls = load(ROOT / "lifestats.py")
 DATA_DIR_AT_IMPORT = ls.DATA_DIR  # this module never calls use_location, so this is the untouched default
-
-
-def call(port, path, method="GET", body=None, host=None):
-    """One request to the server; returns (status, parsed JSON or raw bytes)."""
-    headers = {"Content-Type": "application/json"} if body is not None else {}
-    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=body, method=method, headers=headers)
-    if host:
-        req.add_header("Host", host)
-    try:
-        with urllib.request.urlopen(req, timeout=5) as res:
-            status, raw, ctype = res.status, res.read(), res.headers.get("Content-Type", "")
-    except urllib.error.HTTPError as err:
-        status, raw, ctype = err.code, err.read(), err.headers.get("Content-Type", "")
-    return status, json.loads(raw) if "json" in ctype else raw
 
 
 class ServerProcess(unittest.TestCase):
     def start(self, *extra):
-        """Start a server like the desktop app does and wait for its port file. Returns (process, port file, info)."""
-        tmp = Path(tempfile.mkdtemp())
-        port_file = tmp / "run" / "server.json"  # in a folder that doesn't exist yet
-        proc = subprocess.Popen([PYTHON, str(SERVER), "--data", str(tmp / "data"), "--port", "0",
-                                 "--port-file", str(port_file), "--no-browser", *extra],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        self.addCleanup(lambda: proc.poll() is None and proc.kill())
-        deadline = time.monotonic() + 20
-        while not port_file.exists():
-            if proc.poll() is not None:
-                self.fail("the server stopped before it was listening:\n" + proc.stdout.read())
-            if time.monotonic() > deadline:
-                proc.kill()
-                self.fail("no port file after 20 s")
-            time.sleep(0.05)
-        info = json.loads(port_file.read_text(encoding="utf-8"))
-        self.data = tmp / "data"
-        return proc, port_file, info
+        """Start a server like the desktop app does, on a new data folder. Returns (process, port file, its contents)."""
+        self.data = temp_dir(self) / "data"
+        return start_server(self, self.data, *extra)
 
     def stopped(self, proc, timeout=10):
         """Wait for the process to end; returns its exit code and everything it printed."""
         try:
             out, _ = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
-            proc.kill()
             self.fail(f"the server was still running after {timeout} s")
         return proc.returncode, out
 
@@ -86,7 +46,7 @@ class ServerProcess(unittest.TestCase):
         self.assertTrue((self.data / "config.json").is_file())  # a new data folder is set up as usual
         self.assertTrue((self.data / "tracker.db").is_file())
 
-        self.assertEqual(call(port, "/api/shutdown", "POST", b"{}"), (200, {"stopping": True}))
+        self.assertEqual(call(port, "/api/shutdown", "POST", {}), (200, {"stopping": True}))
         code, out = self.stopped(proc)
         self.assertEqual(code, 0, out)
         self.assertIn("Stopped.", out)

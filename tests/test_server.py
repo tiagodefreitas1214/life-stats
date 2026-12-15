@@ -1,41 +1,30 @@
 """Server tests on throwaway databases (never your data).  Run with:  py -m unittest discover tests"""
-import http.client
-import importlib.util
 import json
 import shutil
 import sqlite3
 import sys
-import tempfile
 import threading
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
-spec = importlib.util.spec_from_file_location("lifestats", Path(__file__).resolve().parent.parent / "lifestats.py")
-ls = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(ls)
+from helpers import ROOT, V1_SCHEMA, call, closing_db, load, temp_dir
 
-OLD_SCHEMA = """
-CREATE TABLE entries (day TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
-CREATE TABLE achievements (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, text TEXT NOT NULL,
-                           created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
-CREATE INDEX achievements_day ON achievements(day);
-CREATE TABLE skipped_data (day TEXT NOT NULL, metric TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (day, metric));
-PRAGMA user_version = 1;
-"""
+ls = load(ROOT / "lifestats.py")
 
 
-def fresh_dir():
-    tmp = Path(tempfile.mkdtemp())
+def fresh_dir(test):
+    """A new data folder for the server's functions, deleted when the test ends."""
+    tmp = temp_dir(test)
     ls.use_location(tmp, 8799)
     return tmp
 
 
 class Migrations(unittest.TestCase):
     def old_database(self, events):
-        tmp = fresh_dir()
-        with sqlite3.connect(ls.DB_PATH) as c:
-            c.executescript(OLD_SCHEMA)
+        tmp = fresh_dir(self)
+        with closing_db(ls.DB_PATH) as c:
+            c.executescript(V1_SCHEMA)
             c.execute("INSERT INTO entries VALUES ('2026-11-01', '{\"gym\": true}', 'c', 'u')")
             c.executemany("INSERT INTO achievements (day, text, created_at, updated_at) VALUES (?, ?, ?, ?)", events)
         return tmp
@@ -45,7 +34,7 @@ class Migrations(unittest.TestCase):
                   ("2026-11-10", "Line one\nline two — ü", "2026-11-10T21:00:00", "2026-11-11T08:00:00")]
         tmp = self.old_database(events)
         ls.init_db()
-        with sqlite3.connect(ls.DB_PATH) as c:
+        with closing_db(ls.DB_PATH) as c:
             c.row_factory = sqlite3.Row
             self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 2)
             names = {r[0] for r in c.execute("SELECT name FROM sqlite_master")}
@@ -56,29 +45,29 @@ class Migrations(unittest.TestCase):
         self.assertEqual([(r["id"], r["title"], r["tags"]) for r in rows], [(1, "", []), (2, "", [])])
         backups = list((tmp / "backups").glob("pre-migration-v2-*.db"))
         self.assertEqual(len(backups), 1)
-        with sqlite3.connect(backups[0]) as c:  # the backup is the database exactly as it was
+        with closing_db(backups[0]) as c:  # the backup is the database exactly as it was
             self.assertEqual(c.execute("SELECT day, text, created_at, updated_at FROM achievements ORDER BY id").fetchall(), events)
         ls.init_db()  # a second start changes nothing and takes no second backup
         self.assertEqual(len(list((tmp / "backups").glob("pre-migration-v2-*.db"))), 1)
-        with sqlite3.connect(ls.DB_PATH) as c:
+        with closing_db(ls.DB_PATH) as c:
             self.assertEqual(c.execute("SELECT count(*) FROM events").fetchone()[0], 2)
             self.assertEqual(c.execute("SELECT data FROM entries").fetchone()[0], '{"gym": true}')
 
     def test_new_database_starts_at_the_current_version(self):
-        fresh_dir()
+        fresh_dir(self)
         ls.init_db()
-        with sqlite3.connect(ls.DB_PATH) as c:
+        with closing_db(ls.DB_PATH) as c:
             self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], ls.DATA_VERSION)
             cols = [r[1] for r in c.execute("PRAGMA table_info(events)")]
         self.assertEqual(cols, ["id", "day", "title", "text", "tags", "created_at", "updated_at"])
 
     def test_a_database_from_before_version_1_is_left_alone(self):
-        fresh_dir()
-        with sqlite3.connect(ls.DB_PATH) as c:
-            c.executescript(OLD_SCHEMA.replace("PRAGMA user_version = 1;", ""))
+        fresh_dir(self)
+        with closing_db(ls.DB_PATH) as c:
+            c.executescript(V1_SCHEMA.replace("PRAGMA user_version = 1;", ""))
             c.execute("INSERT INTO entries VALUES ('2026-10-20', '{\"coffee\": true}', 'c', 'u')")
         ls.init_db()
-        with sqlite3.connect(ls.DB_PATH) as c:
+        with closing_db(ls.DB_PATH) as c:
             self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 0)
             self.assertEqual(c.execute("SELECT data FROM entries").fetchone()[0], '{"coffee": true}')
 
@@ -88,15 +77,15 @@ class RenameKeys(unittest.TestCase):
     METRICS = [{"key": "exercise", "renamedFrom": ["gym"]}, {"key": "reading", "renamedFrom": ["books"]}, {"key": "sleep"}]
 
     def database(self, rows, skips=()):
-        tmp = fresh_dir()
+        tmp = fresh_dir(self)
         ls.init_db()
-        with sqlite3.connect(ls.DB_PATH) as c:
+        with closing_db(ls.DB_PATH) as c:
             c.executemany("INSERT INTO entries VALUES (?, ?, 'c', 'u')", [(d, json.dumps(v)) for d, v in rows])
             c.executemany("INSERT INTO skipped_data VALUES (?, ?, 'c')", skips)
         return tmp
 
     def state(self):
-        with sqlite3.connect(ls.DB_PATH) as c:
+        with closing_db(ls.DB_PATH) as c:
             return ([(d, json.loads(v)) for d, v in c.execute("SELECT day, data FROM entries ORDER BY day")],
                     c.execute("SELECT day, metric FROM skipped_data ORDER BY day, metric").fetchall())
 
@@ -113,7 +102,7 @@ class RenameKeys(unittest.TestCase):
         self.assertEqual(entries[1][1], {"sleep": 8})
         self.assertEqual(skips, [("2026-11-01", "exercise"), ("2026-11-02", "sleep")])
         self.assertEqual(len(self.backups(tmp)), 1)
-        with sqlite3.connect(self.backups(tmp)[0]) as c:  # the backup holds the old keys
+        with closing_db(self.backups(tmp)[0]) as c:  # the backup holds the old keys
             self.assertIn('"gym": true', c.execute("SELECT data FROM entries WHERE day = '2026-11-01'").fetchone()[0])
         before = self.state()
         ls.rename_keys(self.METRICS)  # a second start changes nothing
@@ -146,14 +135,14 @@ class ConvertLevels(unittest.TestCase):
     METRICS = [{"key": "alcohol", "type": "level", "levels": ["None", "Low", "Moderate", "High"], "fromYes": 2}, {"key": "gym", "type": "bool"}]
 
     def test_yes_becomes_from_yes_and_no_becomes_none(self):
-        tmp = fresh_dir()
+        tmp = fresh_dir(self)
         ls.init_db()
         rows = [("2026-11-01", {"alcohol": True, "gym": True}), ("2026-11-02", {"alcohol": False, "gym": False}),
                 ("2026-11-03", {"alcohol": None}), ("2026-11-04", {"alcohol": 3})]
-        with sqlite3.connect(ls.DB_PATH) as c:
+        with closing_db(ls.DB_PATH) as c:
             c.executemany("INSERT INTO entries VALUES (?, ?, 'c', 'u')", [(d, json.dumps(v)) for d, v in rows])
         ls.convert_levels(self.METRICS)
-        with sqlite3.connect(ls.DB_PATH) as c:
+        with closing_db(ls.DB_PATH) as c:
             got = [(d, json.loads(v)) for d, v in c.execute("SELECT day, data FROM entries ORDER BY day")]
         self.assertEqual(got, [("2026-11-01", {"alcohol": 2, "gym": True}), ("2026-11-02", {"alcohol": 0, "gym": False}),
                                ("2026-11-03", {"alcohol": None}), ("2026-11-04", {"alcohol": 3})])
@@ -174,7 +163,7 @@ class ConvertLevels(unittest.TestCase):
 class Backups(unittest.TestCase):
     def test_only_dated_daily_copies_are_pruned(self):
         """A one-time backup such as config-before-phase1-….json is never deleted and never takes a daily copy's place."""
-        tmp = fresh_dir()
+        tmp = fresh_dir(self)
         ls.init_db()
         (tmp / "config.json").write_text('{"metrics": []}', encoding="utf-8")
         ls.BACKUP_DIR.mkdir(parents=True, exist_ok=True)
@@ -205,18 +194,15 @@ class ExampleConfig(unittest.TestCase):
 
     def test_a_new_data_folder_starts_from_it(self):
         """Even with a config.json next to lifestats.py, where the config lived before data/ (no longer read)."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            shutil.copy(ls.ROOT / "lifestats.py", root)
-            shutil.copy(ls.EXAMPLE_CONFIG, root)
-            made_up = {"metrics": [{"key": "old", "label": "Old", "type": "number", "stat": "sum"}]}
-            (root / "config.json").write_text(json.dumps(made_up), encoding="utf-8")
-            copy_spec = importlib.util.spec_from_file_location("lifestats_copy", root / "lifestats.py")
-            copy = importlib.util.module_from_spec(copy_spec)
-            copy_spec.loader.exec_module(copy)
-            copy.use_location(root / "data", 8799)
-            copy.ensure_config()
-            made = json.loads((root / "data" / "config.json").read_text(encoding="utf-8"))
+        root = temp_dir(self)
+        shutil.copy(ls.ROOT / "lifestats.py", root)
+        shutil.copy(ls.EXAMPLE_CONFIG, root)
+        made_up = {"metrics": [{"key": "old", "label": "Old", "type": "number", "stat": "sum"}]}
+        (root / "config.json").write_text(json.dumps(made_up), encoding="utf-8")
+        copy = load(root / "lifestats.py")
+        copy.use_location(root / "data", 8799)
+        copy.ensure_config()
+        made = json.loads((root / "data" / "config.json").read_text(encoding="utf-8"))
         self.assertEqual(made["metrics"], self.metrics)
         self.assertEqual(made["startDate"], date.today().isoformat())
 
@@ -260,9 +246,7 @@ class ExampleConfig(unittest.TestCase):
         self.assertNotIn("since", anger)  # a new config starts today, so the metric is there from the start
 
     def test_the_demo_only_makes_values_the_config_accepts(self):
-        spec_demo = importlib.util.spec_from_file_location("demo", Path(__file__).resolve().parent.parent / "demo.py")
-        demo = importlib.util.module_from_spec(spec_demo)
-        spec_demo.loader.exec_module(demo)
+        demo = load(ROOT / "demo.py")
         rnd = demo.random.Random(7)
         keys = {m["key"] for m in self.metrics}
         for ago in range(demo.DAYS, 0, -1):
@@ -271,9 +255,9 @@ class ExampleConfig(unittest.TestCase):
             ls.clean_values(values, self.metrics, {})
 
 
-def built_page():
+def built_page(test):
     """A stand-in for the page Vite builds into web/dist/, so these tests need neither Node nor a build."""
-    root = Path(tempfile.mkdtemp())
+    root = temp_dir(test)
     (root / "assets").mkdir()
     (root / "index.html").write_text('<html lang="en">\n<link rel="icon" href="/icon.ico">\n<link rel="icon" href="/icon.svg">\n')
     (root / "assets" / "index-abc123.js").write_text("console.log(1)")
@@ -285,7 +269,7 @@ def built_page():
 class StaticFiles(unittest.TestCase):
     def setUp(self):
         self.addCleanup(setattr, ls, "STATIC_DIR", ls.STATIC_DIR)
-        self.real = ls.STATIC_DIR = built_page()
+        self.real = ls.STATIC_DIR = built_page(self)
 
     def test_files_are_found_when_the_folder_is_not_written_the_canonical_way(self):
         """The packaged server's static/ is in %TEMP%, which can be a short 8.3 path; a path with .. stands in for it."""
@@ -295,7 +279,7 @@ class StaticFiles(unittest.TestCase):
         self.assertEqual(ls.static_file("/favicon.ico"), (self.real / "icon.ico").resolve())
 
     def test_an_unbuilt_page_explains_how_to_build_it(self):
-        ls.STATIC_DIR = Path(tempfile.mkdtemp()) / "dist"  # a fresh clone: web/dist/ doesn't exist yet
+        ls.STATIC_DIR = temp_dir(self) / "dist"  # a fresh clone: web/dist/ doesn't exist yet
         server = ls.ThreadingHTTPServer(("127.0.0.1", 0), ls.Handler)
         port = server.server_address[1]
         self.addCleanup(setattr, ls, "ALLOWED_HOSTS", ls.ALLOWED_HOSTS)
@@ -304,20 +288,11 @@ class StaticFiles(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
 
-        def get(path):
-            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-            try:
-                conn.request("GET", path)
-                res = conn.getresponse()
-                return res.status, res.read()
-            finally:
-                conn.close()
-
-        status, body = get("/")
+        status, body = call(port, "/")
         self.assertEqual(status, 503)
         self.assertIn(b"npm run build", body)
-        self.assertEqual(get("/missing.js")[0], 404)  # anything else is a plain "not found"
-        self.assertEqual(get("/api/health")[0], 200)  # the API works without the page
+        self.assertEqual(call(port, "/missing.js")[0], 404)  # anything else is a plain "not found"
+        self.assertEqual(call(port, "/api/health")[0], 200)  # the API works without the page
 
     def test_nothing_outside_static_is_served(self):
         for path in ("/../lifestats.py", "/js/../../config.example.json", "/missing.html", "/js"):
@@ -335,9 +310,9 @@ class StaticFiles(unittest.TestCase):
 
 class Icons(unittest.TestCase):
     def test_icon_links_carry_the_file_date_so_a_new_logo_gets_a_new_address(self):
-        fresh_dir()
+        fresh_dir(self)
         self.addCleanup(setattr, ls, "STATIC_DIR", ls.STATIC_DIR)
-        ls.STATIC_DIR = built_page()
+        ls.STATIC_DIR = built_page(self)
         page = ls.page_with_settings((ls.STATIC_DIR / "index.html").read_bytes())
         for name in ("icon.ico", "icon.svg"):
             stamp = int((ls.STATIC_DIR / name).stat().st_mtime)
@@ -365,7 +340,7 @@ class Validation(unittest.TestCase):
                 ls.clean_values(stale, metrics, {})
 
     def test_settings(self):
-        fresh_dir()
+        fresh_dir(self)
         defaults = {"style": "fieldnotes", "mode": "system", "lightPalette": "default", "darkPalette": "default",
                     "accent": "classic", "metricView": "cards", "language": "system", "weekStart": "monday",
                     "font": "default", "textSize": "normal"}
@@ -385,7 +360,7 @@ class Validation(unittest.TestCase):
 
     def test_the_reading_settings_are_on_the_page(self):
         """Week start, font and text size reach <html> as data-week-start, data-font and data-text-size."""
-        fresh_dir()
+        fresh_dir(self)
         ls.save_settings({"weekStart": "sunday", "font": "newsreader", "textSize": "large"})
         page = ls.page_with_settings(b'<!doctype html>\n<html lang="en">\n<head>')
         self.assertIn(b'data-week-start="sunday" data-font="newsreader" data-text-size="large">', page)
@@ -393,7 +368,7 @@ class Validation(unittest.TestCase):
 
     def test_the_language_setting_is_on_the_page_as_lang_and_data_language(self):
         """Spanish is lang="es" from the first frame; "system" starts as English and the page picks the browser's."""
-        fresh_dir()
+        fresh_dir(self)
         page = lambda: ls.page_with_settings(b'<!doctype html>\n<html lang="en">\n<head>')
         self.assertIn(b'<html lang="en" ', page())
         self.assertIn(b'data-language="system" ', page())
@@ -426,7 +401,7 @@ class Validation(unittest.TestCase):
             self.assertIn(f'[data-text-size="{value}"]', css)
 
     def test_default_event_tags_come_with_the_config(self):
-        tmp = fresh_dir()
+        tmp = fresh_dir(self)
         (tmp / "config.json").write_text(json.dumps({"metrics": []}), encoding="utf-8")
         self.assertEqual([t["key"] for t in ls.load_config()["eventTags"]], ["milestone", "change", "health", "travel", "work", "social"])
 

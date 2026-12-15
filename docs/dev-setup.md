@@ -39,7 +39,7 @@ Run these from the repository root:
 
 | Suite | Command | Result |
 |---|---|---|
-| Python: the server, migrations, validation, import, the build and app config, the installer test's guards, release, the new model's schema | `py -m unittest discover tests` | 81 tests, all pass; each on a temp data folder; the static-file tests use a small stand-in page, so they never need Node or a build |
+| Python: the server, migrations, validation, import, the build and app config, the installer test's guards, release, the new model's schema | `py -m unittest discover tests` | 81 tests, all pass; each on a temp data folder, deleted when it ends (`tests/helpers.py`); the static-file tests use a small stand-in page, so they never need Node or a build |
 | The page: types, lint, formatting, unit and component tests (Vitest), build | `npm ci`, then `npm run check`, in `web\` | 328 tests, all pass (checked in CI too); the repository tests start `py lifestats.py` on a temp folder |
 | The page end to end (Playwright) | `npm run e2e` in `web\` | 30 tests, all pass, on a demo server (port 8790); a test fails on any error in the page; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
 | The look, pixel for pixel, against `main` | `npm run visual:base` on `main`, then `npm run visual:compare` on the branch, in `web\` | 42 views (every tab, and the Log in compact rows), no pixel may differ (this PC only, never in CI) |

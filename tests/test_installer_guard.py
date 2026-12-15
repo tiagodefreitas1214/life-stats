@@ -6,11 +6,11 @@ release workflow.  Run with:  py -m unittest discover tests
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from helpers import ROOT, temp_dir
+
 SCRIPT = ROOT / "tools" / "test-installer.ps1"
 
 
@@ -24,7 +24,7 @@ def guard(*args):
 @unittest.skipUnless(sys.platform == "win32", "the installer is for Windows")
 class InstallTestGuard(unittest.TestCase):
     def test_a_folder_that_already_holds_a_log_is_refused(self):
-        folder = Path(tempfile.mkdtemp(prefix="life-stats-guard-"))
+        folder = temp_dir(self)
         (folder / "tracker.db").write_bytes(b"")
         code, out = guard("-DataDir", str(folder))
         self.assertEqual(code, 2, out)
