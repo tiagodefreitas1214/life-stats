@@ -1,17 +1,14 @@
 // @vitest-environment jsdom
 // The Stats tab as the user meets it: the range, the chart and its controls, the cards, the months and weekdays,
 // everything logged and the export links. CorrelationsPanel.test.tsx covers the correlation panel.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { TipLayer } from '../charts/tip';
-import { setRepository } from '../data';
 import { goDay } from '../log/session';
 import { registerNav } from '../nav';
-import { DEFAULT_SETTINGS } from '../repository/fixtures';
-import { SETTING_OPTIONS } from '../settings/options';
-import { MemoryRepository } from '../repository/memory';
-import { LOG_CONFIG } from '../log/fixtures';
-import { loadStatsLog } from './fixtures';
+import { fakeToday } from '../testing/clock';
+import { seedStore } from '../testing/fixtures';
+import { statsLog } from './fixtures';
 import { getPlace, startStatsPlace } from './place';
 import { StatsView } from './StatsView';
 
@@ -21,22 +18,13 @@ const showView = vi.fn();
 const saveHash = vi.fn();
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 8, 12)); // Tuesday 8 December 2026, noon
+  fakeToday('2026-12-08'); // a Tuesday
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = vi.fn();
   window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList); // jsdom has none: less motion
-  setRepository(
-    new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_OPTIONS }),
-  );
-  loadStatsLog();
+  seedStore(statsLog());
   startStatsPlace({ view: 'stats' });
   registerNav({ showView, saveHash });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 const open = () =>

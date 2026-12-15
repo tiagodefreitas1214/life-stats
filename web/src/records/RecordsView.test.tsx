@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 // The Records tab as the user meets it: the period buttons, the logging card, and a card per metric by category.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { setConfig, setEntries, setSkipped } from '../data';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, expect, test } from 'vitest';
+import { setEntries } from '../data';
+import { fakeToday } from '../testing/clock';
+import { seedStore } from '../testing/fixtures';
 import type { Config } from '../types';
 import { RecordsView } from './RecordsView';
 
@@ -18,21 +20,16 @@ const CONFIG: Config = {
 };
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 7, 12)); // 7 December 2026, noon
-  setConfig(CONFIG);
-  setEntries([
-    { day: '2025-08-10', values: { sleep: 7, mood: 6 } },
-    { day: '2025-08-11', values: { sleep: 6.5 } },
-    { day: '2026-12-05', values: { sleep: 8, gym: true, weight: 70 } },
-    { day: '2026-12-06', values: { sleep: 7.5, gym: false } },
-  ]);
-  setSkipped([]);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
+  fakeToday('2026-12-07');
+  seedStore({
+    config: CONFIG,
+    entries: [
+      { day: '2025-08-10', values: { sleep: 7, mood: 6 } },
+      { day: '2025-08-11', values: { sleep: 6.5 } },
+      { day: '2026-12-05', values: { sleep: 8, gym: true, weight: 70 } },
+      { day: '2026-12-06', values: { sleep: 7.5, gym: false } },
+    ],
+  });
 });
 
 const period = () => screen.getByRole('group', { name: 'Period' });

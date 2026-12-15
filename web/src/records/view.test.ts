@@ -1,7 +1,9 @@
 // What the Records tab shows: fully logged days, the range a choice covers, the logging streak and the note.
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { setConfig, setEntries, setSkipped } from '../data';
+import { beforeEach, expect, test } from 'vitest';
+import { setEntries, setSkipped } from '../data';
 import { spanText } from '../records';
+import { fakeToday } from '../testing/clock';
+import { seedStore } from '../testing/fixtures';
 import type { Config } from '../types';
 import { completeOn, loggingRow, metricRows, rangeOf, recordsNote, yearsLogged } from './view';
 
@@ -16,21 +18,17 @@ const CONFIG: Config = {
 const full = (day: string) => ({ day, values: { sleep: 7, gym: true } });
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 7, 12)); // 7 December 2026, noon
-  setConfig(CONFIG);
-  setEntries([
-    { day: '2025-08-10', values: { sleep: 7 } },
-    { day: '2025-08-11', values: { sleep: 6 } },
-    full('2026-12-04'),
-    full('2026-12-05'),
-    full('2026-12-06'),
-  ]);
-  setSkipped([]);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
+  fakeToday('2026-12-07');
+  seedStore({
+    config: CONFIG,
+    entries: [
+      { day: '2025-08-10', values: { sleep: 7 } },
+      { day: '2025-08-11', values: { sleep: 6 } },
+      full('2026-12-04'),
+      full('2026-12-05'),
+      full('2026-12-06'),
+    ],
+  });
 });
 
 test('the years with anything logged, oldest first', () => {

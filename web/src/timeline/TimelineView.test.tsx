@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 // The Timeline tab as the user meets it: adding an event, searching and filtering, editing and deleting in place,
 // and a month's numbers.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { events, setConfig, setEntries, setEvents, setRepository } from '../data';
+import { events, setEvents } from '../data';
 import { setLanguage } from '../i18n';
-import { DEFAULT_SETTINGS } from '../repository/fixtures';
-import { SETTING_OPTIONS } from '../settings/options';
-import { MemoryRepository } from '../repository/memory';
+import type { MemoryRepository } from '../repository/memory';
 import type { TimelineEvent } from '../repository/types';
+import { fakeToday } from '../testing/clock';
+import { memoryRepository, seedStore } from '../testing/fixtures';
 import type { Config } from '../types';
 import { TimelineView } from './TimelineView';
 
@@ -33,27 +33,21 @@ const EVENTS: TimelineEvent[] = [
 let repo: MemoryRepository;
 
 beforeEach(async () => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 7, 12)); // 7 December 2026, noon
-  repo = new MemoryRepository({
+  fakeToday('2026-12-07');
+  repo = memoryRepository(CONFIG, EVENTS);
+  seedStore({
     config: CONFIG,
-    settings: DEFAULT_SETTINGS,
-    settingOptions: SETTING_OPTIONS,
-    events: EVENTS,
+    entries: [
+      { day: '2026-11-02', values: { sleep: 9, coffee: 1 } },
+      { day: '2026-11-03', values: { sleep: 8, coffee: 3 } },
+      { day: '2026-10-10', values: { sleep: 7 } },
+    ],
+    events: await repo.listEvents(),
+    repository: repo,
   });
-  setRepository(repo);
-  setConfig(CONFIG);
-  setEntries([
-    { day: '2026-11-02', values: { sleep: 9, coffee: 1 } },
-    { day: '2026-11-03', values: { sleep: 8, coffee: 3 } },
-    { day: '2026-10-10', values: { sleep: 7 } },
-  ]);
-  setEvents(await repo.listEvents());
 });
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 

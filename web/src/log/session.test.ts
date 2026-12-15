@@ -1,12 +1,11 @@
 // The open day's saving: a short wait after the last change, one save at a time, failures kept for Retry, the guard
 // against an old list of metrics, deleting, and moving between days.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { entries, setConfig, setEntries, setRepository } from '../data';
-import { DEFAULT_SETTINGS } from '../repository/fixtures';
-import { SETTING_OPTIONS } from '../settings/options';
-import { MemoryRepository } from '../repository/memory';
+import { entries } from '../data';
+import type { MemoryRepository } from '../repository/memory';
 import type { Entry } from '../repository/types';
-import { LOG_CONFIG } from './fixtures';
+import { TEST_CONFIG } from '../testing/config';
+import { memoryRepository, seedStore } from '../testing/fixtures';
 import {
   AUTOSAVE_MS,
   deleteDay,
@@ -26,11 +25,9 @@ const directions: string[] = [];
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: new Date(2026, 11, 8, 12) }); // Tuesday 8 December, noon
-  repo = new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_OPTIONS });
+  repo = memoryRepository();
   await repo.saveDay('2026-12-07', { ...allBlank(), sleep: 7 });
-  setRepository(repo);
-  setConfig(LOG_CONFIG);
-  setEntries(await repo.getDays());
+  seedStore({ entries: await repo.getDays(), repository: repo });
   confirm.mockClear();
   confirm.mockReturnValue(true);
   directions.length = 0;
@@ -46,11 +43,10 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await flushSave(); // nothing left running into the next test
-  vi.useRealTimers();
 });
 
 function allBlank() {
-  return Object.fromEntries(LOG_CONFIG.metrics.map((m) => [m.key, null]));
+  return Object.fromEntries(TEST_CONFIG.metrics.map((m) => [m.key, null]));
 }
 
 test('a change is saved a moment after the last one, so quick changes make one save', async () => {
@@ -107,7 +103,7 @@ test('a failed save keeps the changes, says why, and Retry saves them', async ()
 });
 
 test('a page holding an old list of metrics saves nothing, so it cannot blank a metric', async () => {
-  repo.setConfig({ ...LOG_CONFIG, metrics: LOG_CONFIG.metrics.filter((m) => m.key !== 'coffee') });
+  repo.setConfig({ ...TEST_CONFIG, metrics: TEST_CONFIG.metrics.filter((m) => m.key !== 'coffee') });
   setValue('sleep', 8);
   expect(await flushSave()).toBe(false);
   const status = getDayState().status;

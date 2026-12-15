@@ -108,9 +108,11 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   `draw-icon.ps1` (the `.ico` from `web/public/icon.svg`), and the smoke and install tests. A one-off script for the
   user's own data goes here too: dry run first, backup before writing.
 - **Tests**: Python in `tests/` (their shared set-up in `tests/helpers.py`); the page's next to their modules
-  (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`); end to end in `web/e2e/`
-  (Playwright on the demo, by role and visible text); Rust in `desktop/src-tauri/src/`. Most rules above have a test
-  that checks them. Each suite's command and what it covers: `docs/dev-setup.md`.
+  (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
+  `web/src/testing/` (the one test config, `seedStore()`, `fakeToday()`, and what is undone after each test); end to
+  end in `web/e2e/` (Playwright on the demo, by role and visible text; `resetSettings()` and `choose()` in
+  `fixtures.ts`); Rust in `desktop/src-tauri/src/`. Most rules above have a test that checks them. Each suite's command
+  and what it covers: `docs/dev-setup.md`.
 
 ## Where it's going
 

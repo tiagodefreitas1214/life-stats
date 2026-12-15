@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 // The tab bar as a keyboard and screen reader user meets it (WAI-ARIA tabs pattern).
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { Tabs } from './Tabs';
 import { VIEWS, type View } from './views';
-
-afterEach(cleanup);
 
 /** The tab bar with its own open tab, as the page keeps it. */
 function TabBar({ start = 'today' as View }) {

@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 // The Log tab as the user meets it, on the fake repository: the day bar, every kind of control, saving, Retry,
 // deleting a day and the missing-data reminder.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { entries, setConfig, setEntries, setRepository, setSkipped } from '../data';
+import { entries, setSkipped } from '../data';
 import { registerNav } from '../nav';
-import { DEFAULT_SETTINGS } from '../repository/fixtures';
-import { SETTING_OPTIONS } from '../settings/options';
-import { MemoryRepository } from '../repository/memory';
+import type { MemoryRepository } from '../repository/memory';
+import { fakeToday } from '../testing/clock';
+import { TEST_CONFIG } from '../testing/config';
+import { memoryRepository, seedStore } from '../testing/fixtures';
 import { longDate } from '../util';
-import { LOG_CONFIG } from './fixtures';
 import { LogView } from './LogView';
 import { flushSave, loadDay, setDayUi } from './session';
 
@@ -18,15 +18,11 @@ const confirm = vi.fn<(question: string) => boolean>(() => true);
 const showView = vi.fn();
 
 beforeEach(async () => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 8, 12)); // Tuesday 8 December, noon
-  repo = new MemoryRepository({ config: LOG_CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_OPTIONS });
-  const blank = Object.fromEntries(LOG_CONFIG.metrics.map((m) => [m.key, null]));
+  fakeToday('2026-12-08'); // a Tuesday
+  repo = memoryRepository();
+  const blank = Object.fromEntries(TEST_CONFIG.metrics.map((m) => [m.key, null]));
   await repo.saveDay('2026-12-07', { ...blank, sleep: 7, coffee: 3, anger: 1, gym: true });
-  setRepository(repo);
-  setConfig(LOG_CONFIG);
-  setEntries(await repo.getDays());
-  setSkipped([]);
+  seedStore({ entries: await repo.getDays(), repository: repo });
   confirm.mockClear();
   confirm.mockReturnValue(true);
   setDayUi({ confirm, present: (apply) => apply() });
@@ -35,9 +31,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  cleanup();
   await act(() => flushSave());
-  vi.useRealTimers();
 });
 
 /** Save now instead of waiting for the autosave. */
@@ -251,7 +245,8 @@ test('Delete this day asks first, then empties the day', async () => {
 test("the reminder lists last week's days with blank required values, and opens them", async () => {
   render(<LogView />);
   const reminder = document.querySelector('.reminder') as HTMLElement;
-  // Sleep is required: blank from the 1st to the 6th, newest first; today is not over yet, and the 7th has it.
+  // Sleep and the gym are required: blank from the 1st to the 6th, newest first; today is not over yet, and the 7th
+  // has them.
   expect(
     within(reminder)
       .getAllByRole('button')
@@ -262,7 +257,15 @@ test("the reminder lists last week's days with blank required values, and opens 
   fireEvent.click(within(document.querySelector('.reminder') as HTMLElement).getByRole('button', { name: 'See all' }));
   expect(showView).toHaveBeenCalledWith('missing', undefined);
 
-  act(() => setSkipped(['01', '02', '03', '04', '05', '06'].map((d) => ({ day: '2026-12-' + d, metric: 'sleep' }))));
+  const days = ['01', '02', '03', '04', '05', '06'].map((d) => '2026-12-' + d);
+  act(() =>
+    setSkipped(
+      days.flatMap((day) => [
+        { day, metric: 'sleep' },
+        { day, metric: 'gym' },
+      ]),
+    ),
+  );
   expect(document.querySelector('.reminder')).toBeNull();
 });
 

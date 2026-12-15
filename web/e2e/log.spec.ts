@@ -2,7 +2,7 @@
 // days, and deleting a day empties it; controls keep their place whatever they show; the category bar lets the page
 // show through until it sticks. Values are compared with what the day held before, since other tests change the same
 // demo log.
-import { expect, openView, test } from './fixtures';
+import { expect, openView, resetSettings, test } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 import { STYLES, useLook, useMetricView } from './views';
 
@@ -86,10 +86,8 @@ test('cards: an unrated slider shows the hint and no Clear; a rated one shows "/
 });
 
 test.describe('compact rows', () => {
-  test.afterEach(async ({ request }) => {
-    // Whatever happened, the next tests get the default look back, cards included.
-    await useLook(request, 'fieldnotes', 'system');
-  });
+  // Whatever happened, the next tests get the default look back, cards included.
+  test.afterEach(({ request }) => resetSettings(request));
 
   // Each style draws the numbers in its own font, so each gets the check.
   for (const style of STYLES) {

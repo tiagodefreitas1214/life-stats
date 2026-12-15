@@ -1,7 +1,10 @@
 // The reference end-to-end tests of plan step 3.3: what a person does in the app, on the demo's made-up data. They
 // are the safety net for the move to React (steps 3.5 and 3.6), so they find things by role and visible text, which
 // the new views keep, rather than by the old views' ids and classes.
-import { TABS, expect, openView, selectedTab, test } from './fixtures';
+import { TABS, choose, expect, openView, resetSettings, selectedTab, test } from './fixtures';
+
+// A test here changes the look: the next tests get the default settings back.
+test.afterEach(({ request }) => resetSettings(request));
 
 test('every tab opens, and the address brings you back to it after a reload', async ({ page }) => {
   await page.goto('/');
@@ -73,16 +76,13 @@ test('a required value skipped on purpose leaves Missing data', async ({ page })
 test('style, mode and palette change the page and are kept', async ({ page }) => {
   await openView(page, 'settings');
   const html = page.locator('html');
-  await page
-    .getByRole('radiogroup', { name: 'Style' })
-    .getByRole('radio', { name: /Graphite/ })
-    .click();
+  await choose(page, 'Style', /Graphite/);
   await expect(html).toHaveAttribute('data-style', 'graphite');
-  await page.getByRole('radiogroup', { name: 'Light or dark' }).getByRole('radio', { name: 'Light' }).click();
+  await choose(page, 'Light or dark', 'Light');
   await expect(html).toHaveAttribute('data-mode', 'light');
-  await page.getByRole('radiogroup', { name: 'Light palette' }).getByRole('radio', { name: /Cream/ }).click();
+  await choose(page, 'Light palette', /Cream/);
   await expect(html).toHaveAttribute('data-palette', 'cream');
-  await page.getByRole('radiogroup', { name: 'Accent' }).getByRole('radio', { name: 'Teal' }).click();
+  await choose(page, 'Accent', 'Teal');
   await expect(html).toHaveAttribute('data-accent', 'teal');
   await page.reload();
   await expect(html).toHaveAttribute('data-style', 'graphite');

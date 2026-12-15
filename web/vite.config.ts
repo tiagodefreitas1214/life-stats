@@ -71,6 +71,8 @@ export default defineConfig({
     // A real Life Stats server on a temporary folder, for the HttpRepository tests; the demo's log, for the new data
     // model's round trip.
     globalSetup: ['test/api-server.mjs', 'test/demo-export.mjs'],
+    // After each test, the real clock again and a component test's drawing taken away.
+    setupFiles: ['src/testing/setup.ts'],
     // Vitest empties style sheets it isn't told to process; style.test.ts reads style.css's text (?raw).
     css: { include: [/style\.css/] },
   },
