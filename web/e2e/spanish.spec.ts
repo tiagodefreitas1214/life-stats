@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import es from '../src/locales/es.json' with { type: 'json' };
-import { TABS, expect, openView, test } from './fixtures';
+import { TABS, choose, expect, openView, resetSettings, test } from './fixtures';
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ''): [string, string][] =>
@@ -60,20 +60,13 @@ async function englishOn(page: Page): Promise<string[]> {
   return found;
 }
 
-/** Choose a language on the Settings tab, by the group's and the choice's visible names. */
-async function chooseLanguage(page: Page, group: string, choice: string) {
-  await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: choice }).click();
-}
-
-test.afterEach(async ({ request }) => {
-  // Whatever happened, the next tests get the default language back (English in this browser).
-  await request.put('/api/settings', { data: { language: 'system' } });
-});
+// Whatever happened, the next tests get the default language back (English in this browser).
+test.afterEach(({ request }) => resetSettings(request));
 
 test('in Spanish no English is left on any tab, and the choice stays after a reload', async ({ page }) => {
   await openView(page, 'settings');
   await page.evaluate(() => Object.assign(window, { notReloaded: true }));
-  await chooseLanguage(page, 'Language', 'Español');
+  await choose(page, 'Language', 'Español');
 
   // At once, without a reload: the tabs, <html lang> and the status line.
   await expect(page.getByRole('tab', { name: 'Registro' })).toBeVisible();
@@ -108,7 +101,7 @@ test('in Spanish no English is left on any tab, and the choice stays after a rel
   // Back to the default, which is English in this browser.
   await page.goto('/#settings');
   await page.reload();
-  await chooseLanguage(page, 'Idioma', 'Sistema');
+  await choose(page, 'Idioma', 'Sistema');
   await expect(page.getByRole('tab', { name: 'Settings' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });

@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 // The section a tab opens: the tab panel of its tab, hidden while another tab is open.
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { expect, test } from 'vitest';
 import { Panel } from './Panel';
-
-afterEach(cleanup);
 
 test('the section is the tab panel of its tab, with its view inside', () => {
   render(

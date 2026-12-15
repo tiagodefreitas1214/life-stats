@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // The Settings tab as the user meets it: a radio group per setting, a choice that shows at once and is saved, and the
 // old value back when saving fails.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { setRepository, setWeekStart, weekStart } from '../data';
-import { memoryRepository } from '../repository/fixtures';
+import { weekStart } from '../data';
 import type { MemoryRepository } from '../repository/memory';
+import { memoryRepository, seedStore } from '../testing/fixtures';
 import { ALL_SETTINGS, settingLabel, shownOptions } from './options';
 import { SettingsView } from './SettingsView';
 
@@ -15,14 +15,12 @@ let repo: MemoryRepository;
 beforeEach(() => {
   for (const name of root.getAttributeNames()) if (name.startsWith('data-')) root.removeAttribute(name);
   repo = memoryRepository();
-  setRepository(repo);
+  seedStore({ repository: repo });
   window.applyMode = vi.fn();
 });
 
 afterEach(() => {
-  cleanup();
   delete window.applyMode;
-  setWeekStart('monday');
 });
 
 const group = (name: string) => screen.getByRole('radiogroup', { name });

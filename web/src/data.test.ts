@@ -14,16 +14,14 @@ import {
   storeVersion,
   subscribe,
 } from './data';
-import { TEST_CONFIG } from './repository/fixtures';
+import { TEST_CONFIG } from './testing/config';
+import { seedStore } from './testing/fixtures';
 import type { Metric } from './types';
 
 const sleep: Metric = { key: 'sleep', label: 'Sleep', type: 'number', stat: 'avg' };
 const day = (d: string, values: Record<string, number | boolean | null>) => ({ day: d, values });
 
-beforeEach(() => {
-  setConfig(TEST_CONFIG);
-  setEntries([]);
-});
+beforeEach(() => seedStore());
 
 test('every setter tells subscribers, and stopping a subscription stops it', () => {
   let told = 0;

@@ -1,10 +1,12 @@
 // The Over time chart's data, the Stats cards' pieces, By weekday and the two tables, on the Stats test log.
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, test } from 'vitest';
 import { setEntries, setSkipped, setWeekStart } from '../data';
-import { LOG_CONFIG } from '../log/fixtures';
 import { bucketsOf } from '../stats';
+import { fakeToday } from '../testing/clock';
+import { TEST_CONFIG } from '../testing/config';
+import { seedStore } from '../testing/fixtures';
 import { deltaOf, sparkOf, splitMain } from './cards';
-import { loadStatsLog, statsEntries } from './fixtures';
+import { statsEntries, statsLog } from './fixtures';
 import { previousRange } from './range';
 import { blankReason, chartGran, chartSeries, legendItems, overTime, seriesSummary } from './series';
 import { loggedCell, monthCell } from './tables';
@@ -12,17 +14,11 @@ import { weekdays } from './weekdays';
 import { computeStat } from '../stats';
 import { valueOf } from '../data';
 
-const metric = (key: string) => LOG_CONFIG.metrics.find((m) => m.key === key)!;
+const metric = (key: string) => TEST_CONFIG.metrics.find((m) => m.key === key)!;
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 8, 12)); // Tuesday 8 December 2026, noon
-  loadStatsLog();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  setWeekStart('monday');
+  fakeToday('2026-12-08'); // a Tuesday
+  seedStore(statsLog());
 });
 
 test('a day without a value says why', () => {

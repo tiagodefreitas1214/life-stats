@@ -1,7 +1,9 @@
 // Which days count as missing data: required metrics only, from requiredFrom and each metric's `since`, up to
 // yesterday, newest first; skipped values move to their own list.
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { setConfig, setEntries, setSkipped } from '../data';
+import { fakeToday } from '../testing/clock';
+import { seedStore } from '../testing/fixtures';
 import type { Config } from '../types';
 import { missingDays, skippedDays } from './days';
 
@@ -20,15 +22,8 @@ const shown = (list: { day: string; metrics: { key: string }[] }[]) =>
   list.map((x) => x.day + ' ' + x.metrics.map((m) => m.key).join(','));
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 7, 12)); // 7 December, noon
-  setConfig(CONFIG);
-  setEntries([]);
-  setSkipped([]);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
+  fakeToday('2026-12-07');
+  seedStore({ config: CONFIG });
 });
 
 test('from requiredFrom to yesterday, newest first; a metric counts from its `since`, optional ones never', () => {

@@ -3,9 +3,10 @@
 import { beforeEach, expect, test } from 'vitest';
 import { pairFacts } from '../correlate';
 import { catOf, groupedMetrics } from '../data';
-import { LOG_CONFIG } from '../log/fixtures';
+import { TEST_CONFIG } from '../testing/config';
+import { seedStore } from '../testing/fixtures';
 import { listDays } from '../util';
-import { FROM, TO, loadCorrLog } from './fixtures';
+import { FROM, TO, corrLog } from './fixtures';
 import {
   axisFor,
   catSpans,
@@ -23,11 +24,11 @@ import {
   type RealCell,
 } from './model';
 
-const metric = (key: string) => LOG_CONFIG.metrics.find((m) => m.key === key)!;
+const metric = (key: string) => TEST_CONFIG.metrics.find((m) => m.key === key)!;
 const days = listDays(FROM, TO);
 const ms = () => groupedMetrics().flatMap((g) => g.metrics);
 
-beforeEach(loadCorrLog);
+beforeEach(() => seedStore(corrLog()));
 
 test('on the same day each pair is measured once; with a lag every metric against every one', () => {
   const same = cellsFor(ms(), days, 0);

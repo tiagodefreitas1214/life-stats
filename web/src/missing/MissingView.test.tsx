@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 // The Missing data tab as the user meets it: blank days newest first, filled in or skipped, and skipped values
 // brought back. Opening a day on the Log tab is only recorded here (LogView.test.tsx covers the tab).
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { setConfig, setEntries, setRepository, setSkipped } from '../data';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { setEntries } from '../data';
 import { goDay } from '../log/session';
 import { registerNav } from '../nav';
-import { DEFAULT_SETTINGS } from '../repository/fixtures';
-import { SETTING_OPTIONS } from '../settings/options';
-import { MemoryRepository } from '../repository/memory';
+import type { MemoryRepository } from '../repository/memory';
+import { fakeToday } from '../testing/clock';
+import { memoryRepository, seedStore } from '../testing/fixtures';
 import type { Config } from '../types';
 import { longDate } from '../util';
 import { MissingView } from './MissingView';
@@ -28,20 +28,11 @@ let repo: MemoryRepository;
 const showView = vi.fn();
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 7, 12)); // 7 December, noon: the 4th to the 6th can be missing
+  fakeToday('2026-12-07'); // the 4th to the 6th can be missing
   vi.clearAllMocks();
-  repo = new MemoryRepository({ config: CONFIG, settings: DEFAULT_SETTINGS, settingOptions: SETTING_OPTIONS });
-  setRepository(repo);
-  setConfig(CONFIG);
-  setEntries([{ day: '2026-12-05', values: { mood: 6 } }]);
-  setSkipped([]);
+  repo = memoryRepository(CONFIG);
+  seedStore({ config: CONFIG, entries: [{ day: '2026-12-05', values: { mood: 6 } }], repository: repo });
   registerNav({ showView, saveHash: () => {} });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 /** The rows of the list, each as its date line and its chips. */

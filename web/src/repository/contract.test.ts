@@ -7,7 +7,8 @@
 import { beforeEach, describe, expect, inject, test } from 'vitest';
 import type { Values } from '../types';
 import { SETTING_OPTIONS } from '../settings/options';
-import { DEFAULT_SETTINGS, TEST_CONFIG, memoryRepository } from './fixtures';
+import { TEST_CONFIG } from '../testing/config';
+import { DEFAULT_SETTINGS, memoryRepository } from '../testing/fixtures';
 import { HttpRepository } from './http';
 import type { EventDraft, Repository } from './types';
 
@@ -19,7 +20,7 @@ declare module 'vitest' {
 }
 
 const REPOSITORIES: [string, () => Repository][] = [
-  ['MemoryRepository', memoryRepository],
+  ['MemoryRepository', () => memoryRepository()],
   ['HttpRepository', () => new HttpRepository(inject('apiBase'))],
 ];
 
@@ -60,9 +61,9 @@ for (const [name, makeRepository] of REPOSITORIES) {
     });
 
     test('a saved day comes back as stored: a blank value becomes the metric’s empty value', async () => {
-      const saved = await repo.saveDay(day(2), { ...blank(), sleep: 7.5, gym: true, mood: 6.5, alcohol: 1 });
+      const saved = await repo.saveDay(day(2), { ...blank(), sleep: 7.5, gym: true, happy: 6.5, anger: 1 });
       expect(saved.day).toBe(day(2));
-      expect(saved.values).toEqual({ sleep: 7.5, gym: true, mood: 6.5, alcohol: 1, coffee: 0 });
+      expect(saved.values).toEqual({ ...blank(), sleep: 7.5, gym: true, happy: 6.5, anger: 1, coffee: 0 });
       expect(typeof saved.createdAt).toBe('string');
       expect(await repo.getDays()).toEqual([saved]);
     });
@@ -90,8 +91,8 @@ for (const [name, makeRepository] of REPOSITORIES) {
         expect(repo.saveDay(day(2), { ...blank(), ...values })).rejects.toThrow(message);
       await refused({ sleep: 25 }, 'sleep must be between 0 and 24');
       await refused({ gym: 1 }, 'gym must be true or false');
-      await refused({ mood: 6.25 }, 'mood must go in steps of 0.5');
-      await refused({ alcohol: 3 }, 'alcohol must be a whole number from 0 to 2');
+      await refused({ happy: 6.125 }, 'happy must go in steps of 0.25');
+      await refused({ anger: 4 }, 'anger must be a whole number from 0 to 3');
       await refused({ coffee: 2.5 }, 'coffee must be a whole number');
       expect(await repo.getDays()).toEqual([]);
     });
@@ -171,7 +172,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
     });
 
     test('only required metrics can be skipped', async () => {
-      await expect(repo.skip(day(4), ['mood'])).rejects.toThrow('metrics must list required metrics');
+      await expect(repo.skip(day(4), ['happy'])).rejects.toThrow('metrics must list required metrics');
       await expect(repo.skip(day(4), [])).rejects.toThrow('metrics must list required metrics');
       expect(await repo.listSkipped()).toEqual([]);
     });

@@ -1,9 +1,10 @@
 // The Log tab's rules: the values a day starts with, the controls' arithmetic, the "This week" line, the counts, what a
 // save sends, and the status words.
-import { afterEach, beforeEach, expect, test } from 'vitest';
-import { setConfig, setEntries, setWeekStart } from '../data';
+import { beforeEach, expect, test } from 'vitest';
+import { setEntries, setWeekStart } from '../data';
+import { TEST_CONFIG } from '../testing/config';
+import { seedStore } from '../testing/fixtures';
 import type { Metric } from '../types';
-import { LOG_CONFIG } from './fixtures';
 import {
   clamp,
   dayEyebrow,
@@ -19,19 +20,12 @@ import {
   weekLine,
 } from './model';
 
-const metric = (key: string): Metric => LOG_CONFIG.metrics.find((m) => m.key === key)!;
+const metric = (key: string): Metric => TEST_CONFIG.metrics.find((m) => m.key === key)!;
 
-beforeEach(() => {
-  setConfig(LOG_CONFIG);
-  setEntries([]);
-});
-
-afterEach(() => {
-  setWeekStart('monday');
-});
+beforeEach(() => seedStore());
 
 test('a new day: yes/no as not done, emptyValue where there is one (the first level), everything else blank', () => {
-  expect(draftFor(LOG_CONFIG.metrics, undefined)).toEqual({
+  expect(draftFor(TEST_CONFIG.metrics, undefined)).toEqual({
     sleep: null,
     gym: false,
     coffee: 0,
@@ -44,7 +38,7 @@ test('a new day: yes/no as not done, emptyValue where there is one (the first le
 });
 
 test('a saved day: its values; an unanswered yes/no stays unanswered; a yes stored in a level reads as its level', () => {
-  const draft = draftFor(LOG_CONFIG.metrics, { day: '2026-12-07', values: { sleep: 7.5, anger: true, read: true } });
+  const draft = draftFor(TEST_CONFIG.metrics, { day: '2026-12-07', values: { sleep: 7.5, anger: true, read: true } });
   expect(draft).toMatchObject({ sleep: 7.5, gym: null, read: true, anger: 2, coffee: 0 });
   expect(draftFor([metric('anger')], { day: '2026-12-07', values: { anger: false } })).toEqual({ anger: 0 });
 });
@@ -88,7 +82,7 @@ test('the This week line counts the saved days of the week and the unsaved draft
     { day: '2026-12-06', values: { sleep: 4, gym: true, coffee: 9 } }, // the Sunday before: another week
     { day: '2026-12-07', values: { sleep: 7, gym: true, coffee: 3 } },
   ]);
-  const draft = { ...draftFor(LOG_CONFIG.metrics, undefined), sleep: 9, gym: true, coffee: 2 };
+  const draft = { ...draftFor(TEST_CONFIG.metrics, undefined), sleep: 9, gym: true, coffee: 2 };
   expect(weekLine(metric('sleep'), '2026-12-08', draft).text).toBe('This week: average 8 h · target 8 h');
   expect(weekLine(metric('gym'), '2026-12-08', draft).text).toBe('This week: 2 days · target 3 days · floor 2 days');
   expect(weekLine(metric('coffee'), '2026-12-08', draft).text).toBe('This week: 5 cups · limit 14 cups');
@@ -105,23 +99,23 @@ test('with weeks starting on Sunday, the This week line counts from the Sunday',
     { day: '2026-12-06', values: { sleep: 4, gym: true, coffee: 9 } }, // Sunday: now this week
     { day: '2026-12-07', values: { sleep: 7, gym: true, coffee: 3 } },
   ]);
-  const draft = { ...draftFor(LOG_CONFIG.metrics, undefined), sleep: 10, gym: true, coffee: 2 };
+  const draft = { ...draftFor(TEST_CONFIG.metrics, undefined), sleep: 10, gym: true, coffee: 2 };
   expect(weekLine(metric('sleep'), '2026-12-08', draft).text).toBe('This week: average 7 h · target 8 h');
   expect(weekLine(metric('gym'), '2026-12-08', draft).text).toBe('This week: 3 days · target 3 days · floor 2 days');
   expect(weekLine(metric('coffee'), '2026-12-08', draft).text).toBe('This week: 14 cups · limit 14 cups');
 });
 
 test('a category counts its done yes/no habits and filled-in values; some metrics opt out', () => {
-  const draft = { ...draftFor(LOG_CONFIG.metrics, undefined), gym: true, read: true };
-  const mood = LOG_CONFIG.metrics.filter((m) => m.category === 'mood');
+  const draft = { ...draftFor(TEST_CONFIG.metrics, undefined), gym: true, read: true };
+  const mood = TEST_CONFIG.metrics.filter((m) => m.category === 'mood');
   expect(doneCount(mood, draft)).toEqual({ done: 1, total: 3 }); // anger's first level counts; reading doesn't count
-  const body = LOG_CONFIG.metrics.filter((m) => m.category === 'body');
+  const body = TEST_CONFIG.metrics.filter((m) => m.category === 'body');
   expect(doneCount(body, draft)).toEqual({ done: 2, total: 4 }); // gym and coffee's 0
 });
 
 test('a save names every metric of the config, blank as null, so an old page cannot blank a metric it lacks', () => {
-  const values = valuesToSave(LOG_CONFIG.metrics, { sleep: 7, gym: false, coffee: 0, anger: 1 });
-  expect(Object.keys(values).sort()).toEqual(LOG_CONFIG.metrics.map((m) => m.key).sort());
+  const values = valuesToSave(TEST_CONFIG.metrics, { sleep: 7, gym: false, coffee: 0, anger: 1 });
+  expect(Object.keys(values).sort()).toEqual(TEST_CONFIG.metrics.map((m) => m.key).sort());
   expect(values).toMatchObject({ sleep: 7, gym: false, coffee: 0, anger: 1, happy: null, read: null });
 });
 

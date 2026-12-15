@@ -1,7 +1,9 @@
 // Where the Stats tab is: read from the address, changed by the controls, and written back to the address.
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { LOG_CONFIG } from '../log/fixtures';
-import { loadStatsLog } from './fixtures';
+import { beforeEach, expect, test } from 'vitest';
+import { fakeToday } from '../testing/clock';
+import { TEST_CONFIG } from '../testing/config';
+import { seedStore } from '../testing/fixtures';
+import { statsLog } from './fixtures';
 import {
   chartedMetric,
   chooseDates,
@@ -17,14 +19,9 @@ import {
 } from './place';
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 8, 12)); // Tuesday 8 December 2026, noon
-  loadStatsLog();
+  fakeToday('2026-12-08'); // a Tuesday
+  seedStore(statsLog());
   startStatsPlace({ view: 'stats' });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 test('it starts on this week, charting the first metric', () => {
@@ -71,7 +68,7 @@ test('a new range chooses the grouping again; Day / Week / Month and the selects
 test('a month from Months at a glance opens that month of that metric', () => {
   chooseGran('day');
   chooseMonth(
-    LOG_CONFIG.metrics.find((m) => m.key === 'happy')!,
+    TEST_CONFIG.metrics.find((m) => m.key === 'happy')!,
     '2026-11-01',
     '2026-11-30',
   );

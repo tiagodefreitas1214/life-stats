@@ -1,8 +1,9 @@
-// The config the Log tab's tests share: one metric of every kind the tab draws, with goals of each direction.
-// No vitest import here, so the component tests can use it too.
+// The config the page's tests run on, and the config.json of the server the repository tests use (test/api-server.mjs):
+// one metric of every kind the page draws, two of them required, with goals of each direction. It imports nothing
+// that runs, so that server's set-up can read it in Node before any test starts.
 import type { Config } from '../types';
 
-export const LOG_CONFIG: Config = {
+export const TEST_CONFIG: Config = {
   startDate: '2026-11-01',
   categories: [
     { key: 'body', label: 'Body' },
@@ -27,6 +28,7 @@ export const LOG_CONFIG: Config = {
       label: 'Gym',
       type: 'bool',
       stat: 'count',
+      required: true,
       category: 'body',
       goal: { floor: 2, target: 3, per: 'week' },
     },

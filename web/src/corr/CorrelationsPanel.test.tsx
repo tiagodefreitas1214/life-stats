@@ -1,27 +1,26 @@
 // @vitest-environment jsdom
 // How your metrics move together, as the user meets it: the findings, a pair picked from them or from the grid,
 // Same day / Next day, the pair explained with its chart, and a pair opened from the compare chart.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { LOG_CONFIG } from '../log/fixtures';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { registerNav } from '../nav';
+import { TEST_CONFIG } from '../testing/config';
+import { seedStore } from '../testing/fixtures';
 import { CorrelationsPanel } from './CorrelationsPanel';
-import { FROM, TO, loadCorrLog } from './fixtures';
+import { FROM, TO, corrLog } from './fixtures';
 import { corrHashParts, getCorr, openPair, startCorr } from './selection';
 
 const saveHash = vi.fn();
-const metric = (key: string) => LOG_CONFIG.metrics.find((m) => m.key === key)!;
+const metric = (key: string) => TEST_CONFIG.metrics.find((m) => m.key === key)!;
 
 beforeEach(() => {
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = vi.fn();
   window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList); // jsdom has none: less motion
-  loadCorrLog();
+  seedStore(corrLog());
   startCorr({ view: 'stats' });
   registerNav({ showView: vi.fn(), saveHash });
 });
-
-afterEach(cleanup);
 
 const draw = () => render(<CorrelationsPanel from={FROM} to={TO} version={1} />);
 const detail = () => document.getElementById('corr-detail')!;

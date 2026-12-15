@@ -4,7 +4,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { TEST_CONFIG } from '../src/repository/fixtures.ts';
+import { TEST_CONFIG } from '../src/testing/config.ts';
 import { startServer } from './server.mjs';
 
 export default async function setup({ provide }) {

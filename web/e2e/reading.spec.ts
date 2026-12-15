@@ -2,22 +2,10 @@
 // after a reload; and at the large text size no control cuts off its text, in any style, on any tab or in the Log's
 // compact rows.
 import type { Page } from '@playwright/test';
-import { expect, openView, test } from './fixtures';
-import { forEachView, useLook } from './views';
+import { choose, expect, openView, resetSettings, test } from './fixtures';
+import { STYLES, forEachView, useLook } from './views';
 
-const DEFAULTS = { weekStart: 'monday', font: 'default', textSize: 'normal' };
-
-test.afterEach(async ({ request }) => {
-  // Whatever happened, the next tests get the default look back.
-  await useLook(request, 'fieldnotes', 'system');
-  await request.put('/api/settings', { data: DEFAULTS });
-});
-
-/** Choose on the Settings tab, by the group's and the choice's visible names, and wait until it is saved. */
-async function choose(page: Page, group: string, choice: string) {
-  await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: choice, exact: true }).click();
-  await expect(page.locator('#settings-status')).toHaveText('✓ Saved');
-}
+test.afterEach(({ request }) => resetSettings(request));
 
 const checked = (page: Page, group: string) =>
   page.getByRole('radiogroup', { name: group }).getByRole('radio', { checked: true });
@@ -74,7 +62,7 @@ function cutOff(page: Page): Promise<string[]> {
   });
 }
 
-for (const style of ['fieldnotes', 'graphite', 'daylight']) {
+for (const style of STYLES) {
   test(`at the large text size no control cuts off its text: ${style}`, async ({ page, request }) => {
     test.slow(); // 7 views: on a busy PC they take more than the usual 30 s
     await useLook(request, style, 'light');
