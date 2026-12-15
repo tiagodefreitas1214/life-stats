@@ -21,4 +21,4 @@ labels: bug
 **Where**
 - Life Stats version or commit:
 - OS and browser (or app):
-- Tab: Log / Stats / Records / Timeline / Settings
+- Tab: Log / Stats / Records / Timeline / Missing data / Settings

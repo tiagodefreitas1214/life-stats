@@ -200,7 +200,7 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 
   ```
   python -m unittest discover tests     # server, data migrations, validation, import, app config
-  cd web && npm test                    # the page's unit tests (Vitest): records, streaks, dates, numbers
+  cd web && npm test                    # the page's unit and component tests (Vitest)
   ```
 
 - The Windows app runs the server as `lifestats-server.exe`, built with PyInstaller (only at build time; see
@@ -229,13 +229,15 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
   A `v*` tag makes GitHub Actions build, test and publish the installer (`.github/workflows/release.yml`);
   changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-- Backing up the code to GitHub. The repository holds the code only, never `data/`. After a change:
+- Changing the code. The repository holds the code only, never `data/`. `main` is protected: a change goes in
+  through a pull request, merged once CI is green.
 
   ```
-  git status                            # see what changed
+  git switch -c fix/short-name          # a branch for the change
   git add -A
-  git commit -m "Describe the change"
-  git push
+  git commit -m "fix: describe the change"
+  git push -u origin HEAD
+  gh pr create                          # then merge it on GitHub when every check is green
   ```
 
   In a fresh clone, turn the data check on once with `git config core.hooksPath .githooks`.

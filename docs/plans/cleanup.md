@@ -126,10 +126,11 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   its lines); `tools/upgrade_config_phase1.py` with `tests/test_upgrade_config.py` and its README section (already
   run); stale comments. CHANGELOG [Unreleased] → Removed. *Expect:* about −500 lines. *Risk:* low. *Done:* −464
   lines; Python tests 93 → 81 (the tool's 13 go with it; a new one: a new data folder starts from the example).
-- [ ] **C.3 CLAUDE.md as a map; docs match the code** (#76). CLAUDE.md keeps where each thing lives, the commands and
+- [x] **C.3 CLAUDE.md as a map; docs match the code** (#76). CLAUDE.md keeps where each thing lives, the commands and
   the hard rules, with each fact once; history and the "not built yet" list go (ADR index instead). README,
   `dev-setup.md` (counts, tools), the ADR index statuses and the issue/PR templates match the code; `docs/*.png` retaken
-  from the demo. *Expect:* CLAUDE.md 220 → about 130 lines. *Risk:* none.
+  from the demo. *Expect:* CLAUDE.md 220 → about 130 lines. *Risk:* none. *Done:* CLAUDE.md 220 → 153 lines (the
+  hard rules, commands and phase process kept as they were); the six screenshots retaken on 2026-12-14.
 - [ ] **C.4 `npm run perf`** (#77). The speed measurement above as `web/e2e/perf.spec.ts` with its own Playwright
   config (5-year demo on port 8791, deleted on stop; not in CI), so every speed PR and Phase 4 measure the same way.
   *Risk:* none.
