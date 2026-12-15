@@ -1,0 +1,211 @@
+// How fast the page is on a long log: five years of the demo's made-up days (playwright.perf.config.ts). Each test
+// repeats its actions, PERF_RUNS times (default 5), and reports the median: the time from the click until the result
+// shows and two frames have passed, and the long tasks (over 50 ms) in that time. test/perf-reporter.mjs prints them
+// as one table and saves test-results/perf.json. Run only through `npm run perf`, on this computer: never in CI.
+import type { Page, TestInfo } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { useLook } from './views';
+
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+const RUNS = Number(env.PERF_RUNS) || 5;
+
+/** What each view shows first, for the time from loading the page to it. */
+const FIRST: Record<string, string> = {
+  log: '#view-today [id^="card-"]',
+  stats: '.statcard',
+  records: '#view-records:not([hidden]) .rec',
+};
+
+/** An element in the page: the `index`-th match of `css` (modulo their number), with `text` if given; `attr` too. */
+interface Target {
+  css: string;
+  text?: string;
+  index?: number;
+  attr?: [string, string];
+}
+interface Sample {
+  ms: number;
+  longTasks: number;
+}
+interface Row {
+  section: string;
+  action: string;
+  ms: number;
+  longTasks: number | null;
+}
+type PerfWindow = Window & { perfLongTasks: [number, number][]; perfFirst: Record<string, number> };
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+};
+const round = (x: number) => Math.round(x * 10) / 10;
+
+/** In the page, before it loads: record long tasks, and when each view first shows something. */
+function watch(first: Record<string, string>) {
+  const w = window as unknown as PerfWindow;
+  w.perfLongTasks = [];
+  w.perfFirst = {};
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) w.perfLongTasks.push([e.startTime, e.duration]);
+  }).observe({ type: 'longtask', buffered: true });
+  new MutationObserver(() => {
+    for (const [name, css] of Object.entries(first))
+      if (w.perfFirst[name] === undefined && document.querySelector(css)) w.perfFirst[name] = performance.now();
+  }).observe(document, { childList: true, subtree: true });
+}
+
+/** Click `click`, wait until `done` is there (and has its attribute) and two frames have passed. */
+async function timed(page: Page, click: Target, done: Target, settleMs = 300): Promise<Sample> {
+  const r = await page.evaluate(
+    async ({ click, done, settleMs }) => {
+      const find = (t: Target) => {
+        const all = [...document.querySelectorAll<HTMLElement>(t.css)].filter(
+          (e) => t.text === undefined || e.textContent?.trim() === t.text,
+        );
+        return all.length ? all[(t.index ?? 0) % all.length]! : null;
+      };
+      const holds = () => {
+        const e = find(done);
+        return !!e && (!done.attr || e.getAttribute(done.attr[0]) === done.attr[1]);
+      };
+      const t0 = performance.now();
+      find(click)!.click();
+      while (!holds() && performance.now() < t0 + 30_000) await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const ms = performance.now() - t0;
+      await new Promise((r) => setTimeout(r, settleMs)); // long tasks that the change set off
+      const w = window as unknown as PerfWindow;
+      const longTasks = w.perfLongTasks.filter(([start]) => start >= t0 - 1).reduce((sum, [, d]) => sum + d, 0);
+      return { ms, longTasks, ok: holds() };
+    },
+    { click, done, settleMs },
+  );
+  expect(r.ok, `${JSON.stringify(done)} after clicking ${JSON.stringify(click)}`).toBe(true);
+  return r;
+}
+
+/** Load the page at an address and wait for `css`. */
+async function open(page: Page, hash: string, css: string) {
+  await page.goto('/' + hash);
+  await page.reload();
+  await page.locator(css).first().waitFor({ state: 'attached', timeout: 90_000 });
+}
+
+/** The median of each action's samples, handed to the reporter. */
+async function report(testInfo: TestInfo, section: string, samples: Record<string, Sample[]>) {
+  const rows: Row[] = Object.entries(samples)
+    .filter(([, list]) => list.length)
+    .map(([action, list]) => ({
+      section,
+      action,
+      ms: round(median(list.map((s) => s.ms))),
+      longTasks: list.every((s) => s.longTasks < 0) ? null : round(median(list.map((s) => s.longTasks))),
+    }));
+  const body = JSON.stringify({ runs: RUNS, rows });
+  await testInfo.attach('perf', { body, contentType: 'application/json' });
+}
+
+const tab = (view: string): Target => ({ css: '#tab-' + view });
+const shown = (view: string): Target => ({ css: `#view-${view}:not([hidden]) > *` });
+const button = (scope: string, text: string): Target => ({ css: scope + ' button', text });
+const pressed = (scope: string, text: string): Target => ({ ...button(scope, text), attr: ['aria-pressed', 'true'] });
+
+test.beforeEach(async ({ page, request }) => {
+  await useLook(request, 'fieldnotes', 'light');
+  await page.addInitScript(watch, FIRST);
+});
+
+test('loading the page', async ({ page }, testInfo) => {
+  const loads: Record<string, Sample[]> = { Log: [], 'Stats, all time': [], Records: [] };
+  const views: [string, string, string][] = [
+    ['Log', '', 'log'],
+    ['Stats, all time', '#stats&range=all', 'stats'],
+    ['Records', '#records', 'records'],
+  ];
+  for (let round = 0; round <= RUNS; round++) {
+    for (const [name, hash, key] of views) {
+      await open(page, hash, FIRST[key]!);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const ms = await page.evaluate(
+        ({ key, css }) =>
+          (window as unknown as PerfWindow).perfFirst[key] ?? (document.querySelector(css) ? performance.now() : 0),
+        { key, css: FIRST[key]! },
+      );
+      if (round > 0) loads[name]!.push({ ms, longTasks: -1 }); // round 0 warms the browser's cache
+    }
+  }
+  await report(testInfo, 'Load', loads);
+});
+
+test('switching tabs', async ({ page }, testInfo) => {
+  await open(page, '', FIRST.log!);
+  const order: [string, string][] = [
+    ['Stats', 'stats'],
+    ['Records', 'records'],
+    ['Timeline', 'timeline'],
+    ['Missing data', 'missing'],
+    ['Settings', 'settings'],
+    ['Log', 'today'],
+  ];
+  const samples: Record<string, Sample[]> = Object.fromEntries(order.map(([name]) => [name, []]));
+  for (let i = 0; i < RUNS; i++) {
+    for (const [name, view] of order) {
+      samples[name]!.push(await timed(page, tab(view), shown(view), 400));
+      await page.waitForTimeout(500); // the view transition
+    }
+  }
+  await report(testInfo, 'Tab', samples);
+});
+
+test('Stats: ranges and grouping', async ({ page }, testInfo) => {
+  await open(page, '#stats&range=3m', FIRST.stats!);
+  const steps: [string, string][] = [
+    ['12 months', '#presets'],
+    ['All time', '#presets'],
+    ['Day', '#gran'],
+    ['Week', '#gran'],
+    ['Month', '#gran'],
+    ['3 months', '#presets'],
+  ];
+  const samples: Record<string, Sample[]> = Object.fromEntries(steps.map(([label]) => [label, []]));
+  for (let i = 0; i < RUNS; i++) {
+    for (const [label, scope] of steps) {
+      if (await page.locator(scope + ' button[aria-pressed="true"]', { hasText: label }).count()) continue;
+      samples[label]!.push(await timed(page, button(scope, label), pressed(scope, label)));
+    }
+    if (i === 0) {
+      // the later rounds start from All time, so Day, Week and Month are timed on it too
+      await page.locator('#presets button', { hasText: 'All time' }).click();
+      await page.waitForTimeout(500);
+    }
+  }
+  await report(testInfo, 'Stats', samples);
+});
+
+test('correlations, all time', async ({ page }, testInfo) => {
+  await open(page, '#stats&range=all', '#corr-matrix .corrcell');
+  const samples: Record<string, Sample[]> = { 'pick a pair': [], 'Next day': [], 'Same day': [] };
+  for (let i = 0; i < RUNS; i++) {
+    const cell = { css: '#corr-matrix .corrcell:not(.thin)', index: i * 7 + 3 };
+    samples['pick a pair']!.push(await timed(page, cell, { css: '#corr-matrix .corrcell[aria-pressed="true"]' }));
+    for (const lag of ['Next day', 'Same day'])
+      samples[lag]!.push(await timed(page, button('#corr-lag', lag), pressed('#corr-lag', lag)));
+  }
+  await report(testInfo, 'Correlations', samples);
+});
+
+test('a change on the Log, and its save', async ({ page }, testInfo) => {
+  await open(page, '', FIRST.log!);
+  const samples: Record<string, Sample[]> = { 'Coffee + or −, with the save': [] };
+  for (let i = 0; i < RUNS; i++) {
+    const label = i % 2 ? 'Decrease Coffee' : 'Increase Coffee';
+    // 1.5 s: past the autosave (600 ms) and its redraw, so the long tasks include the save
+    samples['Coffee + or −, with the save']!.push(
+      await timed(page, { css: `button[aria-label="${label}"]` }, { css: 'body' }, 1500),
+    );
+    await page.waitForTimeout(300);
+  }
+  await report(testInfo, 'Log', samples);
+});
