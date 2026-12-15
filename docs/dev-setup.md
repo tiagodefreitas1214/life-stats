@@ -43,6 +43,7 @@ Run these from the repository root:
 | The page: types, lint, formatting, unit and component tests (Vitest), build | `npm ci`, then `npm run check`, in `web\` | 328 tests, all pass (checked in CI too); the repository tests start `py lifestats.py` on a temp folder |
 | The page end to end (Playwright) | `npm run e2e` in `web\` | 30 tests, all pass, on a demo server (port 8790); a test fails on any error in the page; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
 | The look, pixel for pixel, against `main` | `npm run visual:base` on `main`, then `npm run visual:compare` on the branch, in `web\` | 42 views (every tab, and the Log in compact rows), no pixel may differ (this PC only, never in CI) |
+| Speed on a long log | `npm run perf` in `web\` | 5 tests on five years of the demo's made-up days (port 8791); prints the medians of 5 runs and saves `web\test-results\perf.json` (this PC only, never in CI) |
 | Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 24 tests, all pass |
 | The app end to end | `powershell -ExecutionPolicy Bypass -File tools\smoke-desktop.ps1` | all checks pass |
 | Install, uninstall, reinstall | `powershell -ExecutionPolicy Bypass -File tools\test-installer.ps1` | all checks pass (installs the app) |
@@ -56,6 +57,13 @@ expected, actual and diff pictures in `web\test-results\visual\`. The browser dr
 GPU, colour gradients come out a little differently on each run. Each picture is taken with the page held still (no
 animation or transition), so it doesn't depend on when it is taken. The screenshots CI keeps with each pull request
 (the "screenshots" artifact) are for looking at, not for comparing.
+
+The speed check (`npm run perf`) is for a change meant to make the page faster: run it before and after, on this PC.
+Its numbers follow the CPU's speed, which Windows' power mode changes several times over ("Best power efficiency"
+held it at a fifth on 2026-12-10). Right before and after a run, time a fixed loop:
+`node -e "let t=performance.now(); for(let i=0,s=0;i<1e8;i++) s+=i%7; console.log(performance.now()-t)"` takes
+300 to 400 ms here at full speed; well above that, wait and run again. Tracing is off for it: recording a trace on
+every action would be most of what it measures.
 
 The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the
 migration tests, not failures. The test run leaves the working tree unchanged.

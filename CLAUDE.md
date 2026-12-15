@@ -42,6 +42,7 @@ npm run e2e                        # build, then end-to-end tests (Playwright) o
                                    # Edge on Windows, Chromium elsewhere; screenshots in test-results/screenshots/
 npm run visual:base                # on main, before branching: pictures of the 42 views into e2e-baseline/ (gitignored)
 npm run visual:compare             # on the branch, the same day: every view must match them pixel for pixel
+npm run perf                       # speed on 5 years of made-up days: a table and test-results/perf.json
 
 py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries   # builds web/, then lifestats-server.exe
 cd desktop; npm ci                 # once: the pinned Tauri CLI

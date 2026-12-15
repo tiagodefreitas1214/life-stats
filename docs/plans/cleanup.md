@@ -131,9 +131,12 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   `dev-setup.md` (counts, tools), the ADR index statuses and the issue/PR templates match the code; `docs/*.png` retaken
   from the demo. *Expect:* CLAUDE.md 220 → about 130 lines. *Risk:* none. *Done:* CLAUDE.md 220 → 153 lines (the
   hard rules, commands and phase process kept as they were); the six screenshots retaken on 2026-12-14.
-- [ ] **C.4 `npm run perf`** (#77). The speed measurement above as `web/e2e/perf.spec.ts` with its own Playwright
+- [x] **C.4 `npm run perf`** (#77). The speed measurement above as `web/e2e/perf.spec.ts` with its own Playwright
   config (5-year demo on port 8791, deleted on stop; not in CI), so every speed PR and Phase 4 measure the same way.
-  *Risk:* none.
+  *Risk:* none. *Done:* on 2026-12-15 it measured what the baseline did: within 7% on 17 of the 19 rows, and
+  30–60 ms either way on the other two (switch to Log, back to 3 months). Playwright's trace is off in it: on, every
+  action took 2–3 times as long. A run while the computer is busy gives numbers up to 10 times too high, so the CPU
+  check before and after each run matters.
 - [ ] **C.5 One helper for the Python tests** (#78). `tests/helpers.py`: loading the module, temp folders that are
   deleted afterwards, starting the server and waiting for its port file, the HTTP helper, the old schema; now copied
   2–5 times. *Expect:* −80 to −120 lines, no temp folders left behind. *Risk:* low.
