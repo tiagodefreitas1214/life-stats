@@ -6,9 +6,9 @@ An Accepted ADR is never rewritten. To change a decision, write a new one that s
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-supabase-in-the-eu.md) | Supabase in the EU (Frankfurt): Postgres, auth, row level security | Accepted (target) |
-| [0002](0002-powersync-local-sqlite.md) | PowerSync: SQLite on every device, synced with Supabase; UI behind a Repository interface | Accepted (target) |
-| [0003](0003-react-typescript-ui.md) | React + TypeScript UI, keeping the 3 styles, light/dark modes, palettes and accents | Accepted (target) |
-| [0004](0004-tauri-desktop-capacitor-mobile.md) | Tauri for desktop (Windows first), Capacitor for mobile (Android first) | Accepted (target) |
+| [0002](0002-powersync-local-sqlite.md) | PowerSync: SQLite on every device, synced with Supabase; UI behind a Repository interface | Accepted; the Repository interface is built (Phase 3), PowerSync and SQLite are the target |
+| [0003](0003-react-typescript-ui.md) | React + TypeScript UI, keeping the 3 styles, light/dark modes, palettes and accents | Accepted; built (Phase 3) |
+| [0004](0004-tauri-desktop-capacitor-mobile.md) | Tauri for desktop (Windows first), Capacitor for mobile (Android first) | Accepted; Tauri on Windows is built (Phase 2), Capacitor is the target |
 | [0005](0005-security-option-1.md) | Security option 1: TLS, provider disk encryption, RLS, optional 2FA; no E2EE | Accepted |
 | [0006](0006-english-mit-no-personal-data.md) | English in the repo; MIT if public; personal data never in the repo | Accepted; licence part superseded by 0007 |
 | [0007](0007-public-source-all-rights-reserved.md) | Public repository, all rights reserved (no licence granted) | Accepted |

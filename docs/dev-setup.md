@@ -1,7 +1,6 @@
 # Development setup
 
-The development environment for Life Stats, as checked on 2026-12-02 (engineering plan steps 0.2 and 2.1,
-issues #2 and #12).
+The development environment for Life Stats, as checked on 2026-12-14.
 
 - **Machine:** Windows 11 Home (10.0.26300)
 - **Shells:** PowerShell 5.1 and Git Bash
@@ -14,14 +13,14 @@ issues #2 and #12).
 | git | everything | any recent | 2.53.0.windows.3 | OK | — |
 | Python (`py` launcher) | the server, its tests | 3.9+ (3.13 to build the server exe) | 3.13.7 (3.12 also installed) | OK | — |
 | `python` on PATH | — | optional | not on PATH | not needed | Use `py` instead |
-| Node.js | building the page (`web/`, Phase 3), records tests, Tauri CLI | 22+ | v24.19.0 | OK | — |
+| Node.js | the page (`web/`): its build and tests; the Tauri CLI | 22+ | v24.19.0 | OK | — |
 | npm | comes with Node.js | — | 11.17.0 | OK | — |
 | gh (GitHub CLI) | issues, PRs, releases | any recent, logged in | 2.106.0, logged in to github.com over HTTPS | OK | — |
 | Rust (rustup, rustc, cargo) | the desktop app (Phase 2) | stable, `stable-x86_64-pc-windows-msvc` as default | rustup 1.29.3, rustc and cargo 1.100.1 | OK | `winget install --id Rustlang.Rustup -e`, then `rustup default stable-x86_64-pc-windows-msvc` |
 | MSVC C++ build tools | linking the desktop app (Phase 2) | Visual Studio Build Tools 2022 or newer, "Desktop development with C++" | Build Tools 2026 (18.6), with the C++ workload and Windows SDK 10.0.26100 | OK | `winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"` (admin prompt) |
-| WebView2 runtime | showing the desktop app's page | any | 158.0.4370.45 (ships with Windows 11) | OK | `winget install --id Microsoft.EdgeWebView2Runtime -e` |
+| WebView2 runtime | showing the desktop app's page | any | 158.0.4370.61 (ships with Windows 11) | OK | `winget install --id Microsoft.EdgeWebView2Runtime -e` |
 | Tauri CLI | building the desktop app (Phase 2) | 2.x, pinned in `desktop/package.json` | 2.13.0 | OK | `npm ci` in `desktop/` (a project dependency, never installed globally) |
-| Vite, TypeScript, ESLint, Prettier, Vitest | the page (Phase 3, ADR 0010) | pinned in `web/package.json` | — | project dependencies | `npm ci` in `web\` (never installed globally) |
+| Vite, React, TypeScript, i18next, ESLint, Prettier, Vitest, Testing Library, Playwright | the page and its tests (ADR 0010) | pinned in `web/package.json` | — | project dependencies | `npm ci` in `web\` (never installed globally) |
 | PyInstaller | building `lifestats-server.exe` (Phase 2) | pinned with hashes in `tools/requirements-build.txt` | 6.22.3, in `.venv-build/` | OK | `py -3.13 tools\build_server.py` installs it |
 
 The Tauri sample app (`npm create tauri-app@latest`, vanilla template) was built and opened its window on this
@@ -40,9 +39,9 @@ Run these from the repository root:
 
 | Suite | Command | Result |
 |---|---|---|
-| Python: server, import, app config, release | `py -m unittest discover tests` | 85 tests, all pass |
-| The page: types, lint, formatting, unit tests, build | `npm ci`, then `npm run check`, in `web\` | all pass (checked in CI too); the repository tests start `py lifestats.py` on a temp folder |
-| The page end to end (Playwright) | `npm run e2e` in `web\` | 16 tests, all pass; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
+| Python: the server, migrations, validation, import, the build and app config, the installer test's guards, release, the new model's schema | `py -m unittest discover tests` | 81 tests, all pass; each on a temp data folder; the static-file tests use a small stand-in page, so they never need Node or a build |
+| The page: types, lint, formatting, unit and component tests (Vitest), build | `npm ci`, then `npm run check`, in `web\` | 328 tests, all pass (checked in CI too); the repository tests start `py lifestats.py` on a temp folder |
+| The page end to end (Playwright) | `npm run e2e` in `web\` | 30 tests, all pass, on a demo server (port 8790); a test fails on any error in the page; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
 | The look, pixel for pixel, against `main` | `npm run visual:base` on `main`, then `npm run visual:compare` on the branch, in `web\` | 42 views (every tab, and the Log in compact rows), no pixel may differ (this PC only, never in CI) |
 | Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 24 tests, all pass |
 | The app end to end | `powershell -ExecutionPolicy Bypass -File tools\smoke-desktop.ps1` | all checks pass |
@@ -54,7 +53,8 @@ takes pictures of every tab in each style, light and dark, on the demo, and comp
 pictures the same day you compare, since the demo data follows today's date: `git switch main`, `npm run
 visual:base`, then switch to the branch and run `npm run visual:compare`. Each view that differs leaves its
 expected, actual and diff pictures in `web\test-results\visual\`. The browser draws without the GPU for this: on the
-GPU, colour gradients come out a little differently on each run. The screenshots CI keeps with each pull request
+GPU, colour gradients come out a little differently on each run. Each picture is taken with the page held still (no
+animation or transition), so it doesn't depend on when it is taken. The screenshots CI keeps with each pull request
 (the "screenshots" artifact) are for looking at, not for comparing.
 
 The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the
@@ -70,8 +70,8 @@ venv's `python.exe` on Windows is a launcher that starts the interpreter as a se
 
 ## Status
 
-All tools needed up to Phase 2 are installed and both test suites pass (re-checked 2026-12-02). WSL and Docker
-come with Phase 9.
+Every tool in "Required tools" is installed (re-checked 2026-12-14), and that day the Python, page, end-to-end,
+visual and Rust suites passed. WSL and Docker come with Phase 9.
 
 If a tool is "not recognized" in the VS Code terminal right after installing it, restart VS Code so new
 terminals pick up the updated PATH.
