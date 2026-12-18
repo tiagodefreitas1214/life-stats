@@ -1,0 +1,251 @@
+== all, weeks from monday
+Fully logged days in a row | now 2 · best 35 | best: 30 Sept – 3 Nov 2025
+-- sleep
+Days in a row at 8 h or more | now 1 · best 7 | best: 20–26 Nov 2025
+Best day | 9.5 h | Mon, 16 Nov 2026 · reached 19 times
+Worst day | 5 h | Thu, 5 Nov 2026 · reached 29 times
+Best week (average) | 8.57 h | 21–27 Sept 2026 · 7 of 7 logged
+Worst week (average) | 5.83 h | 9–15 Jun 2025 · 6 of 7 logged
+Best and worst month | 7.87 h · 6.81 h | November 2025 · June 2025
+-- gym
+Days in a row | now 2 · best 7 | best: 28 Sept – 4 Oct 2025 · now: through yesterday
+Most in a week | 6 days | 29 Sept – 5 Oct 2025
+Most in a month | 15 days | March 2026
+Weeks in a row at the floor (2+) | now 2 · best 9 | best: 25 Aug – 26 Oct 2025
+Weeks in a row at the target (3+) | now 2 · best 6 | best: 27 Apr – 7 Jun 2026
+-- coffee
+Worst day | 5 cups | Sat, 5 Dec 2026 · reached 58 times
+Most in a week | 25 cups | 2–8 Nov 2026
+Most in a month | 85 cups | August 2025
+-- screen
+Highest day | 7 h | Thu, 20 Aug 2026 · reached 3 times
+Lowest day | 1 h | Sat, 28 Nov 2026 · reached 8 times
+Highest week (average) | 5 h 18 min | 30 Nov – 6 Dec 2026 · 6 of 7 logged
+Lowest week (average) | 2 h 36 min | 5–11 Oct 2026 · 7 of 7 logged
+Highest and lowest month | 4 h 16 min · 3 h 33 min | July 2026 · March 2026
+-- happy
+Highest day | 10 | Sun, 27 Sept 2026 · reached 8 times
+Lowest day | 3 | Sun, 23 Aug 2026 · reached 13 times
+Highest week (average) | 8.39 | 16–22 Mar 2026 · 7 of 7 logged
+Lowest week (average) | 4.79 | 14–20 Jul 2025 · 7 of 7 logged
+Highest and lowest month | 7.33 · 5.96 | September 2026 · November 2026
+Most frequent | 7 | on 28 days
+Steadiest week | 6.5 to 9.75 | week of 16 Mar 2026
+-- energy
+Highest day | 10 | Sun, 29 Nov 2026 · reached 32 times
+Lowest day | 1 | Mon, 30 Nov 2026 · reached 34 times
+Highest week (average) | 7.57 | 14–20 Sept 2026 · 7 of 7 logged
+Lowest week (average) | 2.5 | 28 Jul – 3 Aug 2025 · 6 of 7 logged
+Highest and lowest month | 6.33 · 4.57 | June 2025 · March 2026
+Most frequent | 7 | on 69 days
+Steadiest week | 4 to 7 | week of 26 Jan 2026
+-- anger
+Days in a row without | now 0 · best 15 | best: 30 Oct – 13 Nov 2026
+Most in a week | 4 days | 14–20 Sept 2026 · reached 3 times
+Most in a month | 8 days | June 2025
+Last time | Sun, 6 Dec 2026 | Moderate
+Days by level | 23 low · 54 moderate · 27 high | of 527 days logged
+-- read
+Days in a row | now 2 · best 7 | best: 8–14 Mar 2026 · reached 2 times · now: through yesterday
+Most in a week | 6 days | 9–15 Mar 2026
+Most in a month | 17 days | November 2026 · reached 4 times
+-- nap
+Days in a row without | now 0 · best 15 | best: 4–18 Nov 2025
+Most in a week | 4 days | 23–29 Nov 2026 · reached 8 times
+Most in a month | 12 days | February 2026 · reached 2 times
+Last time | Sun, 6 Dec 2026 | 
+-- deep
+Nights in a row at 2 h or more | now 1 · best 16 | best: 12–27 Jul 2025
+Weeks in a row at the floor (3+ nights) | now 0 · best 19 | best: 20 Oct 2025 – 1 Mar 2026 · reached 2 times
+Longest night | 4 h | Thu, 15 Oct 2026 · reached 37 times
+Shortest night | 0 h | Thu, 3 Dec 2026 · reached 33 times
+Best week (average night) | 3.17 h | 23–29 Mar 2026 · 6 of 7 logged
+Worst week (average night) | 1.21 h | 20–26 Apr 2026 · 7 of 7 logged · reached 2 times
+Best and worst month | 2.58 h · 1.73 h | September 2025 · October 2026
+== all, weeks from sunday
+Fully logged days in a row | now 2 · best 35 | best: 30 Sept – 3 Nov 2025
+-- sleep
+Days in a row at 8 h or more | now 1 · best 7 | best: 20–26 Nov 2025
+Best day | 9.5 h | Mon, 16 Nov 2026 · reached 19 times
+Worst day | 5 h | Thu, 5 Nov 2026 · reached 29 times
+Best week (average) | 8.7 h | 26 Jul – 1 Aug 2026 · 5 of 7 logged
+Worst week (average) | 5.93 h | 29 Jun – 5 Jul 2025 · 7 of 7 logged
+Best and worst month | 7.87 h · 6.81 h | November 2025 · June 2025
+-- gym
+Days in a row | now 2 · best 7 | best: 28 Sept – 4 Oct 2025 · now: through yesterday
+Most in a week | 7 days | 28 Sept – 4 Oct 2025
+Most in a month | 15 days | March 2026
+Weeks in a row at the floor (2+) | now 2 · best 9 | best: 5 Apr – 6 Jun 2026
+Weeks in a row at the target (3+) | now 1 · best 6 | best: 26 Apr – 6 Jun 2026
+-- coffee
+Worst day | 5 cups | Sat, 5 Dec 2026 · reached 58 times
+Most in a week | 25 cups | 1–7 Nov 2026 · reached 2 times
+Most in a month | 85 cups | August 2025
+-- screen
+Highest day | 7 h | Thu, 20 Aug 2026 · reached 3 times
+Lowest day | 1 h | Sat, 28 Nov 2026 · reached 8 times
+Highest week (average) | 5 h 9 min | 15–21 Nov 2026 · 7 of 7 logged
+Lowest week (average) | 2 h 43 min | 4–10 Oct 2026 · 6 of 7 logged
+Highest and lowest month | 4 h 16 min · 3 h 33 min | July 2026 · March 2026
+-- happy
+Highest day | 10 | Sun, 27 Sept 2026 · reached 8 times
+Lowest day | 3 | Sun, 23 Aug 2026 · reached 13 times
+Highest week (average) | 8.36 | 26 Oct – 1 Nov 2025 · 7 of 7 logged
+Lowest week (average) | 4.71 | 18–24 Oct 2026 · 6 of 7 logged
+Highest and lowest month | 7.33 · 5.96 | September 2026 · November 2026
+Most frequent | 7 | on 28 days
+Steadiest week | 6.5 to 9 | week of 15 Mar 2026
+-- energy
+Highest day | 10 | Sun, 29 Nov 2026 · reached 32 times
+Lowest day | 1 | Mon, 30 Nov 2026 · reached 34 times
+Highest week (average) | 8 | 2–7 Jun 2025 · 6 of 6 logged
+Lowest week (average) | 3.14 | 31 Aug – 6 Sept 2025 · 7 of 7 logged
+Highest and lowest month | 6.33 · 4.57 | June 2025 · March 2026
+Most frequent | 7 | on 69 days
+Steadiest week | 7 to 9 | week of 2 Jun 2025
+-- anger
+Days in a row without | now 0 · best 15 | best: 30 Oct – 13 Nov 2026
+Most in a week | 4 days | 16–22 Nov 2025
+Most in a month | 8 days | June 2025
+Last time | Sun, 6 Dec 2026 | Moderate
+Days by level | 23 low · 54 moderate · 27 high | of 527 days logged
+-- read
+Days in a row | now 2 · best 7 | best: 8–14 Mar 2026 · reached 2 times · now: through yesterday
+Most in a week | 7 days | 8–14 Mar 2026
+Most in a month | 17 days | November 2026 · reached 4 times
+-- nap
+Days in a row without | now 0 · best 15 | best: 4–18 Nov 2025
+Most in a week | 5 days | 22–28 Feb 2026
+Most in a month | 12 days | February 2026 · reached 2 times
+Last time | Sun, 6 Dec 2026 | 
+-- deep
+Nights in a row at 2 h or more | now 1 · best 16 | best: 12–27 Jul 2025
+Weeks in a row at the floor (3+ nights) | now 0 · best 19 | best: 2 Jun – 11 Oct 2025
+Longest night | 4 h | Thu, 15 Oct 2026 · reached 37 times
+Shortest night | 0 h | Thu, 3 Dec 2026 · reached 33 times
+Best week (average night) | 3.07 h | 31 Aug – 6 Sept 2025 · 7 of 7 logged
+Worst week (average night) | 1.08 h | 1–7 Mar 2026 · 6 of 7 logged
+Best and worst month | 2.58 h · 1.73 h | September 2025 · October 2026
+== 2025, weeks from monday
+Fully logged days in a row | 35 days | 30 Sept – 3 Nov 2025
+-- sleep
+Days in a row at 8 h or more | 7 days | 20–26 Nov 2025
+Best day | 9.5 h | Wed, 5 Nov 2025 · reached 3 times
+Worst day | 5 h | Sat, 27 Dec 2025 · reached 14 times
+Best week (average) | 8.4 h | 17–23 Nov 2025 · 5 of 7 logged
+Worst week (average) | 5.83 h | 9–15 Jun 2025 · 6 of 7 logged
+Best and worst month | 7.87 h · 6.81 h | November 2025 · June 2025
+-- gym
+Days in a row | 7 days | 28 Sept – 4 Oct 2025
+Most in a week | 6 days | 29 Sept – 5 Oct 2025
+Most in a month | 14 days | November 2025 · reached 2 times
+Weeks in a row at the floor (2+) | 9 weeks | 25 Aug – 26 Oct 2025
+Weeks in a row at the target (3+) | 4 weeks | 24 Nov – 21 Dec 2025
+-- coffee
+Worst day | 5 cups | Fri, 19 Dec 2025 · reached 24 times
+Most in a week | 24 cups | 27 Oct – 2 Nov 2025 · reached 3 times
+Most in a month | 85 cups | August 2025
+-- screen
+-- happy
+Highest day | 10 | Tue, 17 Jun 2025
+Lowest day | 3 | Wed, 12 Nov 2025 · reached 5 times
+Highest week (average) | 7.89 | 27 Oct – 2 Nov 2025 · 7 of 7 logged
+Lowest week (average) | 4.79 | 14–20 Jul 2025 · 7 of 7 logged
+Highest and lowest month | 6.96 · 6.09 | October 2025 · November 2025
+Most frequent | 5 | on 13 days
+Steadiest week | 3.25 to 7 | week of 14 Jul 2025
+-- energy
+Highest day | 10 | Sat, 13 Dec 2025 · reached 11 times
+Lowest day | 1 | Fri, 7 Nov 2025 · reached 15 times
+Highest week (average) | 7.33 | 17–23 Nov 2025 · 6 of 7 logged
+Lowest week (average) | 2.5 | 28 Jul – 3 Aug 2025 · 6 of 7 logged
+Highest and lowest month | 6.33 · 4.83 | June 2025 · July 2025
+Most frequent | 9 | on 29 days
+Steadiest week | 1 to 5 | week of 28 Jul 2025
+-- anger
+Days in a row without | 14 days | 3–16 Aug 2025
+Most in a week | 4 days | 17–23 Nov 2025 · reached 2 times
+Most in a month | 8 days | June 2025
+Last time | Wed, 31 Dec 2025 | Moderate
+Days by level | 11 low · 25 moderate · 12 high | of 207 days logged
+-- read
+Days in a row | 4 days | 10–13 Dec 2025 · reached 3 times
+Most in a week | 5 days | 8–14 Dec 2025 · reached 2 times
+Most in a month | 17 days | October 2025
+-- nap
+Days in a row without | 15 days | 4–18 Nov 2025
+Most in a week | 4 days | 15–21 Dec 2025 · reached 3 times
+Most in a month | 12 days | August 2025
+Last time | Wed, 31 Dec 2025 | 
+-- deep
+Nights in a row at 2 h or more | 16 nights | 12–27 Jul 2025
+Weeks in a row at the floor (3+ nights) | 19 weeks | 2 Jun – 12 Oct 2025
+Longest night | 4 h | Mon, 22 Dec 2025 · reached 18 times
+Shortest night | 0 h | Wed, 17 Dec 2025 · reached 14 times
+Best week (average night) | 3 h | 1–7 Sept 2025 · 7 of 7 logged
+Worst week (average night) | 1.21 h | 13–19 Oct 2025 · 7 of 7 logged
+Best and worst month | 2.58 h · 1.77 h | September 2025 · October 2025
+== 2026, weeks from monday
+Fully logged days in a row | now 2 · best 33 | best: 22 Oct – 23 Nov 2026
+-- sleep
+Days in a row at 8 h or more | now 1 · best 5 | best: 21–25 Sept 2026 · reached 2 times
+Best day | 9.5 h | Mon, 16 Nov 2026 · reached 16 times
+Worst day | 5 h | Thu, 5 Nov 2026 · reached 15 times
+Best week (average) | 8.57 h | 21–27 Sept 2026 · 7 of 7 logged
+Worst week (average) | 6.25 h | 30 Mar – 5 Apr 2026 · 6 of 7 logged
+Best and worst month | 7.66 h · 6.95 h | September 2026 · August 2026
+-- gym
+Days in a row | now 2 · best 4 | best: 13–16 Sept 2026 · reached 3 times · now: through yesterday
+Most in a week | 5 days | 30 Nov – 6 Dec 2026 · reached 4 times
+Most in a month | 15 days | March 2026
+Weeks in a row at the floor (2+) | now 2 · best 8 | best: 13 Apr – 7 Jun 2026
+Weeks in a row at the target (3+) | now 2 · best 6 | best: 27 Apr – 7 Jun 2026
+-- coffee
+Worst day | 5 cups | Sat, 5 Dec 2026 · reached 34 times
+Most in a week | 25 cups | 2–8 Nov 2026
+Most in a month | 80 cups | November 2026 · reached 2 times
+-- screen
+Highest day | 7 h | Thu, 20 Aug 2026 · reached 3 times
+Lowest day | 1 h | Sat, 28 Nov 2026 · reached 8 times
+Highest week (average) | 5 h 18 min | 30 Nov – 6 Dec 2026 · 6 of 7 logged
+Lowest week (average) | 2 h 36 min | 5–11 Oct 2026 · 7 of 7 logged
+Highest and lowest month | 4 h 16 min · 3 h 33 min | July 2026 · March 2026
+-- happy
+Highest day | 10 | Sun, 27 Sept 2026 · reached 7 times
+Lowest day | 3 | Sun, 23 Aug 2026 · reached 8 times
+Highest week (average) | 8.39 | 16–22 Mar 2026 · 7 of 7 logged
+Lowest week (average) | 5 | 19–25 Oct 2026 · 6 of 7 logged
+Highest and lowest month | 7.33 · 5.96 | September 2026 · November 2026
+Most frequent | 7 | on 18 days
+Steadiest week | 6.5 to 9.75 | week of 16 Mar 2026
+-- energy
+Highest day | 10 | Sun, 29 Nov 2026 · reached 21 times
+Lowest day | 1 | Mon, 30 Nov 2026 · reached 19 times
+Highest week (average) | 7.57 | 14–20 Sept 2026 · 7 of 7 logged
+Lowest week (average) | 3.17 | 6–12 Apr 2026 · 6 of 7 logged
+Highest and lowest month | 6.31 · 4.57 | April 2026 · March 2026
+Most frequent | 7 | on 46 days
+Steadiest week | 4 to 7 | week of 26 Jan 2026
+-- anger
+Days in a row without | now 0 · best 15 | best: 30 Oct – 13 Nov 2026
+Most in a week | 4 days | 14–20 Sept 2026
+Most in a month | 6 days | September 2026 · reached 6 times
+Last time | Sun, 6 Dec 2026 | Moderate
+Days by level | 12 low · 29 moderate · 15 high | of 320 days logged
+-- read
+Days in a row | now 2 · best 7 | best: 8–14 Mar 2026 · reached 2 times · now: through yesterday
+Most in a week | 6 days | 9–15 Mar 2026
+Most in a month | 17 days | November 2026 · reached 3 times
+-- nap
+Days in a row without | now 0 · best 12 | best: 6–17 May 2026
+Most in a week | 4 days | 23–29 Nov 2026 · reached 5 times
+Most in a month | 12 days | February 2026
+Last time | Sun, 6 Dec 2026 | 
+-- deep
+Nights in a row at 2 h or more | now 1 · best 9 | best: 14–22 Aug 2026
+Weeks in a row at the floor (3+ nights) | now 0 · best 16 | best: 29 Jun – 18 Oct 2026
+Longest night | 4 h | Thu, 15 Oct 2026 · reached 19 times
+Shortest night | 0 h | Thu, 3 Dec 2026 · reached 19 times
+Best week (average night) | 3.17 h | 23–29 Mar 2026 · 6 of 7 logged
+Worst week (average night) | 1.21 h | 20–26 Apr 2026 · 7 of 7 logged
+Best and worst month | 2.43 h · 1.73 h | August 2026 · October 2026
