@@ -53,9 +53,11 @@ takes pictures of every tab in each style, light and dark, on the demo, and comp
 `main` on this PC (`web\e2e-baseline\`, gitignored, because fonts render differently on each system). Take the
 pictures the same day you compare, since the demo data follows today's date: `git switch main`, `npm run
 visual:base`, then switch to the branch and run `npm run visual:compare`. Each view that differs leaves its
-expected, actual and diff pictures in `web\test-results\visual\`. The browser draws without the GPU for this: on the
-GPU, colour gradients come out a little differently on each run. Each picture is taken with the page held still (no
-animation or transition), so it doesn't depend on when it is taken. The screenshots CI keeps with each pull request
+expected, actual and diff pictures in `web\test-results\visual\`. The browser draws without the GPU for this (on the
+GPU, colour gradients come out a little differently on each run) and redraws everything each time, never only a
+part (otherwise the Log's rounded chips come out in one of two versions, #102). Each picture is taken with the page
+held still (no animation or transition), so it doesn't depend on when it is taken. A change to how the pictures are
+taken changes the pictures themselves: take the base with the change applied to `main` locally, uncommitted. The screenshots CI keeps with each pull request
 (the "screenshots" artifact) are for looking at, not for comparing.
 
 The speed check (`npm run perf`) is for a change meant to make the page faster: run it before and after, on this PC.
