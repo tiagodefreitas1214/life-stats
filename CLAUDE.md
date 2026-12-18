@@ -94,10 +94,11 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   - The data: `repository/` is the only way to it (ADR 0002): the `Repository` interface, `HttpRepository` (the only
     module that may call `fetch`), `MemoryRepository` (the fake for tests) and `contract.test.ts` (what both pass).
     `data.ts` is the store, read by views through `useStore.ts`; `types.ts` the shapes of the config and the log.
-  - Calculations with no DOM: `stats.ts`, `records.ts`, `correlate.ts`, `util.ts` (dates and numbers).
+  - Calculations with no DOM: `stats.ts`, `correlate.ts`, `util.ts` (dates and numbers).
   - One folder per view, its rules (no DOM) next to its components: `log/`, `stats/`, `corr/` (inside Stats),
-    `records/`, `timeline/`, `missing/`, `settings/`. Shared: `charts/` (our own SVG, no chart library) and
-    `components/`. `model/`: the data model of ADR 0011, not used by the app yet.
+    `records/` (the numbers in `calc.ts`, their words in `rows.ts`), `timeline/`, `missing/`, `settings/`. Shared:
+    `charts/` (our own SVG, no chart library) and `components/`. `model/`: the data model of ADR 0011, not used by the
+    app yet.
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,
     `aria-label`, `title` and `placeholder` included, goes through `t()`, plurals with `count`. Names the user wrote
     are never translated and carry `data-user-text`; a default event tag and the "Other" category are translated by

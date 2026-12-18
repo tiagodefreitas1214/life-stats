@@ -1,14 +1,22 @@
-// The Records tab: personal records, streaks and bests for every metric, over all time or one year. Everything is
-// calculated in records.ts, from logged days only; view.ts picks what to show.
+// The Records tab: personal records, streaks and bests for every metric, over all time or one year. The numbers come
+// from calc.ts, from logged days only; rows.ts puts them in words and picks what to show.
 import { useState, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
 import { CONFIG, catVars, firstLogged, groupedMetrics, today } from '../data';
 import { t } from '../i18n';
-import { spanText, type RecordRow } from '../records';
 import type { Metric } from '../types';
 import { useStore } from '../useStore';
-import { loggingRow, metricRows, rangeOf, recordsNote, yearsLogged, type Range } from './view';
+import {
+  loggingRow,
+  metricRows,
+  rangeOf,
+  recordsNote,
+  spanText,
+  yearsLogged,
+  type Range,
+  type RecordRow,
+} from './rows';
 
 export function RecordsView() {
   useStore();
