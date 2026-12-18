@@ -161,8 +161,14 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   page is unchanged. A test takes four pictures of the Log in a row and wants them identical (on the demo the first
   differed from the next in all 26 tries at full speed without the switch); with the switch all 42 views gave one
   picture each, at full speed and with the CPU slowed four times.
-- [ ] **C.8 `records/`** (#81). `records.ts` → `records/calc.ts` (series, streaks, best periods) and
-  `records/rows.ts` (what each record says, with today's `records/view.ts`). *Risk:* low.
+- [x] **C.8 `records/`** (#81). `records.ts` → `records/calc.ts` (series, streaks, best periods) and
+  `records/rows.ts` (what each record says, with today's `records/view.ts`). *Risk:* low. *Done:* a pure move; the
+  tests follow it (`calc.test.ts`, `rows.test.ts`, their shared series in `records/fixtures.ts`), 25 tests and 92
+  checks as before. Code 629 → 647 lines (longer headers and import lists), tests 427 → 421 with the fixtures; the
+  root of `web/src` has 11 modules instead of 12.
+- [ ] **C.8b One function per kind of metric** (#106). `metricRecords` (140 lines, nested conditions) → one function
+  per kind of metric, after a test that pins every metric's records (the demo's five years for a fixed day, and the
+  test config). Its own PR, so C.8 stays a pure move and this can be reverted alone. *Risk:* low.
 - [ ] **C.9 `correlations/`** (#82). `corr/` → `correlations/`: `maths.ts` and `words.ts` (from `correlate.ts`),
   `pairs.ts` (from `corr/model.ts`), `selection.ts`; `CorrelationsPanel.tsx` split into findings, matrix and pair
   detail; the scatter's axis → `charts/scatterPlan.ts`, so `charts/` stops importing a view. *Expect:* no file over
