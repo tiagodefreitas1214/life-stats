@@ -69,8 +69,8 @@ export default defineConfig({
     // second or two alone, more than the default 5 s on a busy machine.
     testTimeout: 20_000,
     // A real Life Stats server on a temporary folder, for the HttpRepository tests; the demo's log, for the new data
-    // model's round trip.
-    globalSetup: ['test/api-server.mjs', 'test/demo-export.mjs'],
+    // model's round trip; five years of the demo's days, for the test that pins every metric's records.
+    globalSetup: ['test/api-server.mjs', 'test/demo-export.mjs', 'test/demo-five-years.mjs'],
     // After each test, the real clock again and a component test's drawing taken away.
     setupFiles: ['src/testing/setup.ts'],
     // The test files of a worker share their modules instead of loading them again for each file: most of the time a
