@@ -153,6 +153,14 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   5 runs in a row pass. *Expect:* about −7 s. *Risk:* medium (state shared between files). *Done:* kept: 5 runs in a
   row passed (329 tests each). `vitest run` took 26.2 s on main and 21.8 s with it (medians), a fifth less, measured
   back to back while Windows' power mode held the CPU at about 60% ("Best power efficiency"); to retake at full speed.
+- [x] **Stable pictures of the Log** (#102, bug found during C.6 and C.7). `visual:compare` twice saw the Log's
+  category chips differ by a few dozen pixels on a page identical to main's. *Found:* the category bar sticks to the
+  top, so Edge draws it apart from the page; a full-page picture makes the window as tall as the page, and Edge then
+  redrew only part of what was there (partial raster), leaving the chips' rounded edges, and in Daylight a "0 / 4
+  done" pill, in one of two versions. *Fix:* the visual comparison's Edge runs with `--disable-partial-raster`; the
+  page is unchanged. A test takes four pictures of the Log in a row and wants them identical (on the demo the first
+  differed from the next in all 26 tries at full speed without the switch); with the switch all 42 views gave one
+  picture each, at full speed and with the CPU slowed four times.
 - [ ] **C.8 `records/`** (#81). `records.ts` → `records/calc.ts` (series, streaks, best periods) and
   `records/rows.ts` (what each record says, with today's `records/view.ts`). *Risk:* low.
 - [ ] **C.9 `correlations/`** (#82). `corr/` → `correlations/`: `maths.ts` and `words.ts` (from `correlate.ts`),

@@ -6,7 +6,9 @@
 //   npm run visual:compare   on the branch: build the page and compare; diffs land in test-results/visual/
 //
 // The browser draws without the GPU: GPU drawing dithers colour gradients (the correlation bar) a little differently
-// on each run, which a zero-tolerance comparison would report as a change.
+// on each run, which a zero-tolerance comparison would report as a change. It also draws everything again whenever it
+// draws (no partial raster): a full-page picture makes the window as tall as the page, and redrawing only part of what
+// was there left the Log's rounded chips in one of two versions a few pixels apart (#102).
 // A view gets 15 s (not 5) to settle into two identical pictures in a row: the long Stats page sometimes needs it.
 // A look gets 150 s (not 30) for its 7 views: a view that differs uses its whole 15 s before it is reported.
 import { defineConfig } from '@playwright/test';
@@ -24,7 +26,7 @@ export default defineConfig({
     ...project,
     use: {
       ...project.use,
-      launchOptions: { ...project.use?.launchOptions, args: ['--disable-gpu'] },
+      launchOptions: { ...project.use?.launchOptions, args: ['--disable-gpu', '--disable-partial-raster'] },
     },
   })),
 });
