@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import { flushSync } from 'react-dom';
 import { Trans } from 'react-i18next';
 import { TipLayer } from './charts/tip';
-import { corrHashParts, startCorr } from './corr/selection';
+import { corrHashParts, startCorr } from './correlations/selection';
 import { CONFIG, reloadEntries, setConfig, setEvents, setSkipped, today } from './data';
 import { t, useLanguage } from './i18n';
 import { LogView } from './log/LogView';

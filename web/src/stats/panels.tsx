@@ -1,5 +1,5 @@
 // The Stats panels under the cards: Months at a glance, By weekday, Everything logged in this range, and the export
-// links. (How the metrics move together is in corr/.)
+// links. (How the metrics move together is in correlations/.)
 import { CatDot } from '../components/CatDot';
 import { catVars, entries, groupedMetrics, repository } from '../data';
 import { t } from '../i18n';

@@ -2,7 +2,7 @@
 // everything logged and the export links. Where it is (range, grouping, charted metrics) lives in place.ts and in
 // the address; the numbers come from stats.ts and the modules next to this one.
 import { memo, useEffect, useState, useSyncExternalStore } from 'react';
-import { CorrelationsPanel } from '../corr/CorrelationsPanel';
+import { CorrelationsPanel } from '../correlations/CorrelationsPanel';
 import { CONFIG, entries, today } from '../data';
 import { t, useLanguage, type Language } from '../i18n';
 import { saveHash } from '../nav';

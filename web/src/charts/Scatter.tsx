@@ -1,12 +1,11 @@
 // The two charts that explain a pair: a scatter of two numbers (one dot per day, a dashed trend line, the median
 // split), and for a yes/no habit against a number one row of dots per answer with each row's average marked.
 // Days with the same values share one bigger dot; each dot's tooltip names its days.
-import { medianSplit, slopeOf } from '../correlate';
-import { axisFor, groupPoints } from '../corr/model';
 import { nameOf } from '../data';
 import { t } from '../i18n';
 import type { Metric } from '../types';
 import { fmt, mean, plural, textPx } from '../util';
+import { axisFor, groupPoints } from './scatterPlan';
 import { tipProps } from './tip';
 
 const axisTitle = (m: Metric) => m.label + (m.unit ? ' (' + m.unit + ')' : '');
@@ -21,9 +20,21 @@ function Dot({ cx, cy, n, tip, color }: { cx: number; cy: number; n: number; tip
   );
 }
 
-/** A number against a number. */
-export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r: number | null; color: string }) {
-  const { a, b, xs, ys, r } = p;
+/**
+ * A number against a number. `slope` is the least-squares slope of ys against xs, drawn as the trend line; `median`
+ * is where the days split into a higher and a lower half, or null when they don't.
+ */
+export function Scatter(p: {
+  a: Metric;
+  b: Metric;
+  xs: number[];
+  ys: number[];
+  r: number | null;
+  slope: number;
+  median: number | null;
+  color: string;
+}) {
+  const { a, b, xs, ys, r, slope, median } = p;
   const W = 560,
     H = 310,
     L = 44,
@@ -39,8 +50,7 @@ export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r
   let trend = null;
   if (r !== null && Math.abs(r) >= 0.1) {
     const mx = mean(xs)!,
-      my = mean(ys)!,
-      slope = slopeOf(xs, ys);
+      my = mean(ys)!;
     const at = (x: number) => Math.max(ay.lo, Math.min(ay.hi, my + slope * (x - mx)));
     const x0 = Math.min(...xs),
       x1 = Math.max(...xs);
@@ -56,7 +66,6 @@ export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r
       />
     );
   }
-  const split = medianSplit(a, xs, ys);
   return (
     <div className="chartbox" {...tipProps()}>
       <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('chart.scatter', { a: a.label, b: b.label })}>
@@ -95,18 +104,18 @@ export function Scatter(p: { a: Metric; b: Metric; xs: number[]; ys: number[]; r
           {'↑ ' + axisTitle(b)}
         </text>
         {trend}
-        {split.hi.length > 0 && split.lo.length > 0 && (
+        {median !== null && (
           <>
             <line
-              x1={px(split.med)}
-              x2={px(split.med)}
+              x1={px(median)}
+              x2={px(median)}
               y1={T}
               y2={H - B}
               stroke="var(--muted)"
               strokeWidth="1"
               opacity=".6"
             />
-            <text x={px(split.med) + 5} y={T + 11} style={{ fontSize: textPx(11) }} fill="var(--muted)">
+            <text x={px(median) + 5} y={T + 11} style={{ fontSize: textPx(11) }} fill="var(--muted)">
               {t('chart.higher', { name: nameOf(a) })}
             </text>
           </>
