@@ -177,10 +177,10 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 - `web/` is the page, built by [Vite](https://vite.dev) into `web/dist/`, which the server serves
   ([ADR 0010](docs/adr/0010-frontend-toolchain.md)): `index.html`, `src/style.css` (every colour and font is a
   token; styles, light and dark, palettes and accents are token sets chosen by attributes on `<html>`), the
-  modules in `src/`, with the calculations (`stats.ts`, `correlate.ts`, `records/calc.ts`, typed) kept free of the
-  DOM, and fonts, textures and icons in `public/`. A new setting value goes in `SETTINGS` in `lifestats.py` and in
-  `web/src/settings/options.ts`, and a palette or accent also needs its block in `style.css`; the tests check that they
-  agree. Every word the page shows comes from `web/src/locales/en.json` and `es.json` through `t()` in
+  modules in `src/`, with the calculations (`stats.ts`, `correlations/maths.ts`, `records/calc.ts`, typed) kept free
+  of the DOM, and fonts, textures and icons in `public/`. A new setting value goes in `SETTINGS` in `lifestats.py`
+  and in `web/src/settings/options.ts`, and a palette or accent also needs its block in `style.css`; the tests check
+  that they agree. Every word the page shows comes from `web/src/locales/en.json` and `es.json` through `t()` in
   `web/src/i18n.ts` ([i18next](https://www.i18next.com)); a test checks that both files have the same keys and that
   every key is used. The logo is `web/public/icon.svg`; `tools\draw-icon.ps1` draws `web/public/icon.ico` and the app's
   `icon.ico` from the same numbers.

@@ -175,10 +175,18 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   left them unchanged. `metricRecords` now picks one of five functions (levels, habits, plain yes/no, totals,
   averages), and the averages' parts each have a name; the nested ternary for a streak's line became `streakLine`.
   Longest function 142 → 21 lines; `rows.ts` 287 → 377 lines (a named, commented function per kind); tests 330 → 332.
-- [ ] **C.9 `correlations/`** (#82). `corr/` → `correlations/`: `maths.ts` and `words.ts` (from `correlate.ts`),
+- [x] **C.9 `correlations/`** (#82). `corr/` → `correlations/`: `maths.ts` and `words.ts` (from `correlate.ts`),
   `pairs.ts` (from `corr/model.ts`), `selection.ts`; `CorrelationsPanel.tsx` split into findings, matrix and pair
   detail; the scatter's axis → `charts/scatterPlan.ts`, so `charts/` stops importing a view. *Expect:* no file over
-  200 lines. *Risk:* low.
+  200 lines. *Risk:* low. *Done:* `linkWords` and `signedStrength` became `linkWords(r, 'sentence' | 'label')`, after a
+  test that pins both forms for every strength and sign in English and in Spanish; `medianSplit` gives numbers only
+  (the words for its rule are in `words.ts`), and the scatter gets its slope and median line from the pair it draws,
+  so nothing in `charts/` imports from a view. `CorrelationsPanel.tsx` 383 → 83 lines plus `Findings.tsx`,
+  `Matrix.tsx` and `PairDetail.tsx`; what a link could mean is in `meanings.ts`. Code 1,193 → 1,210 lines in 11 files
+  instead of 5; the largest file in `correlations/` has 176 lines. Tests: `model.test.ts` split by module (its 9
+  tests and 39 checks are now 11 tests in `pairs`, `words`, `meanings` and `charts/scatterPlan`, two of them split
+  in two), plus the 11 cases of the link's words. Not met: `charts/Scatter.tsx` 217 → 226 lines (the slope and
+  median as props); its two charts share their dot and axis title, so splitting it is left for C.13.
 - [ ] **C.10 `stats/` in files with one job** (#83). `stats.ts` lines 211–360 → `stats/buckets.ts`; `panels.tsx` →
   one file per panel; OverTime's `chartProps` → `series.ts`; `tables.ts` → `cells.ts`; `series.test.ts` per module.
   *Risk:* low.
