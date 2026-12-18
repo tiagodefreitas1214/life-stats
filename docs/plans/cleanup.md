@@ -166,9 +166,15 @@ Order: safest and most useful first (dead code, docs), then tests, structure, CS
   tests follow it (`calc.test.ts`, `rows.test.ts`, their shared series in `records/fixtures.ts`), 25 tests and 92
   checks as before. Code 629 → 647 lines (longer headers and import lists), tests 427 → 421 with the fixtures; the
   root of `web/src` has 11 modules instead of 12.
-- [ ] **C.8b One function per kind of metric** (#106). `metricRecords` (140 lines, nested conditions) → one function
+- [x] **C.8b One function per kind of metric** (#106). `metricRecords` (140 lines, nested conditions) → one function
   per kind of metric, after a test that pins every metric's records (the demo's five years for a fixed day, and the
-  test config). Its own PR, so C.8 stays a pure move and this can be reverted alone. *Risk:* low.
+  test config). Its own PR, so C.8 stays a pure move and this can be reverted alone. *Risk:* low. *Done:*
+  `records/pinned.test.ts`, written and passing before the split, writes every metric's rows for five scopes of the
+  demo's five years (made by `demo.py` for 15 Dec 2026, `web/test/demo-five-years.mjs`) and four of the test config
+  with a yes/no counted plainly and nights over a threshold added, 861 lines in `records/__snapshots__/`; the split
+  left them unchanged. `metricRecords` now picks one of five functions (levels, habits, plain yes/no, totals,
+  averages), and the averages' parts each have a name; the nested ternary for a streak's line became `streakLine`.
+  Longest function 142 → 21 lines; `rows.ts` 287 → 377 lines (a named, commented function per kind); tests 330 → 332.
 - [ ] **C.9 `correlations/`** (#82). `corr/` → `correlations/`: `maths.ts` and `words.ts` (from `correlate.ts`),
   `pairs.ts` (from `corr/model.ts`), `selection.ts`; `CorrelationsPanel.tsx` split into findings, matrix and pair
   detail; the scatter's axis → `charts/scatterPlan.ts`, so `charts/` stops importing a view. *Expect:* no file over
