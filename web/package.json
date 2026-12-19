@@ -38,6 +38,7 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "i18next": "27.2.11",
     "react": "19.3.1",
     "react-dom": "19.3.1",

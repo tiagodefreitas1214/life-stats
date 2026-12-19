@@ -1,5 +1,5 @@
 // The shapes of the config, the log and the settings as the server sends them (see README "Make it yours").
-// These are today's formats; the new data model (web/src/model/, ADR 0011) has its own types.
+// These are today's formats; the new data model (web/src/model/, ADR 0013) has its own types.
 
 /** A stored value: a number (amounts, ratings, levels as 0, 1, 2…), yes/no, or null for "left blank". */
 export type Value = number | boolean | null;

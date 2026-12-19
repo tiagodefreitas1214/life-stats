@@ -94,16 +94,18 @@ class Pins(unittest.TestCase):
         self.assertEqual(lock["packages"]["node_modules/@tauri-apps/cli"]["version"], version)
 
     def test_the_page_tools_are_pinned_and_the_lockfile_agrees(self):
-        """Every package the page is built or checked with has one exact version, explained in ADR 0010."""
+        """Every package the page is built or checked with has one exact version, explained in an ADR (0010 for the
+        tools of Phase 3, 0012 for the storage packages)."""
         package = json.loads((ROOT / "web" / "package.json").read_text(encoding="utf-8"))
         lock = json.loads((ROOT / "web" / "package-lock.json").read_text(encoding="utf-8"))
-        adr = (ROOT / "docs" / "adr" / "0010-frontend-toolchain.md").read_text(encoding="utf-8")
+        adrs = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs" / "adr").glob("[0-9]*.md"))
         wanted = {**package.get("dependencies", {}), **package.get("devDependencies", {})}
         self.assertTrue(wanted)
         for name, version in wanted.items():
-            self.assertRegex(version, r"^\d+\.\d+\.\d+$", f"{name}: pin one exact version, with no ^ or ~")
+            # One exact version, a pre-release such as 3.55.0-build1 included, with no ^ or ~.
+            self.assertRegex(version, r"^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$", f"{name}: pin one exact version, no ^ or ~")
             self.assertEqual(lock["packages"][f"node_modules/{name}"]["version"], version, name)
-            self.assertIn(f"`{name}` | {version}", adr, f"{name} {version} needs its line in ADR 0010")
+            self.assertIn(f"`{name}` | {version}", adrs, f"{name} {version} needs its line in an ADR")
 
 
 if __name__ == "__main__":

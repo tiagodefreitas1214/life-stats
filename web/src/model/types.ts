@@ -1,140 +1,309 @@
-// The new data model (ADR 0011), as TypeScript: one row type per table of schema.sql, column for column (hence the
-// snake_case names), and today's formats it is converted from (convert.ts). The app doesn't use it yet.
-import type { Value } from '../types';
+// The rows of schema.sql (schema version 1, ADR 0013), one type per table, column for column: every column is
+// present, a nullable one as `| null`. schema.test.ts checks the two agree.
 
-/** The columns every table has. Times are UTC ISO 8601 ('2026-12-08T20:30:00Z'); ids are UUIDs. */
-interface Row {
+/** 'YYYY-MM-DD', the user's local day under their day start (day.ts). */
+export type Day = string;
+/** UTC, ISO 8601: '2026-12-19T20:30:00.000Z'. */
+export type Instant = string;
+/** 1 or 0. */
+export type Flag = 0 | 1;
+
+/** The columns every synced row has. */
+interface Synced {
   id: string;
-  /** null until accounts exist (Phase 9). */
-  user_id: string | null;
-  created_at: string;
-  updated_at: string;
-  /** Set instead of removing the row, so a deletion syncs like any other change. */
-  deleted_at: string | null;
+  /** The local profile id (database_info.profile_id), from the first write. */
+  user_id: string;
+  created_at: Instant;
+  updated_at: Instant;
+}
+/** Synced rows that can be deleted: deleted_at hides them and keeps them; only an erase request removes rows. */
+interface Deletable extends Synced {
+  deleted_at: Instant | null;
 }
 
-export interface CategoryRow extends Row {
-  key: string;
-  label: string;
+export interface CategoryRow extends Deletable {
+  key: string | null;
+  name: string;
   position: number;
 }
 
-export interface MetricRow extends Row {
-  key: string;
-  label: string;
-  type: string;
-  stat: string;
+export interface ListRow extends Deletable {
+  name: string;
+  position: number;
+}
+
+export interface ListMetricRow extends Deletable {
+  list_id: string;
+  metric_id: string;
+  position: number;
+}
+
+export type Priority = 'high' | 'normal' | 'low';
+export type MetricKind = 'build' | 'quit';
+export type MetricState = 'active' | 'paused' | 'archived';
+
+export interface MetricRow extends Deletable {
+  name: string;
+  short_name: string | null;
+  icon: string | null;
+  color: string | null;
+  hint: string | null;
   category_id: string | null;
   position: number;
-  /** JSON: the rest of the metric's definition in config.json (unit, goal, levels, …). */
-  options: string;
+  priority: Priority;
+  kind: MetricKind;
+  template_key: string | null;
+  required: Flag;
+  required_from: Day | null;
+  tracked_from: Day | null;
+  in_records: Flag;
+  state: MetricState;
+  archived_at: Instant | null;
 }
 
-export interface MetricValueRow extends Row {
-  day: string;
+export interface MetricPauseRow extends Deletable {
   metric_id: string;
-  /** JSON: a number or true/false; null: left blank. */
-  value: string | null;
+  from_day: Day;
+  to_day: Day | null;
 }
 
-export interface SkippedRow extends Row {
-  day: string;
+export type MetricType = 'bool' | 'number' | 'scale' | 'level';
+export type MetricInput = 'value' | 'increment';
+export type StatKind = 'sum' | 'count' | 'countAtLeast' | 'avg';
+
+export interface MetricVersionRow extends Deletable {
   metric_id: string;
+  valid_from: Day;
+  type: MetricType;
+  input: MetricInput;
+  increment: number | null;
+  stat: StatKind;
+  unit: string | null;
+  min: number | null;
+  max: number | null;
+  step: number | null;
+  decimals: number | null;
+  threshold: number | null;
+  empty_value: number | null;
+  yes_label: string | null;
+  no_label: string | null;
+  time_format: 'hm' | null;
+  counts_as_done: Flag;
+  plain_count: Flag;
 }
 
-export interface EventRow extends Row {
-  legacy_id: number | null;
-  day: string;
+export interface MetricLevelRow extends Deletable {
+  metric_id: string;
+  position: number;
+  score: number;
+  name: string;
+  hint: string | null;
+  from_day: Day | null;
+  retired_from: Day | null;
+}
+
+export type GoalDirection = 'at_least' | 'at_most';
+export type Period = 'day' | 'week' | 'month';
+
+export interface MetricGoalRow extends Deletable {
+  metric_id: string;
+  valid_from: Day;
+  direction: GoalDirection;
+  floor: number | null;
+  target: number | null;
+  period: Period;
+  frequency: number | null;
+}
+
+export interface MetricChangeRow extends Synced {
+  metric_id: string;
+  device_id: string;
+  field: string;
+  before: string | null;
+  after: string | null;
+  valid_from: Day | null;
+}
+
+export interface MetricChainRow extends Deletable {
+  metric_id: string;
+  after_metric_id: string;
+}
+
+export type ValueSource = 'manual' | 'import' | 'health';
+
+export interface MetricValueRow extends Deletable {
+  metric_id: string;
+  day: Day;
+  value: number | null;
+  level_id: string | null;
+  version_id: string;
+  source: ValueSource;
+}
+
+export type IncrementSource = 'plus_one' | 'manual' | 'import' | 'health';
+
+export interface MetricIncrementRow extends Deletable {
+  metric_id: string;
+  day: Day;
+  amount: number;
+  version_id: string;
+  source: IncrementSource;
+}
+
+export type Mark = 'done' | 'skipped';
+
+export interface DayMarkRow extends Deletable {
+  day: Day;
+  metric_id: string | null;
+  mark: Mark;
+}
+
+export interface QuitPeriodRow extends Deletable {
+  metric_id: string;
+  started_on: Day;
+  started_at: Instant | null;
+  ended_on: Day | null;
+  ended_at: Instant | null;
+  relapse_event_id: string | null;
+}
+
+export interface MetricCostRow extends Deletable {
+  metric_id: string;
+  valid_from: Day;
+  amount: number;
+  currency: string;
+  period: Period;
+}
+
+export type EventKind = 'note' | 'relapse' | 'milestone' | 'goal_reached' | 'metric_change';
+
+export interface EventRow extends Deletable {
+  day: Day;
+  kind: EventKind;
   title: string;
   text: string;
-  /** JSON: a list of tag keys. */
-  tags: string;
+  category_id: string | null;
+  metric_id: string | null;
+  goal_id: string | null;
 }
 
-export interface UserSettingRow extends Row {
-  /** A settings.json key ('style'), or 'config.<name>' for one of config.json's other fields. */
+export interface TagRow extends Deletable {
+  key: string | null;
+  name: string;
+  position: number;
+}
+
+export interface EventTagRow extends Deletable {
+  event_id: string;
+  tag_id: string;
+}
+
+export type YearGoalKind = 'reach' | 'checklist' | 'once' | 'limit';
+export type YearGoalState = 'open' | 'reached' | 'not_reached' | 'dropped';
+
+export interface YearGoalRow extends Deletable {
+  year: number;
+  kind: YearGoalKind;
+  title: string;
+  note: string;
+  category_id: string | null;
+  position: number;
+  target: number | null;
+  unit: string | null;
+  direction: 'up' | 'down' | null;
+  measure: 'sum' | 'latest' | 'best' | null;
+  start_value: number | null;
+  state: YearGoalState;
+  closed_on: Day | null;
+  archived_at: Instant | null;
+}
+
+export interface GoalEntryRow extends Deletable {
+  goal_id: string;
+  day: Day;
+  amount: number | null;
+  note: string;
+}
+
+export interface GoalItemRow extends Deletable {
+  goal_id: string;
+  title: string;
+  position: number;
+  done_on: Day | null;
+}
+
+export interface GoalTagRow extends Deletable {
+  goal_id: string;
+  tag_id: string;
+}
+
+export interface UserSettingRow extends Deletable {
   key: string;
   /** JSON. */
   value: string;
 }
 
-export interface MonthGoalsRow extends Row {
-  month: string;
-  /** JSON, as the old table held it. */
-  goals: string;
-  reflection: string | null;
-  reviewed_at: string | null;
+export type EraseTarget = 'metric' | 'year_goal' | 'event' | 'everything';
+
+export interface EraseRequestRow extends Synced {
+  target: EraseTarget;
+  target_id: string | null;
+  requested_at: Instant;
+  cancelled_at: Instant | null;
+  done_at: Instant | null;
 }
 
-/** Every table of schema.sql, by its name. */
-export interface Tables {
-  categories: CategoryRow[];
-  metrics: MetricRow[];
-  metric_values: MetricValueRow[];
-  skipped: SkippedRow[];
-  events: EventRow[];
-  user_settings: UserSettingRow[];
-  month_goals_archive: MonthGoalsRow[];
+/** Local, never synced. */
+export interface DeviceSettingRow {
+  id: string;
+  key: string;
+  /** JSON. */
+  value: string;
+  created_at: Instant;
+  updated_at: Instant;
 }
 
-export interface Model {
-  tables: Tables;
-  /** The IANA time zone today's local times were read in, and are written back in ('Europe/Madrid'). */
-  timeZone: string;
-  /** When the export was made, UTC. */
-  exportedAt: string;
-  /** What could not be kept, in words; empty when nothing was lost. */
-  notes: string[];
+export type Origin = 'demo' | 'user';
+
+/** Local, never synced: one row, id 'database'. */
+export interface DatabaseInfoRow {
+  id: 'database';
+  schema_version: number;
+  origin: Origin;
+  profile_id: string;
+  device_id: string;
+  created_at: Instant;
+  updated_at: Instant;
 }
 
-// ------------------------------------------------------------ today's formats
-
-/** A time as the server writes it: local, to the second, with no zone ('2026-12-08T21:30:00'). */
-export type LocalTime = string;
-
-export interface LegacyEntry {
-  day: string;
-  values: Record<string, Value>;
-  createdAt: LocalTime;
-  updatedAt: LocalTime;
+/** Every table and the type of its rows. */
+export interface Rows {
+  categories: CategoryRow;
+  lists: ListRow;
+  list_metrics: ListMetricRow;
+  metrics: MetricRow;
+  metric_pauses: MetricPauseRow;
+  metric_versions: MetricVersionRow;
+  metric_levels: MetricLevelRow;
+  metric_goals: MetricGoalRow;
+  metric_changes: MetricChangeRow;
+  metric_chains: MetricChainRow;
+  metric_values: MetricValueRow;
+  metric_increments: MetricIncrementRow;
+  day_marks: DayMarkRow;
+  quit_periods: QuitPeriodRow;
+  metric_costs: MetricCostRow;
+  events: EventRow;
+  tags: TagRow;
+  event_tags: EventTagRow;
+  year_goals: YearGoalRow;
+  goal_entries: GoalEntryRow;
+  goal_items: GoalItemRow;
+  goal_tags: GoalTagRow;
+  user_settings: UserSettingRow;
+  erase_requests: EraseRequestRow;
+  device_settings: DeviceSettingRow;
+  database_info: DatabaseInfoRow;
 }
 
-export interface LegacyEvent {
-  id: number;
-  day: string;
-  title: string;
-  text: string;
-  tags: string[];
-  createdAt: LocalTime;
-  updatedAt: LocalTime;
-}
-
-export interface LegacyMonthGoals {
-  month: string;
-  goals: unknown;
-  reflection: string | null;
-  createdAt: LocalTime;
-  updatedAt: LocalTime;
-  reviewedAt: LocalTime | null;
-}
-
-/** GET /api/export/data.json. */
-export interface LegacyExport {
-  exportedAt: LocalTime;
-  entries: LegacyEntry[];
-  events: LegacyEvent[];
-  skippedMissingData: { day: string; metric: string }[];
-  oldMonthlyGoals: LegacyMonthGoals[];
-}
-
-/** config.json as GET /api/config sends it: any fields, `metrics` among them. */
-export type LegacyConfig = Record<string, unknown> & { metrics: Record<string, unknown>[] };
-
-/** settings.json as GET /api/settings sends it. */
-export type LegacySettings = Record<string, string>;
-
-export interface Legacy {
-  export: LegacyExport;
-  config: LegacyConfig;
-  settings: LegacySettings;
-}
+export type TableName = keyof Rows;

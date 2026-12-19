@@ -1,0 +1,56 @@
+// Making and opening a database of schema version 1 (ADR 0013). database_info is local to the device: it holds the
+// schema version, whether the data is the demo's or the user's, and the local profile id that every synced row
+// carries as user_id from the first write. That id is made once, here, and never changes.
+import type { SqlDriver, Statement } from '../db/driver';
+import { newId } from './ids';
+import { SCHEMA_VERSION, insert, schemaStatements } from './schema';
+import type { DatabaseInfoRow, Origin } from './types';
+
+/**
+ * The statements that make an empty database: every table, then its database_info row. They are returned, not run,
+ * so the caller can run them in the same transaction as the first rows (the demo marks itself 'demo' that way, in
+ * one go with its data).
+ */
+export function createStatements(origin: Origin, now = new Date().toISOString()): Statement[] {
+  const info: DatabaseInfoRow = {
+    id: 'database',
+    schema_version: SCHEMA_VERSION,
+    origin,
+    profile_id: newId(),
+    device_id: newId(),
+    created_at: now,
+    updated_at: now,
+  };
+  return [...schemaStatements(), insert('database_info', info)];
+}
+
+/** This database's info, or null when it is empty (no tables yet). */
+export async function readInfo(db: SqlDriver): Promise<DatabaseInfoRow | null> {
+  const tables = await db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'database_info'");
+  if (!tables.length) return null;
+  const [info] = await db.query<DatabaseInfoRow & Record<string, string | number>>(
+    "SELECT * FROM database_info WHERE id = 'database'",
+  );
+  if (!info) throw new Error('This database has no database_info row, so it was not made by Life Stats.');
+  return info;
+}
+
+/**
+ * The database's info, making the database first if it is empty. A database of another schema version is refused:
+ * until 0.7.0 there are no migrations (the demo is rebuilt instead).
+ */
+export async function openDatabase(db: SqlDriver, originIfNew: Origin): Promise<DatabaseInfoRow> {
+  let info = await readInfo(db);
+  if (!info) {
+    await db.batch(createStatements(originIfNew));
+    info = await readInfo(db);
+    if (!info) throw new Error('The new database lost its database_info row.');
+  }
+  if (info.schema_version !== SCHEMA_VERSION) {
+    throw new Error(
+      `This database has schema version ${info.schema_version}, and this app reads version ${SCHEMA_VERSION}. ` +
+        'There are no migrations before 0.7.0: start again with an empty database.',
+    );
+  }
+  return info;
+}

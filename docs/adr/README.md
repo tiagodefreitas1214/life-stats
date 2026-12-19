@@ -15,5 +15,6 @@ An Accepted ADR is never rewritten. To change a decision, write a new one that s
 | [0008](0008-pyinstaller-server-exe.md) | PyInstaller packages the Python server as `lifestats-server.exe` (build time only, until Phase 4) | Accepted |
 | [0009](0009-desktop-app-dependencies.md) | Desktop app dependencies: Tauri, single-instance and dialog plugins, serde; no shell plugin, HTTP crate or page IPC | Accepted; "no page IPC" superseded by 0012 |
 | [0010](0010-frontend-toolchain.md) | The page lives in `web/`, built by Vite into `web/dist/`; its pinned tools and packages for Phase 3 | Accepted |
-| [0011](0011-data-model.md) | The data model: one row per value, UUIDs, UTC times, soft deletes; mapped to Postgres; converted from today's formats with nothing lost | Accepted |
+| [0011](0011-data-model.md) | The data model: one row per value, UUIDs, UTC times, soft deletes; mapped to Postgres; converted from today's formats with nothing lost | Accepted; extended by 0013, which replaces its schema |
 | [0012](0012-where-the-database-lives.md) | Where the database lives: one native SQLite file on the desktop (`rusqlite`, two commands), SQLite WASM on OPFS in a browser, one driver interface; PowerSync's client rules from day one | Accepted |
+| [0013](0013-data-model-version-1.md) | The data model, schema version 1: a place for every planned feature (Phase 5, year goals, Phase 6, sync); +1 taps as rows, local days, a local profile id, settings by scope | Proposed |
