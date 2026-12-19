@@ -1,6 +1,6 @@
 # 0009. Desktop app dependencies
 
-- **Status:** Accepted
+- **Status:** Accepted; "no IPC from the page" superseded by [0012](0012-where-the-database-lives.md)
 - **Date:** 2026-12-02
 
 ## Context
