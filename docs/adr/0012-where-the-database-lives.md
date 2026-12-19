@@ -1,6 +1,6 @@
 # 0012. Where the database lives: a native SQLite file on the desktop, SQLite WASM in a browser
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-19
 - **Replaces** 0009's "no IPC from the page". The rest of 0009 stands until step 4.4b removes the server. Builds on
   0002 (the Repository now, PowerSync for sync later).
@@ -91,7 +91,9 @@ platforms or update paths. Either way, the WebView is no home for the log.
 6. **PowerSync's client rules from day one.**
    - Every id is text: a UUID, or an id derived from stable parts, such as a value's metric and day.
    - Columns are text, integer or real only: booleans as 0/1, JSON as text, times as ISO-8601 UTC text.
-   - No foreign keys, `CHECK`s, unique indexes beyond the primary key, or triggers are relied on.
+   - No foreign keys, `CHECK`s, unique indexes beyond the primary key, or triggers are relied on for the app's own
+     logic. Phase 10's raw tables will need PowerSync's change-tracking triggers: those are sync infrastructure, not
+     app logic, and this rule doesn't cover them.
    - The cost now: the Repository and its tests (`checkModel`) check uniqueness and links, not SQL.
    - What it buys: Phase 10 syncs these same tables, with no migration of anyone's data.
 7. **Debug builds** use the identifier `com.tiagodefreitas.lifestats.dev` and the name "Life Stats (dev)".
@@ -119,14 +121,25 @@ queues them, with its own test.
 **Plan B is A.** If B fails at something, for example if raw tables can't sit on our file, A takes its place behind
 the same driver interface (the spike's `powersyncDriver`). The schema rules in point 6 keep that possible.
 
-**At 0.7.0** the file moves to `%APPDATA%\LifeStats`, next to 0.2.0's `tracker.db`. The `--data` rule about
-`tracker.db` is revisited then, together with the decision to import 0.2.0's history or not. ADR 0011's `convert.ts`
-stays recoverable from the `v0-python` tag.
+**The 0.7.0 list** (named tasks, before the first usable version):
+
+- **The real folder.** The file moves to `%APPDATA%\LifeStats`, next to 0.2.0's `tracker.db`.
+- **`--data` and 0.2.0's history.** The `--data` rule about `tracker.db` is revisited then, together with the
+  decision to import 0.2.0's history or not. ADR 0011's `convert.ts` stays recoverable from the `v0-python` tag.
+- **Backups.** They become a third native command, `db_backup`, in a named step before 0.7.0. The command writes a
+  consistent copy with SQLite's own backup, into a folder Rust picks, never one the page names. The app takes one
+  before every schema migration, as the server did. `VACUUM INTO` stays refused to the page.
 
 ## Consequences
 
-- **The log is a plain file** the user can see and back up. Neither the uninstaller nor an identifier change touches
-  it, and a test and the 0.7.0 task keep it that way.
+- **The log is a plain file the user can see.** Neither the uninstaller nor an identifier change touches it, and a
+  test and the 0.7.0 task keep it that way.
+- **Copying that file is not a safe backup while the app runs.** In WAL mode, recent writes may still sit in
+  `lifestats.sqlite-wal`, so a copy of `lifestats.sqlite` alone can miss them. Safe backups come from the app's own
+  `db_backup` (the 0.7.0 list), or from a copy made while the app is closed.
+- **No encryption at rest.** The file is protected by the Windows account, and by disk encryption if the user turns it
+  on (0005 chose no end-to-end encryption). SQLCipher exists for `rusqlite` but not for the official SQLite WASM, so
+  revisiting this means a new ADR.
 - **About 100 lines of our own Rust**: two commands, the value conversion and the guards, each with `cargo test`.
   They are small enough to read in one sitting.
 - **The page now has native access, which 0009 refused.** It is limited to two commands named in one capability, on
