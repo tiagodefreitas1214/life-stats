@@ -7,21 +7,38 @@ test suite in `docs/dev-setup.md`; the decisions in `docs/adr/README.md`; plans 
 
 ## Hard rules
 
-- **Never open, read, modify, copy or commit anything in `data/`.** It is the user's personal log. That includes
-  `data/config.json`, `data/settings.json`, `data/tracker.db`, `data/backups/` and `data/tracker.log`.
-  The same goes for **`%APPDATA%\LifeStats`** (and any `%APPDATA%\LifeStats-before-import-*` folder): the
-  installed Windows app keeps the user's log there. If a task seems to need real data, ask instead.
-- Work on throwaway data only: the demo (`--demo`) or a temp folder (`--data DIR --port N`), as the tests do.
-- **Back up before anything touches real data.** Any change that rewrites stored data (a migration, a key rename,
-  a conversion) takes a backup first that is never pruned, then runs in one transaction. Follow `migrate_db`,
-  `rename_keys` and `convert_levels` in `lifestats.py`.
+- **Never open, read, modify, copy or commit the user's own data:** `data/` (if it is still in the folder) and
+  `%APPDATA%\LifeStats` (and any `%APPDATA%\LifeStats-before-import-*` folder). Nothing in the rebuild needs it:
+  work on the demo or on temporary folders, as the tests do. If a task seems to need real data, ask instead.
+- **Personal data never enters the repo**, which is public. `.gitignore` and the pre-commit hook
+  (`.githooks/pre-commit`) block `data/`, databases, backups, logs, exports and `.env`. Never weaken either, and
+  never use `--no-verify`.
 - **Propose a short plan and wait for the user's OK before writing code.**
-- **Every PR has tests, and they pass.** A bug fix gets a test that fails without the fix.
+- **Every PR has tests, and they pass.** A bug fix gets a test that fails without the fix. `main` always builds and
+  passes its tests, even while features are disconnected.
 - **One ADR per big decision** (a new dependency, storage, sync, framework, security or licence choice), in
-  `docs/adr/` from `0000-template.md`. Don't silently go against an Accepted ADR: propose a new one that
-  supersedes it.
-- Personal data never enters the repo. `.gitignore` and the pre-commit hook (`.githooks/pre-commit`) block
-  `data/`, databases, backups, logs, exports and `.env`. Never weaken either, and never use `--no-verify`.
+  `docs/adr/` from `0000-template.md`. To change an Accepted ADR, write a new one that supersedes it.
+
+## Rebuild mode (from 18 Dec 2026 until the first usable version)
+
+The user has stopped relying on this app until the first usable version (end of Phase 7 in the engineering plan).
+Until then the goal is the best final product, not keeping today's app working.
+
+- **Break what the plan replaces.** You may rewrite or delete any part of the app, its tests and its docs when a
+  plan step calls for it. The page, the server and the desktop app don't have to keep working between steps; a
+  step may leave a feature disconnected until a later step connects it. Say so in the PR.
+- **No backward compatibility.** No migrations of old data formats, no importer for the old log unless a plan step
+  asks for one, no old and new code side by side "just in case". Delete what the new design replaces.
+- **No pixel comparison.** `visual:base` / `visual:compare` and the "nothing visible changes" rule are retired.
+  Look at the page (on the demo) only when a step changes how it looks; CI's screenshots are enough.
+- **No releases.** No installers, tags, GitHub Releases or install tests until the first usable version. The
+  version numbers in the plan are milestones.
+- **Choose the design that will still be right in a month** over a temporary bridge. If a step needs a
+  temporary bridge, it needs the user's OK first.
+- **Speed:** run locally only the suites the change touches (CI runs everything); merge with
+  `gh pr merge --auto --squash --delete-branch` and start the next step from `main` once it merged.
+- What does not change: protected `main`, one step = one issue = one PR, green CI, tests, ADRs, English, and the
+  hard rules above.
 
 ## Commands (Windows, from the repo root)
 
@@ -40,8 +57,6 @@ npm run dev                        # the page with live reload on :5173, /api/ s
 npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
 npm run e2e                        # build, then end-to-end tests (Playwright) on a demo server on port 8790;
                                    # Edge on Windows, Chromium elsewhere; screenshots in test-results/screenshots/
-npm run visual:base                # on main, before branching: pictures of the 42 views into e2e-baseline/ (gitignored)
-npm run visual:compare             # on the branch, the same day: every view must match them pixel for pixel
 npm run perf                       # speed on 5 years of made-up days: a table and test-results/perf.json
 
 py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries   # builds web/, then lifestats-server.exe
@@ -117,9 +132,10 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
 
 ## Where it's going
 
-Phase 4 replaces the server inside the apps with a local SQLite database on each device, synced by PowerSync with
-Supabase in the EU (ADR 0001, 0002, 0005), on the data model of ADR 0011; Capacitor brings mobile (ADR 0004). Each
-decision and its status: `docs/adr/README.md`. Until a plan step builds a piece, what is above is what exists.
+Phase 4 replaces the Python server with a local SQLite database on each device, on a data model built once for
+every later phase (ADR 0011, extended in step 4.1). From Phase 10, PowerSync syncs it with Supabase in the EU
+(ADR 0001, 0002, 0005); Capacitor brings mobile (ADR 0004). Each decision and its status: `docs/adr/README.md`.
+Until a plan step builds a piece, what is above is what exists.
 
 ## Working a whole phase
 
@@ -133,12 +149,11 @@ The user may hand over a whole phase of the engineering plan in one prompt. Do e
    once, then wait for the OK.
 2. **Run** every step without pausing between them: the issue (create it if missing: label `plan-step`, milestone =
    the phase), a branch, code and tests, the suites locally, Conventional Commits, push, a PR with `Closes #N`,
-   `gh pr checks --watch`, then `gh pr merge --squash --delete-branch` only when every check is green, then
+   `gh pr merge --auto --squash --delete-branch` (it merges only when every check is green); once merged,
    `git switch main` and `git pull`. Fix a red check on the same branch; after two failed fixes, stop and report.
-3. **Stop and ask first** before anything that would read or change `data/` (write a script or an app feature
-   instead, tested on throwaway data, for the user to run on their own data), installing software (say what and
-   why, so the user can accept the admin prompt), changing repository or account settings, deleting anything
-   outside the repo, and any dependency or decision not in the approved plan (it needs an ADR).
+3. **Stop and ask first** before anything that would read or change the user's data (see the hard rules), installing
+   software (say what and why, so the user can accept the admin prompt), changing repository or account settings,
+   deleting anything outside the repo, and any dependency or decision not in the approved plan (it needs an ADR).
 4. **Report** one line after each merged PR (step, PR, what changed); at the end, what the user must check by hand
    and anything left open.
 5. **Long sessions:** if the context is filling up, finish the current PR and say so. A new session with the same

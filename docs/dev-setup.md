@@ -40,25 +40,15 @@ Run these from the repository root:
 | Suite | Command | Result |
 |---|---|---|
 | Python: the server, migrations, validation, import, the build and app config, the installer test's guards, release, the new model's schema | `py -m unittest discover tests` | 81 tests, all pass; each on a temp data folder, deleted when it ends (`tests/helpers.py`); the static-file tests use a small stand-in page, so they never need Node or a build |
-| The page: types, lint, formatting, unit and component tests (Vitest), build | `npm ci`, then `npm run check`, in `web\` | 329 tests, all pass (checked in CI too); the test files of a worker share their modules (`isolate: false`), so each set-up fills the store itself (`seedStore`, `web\src\testing\`); the repository tests start `py lifestats.py` on a temp folder |
+| The page: types, lint, formatting, unit and component tests (Vitest), build | `npm ci`, then `npm run check`, in `web\` | 351 tests, all pass (checked in CI too); the test files of a worker share their modules (`isolate: false`), so each set-up fills the store itself (`seedStore`, `web\src\testing\`); the repository tests start `py lifestats.py` on a temp folder |
 | The page end to end (Playwright) | `npm run e2e` in `web\` | 30 tests, all pass, on a demo server (port 8790); a test fails on any error in the page; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
-| The look, pixel for pixel, against `main` | `npm run visual:base` on `main`, then `npm run visual:compare` on the branch, in `web\` | 42 views (every tab, and the Log in compact rows), no pixel may differ (this PC only, never in CI) |
 | Speed on a long log | `npm run perf` in `web\` | 5 tests on five years of the demo's made-up days (port 8791); prints the medians of 5 runs and saves `web\test-results\perf.json` (this PC only, never in CI) |
 | Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 24 tests, all pass |
 | The app end to end | `powershell -ExecutionPolicy Bypass -File tools\smoke-desktop.ps1` | all checks pass |
 | Install, uninstall, reinstall | `powershell -ExecutionPolicy Bypass -File tools\test-installer.ps1` | all checks pass (installs the app) |
 
-The visual comparison proves that a change meant to be invisible (a refactor, the move to React) really is. It
-takes pictures of every tab in each style, light and dark, on the demo, and compares them with pictures taken from
-`main` on this PC (`web\e2e-baseline\`, gitignored, because fonts render differently on each system). Take the
-pictures the same day you compare, since the demo data follows today's date: `git switch main`, `npm run
-visual:base`, then switch to the branch and run `npm run visual:compare`. Each view that differs leaves its
-expected, actual and diff pictures in `web\test-results\visual\`. The browser draws without the GPU for this (on the
-GPU, colour gradients come out a little differently on each run) and redraws everything each time, never only a
-part (otherwise the Log's rounded chips come out in one of two versions, #102). Each picture is taken with the page
-held still (no animation or transition), so it doesn't depend on when it is taken. A change to how the pictures are
-taken changes the pictures themselves: take the base with the change applied to `main` locally, uncommitted. The screenshots CI keeps with each pull request
-(the "screenshots" artifact) are for looking at, not for comparing.
+The screenshots CI keeps with each pull request (the "screenshots" artifact) are there to look at when a change
+alters how the page looks.
 
 The speed check (`npm run perf`) is for a change meant to make the page faster: run it before and after, on this PC.
 Its numbers follow the CPU's speed, which Windows' power mode changes several times over ("Best power efficiency"
