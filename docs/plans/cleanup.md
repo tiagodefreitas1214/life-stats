@@ -1,7 +1,9 @@
 # Cleanup before Phase 4
 
-**Status:** in progress since 2026-12-14. Milestone
-[Cleanup (before Phase 4)](https://github.com/tiagodefreitas1214/life-stats/milestone/17), one issue per PR.
+**Status:** stopped on 2026-12-18 after C.9, when the project moved to rebuild mode (see CLAUDE.md). Done: C.P,
+C.0–C.9, C.8b and #102. C.10–C.19 are closed as "not planned": what is still useful (`stats/` and `lib/` in files
+with one job, the charts' plan in named steps, the speed work measured with `npm run perf`) is done inside the
+phases that rewrite that code.
 
 **Goal, in this order:**
 1. Easy to understand, for a person and for an AI starting cold: any file found fast, one obvious place and one way
