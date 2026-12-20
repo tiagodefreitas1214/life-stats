@@ -1,10 +1,7 @@
 // The reference end-to-end tests of plan step 3.3: what a person does in the app, on the demo's made-up data. They
 // are the safety net for the move to React (steps 3.5 and 3.6), so they find things by role and visible text, which
 // the new views keep, rather than by the old views' ids and classes.
-import { TABS, choose, expect, openView, resetSettings, selectedTab, test } from './fixtures';
-
-// A test here changes the look: the next tests get the default settings back.
-test.afterEach(({ request }) => resetSettings(request));
+import { TABS, choose, expect, openView, selectedTab, test, useSettings } from './fixtures';
 
 test('every tab opens, and the address brings you back to it after a reload', async ({ page }) => {
   await page.goto('/');
@@ -88,4 +85,27 @@ test('style, mode and palette change the page and are kept', async ({ page }) =>
   await expect(html).toHaveAttribute('data-style', 'graphite');
   await expect(html).toHaveAttribute('data-palette', 'cream');
   await expect(html).toHaveAttribute('data-accent', 'teal');
+});
+
+test('a dark look is dark from the first frame, before the page’s code runs', async ({ page }) => {
+  await useSettings(page, { mode: 'dark' });
+  // The page's code never arrives: what shows is index.html and its style sheet, with the look this browser kept.
+  await page.route('**/assets/*.js', () => {});
+  await page.goto('/', { waitUntil: 'commit' });
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-mode', 'dark');
+  const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const [r = 255, g = 255, b = 255] = (background.match(/\d+/g) ?? []).map(Number);
+  expect((r + g + b) / 3, background).toBeLessThan(80);
+});
+
+test('a second tab finds the app open in the first, and the first keeps working', async ({ page, context }) => {
+  await openView(page, 'today');
+  const second = await context.newPage();
+  await second.goto('/');
+  // It waits a few seconds for the first to let go, as a reload's new page does, then says so.
+  await expect(second.getByRole('alert')).toHaveText(/already open in another tab or window/, { timeout: 15_000 });
+  await second.close();
+  await page.getByRole('button', { name: 'Increase Coffee' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
 });

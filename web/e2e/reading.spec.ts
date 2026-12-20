@@ -2,10 +2,8 @@
 // after a reload; and at the large text size no control cuts off its text, in any style, on any tab or in the Log's
 // compact rows.
 import type { Page } from '@playwright/test';
-import { choose, expect, openView, resetSettings, test } from './fixtures';
+import { choose, expect, openView, test } from './fixtures';
 import { STYLES, forEachView, useLook } from './views';
-
-test.afterEach(({ request }) => resetSettings(request));
 
 const checked = (page: Page, group: string) =>
   page.getByRole('radiogroup', { name: group }).getByRole('radio', { checked: true });
@@ -63,10 +61,9 @@ function cutOff(page: Page): Promise<string[]> {
 }
 
 for (const style of STYLES) {
-  test(`at the large text size no control cuts off its text: ${style}`, async ({ page, request }) => {
+  test(`at the large text size no control cuts off its text: ${style}`, async ({ page }) => {
     test.slow(); // 7 views: on a busy PC they take more than the usual 30 s
-    await useLook(request, style, 'light');
-    expect((await request.put('/api/settings', { data: { textSize: 'large' } })).ok()).toBe(true);
+    await useLook(page, style, 'light', { textSize: 'large' });
     await forEachView(page, style, async (view) => {
       await expect(page.locator('html')).toHaveAttribute('data-text-size', 'large');
       expect(await cutOff(page), `${view} in ${style}`).toEqual([]);

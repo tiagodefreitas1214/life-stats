@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The Stats tab as the user meets it: the range, the chart and its controls, the cards, the months and weekdays,
-// everything logged and the export links. CorrelationsPanel.test.tsx covers the correlation panel.
+// everything logged. CorrelationsPanel.test.tsx covers the correlation panel. (Exports come back in step 4.6.)
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { TipLayer } from '../charts/tip';
@@ -123,9 +123,4 @@ test('a day in Everything logged opens on the Log tab', () => {
   fireEvent.click(screen.getByTitle('Edit Monday, 7 December 2026'));
   expect(showView.mock.calls[0]?.[0]).toBe('today');
   expect(goDay).toHaveBeenCalledWith('2026-12-07');
-});
-
-test('the export links come from the repository', () => {
-  open();
-  expect(screen.getByRole('link', { name: 'Everything (JSON)' }).getAttribute('href')).toBe('memory:export/data.json');
 });

@@ -1,4 +1,5 @@
-// The lint rule that keeps the network behind the repository (ADR 0002): only src/repository/http.ts may fetch.
+// The lint rule that keeps the page off the network (ADR 0002, 0012): its data is in its own database, behind the
+// repository, so no module may fetch.
 import { ESLint } from 'eslint';
 import { expect, test } from 'vitest';
 
@@ -18,13 +19,11 @@ test(
     expect(await rulesBroken("window.fetch('/api/config');\n", 'src/stats/place.ts')).toContain(
       'no-restricted-properties',
     );
-    expect(await rulesBroken("export const x = () => fetch('/api');\n", 'src/repository/memory.ts')).toContain(
-      'no-restricted-globals',
-    );
+    for (const repository of ['src/repository/local.ts', 'src/repository/memory.ts']) {
+      expect(await rulesBroken("export const x = () => fetch('/api');\n", repository), repository).toContain(
+        'no-restricted-globals',
+      );
+    }
   },
   COLD_START_MS,
 );
-
-test('the HTTP repository may fetch', async () => {
-  expect(await rulesBroken("export const x = () => fetch('/api');\n", 'src/repository/http.ts')).toEqual([]);
-});

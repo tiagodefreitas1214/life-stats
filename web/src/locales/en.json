@@ -1,8 +1,9 @@
 {
   "app": {
     "title": "Life Stats",
-    "offline": "Can't reach Life Stats. Click the <b>Life Stats</b> icon again (or run <code>py lifestats.py</code> in a terminal), then reload this page.",
-    "unreachable": "can't reach the tracker server"
+    "openElsewhere": "Life Stats is already open in another tab or window. Use that one, or close it and reload this page.",
+    "cantOpen": "Life Stats can't open its data: {{message}}",
+    "cantRead": "Life Stats can't read its data: {{message}}"
   },
   "tabs": {
     "label": "Sections",
@@ -437,13 +438,6 @@
     "day": "Day",
     "nothing": "Nothing logged in this range yet.",
     "edit": "Edit {{date}}"
-  },
-  "export": {
-    "heading": "Export your data",
-    "hint": "Everything you've saved, not just this range",
-    "entries": "Daily entries (CSV)",
-    "events": "Timeline events (CSV)",
-    "all": "Everything (JSON)"
   },
   "log": {
     "done": "✓ Done",

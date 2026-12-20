@@ -1,10 +1,10 @@
 // The Settings tab: how the app looks, is laid out and reads, and which language it speaks (the list is in options.ts). The
-// values live on <html>, where the server puts the saved ones and the CSS reads them. A choice shows at once
+// values live on <html>, where the CSS reads them (look.ts puts the saved ones there at start). A choice shows at once
 // (cross-faded), then is saved; if saving fails, the old value comes back.
 import { useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { repository, setWeekStart } from '../data';
-import { setLanguage, t } from '../i18n';
+import { repository } from '../data';
+import { t } from '../i18n';
 import { BrandLogo } from '../shell/BrandLogo';
 import { fmt, transition } from '../util';
 import {
@@ -18,6 +18,7 @@ import {
   type Setting,
   type SettingOption,
 } from './options';
+import { applySetting, rememberLook } from './look';
 
 type Values = Record<string, string>;
 
@@ -27,17 +28,6 @@ const valueOf = (item: Setting): string =>
 
 /** Every setting's value as <html> has it now. */
 const readSettings = (): Values => Object.fromEntries(ALL_SETTINGS.map((item) => [item.key, valueOf(item)]));
-
-// The mode and palette in use follow from these three; index.html's applyMode works them out.
-const RESOLVED = new Set(['mode', 'lightPalette', 'darkPalette']);
-
-/** Put a value on <html>, where the CSS reads it; a language also changes every word, a week start every week. */
-function apply(item: Setting, value: string) {
-  document.documentElement.setAttribute(item.attr, value);
-  if (RESOLVED.has(item.key)) window.applyMode?.();
-  if (item.key === 'language') setLanguage(value);
-  if (item.key === 'weekStart') setWeekStart(value);
-}
 
 export function SettingsView() {
   const [values, setValues] = useState(readSettings);
@@ -49,13 +39,14 @@ export function SettingsView() {
     // flushSync: the page is fully redrawn inside the transition's update, so the cross-fade ends on the new look.
     const show = (v: string) => () =>
       flushSync(() => {
-        apply(item, v);
+        applySetting(item, v);
         setValues((old) => ({ ...old, [item.key]: v }));
       });
     await transition(show(value), ['theme']);
     setStatus(t('common.saving')); // after the change, so a new language writes it in its own words
     try {
       await repository().saveSettings({ [item.key]: value });
+      rememberLook();
       setStatus(t('common.saved'));
     } catch (e) {
       void transition(show(before), ['theme']);

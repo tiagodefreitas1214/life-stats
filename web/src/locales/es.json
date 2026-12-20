@@ -1,8 +1,9 @@
 {
   "app": {
     "title": "Life Stats",
-    "offline": "No se puede conectar con Life Stats. Vuelve a hacer clic en el icono de <b>Life Stats</b> (o ejecuta <code>py lifestats.py</code> en una terminal) y luego recarga esta página.",
-    "unreachable": "no se puede conectar con el servidor"
+    "openElsewhere": "Life Stats ya está abierto en otra pestaña o ventana. Usa esa, o ciérrala y vuelve a cargar esta página.",
+    "cantOpen": "Life Stats no puede abrir sus datos: {{message}}",
+    "cantRead": "Life Stats no puede leer sus datos: {{message}}"
   },
   "tabs": {
     "label": "Secciones",
@@ -437,13 +438,6 @@
     "day": "Día",
     "nothing": "Aún no hay nada registrado en este periodo.",
     "edit": "Editar {{date}}"
-  },
-  "export": {
-    "heading": "Exporta tus datos",
-    "hint": "Todo lo que has guardado, no solo este periodo",
-    "entries": "Entradas diarias (CSV)",
-    "events": "Eventos de la cronología (CSV)",
-    "all": "Todo (JSON)"
   },
   "log": {
     "done": "✓ Hecho",

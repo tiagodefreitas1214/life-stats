@@ -13,7 +13,7 @@ import {
   cleanValue,
   localStamp,
 } from './rules';
-import type { Entry, EventDraft, ExportKind, Repository, Settings, Skip, TimelineEvent } from './types';
+import type { Entry, EventDraft, Repository, Settings, Skip, TimelineEvent } from './types';
 
 export interface MemoryData {
   config: Config;
@@ -135,10 +135,6 @@ export class MemoryRepository implements Repository {
     checkDay(day);
     this.skipped = this.skipped.filter((s) => !(s.day === day && s.metric === metric));
     return structuredClone(this.skipped);
-  }
-
-  exportUrl(kind: ExportKind) {
-    return 'memory:export/' + kind; // nothing to download from a fake
   }
 
   private findEvent(id: string): TimelineEvent {

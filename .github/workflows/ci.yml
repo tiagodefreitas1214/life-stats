@@ -104,7 +104,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      # The HttpRepository tests run against a real lifestats.py on a temporary folder (web/test/api-server.mjs).
+      # ADR 0011's converter test reads the old demo from `lifestats.py --demo` (src/model-0011/demo-export.mjs), until
+      # step 4.4c deletes both.
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
@@ -120,16 +121,14 @@ jobs:
         working-directory: web
         run: npm run check
 
-  # The end-to-end tests (plan step 3.3) on the demo, in Chromium, and screenshots of every tab in each style, light
-  # and dark, kept with the run as the "screenshots" artifact for checking the look by eye.
+  # The end-to-end tests (plan step 3.3) on the built page, each on its own database filled with the demo, in Chromium,
+  # and screenshots of every tab in each style, light and dark, kept with the run as the "screenshots" artifact for
+  # checking the look by eye.
   e2e:
     name: e2e
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
       - uses: actions/setup-node@v5
         with:
           node-version: 22

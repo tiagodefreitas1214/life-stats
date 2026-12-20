@@ -7,12 +7,21 @@
     <link rel="icon" href="/icon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <script>
-      // The server puts the saved style, mode, palettes and accent on <html>. "Match system" is resolved here, before the
-      // first paint, and followed when Windows switches between light and dark while the page is open. The palette in use
-      // is the light one in light mode and the dark one in dark mode.
+      // The look before the first paint: the copy of the saved settings this browser keeps (src/settings/look.ts, the
+      // same key) goes on <html>; the database, read a moment later, is what counts. "Match system" is resolved here and
+      // followed when Windows switches between light and dark while the page is open. The palette in use is the light
+      // one in light mode and the dark one in dark mode.
       (function () {
         var root = document.documentElement,
           dark = matchMedia('(prefers-color-scheme: dark)');
+        try {
+          var look = JSON.parse(localStorage.getItem('life-stats.look') || '{}');
+          for (var attr in look) {
+            if (/^data-[a-z-]+$/.test(attr) && typeof look[attr] === 'string') root.setAttribute(attr, look[attr]);
+          }
+        } catch (e) {
+          // no copy, or storage turned off: the default look until the database is read
+        }
         window.applyMode = function () {
           var pref = root.getAttribute('data-mode-pref') || 'system';
           var mode = pref === 'system' ? (dark.matches ? 'dark' : 'light') : pref;

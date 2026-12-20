@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import es from '../src/locales/es.json' with { type: 'json' };
-import { TABS, choose, expect, openView, resetSettings, test } from './fixtures';
+import { TABS, choose, expect, openView, test } from './fixtures';
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ''): [string, string][] =>
@@ -59,9 +59,6 @@ async function englishOn(page: Page): Promise<string[]> {
   }
   return found;
 }
-
-// Whatever happened, the next tests get the default language back (English in this browser).
-test.afterEach(({ request }) => resetSettings(request));
 
 test('in Spanish no English is left on any tab, and the choice stays after a reload', async ({ page }) => {
   await openView(page, 'settings');

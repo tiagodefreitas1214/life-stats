@@ -2,12 +2,14 @@
 // days, and deleting a day empties it; controls keep their place whatever they show; the category bar lets the page
 // show through until it sticks. Values are compared with what the day held before, since other tests change the same
 // demo log.
-import { expect, openView, resetSettings, test } from './fixtures';
+import { expect, openView, test } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
-import { STYLES, useLook, useMetricView } from './views';
+import { STYLES, useLook } from './views';
 
 const coffee = (page: Page) => page.getByRole('textbox', { name: 'Coffee', exact: true });
 const happiness = (page: Page) => page.getByRole('slider', { name: 'Happiness & enjoyment' });
+/** The card around Happiness: a card's id holds its metric's id, which each database makes anew. */
+const happinessCard = (page: Page) => page.locator('[id^="card-"]').filter({ has: happiness(page) });
 const HINT = 'not rated — drag to rate';
 const saved = (page: Page) => page.getByRole('status').filter({ hasText: 'Saved for' });
 
@@ -56,7 +58,7 @@ test('deleting a day empties it', async ({ page }) => {
 
 /** Leave Happiness unrated: press Clear if it is rated, and wait until Clear is gone. */
 async function unrate(page: Page) {
-  const clear = page.locator('#card-happiness').getByRole('button', { name: 'Clear' });
+  const clear = happinessCard(page).getByRole('button', { name: 'Clear' });
   if (await clear.isVisible()) await clear.click();
   await expect(clear).toBeHidden();
 }
@@ -74,7 +76,7 @@ const places = (controls: Locator[]) =>
 
 test('cards: an unrated slider shows the hint and no Clear; a rated one shows "/ 10" and Clear', async ({ page }) => {
   await openView(page, 'today');
-  const card = page.locator('#card-happiness');
+  const card = happinessCard(page);
   await unrate(page);
   await expect(card.getByText(HINT)).toBeVisible();
   await expect(card.getByText('/ 10', { exact: true })).toBeHidden();
@@ -86,14 +88,10 @@ test('cards: an unrated slider shows the hint and no Clear; a rated one shows "/
 });
 
 test.describe('compact rows', () => {
-  // Whatever happened, the next tests get the default look back, cards included.
-  test.afterEach(({ request }) => resetSettings(request));
-
   // Each style draws the numbers in its own font, so each gets the check.
   for (const style of STYLES) {
-    test(`a slider and a number box keep their place whatever they show: ${style}`, async ({ page, request }) => {
-      await useLook(request, style, 'light');
-      await useMetricView(request, 'rows');
+    test(`a slider and a number box keep their place whatever they show: ${style}`, async ({ page }) => {
+      await useLook(page, style, 'light', { metricView: 'rows' });
       await openView(page, 'today');
       const slider = happiness(page);
       const more = page.getByRole('button', { name: 'Increase Happiness & enjoyment' });
@@ -101,7 +99,7 @@ test.describe('compact rows', () => {
 
       await unrate(page);
       // Unrated, a row shows "– / 10" like a rated one; the hint is the slider's tooltip.
-      await expect(page.locator('#card-happiness').getByText(HINT)).toBeHidden();
+      await expect(happinessCard(page).getByText(HINT)).toBeHidden();
       await expect(slider).toHaveAttribute('title', HINT);
       const unrated = await places(controls);
       await more.click(); // + rates it

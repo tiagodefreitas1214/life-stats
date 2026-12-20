@@ -1,4 +1,5 @@
-// How fast the page is on a long log: five years of the demo's made-up days (playwright.perf.config.ts). Each test
+// How fast the page is on a long log: five years of the demo's made-up days (playwright.perf.config.ts), which the
+// page makes in the test's new database when the address asks for them (?demo-days=1825). Each test
 // repeats its actions, PERF_RUNS times (default 5), and reports the median: the time from the click until the result
 // shows and two frames have passed, and the long tasks (over 50 ms) in that time. test/perf-reporter.mjs prints them
 // as one table and saves test-results/perf.json. Run only through `npm run perf`, on this computer: never in CI.
@@ -8,6 +9,7 @@ import { useLook } from './views';
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const RUNS = Number(env.PERF_RUNS) || 5;
+const DAYS = 1825;
 
 /** What each view shows first, for the time from loading the page to it. */
 const FIRST: Record<string, string> = {
@@ -112,8 +114,11 @@ const shown = (view: string): Target => ({ css: `#view-${view}:not([hidden]) > *
 const button = (scope: string, text: string): Target => ({ css: scope + ' button', text });
 const pressed = (scope: string, text: string): Target => ({ ...button(scope, text), attr: ['aria-pressed', 'true'] });
 
-test.beforeEach(async ({ page, request }) => {
-  await useLook(request, 'fieldnotes', 'light');
+test.beforeEach(async ({ page }) => {
+  // The five years are made on the first load, before anything is timed.
+  await page.goto('/?demo-days=' + DAYS);
+  await page.locator(FIRST.log!).first().waitFor({ state: 'attached', timeout: 120_000 });
+  await useLook(page, 'fieldnotes', 'light');
   await page.addInitScript(watch, FIRST);
 });
 
