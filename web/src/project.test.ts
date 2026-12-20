@@ -1,7 +1,6 @@
 // The rules the project keeps outside the page's own code: the desktop app's config, one version everywhere, the
-// pinned tools and their ADRs, the workflows and the icon. Python's tests (tests/test_desktop.py, test_release.py,
-// test_build_tools.py) held them until step 4.4a; they outlive the server, so they live here, in the suite CI always
-// runs. The files are read through Vite (?raw, ?inline), as the page's tests read style.css.
+// pinned tools and their ADRs, the workflows and the icon. The old server's tests held them until step 4.4a; they
+// outlive the server, so they live here, in the suite CI always runs. The files are read through Vite (?raw, ?inline), as the page's tests read style.css.
 import { expect, test } from 'vitest';
 import changelog from '../../CHANGELOG.md?raw';
 import desktopLockText from '../../desktop/package-lock.json?raw';
@@ -140,7 +139,6 @@ test('the workflows use actions that run on Node 24', () => {
   // Node 24, so a copied old snippet can't bring Node 20 back.
   const firstOnNode24: Record<string, number> = {
     'actions/checkout': 5,
-    'actions/setup-python': 6,
     'actions/setup-node': 5,
     'actions/cache': 5,
     'actions/upload-artifact': 6,

@@ -43,25 +43,14 @@ Until then the goal is the best final product, not keeping today's app working.
 ## Commands (Windows, from the repo root)
 
 ```powershell
-py lifestats.py                    # run: http://localhost:8765, opens the browser
-py lifestats.py --app              # run in its own Edge window
-py lifestats.py --no-browser       # run the server only
-py lifestats.py --demo             # made-up data in a temp folder, port 8766; deleted on stop
-py lifestats.py --stop             # stop the running server (POST /api/shutdown)
-
-py -m unittest discover tests      # Python: server, migrations, validation, import, desktop config
-
 cd web; npm ci                     # once per clone and after package-lock.json changes: the page's pinned tools
-npm run build                      # web/dist/, the page the server serves (needed before running from source)
 npm run dev                        # the page with live reload on :5173, on its own database in the browser (the demo)
+npm run build                      # web/dist/, the built page
 npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
 npm run e2e                        # build, then end-to-end tests (Playwright) on `vite preview` (port 8790), each on
                                    # a new database filled with the demo; Edge on Windows, Chromium elsewhere;
                                    # screenshots in test-results/screenshots/
 npm run perf                       # speed on 5 years of made-up days (port 8791): a table and test-results/perf.json
-
-py -3.13 tools\build_server.py      # builds web/, then lifestats-server.exe (until step 4.4c)
-powershell -ExecutionPolicy Bypass -File tools\smoke-server-exe.ps1   # the server exe runs without Python
 
 cd desktop; npm ci                 # once: the pinned Tauri CLI
 npm run dev                        # the app from source: until step 4.5, a page saying it is being rebuilt
@@ -70,23 +59,16 @@ cd src-tauri; cargo test           # Rust: the window's navigation limits
 git config core.hooksPath .githooks   # once per clone: turns on the personal-data check
 ```
 
-The user's log lives in the **installed Windows app** (Start menu "Life Stats", data in `%APPDATA%\LifeStats`,
-protected like `data/`). `data/` holds the log from before 0.1.0, kept untouched as an extra backup: never run
-`py lifestats.py` without `--demo` or `--data`, which would open it. The installed app stays 0.2.0: nothing built from
-this repository reaches it before 0.7.0, and nothing is installed on this PC. Do visual checks on the demo
-(`npm run dev`), never on the real log.
+The user's log lives in the **installed Windows app**, 0.2.0 (Start menu "Life Stats", data in `%APPDATA%\LifeStats`,
+protected like `data/`). `data/` holds the log from before 0.1.0, kept untouched as an extra backup. Nothing in this
+repository opens either: the page keeps its own database in the browser, and the app, from step 4.5, in
+`%APPDATA%\LifeStats-dev` (ADR 0012). Nothing built from this repository reaches the installed app before 0.7.0, and
+nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), never on the real log.
 
 ## Where things are
 
-- **`lifestats.py`**: the whole server, Python 3.9+ standard library only (`http.server`, `sqlite3`), on 127.0.0.1
-  only. The JSON API under `/api/`, and the page from `web/dist/`. `migrate_db` brings an old database up to date
-  (`DATA_VERSION` in `PRAGMA user_version`); `POST /api/import` (`import_folder`) brings another data folder in.
-  - Packaged as `lifestats-server.exe` (PyInstaller, ADR 0008) for the app: data in `%APPDATA%\LifeStats`, the page
-    inside the exe. Started with `--port 0 --port-file F --parent-pid P`: it writes its port to F, answers
-    `GET /api/health`, and stops when process P ends.
-- **A data folder** (what is in it: README, "Your data stays yours"): `tracker.db` holds `entries` (a day's values
-  as JSON keyed by metric), `events` and `skipped_data`; `config.json` is re-read on every request. `demo.py` makes
-  the demo's.
+- **The Python server is gone** (step 4.4c, ADR 0014): the `v0-python` tag holds it, its tests and its data folder's
+  format (`tracker.db`, `config.json`), and `docs/plans/server-checklist.md` says what each of its features became.
 - **`desktop/`**: the Windows app, Tauri 2 (ADR 0004, 0009). Until step 4.5 it shows one page of its own, saying the
   app is being rebuilt (`src/`); `src-tauri/src/main.rs`: the window, its navigation limits and single instance.
   Step 4.5 opens `web/dist` in it, on its own database (ADR 0012).
@@ -115,19 +97,18 @@ this repository reaches it before 0.7.0, and nothing is installed on this PC. Do
   - One folder per view, its rules (no DOM) next to its components: `log/`, `stats/`, `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`), `records/` (the numbers in
     `calc.ts`, their words in `rows.ts`), `timeline/`, `missing/`, `settings/`. Shared: `charts/` (our own SVG, no chart
-    library) and `components/`. `model/`: the data model, schema version 1 (ADR 0013), used by the page from step 4.3;
-    `db/`: the SQL driver interface every storage sits behind (ADR 0012); `model-0011/`: ADR 0011's model and
-    converter, kept until step 4.4c.
+    library) and `components/`. `model/`: the data model, schema version 1 (ADR 0013); `db/`: the SQL driver interface
+    every storage sits behind (ADR 0012).
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,
     `aria-label`, `title` and `placeholder` included, goes through `t()`, plurals with `count`. Names the user wrote
     are never translated and carry `data-user-text`; a default event tag and the "Other" category are translated by
-    key. Server errors and the desktop menu are in English only.
-- **Adding a setting value**: `SETTINGS` in `lifestats.py`, `web/src/settings/options.ts`, its words in both
-  `locales/*.json` (`settings.<key>.<value>`), and for a palette or accent its block in `style.css`.
-- **`tools/`**: the server exe build (`build_server.py`, `lifestats-server.spec`, `requirements-build.txt`),
-  `draw-icon.ps1` (the `.ico` from `web/public/icon.svg`), and the smoke and install tests. A one-off script for the
-  user's own data goes here too: dry run first, backup before writing.
-- **Tests**: Python in `tests/` (their shared set-up in `tests/helpers.py`); the page's next to their modules
+    key. The repository's messages (`repository/rules.ts`) are in English only.
+- **Adding a setting value**: `web/src/settings/options.ts`, its words in both `locales/*.json`
+  (`settings.<key>.<value>`), and for a palette or accent its block in `style.css`; a new setting also needs its scope
+  in `web/src/model/settings.ts`.
+- **`tools/`**: `draw-icon.ps1` (the `.ico` from `web/public/icon.svg`). A one-off script for the user's own data goes
+  here too, run with Node (ADR 0014): dry run first, backup before writing.
+- **Tests**: the page's next to their modules
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
   `web/src/testing/` (the one test config, `seedStore()`, `localRepository()`, `fakeToday()`, and what is undone
   after each test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`
@@ -137,7 +118,7 @@ this repository reaches it before 0.7.0, and nothing is installed on this PC. Do
 ## Where it's going
 
 Phase 4 replaces the Python server with a local SQLite database on each device, on a data model built once for
-every later phase (ADR 0013, which extends 0011). From Phase 10, PowerSync syncs it with Supabase in the EU
+every later phase (ADR 0012, 0013, 0014). From Phase 10, PowerSync syncs it with Supabase in the EU
 (ADR 0001, 0002, 0005); Capacitor brings mobile (ADR 0004). Each decision and its status: `docs/adr/README.md`.
 Until a plan step builds a piece, what is above is what exists.
 

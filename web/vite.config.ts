@@ -28,8 +28,6 @@ export default defineConfig({
     // The first test in a component file pays for loading React and jsdom while the other files run alongside: a
     // second or two alone, more than the default 5 s on a busy machine.
     testTimeout: 20_000,
-    // The old demo's log, for ADR 0011's round trip (until step 4.4c).
-    globalSetup: ['src/model-0011/demo-export.mjs'],
     // After each test, the real clock again and a component test's drawing taken away.
     setupFiles: ['src/testing/setup.ts'],
     // The test files of a worker share their modules instead of loading them again for each file: most of the time a

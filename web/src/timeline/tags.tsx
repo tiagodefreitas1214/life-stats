@@ -4,8 +4,8 @@ import { t } from '../i18n';
 
 const tagList = () => CONFIG?.eventTags ?? [];
 
-// The tags the server gives a config with no "eventTags" (DEFAULT_EVENT_TAGS in lifestats.py), in English. The page
-// can't tell whether a config wrote them itself, so a tag is translated while its name is still the default one.
+// The built-in tags, by key, with their English names (the demo's TAGS in demo/metrics.ts). The page can't tell
+// whether someone wrote a name themselves, so a tag is translated while its name is still the default one.
 const DEFAULT_TAGS: Record<string, string> = {
   milestone: 'Milestone',
   change: 'Life change',

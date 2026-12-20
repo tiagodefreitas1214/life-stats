@@ -2,10 +2,10 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Run Life Stats (demo)",
+      "label": "Run Life Stats (the page, on the demo)",
       "type": "shell",
-      "command": "python lifestats.py --demo",
-      "windows": { "command": "py lifestats.py --demo" },
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/web" },
       "isBackground": true,
       "problemMatcher": [],
       "group": { "kind": "build", "isDefault": true },

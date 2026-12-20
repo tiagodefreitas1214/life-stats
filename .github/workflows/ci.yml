@@ -15,60 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  python:
-    name: python (${{ matrix.python-version }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # The oldest supported Python (README: 3.9 or newer). GitHub has no 3.9 build for
-          # Ubuntu 26.04 (ubuntu-latest), so it runs on 24.04. Revisit when that runner is retired.
-          - python-version: "3.9"
-            os: ubuntu-24.04
-          - python-version: "3.13"
-            os: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: Server, migrations and validation tests
-        run: python -m unittest discover tests
-
-  # The desktop app runs the server on Windows, and some of its code (watching the app's process) is
-  # Windows-only, so the same tests also run there. Not a required check (see the protect-main ruleset).
-  python-windows:
-    name: python (windows)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-      - name: Server, migrations and validation tests on Windows
-        run: python -m unittest discover tests
-
-  # Builds lifestats-server.exe with the pinned PyInstaller and checks that it runs with no Python on PATH.
-  windows:
-    name: windows
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-      - uses: actions/setup-node@v5  # build_server.py builds the page (web/) first
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - name: Build lifestats-server.exe
-        run: python tools/build_server.py
-      - name: Smoke test the exe without Python
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/smoke-server-exe.ps1
-
-  # The desktop app's Rust tests (desktop/src-tauri). Not a required check (see the protect-main ruleset).
+  # The desktop app's Rust tests (desktop/src-tauri).
   desktop:
     name: desktop (windows)
     runs-on: windows-latest
@@ -93,11 +40,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      # ADR 0011's converter test reads the old demo from `lifestats.py --demo` (src/model-0011/demo-export.mjs), until
-      # step 4.4c deletes both.
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
       - uses: actions/setup-node@v5
         with:
           node-version: 22

@@ -11,8 +11,6 @@ The development environment for Life Stats, as checked on 2026-12-14.
 | Tool | Needed for | Required version | Installed version | Status | Install command if missing |
 |---|---|---|---|---|---|
 | git | everything | any recent | 2.53.0.windows.3 | OK | — |
-| Python (`py` launcher) | the server, its tests | 3.9+ (3.13 to build the server exe) | 3.13.7 (3.12 also installed) | OK | — |
-| `python` on PATH | — | optional | not on PATH | not needed | Use `py` instead |
 | Node.js | the page (`web/`): its build and tests; the Tauri CLI | 22+ | v24.19.0 | OK | — |
 | npm | comes with Node.js | — | 11.17.0 | OK | — |
 | gh (GitHub CLI) | issues, PRs, releases | any recent, logged in | 2.106.0, logged in to github.com over HTTPS | OK | — |
@@ -21,7 +19,6 @@ The development environment for Life Stats, as checked on 2026-12-14.
 | WebView2 runtime | showing the desktop app's page | any | 158.0.4370.61 (ships with Windows 11) | OK | `winget install --id Microsoft.EdgeWebView2Runtime -e` |
 | Tauri CLI | building the desktop app (Phase 2) | 2.x, pinned in `desktop/package.json` | 2.13.0 | OK | `npm ci` in `desktop/` (a project dependency, never installed globally) |
 | Vite, React, TypeScript, i18next, ESLint, Prettier, Vitest, Testing Library, Playwright | the page and its tests (ADR 0010) | pinned in `web/package.json` | — | project dependencies | `npm ci` in `web\` (never installed globally) |
-| PyInstaller | building `lifestats-server.exe` (Phase 2) | pinned with hashes in `tools/requirements-build.txt` | 6.22.3, in `.venv-build/` | OK | `py -3.13 tools\build_server.py` installs it |
 
 The Tauri sample app (`npm create tauri-app@latest`, vanilla template) was built and opened its window on this
 PC with these versions on 2026-12-02, so Rust finds the 2026 build tools without the 2022 ones.
@@ -39,8 +36,7 @@ Run these from the repository root:
 
 | Suite | Command | Result |
 |---|---|---|
-| Python: the server, migrations, validation, import, the server exe's build, ADR 0011's schema (all deleted in step 4.4c) | `py -m unittest discover tests` | 62 tests, all pass; each on a temp data folder, deleted when it ends (`tests/helpers.py`); the static-file tests use a small stand-in page, so they never need Node or a build |
-| The page: types, lint, formatting, unit and component tests (Vitest), build | `npm ci`, then `npm run check`, in `web\` | 495 tests, all pass (checked in CI too); `src/project.test.ts` holds the project's own rules (the app's config, one version everywhere, pinned tools, workflows, the icon); the test files of a worker share their modules (`isolate: false`), so each set-up fills the store itself (`seedStore`, `web\src\testing\`); the repository's, the contract tests and the demo's run on SQLite WASM in memory; ADR 0011's converter test reads the old demo from `py lifestats.py --demo` (until step 4.4c) |
+| The page: types, lint, formatting, unit and component tests (Vitest), build | `npm ci`, then `npm run check`, in `web\` | 483 tests, all pass (checked in CI too); `src/project.test.ts` holds the project's own rules (the app's config, one version everywhere, pinned tools, workflows, the icon); the test files of a worker share their modules (`isolate: false`), so each set-up fills the store itself (`seedStore`, `web\src\testing\`); the repository's, the contract tests and the demo's run on SQLite WASM in memory |
 | The page end to end (Playwright) | `npm run e2e` in `web\` | 32 tests, all pass, on the built page served by `vite preview` (port 8790), each test on a new database in its browser, filled with the demo; a test fails on any error in the page; uses Edge, already on Windows 11: nothing to download (checked in CI too) |
 | Speed on a long log | `npm run perf` in `web\` | 5 tests on five years of the demo's made-up days, made in the browser's database on the first load (`vite preview`, port 8791); prints the medians of 5 runs and saves `web\test-results\perf.json` (this PC only, never in CI) |
 | Rust: the desktop app | `cargo test` in `desktop\src-tauri` | 1 test, all pass: the window's navigation limits |
@@ -55,22 +51,19 @@ held it at a fifth on 2026-12-10). Right before and after a run, time a fixed lo
 300 to 400 ms here at full speed; well above that, wait and run again. Tracing is off for it: recording a trace on
 every action would be most of what it measures.
 
-The Python tests print data-migration messages ("Converted yes/no values…"). These are expected output from the
-migration tests, not failures. The test run leaves the working tree unchanged.
-
 If every Vitest file fails at once with "Vitest failed to find the runner" (or "… the current suite"), the
 terminal's folder starts with a lowercase drive letter (`c:\Programing\…`, as VS Code sometimes opens it): Vitest
 then loads itself twice. Open the folder again with a capital letter (`cd C:\Programing\life-stats\web`) and run the
 tests again.
 
-VS Code may activate `.venv-build` (the build venv of `tools/build_server.py`) in its terminals, so `py` runs
-the venv's Python. The tests work in it too: the ones that start a server use the real interpreter, because a
-venv's `python.exe` on Windows is a launcher that starts the interpreter as a second process.
+Python is no longer needed (ADR 0014). It is still installed on this PC (3.13.7 and 3.12), with the old server
+build's `.venv-build/`, `build/` and `dist/` in the repository folder: `.gitignore` keeps them out, and they are
+safe to delete. If VS Code still activates `.venv-build` in its terminals, delete that folder.
 
 ## Status
 
-Every tool in "Required tools" is installed (re-checked 2026-12-14), and that day the Python, page, end-to-end,
-visual and Rust suites passed. WSL and Docker come with Phase 9.
+Every tool in "Required tools" is installed (re-checked 2026-12-14). On 2026-12-20 the page, end-to-end and Rust
+suites passed. WSL and Docker come with Phase 9.
 
 If a tool is "not recognized" in the VS Code terminal right after installing it, restart VS Code so new
 terminals pick up the updated PATH.
