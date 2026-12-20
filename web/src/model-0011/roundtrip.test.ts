@@ -1,4 +1,4 @@
-// The demo's whole log, read from a real demo server (test/demo-export.mjs), into the new data model and back:
+// The demo's whole log, read from a real demo server (./demo-export.mjs), into the new data model and back:
 // every day, value, event and setting comes back exactly as it was.
 import { expect, inject, test } from 'vitest';
 import { fromLegacy, toLegacy } from './convert';

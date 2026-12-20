@@ -1,12 +1,12 @@
-"""The new data model's schema (web/src/model/schema.sql, ADR 0011) runs in the sqlite3 that comes with Python, and
-holds the rows the model needs: one of each, the unique keys, and the links between tables."""
+"""ADR 0011's data model (web/src/model-0011/schema.sql, kept until step 4.4c) runs in the sqlite3 that comes with
+Python, and holds the rows the model needs: one of each, the unique keys, and the links between tables."""
 import re
 import sqlite3
 import unittest
 from contextlib import closing
 from pathlib import Path
 
-SCHEMA = (Path(__file__).resolve().parent.parent / "web" / "src" / "model" / "schema.sql").read_text(encoding="utf-8")
+SCHEMA = (Path(__file__).resolve().parent.parent / "web" / "src" / "model-0011" / "schema.sql").read_text(encoding="utf-8")
 TABLES = ["categories", "metrics", "metric_values", "skipped", "events", "user_settings", "month_goals_archive"]
 NOW = "2026-12-08T20:30:00Z"
 

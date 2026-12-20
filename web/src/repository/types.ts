@@ -11,7 +11,7 @@ export interface Entry {
   updatedAt?: string;
 }
 
-/** A timeline event. Ids are numbers today; the new data model (web/src/model/, ADR 0011) keeps them as legacy ids. */
+/** A timeline event. Ids are numbers today; the new data model (web/src/model/, ADR 0013) makes them text UUIDs. */
 export interface TimelineEvent {
   id: number;
   day: string;

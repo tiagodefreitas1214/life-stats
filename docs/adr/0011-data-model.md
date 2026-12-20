@@ -1,6 +1,6 @@
 # 0011. The data model for local SQLite and Postgres
 
-- **Status:** Accepted
+- **Status:** Accepted; extended by [0013](0013-data-model-version-1.md), which replaces its schema
 - **Date:** 2026-12-08
 
 ## Context

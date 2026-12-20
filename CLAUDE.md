@@ -113,7 +113,9 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   - One folder per view, its rules (no DOM) next to its components: `log/`, `stats/`, `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`), `records/` (the numbers in
     `calc.ts`, their words in `rows.ts`), `timeline/`, `missing/`, `settings/`. Shared: `charts/` (our own SVG, no chart
-    library) and `components/`. `model/`: the data model of ADR 0011, not used by the app yet.
+    library) and `components/`. `model/`: the data model, schema version 1 (ADR 0013), not used by the app until step
+    4.3; `db/`: the SQL driver interface every storage sits behind (ADR 0012); `model-0011/`: ADR 0011's model and
+    converter, kept until step 4.4c.
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,
     `aria-label`, `title` and `placeholder` included, goes through `t()`, plurals with `count`. Names the user wrote
     are never translated and carry `data-user-text`; a default event tag and the "Other" category are translated by
@@ -133,7 +135,7 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
 ## Where it's going
 
 Phase 4 replaces the Python server with a local SQLite database on each device, on a data model built once for
-every later phase (ADR 0011, extended in step 4.1). From Phase 10, PowerSync syncs it with Supabase in the EU
+every later phase (ADR 0013, which extends 0011). From Phase 10, PowerSync syncs it with Supabase in the EU
 (ADR 0001, 0002, 0005); Capacitor brings mobile (ADR 0004). Each decision and its status: `docs/adr/README.md`.
 Until a plan step builds a piece, what is above is what exists.
 
