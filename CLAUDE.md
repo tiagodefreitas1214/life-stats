@@ -107,14 +107,18 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   - The frame: `main.tsx` (the only module that does anything when imported), `App.tsx` (header, tabs, the address,
     loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/`, and `nav.ts` (tab switching for views).
   - The data: `repository/` is the only way to it (ADR 0002): the `Repository` interface, `HttpRepository` (the only
-    module that may call `fetch`), `MemoryRepository` (the fake for tests) and `contract.test.ts` (what both pass).
+    module that may call `fetch`; the page's until step 4.3), `LocalRepository` (`local.ts`: the data model's rows on
+    a `db/` driver, each save one transaction; `local-config.ts` reads them as the page's config), `MemoryRepository`
+    (the fake for tests), `rules.ts` (what both accept, with the messages) and `contract.test.ts` (what both pass).
     `data.ts` is the store, read by views through `useStore.ts`; `types.ts` the shapes of the config and the log.
+    `demo/`: the demo's made-up days as the data model's rows, seeded (150 days, or five years for the records snapshot
+    and, from step 4.3, the speed tests).
   - Calculations with no DOM: `stats.ts`, `util.ts` (dates and numbers).
   - One folder per view, its rules (no DOM) next to its components: `log/`, `stats/`, `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`), `records/` (the numbers in
     `calc.ts`, their words in `rows.ts`), `timeline/`, `missing/`, `settings/`. Shared: `charts/` (our own SVG, no chart
-    library) and `components/`. `model/`: the data model, schema version 1 (ADR 0013), not used by the app until step
-    4.3; `db/`: the SQL driver interface every storage sits behind (ADR 0012); `model-0011/`: ADR 0011's model and
+    library) and `components/`. `model/`: the data model, schema version 1 (ADR 0013), used by the page from step 4.3;
+    `db/`: the SQL driver interface every storage sits behind (ADR 0012); `model-0011/`: ADR 0011's model and
     converter, kept until step 4.4c.
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,
     `aria-label`, `title` and `placeholder` included, goes through `t()`, plurals with `count`. Names the user wrote
@@ -127,10 +131,10 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   user's own data goes here too: dry run first, backup before writing.
 - **Tests**: Python in `tests/` (their shared set-up in `tests/helpers.py`); the page's next to their modules
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
-  `web/src/testing/` (the one test config, `seedStore()`, `fakeToday()`, and what is undone after each test); end to
-  end in `web/e2e/` (Playwright on the demo, by role and visible text; `resetSettings()` and `choose()` in
-  `fixtures.ts`); Rust in `desktop/src-tauri/src/`. Most rules above have a test that checks them. Each suite's command
-  and what it covers: `docs/dev-setup.md`.
+  `web/src/testing/` (the one test config, `seedStore()`, `localRepository()`, `fakeToday()`, and what is undone
+  after each test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `resetSettings()`
+  and `choose()` in `fixtures.ts`); Rust in `desktop/src-tauri/src/`. Most rules above have a test that checks them.
+  Each suite's command and what it covers: `docs/dev-setup.md`.
 
 ## Where it's going
 

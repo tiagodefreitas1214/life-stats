@@ -1,9 +1,12 @@
-// The only way the page reaches its data (ADR 0002). Today HttpRepository talks to lifestats.py; Phase 4 adds a
-// repository on local SQLite, and the views don't change. MemoryRepository is the fake for tests, and contract.test.ts
-// holds the tests every repository must pass.
+// The only way the page reaches its data (ADR 0002). Today HttpRepository talks to lifestats.py; LocalRepository keeps
+// the data in the page's own SQLite database (ADR 0012, 0013), and the views move to it in step 4.3. MemoryRepository
+// is the fake for tests, and contract.test.ts holds the tests the fake and LocalRepository both pass.
 import type { Config, Values } from '../types';
 
-/** One logged day, as stored. Values of metrics that left the config stay in `values`. */
+/**
+ * One logged day, as stored. Values of metrics that left the config stay in `values`. The times are local, to the
+ * second ('2026-12-07T10:15:00').
+ */
 export interface Entry {
   day: string;
   values: Values;
@@ -11,9 +14,9 @@ export interface Entry {
   updatedAt?: string;
 }
 
-/** A timeline event. Ids are numbers today; the new data model (web/src/model/, ADR 0013) makes them text UUIDs. */
+/** A timeline event. Its id is text: a UUID in the data model (ADR 0013). */
 export interface TimelineEvent {
-  id: number;
+  id: string;
   day: string;
   title: string;
   text: string;
@@ -60,8 +63,8 @@ export interface Repository {
   /** Timeline events, by day, then in the order they were added. */
   listEvents(): Promise<TimelineEvent[]>;
   createEvent(draft: EventDraft): Promise<TimelineEvent>;
-  updateEvent(id: number, draft: EventDraft): Promise<TimelineEvent>;
-  deleteEvent(id: number): Promise<void>;
+  updateEvent(id: string, draft: EventDraft): Promise<TimelineEvent>;
+  deleteEvent(id: string): Promise<void>;
 
   /** Values skipped on purpose, by day, then metric. */
   listSkipped(): Promise<Skip[]>;

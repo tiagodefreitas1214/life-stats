@@ -6,13 +6,9 @@ import { newId } from './ids';
 import { SCHEMA_VERSION, insert, schemaStatements } from './schema';
 import type { DatabaseInfoRow, Origin } from './types';
 
-/**
- * The statements that make an empty database: every table, then its database_info row. They are returned, not run,
- * so the caller can run them in the same transaction as the first rows (the demo marks itself 'demo' that way, in
- * one go with its data).
- */
-export function createStatements(origin: Origin, now = new Date().toISOString()): Statement[] {
-  const info: DatabaseInfoRow = {
+/** A new database's info: its origin, and a profile id and a device id made now, once. */
+export function newInfo(origin: Origin, now = new Date().toISOString()): DatabaseInfoRow {
+  return {
     id: 'database',
     schema_version: SCHEMA_VERSION,
     origin,
@@ -21,6 +17,14 @@ export function createStatements(origin: Origin, now = new Date().toISOString())
     created_at: now,
     updated_at: now,
   };
+}
+
+/**
+ * The statements that make an empty database: every table, then its database_info row. They are returned, not run,
+ * so the caller can run them in the same transaction as the first rows (the demo marks itself 'demo' that way, in
+ * one go with its data, whose rows carry info.profile_id).
+ */
+export function createStatements(info: DatabaseInfoRow): Statement[] {
   return [...schemaStatements(), insert('database_info', info)];
 }
 
@@ -42,7 +46,7 @@ export async function readInfo(db: SqlDriver): Promise<DatabaseInfoRow | null> {
 export async function openDatabase(db: SqlDriver, originIfNew: Origin): Promise<DatabaseInfoRow> {
   let info = await readInfo(db);
   if (!info) {
-    await db.batch(createStatements(originIfNew));
+    await db.batch(createStatements(newInfo(originIfNew)));
     info = await readInfo(db);
     if (!info) throw new Error('The new database lost its database_info row.');
   }

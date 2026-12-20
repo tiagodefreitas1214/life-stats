@@ -4,9 +4,11 @@ import { t } from '../i18n';
 import type { TimelineEvent } from '../repository/types';
 import { addDays, lastOfMonth, monthOf, plural } from '../util';
 
-/** Oldest first; events on the same day in the order they were added. */
+const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Oldest first; events on the same day in the order they were added (when, then id: as the repositories list them). */
 export const byDay = (a: TimelineEvent, b: TimelineEvent): number =>
-  a.day < b.day ? -1 : a.day > b.day ? 1 : a.id - b.id;
+  order(a.day, b.day) || order(a.createdAt ?? '', b.createdAt ?? '') || order(a.id, b.id);
 
 /** Why an event can't be saved yet, or null. */
 export function problem(day: string, title: string, text: string, today: string): string | null {

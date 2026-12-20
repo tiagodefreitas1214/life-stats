@@ -1,11 +1,16 @@
 // Every metric's records, pinned word for word: what rows.ts says for each metric of the demo's five years (made for
-// a fixed day by test/demo-five-years.mjs) and of the test config with every kind of metric, over all time and single
-// years, with weeks starting on Monday and on Sunday. Written before metricRecords was split by kind (C.8b, #106), so
+// a fixed day by demo/, read through LocalRepository) and of the test config with every kind of metric, over all time
+// and single years, with weeks starting on Monday and on Sunday. A metric is named by its label: the demo's keys are
+// new ids each time. Written before metricRecords was split by kind (C.8b, #106), so
 // a refactor can show it changed nothing. A change meant to alter the records updates the two files in
 // __snapshots__/ on purpose: npx vitest run -u, then read their diff.
-import { expect, inject, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { setWeekStart } from '../data';
+import { memoryDriver } from '../db/memory';
+import { fillDemo } from '../demo';
+import { LocalRepository } from '../repository/local';
 import type { Entry } from '../repository/types';
+import { SETTING_OPTIONS } from '../settings/options';
 import { fakeToday } from '../testing/clock';
 import { TEST_CONFIG } from '../testing/config';
 import { seedStore } from '../testing/fixtures';
@@ -14,11 +19,8 @@ import type { WeekStart } from '../util';
 import { addDays } from '../util';
 import { loggingRow, metricRows, rangeOf } from './rows';
 
-declare module 'vitest' {
-  export interface ProvidedContext {
-    demoFiveYears: { today: string; config: Config; entries: Entry[] };
-  }
-}
+/** The demo's last day: the records are pinned as they stand on it. */
+const DEMO_TODAY = '2026-12-15';
 
 /** Each scope's records, metric by metric, one line per record: "label | value | when". */
 function recordsText(config: Config, scopes: [string, WeekStart][], today: string): string {
@@ -30,19 +32,23 @@ function recordsText(config: Config, scopes: [string, WeekStart][], today: strin
     const logging = loggingRow(range, config.requiredFrom);
     lines.push(logging ? [logging.label, logging.value, logging.when].join(' | ') : '(no logging row)');
     for (const m of config.metrics) {
-      lines.push(`-- ${m.key}`);
+      lines.push(`-- ${m.label}`);
       for (const r of metricRows(m, range)) lines.push([r.label, r.value, r.when].join(' | '));
     }
   }
   return lines.join('\n') + '\n';
 }
 
-test('the records of every metric in five years of the demo', async () => {
-  const demo = inject('demoFiveYears');
-  fakeToday(demo.today);
-  seedStore({ config: demo.config, entries: demo.entries });
+// Five years of records in five scopes take seconds, and more when every test file runs at once: a minute, not 20 s.
+test('the records of every metric in five years of the demo', { timeout: 60_000 }, async () => {
+  fakeToday(DEMO_TODAY);
+  const db = await memoryDriver();
+  await fillDemo(db, { today: DEMO_TODAY, days: 1825 });
+  const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
+  const config = await repo.getConfig();
+  seedStore({ config, entries: await repo.getDays() });
   const text = recordsText(
-    demo.config,
+    config,
     [
       ['all', 'monday'],
       ['all', 'sunday'],
@@ -50,7 +56,7 @@ test('the records of every metric in five years of the demo', async () => {
       ['2024', 'monday'], // a whole past year, with 29 February
       ['2026', 'monday'], // this year, up to today
     ],
-    demo.today,
+    DEMO_TODAY,
   );
   await expect(text).toMatchFileSnapshot('./__snapshots__/demo-five-years.txt');
 });

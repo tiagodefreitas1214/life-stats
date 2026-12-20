@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import type { TimelineEvent } from '../repository/types';
 import { byDay, countText, groupByMonth, monthBefore, monthSpan, problem, shownEvents } from './events';
 
-const ev = (id: number, day: string, title: string, tags: string[] = [], text = ''): TimelineEvent => ({
+const ev = (id: string, day: string, title: string, tags: string[] = [], text = ''): TimelineEvent => ({
   id,
   day,
   title,
@@ -11,10 +11,10 @@ const ev = (id: number, day: string, title: string, tags: string[] = [], text = 
   tags,
 });
 const EVENTS = [
-  ev(1, '2025-11-20', 'Moved to Lisbon', ['change']),
-  ev(2, '2026-01-05', 'New job', ['work', 'change'], 'Longer commute.'),
-  ev(4, '2026-01-05', 'Flu', ['health']),
-  ev(3, '2026-02-14', 'Trip to Porto', ['travel'], 'Long weekend by the sea.'),
+  ev('1', '2025-11-20', 'Moved to Lisbon', ['change']),
+  ev('2', '2026-01-05', 'New job', ['work', 'change'], 'Longer commute.'),
+  ev('4', '2026-01-05', 'Flu', ['health']),
+  ev('3', '2026-02-14', 'Trip to Porto', ['travel'], 'Long weekend by the sea.'),
 ];
 const titles = (list: TimelineEvent[]) => list.map((e) => e.title);
 

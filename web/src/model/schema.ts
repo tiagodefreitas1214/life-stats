@@ -154,3 +154,12 @@ export function insert<K extends TableName>(table: K, row: Rows[K]): Statement {
     params: Object.values(row) as Statement['params'],
   };
 }
+
+/** An UPDATE of some columns of one row, found by its id. */
+export function update<K extends TableName>(table: K, id: string, changes: Partial<Rows[K]>): Statement {
+  const columns = Object.keys(changes);
+  return {
+    sql: `UPDATE ${table} SET ${columns.map((c) => c + ' = ?').join(', ')} WHERE id = ?`,
+    params: [...(Object.values(changes) as NonNullable<Statement['params']>), id],
+  };
+}

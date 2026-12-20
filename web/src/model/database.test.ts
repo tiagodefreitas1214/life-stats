@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest';
 import { memoryDriver } from '../db/memory';
 import { isUuid } from './ids';
-import { createStatements, openDatabase, readInfo } from './database';
+import { createStatements, newInfo, openDatabase, readInfo } from './database';
 import { insert } from './schema';
 import { makeRows } from './rows';
 
@@ -27,7 +27,7 @@ test('two databases get two profiles', async () => {
 
 test('the demo marks its database demo in the same transaction as its rows, or nothing is made', async () => {
   const db = await memoryDriver();
-  const statements = createStatements('demo');
+  const statements = createStatements(newInfo('demo'));
   const profile = String(statements.at(-1)!.params![3]);
   const rows = makeRows(profile, '2026-12-19T20:30:00.000Z');
   await db.batch([...statements, insert('categories', rows.category({ name: 'Body' }))]);
@@ -35,7 +35,7 @@ test('the demo marks its database demo in the same transaction as its rows, or n
 
   const broken = await memoryDriver();
   await expect(
-    broken.batch([...createStatements('demo'), { sql: 'INSERT INTO no_such_table VALUES (1)' }]),
+    broken.batch([...createStatements(newInfo('demo')), { sql: 'INSERT INTO no_such_table VALUES (1)' }]),
   ).rejects.toThrow();
   expect(await readInfo(broken)).toBeNull();
 });

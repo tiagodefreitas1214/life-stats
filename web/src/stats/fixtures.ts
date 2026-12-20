@@ -29,5 +29,5 @@ export function statsEntries(): Entry[] {
 /** The log for seedStore: these days and one event. Use it with today faked to TODAY. */
 export const statsLog = (entries = statsEntries()): Seed => ({
   entries,
-  events: [{ id: 1, day: '2026-11-20', title: 'Moved house', text: '', tags: [] }],
+  events: [{ id: '1', day: '2026-11-20', title: 'Moved house', text: '', tags: [] }],
 });
