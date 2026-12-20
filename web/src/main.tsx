@@ -1,11 +1,15 @@
 // Entry point: open the page's own database (ADR 0012, 0013), put its saved settings on the page, then draw the React
-// page inside <main id="root">. In a browser the database is SQLite WASM in a worker; the Windows app gets its native
-// driver in step 4.5. A page that can't open the database (another tab has it, or it can't be read) says why instead.
+// page inside <main id="root">. In the Windows app the database is a file the app opens (db/native.ts); in a browser,
+// SQLite WASM in a worker (db/browser.ts). A page that can't open it (another tab or window has it, or it can't be
+// read) says why instead.
+import { isTauri } from '@tauri-apps/api/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { setRepository } from './data';
-import { browserDriver, DatabaseTaken } from './db/browser';
+import { browserDriver } from './db/browser';
+import { DatabaseTaken } from './db/driver';
+import { nativeDriver } from './db/native';
 import { setLanguage, t } from './i18n';
 import { demoDaysIn, openLocal } from './repository/start';
 import { applySettings } from './settings/look';
@@ -18,7 +22,8 @@ setLanguage(document.documentElement.getAttribute('data-language') || 'system');
 
 void (async () => {
   try {
-    const repo = await openLocal(await browserDriver(), demoDaysIn(location.search));
+    const driver = isTauri() ? await nativeDriver() : await browserDriver();
+    const repo = await openLocal(driver, demoDaysIn(location.search));
     applySettings(await repo.getSettings());
     setRepository(repo);
     createRoot(root).render(

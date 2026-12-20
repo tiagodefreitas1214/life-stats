@@ -53,25 +53,32 @@ npm run e2e                        # build, then end-to-end tests (Playwright) o
 npm run perf                       # speed on 5 years of made-up days (port 8791): a table and test-results/perf.json
 
 cd desktop; npm ci                 # once: the pinned Tauri CLI
-npm run dev                        # the app from source: until step 4.5, a page saying it is being rebuilt
-cd src-tauri; cargo test           # Rust: the window's navigation limits
+npm run dev                        # the app from source as "Life Stats (dev)", on the page's dev server and its
+                                   # own database in %APPDATA%\LifeStats-dev (filled with the demo the first time);
+                                   # `npm run dev -- -- -- --data <folder>` puts the database elsewhere
+cd src-tauri; cargo test           # Rust: the storage commands, where the data goes, the navigation limits
 
 git config core.hooksPath .githooks   # once per clone: turns on the personal-data check
 ```
 
 The user's log lives in the **installed Windows app**, 0.2.0 (Start menu "Life Stats", data in `%APPDATA%\LifeStats`,
 protected like `data/`). `data/` holds the log from before 0.1.0, kept untouched as an extra backup. Nothing in this
-repository opens either: the page keeps its own database in the browser, and the app, from step 4.5, in
-`%APPDATA%\LifeStats-dev` (ADR 0012). Nothing built from this repository reaches the installed app before 0.7.0, and
+repository opens either: the page keeps its own database in the browser, and the app in `%APPDATA%\LifeStats-dev`
+(ADR 0012); `--data` refuses `%APPDATA%\LifeStats` and any folder holding a `tracker.db`. Nothing built from this repository reaches the installed app before 0.7.0, and
 nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), never on the real log.
 
 ## Where things are
 
 - **The Python server is gone** (step 4.4c, ADR 0014): the `v0-python` tag holds it, its tests and its data folder's
   format (`tracker.db`, `config.json`), and `docs/plans/server-checklist.md` says what each of its features became.
-- **`desktop/`**: the Windows app, Tauri 2 (ADR 0004, 0009). Until step 4.5 it shows one page of its own, saying the
-  app is being rebuilt (`src/`); `src-tauri/src/main.rs`: the window, its navigation limits and single instance.
-  Step 4.5 opens `web/dist` in it, on its own database (ADR 0012).
+- **`desktop/`**: the Windows app, Tauri 2 (ADR 0004, 0009, 0012): it shows the built page (`web/dist`; the dev
+  server under `npm run dev`). In `src-tauri/src/`: `main.rs` (the window, its navigation limits, single instance, and
+  the page's only two commands), `db.rs` (`db_query` and `db_batch` on one `rusqlite` connection: exclusive, WAL, a
+  batch is one transaction, and no ATTACH, PRAGMA or extension) and `place.rs` (the data folder, `--data` and what
+  it refuses). `capabilities/default.json` allows the two commands and nothing else.
+  - Debug builds run as "Life Stats (dev)", `com.tiagodefreitas.lifestats.dev` (`tauri.dev.conf.json`), so they never
+    meet the installed app; `main.rs` refuses a debug build without it. Every build, release too, uses
+    `%APPDATA%\LifeStats-dev` until 0.7.0.
   - The installer: NSIS, per user, into `%LOCALAPPDATA%\Life Stats`. Uninstalling never deletes `%APPDATA%\LifeStats`;
     the identifier (`com.tiagodefreitas.lifestats`, provisional) must never be `LifeStats`.
   - The version: `tauri.conf.json`, `Cargo.toml` + `Cargo.lock`, `desktop/package.json` and `web/package.json` with
@@ -89,7 +96,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `local-config.ts` reads them as the page's config; `start.ts` fills an empty database with the demo, marked
     'demo', until step 5.13), `MemoryRepository` (the fake for tests), `rules.ts` (what both accept, with the
     messages) and `contract.test.ts` (what both pass). In a browser the database is SQLite WASM on OPFS in a worker
-    (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused.
+    (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused; in the app it is the native file
+    (`db/native.ts`, through the two commands), picked in `main.tsx`.
     `data.ts` is the store, read by views through `useStore.ts`; `types.ts` the shapes of the config and the log.
     `demo/`: the demo's made-up days as the data model's rows, seeded (150 days, or five years for the records snapshot
     and, from step 4.3, the speed tests).
