@@ -216,21 +216,19 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
   powershell -ExecutionPolicy Bypass -File tools\smoke-server-exe.ps1      # check it runs without Python
   ```
 
-- The Windows app is in `desktop/`: [Tauri](https://tauri.app) 2 around that server
+- The Windows app is in `desktop/`: [Tauri](https://tauri.app) 2
   ([ADR 0004](docs/adr/0004-tauri-desktop-capacitor-mobile.md), [ADR 0009](docs/adr/0009-desktop-app-dependencies.md)).
-  It needs Rust, the MSVC build tools and Node.js (see [docs/dev-setup.md](docs/dev-setup.md)):
+  While the app is rebuilt it shows a page saying so; Phase 4 gives it its own database
+  ([ADR 0012](docs/adr/0012-where-the-database-lives.md)). It needs Rust, the MSVC build tools and Node.js (see
+  [docs/dev-setup.md](docs/dev-setup.md)):
 
   ```
-  py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries      # the server, as the app's sidecar
   cd desktop
   npm ci                                                                   # the pinned Tauri CLI
-  npm run dev                                                              # run it (a debug build opens the demo)
-  npm run build                                                            # src-tauri\target\release\bundle\nsis\*-setup.exe
+  npm run dev                                                              # run it from source
   cd src-tauri; cargo test                                                 # the app's own tests
   ```
 
-  `tools\smoke-desktop.ps1` builds the app and checks it end to end (window, server, single instance, nothing
-  left running); `tools\test-installer.ps1` installs, uninstalls and reinstalls it on a test-only data folder.
   Releases are paused while the app is rebuilt: `.github/workflows/release.yml` runs only when started by hand,
   and comes back for the first usable version. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
