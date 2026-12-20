@@ -129,7 +129,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
 
 ## Where it's going
 
-Phase 4 replaces the Python server with a local SQLite database on each device, on a data model built once for
+Phase 4 replaced the Python server with a local SQLite database on each device, on a data model built once for
 every later phase (ADR 0012, 0013, 0014). From Phase 10, PowerSync syncs it with Supabase in the EU
 (ADR 0001, 0002, 0005); Capacitor brings mobile (ADR 0004). Each decision and its status: `docs/adr/README.md`.
 Until a plan step builds a piece, what is above is what exists.
