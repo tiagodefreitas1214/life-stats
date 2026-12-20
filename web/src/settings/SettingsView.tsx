@@ -19,6 +19,7 @@ import {
   type SettingOption,
 } from './options';
 import { applySetting, rememberLook } from './look';
+import { YourData } from './YourData';
 
 type Values = Record<string, string>;
 
@@ -77,6 +78,7 @@ export function SettingsView() {
             ))}
           </section>
         ))}
+        <YourData onStatus={setStatus} />
       </div>
     </>
   );

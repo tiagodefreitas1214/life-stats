@@ -1,0 +1,59 @@
+// What the Settings tab does with files, on the page's database: the export's three files and the import. main.tsx
+// hands over the driver the Repository was opened on. A file leaves as a download from the page and comes in through
+// a file field, in a browser and in the Windows app alike, so no native command is needed (ADR 0012).
+import type { SqlDriver } from '../db/driver';
+import { backupJson, exportBackup, type Backup } from './export';
+import { importBackup, importTarget, type ImportTarget } from './import';
+
+export class DataFiles {
+  constructor(private readonly db: SqlDriver) {}
+
+  /** Everything, as the JSON file the import reads. */
+  async json(): Promise<string> {
+    return backupJson(await exportBackup(this.db));
+  }
+
+  /** What an import would do here. */
+  target(): Promise<ImportTarget> {
+    return importTarget(this.db);
+  }
+
+  /** Import a file readBackup accepted; the page reloads afterwards, so everything reads the new data. */
+  import(backup: Backup, replaceDemo: boolean): Promise<void> {
+    return importBackup(this.db, backup, { replaceDemo });
+  }
+}
+
+let files: DataFiles | null = null;
+
+export function setDataFiles(next: DataFiles): void {
+  files = next;
+}
+
+export function dataFiles(): DataFiles {
+  if (!files) throw new Error('The database is not open yet.');
+  return files;
+}
+
+export type FileKind = 'json' | 'days' | 'timeline';
+
+/** The file's name, with the day it was made: life-stats-2026-12-20.json, life-stats-days-2026-12-20.csv… */
+export const fileName = (kind: FileKind, day: string): string =>
+  kind === 'json' ? `life-stats-${day}.json` : `life-stats-${kind}-${day}.csv`;
+
+const TYPES: Record<FileKind, string> = {
+  json: 'application/json',
+  days: 'text/csv;charset=utf-8',
+  timeline: 'text/csv;charset=utf-8',
+};
+
+/** Save `text` as a download named `name`: a browser's or WebView's own download, into the Downloads folder. */
+export function download(kind: FileKind, name: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: TYPES[kind] }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  // The download has its own copy by the time this runs; a minute leaves room for a slow disk.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

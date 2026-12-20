@@ -6,6 +6,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { DataFiles, setDataFiles } from './backup/files';
 import { setRepository } from './data';
 import { browserDriver } from './db/browser';
 import { DatabaseTaken } from './db/driver';
@@ -26,6 +27,7 @@ void (async () => {
     const repo = await openLocal(driver, demoDaysIn(location.search));
     applySettings(await repo.getSettings());
     setRepository(repo);
+    setDataFiles(new DataFiles(driver));
     createRoot(root).render(
       <StrictMode>
         <App repo={repo} />

@@ -99,6 +99,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused; in the app it is the native file
     (`db/native.ts`, through the two commands), picked in `main.tsx`.
     `data.ts` is the store, read by views through `useStore.ts`; `types.ts` the shapes of the config and the log.
+    `backup/`: the export (the whole database as JSON, with the schema version, origin and profile; CSVs of the days
+    and the timeline, formula-escaped) and the import (an empty database, or the demo replaced after a yes; a 'user'
+    one refused; the whole file checked with `checkRows` first, then one transaction), on the driver that `main.tsx`
+    hands over; Settings → Your data (`settings/YourData.tsx`) offers them.
     `demo/`: the demo's made-up days as the data model's rows, seeded (150 days, or five years for the records snapshot
     and, from step 4.3, the speed tests).
   - Calculations with no DOM: `stats.ts`, `util.ts` (dates and numbers).
@@ -125,7 +129,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
 
 ## Where it's going
 
-Phase 4 replaces the Python server with a local SQLite database on each device, on a data model built once for
+Phase 4 replaced the Python server with a local SQLite database on each device, on a data model built once for
 every later phase (ADR 0012, 0013, 0014). From Phase 10, PowerSync syncs it with Supabase in the EU
 (ADR 0001, 0002, 0005); Capacitor brings mobile (ADR 0004). Each decision and its status: `docs/adr/README.md`.
 Until a plan step builds a piece, what is above is what exists.

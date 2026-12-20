@@ -25,7 +25,7 @@ const isDefaultTag = (key: string): boolean => {
 };
 
 /** A tag's name from the config (a default one in the page's language); a tag no longer there shows its key. */
-const tagLabel = (key: string): string => (isDefaultTag(key) ? t('tags.' + key) : (ownLabel(key) ?? key));
+export const tagLabel = (key: string): string => (isDefaultTag(key) ? t('tags.' + key) : (ownLabel(key) ?? key));
 
 /** data-user-text marks the names someone wrote, which are never translated. */
 const userText = (key: string) => (isDefaultTag(key) ? undefined : true);
