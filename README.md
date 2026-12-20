@@ -231,8 +231,8 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 
   `tools\smoke-desktop.ps1` builds the app and checks it end to end (window, server, single instance, nothing
   left running); `tools\test-installer.ps1` installs, uninstalls and reinstalls it on a test-only data folder.
-  A `v*` tag makes GitHub Actions build, test and publish the installer (`.github/workflows/release.yml`);
-  changes are listed in [CHANGELOG.md](CHANGELOG.md).
+  Releases are paused while the app is rebuilt: `.github/workflows/release.yml` runs only when started by hand,
+  and comes back for the first usable version. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 - Changing the code. The repository holds the code only, never `data/`. `main` is protected: a change goes in
   through a pull request, merged once CI is green.

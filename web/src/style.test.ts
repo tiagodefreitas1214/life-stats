@@ -1,6 +1,7 @@
 // Every font size follows the text size setting (Small 90 %, Normal, Large 115 %): in style.css and in the charts'
 // SVG text, a size is calc(Npx * var(--text-scale)) (textPx in util.ts), never a bare px size that would stay put.
 import { expect, test } from 'vitest';
+import { SETTING_OPTIONS } from './settings/options';
 import css from './style.css?raw';
 
 const SCALED = /calc\(\s*[0-9.]+px\s*\*\s*var\(--text-scale\)\s*\)/g;
@@ -46,6 +47,30 @@ const sources = import.meta.glob(['./**/*.ts', './**/*.tsx', '!./**/*.test.ts', 
   import: 'default',
   eager: true,
 }) as Record<string, string>;
+
+test('every value of a look setting has its rules in style.css', () => {
+  // A new value needs its entry in settings/options.ts and its block here; the first value of each is the default,
+  // which the style or the mode provides. Prettier writes attribute selectors with single quotes.
+  const sheet = css.replace(/'/g, '"');
+  const values = (key: string) => SETTING_OPTIONS[key] ?? [];
+  const missing = [
+    ...values('style').map((v) => `[data-style="${v}"]`),
+    ...[...values('lightPalette').slice(1), ...values('darkPalette').slice(1)].map(
+      (v) => `[data-style][data-palette="${v}"]`,
+    ),
+    ...values('accent')
+      .slice(1)
+      .flatMap((v) => ['light', 'dark'].map((mode) => `[data-accent="${v}"][data-mode="${mode}"]`)),
+    ...values('font')
+      .slice(1)
+      .map((v) => `[data-font="${v}"]`),
+    ...values('textSize')
+      .slice(1)
+      .map((v) => `[data-text-size="${v}"]`),
+  ].filter((selector) => !sheet.includes(selector));
+  expect(values('style').length).toBeGreaterThan(0);
+  expect(missing).toEqual([]);
+});
 
 test('chart text and inline styles size their fonts with textPx, never a bare number', () => {
   expect(Object.keys(sources).length).toBeGreaterThan(30);

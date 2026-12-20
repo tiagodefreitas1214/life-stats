@@ -152,7 +152,7 @@ export const shownOptions = (item: Setting): SettingOption[] =>
 /** Every setting, in the order the page shows them. */
 export const ALL_SETTINGS: Setting[] = SETTINGS.flatMap((g) => g.items);
 
-/** The values each setting accepts, its default first (the server's SETTINGS): what the tests' MemoryRepository checks. */
+/** The values each setting accepts, its default first: what both repositories accept (repository/rules.ts). */
 export const SETTING_OPTIONS: Record<string, string[]> = Object.fromEntries(
   ALL_SETTINGS.map((item) => [item.key, item.options.map((o) => o.value)]),
 );
