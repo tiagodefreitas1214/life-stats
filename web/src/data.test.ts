@@ -60,8 +60,8 @@ test('a change gives the store new objects, so a view can tell something changed
 });
 
 test('events and skipped values are replaced whole', () => {
-  setEvents([{ id: 1, day: '2026-01-02', title: 'Moved', text: '', tags: [] }]);
-  expect(events.map((e) => e.id)).toEqual([1]);
+  setEvents([{ id: '1', day: '2026-01-02', title: 'Moved', text: '', tags: [] }]);
+  expect(events.map((e) => e.id)).toEqual(['1']);
   setSkipped([{ day: '2026-01-02', metric: 'sleep' }]);
   expect(isSkipped('2026-01-02', sleep)).toBe(true);
   setSkipped([]);

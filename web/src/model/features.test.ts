@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { memoryDriver } from '../db/memory';
 import { testModel, type TestModel } from '../testing/model';
 import { checkModel } from './check';
-import { createStatements, readInfo } from './database';
+import { createStatements, newInfo, readInfo } from './database';
 import { derivedId } from './ids';
 import { schemaStatements } from './schema';
 import { costOn, dayTotal, goalOn, pausedOn, versionOn } from './read';
@@ -400,7 +400,7 @@ describe('Sync, later', () => {
   test('the database says whether it holds the demo or real data', async () => {
     expect(m.info.origin).toBe('user');
     const demo = await memoryDriver();
-    await demo.batch(createStatements('demo'));
+    await demo.batch(createStatements(newInfo('demo')));
     expect((await readInfo(demo))!.origin).toBe('demo');
   });
 });

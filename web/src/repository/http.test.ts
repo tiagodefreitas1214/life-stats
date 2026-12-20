@@ -1,7 +1,15 @@
 // What only the HTTP repository does: the requests it sends, the errors it reports, and telling the page whether the
-// server can be reached. The contract it shares with the fake is in contract.test.ts.
+// server can be reached. It left the contract tests in step 4.2 (its rules are lifestats.py's, tested in tests/), and
+// goes in step 4.3, when the page moves to LocalRepository.
 import { afterEach, expect, inject, test, vi } from 'vitest';
 import { HttpRepository } from './http';
+
+declare module 'vitest' {
+  export interface ProvidedContext {
+    /** The API of the server test/api-server.mjs started, e.g. http://127.0.0.1:51234/api. */
+    apiBase: string;
+  }
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -64,7 +72,7 @@ test('when the server cannot be reached, the error says so and the page is told;
 
 test('a request for something the server does not have says what is wrong', async () => {
   const repo = new HttpRepository(inject('apiBase'));
-  await expect(repo.updateEvent(424242, { day: '2026-01-02', title: 'x', text: '', tags: [] })).rejects.toThrow(
+  await expect(repo.updateEvent('424242', { day: '2026-01-02', title: 'x', text: '', tags: [] })).rejects.toThrow(
     'no such event',
   );
 });

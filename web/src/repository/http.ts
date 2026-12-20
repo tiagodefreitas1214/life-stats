@@ -43,17 +43,18 @@ export class HttpRepository implements Repository {
     await this.call('DELETE', '/entries/' + day);
   }
 
-  listEvents() {
-    return this.call<TimelineEvent[]>('GET', '/events');
+  // The server numbers its events; the page knows them by text ids (ADR 0013).
+  async listEvents() {
+    return (await this.call<ServerEvent[]>('GET', '/events')).map(textId);
   }
-  createEvent(draft: EventDraft) {
-    return this.call<TimelineEvent>('POST', '/events', draft);
+  async createEvent(draft: EventDraft) {
+    return textId(await this.call<ServerEvent>('POST', '/events', draft));
   }
-  updateEvent(id: number, draft: EventDraft) {
-    return this.call<TimelineEvent>('PUT', '/events/' + id, draft);
+  async updateEvent(id: string, draft: EventDraft) {
+    return textId(await this.call<ServerEvent>('PUT', '/events/' + encodeURIComponent(id), draft));
   }
-  async deleteEvent(id: number) {
-    await this.call('DELETE', '/events/' + id);
+  async deleteEvent(id: string) {
+    await this.call('DELETE', '/events/' + encodeURIComponent(id));
   }
 
   listSkipped() {
@@ -97,6 +98,10 @@ export class HttpRepository implements Repository {
     for (const listener of this.listeners) listener(online);
   }
 }
+
+/** An event as lifestats.py sends it, numbered. */
+type ServerEvent = Omit<TimelineEvent, 'id'> & { id: number };
+const textId = (e: ServerEvent): TimelineEvent => ({ ...e, id: String(e.id) });
 
 /** The server's `{"error": "..."}` message, if it sent one. */
 function errorText(data: unknown): string | null {

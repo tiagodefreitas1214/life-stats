@@ -124,7 +124,7 @@ CREATE TABLE metric_versions (
   yes_label      TEXT,                       -- for 'bool': the words for yes and no
   no_label       TEXT,
   time_format    TEXT,                       -- 'hm': shown as hours and minutes
-  counts_as_done INTEGER NOT NULL DEFAULT 0,
+  counts_as_done INTEGER NOT NULL DEFAULT 1,  -- 1: a yes (or a value) counts toward the day's "done" on Log
   plain_count    INTEGER NOT NULL DEFAULT 0,
   created_at     TEXT NOT NULL,
   updated_at     TEXT NOT NULL,

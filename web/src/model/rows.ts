@@ -65,7 +65,7 @@ export function makeRows(profileId: string, now: T.Instant) {
       yes_label: null,
       no_label: null,
       time_format: null,
-      counts_as_done: 0,
+      counts_as_done: 1,
       plain_count: 0,
       ...p,
     }),

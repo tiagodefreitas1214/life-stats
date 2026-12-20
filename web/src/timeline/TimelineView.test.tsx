@@ -25,9 +25,9 @@ const CONFIG: Config = {
   ],
 };
 const EVENTS: TimelineEvent[] = [
-  { id: 1, day: '2025-11-20', title: 'Moved to Lisbon', text: '', tags: ['retired-tag'] },
-  { id: 2, day: '2026-11-02', title: 'Flu', text: 'A week in bed.', tags: ['health'] },
-  { id: 3, day: '2026-11-15', title: '', text: 'Ran my first 10 km.', tags: ['milestone'] },
+  { id: '1', day: '2025-11-20', title: 'Moved to Lisbon', text: '', tags: ['retired-tag'] },
+  { id: '2', day: '2026-11-02', title: 'Flu', text: 'A week in bed.', tags: ['health'] },
+  { id: '3', day: '2026-11-15', title: '', text: 'Ran my first 10 km.', tags: ['milestone'] },
 ];
 
 let repo: MemoryRepository;
@@ -156,7 +156,7 @@ test('an event is edited in place: Save keeps the change, Cancel drops it', asyn
   fireEvent.change(title, { target: { value: 'Flu, then a cold' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(screen.getByText('Flu, then a cold')).toBeTruthy());
-  expect((await repo.listEvents()).find((e) => e.id === 2)?.title).toBe('Flu, then a cold');
+  expect((await repo.listEvents()).find((e) => e.id === '2')?.title).toBe('Flu, then a cold');
 
   const other = cardOf('Moved to Lisbon');
   fireEvent.click(within(other).getByRole('button', { name: 'Edit' }));
@@ -188,7 +188,7 @@ test('Delete asks first, then removes the event; a failure is said under the for
   ask.mockReturnValue(true);
   fireEvent.click(within(cardOf('Flu')).getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(cards()).toHaveLength(2));
-  expect(events.map((e) => e.id)).toEqual([1, 3]);
+  expect(events.map((e) => e.id)).toEqual(['1', '3']);
 
   vi.spyOn(repo, 'deleteEvent').mockRejectedValue(new Error("can't reach the tracker server"));
   fireEvent.click(within(cardOf('Moved to Lisbon')).getByRole('button', { name: 'Delete' }));

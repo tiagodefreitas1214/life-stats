@@ -15,6 +15,19 @@ async function inForce<T>(db: SqlDriver, table: Dated, metricId: string, day: Da
   return (rows[0] as T | undefined) ?? null;
 }
 
+/** Of a metric's dated rows already read, the live one in force on `day`: the same rule as the queries here. */
+export function inForceOn<T extends { valid_from: Day; deleted_at: string | null }>(
+  rows: readonly T[],
+  day: Day,
+): T | null {
+  let best: T | null = null;
+  for (const r of rows) {
+    if (r.deleted_at !== null || r.valid_from > day) continue;
+    if (!best || r.valid_from > best.valid_from) best = r;
+  }
+  return best;
+}
+
 /** How the metric was measured on `day`: what a value logged that day is stored under. */
 export const versionOn = (db: SqlDriver, metricId: string, day: Day) =>
   inForce<MetricVersionRow>(db, 'metric_versions', metricId, day);

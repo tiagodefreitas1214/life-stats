@@ -220,7 +220,7 @@ test('a value the server refuses is not saved, with its reason', async () => {
   render(<LogView />);
   fireEvent.change(box('Coffee'), { target: { value: '2.5' } });
   await save();
-  expect(status()).toBe('Not saved: coffee must be a whole number');
+  expect(status()).toBe('Not saved: Coffee must be a whole number');
   expect(button('Retry').hidden).toBe(false);
 });
 
