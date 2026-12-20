@@ -24,26 +24,26 @@ life-stats-*.json
 .claude/settings.local.json
 
 # ---- Generated files ----------------------------------------------------------------------------
-__pycache__/
-*.pyc
 node_modules/
-# The built page (web/, ADR 0010): made by `npm run build`, served by the server and packed into the exe
+# The built page (web/, ADR 0010), made by `npm run build`
 /web/dist/
-# Playwright: reports and screenshots of the end-to-end tests, and the pictures `npm run visual:base` takes from
-# main to compare a branch with (they depend on this computer's fonts)
+# Playwright: reports and screenshots of the end-to-end and speed tests
 /web/test-results/
 /web/playwright-report/
-/web/e2e-baseline/
-# The packaged server (tools/build_server.py) and the build venv it installs PyInstaller into
+# The desktop app: Rust build output, its npm tools, and the schemas Tauri generates at each build
+/desktop/src-tauri/target/
+/desktop/node_modules/
+/desktop/src-tauri/gen/schemas/
+# Left on a computer by tools from before Phase 4 (the v0-python tag): the server exe's build and its venv, the
+# Python caches, the sidecar copied into the app, and the visual comparison's pictures. Ignored so a leftover is
+# never committed; each is safe to delete.
+__pycache__/
+*.pyc
 /build/
 /dist/
 /.venv-build/
-# The desktop app: Rust build output, its npm tools, the server exe copied in as its sidecar, and the
-# schemas Tauri generates at each build
-/desktop/src-tauri/target/
-/desktop/node_modules/
 /desktop/src-tauri/binaries/*.exe
-/desktop/src-tauri/gen/schemas/
+/web/e2e-baseline/
 
 # ---- Operating system clutter -------------------------------------------------------------------
 .DS_Store

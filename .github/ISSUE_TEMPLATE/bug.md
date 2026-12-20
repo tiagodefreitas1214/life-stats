@@ -6,7 +6,7 @@ labels: bug
 ---
 
 > **Never attach anything from `data/`**: no database, config, settings, backup, log or export.
-> If the bug needs data to show, describe it, or reproduce it in the demo (`py lifestats.py --demo`).
+> If the bug needs data to show, describe it, or reproduce it in the demo (`npm run dev` in `web/`).
 
 **What happened**
 <!-- including any error message shown on the page or in the terminal -->

@@ -1,9 +1,9 @@
 // Settings: how the app looks, is laid out and reads, and which language it speaks.
 // Each setting is one entry in SETTINGS: the repository accepts these values (repository/rules.ts) and look.ts puts the
 // saved ones on <html>; a palette or an accent also needs its colours in style.css, and every setting its scope in
-// model/settings.ts. Until step 4.4c, lifestats.py's SETTINGS must agree: tests/test_server.py reads the `key: '…'`
-// and `value: '…'` lines below, so keep them in that form. The words are in the locales: `settings.<key>.label` and `.help`,
-// each choice's name `settings.<key>.<value>`, and for choices with a line under the name `settings.<key>.<value>Note`.
+// model/settings.ts (style.test.ts and the settings tests check both). The words are in the locales:
+// `settings.<key>.label` and `.help`, each choice's name `settings.<key>.<value>`, and for choices with a line under the
+// name `settings.<key>.<value>Note`.
 import { t } from '../i18n';
 
 export interface SettingOption {

@@ -1,6 +1,6 @@
 # 0008. Package the Python server with PyInstaller
 
-- **Status:** Accepted
+- **Status:** Superseded by [0014](0014-retire-the-python-server.md)
 - **Date:** 2026-12-02
 
 ## Context

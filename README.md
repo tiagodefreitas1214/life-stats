@@ -62,36 +62,23 @@ is needed: no Python, no terminal. To pin it to the taskbar, right-click it in t
 
 ## Try it
 
-You need [Python](https://www.python.org/downloads/) 3.9 or newer, a current browser, and once
-[Node.js](https://nodejs.org) 22 or newer to build the page. The server uses only Python's standard library, and
-the typefaces are included.
+You need [Node.js](https://nodejs.org) 22 or newer and a current browser; the typefaces are included.
 
 ```
-cd web && npm ci && npm run build && cd ..   # once, and again after the page changes
-python lifestats.py --demo      # on Windows: py lifestats.py --demo
+cd web
+npm ci          # once: the page's pinned tools
+npm run dev     # the page at http://localhost:5173
 ```
 
-This opens Life Stats with five months of made-up data in a temporary folder, on port 8766. Click around;
-nothing you do there touches a real log.
+This opens the page as it is being rebuilt, with five months of made-up data (the demo) in a database inside your
+browser. Click around: nothing you do there touches a real log.
 
 ## Run it from source
 
-On Windows, the app above is the way to use Life Stats. On other systems, or to work on it:
-
-```
-python lifestats.py             # on Windows: py lifestats.py
-```
-
-Your browser opens at <http://localhost:8765>, with the log in `data/` next to the code. The first run creates
-`data/config.json` from `config.example.json`, with your log starting today. Stop it with Ctrl+C, or
-`python lifestats.py --stop`. Once you use the Windows app, don't keep logging here as well: the app's log is a
-separate one, in `%APPDATA%\LifeStats` (bring a `data` folder into it with **File → Import from a folder…**).
-
-Other options: `--app` (own Edge window), `--no-browser`, `--data DIR` and `--port N` (another data folder
-and port; the tests use these, so they never touch your data; `--port 0` picks a free port). The desktop app
-also uses `--port-file FILE` (write the port it got to FILE) and `--parent-pid PID` (stop when the app ends).
-Packaged as the Windows app's `lifestats-server.exe`, the data lives in `%APPDATA%\LifeStats` instead of
-`data/`, and no browser opens.
+On Windows, the app above is the way to use Life Stats. Version 0.2.0 also ran from source, on a small Python
+server: its code and instructions are in the [v0.2.0 tag](https://github.com/tiagodefreitas1214/life-stats/tree/v0.2.0).
+The rebuild removed that server ([ADR 0014](docs/adr/0014-retire-the-python-server.md)): the page now keeps its data
+in its own database.
 
 ## Your data stays yours
 
@@ -178,14 +165,14 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 
 ## Development
 
-- `lifestats.py` is the whole server: an HTTP API over SQLite, standard library only. `demo.py` makes the demo.
-- `web/` is the page, built by [Vite](https://vite.dev) into `web/dist/`, which the server serves
-  ([ADR 0010](docs/adr/0010-frontend-toolchain.md)): `index.html`, `src/style.css` (every colour and font is a
+- `web/` is the page, built by [Vite](https://vite.dev) into `web/dist/`
+  ([ADR 0010](docs/adr/0010-frontend-toolchain.md)). It keeps its data in its own SQLite database
+  ([ADR 0012](docs/adr/0012-where-the-database-lives.md)), in the data model of
+  [ADR 0013](docs/adr/0013-data-model-version-1.md), through `src/repository/`. In it: `index.html`, `src/style.css` (every colour and font is a
   token; styles, light and dark, palettes and accents are token sets chosen by attributes on `<html>`), the
   modules in `src/`, with the calculations (`stats.ts`, `correlations/maths.ts`, `records/calc.ts`, typed) kept free
-  of the DOM, and fonts, textures and icons in `public/`. A new setting value goes in `SETTINGS` in `lifestats.py`
-  and in `web/src/settings/options.ts`, and a palette or accent also needs its block in `style.css`; the tests check
-  that they agree. Every word the page shows comes from `web/src/locales/en.json` and `es.json` through `t()` in
+  of the DOM, and fonts, textures and icons in `public/`. A new setting value goes in `web/src/settings/options.ts`,
+  and a palette or accent also needs its block in `style.css`; the tests check that they agree. Every word the page shows comes from `web/src/locales/en.json` and `es.json` through `t()` in
   `web/src/i18n.ts` ([i18next](https://www.i18next.com)); a test checks that both files have the same keys and that
   every key is used. The logo is `web/public/icon.svg`; `tools\draw-icon.ps1` draws `web/public/icon.ico` and the app's
   `icon.ico` from the same numbers.
@@ -193,27 +180,20 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 
   ```
   npm ci                # once: the pinned tools
-  npm run dev           # the page from src/ with live reload, at http://localhost:5173, using a running
-                        # server for /api/ (start the demo first: py lifestats.py --demo)
-  npm run build         # web/dist/, which the server serves
+  npm run dev           # the page from src/ with live reload, at http://localhost:5173, on its own database
+                        # in the browser (filled with the demo the first time)
+  npm run build         # web/dist/, the built page
   npm run check         # types, lint, formatting, unit tests and build, as CI runs them
-  npm run e2e           # end-to-end tests on a demo server (port 8790), in Edge on Windows; they also save
-                        # screenshots of every tab in each style to test-results/screenshots/
+  npm run e2e           # end-to-end tests on the built page (port 8790), each on a new database filled with
+                        # the demo, in Edge on Windows; they also save screenshots of every tab in each style to
+                        # test-results/screenshots/
   ```
 
 - Tests, which run on throwaway data:
 
   ```
-  python -m unittest discover tests     # server, data migrations, validation, import, app config
   cd web && npm test                    # the page's unit and component tests (Vitest)
-  ```
-
-- The Windows app runs the server as `lifestats-server.exe`, built with PyInstaller (only at build time; see
-  [ADR 0008](docs/adr/0008-pyinstaller-server-exe.md)):
-
-  ```
-  py -3.13 tools\build_server.py                                           # the page, then dist\lifestats-server.exe
-  powershell -ExecutionPolicy Bypass -File tools\smoke-server-exe.ps1      # check it runs without Python
+  cd desktop/src-tauri && cargo test    # the desktop app's own tests
   ```
 
 - The Windows app is in `desktop/`: [Tauri](https://tauri.app) 2

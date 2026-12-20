@@ -1,6 +1,5 @@
-// What a repository accepts, with the messages the page shows: the rules lifestats.py keeps (clean_values,
-// clean_event, clean_skip and save_settings), in one place for the fake and LocalRepository. contract.test.ts holds
-// both to them. A metric is named by its label in a message: its key is an id the user never sees.
+// What a repository accepts, with the messages the page shows, in one place for the fake and LocalRepository (the
+// old server's rules, ported in step 4.2: docs/plans/server-checklist.md). contract.test.ts holds both to them. A metric is named by its label in a message: its key is an id the user never sees.
 import type { Metric, Value, Values } from '../types';
 import { isSet } from '../util';
 import type { EventDraft, Settings, Skip } from './types';

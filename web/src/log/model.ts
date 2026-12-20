@@ -96,8 +96,9 @@ export function doneCount(metrics: Metric[], draft: Draft): { done: number; tota
 }
 
 /**
- * What a save sends: every metric of the config the page loaded, blank as null. The server saves only when that list
- * is its own, so a page left open while a metric was removed or renamed can't blank it (clean_values in lifestats.py).
+ * What a save sends: every metric of the config the page loaded, blank as null. The repository saves only when that
+ * list is its own, so a page left open while a metric was removed or renamed can't blank it (checkMetricList in
+ * repository/rules.ts).
  */
 export function valuesToSave(metrics: Metric[], draft: Draft): Values {
   const values: Values = {};
