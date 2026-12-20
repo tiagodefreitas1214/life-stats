@@ -60,26 +60,21 @@ npm run e2e                        # build, then end-to-end tests (Playwright) o
                                    # screenshots in test-results/screenshots/
 npm run perf                       # speed on 5 years of made-up days (port 8791): a table and test-results/perf.json
 
-py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries   # builds web/, then lifestats-server.exe
-cd desktop; npm ci                 # once: the pinned Tauri CLI
-npm run dev                        # the app from source; a debug build opens the demo unless --data is given
-npm run build                      # the installer: src-tauri\target\release\bundle\nsis\Life Stats_<v>_x64-setup.exe
-cd src-tauri; cargo test           # Rust: port file, waits, HTTP client, import texts
-
+py -3.13 tools\build_server.py      # builds web/, then lifestats-server.exe (until step 4.4c)
 powershell -ExecutionPolicy Bypass -File tools\smoke-server-exe.ps1   # the server exe runs without Python
-powershell -ExecutionPolicy Bypass -File tools\smoke-desktop.ps1      # builds the app, checks it end to end
-powershell -ExecutionPolicy Bypass -File tools\test-installer.ps1     # installs, uninstalls, reinstalls (temp data)
+
+cd desktop; npm ci                 # once: the pinned Tauri CLI
+npm run dev                        # the app from source: until step 4.5, a page saying it is being rebuilt
+cd src-tauri; cargo test           # Rust: the window's navigation limits
 
 git config core.hooksPath .githooks   # once per clone: turns on the personal-data check
 ```
 
 The user's log lives in the **installed Windows app** (Start menu "Life Stats", data in `%APPDATA%\LifeStats`,
 protected like `data/`). `data/` holds the log from before 0.1.0, kept untouched as an extra backup: never run
-`py lifestats.py` without `--demo` or `--data`, which would open it. A change to `lifestats.py` or `web/` reaches
-the app only through a new server exe and installer. The smoke test and `test-installer.ps1` refuse to run while
-Life Stats is running (a second launch only focuses the open window) and `test-installer.ps1` refuses to replace
-an existing install unless `-AllowReinstall`: ask the user first. Do visual checks on the demo (`py lifestats.py
---demo` or `npm run dev`), never on the real log.
+`py lifestats.py` without `--demo` or `--data`, which would open it. The installed app stays 0.2.0: nothing built from
+this repository reaches it before 0.7.0, and nothing is installed on this PC. Do visual checks on the demo
+(`npm run dev`), never on the real log.
 
 ## Where things are
 
@@ -92,10 +87,9 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
 - **A data folder** (what is in it: README, "Your data stays yours"): `tracker.db` holds `entries` (a day's values
   as JSON keyed by metric), `events` and `skipped_data`; `config.json` is re-read on every request. `demo.py` makes
   the demo's.
-- **`desktop/`**: the Windows app, Tauri 2 (ADR 0004, 0009). It shows the server's page and nothing else (no IPC).
-  `src/`: its loading and error pages. `src-tauri/src/`: `sidecar.rs` (starts the server exe from `binaries/`,
-  waits for its port file and health, stops it on exit), `import.rs` (File → Import from a folder…), `http.rs` (a
-  client for 127.0.0.1), `main.rs` (window, navigation limits, single instance, menu).
+- **`desktop/`**: the Windows app, Tauri 2 (ADR 0004, 0009). Until step 4.5 it shows one page of its own, saying the
+  app is being rebuilt (`src/`); `src-tauri/src/main.rs`: the window, its navigation limits and single instance.
+  Step 4.5 opens `web/dist` in it, on its own database (ADR 0012).
   - The installer: NSIS, per user, into `%LOCALAPPDATA%\Life Stats`. Uninstalling never deletes `%APPDATA%\LifeStats`;
     the identifier (`com.tiagodefreitas.lifestats`, provisional) must never be `LifeStats`.
   - The version: `tauri.conf.json`, `Cargo.toml` + `Cargo.lock`, `desktop/package.json` and `web/package.json` with
