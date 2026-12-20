@@ -2556,6 +2556,32 @@ a.textbtn {
 .setting > .seg {
   align-self: flex-start;
 }
+/* Your data: the export's buttons in a row, and the import's file field shown as one of them. */
+.filebtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filepick {
+  position: relative;
+  align-self: flex-start;
+  cursor: pointer;
+}
+.filepick:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.filepick[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+.filepick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: inherit;
+}
 .choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));

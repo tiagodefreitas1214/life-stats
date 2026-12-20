@@ -51,6 +51,17 @@ export const TABLES: Record<TableName, { scope: 'synced' | 'local'; deletable: b
 
 export const TABLE_NAMES = Object.keys(TABLES) as TableName[];
 
+/**
+ * Each table's columns, in schema.sql's order, read from its CREATE TABLE. An import writes these names, never the
+ * ones a file brings (backup/import.ts); schema.test.ts checks them against SQLite's own list.
+ */
+export const COLUMNS = Object.fromEntries(
+  schemaStatements()
+    .map((s) => /^CREATE TABLE (\w+) \(([\s\S]*)\)$/.exec(s.sql))
+    .filter((m) => m !== null)
+    .map((m) => [m[1], m[2]!.split(',').map((column) => column.trim().split(/\s+/)[0]!)]),
+) as Record<TableName, readonly string[]>;
+
 /** A column that names a row of another table. Every `*_id` column except id and user_id is one. */
 export interface Link {
   table: TableName;

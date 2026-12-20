@@ -618,5 +618,38 @@
       "en": "English",
       "es": "Español"
     }
+  },
+  "backup": {
+    "group": "Tus datos",
+    "export": {
+      "label": "Exportar",
+      "help": "Una copia de todo lo guardado aquí: para conservarla o abrirla en una hoja de cálculo.",
+      "json": "Todo (JSON)",
+      "days": "Días (CSV)",
+      "timeline": "Cronología (CSV)",
+      "notEncrypted": "Estos archivos no están cifrados: cualquiera que abra uno puede leer tu registro. Guárdalos donde solo tú puedas llegar.",
+      "done": "✓ Exportado {{file}}",
+      "failed": "No exportado: {{message}}"
+    },
+    "import": {
+      "label": "Importar",
+      "help": "Abre una exportación de todo (JSON) en lugar de la demo. Un registro propio nunca se sobrescribe.",
+      "choose": "Elegir una exportación…",
+      "replaceDemo": "¿Sustituir la demo por esta exportación? Se borran los días inventados de la demo.",
+      "refused": "No importado: esta app ya tiene tu propio registro, y una importación nunca lo sobrescribe.",
+      "importing": "Importando…",
+      "done": "✓ Importado. Abriéndolo…",
+      "failed": "No importado: {{message}}"
+    },
+    "csv": {
+      "day": "Día",
+      "created": "Creado",
+      "updated": "Actualizado",
+      "title": "Título",
+      "tags": "Etiquetas",
+      "description": "Descripción",
+      "yes": "sí",
+      "no": "no"
+    }
   }
 }

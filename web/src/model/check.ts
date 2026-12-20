@@ -1,6 +1,7 @@
 // checkModel: what SQL constraints would catch, checked in code instead, because PowerSync's client rules (ADR 0012)
 // leave the schema without foreign keys, CHECKs or unique indexes. It reads the whole database and lists every
-// problem; an empty list means the data keeps the model's rules. The Repository's tests run it after every write.
+// problem; an empty list means the data keeps the model's rules. The Repository's tests run it after every write, and
+// the import runs checkRows on a file's rows before it writes any (backup/import.ts).
 import type { Row, SqlDriver } from '../db/driver';
 import { isUuid } from './ids';
 import { ALLOWED, DERIVED, LINKS, TABLES, TABLE_NAMES } from './schema';
@@ -35,6 +36,11 @@ const ONE_PER: { table: TableName; columns: string[] }[] = [
 export async function checkModel(db: SqlDriver): Promise<Problem[]> {
   const rows = new Map<TableName, Row[]>();
   for (const table of TABLE_NAMES) rows.set(table, await db.query(`SELECT * FROM ${table}`));
+  return checkRows(rows);
+}
+
+/** The same checks on rows already read: every table's rows, database_info's included. */
+export function checkRows(rows: ReadonlyMap<TableName, readonly Row[]>): Problem[] {
   const byId = new Map<TableName, Map<string, Row>>(
     TABLE_NAMES.map((t) => [t, new Map(rows.get(t)!.map((r) => [String(r.id), r]))]),
   );

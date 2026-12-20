@@ -618,5 +618,38 @@
       "en": "English",
       "es": "Español"
     }
+  },
+  "backup": {
+    "group": "Your data",
+    "export": {
+      "label": "Export",
+      "help": "A copy of everything saved here: to keep, or to open in a spreadsheet.",
+      "json": "Everything (JSON)",
+      "days": "Days (CSV)",
+      "timeline": "Timeline (CSV)",
+      "notEncrypted": "These files are not encrypted: anyone who opens one can read your log. Keep them somewhere only you can reach.",
+      "done": "✓ Exported {{file}}",
+      "failed": "Not exported: {{message}}"
+    },
+    "import": {
+      "label": "Import",
+      "help": "Opens an export of everything (JSON) in place of the demo. A log of your own is never overwritten.",
+      "choose": "Choose an export…",
+      "replaceDemo": "Replace the demo with this export? The demo's made-up days are deleted.",
+      "refused": "Not imported: this app already holds your own log, and an import never overwrites it.",
+      "importing": "Importing…",
+      "done": "✓ Imported. Opening it…",
+      "failed": "Not imported: {{message}}"
+    },
+    "csv": {
+      "day": "Day",
+      "created": "Created",
+      "updated": "Updated",
+      "title": "Title",
+      "tags": "Tags",
+      "description": "Description",
+      "yes": "yes",
+      "no": "no"
+    }
   }
 }

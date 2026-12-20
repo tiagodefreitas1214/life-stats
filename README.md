@@ -71,7 +71,9 @@ npm run dev     # the page at http://localhost:5173
 ```
 
 This opens the page as it is being rebuilt, with five months of made-up data (the demo) in a database inside your
-browser. Click around: nothing you do there touches a real log.
+browser. Click around: nothing you do there touches a real log. **Settings → Your data** exports everything as one
+JSON file, plus the days and the timeline as CSV for a spreadsheet; none of them is encrypted. It also imports such a
+JSON file in place of the demo, and never over a log of your own.
 
 ## Run it from source
 

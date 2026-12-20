@@ -3,7 +3,17 @@
 // declared and points at a table that exists.
 import { beforeAll, describe, expect, test } from 'vitest';
 import { testModel, type TestModel } from '../testing/model';
-import { ALLOWED, DERIVED, LINKS, NOT_LINKS, SCHEMA_VERSION, TABLES, TABLE_NAMES, schemaStatements } from './schema';
+import {
+  ALLOWED,
+  COLUMNS,
+  DERIVED,
+  LINKS,
+  NOT_LINKS,
+  SCHEMA_VERSION,
+  TABLES,
+  TABLE_NAMES,
+  schemaStatements,
+} from './schema';
 import type { Rows, TableName } from './types';
 
 let m: TestModel;
@@ -69,6 +79,12 @@ test('each table has the columns of its TypeScript row type, no more and no fewe
     const inSql = columns.get(table)!.map((c) => c.name);
     expect(Object.keys(rows[table]).sort(), table).toEqual([...inSql].sort());
   }
+});
+
+test('COLUMNS, read from schema.sql, names every column SQLite made, in its order', () => {
+  // The import writes exactly these names (backup/import.ts), so they must be SQLite's own.
+  expect(Object.keys(COLUMNS).sort()).toEqual([...TABLE_NAMES].sort());
+  for (const table of TABLE_NAMES) expect(COLUMNS[table], table).toEqual(columns.get(table)!.map((c) => c.name));
 });
 
 describe('the columns every row needs', () => {
