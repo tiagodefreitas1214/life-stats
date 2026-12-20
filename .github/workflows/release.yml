@@ -4,24 +4,14 @@ name: Release
 # smoke test, then a real install, uninstall and reinstall), and on a v* tag publishes a GitHub Release with the
 # installer and its SHA-256. On pull requests that touch what goes into the installer it only builds and tests,
 # so a change to this workflow is proved before a tag needs it. Not a required check (see protect-main).
+#
+# PAUSED during the rebuild (Phase 4, step 4.4a): no release until the first usable version (0.7.0). It runs only
+# when started by hand, so neither a pull request nor a tag (such as v0-python) starts it. It still builds the old
+# installer, with the Python server, which steps 4.4b and 4.4c delete: it is rewritten for the new app, with its
+# triggers back, in a named step before 0.7.0.
 
 on:
-  push:
-    tags: ["v*"]
-  pull_request:
-    branches: [main]
-    paths:
-      - ".github/workflows/release.yml"
-      - "desktop/**"
-      - "lifestats.py"
-      - "web/**"
-      - "config.example.json"
-      - "tools/build_server.py"
-      - "tools/lifestats-server.spec"
-      - "tools/requirements-build.txt"
-      - "tools/smoke-desktop.ps1"
-      - "tools/test-installer.ps1"
-      - "CHANGELOG.md"
+  workflow_dispatch:
 
 permissions:
   contents: read

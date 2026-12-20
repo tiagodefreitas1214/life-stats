@@ -99,8 +99,8 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   - The installer: NSIS, per user, into `%LOCALAPPDATA%\Life Stats`. Uninstalling never deletes `%APPDATA%\LifeStats`;
     the identifier (`com.tiagodefreitas.lifestats`, provisional) must never be `LifeStats`.
   - The version: `tauri.conf.json`, `Cargo.toml` + `Cargo.lock`, `desktop/package.json` and `web/package.json` with
-    their lockfiles (`test_release.py` keeps them equal), and `CHANGELOG.md`. A `v*` tag makes
-    `.github/workflows/release.yml` build, test and publish the installer.
+    their lockfiles, and `CHANGELOG.md` (`web/src/project.test.ts` keeps them equal, with the app's other config
+    rules). `.github/workflows/release.yml` is paused until 0.7.0: it runs only when started by hand.
 - **`web/`**: the page, a Vite project (ADR 0010) built into `web/dist/`; its tools pinned in `package.json` and the
   lockfile, each listed in ADR 0010. TypeScript is strict; Prettier formats every file. In `src/`:
   - `style.css`: every colour and font is a token; styles, modes, palettes, accents and fonts are token sets picked by

@@ -2,7 +2,6 @@
 
 The exe itself is checked by tools/smoke-server-exe.ps1 (locally and in CI).  Run with:  py -m unittest discover tests
 """
-import json
 import os
 import re
 import unittest
@@ -84,28 +83,6 @@ class Pins(unittest.TestCase):
         self.assertIn('(str(ROOT / "config.example.json"), ".")', text)
         self.assertIn("console=False", text)
         self.assertNotIn('"data"', text, "the spec must never pick up the data folder")
-
-    def test_the_tauri_cli_is_pinned_to_one_2_x_version_and_the_lockfile_agrees(self):
-        """The desktop app's build tool comes from desktop/package.json, never a global install (ADR 0004)."""
-        package = json.loads((ROOT / "desktop" / "package.json").read_text(encoding="utf-8"))
-        version = package["devDependencies"]["@tauri-apps/cli"]
-        self.assertRegex(version, r"^2\.\d+\.\d+$", "pin one exact Tauri 2 version, with no ^ or ~")
-        lock = json.loads((ROOT / "desktop" / "package-lock.json").read_text(encoding="utf-8"))
-        self.assertEqual(lock["packages"]["node_modules/@tauri-apps/cli"]["version"], version)
-
-    def test_the_page_tools_are_pinned_and_the_lockfile_agrees(self):
-        """Every package the page is built or checked with has one exact version, explained in an ADR (0010 for the
-        tools of Phase 3, 0012 for the storage packages)."""
-        package = json.loads((ROOT / "web" / "package.json").read_text(encoding="utf-8"))
-        lock = json.loads((ROOT / "web" / "package-lock.json").read_text(encoding="utf-8"))
-        adrs = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs" / "adr").glob("[0-9]*.md"))
-        wanted = {**package.get("dependencies", {}), **package.get("devDependencies", {})}
-        self.assertTrue(wanted)
-        for name, version in wanted.items():
-            # One exact version, a pre-release such as 3.55.0-build1 included, with no ^ or ~.
-            self.assertRegex(version, r"^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$", f"{name}: pin one exact version, no ^ or ~")
-            self.assertEqual(lock["packages"][f"node_modules/{name}"]["version"], version, name)
-            self.assertIn(f"`{name}` | {version}", adrs, f"{name} {version} needs its line in an ADR")
 
 
 if __name__ == "__main__":
