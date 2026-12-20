@@ -5,8 +5,8 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-/** The page reaches its data only through the Repository (ADR 0002); the HTTP one is the only code that may fetch. */
-const NO_FETCH = 'Talk to the repository (src/repository), never to the network: only src/repository/http.ts fetches.';
+/** The page reaches its data only through the Repository (ADR 0002), on its own database: it never goes to the network. */
+const NO_FETCH = 'The page has no server: reach the data through the repository (src/repository), never the network.';
 
 export default tseslint.config(
   { ignores: ['dist/', 'node_modules/', 'test-results/', 'playwright-report/', 'e2e-baseline/'] },
@@ -26,7 +26,6 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/repository/http.ts'],
     rules: {
       'no-restricted-globals': ['error', { name: 'fetch', message: NO_FETCH }],
       'no-restricted-properties': [

@@ -1,7 +1,7 @@
 // The Stats panels under the cards: Months at a glance, By weekday, Everything logged in this range, and the export
 // links. (How the metrics move together is in correlations/.)
 import { CatDot } from '../components/CatDot';
-import { catVars, entries, groupedMetrics, repository } from '../data';
+import { catVars, entries, groupedMetrics } from '../data';
 import { t } from '../i18n';
 import { goDay } from '../log/session';
 import { showView } from '../nav';
@@ -240,31 +240,6 @@ export function LoggedPanel({ from, to }: { from: string; to: string }) {
             ))}
           </tbody>
         </table>
-      </div>
-    </div>
-  );
-}
-
-const EXPORTS = [
-  { kind: 'entries.csv', label: 'export.entries' },
-  { kind: 'events.csv', label: 'export.events' },
-  { kind: 'data.json', label: 'export.all' },
-] as const;
-
-/** Everything saved, not just this range, as files. */
-export function ExportPanel() {
-  return (
-    <div className="panel">
-      <div className="panelhead">
-        <h2>{t('export.heading')}</h2>
-        <span className="hint">{t('export.hint')}</span>
-      </div>
-      <div className="actions">
-        {EXPORTS.map((x) => (
-          <a key={x.kind} className="textbtn" data-export={x.kind} href={repository().exportUrl(x.kind)} download>
-            {t(x.label)}
-          </a>
-        ))}
       </div>
     </div>
   );

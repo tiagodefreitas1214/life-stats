@@ -1,10 +1,9 @@
-// End-to-end tests (plan step 3.3, ADR 0010): the built page (web/dist/) against a real Life Stats server on the
-// demo's made-up data, in a temporary folder that is deleted when the server stops. Nothing here can reach a real log:
-// --demo never opens data/ or %APPDATA%\LifeStats.
+// End-to-end tests (plan step 3.3, ADR 0010): the built page (web/dist/), served by `vite preview`. The page keeps its
+// data in its own database in the browser (ADR 0012), and each test has a browser context of its own, so each starts
+// on a new database, which the page fills with the demo's made-up days. Nothing here can reach a real log.
 //
 //   npm run e2e                    build the page, then run every test
 //   npx playwright test --ui       the same, step by step in Playwright's window
-//   npm run visual:compare         the look against pictures from main (playwright.visual.config.ts)
 //   npm run perf                   how fast it is on five years of made-up days (playwright.perf.config.ts)
 //
 // Browser: Edge on Windows (what the Windows app's WebView2 is built on, and already installed), Playwright's own
@@ -13,17 +12,24 @@ import { defineConfig, devices } from '@playwright/test';
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined>; platform: string } }).process;
 const windows = env?.platform === 'win32';
-const PORT = 8790; // not the demo's 8766 or the app's 8765, so a demo you are using keeps running
-/** The Python that runs the server: also used by the speed check's config. */
-export const python = env?.env.LIFESTATS_PYTHON || (windows ? 'py' : 'python3');
+const PORT = 8790; // not the dev server's 5173, so a page you are working on keeps running
+/** Serve the built page on a port, for this config and the speed check's. */
+export const preview = (port: number) => ({
+  command: `npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
+  url: `http://127.0.0.1:${port}/`,
+  reuseExistingServer: false,
+  timeout: 30_000,
+  stdout: 'ignore' as const,
+  stderr: 'pipe' as const,
+});
 const executablePath = env?.env.PLAYWRIGHT_CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: 'e2e',
-  // On this computer only: the look (playwright.visual.config.ts) and the speed (playwright.perf.config.ts).
-  testIgnore: ['visual.spec.ts', 'perf.spec.ts'],
+  // On this computer only: the speed (playwright.perf.config.ts).
+  testIgnore: ['perf.spec.ts'],
   outputDir: 'test-results',
-  // One server holds the data, and some tests change it: they run one after another.
+  // One after another: some tests time what the page does, and a busy machine would slow them.
   workers: 1,
   fullyParallel: false,
   forbidOnly: !!env?.env.CI,
@@ -50,12 +56,5 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: `${python} ../lifestats.py --demo --no-browser --port ${PORT}`,
-    url: `http://127.0.0.1:${PORT}/api/health`,
-    reuseExistingServer: false,
-    timeout: 30_000,
-    stdout: 'ignore',
-    stderr: 'pipe',
-  },
+  webServer: preview(PORT),
 });

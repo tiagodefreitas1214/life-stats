@@ -1,6 +1,6 @@
 // Shared setup for the end-to-end tests: every test fails on an error in the page or its console, so a broken view
 // can't pass just because the element a test looks for happens to be there.
-import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 
 export const test = base.extend<{ page: Page }>({
   page: async ({ page }, use) => {
@@ -28,30 +28,29 @@ export const TABS = [
 export const selectedTab = (page: Page) =>
   page.getByRole('navigation', { name: 'Sections' }).locator('[aria-selected="true"]');
 
-/** Every setting as a new log starts: what each test that changes settings puts back. */
-const DEFAULT_SETTINGS = {
-  style: 'fieldnotes',
-  mode: 'system',
-  lightPalette: 'default',
-  darkPalette: 'default',
-  accent: 'classic',
-  metricView: 'cards',
-  language: 'system',
-  weekStart: 'monday',
-  font: 'default',
-  textSize: 'normal',
-};
-
-/** Put every setting back to its default, so the next tests start from the same page whatever happened. */
-export async function resetSettings(request: APIRequestContext) {
-  const saved = await request.put('/api/settings', { data: DEFAULT_SETTINGS });
-  expect(saved.ok()).toBe(true);
-}
-
 /** Choose on the Settings tab, by the group's and the choice's visible names, and wait until it is saved. */
 export async function choose(page: Page, group: string, choice: string | RegExp) {
   await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: choice, exact: true }).click();
   await expect(page.locator('#settings-status')).toHaveText(/^✓/); // in the page's language
+}
+
+/**
+ * Choose settings on the Settings tab by their values (`{ style: 'graphite' }`), as a person would, then reload: each
+ * one is on <html> again, read back from the page's database.
+ */
+export async function useSettings(page: Page, settings: Record<string, string>) {
+  await openView(page, 'settings');
+  for (const [key, value] of Object.entries(settings)) {
+    const radio = page.locator(`#setting-${key} [data-value="${value}"]`);
+    if ((await radio.getAttribute('aria-checked')) === 'true') continue;
+    await radio.click();
+    await expect(radio).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#settings-status')).toHaveText(/^✓/);
+  }
+  await page.reload();
+  for (const [key, value] of Object.entries(settings)) {
+    await expect(page.locator(`#setting-${key} [data-value="${value}"]`)).toHaveAttribute('aria-checked', 'true');
+  }
 }
 
 /** Open a tab by its address, as a reload or a bookmark would. */

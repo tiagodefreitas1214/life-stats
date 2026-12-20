@@ -1,6 +1,5 @@
-// The only way the page reaches its data (ADR 0002). Today HttpRepository talks to lifestats.py; LocalRepository keeps
-// the data in the page's own SQLite database (ADR 0012, 0013), and the views move to it in step 4.3. MemoryRepository
-// is the fake for tests, and contract.test.ts holds the tests the fake and LocalRepository both pass.
+// The only way the page reaches its data (ADR 0002). LocalRepository keeps it in the page's own SQLite database
+// (ADR 0012, 0013); MemoryRepository is the fake for tests, and contract.test.ts holds the tests both pass.
 import type { Config, Values } from '../types';
 
 /**
@@ -39,10 +38,8 @@ export interface Skip {
   metric: string;
 }
 
-/** The saved look and layout: setting key → chosen value (see SETTINGS in lifestats.py). */
+/** The saved look and layout: setting key → chosen value (settings/options.ts). */
 export type Settings = Record<string, string>;
-
-export type ExportKind = 'data.json' | 'entries.csv' | 'events.csv';
 
 export interface Repository {
   getConfig(): Promise<Config>;
@@ -72,7 +69,4 @@ export interface Repository {
   skip(day: string, metrics: string[]): Promise<Skip[]>;
   /** Ask for a skipped value again; answers with every skip. */
   unskip(day: string, metric: string): Promise<Skip[]>;
-
-  /** Where the browser downloads an export from. */
-  exportUrl(kind: ExportKind): string;
 }

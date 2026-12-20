@@ -1,6 +1,5 @@
-// The config the page's tests run on, and the config.json of the server the repository tests use (test/api-server.mjs):
-// one metric of every kind the page draws, two of them required, with goals of each direction. It imports nothing
-// that runs, so that server's set-up can read it in Node before any test starts.
+// The config the page's tests run on: one metric of every kind the page draws, two of them required, with goals of each
+// direction. The local repository's tests write it as the data model's rows (testing/local.ts).
 import type { Config } from '../types';
 
 export const TEST_CONFIG: Config = {

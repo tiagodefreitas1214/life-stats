@@ -53,11 +53,12 @@ py -m unittest discover tests      # Python: server, migrations, validation, imp
 
 cd web; npm ci                     # once per clone and after package-lock.json changes: the page's pinned tools
 npm run build                      # web/dist/, the page the server serves (needed before running from source)
-npm run dev                        # the page with live reload on :5173, /api/ sent to the demo on :8766
+npm run dev                        # the page with live reload on :5173, on its own database in the browser (the demo)
 npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
-npm run e2e                        # build, then end-to-end tests (Playwright) on a demo server on port 8790;
-                                   # Edge on Windows, Chromium elsewhere; screenshots in test-results/screenshots/
-npm run perf                       # speed on 5 years of made-up days: a table and test-results/perf.json
+npm run e2e                        # build, then end-to-end tests (Playwright) on `vite preview` (port 8790), each on
+                                   # a new database filled with the demo; Edge on Windows, Chromium elsewhere;
+                                   # screenshots in test-results/screenshots/
+npm run perf                       # speed on 5 years of made-up days (port 8791): a table and test-results/perf.json
 
 py -3.13 tools\build_server.py --copy-to desktop\src-tauri\binaries   # builds web/, then lifestats-server.exe
 cd desktop; npm ci                 # once: the pinned Tauri CLI
@@ -104,12 +105,15 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
   lockfile, each listed in ADR 0010. TypeScript is strict; Prettier formats every file. In `src/`:
   - `style.css`: every colour and font is a token; styles, modes, palettes, accents and fonts are token sets picked by
     attributes on `<html>`; every font size is `calc(Npx * var(--text-scale))`, `textPx()` in TypeScript.
-  - The frame: `main.tsx` (the only module that does anything when imported), `App.tsx` (header, tabs, the address,
+  - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
+    settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, tabs, the address,
     loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/`, and `nav.ts` (tab switching for views).
-  - The data: `repository/` is the only way to it (ADR 0002): the `Repository` interface, `HttpRepository` (the only
-    module that may call `fetch`; the page's until step 4.3), `LocalRepository` (`local.ts`: the data model's rows on
-    a `db/` driver, each save one transaction; `local-config.ts` reads them as the page's config), `MemoryRepository`
-    (the fake for tests), `rules.ts` (what both accept, with the messages) and `contract.test.ts` (what both pass).
+  - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface,
+    `LocalRepository` (`local.ts`: the data model's rows on a `db/` driver, each save one transaction;
+    `local-config.ts` reads them as the page's config; `start.ts` fills an empty database with the demo, marked
+    'demo', until step 5.13), `MemoryRepository` (the fake for tests), `rules.ts` (what both accept, with the
+    messages) and `contract.test.ts` (what both pass). In a browser the database is SQLite WASM on OPFS in a worker
+    (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused.
     `data.ts` is the store, read by views through `useStore.ts`; `types.ts` the shapes of the config and the log.
     `demo/`: the demo's made-up days as the data model's rows, seeded (150 days, or five years for the records snapshot
     and, from step 4.3, the speed tests).
@@ -132,7 +136,7 @@ an existing install unless `-AllowReinstall`: ask the user first. Do visual chec
 - **Tests**: Python in `tests/` (their shared set-up in `tests/helpers.py`); the page's next to their modules
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
   `web/src/testing/` (the one test config, `seedStore()`, `localRepository()`, `fakeToday()`, and what is undone
-  after each test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `resetSettings()`
+  after each test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`
   and `choose()` in `fixtures.ts`); Rust in `desktop/src-tauri/src/`. Most rules above have a test that checks them.
   Each suite's command and what it covers: `docs/dev-setup.md`.
 

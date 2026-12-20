@@ -10,7 +10,7 @@ import type { Metric } from '../types';
 import { useStore } from '../useStore';
 import { listDays, scrollToView } from '../util';
 import { OverTime } from './OverTime';
-import { ExportPanel, LoggedPanel, MonthsPanel, WeekdaysPanel } from './panels';
+import { LoggedPanel, MonthsPanel, WeekdaysPanel } from './panels';
 import {
   chartedMetric,
   chooseDates,
@@ -163,7 +163,6 @@ const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
       <WeekdaysPanel from={from} to={to} onChart={chartMetric} />
       <CorrelationsPanel from={from} to={to} version={drawn.version} />
       <LoggedPanel from={from} to={to} />
-      <ExportPanel />
     </>
   );
 });

@@ -1,7 +1,7 @@
-// The 42 views that screenshots.spec.ts saves for CI and visual.spec.ts compares on this computer: every tab, and the
-// Log in compact rows, in each style, light and dark, on the demo's made-up data.
-import type { APIRequestContext, Page } from '@playwright/test';
-import { TABS, expect, openView } from './fixtures';
+// The 42 views that screenshots.spec.ts saves for CI: every tab, and the Log in compact rows, in each style, light and
+// dark, on the demo's made-up data.
+import type { Page } from '@playwright/test';
+import { TABS, expect, openView, useSettings } from './fixtures';
 
 export const STYLES = ['fieldnotes', 'graphite', 'daylight'] as const;
 const MODES = ['light', 'dark'] as const;
@@ -9,39 +9,14 @@ const MODES = ['light', 'dark'] as const;
 /** Every style in light and dark. */
 export const LOOKS = STYLES.flatMap((style) => MODES.map((mode) => ({ style, mode })));
 
-/**
- * Save a look with the default palettes and accent and the Log in cards, as the Settings tab would. Cards too, so a look
- * starts the same even after a test that timed out in compact rows.
- */
-export async function useLook(request: APIRequestContext, style: string, mode: string) {
-  const settings = {
-    style,
-    mode,
-    lightPalette: 'default',
-    darkPalette: 'default',
-    accent: 'classic',
-    metricView: 'cards',
-  };
-  const saved = await request.put('/api/settings', { data: settings });
-  expect(saved.ok()).toBe(true);
-}
-
-/**
- * Hold the page still for a picture that is compared pixel for pixel: no animation or transition, so each element
- * shows its own style, which is where every animation here ends. Playwright's own `animations: 'disabled'` only
- * fast-forwards them: a picture taken while the Stats chart's columns were growing in still came out with greyscale
- * text and bar edges a fraction of a pixel off (#71).
- */
-export async function holdStill(page: Page) {
-  await page.addStyleTag({
-    content: '*, *::before, *::after { animation: none !important; transition: none !important; }',
-  });
+/** Choose a style and a mode on the Settings tab; the rest stays at the defaults a new database starts with. */
+export async function useLook(page: Page, style: string, mode: string, more: Record<string, string> = {}) {
+  await useSettings(page, { style, mode, ...more });
 }
 
 /** Show the Log's metrics as cards or as compact rows (Settings > Metrics). */
-export async function useMetricView(request: APIRequestContext, metricView: 'cards' | 'rows') {
-  const saved = await request.put('/api/settings', { data: { metricView } });
-  expect(saved.ok()).toBe(true);
+export async function useMetricView(page: Page, metricView: 'cards' | 'rows') {
+  await useSettings(page, { metricView });
 }
 
 /**
@@ -56,7 +31,7 @@ export async function forEachView(page: Page, style: string, picture: (view: str
     await expect(html).toHaveAttribute('data-style', style);
     await picture(view);
   }
-  await useMetricView(page.request, 'rows');
+  await useMetricView(page, 'rows');
   try {
     await openView(page, 'today');
     await page.waitForLoadState('networkidle');
@@ -64,6 +39,6 @@ export async function forEachView(page: Page, style: string, picture: (view: str
     await expect(html).toHaveAttribute('data-metric-view', 'rows');
     await picture('today-rows');
   } finally {
-    await useMetricView(page.request, 'cards');
+    await useMetricView(page, 'cards');
   }
 }

@@ -1,8 +1,7 @@
-// The page: the header with the tab bar, the offline banner and the six sections. It loads the data through the
-// repository, starts the views, and keeps the open tab in the address.
+// The page: the header with the tab bar and the six sections. It loads the data through the repository, starts the
+// views, and keeps the open tab in the address. Data that can't be read is said in a notice under the header.
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
-import { Trans } from 'react-i18next';
 import { TipLayer } from './charts/tip';
 import { corrHashParts, startCorr } from './correlations/selection';
 import { CONFIG, reloadEntries, setConfig, setEvents, setSkipped, today } from './data';
@@ -24,11 +23,6 @@ import { startStatsPlace, statsHashParts } from './stats/place';
 import { StatsView } from './stats/StatsView';
 import { transition } from './util';
 
-/** Something that can tell whether the server answers (HttpRepository); a local repository has nothing to tell. */
-export interface Connection {
-  onConnectionChange(listener: (online: boolean) => void): () => void;
-}
-
 /** What each tab draws, told whether its tab is open. */
 const VIEW_OF: Record<View, ComponentType<{ open: boolean }>> = {
   today: LogView,
@@ -42,10 +36,10 @@ const VIEW_OF: Record<View, ComponentType<{ open: boolean }>> = {
 // The page starts once, even when React runs an effect twice (StrictMode, in development).
 let started = false;
 
-export function App({ repo, connection }: { repo: Repository; connection?: Connection }) {
+export function App({ repo }: { repo: Repository }) {
   useLanguage(); // a new language draws the whole page again
   const [open, setOpen] = useState<View>('today');
-  const [offline, setOffline] = useState(false);
+  const [problem, setProblem] = useState('');
   const openNow = useRef<View>('today'); // for saveHash, which views call between renders
 
   /** Keep the open tab, range and charted metrics in the address, so a reload comes back to the same place. */
@@ -79,8 +73,6 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
     [saveHash],
   );
 
-  useEffect(() => connection?.onConnectionChange((online) => setOffline(!online)), [connection]);
-
   useEffect(() => {
     registerNav({ showView, saveHash });
     if (started) return;
@@ -91,8 +83,8 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
         const [, list, skips] = await Promise.all([reloadEntries(), repo.listEvents(), repo.listSkipped()]);
         setEvents(list);
         setSkipped(skips);
-      } catch {
-        setOffline(true);
+      } catch (e) {
+        setProblem(t('app.cantRead', { message: e instanceof Error ? e.message : String(e) }));
         return;
       }
       // Come back to where the address says we were (tab, range, charted metrics, selected pair).
@@ -120,8 +112,8 @@ export function App({ repo, connection }: { repo: Repository; connection?: Conne
         <Tabs open={open} onOpen={(v) => void showView(v)} />
       </header>
 
-      <div className="notice error" id="offline" hidden={!offline}>
-        <Trans i18nKey="app.offline" components={{ b: <b />, code: <code /> }} />
+      <div className="notice error" role="alert" hidden={!problem}>
+        {problem}
       </div>
 
       {VIEWS.map(({ view }) => {

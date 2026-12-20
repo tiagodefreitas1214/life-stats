@@ -4,7 +4,7 @@ node_modules/
 package-lock.json
 # Fonts, textures and icons, copied as they are
 public/
-# Playwright's reports, and the pictures visual:base takes
+# Playwright's reports, and the pictures of the retired visual comparison, if still on this computer
 test-results/
 playwright-report/
 e2e-baseline/
