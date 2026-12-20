@@ -18,16 +18,19 @@
 -- Days ('YYYY-MM-DD') are the user's local calendar days under their day start (model/day.ts), stored as chosen and
 -- never derived from a UTC time.                                                Postgres: date
 -- The two local tables (database_info, device_settings) are never synced and have no user_id.
+-- Positions are REAL and fractional (model/positions.ts): a moved row is placed halfway between its new neighbours, so
+-- a move writes one row and two devices reordering offline don't collide. A group is renumbered 0, 1, 2… only when a
+-- gap has no room left; equal positions are ordered by id.
 
 -- ── Groups and order ──────────────────────────────────────────────────────────────────────────────────────────────
 
--- The groups metrics are shown in. Year goals and events can belong to one too.
+-- The groups metrics are shown in. Only metrics: year goals and the timeline are classified by tags.
 CREATE TABLE categories (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   key         TEXT,                          -- a built-in category ('other'), whose name is translated; null: the user's
   name        TEXT NOT NULL DEFAULT '',      -- the user's own words; unused when key is set
-  position    INTEGER NOT NULL,              -- the order on the page, from 0
+  position    REAL NOT NULL,                 -- the order on the page
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
@@ -38,7 +41,7 @@ CREATE TABLE lists (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   name        TEXT NOT NULL,
-  position    INTEGER NOT NULL,
+  position    REAL NOT NULL,
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
@@ -50,7 +53,7 @@ CREATE TABLE list_metrics (
   user_id     TEXT NOT NULL,
   list_id     TEXT NOT NULL,
   metric_id   TEXT NOT NULL,
-  position    INTEGER NOT NULL,
+  position    REAL NOT NULL,                 -- its order within the list
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
@@ -70,7 +73,7 @@ CREATE TABLE metrics (
   color         TEXT,
   hint          TEXT,
   category_id   TEXT,
-  position      INTEGER NOT NULL,            -- the order within its category, from 0
+  position      REAL NOT NULL,               -- the order within its category
   priority      TEXT NOT NULL DEFAULT 'normal',   -- 'high', 'normal' or 'low'
   kind          TEXT NOT NULL DEFAULT 'build',    -- 'build' (a habit to do) or 'quit' (one to stop: Phase 6)
   template_key  TEXT,                        -- the built-in template it was made from ('sleep'), if any
@@ -135,7 +138,7 @@ CREATE TABLE metric_levels (
   id           TEXT NOT NULL PRIMARY KEY,
   user_id      TEXT NOT NULL,
   metric_id    TEXT NOT NULL,
-  position     INTEGER NOT NULL,             -- the order shown, from 0
+  position     REAL NOT NULL,                -- the order shown
   score        REAL NOT NULL,                -- the number it counts as in stats, kept when the order changes
   name         TEXT NOT NULL,
   hint         TEXT,
@@ -157,7 +160,7 @@ CREATE TABLE metric_goals (
   direction   TEXT NOT NULL DEFAULT 'at_least',  -- 'at_least' (a mark to reach) or 'at_most' (a limit to stay under)
   floor       REAL,                          -- the least that still counts
   target      REAL,
-  period      TEXT NOT NULL DEFAULT 'day',   -- 'day', 'week' or 'month': what the goal is measured over
+  period      TEXT NOT NULL DEFAULT 'day',   -- 'day', 'week', 'month' or 'year': what the goal is measured over
   frequency   INTEGER,                       -- times per period (3 a week); null: every day
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
@@ -287,22 +290,23 @@ CREATE TABLE events (
   kind        TEXT NOT NULL DEFAULT 'note',  -- 'note', 'relapse', 'milestone', 'goal_reached' or 'metric_change'
   title       TEXT NOT NULL DEFAULT '',
   text        TEXT NOT NULL DEFAULT '',
-  category_id TEXT,                          -- a reached goal's event is in the goal's category
   metric_id   TEXT,                          -- for 'relapse', 'milestone', 'metric_change'
-  goal_id     TEXT,                          -- for 'goal_reached': id = derivedId('goal_reached', goal_id), once
+  goal_id     TEXT,                          -- for 'goal_reached': id = derivedId('goal_reached', goal_id), once;
+                                             -- it carries the goal's tags
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
 );
 CREATE INDEX events_day ON events (day);
 
--- Tags, shared by the timeline and year goals.
+-- Tags: how the timeline and year goals are classified (they have no category). The built-in tags (with a key) are
+-- what Phase 8's badges are counted per.
 CREATE TABLE tags (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   key         TEXT,                          -- a built-in tag ('health'), whose name is translated; null: the user's
   name        TEXT NOT NULL DEFAULT '',
-  position    INTEGER NOT NULL,
+  position    REAL NOT NULL,
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
@@ -328,8 +332,7 @@ CREATE TABLE year_goals (
   kind        TEXT NOT NULL,                 -- 'reach' (a number), 'checklist', 'once' (done once) or 'limit' (stay under)
   title       TEXT NOT NULL,
   note        TEXT NOT NULL DEFAULT '',
-  category_id TEXT,
-  position    INTEGER NOT NULL,
+  position    REAL NOT NULL,
   target      REAL,                          -- 'reach' and 'limit'
   unit        TEXT,
   direction   TEXT,                          -- 'reach': 'up' (read 30 books) or 'down' (weigh 70 kg)
@@ -364,7 +367,7 @@ CREATE TABLE goal_items (
   user_id     TEXT NOT NULL,
   goal_id     TEXT NOT NULL,
   title       TEXT NOT NULL,
-  position    INTEGER NOT NULL,
+  position    REAL NOT NULL,
   done_on     TEXT,                          -- day; null: not done yet
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,

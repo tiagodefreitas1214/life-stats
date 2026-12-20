@@ -73,11 +73,14 @@ describe('Phase 5: the metric lifecycle', () => {
       ['metric_goals', m.rows.goal(metric.id, '2026-01-01', { target: 20 })],
       ['metric_goals', m.rows.goal(metric.id, '2026-07-01', { target: 30, period: 'week', frequency: 5 })],
       ['metric_goals', m.rows.goal(metric.id, '2026-10-01')],
+      ['metric_goals', m.rows.goal(metric.id, '2027-01-01', { target: 5000, period: 'year' })],
     );
     expect((await goalOn(m.db, metric.id, '2026-06-30'))!.target).toBe(20);
     expect(await goalOn(m.db, metric.id, '2026-07-01')).toMatchObject({ target: 30, period: 'week', frequency: 5 });
     expect(await goalOn(m.db, metric.id, '2026-10-01')).toBeNull();
     expect(await goalOn(m.db, metric.id, '2025-12-31')).toBeNull();
+    // A goal can be measured over a year too (5000 pages in 2027).
+    expect(await goalOn(m.db, metric.id, '2027-03-01')).toMatchObject({ target: 5000, period: 'year' });
   });
 
   test('lifecycle: paused (with its days), archived, deleted with its values kept; nothing erases by itself', async () => {
@@ -302,23 +305,39 @@ describe('Year goals', () => {
     expect(tagged).toEqual([{ what: 'event' }, { what: 'goal' }]);
   });
 
-  test("reaching a goal makes one timeline event, in the goal's category, even from two devices", async () => {
-    const health = m.rows.category({ name: 'Health' });
-    const goal = m.rows.yearGoal(2026, 'once', 'Run a marathon', { category_id: health.id });
-    const reached = (rows: typeof m.rows) =>
-      rows.event('2026-10-12', {
-        kind: 'goal_reached',
-        goal_id: goal.id,
-        category_id: goal.category_id,
-        title: goal.title,
-      });
+  test("reaching a goal makes one timeline event with the goal's tags, even from two devices", async () => {
+    const health = m.rows.tag({ key: 'health', position: 0 });
+    const goal = m.rows.yearGoal(2026, 'once', 'Run a marathon');
+    // Both devices mark it reached offline: the event and its tags have ids derived from the goal, so they meet.
+    const reached = (rows: typeof m.rows) => {
+      const event = rows.event('2026-10-12', { kind: 'goal_reached', goal_id: goal.id, title: goal.title });
+      return { event, tag: rows.eventTag(event.id, health.id) };
+    };
     const here = reached(m.rows);
     const there = reached(makeRows(m.info.profile_id, '2026-10-12T19:00:00.000Z'));
-    expect(there.id).toBe(here.id);
-    await m.write(['categories', health], ['year_goals', goal], ['events', here]);
-    expect(await m.db.query('SELECT kind, category_id, goal_id FROM events')).toEqual([
-      { kind: 'goal_reached', category_id: health.id, goal_id: goal.id },
-    ]);
+    expect(there.event.id).toBe(here.event.id);
+    expect(there.tag.id).toBe(here.tag.id);
+    await m.write(
+      ['tags', health],
+      ['year_goals', goal],
+      ['goal_tags', m.rows.goalTag(goal.id, health.id)],
+      ['events', here.event],
+      ['event_tags', here.tag],
+    );
+    const events = await m.db.query(
+      `SELECT e.kind, e.goal_id, t.key FROM events e JOIN event_tags et ON et.event_id = e.id JOIN tags t ON t.id = et.tag_id`,
+    );
+    expect(events).toEqual([{ kind: 'goal_reached', goal_id: goal.id, key: 'health' }]);
+  });
+
+  test('year goals and timeline events are classified by tags only, never by category', async () => {
+    for (const table of ['year_goals', 'events']) {
+      const columns = await m.db.query<{ name: string }>(`PRAGMA table_info(${table})`);
+      expect(
+        columns.map((c) => c.name),
+        table,
+      ).not.toContain('category_id');
+    }
   });
 
   test('year goals are not linked to metrics, and run January to December', async () => {

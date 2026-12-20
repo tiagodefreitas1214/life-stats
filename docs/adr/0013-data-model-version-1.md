@@ -1,6 +1,6 @@
 # 0013. The data model, schema version 1
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-20
 - **Extends** 0011 and replaces the parts listed under "What changes from 0011". Built on 0012 (a native SQLite file
   and SQLite WASM, PowerSync's client rules).
@@ -56,6 +56,15 @@ We will use **schema version 1**: 26 tables, 24 synced and 2 local, in these fil
   - `NOT NULL` marks only what the Postgres twin will also require. A test checks that every required link is
     `NOT NULL` and every optional one isn't.
 - **Times** (`*_at`) are UTC, ISO 8601. **Days** are local dates (change 3 below).
+- **Positions are fractional** (REAL), in every table that has one (`positions.ts`).
+  - A row moved or added is placed between its new neighbours: halfway between two, one less than the first, one
+    more than the last, 0 in an empty group. So a move writes one row, and two devices reordering offline keep both
+    moves.
+  - When a gap has no room left (halfway equals a neighbour after dozens of moves into the same gap, or two equal
+    neighbours), the group is renumbered 0, 1, 2… in one transaction. That is the only time a move writes many rows.
+  - Equal positions (two devices placing into the same gap offline) are ordered by id, the same on every device.
+- **Year goals and the Timeline are classified by tags only**; they have no category. Categories group metrics and
+  nothing else. The built-in tags (those with a `key`, like 'health') are what Phase 8's badges are counted per.
 - **Synced tables** have `id`, `user_id`, `created_at` and `updated_at`, plus `deleted_at` where rows can be deleted.
 - **Local tables** are never synced and have no `user_id`: `database_info` and `device_settings`.
 
@@ -118,23 +127,23 @@ The tests are in `web/src/model/`: `features.test.ts` unless another file is nam
 | **Phase 5** | | |
 | Measurement versions; old values keep theirs | `metric_versions` (`valid_from`, `type`, `input`, `unit`, `min`/`max`/`step`/`decimals`, `stat`, labels…); `metric_values.version_id`, `metric_increments.version_id`; `versionOn` | measurement versions |
 | Levels with ids, not positions | `metric_levels` (`position`, `score`, `name`, `hint`, `from_day`, `retired_from`); `metric_values.level_id` | levels with ids |
-| Goal history, from the day of the change | `metric_goals` (`valid_from`, `direction`, `floor`, `target`, `period`, `frequency`); `goalOn` | goal history |
+| Goal history, from the day of the change | `metric_goals` (`valid_from`, `direction`, `floor`, `target`, `period` ('day', 'week', 'month', 'year'), `frequency`); `goalOn` | goal history |
 | Lifecycle: active, paused, archived, deleted | `metrics.state`, `archived_at`, `deleted_at`; `metric_pauses` (`from_day`, `to_day`); `pausedOn` | lifecycle |
 | Erased only by an explicit, separate action | `erase_requests` | erasing |
 | A change log | `metric_changes` (`device_id`, `field`, `before`, `after`, `valid_from`) | change log |
 | Each value's version and source | `version_id`, `source` on `metric_values` and `metric_increments` | each value's version and source |
 | Done and skipped days | `day_marks`: a metric on a day, or the whole day; paused and not-due days are derived | done and skipped days |
 | +1 increments | `metric_increments`; `dayTotal` | +1 increments |
-| Groups and order | `categories.position`; `metrics.category_id`, `position`; `lists`, `list_metrics.position` | groups and order |
+| Groups and order | `categories.position`; `metrics.category_id`, `position`; `lists`, `list_metrics.position`; every position fractional | groups and order; `positions.test.ts` |
 | Priority | `metrics.priority` ('high', 'normal', 'low') | priority, chaining and templates |
-| Chaining | `metric_chains`: a metric follows a cue | same |
+| Chaining (habit stacking) | `metric_chains`: a metric follows a cue | same |
 | Templates | `metrics.template_key`; the templates themselves are app code | same |
 | **Year goals** | | |
 | January to December, no other deadline | `year_goals.year` | not linked to metrics |
 | A number to reach, a checklist, done once, a limit | `year_goals.kind`, with `target`, `unit`, `direction`, `measure` ('sum', 'latest', 'best') and `start_value`; `goal_items` for a checklist | each kind |
 | Updated any time, with entries | `goal_entries` | each kind |
-| Tags shared with the Timeline | `tags`, `event_tags`, `goal_tags` | tags are shared |
-| Reaching a goal makes a Timeline event in its category | `events` with `kind` 'goal_reached', `goal_id`, `category_id`; its id derived from the goal, so only one | reaching a goal |
+| Tags shared with the Timeline, the only way goals and events are classified | `tags` (built-in ones with a `key`), `event_tags`, `goal_tags`; no `category_id` on `year_goals` or `events` | tags are shared; classified by tags only |
+| Reaching a goal makes a Timeline event with the goal's tags | `events` with `kind` 'goal_reached' and `goal_id`, its id derived from the goal (so only one); `event_tags` copied from the goal's tags | reaching a goal |
 | Not linked to metrics | no `metric_id` on `year_goals` | not linked to metrics |
 | States | `year_goals.state` ('open', 'reached', 'not_reached', 'dropped'), `closed_on`, `archived_at`, `deleted_at` | each kind |
 | **Phase 6** | | |
@@ -150,7 +159,7 @@ The tests are in `web/src/model/`: `features.test.ts` unless another file is nam
 **Left on purpose for numbered migrations after 0.7.0:**
 
 - reminders and notifications (Phase 11);
-- the game (Phase 8; `metrics.template_key` is its hook);
+- the game (Phase 8): its hooks are `metrics.template_key` and the built-in tags its badges are counted per;
 - health-app connections (the 'health' source exists, the links to the apps don't);
 - the account-to-profile map, which lives in the cloud (Phase 10).
 
@@ -175,6 +184,7 @@ The tests are in `web/src/model/`: `features.test.ts` unless another file is nam
 - **A value:** it was JSON; now `value` REAL plus `level_id`, `version_id` and `source`.
 - **A metric's definition:** `metrics.options` JSON is now columns of `metric_versions`, `metric_levels` and
   `metric_goals`.
+- **Positions:** INTEGER in 0011; now fractional REAL.
 - **Renamed or split tables:**
   - `skipped` becomes `day_marks`;
   - `events.tags` JSON becomes `event_tags`;
@@ -198,10 +208,12 @@ The tests are in `web/src/model/`: `features.test.ts` unless another file is nam
 - **The Repository carries rules SQL used to enforce.** Its tests run `checkModel` after every write (4.2).
 - **Derived ids depend on a fixed namespace.** Changing it would change every derived id, so a test pins one.
 - **Two profiles under one account can show duplicates** until the user merges them (Phase 10).
-- **Readings of the plan to confirm at acceptance:**
-  - *Chaining* is habit stacking: a metric follows a cue. If it meant streaks, nothing is stored: streaks are
-    derived.
+- **Settled at acceptance** (20 Dec 2026):
+  - *Chaining* is habit stacking: a metric follows a cue.
   - *Lists* are the user's own selections, apart from categories. A metric can be in several lists.
   - *Paused* has its own table, `metric_pauses`, instead of the draft's `paused_until`, so stats know every paused
     day, not only the current pause.
   - *Deleted* is `deleted_at`, the same in every table, not a fourth `state`.
+  - Year goals and their events have no category (tags only); positions are fractional; a metric's goal can be
+    measured over a year.
+  - The additions to the draft: a level's `score`, the 'sum' measure, and `closed_on`.

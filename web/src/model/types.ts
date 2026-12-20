@@ -104,6 +104,7 @@ export interface MetricLevelRow extends Deletable {
 
 export type GoalDirection = 'at_least' | 'at_most';
 export type Period = 'day' | 'week' | 'month';
+export type GoalPeriod = Period | 'year';
 
 export interface MetricGoalRow extends Deletable {
   metric_id: string;
@@ -111,7 +112,7 @@ export interface MetricGoalRow extends Deletable {
   direction: GoalDirection;
   floor: number | null;
   target: number | null;
-  period: Period;
+  period: GoalPeriod;
   frequency: number | null;
 }
 
@@ -182,7 +183,6 @@ export interface EventRow extends Deletable {
   kind: EventKind;
   title: string;
   text: string;
-  category_id: string | null;
   metric_id: string | null;
   goal_id: string | null;
 }
@@ -206,7 +206,6 @@ export interface YearGoalRow extends Deletable {
   kind: YearGoalKind;
   title: string;
   note: string;
-  category_id: string | null;
   position: number;
   target: number | null;
   unit: string | null;
