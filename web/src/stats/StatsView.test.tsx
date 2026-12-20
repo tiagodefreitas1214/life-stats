@@ -1,18 +1,16 @@
 // @vitest-environment jsdom
 // The Stats tab as the user meets it: the range, the chart and its controls, the cards, the months and weekdays,
 // everything logged. CorrelationsPanel.test.tsx covers the correlation panel. (Exports come back in step 4.6.)
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { TipLayer } from '../charts/tip';
-import { goDay } from '../log/session';
+import { getDayState, loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
 import { seedStore } from '../testing/fixtures';
 import { statsLog } from './fixtures';
 import { getPlace, startStatsPlace } from './place';
 import { StatsView } from './StatsView';
-
-vi.mock('../log/session', () => ({ goDay: vi.fn() }));
 
 const showView = vi.fn();
 const saveHash = vi.fn();
@@ -118,9 +116,12 @@ test('a month opens in the chart, as a custom range', () => {
   expect((document.getElementById('r-from') as HTMLInputElement).value).toBe('2026-11-02');
 });
 
-test('a day in Everything logged opens on the Log tab', () => {
+test('a day in Everything logged opens on the Log tab', async () => {
+  // The real day session, not a mock: with isolate off, a mock may miss a view another file imported first.
+  setDayUi({ confirm: () => true, present: (apply) => apply() });
+  loadDay('2026-12-08');
   open();
   fireEvent.click(screen.getByTitle('Edit Monday, 7 December 2026'));
   expect(showView.mock.calls[0]?.[0]).toBe('today');
-  expect(goDay).toHaveBeenCalledWith('2026-12-07');
+  await waitFor(() => expect(getDayState().day).toBe('2026-12-07'));
 });

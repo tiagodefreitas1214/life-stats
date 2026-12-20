@@ -7,8 +7,13 @@ import desktopLockText from '../../desktop/package-lock.json?raw';
 import desktopPackageText from '../../desktop/package.json?raw';
 import cargoLock from '../../desktop/src-tauri/Cargo.lock?raw';
 import cargoToml from '../../desktop/src-tauri/Cargo.toml?raw';
+import buildRs from '../../desktop/src-tauri/build.rs?raw';
+import capabilityText from '../../desktop/src-tauri/capabilities/default.json?raw';
 import appIcon from '../../desktop/src-tauri/icons/icon.ico?inline';
 import tauriConfText from '../../desktop/src-tauri/tauri.conf.json?raw';
+import tauriDevConfText from '../../desktop/src-tauri/tauri.dev.conf.json?raw';
+import mainRs from '../../desktop/src-tauri/src/main.rs?raw';
+import pageHtml from '../index.html?raw';
 import webLockText from '../package-lock.json?raw';
 import webPackageText from '../package.json?raw';
 import pageIcon from '../public/icon.ico?inline';
@@ -26,6 +31,12 @@ interface TauriConf {
   productName: string;
   version: string;
   identifier: string;
+  build: {
+    frontendDist: string;
+    devUrl: string;
+    beforeDevCommand: { script: string; cwd: string };
+    beforeBuildCommand: { script: string; cwd: string };
+  };
   app: { security: { csp: string } };
   bundle: { active: boolean; targets: string[]; windows: { nsis: Record<string, unknown> } };
 }
@@ -43,11 +54,7 @@ const workflows = import.meta.glob<string>('../../.github/workflows/*.yml', {
 const adrs = Object.values(
   import.meta.glob<string>('../../docs/adr/[0-9]*.md', { query: '?raw', import: 'default', eager: true }),
 ).join('\n');
-const desktopPages = import.meta.glob<string>('../../desktop/src/*.html', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
+const capabilities = import.meta.glob('../../desktop/src-tauri/capabilities/*', { query: '?raw', eager: true });
 
 /** Line endings as \n, so a file checked out with CRLF reads the same. */
 const lf = (text: string) => text.replace(/\r\n/g, '\n');
@@ -124,14 +131,53 @@ test('the installer is NSIS, per user, with Tauri’s own script and nothing run
   expect(bundle.windows.nsis).not.toHaveProperty('installerHooks');
 });
 
-test('the app’s own pages load no script from elsewhere', () => {
-  expect(tauriConf.app.security.csp).toContain("default-src 'self'");
-  expect(Object.keys(desktopPages).length).toBeGreaterThan(0);
-  for (const [name, page] of Object.entries(desktopPages)) {
-    expect(page, `${name}: an inline script breaks the CSP`).not.toMatch(/<script>(?!<\/script>)/);
-    const outside = page.replace(/href="[^"]*\.css"/g, '').replace(/http-equiv/g, '');
-    expect(outside, name).not.toContain('http');
-  }
+test('the app shows the built page, which loads no script from elsewhere', () => {
+  // Tauri adds the hash of the page's one inline script (the look for the first frame) to this CSP when it builds.
+  // Every path here is relative to src-tauri/: the CLI runs the commands from there, not from desktop/.
+  const { build } = tauriConf;
+  expect(build.frontendDist).toBe('../../web/dist');
+  expect(build.beforeBuildCommand).toEqual({ script: 'npm run build', cwd: '../../web' });
+  expect(build.beforeDevCommand).toEqual({ script: 'npm run dev', cwd: '../../web' });
+  expect(build.devUrl).toBe('http://localhost:5173'); // vite.config.ts: port 5173, strictPort
+  const csp = tauriConf.app.security.csp;
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("script-src 'self'");
+  expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|https?:\/\/(?!ipc\.localhost)/);
+  expect(pageHtml).not.toMatch(/<script[^>]+src="(https?:)?\/\//);
+  expect(pageHtml).not.toMatch(/<link[^>]+href="(https?:)?\/\//);
+  expect([...pageHtml.matchAll(/<script>/g)].length, 'one inline script: the look').toBe(1);
+});
+
+test('a debug build runs as Life Stats (dev), with an identifier of its own', () => {
+  // Its single instance and its WebView folder never meet the installed app's (ADR 0012). main.rs refuses to start a
+  // debug build without it.
+  const dev = JSON.parse(tauriDevConfText) as Partial<TauriConf>;
+  expect(dev.identifier).toBe(tauriConf.identifier + '.dev');
+  expect(dev.identifier!.toLowerCase().replace(/[-\s]/g, '')).not.toBe('lifestats');
+  expect(dev.productName).toBe('Life Stats (dev)');
+  expect(Object.keys(dev).sort()).toEqual(['$schema', 'identifier', 'productName']);
+  expect((JSON.parse(desktopPackageText) as { scripts: Record<string, string> }).scripts.dev).toBe(
+    'tauri dev --config src-tauri/tauri.dev.conf.json',
+  );
+  expect(mainRs).toContain('identifier.ends_with(".dev")');
+});
+
+test('the page may call the two storage commands and nothing else', () => {
+  // ADR 0012: db_query and db_batch, declared in build.rs, registered in main.rs, allowed by the one capability.
+  const capability = JSON.parse(capabilityText) as { windows: string[]; permissions: string[]; remote?: unknown };
+  expect(Object.keys(capabilities)).toHaveLength(1);
+  expect(capability.windows).toEqual(['main']);
+  expect(capability.permissions).toEqual(['core:default', 'allow-db-query', 'allow-db-batch']);
+  expect(capability).not.toHaveProperty('remote');
+  expect(lf(buildRs)).toContain('.commands(&["db_query", "db_batch"])');
+  expect(mainRs).toContain('generate_handler![db_query, db_batch]');
+  expect(mainRs.match(/#\[tauri::command/g)).toHaveLength(2);
+});
+
+test('the page’s Tauri API moves with the tauri crate', () => {
+  const crate = new Map(cargoDependencies()).get('tauri')!.replace(/^=/, '');
+  const api = webPackage.dependencies?.['@tauri-apps/api'] ?? '';
+  expect(api.split('.').slice(0, 2), 'the same minor version').toEqual(crate.split('.').slice(0, 2));
 });
 
 test('the workflows use actions that run on Node 24', () => {

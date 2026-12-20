@@ -1,10 +1,7 @@
 // The SqlDriver of a browser page (ADR 0012): the database lives in db/worker.ts, on the origin's private file system,
 // and the worker holds the lock that keeps it to one page at a time.
-import type { SqlDriver } from './driver';
+import { DatabaseTaken, type SqlDriver } from './driver';
 import type { Answer, Ask } from './worker';
-
-/** Another tab or window of this page holds the database. */
-export class DatabaseTaken extends Error {}
 
 type Question = Ask extends infer A ? (A extends { id: number } ? Omit<A, 'id'> : never) : never;
 

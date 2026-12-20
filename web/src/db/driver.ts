@@ -1,5 +1,5 @@
-// The one interface every SQLite driver implements (ADR 0012): the native file under Tauri (step 4.5), SQLite WASM on
-// OPFS in a browser (step 4.3), and SQLite WASM in memory for the tests (memory.ts). The Repository is built on it and
+// The one interface every SQLite driver implements (ADR 0012): the native file under Tauri (native.ts), SQLite WASM on
+// OPFS in a browser (browser.ts), and SQLite WASM in memory for the tests (memory.ts). The Repository is built on it and
 // never knows which driver it has.
 
 /** What a column holds: text, a number, or null (PowerSync's client rules: no blobs, yes/no as 1/0, JSON as text). */
@@ -20,3 +20,6 @@ export interface SqlDriver {
   batch(statements: Statement[]): Promise<void>;
   close(): Promise<void>;
 }
+
+/** Another tab, window or app holds the database: the page says the app is already open. */
+export class DatabaseTaken extends Error {}

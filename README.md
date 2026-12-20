@@ -198,14 +198,15 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 
 - The Windows app is in `desktop/`: [Tauri](https://tauri.app) 2
   ([ADR 0004](docs/adr/0004-tauri-desktop-capacitor-mobile.md), [ADR 0009](docs/adr/0009-desktop-app-dependencies.md)).
-  While the app is rebuilt it shows a page saying so; Phase 4 gives it its own database
-  ([ADR 0012](docs/adr/0012-where-the-database-lives.md)). It needs Rust, the MSVC build tools and Node.js (see
+  It shows the page, on its own database: a SQLite file in `%APPDATA%\LifeStats-dev`, filled with the demo the first
+  time, never the installed app's folder ([ADR 0012](docs/adr/0012-where-the-database-lives.md)). Run from source, it
+  is "Life Stats (dev)", with an identifier of its own. It needs Rust, the MSVC build tools and Node.js (see
   [docs/dev-setup.md](docs/dev-setup.md)):
 
   ```
   cd desktop
   npm ci                                                                   # the pinned Tauri CLI
-  npm run dev                                                              # run it from source
+  npm run dev                                                              # run it from source, with the page's dev server
   cd src-tauri; cargo test                                                 # the app's own tests
   ```
 

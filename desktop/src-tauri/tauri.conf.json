@@ -5,12 +5,15 @@
   "version": "0.2.0",
   "identifier": "com.tiagodefreitas.lifestats",
   "build": {
-    "frontendDist": "../src"
+    "frontendDist": "../../web/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": { "script": "npm run dev", "cwd": "../../web" },
+    "beforeBuildCommand": { "script": "npm run build", "cwd": "../../web" }
   },
   "app": {
     "windows": [],
     "security": {
-      "csp": "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:"
+      "csp": "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
     }
   },
   "bundle": {

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window: Tauri core's defaults and the two storage commands, nothing else (ADR 0012).",
+  "windows": ["main"],
+  "permissions": ["core:default", "allow-db-query", "allow-db-batch"]
+}

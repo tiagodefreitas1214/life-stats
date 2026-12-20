@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { setEntries } from '../data';
-import { goDay } from '../log/session';
+import { getDayState, loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
@@ -12,8 +12,6 @@ import { memoryRepository, seedStore } from '../testing/fixtures';
 import type { Config } from '../types';
 import { longDate } from '../util';
 import { MissingView } from './MissingView';
-
-vi.mock('../log/session', () => ({ goDay: vi.fn() }));
 
 const CONFIG: Config = {
   startDate: '2026-12-04',
@@ -96,12 +94,15 @@ test('when skipping fails, nothing moves and the page says why', async () => {
   expect(skipButton('Gym', '2026-12-06')).not.toBeNull();
 });
 
-test('Fill in opens that day on the Log tab', () => {
+test('Fill in opens that day on the Log tab', async () => {
+  // The real day session, not a mock: with isolate off, a mock may miss a view another file imported first.
+  setDayUi({ confirm: () => true, present: (apply) => apply() });
+  loadDay('2026-12-07');
   render(<MissingView />);
   const row = screen.getByText(longDate('2026-12-05')).closest('.missrow') as HTMLElement;
   fireEvent.click(within(row).getByRole('button', { name: 'Fill in' }));
   expect(showView).toHaveBeenCalledWith('today', undefined);
-  expect(goDay).toHaveBeenCalledWith('2026-12-05');
+  await waitFor(() => expect(getDayState().day).toBe('2026-12-05'));
 });
 
 test('with every required value logged, it says so', () => {
