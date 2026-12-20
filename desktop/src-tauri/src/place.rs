@@ -76,13 +76,27 @@ fn is_real_folder(dir: &Path, appdata: &Path) -> bool {
     first == REAL || first.starts_with(REAL_COPIES)
 }
 
-/// A path as one comparable string: absolute, the real path when it exists (links followed), in lower case, with
-/// backslashes and no trailing one.
+/// A path as one comparable string: absolute, in lower case, with backslashes and no trailing one, and real as far as
+/// it exists. The deepest folder that exists is resolved (links followed, 8.3 short names such as RUNNER~1 made long)
+/// and the parts not made yet are added back, so a folder spelled two ways gives one key even before it exists.
 fn key(path: &Path) -> String {
-    let path = std::fs::canonicalize(path)
-        .or_else(|_| std::path::absolute(path))
-        .unwrap_or_else(|_| path.to_path_buf());
-    let text = path.to_string_lossy().replace('/', "\\");
+    let full = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut resolved = full.clone();
+    let mut missing = Vec::new();
+    let mut at = Some(full.as_path());
+    while let Some(dir) = at {
+        if let Ok(real) = std::fs::canonicalize(dir) {
+            resolved = missing
+                .iter()
+                .rev()
+                .fold(real, |p: PathBuf, part| p.join(part));
+            break;
+        }
+        let Some(name) = dir.file_name() else { break };
+        missing.push(name);
+        at = dir.parent();
+    }
+    let text = resolved.to_string_lossy().replace('/', "\\");
     let text = text.strip_prefix(r"\\?\").unwrap_or(&text);
     text.trim_end_matches('\\').to_lowercase()
 }
