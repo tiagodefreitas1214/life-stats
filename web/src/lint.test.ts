@@ -1,5 +1,6 @@
-// The lint rule that keeps the page off the network (ADR 0002, 0012): its data is in its own database, behind the
-// repository, so no module may fetch.
+// The lint rules with a reason of their own: the page stays off the network (ADR 0002, 0012), since its data is in
+// its own database behind the repository, so no module may fetch; and no test mocks a module, since the test files of
+// a worker share their modules (vite.config.ts).
 import { ESLint } from 'eslint';
 import { expect, test } from 'vitest';
 
@@ -24,6 +25,17 @@ test(
         'no-restricted-globals',
       );
     }
+  },
+  COLD_START_MS,
+);
+
+test(
+  'a module mock in a test is stopped by the linter: test files share their modules, so it would work only by chance',
+  async () => {
+    const mock = "import { vi } from 'vitest';\nvi.mock('@tauri-apps/api/core', () => ({}));\n";
+    expect(await rulesBroken(mock, 'src/db/native.test.ts')).toContain('no-restricted-properties');
+    const late = "import { vi } from 'vitest';\nvi.doMock('./driver', () => ({}));\n";
+    expect(await rulesBroken(late, 'src/db/native.test.ts')).toContain('no-restricted-properties');
   },
   COLD_START_MS,
 );
