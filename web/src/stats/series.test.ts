@@ -106,15 +106,133 @@ test('the week still running has no goal colour and isn’t counted, unless it i
   // An average can still move: this week is drawn, in progress, and left out of both.
   const w = chart(water);
   expect(w.pts.map((p) => p.status)).toEqual(['ok', 'low', 'ok', 'ok', 'low', 'neutral']);
-  expect(w.pts.at(-1)).toMatchObject({ v: 3, judged: false, statusStr: 'In progress' });
+  expect(w.pts.at(-1)).toMatchObject({ v: 3, tally: null, statusStr: 'In progress' });
   expect(card(water)).toBe('Goal met in 3 of 5 weeks');
   expect(seriesSummary(w, 'week')).toContain('3 of 5 weeks at the goal or better');
 
   // "At least 20 a week" reached on Monday is certain: met on the chart and on the card.
   const p = chart(pages);
-  expect(p.pts.at(-1)).toMatchObject({ status: 'ok', judged: true, statusStr: '✓ Goal met' });
+  expect(p.pts.at(-1)).toMatchObject({ status: 'ok', tally: 'hit', statusStr: '✓ Goal met' });
   expect(card(pages)).toBe('Goal met in 4 of 6 weeks');
   expect(seriesSummary(p, 'week')).toContain('4 of 6 weeks at the goal or better');
+});
+
+// ------------------------------------------------------------ a bucket that is the goal's own period
+
+/** Weeks by the goal's judgement: the two full weeks before TODAY's (23 Nov and 30 Nov), and TODAY's own. */
+const WEEKS = ['2026-11-23', '2026-11-30', '2026-12-07'];
+const byWeek = (m: TestMetric) => chartSeries(shownOf(m.def, TODAY)!, bucketsOf(WEEKS[0]!, TODAY, 'week'), 'week');
+const cardOf = (m: TestMetric) => goalSummary(shownOf(m.def, TODAY)!, WEEKS[0]!, TODAY)?.text;
+const tally = (x: ReturnType<typeof byWeek>) => x.pts.map((p) => [p.status, p.tally]);
+
+test('met, and met with the ideal, as the goal judged the week: its colour, and a hit, whatever the line says', () => {
+  // "At most 10 a week, ideal 6", typed on two days of each week: the weekly rate (5 ÷ 2 × 7) is over the line.
+  const m = new TestMetric({ name: 'Spend', summary: 'total' });
+  const v = m.version(WEEKS[0]!, { unit: '€' });
+  m.goal(WEEKS[0]!, { measure: 'total', direction: 'at_most', period: 'week', target: 10, ideal: 6 });
+  seedMetrics(
+    [m],
+    [
+      loggedOn('2026-11-23', [m, typed(v, 2.5)]),
+      loggedOn('2026-11-25', [m, typed(v, 2.5)]), // 5: the ideal
+      loggedOn('2026-11-30', [m, typed(v, 4)]),
+      loggedOn('2026-12-02', [m, typed(v, 4)]), // 8: the goal
+    ],
+  );
+  const chart = byWeek(m);
+  expect(tally(chart)).toEqual([
+    ['good', 'hit'],
+    ['ok', 'hit'],
+    ['empty', null], // this week: nothing yet, and open
+  ]);
+  expect(chart.pts[0]?.statusStr).toBe('★ Ideal');
+  expect(cardOf(m)).toBe('Goal met in 2 of 2 weeks · ideal in 1');
+  expect(seriesSummary(chart, 'week')).toContain('2 of 2 weeks at the goal or better');
+});
+
+test('missed, as the goal judged the week: its colour, and counted, though the weekly rate is over the line', () => {
+  // "At least 20 a week", typed on three days: 18 in all, a rate of 42 a week.
+  const m = new TestMetric({ name: 'Pages', summary: 'total' });
+  const v = m.version(WEEKS[0]!, { unit: 'pages' });
+  m.goal(WEEKS[0]!, { measure: 'total', period: 'week', target: 20 });
+  const days = ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'];
+  seedMetrics(
+    [m],
+    days.map((d) => loggedOn(d, [m, typed(v, 6)])), // 18, then 24
+  );
+  const chart = byWeek(m);
+  expect(tally(chart).slice(0, 2)).toEqual([
+    ['low', 'miss'],
+    ['ok', 'hit'],
+  ]);
+  expect(chart.pts[0]?.statusStr).toBe('! Goal missed');
+  expect(cardOf(m)).toBe('Goal met in 1 of 2 weeks');
+  expect(seriesSummary(chart, 'week')).toContain('1 of 2 weeks at the goal or better');
+});
+
+test('undecided, a required day left unanswered: no goal colour, one of the weeks but not a hit, and why', () => {
+  const m = new TestMetric({ name: 'Sleep' });
+  const v = m.version(WEEKS[0]!, { unit: 'h', required: 1 });
+  m.goal(WEEKS[0]!, { measure: 'average', period: 'week', target: 7 });
+  // Every day at 8, but Thursday 3 Dec left unanswered: the week's average could still go either way.
+  const log = listDays(WEEKS[0]!, '2026-12-07')
+    .filter((d) => d !== '2026-12-03')
+    .map((d) => loggedOn(d, [m, typed(v, 8)]));
+  seedMetrics([m], log);
+  const chart = byWeek(m);
+  expect(tally(chart)).toEqual([
+    ['ok', 'hit'],
+    ['neutral', 'miss'],
+    ['neutral', null], // this week, still running
+  ]);
+  expect(chart.pts[1]?.statusStr).toBe('Undecided: a required day is still unanswered');
+  expect(cardOf(m)).toBe('Goal met in 1 of 2 weeks');
+  expect(seriesSummary(chart, 'week')).toContain('1 of 2 weeks at the goal or better');
+});
+
+test('open, or nothing to judge (a first week not met): no goal colour, and not counted', () => {
+  // From Wednesday 25 Nov: that week, at 6, is cut short and not met, so it is not judged.
+  const m = new TestMetric({ name: 'Diet' });
+  const v = m.version('2026-11-25', { min: 0, max: 10 });
+  m.goal('2026-11-25', { measure: 'average', period: 'week', target: 7 });
+  const log = listDays('2026-11-25', '2026-12-07').map((d) => loggedOn(d, [m, typed(v, d < '2026-11-30' ? 6 : 8)]));
+  seedMetrics([m], log);
+  const chart = byWeek(m);
+  expect(tally(chart)).toEqual([
+    ['neutral', null], // nothing to judge
+    ['ok', 'hit'],
+    ['neutral', null], // open: this week, at 8 so far
+  ]);
+  expect(chart.pts.map((p) => p.statusStr)).toEqual(['', '✓ Goal met', 'In progress']);
+  expect(cardOf(m)).toBe('Goal met in 1 of 1 week');
+  expect(seriesSummary(chart, 'week')).toContain('1 of 1 week at the goal or better');
+});
+
+test('a goal that counts days: no daily line on the week chart, the days in its tooltip; the day chart keeps it', () => {
+  // "7.5 h or more on at least 5 days a week".
+  const m = new TestMetric({ name: 'Sleep' });
+  const v = m.version(WEEKS[0]!, { unit: 'h' });
+  m.goal(WEEKS[0]!, { target: 7.5, days_count: 5, days_limit: 'at_least', period: 'week' });
+  // Week 1: five nights of 8 and two of 6 (an average of 7.43, under 7.5); week 2: four of 8 and three of 7 (7.57).
+  const hours = [8, 8, 8, 8, 8, 6, 6, 8, 8, 8, 8, 7, 7, 7];
+  seedMetrics(
+    [m],
+    listDays(WEEKS[0]!, '2026-12-06').map((d, i) => loggedOn(d, [m, typed(v, hours[i]!)])),
+  );
+  const chart = byWeek(m);
+  expect(chart.pts.map((p) => p.line)).toEqual([null, null, null]);
+  expect(tally(chart).slice(0, 2)).toEqual([
+    ['ok', 'hit'],
+    ['low', 'miss'],
+  ]);
+  expect(chart.pts[0]?.extra).toContain('5 of 5 days at 7.5 h or more');
+  expect(chart.pts[1]?.extra).toContain('4 of 5 days at 7.5 h or more');
+  expect(cardOf(m)).toBe('Goal met in 1 of 2 weeks');
+  expect(seriesSummary(chart, 'week')).toContain('1 of 2 weeks at the goal or better');
+  expect(legendItems([chart], 'week').map((x) => x.text)).toContain('✓ Goal met');
+  // Day by day, each night against 7.5 h.
+  const days = chartSeries(shownOf(m.def, TODAY)!, bucketsOf(WEEKS[0]!, '2026-11-29', 'day'), 'day');
+  expect(days.pts[0]?.line).toEqual({ goal: 7.5, high: null, ideal: null, lower: false });
 });
 
 test('a mood metric over five weeks gets a trend line and marks the timeline’s events', () => {

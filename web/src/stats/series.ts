@@ -1,10 +1,12 @@
 // What the Over time chart shows, with no DOM: each charted metric's buckets with their values, goal and ideal lines,
 // statuses and tooltip lines, the days its measurement changed, the sentence above each chart, the legend, and the
-// grouping the chart can use. A bucket still running (it holds today) has no goal colour and isn't counted in the
-// sentence until its result is certain, as the cards count it (the spec's Clarifications).
+// grouping the chart can use. A bucket that is the goal's own period (a week, for a goal judged by the week) is
+// coloured and counted as the goal judged it, as the cards count it; any other bucket against its goal line, and
+// not at all while it runs (the spec's Clarifications).
 import { events, judgedOf, loggedDay, marksEvents, today } from '../data';
 import { t } from '../i18n';
-import { judgedOver } from '../metrics/goals';
+import { versionOn } from '../metrics/defs';
+import { goalKind, judgedOver, type Judged } from '../metrics/goals';
 import type { Reading } from '../metrics/reading';
 import {
   bucketLong,
@@ -12,6 +14,7 @@ import {
   bucketValue,
   bucketsOf,
   changesIn,
+  conditionText,
   dayValues,
   goalLineOf,
   granFor,
@@ -31,6 +34,7 @@ import {
   type Status,
 } from '../stats';
 import { daysFrom } from '../metrics/calendar';
+import type { Day } from '../model/types';
 import { excerpt, fmt, fmt1, isWeekend, mean, numText, plural, shortDate, type Counted } from '../util';
 
 /** Why a day has no value: before the metric's first day, paused, skipped, kept from before, measured another way… */
@@ -58,8 +62,8 @@ interface SeriesPoint {
   /** The goal and ideal lines at this bucket; null where it has none. */
   line: GoalLine | null;
   status: Status;
-  /** True when the chart's sentence counts it against the goal: it has a line, and it is over or already certain. */
-  judged: boolean;
+  /** How the chart's sentence counts it: met, missed or undecided, or not at all. */
+  tally: Tally;
   /** Tooltip lines under the value. */
   extra: string[];
   /** A week or month cut short by the range edge is still drawn, but too thin to call the "highest". */
@@ -85,6 +89,70 @@ export interface Series {
 
 const FULL: Record<Gran, number> = { day: 1, week: 4, month: 14 };
 
+/** How "N of M at the goal or better" counts a bucket: a hit, one of the M only, or not at all. */
+export type Tally = 'hit' | 'miss' | null;
+
+/** A bucket's goal colour, how the sentence counts it, and its status words in the tooltip. */
+interface Mark {
+  status: Status;
+  tally: Tally;
+  statusStr: string;
+}
+
+/**
+ * The goal's judged periods that a chart by `gran` draws one bucket for, by their first day: days for a daily goal,
+ * weeks or months for one judged by the week or the month. "Every N days" is judged by the time, never a bucket.
+ */
+function ownPeriods(s: Shown, gran: Gran): Map<Day, Judged> {
+  const out = new Map<Day, Judged>();
+  if (!s.def.goals.some((g) => g.deleted_at === null)) return out;
+  for (const j of judgedOf(s.def).results) {
+    if (j.goal.every_days === null && judgedOver(j.goal) === gran) out.set(j.start, j);
+  }
+  return out;
+}
+
+/** The first day of the period a bucket stands for, cut by the range or not. */
+const periodStart = (b: Bucket, gran: Gran): Day => (gran === 'month' ? b.key + '-01' : b.key);
+
+/**
+ * A bucket that is the goal's own period, finished or not, as the goal judged it, so the chart counts what the card
+ * counts: met (★ with the ideal) and missed in their colours; undecided, a required day still unanswered, with no
+ * colour, one of the M but not a hit; open, or nothing to judge (a first week not met), neither.
+ */
+function judgedMark(j: Judged, v: number | null): Mark {
+  const drawn = (status: Status): Status => (v === null ? 'empty' : status);
+  if (j.verdict === 'met') {
+    const status = j.ideal ? 'good' : 'ok';
+    return { status: drawn(status), tally: 'hit', statusStr: statusWord(status) };
+  }
+  if (j.verdict === 'missed') return { status: drawn('low'), tally: 'miss', statusStr: statusWord('low') };
+  if (j.verdict === 'undecided') return { status: drawn('neutral'), tally: 'miss', statusStr: t('series.undecided') };
+  const open = j.verdict === 'open' && v !== null;
+  return { status: drawn('neutral'), tally: null, statusStr: open ? statusWord('neutral', true) : '' };
+}
+
+/** Any other bucket: against its goal line, only a reference; while it runs, in progress and not counted. */
+function lineMark(v: number | null, line: GoalLine | null, running: boolean): Mark {
+  if (running && v !== null && line) return { status: 'neutral', tally: null, statusStr: statusWord('neutral', true) };
+  const status = lineStatus(v, line);
+  if (status === 'neutral' || status === 'empty') return { status, tally: null, statusStr: '' };
+  return { status, tally: status === 'low' ? 'miss' : 'hit', statusStr: statusWord(status) };
+}
+
+/** "4 of 5 days at 7.5 h or more": a period of a goal that counts days, as it judged them. */
+function daysText(s: Shown, j: Judged): string {
+  const now = today();
+  const day = j.end < now ? j.end : now;
+  const version = versionOn(s.def, day);
+  const cond = version ? conditionText(s, j.goal, version, day) : '';
+  const done = j.value ?? 0;
+  const need = j.goal.days_count ?? 0;
+  return j.goal.days_limit === 'at_most'
+    ? t('series.daysAtMost', { days: plural(done, 'day'), cond, limit: plural(need, 'day') })
+    : t('series.daysAt', { done, days: plural(need, 'day'), cond });
+}
+
 /** A goal line's number in words, as the chart counts: "2.5 L", "3 days / week". */
 function lineText(s: Shown, v: number, gran: Gran): string {
   if (s.summary === 'average') return s.version.unit ? numText(s.version, Math.round(v * 10) / 10) : fmt1(v);
@@ -105,12 +173,14 @@ export function chartSeries(s: Shown, buckets: Bucket[], gran: Gran): Series {
   const marked = marksEvents(s.def);
 
   const now = today();
+  const periods = ownPeriods(s, gran);
+  const counted = s.version.type === 'number' || s.version.type === 'scale';
   const pts = buckets.map((b, i): SeriesPoint => {
     const r = bucketValue(s, dv, b, gran);
     const line = goalLineOf(s, b, gran);
+    const own = periods.get(periodStart(b, gran));
     const running = b.days[0]! <= now && b.days.at(-1)! >= now;
-    const status = running ? runningStatus(s, b, gran, r.v, line) : lineStatus(r.v, line);
-    const undecided = running && r.v !== null && line !== null && status === 'neutral';
+    const mark = own ? judgedMark(own, r.v) : lineMark(r.v, line, running);
     const extra: string[] = [];
     const avg7 = trend?.[i] ?? null;
     if (r.v !== null && gran === 'day') {
@@ -128,6 +198,7 @@ export function chartSeries(s: Shown, buckets: Bucket[], gran: Gran): Series {
       extra.push(t('series.lowHigh', { lo: fmt(r.lo), hi: fmt(r.hi) }));
     if (r.v !== null && s.summary === 'level' && gran !== 'day') extra.push(levelCounts(s, dv, b));
     if (line) extra.push(goalLineWords(s, line, gran));
+    if (own && counted && goalKind(own.goal) === 'days') extra.push(daysText(s, own));
     if (gran !== 'day') extra.push(t('series.countedOf', { counted: r.counted, count: r.n }));
     const notes = marked ? events.filter((a) => b.days.includes(a.day)) : [];
     for (const a of notes.slice(0, 3)) extra.push('◆ ' + excerpt(a.title || a.text));
@@ -137,8 +208,8 @@ export function chartSeries(s: Shown, buckets: Bucket[], gran: Gran): Series {
       lo: r.lo,
       hi: r.hi,
       line,
-      status,
-      judged: line !== null && r.v !== null && !undecided,
+      status: mark.status,
+      tally: mark.tally,
       extra,
       full: r.n >= FULL[gran],
       mark: notes.length > 0,
@@ -148,34 +219,12 @@ export function chartSeries(s: Shown, buckets: Bucket[], gran: Gran): Series {
       major: gran === 'day' && b.key.endsWith('-01'),
       valueStr:
         r.v !== null ? valueText(s, r.v, gran) : gran === 'day' ? blankReason(reading) : t('stat.nothingLogged'),
-      statusStr: undecided
-        ? statusWord(status, true)
-        : status === 'neutral' || status === 'empty'
-          ? ''
-          : statusWord(status),
+      statusStr: mark.statusStr,
     };
   });
   const bucketOf = (day: string) => buckets.findIndex((b) => b.days[0]! <= day && b.days.at(-1)! >= day);
   const changes = changesIn(s, first, last).map((c) => ({ ...c, i: bucketOf(c.day) }));
   return { s, pts, trend, overall, changes, withData: pts.filter((p) => p.v !== null) };
-}
-
-/**
- * The bucket that holds today: its colour only once its result is certain, which is known when it is the goal's own
- * period (this week, for a goal judged by the week): met (★ with the ideal) or missed, as the goal judged it. Any other
- * bucket still running is "in progress", with no goal colour, so the chart never says more than the card.
- */
-function runningStatus(s: Shown, b: Bucket, gran: Gran, v: number | null, line: GoalLine | null): Status {
-  if (v === null) return 'empty';
-  if (!line) return 'neutral';
-  const [first, last] = [b.days[0]!, b.days.at(-1)!];
-  const results = judgedOf(s.def).results;
-  for (let i = results.length - 1; i >= 0 && results[i]!.end >= first; i--) {
-    const j = results[i]!;
-    if (j.start > first || j.end < last || j.goal.every_days !== null || judgedOver(j.goal) !== gran) continue;
-    return j.verdict === 'met' ? (j.ideal ? 'good' : 'ok') : j.verdict === 'missed' ? 'low' : 'neutral';
-  }
-  return 'neutral';
 }
 
 /** "goal 2.5 L or more · ideal 3 L": a bucket's lines in the chart's units, for its tooltip. */
@@ -221,9 +270,10 @@ export function seriesSummary(series: Series, gran: Gran): string {
     const best = fullOnes.reduce((a, b) => ((b.v ?? 0) > (a.v ?? 0) ? b : a));
     parts.push(t('series.highest', { when: best.long, v: valueText(s, best.v ?? 0, gran) }));
   }
-  const judged = series.withData.filter((p) => p.judged);
+  // Every bucket counted against the goal, with a value or not: a week judged missed with nothing logged counts too.
+  const judged = series.pts.filter((p) => p.tally !== null);
   if (judged.length) {
-    const hits = judged.filter((p) => p.status === 'good' || p.status === 'ok').length;
+    const hits = judged.filter((p) => p.tally === 'hit').length;
     parts.push(t('series.atGoal', { hits, n: plural(judged.length, unitWord) }));
   }
   return parts.join(' · ');
@@ -241,8 +291,11 @@ export function legendItems(list: Series[], gran: Gran): LegendItem[] {
   const items: LegendItem[] = [];
   const shown = list.map((x) => x.s);
   const lines = list.flatMap((x) => x.pts.map((p) => p.line)).filter((l) => l !== null);
-  if (lines.length) {
-    if (lines.some((l) => l.ideal !== null)) items.push({ sw: 'f-good', text: t('status.good') });
+  const statuses = new Set(list.flatMap((x) => x.pts.map((p) => p.status)));
+  // Goal colours come from a goal line, or from the goal's own periods as it judged them (with or without a line).
+  if (lines.length || statuses.has('ok') || statuses.has('low') || statuses.has('good')) {
+    if (lines.some((l) => l.ideal !== null) || statuses.has('good'))
+      items.push({ sw: 'f-good', text: t('status.good') });
     items.push({ sw: 'f-ok', text: t('status.ok') }, { sw: 'f-low', text: t('status.low') });
   }
   const trended = list.find((x) => x.trend);

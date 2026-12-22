@@ -2,6 +2,7 @@
 // the controls' arithmetic, the "This week" line judged by the goal in force, the counts, and the status words.
 import { beforeEach, expect, test } from 'vitest';
 import { DEFS, setLog, setWeekStart } from '../data';
+import { setLanguage } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
 import type { Answer } from '../repository/types';
@@ -137,7 +138,21 @@ test('a goal whose unit changed during the week: the line counts only what its g
     ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'].map((d) => loggedOn(d, [walk, typed(v, 1)])),
   );
   // Monday and Tuesday were times of "every 3 days": Wednesday and Thursday are the days of "every day".
-  expect(weekLine(walk.def, '2026-12-11', undefined).text).toMatch(/^This week: 2 of 2 days · /);
+  expect(weekLine(walk.def, '2026-12-11', undefined).text).toBe('This week: 2 of 2 days');
+});
+
+test('a yes/no goal judged by the day: the line keeps the days, with no "goal 1 or more", in both languages', () => {
+  const walk = new TestMetric({ name: 'Walk' });
+  const v = walk.version('2026-11-30', { type: 'bool', when_blank: 'default', empty_value: 0 });
+  walk.goal('2026-11-30', { target: 1 }); // every day
+  seedMetrics([walk], [loggedOn('2026-12-07', [walk, typed(v, 0)])]);
+  expect(weekLine(walk.def, DAY, undefined).text).toBe('This week: 0 of 1 day');
+  try {
+    setLanguage('es');
+    expect(weekLine(walk.def, DAY, undefined).text).toBe('Esta semana: 0 de 1 día');
+  } finally {
+    setLanguage('en');
+  }
 });
 
 test('with weeks starting on Sunday, the This week line counts from the Sunday', () => {
