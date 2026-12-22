@@ -1,6 +1,6 @@
 // Three weeks of made-up days for the correlation tests: happiness follows sleep exactly, energy goes against it,
 // the gym every other day, coffee never changes and screen time is never logged. No vitest import here.
-import type { Entry } from '../repository/types';
+import type { Entry } from '../bridge';
 import type { Seed } from '../testing/fixtures';
 import { listDays } from '../util';
 

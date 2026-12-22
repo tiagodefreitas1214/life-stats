@@ -440,8 +440,8 @@
     "edit": "Editar {{date}}"
   },
   "log": {
-    "done": "✓ Hecho",
-    "notDone": "No hecho: toca si lo hiciste",
+    "done": "Hecho",
+    "notDone": "No hecho",
     "today": "Hoy",
     "yesterday": "Ayer",
     "daysAgo_one": "hace {{count}} día",
@@ -468,7 +468,23 @@
     "decrease": "Reducir {{name}}",
     "increase": "Aumentar {{name}}",
     "missing": "Faltan datos:",
-    "seeAll": "Ver todo"
+    "seeAll": "Ver todo",
+    "defaultHint": "Lo que muestra un día sin nada anotado: púlsalo para anotarlo",
+    "retired": "Ya no se ofrece",
+    "keptFrom": "Último registro el {{date}}: se muestra hasta que registres este día",
+    "otherVersion": "Anotado cuando se medía de otra forma",
+    "outOfRange": "Fuera de sus límites, y cuenta igual",
+    "goalAtLeast": "objetivo {{v}} o más",
+    "goalAtMost": "objetivo {{v}} como mucho",
+    "goalBetween": "objetivo de {{low}} a {{high}}",
+    "ideal": "ideal {{v}}",
+    "slips_one": "{{count}} recaída",
+    "slips_other": "{{count}} recaídas",
+    "streak": "racha de {{text}}",
+    "notYet": "aún no hecho",
+    "dueBy": "el próximo antes del {{date}}",
+    "doneOn": "hecho el {{date}}",
+    "lateSince": "con retraso desde el {{date}}"
   },
   "timeline": {
     "heading": "Eventos de la cronología",

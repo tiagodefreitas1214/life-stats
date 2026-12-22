@@ -1,0 +1,82 @@
+// LocalRepository's reading of what describes the metrics (ADR 0013, 0015): the categories and tags, and each metric
+// with every version, goal, level and pause it ever had. Deleted versions and goals are loaded too: a version replaced
+// on its own day is soft-deleted, and the values logged under it still point to it.
+import type { SqlDriver } from '../db/driver';
+import type { MetricDef } from '../metrics/defs';
+import { inOrder } from '../model/positions';
+import type {
+  CategoryRow,
+  MetricGoalRow,
+  MetricLevelRow,
+  MetricPauseRow,
+  MetricRow,
+  MetricVersionRow,
+  TagRow,
+  UserSettingRow,
+} from '../model/types';
+import type { Definitions } from './types';
+
+const byMetric = <T extends { metric_id: string }>(rows: readonly T[]) => {
+  const out = new Map<string, T[]>();
+  for (const r of rows) out.set(r.metric_id, [...(out.get(r.metric_id) ?? []), r]);
+  return out;
+};
+
+/** Definitions from rows already read: the live categories, tags and metrics that aren't archived, in their order. */
+export function definitionsOf(rows: {
+  categories: readonly CategoryRow[];
+  tags: readonly TagRow[];
+  metrics: readonly MetricRow[];
+  versions: readonly MetricVersionRow[];
+  goals: readonly MetricGoalRow[];
+  levels: readonly MetricLevelRow[];
+  pauses: readonly MetricPauseRow[];
+  settings: readonly UserSettingRow[];
+}): Definitions {
+  const live = <T extends { deleted_at: string | null }>(list: readonly T[]) =>
+    list.filter((r) => r.deleted_at === null);
+  const versions = byMetric(rows.versions);
+  const goals = byMetric(rows.goals);
+  const levels = byMetric(rows.levels);
+  const pauses = byMetric(rows.pauses);
+  const metrics: MetricDef[] = inOrder(live(rows.metrics).filter((m) => m.state !== 'archived')).map((metric) => ({
+    metric,
+    versions: versions.get(metric.id) ?? [],
+    goals: goals.get(metric.id) ?? [],
+    levels: inOrder(levels.get(metric.id) ?? []),
+    pauses: pauses.get(metric.id) ?? [],
+  }));
+  return {
+    categories: inOrder(live(rows.categories)),
+    tags: inOrder(live(rows.tags)),
+    metrics,
+    settings: Object.fromEntries(live(rows.settings).map((s) => [s.key, JSON.parse(s.value) as unknown])),
+  };
+}
+
+/** Everything that describes the metrics, in a handful of small queries. */
+export async function readDefinitions(db: SqlDriver): Promise<Definitions> {
+  const all = async <T>(table: string) => (await db.query(`SELECT * FROM ${table}`)) as unknown as T[];
+  const [categories, tags, metrics, versions, goals, levels, pauses, settings] = await Promise.all([
+    all<CategoryRow>('categories'),
+    all<TagRow>('tags'),
+    all<MetricRow>('metrics'),
+    all<MetricVersionRow>('metric_versions'),
+    all<MetricGoalRow>('metric_goals'),
+    all<MetricLevelRow>('metric_levels'),
+    all<MetricPauseRow>('metric_pauses'),
+    all<UserSettingRow>('user_settings'),
+  ]);
+  return definitionsOf({ categories, tags, metrics, versions, goals, levels, pauses, settings });
+}
+
+/** A metric the page can save: live and not archived. A page loaded before it was removed is told to reload. */
+export function metricToSave(defs: Definitions, id: string): MetricDef {
+  const def = defs.metrics.find((m) => m.metric.id === id);
+  if (!def) {
+    throw new Error(
+      'this page was loaded with a different list of metrics; reload it (F5) and make the change again. Nothing was saved',
+    );
+  }
+  return def;
+}

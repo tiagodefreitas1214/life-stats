@@ -1,55 +1,75 @@
-// The input under each Log card, one per kind of metric: a yes/no button, a row of numbers or level names, a slider
-// for fine-grained ratings, and a number box with − and + for amounts and times. Each shows `value` and reports a new
-// one through `onChange`; saving is the session's job.
+// The input under each Log card, one per kind of answer, drawn with the version in force on the open day: two buttons
+// for yes/no, a row of numbers or level names, a slider for fine-grained ratings, and a number box with − and + for
+// amounts and times. Each shows what `shown` holds and reports an answer through `onChange`; saving is the session's
+// job. A default or a kept last value is only a hint: pressing or typing it stores it as a real answer.
 import { useState, type CSSProperties } from 'react';
 import { t } from '../i18n';
-import type { Metric, Value } from '../types';
-import { fmt, fmtClock, inputNumber, isHM, isSet, parseNumber } from '../util';
-import { clamp, emptyOf, isSlider, sliderStart, snap, stepBy, toggleText } from './model';
+import type { Answer } from '../repository/types';
+import { fmt, fmtClock, inputNumber, parseNumber } from '../util';
+import { answerWords, clamp, isSlider, sliderStart, snap, stepBy, type Card, type Shown } from './model';
 
 interface ControlProps {
-  m: Metric;
-  value: Value;
-  onChange: (value: Value) => void;
+  card: Card;
+  shown: Shown;
+  onChange: (answer: Answer) => void;
 }
 
 export function Control(p: ControlProps) {
-  if (p.m.type === 'bool') return <Toggle {...p} />;
-  if (isSlider(p.m)) return <Slider {...p} />;
-  if (p.m.type === 'scale') return <ScaleButtons {...p} />;
-  if (p.m.type === 'level') return <Levels {...p} />;
+  const type = p.card.version.type;
+  if (type === 'bool') return <YesNo {...p} />;
+  if (isSlider(p.card.version)) return <Slider {...p} />;
+  if (type === 'scale') return <ScaleButtons {...p} />;
+  if (type === 'level') return <Levels {...p} />;
   return <Stepper {...p} />;
 }
 
-/** Done or not done. The config may name both answers in its own words. */
-function Toggle({ m, value, onChange }: ControlProps) {
-  const own = value === true ? m.yesLabel : m.noLabel;
-  return (
+/**
+ * Two buttons with the metric's own words, or "Done" and "Not done". An unanswered day has neither pressed; the
+ * default shows as a hint; pressing the chosen answer again takes it back.
+ */
+function YesNo({ card, shown, onChange }: ControlProps) {
+  const words = answerWords(card.version);
+  const answer = (n: 0 | 1) => (
     <button
-      className="toggle"
       type="button"
-      aria-pressed={value === true}
-      data-user-text={own ? true : undefined}
-      onClick={() => onChange(value !== true)}
+      className={shown.value === null && shown.hint?.value === n ? 'suggested' : undefined}
+      aria-pressed={shown.value === n}
+      title={shown.value === null && shown.hint?.value === n ? t('log.defaultHint') : undefined}
+      data-user-text={(n === 1 ? words.own.yes : words.own.no) || undefined}
+      onClick={() => onChange(shown.value === n ? null : { value: n })}
     >
-      {toggleText(m, value)}
+      {n === 1 ? words.yes : words.no}
     </button>
+  );
+  return (
+    <div className="scale yesno" role="group" aria-label={card.def.metric.name} data-user-text>
+      {answer(1)}
+      {answer(0)}
+    </div>
   );
 }
 
-/** A rating in whole steps (1–10): one button per number; pressing the chosen one again clears it. */
-function ScaleButtons({ m, value, onChange }: ControlProps) {
+/** A rating in whole steps (1–10): one button per number, on one row; pressing the chosen one again clears it. */
+function ScaleButtons({ card, shown, onChange }: ControlProps) {
+  const v = card.version;
   const numbers: number[] = [];
-  for (let i = m.min ?? 0; i <= (m.max ?? 10); i++) numbers.push(i);
+  for (let i = v.min ?? 0; i <= (v.max ?? 10); i++) numbers.push(i);
   return (
-    <div className="scale" role="group" aria-label={m.label} data-user-text>
+    <div
+      className="scale"
+      role="group"
+      aria-label={card.def.metric.name}
+      data-user-text
+      style={{ '--n': numbers.length } as CSSProperties}
+    >
       {numbers.map((i) => (
         <button
           key={i}
           type="button"
           data-value={String(i)}
-          aria-pressed={value === i}
-          onClick={() => onChange(value === i ? null : i)}
+          aria-pressed={shown.value === i}
+          className={shown.value === null && shown.hint?.value === i ? 'suggested' : undefined}
+          onClick={() => onChange(shown.value === i ? null : { value: i })}
         >
           {String(i)}
         </button>
@@ -58,29 +78,35 @@ function ScaleButtons({ m, value, onChange }: ControlProps) {
   );
 }
 
-/** One button per level (None / Low / Moderate / High). The first is the default, so one is always chosen. */
-function Levels({ m, value, onChange }: ControlProps) {
-  const names = m.levels ?? [];
+/**
+ * One button per level in use that day (None / Low / Moderate / High), sent by its id. The default shows as a hint;
+ * pressing the chosen level again takes it back. A retired level the day was logged with stays, marked.
+ */
+function Levels({ card, shown, onChange }: ControlProps) {
   return (
     <div
       className="scale levels"
       role="group"
-      aria-label={m.label}
+      aria-label={card.def.metric.name}
       data-user-text
-      style={{ '--n': names.length } as CSSProperties}
+      style={{ '--n': card.levels.length } as CSSProperties}
     >
-      {names.map((name, i) => (
-        <button
-          key={i}
-          type="button"
-          data-value={String(i)}
-          aria-pressed={value === i}
-          title={m.levelHints?.[i] || undefined}
-          onClick={() => onChange(i)}
-        >
-          {name}
-        </button>
-      ))}
+      {card.levels.map((l) => {
+        const hint = shown.level === null && shown.hint?.level === l.id;
+        const retired = l.id === card.retired;
+        return (
+          <button
+            key={l.id}
+            type="button"
+            aria-pressed={shown.level === l.id}
+            className={[hint ? 'suggested' : '', retired ? 'retired' : ''].filter(Boolean).join(' ') || undefined}
+            title={(retired ? t('log.retired') : hint ? t('log.defaultHint') : l.hint) || undefined}
+            onClick={() => onChange(shown.level === l.id ? null : { level: l.id })}
+          >
+            {l.name}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -89,13 +115,15 @@ function Levels({ m, value, onChange }: ControlProps) {
  * A fine-grained rating (0–10 in 0.25 steps): drag the slider, or − / + by one step. Until it is touched it stays
  * "not rated", never 0; tapping the thumb of an unrated slider rates it where it waits.
  */
-function Slider({ m, value, onChange }: ControlProps) {
-  const unset = !isSet(value);
-  const at = typeof value === 'number' ? value : sliderStart(m);
-  const step = m.step ?? 1;
+function Slider({ card, shown, onChange }: ControlProps) {
+  const v = card.version;
+  const name = card.def.metric.name;
+  const unset = shown.value === null;
+  const at = shown.value ?? sliderStart(v);
+  const step = v.step ?? 1;
   // A click that doesn't move a rated thumb changes nothing, so it saves nothing.
   const take = (n: number) => {
-    if (value !== n) onChange(n);
+    if (shown.value !== n) onChange({ value: n });
   };
   return (
     <div className={'slider' + (unset ? ' unset' : '')}>
@@ -103,7 +131,7 @@ function Slider({ m, value, onChange }: ControlProps) {
           the bar beside them never changes length, and show the hint only as the slider's tooltip (style.css). */}
       <div className="sliderhead">
         <span className="readout">{unset ? '–' : fmt(at)}</span>
-        <span className="of">{'/ ' + m.max}</span>
+        <span className="of">{'/ ' + v.max}</span>
         {unset ? <span className="notrated">{t('log.notRated')}</span> : null}
         <span className="spacer" />
         <button className="textbtn" type="button" onClick={() => onChange(null)}>
@@ -114,17 +142,17 @@ function Slider({ m, value, onChange }: ControlProps) {
         <button
           className="iconbtn"
           type="button"
-          aria-label={t('log.decrease', { name: m.label })}
-          onClick={() => onChange(snap(m, at - step))}
+          aria-label={t('log.decrease', { name })}
+          onClick={() => onChange({ value: snap(v, at - step) })}
         >
           −
         </button>
         <input
           type="range"
-          min={String(m.min ?? 0)}
-          max={String(m.max ?? 10)}
+          min={String(v.min ?? 0)}
+          max={String(v.max ?? 10)}
           step={String(step)}
-          aria-label={m.label}
+          aria-label={name}
           title={unset ? t('log.notRated') : undefined}
           data-user-text
           value={String(at)}
@@ -134,8 +162,8 @@ function Slider({ m, value, onChange }: ControlProps) {
         <button
           className="iconbtn"
           type="button"
-          aria-label={t('log.increase', { name: m.label })}
-          onClick={() => onChange(snap(m, at + step))}
+          aria-label={t('log.increase', { name })}
+          onClick={() => onChange({ value: snap(v, at + step) })}
         >
           +
         </button>
@@ -146,46 +174,54 @@ function Slider({ m, value, onChange }: ControlProps) {
 
 /**
  * An amount or a time in a box, with − and + for one step. While the box has the focus it keeps what was typed
- * ("7,5", "3h45"); leaving it shows the value as saved ("7.5", "3:45"). Out-of-range numbers are kept inside min–max.
+ * ("7,5", "3h45"); leaving it shows the value as saved ("7.5", "3:45"). Out-of-range numbers are kept inside the
+ * limits. A default or a kept last value shows as the box's placeholder; the card says where a kept one is from.
  */
-function Stepper({ m, value, onChange }: ControlProps) {
+function Stepper({ card, shown, onChange }: ControlProps) {
+  const v = card.version;
+  const name = card.def.metric.name;
   const [typed, setTyped] = useState<string | null>(null);
-  const hm = isHM(m);
-  const shown = (v: Value) => (typeof v !== 'number' ? '' : hm ? fmtClock(v) : inputNumber(v));
+  const hm = v.time_format === 'hm';
+  const shape = { timeFormat: v.time_format ?? undefined };
+  const text = (n: number | null) => (n === null ? '' : hm ? fmtClock(n) : inputNumber(n));
+  const hint = shown.hint && shown.hint.value !== null ? shown.hint : null;
+  const placeholder = hint ? text(hint.value) : hm ? 'h:mm' : '–';
+  // − and + start from what the box shows: the value, or else the hint.
+  const from = shown.value ?? hint?.value ?? null;
   return (
     <div className="stepper">
       <button
         className="iconbtn"
         type="button"
-        aria-label={t('log.decrease', { name: m.label })}
-        onClick={() => onChange(stepBy(m, value, -1))}
+        aria-label={t('log.decrease', { name })}
+        onClick={() => onChange({ value: stepBy(v, from, -1) })}
       >
         −
       </button>
       <input
         inputMode={hm ? 'text' : 'decimal'}
-        placeholder={hm ? 'h:mm' : '–'}
-        aria-label={m.label}
+        placeholder={placeholder}
+        aria-label={name}
         data-user-text
-        value={typed ?? shown(value)}
+        value={typed ?? text(shown.value)}
         onChange={(e) => {
-          const text = e.currentTarget.value;
-          setTyped(text);
-          const n = parseNumber(text, m);
-          onChange(n === null ? emptyOf(m) : clamp(n, m));
+          const raw = e.currentTarget.value;
+          setTyped(raw);
+          const n = parseNumber(raw, shape);
+          onChange(n === null ? null : { value: clamp(n, v) });
         }}
         onBlur={() => setTyped(null)}
       />
       <button
         className="iconbtn"
         type="button"
-        aria-label={t('log.increase', { name: m.label })}
-        onClick={() => onChange(stepBy(m, value, 1))}
+        aria-label={t('log.increase', { name })}
+        onClick={() => onChange({ value: stepBy(v, from, 1) })}
       >
         +
       </button>
       <span className="unit" data-user-text={hm ? undefined : true}>
-        {hm ? 'h:min' : m.unit || ''}
+        {hm ? 'h:min' : v.unit || ''}
       </span>
     </div>
   );

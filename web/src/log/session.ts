@@ -1,12 +1,12 @@
-// The day open on the Log tab, its unsaved values (the draft) and their saving. A change is saved shortly after it is
+// The day open on the Log tab, its unsaved answers (the draft: only what was touched) and their saving. A change is saved shortly after it is
 // made, so a drag or a word typed becomes one save; one save runs at a time; a save that failed is kept and can be
 // retried. No DOM: LogView draws this, and the shell saves it before switching tabs or leaving (App.tsx). What needs
 // the page (asking a question, animating a change of day) comes through setDayUi.
-import { CONFIG, entries, putEntry, removeEntry, repository, today } from '../data';
+import { loggedDay, putLogDay, repository, today } from '../data';
 import { t } from '../i18n';
-import type { Metric, Value } from '../types';
+import type { Answer } from '../repository/types';
 import { longDate } from '../util';
-import { draftFor, valuesToSave, type Draft, type SaveState } from './model';
+import type { Draft, SaveState } from './model';
 
 export interface DayState {
   /** The open day ('YYYY-MM-DD'); null until the data has loaded. */
@@ -56,11 +56,6 @@ function update(change: Partial<DayState>) {
   for (const listener of listeners) listener();
 }
 
-function metrics(): Metric[] {
-  if (!CONFIG) throw new Error('the config is not loaded yet');
-  return CONFIG.metrics;
-}
-
 function stopTimer() {
   if (saveTimer !== null) clearTimeout(saveTimer);
   saveTimer = null;
@@ -71,10 +66,10 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Open a day as it is stored. Unsaved changes of the day before are dropped: callers save them first (goDay). */
 export function loadDay(day: string) {
   stopTimer();
-  const entry = entries[day];
+  const entry = loggedDay(day);
   update({
     day,
-    draft: draftFor(metrics(), entry),
+    draft: {},
     dirty: false,
     status: entry ? { kind: 'stored', at: entry.updatedAt } : { kind: 'none' },
     retry: false,
@@ -92,9 +87,9 @@ export function newDayStarted(lastToday: string, newToday: string) {
 }
 
 /** One control changed: show it now, save shortly. */
-export function setValue(key: string, value: Value) {
+export function setValue(metricId: string, answer: Answer) {
   stopTimer();
-  update({ draft: { ...state.draft, [key]: value }, dirty: true, retry: false, status: { kind: 'saving' } });
+  update({ draft: { ...state.draft, [metricId]: answer }, dirty: true, retry: false, status: { kind: 'saving' } });
   saveTimer = setTimeout(() => void flushSave(), AUTOSAVE_MS);
 }
 
@@ -104,14 +99,20 @@ export async function flushSave(): Promise<boolean> {
   while (saving) await saving;
   const day = state.day;
   if (!state.dirty || day === null) return true;
-  const values = valuesToSave(metrics(), state.draft);
+  // Only what was touched is sent: what is saved leaves the draft, and the cards read it from the store.
+  const sent = state.draft;
   update({ dirty: false, retry: false, status: { kind: 'saving' } });
   saving = repository()
-    .saveDay(day, values)
+    .saveValues(day, sent)
     .then((saved) => {
-      putEntry(saved);
+      putLogDay(day, saved);
+      if (day === state.day) {
+        const draft = { ...state.draft };
+        for (const [id, answer] of Object.entries(sent)) if (draft[id] === answer) delete draft[id];
+        update({ draft });
+      }
       // A change made while it was saving has its own save coming, and says so.
-      if (day === state.day && !state.dirty) update({ status: { kind: 'saved', day, at: saved.updatedAt } });
+      if (day === state.day && !state.dirty) update({ status: { kind: 'saved', day, at: saved?.updatedAt } });
       return true;
     })
     .catch((e: unknown) => {
@@ -125,14 +126,12 @@ export async function flushSave(): Promise<boolean> {
 }
 
 /**
- * Open another day, kept between the start date and today. The open day is saved first; if that fails, the person is
+ * Open another day, up to today: any past day can be logged. The open day is saved first; if that fails, the person is
  * asked whether to throw the changes away. Resolves false when they keep them, and the day stays open.
  */
 export async function goDay(to: string): Promise<boolean> {
   const now = today();
-  const start = CONFIG?.startDate;
-  let day = to > now ? now : to;
-  if (start && day < start) day = start;
+  const day = to > now ? now : to;
   const from = state.day;
   if (day === from) return true;
   if (!(await flushSave()) && from && !ui.confirm(t('log.discard', { date: longDate(from) }))) {
@@ -154,7 +153,7 @@ export async function deleteDay(): Promise<void> {
   while (saving) await saving;
   try {
     await repository().deleteDay(day);
-    removeEntry(day);
+    putLogDay(day, null);
     loadDay(day);
     update({ status: { kind: 'deleted' } });
   } catch (e) {

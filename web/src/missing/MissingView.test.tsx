@@ -3,12 +3,13 @@
 // brought back. Opening a day on the Log tab is only recorded here (LogView.test.tsx covers the tab).
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { setEntries } from '../data';
+import { putLogDay, setLog } from '../data';
 import { getDayState, loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
-import { memoryRepository, seedStore } from '../testing/fixtures';
+import { logged, memoryRepository, seedStore, versionOf, type EditableRows } from '../testing/fixtures';
+import { metricId } from '../testing/local';
 import type { Config } from '../types';
 import { longDate } from '../util';
 import { MissingView } from './MissingView';
@@ -17,10 +18,13 @@ const CONFIG: Config = {
   startDate: '2026-12-04',
   metrics: [
     { key: 'sleep', label: 'Sleep', type: 'number', stat: 'avg', required: true },
-    { key: 'gym', label: 'Gym', type: 'bool', stat: 'count', required: true, since: '2026-12-06' },
+    { key: 'gym', label: 'Gym', type: 'bool', stat: 'count', required: true },
     { key: 'mood', label: 'Mood', type: 'scale', min: 1, max: 10, stat: 'avg' },
   ],
 };
+
+/** The gym is tracked from the 6th. */
+const define = (rows: EditableRows) => void (versionOf(rows, 'gym').valid_from = '2026-12-06');
 
 let repo: MemoryRepository;
 const showView = vi.fn();
@@ -28,8 +32,8 @@ const showView = vi.fn();
 beforeEach(() => {
   fakeToday('2026-12-07'); // the 4th to the 6th can be missing
   vi.clearAllMocks();
-  repo = memoryRepository(CONFIG);
-  seedStore({ config: CONFIG, entries: [{ day: '2026-12-05', values: { mood: 6 } }], repository: repo });
+  repo = memoryRepository(CONFIG, [], define);
+  seedStore({ config: CONFIG, define, log: [logged('2026-12-05', { mood: 6 })], repository: repo });
   registerNav({ showView, saveHash: () => {} });
 });
 
@@ -61,7 +65,7 @@ test('a skipped value leaves the list, is saved, and can be brought back from Sk
   render(<MissingView />);
   fireEvent.click(skipButton('Sleep', '2026-12-04')!);
   await waitFor(() => expect(skipButton('Sleep', '2026-12-04')).toBeNull());
-  expect(await repo.listSkipped()).toEqual([{ day: '2026-12-04', metric: 'sleep' }]);
+  expect(await repo.listSkipped()).toEqual([{ day: '2026-12-04', metric: metricId('sleep') }]);
   expect(rows().map((r) => r.day)).toEqual([longDate('2026-12-06'), longDate('2026-12-05')]);
 
   const skipped = document.querySelector('#missing-skipped details')!;
@@ -78,10 +82,12 @@ test('Skip all skips every blank metric of the day', async () => {
   render(<MissingView />);
   fireEvent.click(screen.getByRole('button', { name: 'Skip all' }));
   await waitFor(() => expect(rows()).toHaveLength(2));
-  expect(await repo.listSkipped()).toEqual([
-    { day: '2026-12-06', metric: 'gym' },
-    { day: '2026-12-06', metric: 'sleep' },
-  ]);
+  expect(await repo.listSkipped()).toEqual(
+    [
+      { day: '2026-12-06', metric: metricId('gym') },
+      { day: '2026-12-06', metric: metricId('sleep') },
+    ].sort((a, b) => (a.metric < b.metric ? -1 : 1)),
+  );
 });
 
 test('when skipping fails, nothing moves and the page says why', async () => {
@@ -106,7 +112,7 @@ test('Fill in opens that day on the Log tab', async () => {
 });
 
 test('with every required value logged, it says so', () => {
-  setEntries(['2026-12-04', '2026-12-05', '2026-12-06'].map((day) => ({ day, values: { sleep: 7, gym: false } })));
+  setLog(['2026-12-04', '2026-12-05', '2026-12-06'].map((day) => logged(day, { sleep: 7, gym: 0 })));
   render(<MissingView />);
   expect(screen.getByText('All caught up — nothing left to fill in.')).toBeTruthy();
   expect(rows()).toEqual([]);
@@ -114,6 +120,6 @@ test('with every required value logged, it says so', () => {
 
 test('a change in the store from elsewhere (a day saved on the Log tab) redraws the list', () => {
   render(<MissingView />);
-  act(() => setEntries([{ day: '2026-12-06', values: { sleep: 8, gym: true } }]));
+  act(() => putLogDay('2026-12-06', logged('2026-12-06', { sleep: 8, gym: 1 })));
   expect(rows().map((r) => r.day)).toEqual([longDate('2026-12-05'), longDate('2026-12-04')]);
 });

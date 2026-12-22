@@ -1,8 +1,9 @@
 // What a repository accepts, with the messages the page shows, in one place for the fake and LocalRepository (the
-// old server's rules, ported in step 4.2: docs/plans/server-checklist.md). contract.test.ts holds both to them. A metric is named by its label in a message: its key is an id the user never sees.
-import type { Metric, Value, Values } from '../types';
-import { isSet } from '../util';
-import type { EventDraft, Settings, Skip } from './types';
+// old server's rules, ported in step 4.2: docs/plans/server-checklist.md). contract.test.ts holds both to them. A
+// metric is named by its name in a message: its id is a UUID the user never sees. A value's own checks are in
+// save.ts, against the version it is stored under.
+import type { CategoryRow, TagRow } from '../model/types';
+import type { Answer, EventDraft, Settings, Skip } from './types';
 
 const MAX_TITLE_CHARS = 120;
 const MAX_EVENT_CHARS = 5000;
@@ -37,46 +38,23 @@ export function localStamp(when = new Date()): string {
   );
 }
 
-/**
- * A day's values must name every metric the page was loaded with, and only those: a page loaded with an older list
- * of metrics could otherwise blank one it doesn't know.
- */
-export function checkMetricList(raw: Values, keys: readonly string[]) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error("'values' must be an object");
-  const known = new Set(keys);
-  const sent = Object.keys(raw);
-  if (sent.length !== known.size || !sent.every((k) => known.has(k))) {
-    throw new Error(
-      'this page was loaded with a different list of metrics; reload it (F5) and make the change again. Nothing was saved',
-    );
+/** A day's answers: an object of metric ids, each a number, a level or null. */
+export function checkAnswers(raw: Record<string, Answer>) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error("'answers' must be an object");
+  for (const answer of Object.values(raw)) {
+    const ok =
+      answer === null ||
+      (typeof answer === 'object' &&
+        (('value' in answer && typeof answer.value === 'number') ||
+          ('level' in answer && typeof answer.level === 'string')));
+    if (!ok) throw new Error('each answer is a number, a level or null');
   }
 }
 
-/** One value checked against its metric; a blank one becomes the metric's empty value. */
-export function cleanValue(m: Metric, value: Value | undefined): Value {
-  if (!isSet(value)) return m.emptyValue ?? null;
-  if (m.type === 'bool') {
-    if (typeof value !== 'boolean') throw new Error(m.label + ' must be true or false');
-    return value;
-  }
-  if (m.type === 'level') {
-    const top = (m.levels ?? []).length - 1;
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > top) {
-      throw new Error(m.label + ' must be a whole number from 0 to ' + top);
-    }
-    return value;
-  }
-  if (typeof value !== 'number') throw new Error(m.label + ' must be a number');
-  const lo = m.min ?? 0;
-  const hi = m.max ?? 1e9;
-  if (value < lo || value > hi) throw new Error(m.label + ' must be between ' + lo + ' and ' + hi);
-  if (m.integer && !Number.isInteger(value)) throw new Error(m.label + ' must be a whole number');
-  if (m.type === 'scale' && m.step) {
-    const k = (value - lo) / m.step;
-    if (Math.abs(k - Math.round(k)) > 1e-9) throw new Error(m.label + ' must go in steps of ' + m.step);
-  }
-  return value;
-}
+/** A category's key as the page names it: its built-in key, or else its id. */
+export const categoryKey = (c: CategoryRow) => c.key ?? c.id;
+/** A tag's key as events carry it: its built-in key, or else its name. */
+export const tagKey = (t: TagRow) => t.key ?? t.name;
 
 /** An event: a real date that isn't in the future, a title or a description, up to 12 short tags, each once. */
 export function cleanEvent(draft: EventDraft): EventDraft {

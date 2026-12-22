@@ -17,7 +17,9 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
 ## What it does
 
 - **Log** — one short entry per day, grouped by category: yes/no habits, counters, hours, and ratings on a
-  slider. Changes save as you go, with this week's progress against your goal under each metric.
+  slider. Changes save as you go, with this week's progress against your goal under each metric. A day with
+  nothing logged shows what it would count as (a 0, a "Not done", the lowest level) as a dashed suggestion, stored
+  only once you press it.
 - **Stats** — any range, from this week to all time: every metric over time (and two side by side), a card
   per metric with its change against the previous period, months and weekdays at a glance, and
   **how your metrics move together**, with the honest caveats a correlation needs.

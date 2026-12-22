@@ -1,74 +1,106 @@
-// The Log tab's rules: the values a day starts with, the controls' arithmetic, the "This week" line, the counts, what a
-// save sends, and the status words.
+// The Log tab's rules: what each card shows on the open day (a value logged, a touched answer, a default as a hint),
+// the controls' arithmetic, the "This week" line judged by the goal in force, the counts, and the status words.
 import { beforeEach, expect, test } from 'vitest';
-import { setEntries, setWeekStart } from '../data';
-import { TEST_CONFIG } from '../testing/config';
-import { seedStore } from '../testing/fixtures';
-import type { Metric } from '../types';
+import { DEFS, setLog, setWeekStart } from '../data';
+import type { MetricDef } from '../metrics/defs';
+import { makeRows } from '../model/rows';
+import type { Answer } from '../repository/types';
+import { fakeToday } from '../testing/clock';
+import { logged, seedStore, TEST_PROFILE, versionOf } from '../testing/fixtures';
+import { levelId, metricId } from '../testing/local';
+import { NOW } from '../testing/model';
 import {
+  answerWords,
+  cardOf,
   clamp,
   dayEyebrow,
   doneCount,
-  draftFor,
   isSlider,
   saveStateText,
+  shownOf,
   sliderStart,
   snap,
   stepBy,
-  toggleText,
-  valuesToSave,
-  weekLine,
+  stepOf,
+  type Card,
+  type Draft,
 } from './model';
+import { weekLine } from './week';
 
-const metric = (key: string): Metric => TEST_CONFIG.metrics.find((m) => m.key === key)!;
+const DAY = '2026-12-08'; // a Tuesday
+const def = (key: string): MetricDef => DEFS!.metrics.find((m) => m.metric.id === metricId(key))!;
+const card = (key: string, day = DAY): Card => cardOf(def(key), day)!;
+const shown = (key: string, draft: Draft = {}) => shownOf(card(key), draft);
+const version = (key: string) => card(key).version;
+const n = (value: number): Answer => ({ value });
 
-beforeEach(() => seedStore());
-
-test('a new day: yes/no as not done, emptyValue where there is one (the first level), everything else blank', () => {
-  expect(draftFor(TEST_CONFIG.metrics, undefined)).toEqual({
-    sleep: null,
-    gym: false,
-    coffee: 0,
-    screen: null,
-    happy: null,
-    energy: null,
-    anger: 0,
-    read: false,
-  });
+beforeEach(() => {
+  fakeToday(DAY);
+  seedStore();
 });
 
-test('a saved day: its values; an unanswered yes/no stays unanswered; a yes stored in a level reads as its level', () => {
-  const draft = draftFor(TEST_CONFIG.metrics, { day: '2026-12-07', values: { sleep: 7.5, anger: true, read: true } });
-  expect(draft).toMatchObject({ sleep: 7.5, gym: null, read: true, anger: 2, coffee: 0 });
-  expect(draftFor([metric('anger')], { day: '2026-12-07', values: { anger: false } })).toEqual({ anger: 0 });
+test('a new day: nothing is shown as logged; a default is a hint only (coffee’s 0, anger’s lowest level)', () => {
+  expect(shown('sleep')).toEqual({ value: null, level: null, hint: null }); // required, unanswered
+  expect(shown('gym')).toEqual({ value: null, level: null, hint: null });
+  expect(shown('read')).toEqual({ value: null, level: null, hint: null });
+  expect(shown('coffee')).toEqual({ value: null, level: null, hint: { value: 0, level: null, from: null } });
+  expect(shown('anger')).toMatchObject({ value: null, level: null, hint: { level: levelId('anger', 'None') } });
+  expect(card('sleep').reading.kind).toBe('unanswered');
+  expect(card('coffee').reading.kind).toBe('default');
+});
+
+test('a saved day shows its values, a level by its id; a touched answer wins, a cleared one shows nothing', () => {
+  setLog([logged(DAY, { sleep: 7.5, anger: 'Moderate', read: 1 })]);
+  expect(shown('sleep')).toEqual({ value: 7.5, level: null, hint: null });
+  expect(shown('anger')).toMatchObject({ level: levelId('anger', 'Moderate'), hint: null }); // its value is its score
+  expect(shown('read').value).toBe(1);
+  expect(shown('gym').value).toBeNull();
+  expect(shown('sleep', { [metricId('sleep')]: n(8) }).value).toBe(8);
+  expect(shown('sleep', { [metricId('sleep')]: null })).toEqual({ value: null, level: null, hint: null });
+  expect(shown('anger', { [metricId('anger')]: { level: levelId('anger', 'High') } }).level).toBe(
+    levelId('anger', 'High'),
+  );
+});
+
+test('a card is drawn with the version in force on its day', () => {
+  seedStore({
+    define: (rows) => {
+      rows.versions.push(
+        makeRows(TEST_PROFILE, NOW).version(metricId('sleep'), '2026-12-01', { unit: 'h', min: 0, max: 12 }),
+      );
+    },
+  });
+  expect(card('sleep', '2026-11-30').version.max).toBe(24);
+  expect(card('sleep', DAY).version.max).toBe(12);
 });
 
 test('− and + move one step, blank counts as 0, decimals stay exact, and min and max hold', () => {
-  expect(stepBy(metric('sleep'), 7.5, 1)).toBe(8);
-  expect(stepBy(metric('sleep'), null, 1)).toBe(0.5);
-  expect(stepBy(metric('coffee'), null, -1)).toBe(0);
-  expect(stepBy(metric('coffee'), 20, 1)).toBe(20);
-  const water: Metric = { key: 'water', label: 'Water', type: 'number', step: 0.1, stat: 'sum' };
+  expect(stepBy(version('sleep'), 7.5, 1)).toBe(8);
+  expect(stepBy(version('sleep'), null, 1)).toBe(0.5);
+  expect(stepBy(version('coffee'), null, -1)).toBe(0);
+  expect(stepBy(version('coffee'), 20, 1)).toBe(20);
+  const water = makeRows(TEST_PROFILE, NOW).version('water', DAY, { step: 0.1 });
   expect(stepBy(water, 0.2, 1)).toBe(0.3);
-  expect(clamp(30, metric('sleep'))).toBe(24);
-  expect(clamp(-1, metric('sleep'))).toBe(0);
+  expect(clamp(30, version('sleep'))).toBe(24);
+  expect(clamp(-1, version('sleep'))).toBe(0);
+  // A +1 metric steps by its own +1 step.
+  expect(stepOf({ ...water, input: 'increment', increment: 2 })).toBe(2);
 });
 
 test('fine ratings are sliders that snap to their steps and wait in the middle; whole ones are buttons', () => {
-  expect(isSlider(metric('happy'))).toBe(true);
-  expect(isSlider(metric('energy'))).toBe(false);
-  expect(snap(metric('happy'), 5.1)).toBe(5);
-  expect(snap(metric('happy'), 5.2)).toBe(5.25);
-  expect(snap(metric('happy'), 11)).toBe(10);
-  expect(sliderStart(metric('happy'))).toBe(5);
-  expect(sliderStart({ ...metric('happy'), min: 1 })).toBe(5.5);
+  const happy = version('happy');
+  expect(isSlider(happy)).toBe(true);
+  expect(isSlider(version('energy'))).toBe(false);
+  expect(snap(happy, 5.1)).toBe(5);
+  expect(snap(happy, 5.2)).toBe(5.25);
+  expect(snap(happy, 11)).toBe(10);
+  expect(sliderStart(happy)).toBe(5);
+  expect(sliderStart({ ...happy, min: 1 })).toBe(5.5);
 });
 
-test("the yes/no button's words, the config's own when it has them", () => {
-  expect(toggleText(metric('gym'), false)).toBe('Not done — tap if you did');
-  expect(toggleText(metric('gym'), null)).toBe('Not done — tap if you did');
-  expect(toggleText(metric('gym'), true)).toBe('✓ Done');
-  expect(toggleText(metric('read'), true)).toBe('Read today');
+test('the yes/no buttons say the metric’s own words, or "Done" and "Not done"', () => {
+  expect(answerWords(version('gym'))).toEqual({ yes: 'Done', no: 'Not done', own: { yes: false, no: false } });
+  expect(answerWords(version('read'))).toEqual({ yes: 'Read today', no: 'Not done', own: { yes: true, no: false } });
 });
 
 test('Today, Yesterday, then days ago', () => {
@@ -77,46 +109,66 @@ test('Today, Yesterday, then days ago', () => {
   expect(dayEyebrow('2026-11-28', '2026-12-08')).toBe('10 days ago');
 });
 
-test('the This week line counts the saved days of the week and the unsaved draft of the open day', () => {
-  setEntries([
-    { day: '2026-12-06', values: { sleep: 4, gym: true, coffee: 9 } }, // the Sunday before: another week
-    { day: '2026-12-07', values: { sleep: 7, gym: true, coffee: 3 } },
+test('the This week line counts the saved days of the week and the open day’s draft, judged by its goal', () => {
+  setLog([
+    logged('2026-12-06', { sleep: 4, gym: 1, coffee: 9 }), // the Sunday before: another week
+    logged('2026-12-07', { sleep: 7, gym: 1, coffee: 3 }),
   ]);
-  const draft = { ...draftFor(TEST_CONFIG.metrics, undefined), sleep: 9, gym: true, coffee: 2 };
-  expect(weekLine(metric('sleep'), '2026-12-08', draft).text).toBe('This week: average 8 h · target 8 h');
-  expect(weekLine(metric('gym'), '2026-12-08', draft).text).toBe('This week: 2 days · target 3 days · floor 2 days');
-  expect(weekLine(metric('coffee'), '2026-12-08', draft).text).toBe('This week: 5 cups · limit 14 cups');
-  expect(weekLine(metric('happy'), '2026-12-08', draft).text).toBe('This week: no ratings yet');
-  expect(weekLine(metric('screen'), '2026-12-08', { ...draft, screen: 3.75 }).text).toBe(
-    'This week: average 3 h 45 min',
-  );
-  expect(weekLine(metric('sleep'), '2026-12-08', draft).stat.status).toBe('good');
+  const line = (key: string, answer?: Answer) => weekLine(def(key), DAY, answer);
+  expect(line('sleep', n(9)).text).toBe('This week: average 8 h · goal 8 h or more');
+  expect(line('gym', n(1)).text).toBe('This week: 2 of 2 days · ideal 3 days');
+  expect(line('gym', n(1)).stat?.status).toBe('good');
+  expect(line('gym').text).toBe('This week: 1 of 2 days · ideal 3 days');
+  expect(line('coffee', n(2)).text).toBe('This week: 5 cups · goal at most 14 cups');
+  expect(line('happy').text).toBe('This week: no ratings yet');
+  expect(line('screen', n(3.75)).text).toBe('This week: average 3 h 45 min');
+  expect(line('anger').text).toBe('This week: 0 days');
 });
 
 test('with weeks starting on Sunday, the This week line counts from the Sunday', () => {
   setWeekStart('sunday');
-  setEntries([
-    { day: '2026-12-06', values: { sleep: 4, gym: true, coffee: 9 } }, // Sunday: now this week
-    { day: '2026-12-07', values: { sleep: 7, gym: true, coffee: 3 } },
+  setLog([
+    logged('2026-12-06', { sleep: 4, gym: 1, coffee: 9 }), // Sunday: now this week
+    logged('2026-12-07', { sleep: 7, gym: 1, coffee: 3 }),
   ]);
-  const draft = { ...draftFor(TEST_CONFIG.metrics, undefined), sleep: 10, gym: true, coffee: 2 };
-  expect(weekLine(metric('sleep'), '2026-12-08', draft).text).toBe('This week: average 7 h · target 8 h');
-  expect(weekLine(metric('gym'), '2026-12-08', draft).text).toBe('This week: 3 days · target 3 days · floor 2 days');
-  expect(weekLine(metric('coffee'), '2026-12-08', draft).text).toBe('This week: 14 cups · limit 14 cups');
+  expect(weekLine(def('sleep'), DAY, n(10)).text).toBe('This week: average 7 h · goal 8 h or more');
+  expect(weekLine(def('gym'), DAY, n(1)).text).toBe('This week: 3 of 2 days · ideal 3 days');
+  expect(weekLine(def('coffee'), DAY, n(2)).text).toBe('This week: 14 cups · goal at most 14 cups');
 });
 
-test('a category counts its done yes/no habits and filled-in values; some metrics opt out', () => {
-  const draft = { ...draftFor(TEST_CONFIG.metrics, undefined), gym: true, read: true };
-  const mood = TEST_CONFIG.metrics.filter((m) => m.category === 'mood');
-  expect(doneCount(mood, draft)).toEqual({ done: 1, total: 3 }); // anger's first level counts; reading doesn't count
-  const body = TEST_CONFIG.metrics.filter((m) => m.category === 'body');
-  expect(doneCount(body, draft)).toEqual({ done: 2, total: 4 }); // gym and coffee's 0
+test('a category counts its yes answers and its answered values; a habit to cut down on is left out', () => {
+  const cards = (category: string) =>
+    DEFS!.metrics.filter((m) => DEFS!.categories.find((c) => c.id === m.metric.category_id)?.name === category);
+  const draft: Draft = { [metricId('gym')]: n(1), [metricId('read')]: n(1) };
+  // Reading is "lower is better", so not a "done"; anger's default is only a hint.
+  expect(
+    doneCount(
+      cards('Mood').map((d) => cardOf(d, DAY)!),
+      draft,
+    ),
+  ).toEqual({ done: 0, total: 3 });
+  expect(
+    doneCount(
+      cards('Body').map((d) => cardOf(d, DAY)!),
+      draft,
+    ),
+  ).toEqual({ done: 1, total: 4 });
+  const answered: Draft = { ...draft, [metricId('anger')]: { level: levelId('anger', 'None') } };
+  expect(
+    doneCount(
+      cards('Mood').map((d) => cardOf(d, DAY)!),
+      answered,
+    ),
+  ).toEqual({ done: 1, total: 3 });
 });
 
-test('a save names every metric of the config, blank as null, so an old page cannot blank a metric it lacks', () => {
-  const values = valuesToSave(TEST_CONFIG.metrics, { sleep: 7, gym: false, coffee: 0, anger: 1 });
-  expect(Object.keys(values).sort()).toEqual(TEST_CONFIG.metrics.map((m) => m.key).sort());
-  expect(values).toMatchObject({ sleep: 7, gym: false, coffee: 0, anger: 1, happy: null, read: null });
+test('a +1 metric’s card shows the day’s taps added up, plus a typed value of the same unit', () => {
+  seedStore({
+    define: (rows) => Object.assign(versionOf(rows, 'coffee'), { input: 'increment', increment: 1 }),
+    log: [logged(DAY, {}, { coffee: 3 })],
+  });
+  expect(shown('coffee').value).toBe(3);
+  expect(stepOf(version('coffee'))).toBe(1);
 });
 
 test("the status line's words", () => {

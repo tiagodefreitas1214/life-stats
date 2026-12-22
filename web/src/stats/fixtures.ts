@@ -1,6 +1,6 @@
 // A small log for the Stats tests, on the tests' config (a metric of every kind): today is Tuesday 8 December 2026, with
 // five weeks of days from Monday 2 November. No vitest import here, so the component tests can use it too.
-import type { Entry } from '../repository/types';
+import type { Entry } from '../bridge';
 import type { Seed } from '../testing/fixtures';
 import { addDays, listDays } from '../util';
 

@@ -1,17 +1,18 @@
 // The Log tab: one day's values, edited in place and saved automatically. The day and its draft live in session.ts;
-// the rules in model.ts; this draws them: the missing-data reminder, the day bar, the category jump bar, a card per
-// metric with its control and its "This week" line, and the save status.
+// the rules in model.ts and week.ts; this draws them: the missing-data reminder, the day bar (any past day, up to
+// today), the category jump bar, a card per metric as measured that day with its control and its "This week" line,
+// and the save status.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
 import { ProgressBar } from '../components/ProgressBar';
-import { CONFIG, catVars, entries, groupedMetrics, today } from '../data';
+import { catVars, DEFS, groupedDefs, loggedDay, today } from '../data';
 import { t } from '../i18n';
-import type { Metric } from '../types';
 import { useStore } from '../useStore';
-import { addDays, longDate, scrollToView } from '../util';
+import { addDays, longDate, scrollToView, shortDate } from '../util';
 import { Control } from './controls';
-import { dayEyebrow, doneCount, saveStateText, weekLine, type Draft } from './model';
+import { cardOf, dayEyebrow, doneCount, saveStateText, shownOf, type Card, type Draft } from './model';
+import { weekLine } from './week';
 import { Reminder } from './Reminder';
 import { deleteDay, flushSave, getDayState, goDay, setValue, subscribeDay } from './session';
 
@@ -19,10 +20,11 @@ export function LogView() {
   useStore();
   const s = useSyncExternalStore(subscribeDay, getDayState);
   const sections = useRef(new Map<string, HTMLElement>());
-  const day = CONFIG ? s.day : null;
+  const day = DEFS ? s.day : null;
   const now = day ? today() : null;
-  const start = CONFIG?.startDate;
-  const groups = day ? groupedMetrics() : [];
+  const groups = day
+    ? groupedDefs().map((g) => ({ cat: g.cat, cards: g.metrics.map((m) => cardOf(m, day)).filter((c) => c !== null) }))
+    : [];
 
   return (
     <>
@@ -34,7 +36,7 @@ export function LogView() {
           id="day-prev"
           type="button"
           aria-label={t('log.previousDay')}
-          disabled={!!day && !!start && day <= start}
+          disabled={!day}
           onClick={() => day && void goDay(addDays(day, -1))}
         >
           ‹
@@ -52,17 +54,17 @@ export function LogView() {
           id="day-next"
           type="button"
           aria-label={t('log.nextDay')}
-          disabled={!!day && !!now && day >= now}
+          disabled={!day || !now || day >= now}
           onClick={() => day && void goDay(addDays(day, 1))}
         >
           ›
         </button>
-        <DayPicker day={day} min={start} max={now ?? undefined} />
+        <DayPicker day={day} max={now ?? undefined} />
         <button
           className="textbtn"
           id="day-today"
           type="button"
-          disabled={!!day && day === now}
+          disabled={!day || day === now}
           onClick={() => void goDay(today())}
         >
           {t('log.today')}
@@ -93,7 +95,7 @@ export function LogView() {
       <div className="cats" id="metrics" key={s.loads}>
         {day
           ? groups.map((g) => {
-              const count = doneCount(g.metrics, s.draft);
+              const count = doneCount(g.cards, s.draft);
               return (
                 <section
                   key={g.cat.key}
@@ -114,8 +116,8 @@ export function LogView() {
                     </span>
                   </CatHead>
                   <div className="grid">
-                    {g.metrics.map((m) => (
-                      <MetricCard key={m.key} m={m} day={day} draft={s.draft} />
+                    {g.cards.map((card) => (
+                      <MetricCard key={card.def.metric.id} card={card} day={day} draft={s.draft} />
                     ))}
                   </div>
                 </section>
@@ -136,7 +138,7 @@ export function LogView() {
           className="textbtn danger"
           id="clear"
           type="button"
-          hidden={!day || !entries[day]}
+          hidden={!day || !loggedDay(day)}
           onClick={() => void deleteDay()}
         >
           {t('log.deleteDay')}
@@ -146,15 +148,21 @@ export function LogView() {
   );
 }
 
-/** One metric: its name and hint, its control, and how the week stands. */
-function MetricCard({ m, day, draft }: { m: Metric; day: string; draft: Draft }) {
-  const week = weekLine(m, day, draft);
+/**
+ * One metric: its name and hint, its control, a mark on a value logged another way or on a value kept from an earlier
+ * day, and how the week stands.
+ */
+function MetricCard({ card, day, draft }: { card: Card; day: string; draft: Draft }) {
+  const m = card.def.metric;
+  const week = weekLine(card.def, day, m.id in draft ? (draft[m.id] ?? null) : undefined);
+  const marks = m.id in draft ? [] : card.reading.marks;
+  const keptFrom = !(m.id in draft) && card.reading.kind === 'last' ? card.reading.from : null;
   return (
-    <div className="metric" id={'card-' + m.key}>
+    <div className="metric" id={'card-' + m.id}>
       <div className="top">
         <div>
           <div className="name" data-user-text>
-            {m.label}
+            {m.name}
           </div>
           {m.hint ? (
             <div className="hint" data-user-text>
@@ -163,10 +171,17 @@ function MetricCard({ m, day, draft }: { m: Metric; day: string; draft: Draft })
           ) : null}
         </div>
       </div>
-      <Control m={m} value={draft[m.key] ?? null} onChange={(v) => setValue(m.key, v)} />
-      <div className="weekline" id={'week-' + m.key}>
+      {/* The control and what is said about its value stay together: one cell in compact rows. */}
+      <div className="answer">
+        <Control card={card} shown={shownOf(card, draft)} onChange={(answer) => setValue(m.id, answer)} />
+        {marks.includes('other_version') || marks.includes('out_of_range') ? (
+          <div className="hint mark">{t(marks.includes('other_version') ? 'log.otherVersion' : 'log.outOfRange')}</div>
+        ) : null}
+        {keptFrom ? <div className="hint mark">{t('log.keptFrom', { date: shortDate(keptFrom) })}</div> : null}
+      </div>
+      <div className="weekline" id={'week-' + m.id}>
         <span>{week.text}</span>
-        <ProgressBar stat={week.stat} />
+        {week.stat ? <ProgressBar stat={week.stat} /> : null}
       </div>
     </div>
   );
@@ -174,9 +189,10 @@ function MetricCard({ m, day, draft }: { m: Metric; day: string; draft: Draft })
 
 /**
  * The date picker. It listens to the native change event, not React's onChange (which follows every input event); if
- * the day can't change (its changes failed to save and the person keeps them), it shows the open day again.
+ * the day can't change (its changes failed to save and the person keeps them), it shows the open day again. Like the
+ * rest of the day bar, it waits until a day is open: before the data has loaded there is no today to move from.
  */
-function DayPicker({ day, min, max }: { day: string | null; min?: string; max?: string }) {
+function DayPicker({ day, max }: { day: string | null; max?: string }) {
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (input.current) input.current.value = day ?? '';
@@ -193,5 +209,5 @@ function DayPicker({ day, min, max }: { day: string | null; min?: string; max?: 
     node.addEventListener('change', onPick);
     return () => node.removeEventListener('change', onPick);
   }, []);
-  return <input type="date" id="day-pick" aria-label={t('log.pickDay')} ref={input} min={min} max={max} />;
+  return <input type="date" id="day-pick" aria-label={t('log.pickDay')} ref={input} max={max} disabled={!day} />;
 }

@@ -1,25 +1,17 @@
-// LocalRepository's reading of what describes the metrics (ADR 0013's categories, tags, metrics and their versions,
-// levels and goals, and the user's settings) and of the shape the page knows them in (types.ts's Config). A metric's
-// key in that shape is its id; a category's or a tag's is its built-in key, or else its id (a category) or its
-// name (a tag, as events carry tags by name).
+// TEMPORARY (5.2c → 5.2d): the bridge from the data model to the shape Stats, Records, Correlations and the
+// Timeline's month numbers still read (types.ts's Config and the old days), until step 5.2d moves them onto the
+// readings of metrics/ and deletes this file. The Log and Missing data already read the model.
 //
-// Until step 5.2d the page still reads metrics in that shape, which knows only a floor and a target per day or week:
+// A metric's key in that shape is its id; a category's or a tag's is its built-in key, or else its id (a category) or
+// its name (a tag, as events carry tags by name). That shape knows only a floor and a target per day or week:
 // metricOf maps schema version 2's goals onto it as closely as it can (ADR 0015). Goals it can't express (between,
 // at most a number of days, every N days, none at all) are left out until the views read the new model.
-import type { SqlDriver } from '../db/driver';
-import { inOrder } from '../model/positions';
-import { inForceOn, isGoal } from '../model/read';
-import type {
-  CategoryRow,
-  Day,
-  MetricGoalRow,
-  MetricLevelRow,
-  MetricRow,
-  MetricVersionRow,
-  TagRow,
-  UserSettingRow,
-} from '../model/types';
-import type { Config, Metric } from '../types';
+import { goalOn, versionOn, type MetricDef } from './metrics/defs';
+import { readDay } from './metrics/reading';
+import type { Day, MetricGoalRow, MetricLevelRow, MetricRow, MetricVersionRow } from './model/types';
+import { categoryKey, tagKey } from './repository/rules';
+import type { Definitions, LoggedDay } from './repository/types';
+import type { Config, Metric, Values } from './types';
 
 type LegacyGoal = NonNullable<Metric['goal']>;
 
@@ -41,7 +33,7 @@ function statOf(m: MetricRow, v: MetricVersionRow, goal: MetricGoalRow | null): 
 
 /** A version 2 goal in today's page shape (a floor and a target, per day or per week), or undefined when it has none. */
 function legacyGoal(v: MetricVersionRow, goal: MetricGoalRow | null): LegacyGoal | undefined {
-  if (!goal || !isGoal(goal) || goal.target === null) return undefined;
+  if (!goal || goal.target === null) return undefined;
   if (goal.direction !== 'at_least' && goal.direction !== 'at_most') return undefined;
   if (goal.every_days !== null || goal.days_limit === 'at_most') return undefined;
   const lower = goal.direction === 'at_most' ? { lowerIsBetter: true } : {};
@@ -61,64 +53,12 @@ function legacyGoal(v: MetricVersionRow, goal: MetricGoalRow | null): LegacyGoal
   return { ...pair(goal.target, goal.ideal), ...lower };
 }
 
-/** Everything that describes the metrics, read at once: a handful of small queries. */
-export interface Definitions {
-  categories: CategoryRow[];
-  tags: TagRow[];
-  /** The metrics the page shows: live and not archived, in their order. */
-  metrics: MetricRow[];
-  /** Every metric's rows, deleted and archived ones' included, so their values can still be read. */
-  versions: Map<string, MetricVersionRow[]>;
-  levels: Map<string, MetricLevelRow[]>;
-  goals: Map<string, MetricGoalRow[]>;
-  /** The user's settings, as stored (JSON parsed). */
-  settings: Map<string, unknown>;
-}
-
-const byMetric = <T extends { metric_id: string }>(rows: T[]) => {
-  const out = new Map<string, T[]>();
-  for (const r of rows) out.set(r.metric_id, [...(out.get(r.metric_id) ?? []), r]);
-  return out;
-};
-
-export async function readDefinitions(db: SqlDriver): Promise<Definitions> {
-  const live = async <T>(table: string) =>
-    (await db.query(`SELECT * FROM ${table} WHERE deleted_at IS NULL`)) as unknown as T[];
-  const [categories, tags, metrics, versions, levels, goals, settings] = await Promise.all([
-    live<CategoryRow>('categories'),
-    live<TagRow>('tags'),
-    live<MetricRow>('metrics'),
-    live<MetricVersionRow>('metric_versions'),
-    live<MetricLevelRow>('metric_levels'),
-    live<MetricGoalRow>('metric_goals'),
-    live<UserSettingRow>('user_settings'),
-  ]);
-  return {
-    categories: inOrder(categories),
-    tags: inOrder(tags),
-    metrics: inOrder(metrics.filter((m) => m.state !== 'archived')),
-    versions: byMetric(versions),
-    levels: new Map([...byMetric(levels)].map(([id, rows]) => [id, inOrder(rows)])),
-    goals: byMetric(goals),
-    settings: new Map(settings.map((s) => [s.key, JSON.parse(s.value) as unknown])),
-  };
-}
-
-/** How a metric was measured on `day`; for a day before its first version, that first version. */
-export function versionFor(defs: Definitions, metricId: string, day: Day): MetricVersionRow {
-  const versions = defs.versions.get(metricId) ?? [];
-  const version = inForceOn(versions, day) ?? [...versions].sort((a, b) => (a.valid_from < b.valid_from ? -1 : 1))[0];
-  if (!version) throw new Error('This metric has no version, so its values cannot be read or saved.');
-  return version;
-}
-
-export const categoryKey = (c: CategoryRow) => c.key ?? c.id;
-export const tagKey = (t: TagRow) => t.key ?? t.name;
-
 /** A metric as the page knows it, measured as on `day`. Fields that hold their default are left out. */
-export function metricOf(defs: Definitions, m: MetricRow, day: Day): Metric {
-  const v = versionFor(defs, m.id, day);
-  const goal = inForceOn(defs.goals.get(m.id) ?? [], day);
+export function metricOf(defs: Definitions, def: MetricDef, day: Day): Metric {
+  const m = def.metric;
+  const v = versionOn(def, day);
+  if (!v) throw new Error(`${m.name} has no version, so its values cannot be read.`);
+  const goal = goalOn(def, day);
   const out: Metric = { key: m.id, label: m.name, type: v.type, stat: statOf(m, v, goal) };
   const category = defs.categories.find((c) => c.id === m.category_id);
   if (m.short_name !== null) out.short = m.short_name;
@@ -129,7 +69,7 @@ export function metricOf(defs: Definitions, m: MetricRow, day: Day): Metric {
   if (v.step !== null) out.step = v.step;
   if (v.decimals === 0) out.integer = true;
   if (out.stat === 'countAtLeast' && goal?.target != null) out.threshold = goal.target;
-  const levels = v.type === 'level' ? (defs.levels.get(m.id) ?? []) : [];
+  const levels = v.type === 'level' ? liveLevels(def) : [];
   if (!v.required && v.when_blank === 'default' && v.type !== 'bool') {
     // A level's default is the lowest-score level; today's page knows a level by its place.
     const lowest = levels.reduce<MetricLevelRow | null>((low, l) => (!low || l.score < low.score ? l : low), null);
@@ -156,20 +96,20 @@ export function metricOf(defs: Definitions, m: MetricRow, day: Day): Metric {
   return out;
 }
 
-/** The whole config the page reads, with each metric as measured `today`. */
-export function configOf(defs: Definitions, today: Day): Config {
+/** A levels metric's live levels, in their order: the page knows a level by its place among them. */
+const liveLevels = (def: MetricDef): MetricLevelRow[] => def.levels.filter((l) => l.deleted_at === null);
+
+/** The whole config the old views read, each metric as measured `today`, from `start` (derived in the store). */
+export function configOf(defs: Definitions, today: Day, start: Day | null): Config {
   const config: Config = {
     metrics: defs.metrics.map((m) => metricOf(defs, m, today)),
     categories: defs.categories.map((c) => ({ key: categoryKey(c), label: c.name || categoryKey(c) })),
     eventTags: defs.tags.map((t) => ({ key: tagKey(t), label: t.name || tagKey(t) })),
   };
-  const setting = <T>(key: string) => defs.settings.get(key) as T | undefined;
-  const startDate = setting<string>('startDate');
-  const requiredFrom = setting<string>('requiredFrom');
+  const setting = <T>(key: string) => defs.settings[key] as T | undefined;
   const dayStartsAtHour = setting<number>('dayStartsAtHour');
   const eventMarkersOn = setting<string[]>('eventMarkersOn');
-  if (startDate !== undefined) config.startDate = startDate;
-  if (requiredFrom !== undefined) config.requiredFrom = requiredFrom;
+  if (start !== null) config.startDate = start;
   if (dayStartsAtHour !== undefined) config.dayStartsAtHour = dayStartsAtHour;
   if (eventMarkersOn !== undefined) {
     // Stored as category ids, which never change; the page names a category by its key.
@@ -180,4 +120,31 @@ export function configOf(defs: Definitions, today: Day): Config {
     });
   }
   return config;
+}
+
+/** One logged day in the old shape. Values of metrics that left the config stay in `values`. */
+export interface Entry {
+  day: string;
+  values: Values;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** The logged days in the old shape: a yes/no as true or false, a level by its place, an amount as the day's total. */
+export function entriesOf(defs: Definitions, log: readonly LoggedDay[], today: Day): Entry[] {
+  return log.map((d) => {
+    const values: Values = {};
+    for (const def of defs.metrics) {
+      const id = def.metric.id;
+      if (!d.values[id] && !d.taps[id]) continue;
+      const r = readDay(def, d.day, { value: d.values[id], taps: d.taps[id] }, today);
+      if (r.kind !== 'logged' || r.value === null || !r.version) continue;
+      if (r.version.type === 'bool') values[id] = r.value === 1;
+      else if (r.version.type === 'level') {
+        const place = liveLevels(def).findIndex((l) => l.id === r.level?.id);
+        if (place >= 0) values[id] = place;
+      } else values[id] = r.value;
+    }
+    return { day: d.day, values, createdAt: d.createdAt, updatedAt: d.updatedAt };
+  });
 }

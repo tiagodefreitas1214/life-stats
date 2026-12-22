@@ -15,7 +15,7 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 async function fileText(kind: FileKind): Promise<string> {
   if (kind === 'json') return dataFiles().json();
   const repo = repository();
-  if (kind === 'days') return daysCsv(await repo.getConfig(), await repo.getDays());
+  if (kind === 'days') return daysCsv(await repo.getDefinitions(), await repo.getLog());
   return timelineCsv(await repo.listEvents(), tagLabel);
 }
 

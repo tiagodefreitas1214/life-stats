@@ -92,15 +92,20 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
     settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, tabs, the address,
     loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/`, and `nav.ts` (tab switching for views).
-  - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface,
-    `LocalRepository` (`local.ts`: the data model's rows on a `db/` driver, each save one transaction;
-    `local-config.ts` reads them as the page's config, the new goals only approximately until step 5.2d; `start.ts`
-    fills an empty database with the demo, marked 'demo', until step 5.13, rebuilds an older schema's demo and refuses
-    an older schema's database of the user's), `MemoryRepository` (the fake for tests), `rules.ts` (what both accept, with the
-    messages) and `contract.test.ts` (what both pass). In a browser the database is SQLite WASM on OPFS in a worker
+  - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
+    (`types.ts`: `getDefinitions`, every metric with every version, goal, level and pause it ever had, deleted ones
+    included; `getLog`, the logged days as stored; `saveValues(day, answers)`, only the metrics named, under the version
+    in force that day; settings, events and skips), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
+    driver, each save one transaction; `start.ts` fills an empty database with the demo, marked 'demo', until step
+    5.13, rebuilds an older schema's demo and refuses an older schema's database of the user's), `MemoryRepository` (the
+    fake for tests, on the same rows), what both share (`definitions.ts` reads the rows, `save.ts` plans a save as rows
+    to write, `rules.ts` checks what comes in, with the messages) and `contract.test.ts` (what both pass). In a browser the database is SQLite WASM on OPFS in a worker
     (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused; in the app it is the native file
     (`db/native.ts`, through the two commands), picked in `main.tsx`.
-    `data.ts` is the store, read by views through `useStore.ts`; `types.ts` the shapes of the config and the log.
+    `data.ts` is the store, read by views through `useStore.ts`: the definitions, the log, and each metric's readings,
+    worked out when first asked for and kept until a save changes that metric; where the data starts is derived (the
+    earliest first day or logged day), never a setting. TEMPORARY (5.2c → 5.2d): `bridge.ts` turns them into the old
+    config and days (`types.ts`) that Stats, Records, Correlations and the Timeline's month numbers still read.
     `backup/`: the export (the whole database as JSON, with the schema version, origin and profile; CSVs of the days
     and the timeline, formula-escaped) and the import (an empty database, or the demo replaced after a yes; a 'user'
     one refused; the whole file checked with `checkRows` first, then one transaction), on the driver that `main.tsx`
@@ -108,14 +113,17 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `demo/`: the demo's made-up days as the data model's rows, seeded (150 days, or five years for the records snapshot
     and the speed tests): 23 metrics that between them show every kind of goal, of "which days" and of a day with
     nothing logged, and only what was logged is stored (no defaults).
-  - Calculations with no DOM: `stats.ts`, `util.ts` (dates and numbers), and `metrics/` (ADR 0015, not used by the
-    page until step 5.2c): a metric's definition and what is in force on a day (`defs.ts`), what it says on each day,
+  - Calculations with no DOM: `stats.ts`, `util.ts` (dates and numbers), and `metrics/` (ADR 0015; the Log and
+    Missing data read through it, the other views from step 5.2d): a metric's definition and what is in force on a day (`defs.ts`), what it says on each day,
     logged or not (`reading.ts`), ratings by percentage (`scale.ts`), goals judged by day or period (`goals.ts`),
     streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build definitions with
     `testing/metric.ts`.
-  - One folder per view, its rules (no DOM) next to its components: `log/`, `stats/`, `correlations/` (inside Stats:
+  - One folder per view, its rules (no DOM) next to its components: `log/` (a card per metric drawn with the version
+    in force on the open day; the draft holds only what was touched; a default is a dashed suggestion, stored only when
+    pressed; the week line from `metrics/goals.ts`, in `week.ts`), `stats/`, `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`), `records/` (the numbers in
-    `calc.ts`, their words in `rows.ts`), `timeline/`, `missing/`, `settings/`. Shared: `charts/` (our own SVG, no chart
+    `calc.ts`, their words in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the
+    readings), `settings/`. Shared: `charts/` (our own SVG, no chart
     library) and `components/`. `model/`: the data model, schema version 2 (ADR 0013, 0015), with
     `checkModel` (`check.ts`) for every rule SQL doesn't enforce; `db/`: the SQL driver interface every storage sits
     behind (ADR 0012).

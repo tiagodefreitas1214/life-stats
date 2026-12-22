@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import { flushSync } from 'react-dom';
 import { TipLayer } from './charts/tip';
 import { corrHashParts, startCorr } from './correlations/selection';
-import { CONFIG, reloadEntries, setConfig, setEvents, setSkipped, today } from './data';
+import { DEFS, setDefinitions, setEvents, setLog, setSkipped, today } from './data';
 import { t, useLanguage } from './i18n';
 import { LogView } from './log/LogView';
 import { flushSave, isDirty, isSaving, loadDay, newDayStarted, setDayUi } from './log/session';
@@ -44,7 +44,7 @@ export function App({ repo }: { repo: Repository }) {
 
   /** Keep the open tab, range and charted metrics in the address, so a reload comes back to the same place. */
   const saveHash = useCallback(() => {
-    if (!CONFIG) return;
+    if (!DEFS) return;
     const view = openNow.current;
     const hash = hashFor(view, view === 'stats' ? [...statsHashParts(), ...corrHashParts()] : []);
     if (location.hash !== hash) history.replaceState(null, '', hash);
@@ -54,14 +54,7 @@ export function App({ repo }: { repo: Repository }) {
   const showView = useCallback(
     async (to: string, animate = true) => {
       const v = isView(to) ? to : 'today';
-      if (v !== 'today') await flushSave(); // these views read saved data
-      if (v === 'stats' || v === 'records') {
-        try {
-          await reloadEntries();
-        } catch {
-          /* keep what we have; the banner explains */
-        }
-      }
+      if (v !== 'today') await flushSave(); // these views read saved data; each save is in the store already
       const show = () => {
         flushSync(() => setOpen(v));
         openNow.current = v;
@@ -79,10 +72,16 @@ export function App({ repo }: { repo: Repository }) {
     started = true;
     void (async () => {
       try {
-        setConfig(await repo.getConfig());
-        const [, list, skips] = await Promise.all([reloadEntries(), repo.listEvents(), repo.listSkipped()]);
-        setEvents(list);
+        const [defs, log, list, skips] = await Promise.all([
+          repo.getDefinitions(),
+          repo.getLog(),
+          repo.listEvents(),
+          repo.listSkipped(),
+        ]);
+        setDefinitions(defs);
         setSkipped(skips);
+        setLog(log);
+        setEvents(list);
       } catch (e) {
         setProblem(t('app.cantRead', { message: e instanceof Error ? e.message : String(e) }));
         return;

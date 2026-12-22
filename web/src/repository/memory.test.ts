@@ -1,26 +1,33 @@
 // What only the fake can be asked to do. The contract both repositories keep is in contract.test.ts.
 import { expect, test } from 'vitest';
-import { TEST_CONFIG } from '../testing/config';
+import { checkRows } from '../model/check';
 import { memoryRepository } from '../testing/fixtures';
-import type { Metric } from '../types';
+import { metricId } from '../testing/local';
 
-/** Each of these metrics, blank. */
-const blank = (metrics: Metric[]) => Object.fromEntries(metrics.map((m) => [m.key, null]));
+const sleep = metricId('sleep');
+const coffee = metricId('coffee');
 
-test('values of a metric taken out of the config stay with the day', async () => {
+test('values of an archived metric stay with their day, untouched by saving it', async () => {
   const repo = memoryRepository();
-  await repo.saveDay('2026-01-02', { ...blank(TEST_CONFIG.metrics), sleep: 7, gym: true, coffee: 2 });
-  const metrics = TEST_CONFIG.metrics.filter((m) => m.key !== 'coffee');
-  repo.setConfig({ ...TEST_CONFIG, metrics });
-  const saved = await repo.saveDay('2026-01-02', { ...blank(metrics), sleep: 8, gym: false });
-  // anger: 0 is its empty value; a blank isn't stored (ADR 0015)
-  expect(saved.values).toEqual({ coffee: 2, sleep: 8, gym: false, anger: 0 });
+  await repo.saveValues('2026-01-02', { [sleep]: { value: 7 }, [coffee]: { value: 2 } });
+  repo.redefine((rows, _make, now) => {
+    const m = rows.metrics.find((r) => r.id === coffee);
+    if (m) Object.assign(m, { state: 'archived', archived_at: now, updated_at: now });
+  });
+  const saved = await repo.saveValues('2026-01-02', { [sleep]: { value: 8 } });
+  expect(saved?.values[coffee]?.value).toBe(2);
+  expect(saved?.values[sleep]?.value).toBe(8);
+  expect((await repo.getDefinitions()).metrics.map((m) => m.metric.id)).not.toContain(coffee);
+  expect(checkRows(repo.rows())).toEqual([]);
 });
 
 test('what a caller gets is a copy: changing it changes nothing stored', async () => {
   const repo = memoryRepository();
-  const saved = await repo.saveDay('2026-01-02', { ...blank(TEST_CONFIG.metrics), sleep: 7, gym: true, coffee: 1 });
-  saved.values.sleep = 1;
-  const [stored] = await repo.getDays();
-  expect(stored?.values.sleep).toBe(7);
+  const saved = await repo.saveValues('2026-01-02', { [sleep]: { value: 7 } });
+  if (saved?.values[sleep]) saved.values[sleep].value = 1;
+  const [stored] = await repo.getLog();
+  expect(stored?.values[sleep]?.value).toBe(7);
+  const defs = await repo.getDefinitions();
+  defs.metrics.length = 0;
+  expect((await repo.getDefinitions()).metrics.length).toBeGreaterThan(0);
 });
