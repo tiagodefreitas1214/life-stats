@@ -1,0 +1,370 @@
+# Metric creator and lifecycle
+
+Design of step 5.1, 22 Dec 2026. Anyone can create a metric in four short screens, change it at any time, and never lose a value they logged.
+
+## The creator
+
+**Where it opens:** "+ New metric" at the end of the Log and in Settings → Metrics, which lists every metric. "Edit" and "History" are in each metric's menu, on its Log card and in that list. Editing opens the same screens. "Back" never loses what was typed.
+
+| Screen | What it asks | What the app does |
+|---|---|---|
+| 1. What do you want to track? | One word in a search box | Shows templates (from step 5.13), then "Create" with that word as the name. If the metric already exists, is archived or is deleted, it offers to open or restore it |
+| 2. How will you answer each day? | One of four answers, each a real control to try | Asks only the details of that answer |
+| 3. Do you have a goal? | "No, just observe" is selected; or one sentence to fill in | Offers only the goals that fit the answer |
+| 4. Preview and save | Nothing: every field is already filled in | Shows the Log card and one line of Stats in plain words, such as "average 7.2 h a day" |
+
+Fields on screen 4: required, if nothing is logged, category, icon and colour. Under "More": priority, which way is good, average or total, first day, short name and description. The first day is today unless the user picks an earlier one.
+
+| Answer | Type in the model | Details it asks | Starts as |
+|---|---|---|---|
+| Yes / no | `bool` | Its two words | Done, Not done |
+| Amount | `number` | Unit; decimals (0 to 3); typed or with a +1 button and its step; limits | No unit, whole numbers, typed, from 0 up |
+| Rating | `scale` | Lowest, highest, step; a word at each end (optional) | 0 to 10 in steps of 0.25 |
+| Levels | `level` | 2 to 10 names in order, each with an optional description and colour | None, Low, Moderate, High |
+
+## Goals
+
+A goal is always optional, and can be added, changed or removed at any time. There are seven kinds, and the answer decides which ones are offered.
+
+| Goal | Example | Yes / no | Amount | Rating | Levels |
+|---|---|---|---|---|---|
+| Reach | At least 2 L a day | | yes | yes | |
+| Stay under | At most 2 h a day | | yes | yes | yes (at most "Low") |
+| Stay between | 7 to 9 h a day | | yes | yes | |
+| Total | At least 20 km a week | | yes | | |
+| Average | Under 3 h on average this month | | yes | yes | |
+| Number of days | Gym 3 days a week | yes | yes | yes | yes |
+| None at all | No smoking | yes | yes | | yes |
+
+- **Which days:** every day, set weekdays, X days a week or month, or every N days. Totals and averages are per week, month or year.
+- **At least or at most** works for days too: alcohol on at most 1 day a week.
+- **Number of days** counts the days that meet a daily condition: a yes; "at least 7.5 h"; "above None". So "at least 7.5 h on 5 days a week" is one goal.
+- **Every N days:** the next one is due N days after the last yes. Doing it earlier is fine; doing it later is late.
+- **Which way is good:** higher, lower or neither. A goal or a template fills it in; without either it is "neither".
+
+### Ideal target
+
+An optional second number beyond the goal: the goal is realistic, the ideal is the best case. When the goal counts days, so does the ideal ("3 days a week, ideal 5"). "Stay between" and "none at all" have none. Reaching it is celebrated; missing it is never shown as a failure. Streaks and the daily score use the goal only.
+
+### Streaks
+
+- A streak counts the goal's own period: "2 L a day" counts days, "gym 3 days a week" counts weeks. Weeks follow the "week starts on" setting.
+- A yes/no metric without a goal counts days with a yes, as today.
+- Paused days, skipped days and days the goal doesn't ask for neither add nor break.
+- A required value left blank ends the streak until it is filled in.
+- The period still open (today, this week) doesn't break a streak. The period in which the metric started counts only if its goal is met.
+
+### None at all
+
+- A slip is a day with a yes, an amount above 0, or a level above the first.
+- One slip doesn't break the streak. The second within the last 7 days does, and so does the third within the last 30. These are running days that include the day itself, not calendar weeks or months, and they count every slip, also those before the current streak.
+- When a slip breaks the streak, the streak ends the day before it, and a new one starts the day after it. A slip that doesn't break the streak is a day inside it.
+- With the goal's "strict" switch on, the first slip breaks it.
+- The app shows two numbers: the streak, and the time since the last slip, which always restarts.
+- Every slip shows in the stats. The app never says how many slips are left.
+- The metric starts as required, because the day someone slips is the day they are most likely to log nothing. The user can switch it off.
+
+## When nothing is logged
+
+A required metric has no default: every day needs an answer. An optional one falls back to a default, stays blank or keeps its last value.
+
+| Metric | What the day shows |
+|---|---|
+| Required, any answer | Unanswered, and listed in Missing data until it is answered or skipped |
+| Optional yes / no | No |
+| Optional amount with +1 | 0 |
+| Optional levels | The first level. The user can pick "stays blank" when the first level isn't "none" (Bad, OK, Good) |
+| Optional typed amount | Blank. The user can pick 0 or "keep the last value" (weight) |
+| Optional rating | Blank: 0 can mean "the worst possible day" |
+
+- **A default counts** in stats, goals and streaks like a logged value, from the metric's first day. Today counts once it is logged or over.
+- **A default is never stored.** It is worked out when a day is read, so the app always knows what the user really logged.
+- **Stats say how many days weren't logged,** with a link to fill them in: "30 days · 18 not logged · Fill them in". The user may still remember.
+- **Correlations leave out days with nothing logged at all.** Otherwise two metrics that both fall back to 0 would look linked, only because the app wasn't opened.
+- **A kept last value is only shown,** with its date ("72 kg, from 14 Dec"). Averages and correlations use the days it was really logged.
+- **Whole days** with nothing logged are listed in Missing data too, even when no metric is required. Days in a row are grouped ("1 to 14 Dec, 14 days"), and "Nothing to add" takes a day or the whole group off the list.
+- **Paused days** have no defaults.
+
+## Real examples
+
+| Metric | Answer | Goal | If nothing is logged |
+|---|---|---|---|
+| Hours of sleep | Amount, h | At least 7.5 h on 5 days a week, ideal 7 days | Required |
+| Happiness | Rating, 0 to 10 | None; higher is better | Required |
+| Alcohol | Levels | None at all | Required |
+| Weight | Amount, kg | None | Keeps the last value |
+| Coffee | Amount, +1 | At most 2 a day | 0 |
+| Running | Amount, km | At least 20 km in total a week | 0 |
+| Social media | Amount, h | Under 1 h on average a week, ideal 30 min | Blank |
+| Gym | Yes / no | 3 days a week, ideal 5 | No |
+| Change the sheets | Yes / no | Every 14 days | No |
+
+## Changing a metric
+
+No change ever rewrites, converts or deletes a logged value. Before saving, the editor says what will be different ("12 days are outside 0 to 5"), and every change can be undone from the metric's History.
+
+| Change | What happens to past days |
+|---|---|
+| Name, description, icon, colour, category, order, priority | The new one shows everywhere |
+| Goal, ideal target, strict | Past days keep the goal they had. The user can also pick a start date, or "since the start", after a preview |
+| Required | Asked from today, or from a chosen day. It never creates missing days before it |
+| What shows when nothing is logged | Past days keep the old rule |
+| Average or total | Recalculated for all days; no value changes |
+| Spelling of the unit, words at the ends, words for yes and no | The new words show on all days |
+| Wider limits of an amount | Nothing |
+| Narrower limits of an amount | Values outside stay, with a mark, and still count |
+| Typed ↔ +1 button | Past days stay as logged; averages continue |
+| A rating's range (0 to 5, now 0 to 10) | A new version. Old days keep their value and their range; averages and charts continue, compared by percentage |
+| Type, or a unit of another size (L to ml) | A new version from today, or from a chosen day. Charts show the break, averages are separate before and after, and "days logged" counts both |
+| Level renamed, reordered or added | Values stay on their level |
+| Level removed | Days that used it keep it, as a retired level |
+
+### Ratings are compared by percentage
+
+A rating's percentage is (value − lowest) ÷ (highest − lowest). A 4 is 80% from 0 to 5, but 40% from 0 to 10. From 1 to 5 it is 75%, because 1 is the bottom.
+
+- Averages, charts, records and correlations use the percentage, and show the result on today's range: 80% is "8 of 10". The stored value never changes.
+- The chart marks the day the range changed.
+- A percentage says how high, not how good: 80% stress is bad. "Which way is good" decides that.
+- A past day is judged by the goal and the range it had. When the range changes, the editor proposes the same goal on the new range (4 of 5 becomes 8 of 10), and the user confirms it.
+
+## Pause, archive, delete, erase
+
+Every step except erasing can be undone, with all its values back.
+
+| State | Where it shows | Its values |
+|---|---|---|
+| Active | Everywhere | Counted |
+| Paused | In the Log, greyed; not asked for | Kept; paused days aren't missed and don't break a streak |
+| Archived | Stats, Records, Timeline and exports; not in the Log | Kept and counted in history |
+| Deleted | Only in Settings → Deleted metrics, and in exports | Kept, untouched |
+| Erased | Nowhere | Gone for good |
+
+Erasing is only possible from Deleted metrics. The app offers an export, says how many days and values will go, and asks for the metric's name. The erase waits 7 days and can be cancelled.
+
+## Checks before saving
+
+The creator, the import and later sync use the same checks. A definition that fails is never stored, and the message names the field and the reason.
+
+- **Name:** 1 to 60 characters, not only spaces. A second active metric with the same name gets a warning, not a refusal.
+- **Amount:** a unit of up to 12 characters, 0 to 3 decimals, a +1 step above 0, the lower limit below the upper one.
+- **Rating:** lowest below highest, a step above 0 that fits the range.
+- **Levels:** 2 to 10, with different names.
+- **Goal:** a kind the answer allows; inside the rating's range; "between" goes from low to high; no more days than the period has; at least one weekday; every 2 to 365 days.
+- **Ideal target:** beyond the goal, in the goal's direction.
+- **Limit:** 200 active metrics.
+
+## Schema changes for step 5.2
+
+They change ADR 0013, so ADR 0015 records them. The names are proposals.
+
+| Table | Change |
+|---|---|
+| `metric_goals` | `direction` also takes `between` and `none` (none at all) |
+| `metric_goals` | `target`, `target_high` (for "between") and `ideal` replace `floor` and `target`. A row with no target and another direction than `none` ends the goal |
+| `metric_goals` | `measure`: `day`, `total` or `average` |
+| `metric_goals` | `days_count` with `days_limit` (at least, at most), `weekdays` and `every_days` replace `frequency` |
+| `metric_goals` | `strict` (0 or 1), for "none at all" |
+| `metric_versions` | `threshold` goes: what a day must reach is the goal's target |
+| `metric_versions` | `stat` goes; `metrics.summary` (`total` or `average`) takes its place for amounts. Ratings always average; yes/no and levels count days |
+| `metric_versions` | `min_label` and `max_label`: the words at a rating's ends |
+| `metric_versions` | `when_blank`: `default`, `blank` or `last`, next to `empty_value` |
+| `metrics` | `kind` goes: quitting is a goal |
+| `metrics` | `better`: `higher`, `lower` or `neither` |
+| `categories`, `lists`, `tags`, `metric_levels` | `color` |
+
+A new row in `metric_versions` doesn't always split the averages: only a new type or a unit of another size does.
+
+## Left for later steps
+
+| What | When |
+|---|---|
+| Icon, colour and priority in the creator; new categories and lists | 5.8 to 5.10 |
+| Pausing, whole days in Missing data, and "not logged" in Stats | 5.11 |
+| Templates on screen 1. Until then it offers "Create" and the metrics that already exist | 5.13 |
+| The live counter, milestones, relapse events, money saved, and gradual goals planned ahead | Phase 6 |
+| The final look, and the shared set of colours | Redesign, before Phase 7 |
+| Whether the ideal target gives extra experience | Phase 8 |
+| Merging duplicate metrics | Phase 10 |
+| Reminders | Phase 11 |
+| Clock times ("in bed before 23:30"), goals against your own past, automatic unit conversion | Future ideas |
+
+## Clarifications
+
+Agreed in the plan round of step 5.1 (22 Dec 2026), and accepted with this file. The design above stays word for word.
+Where it is open, this section says how it is built; where an answer here changes it, this section wins.
+
+### How the design is read
+
+Numbered as in the plan round.
+
+1. **Today.** A default counts once the day is over; a value logged today counts at once.
+2. **An optional metric left blank** (a rating, a typed amount) neither adds to a streak nor breaks it. A required one
+   ends it until it is answered.
+3. **A week, month or year is judged by the goal in force on its last day,** or on today for the period still open. A
+   change "from today" counts for this week; finished weeks keep their goal.
+4. **A period with an unanswered required day:**
+   - an "at least" total or number of days that is already reached is met, because the missing day can only add to
+     it;
+   - an "at most" total or number of days that is already over is missed;
+   - every other case ("at most" not yet over, "between", averages) is undecided, because the missing day can change
+     the result. It ends the streak until the day is answered or skipped.
+   - Tested with "at most 1 day a week", required, and one day unanswered.
+5. **Every N days.** The next one is due N days after the last yes, and paused days don't count toward the N days. The
+   streak counts the times done on time; a yes after the due day is late and ends it.
+6. **"None at all" is always every day:** no set weekdays, X days or every N days with it.
+7. **"X days a month"** is at most 31; a shorter month then needs all its days.
+8. **Goals stay inside an amount's limits** too, not only inside a rating's range.
+9. **The Log draws each day with the version in force on it.**
+   - A value logged under another version gets a mark only when that version has another type or another unit, or a
+     rating range of its own.
+   - A change of typed or +1, of required, or of what shows when nothing is logged never causes a mark.
+   - Changing a marked value stores it under the version in force.
+10. **"Nothing logged at all"** (for correlations) means no value and no +1 tap of any metric that day. Skips and events
+    don't count as logging.
+11. **A metric whose versions split** (a new type, or a unit of another size) is correlated only on the days of its
+    latest comparable versions.
+12. **Charts mark the day a measurement changed** from step 5.2d. In 5.2d the demo gains a rating whose range goes from
+    0–5 to 0–10 halfway through, and a goal that changes, so that percentages and goal history can be seen and tested.
+13. **The design above stays word for word,** followed by this section. ADR 0015 records where the columns differ from
+    the names proposed above.
+14. **The demo grows from 18 to 23 metrics,** so each speed table says how many metrics and rows it ran on.
+
+### Answers from the plan round
+
+**Required**
+
+- `required` belongs to a version (`metric_versions.required`, next to `when_blank`), so a change "from a day" leaves
+  earlier days with their own rule. `metrics.required_from` goes.
+- A new metric is required from its first day; the preview says how many past days that asks for.
+
+**Changes that start a new version, and changes that don't**
+
+- **From a day, as a new version:**
+  - type, and typed or +1;
+  - a unit of another size;
+  - a rating's lowest and highest;
+  - required, and what shows when nothing is logged (`when_blank`, `empty_value`).
+- **On the versions that measure the same way, with no new version:**
+  - the unit's spelling, and the words (yes and no, a rating's ends);
+  - decimals, the step, and the +1 step;
+  - an amount's limits;
+  - the time format.
+- **"Measure the same way"** means the same type and the same unit.
+  - Such an edit reaches the current version and the earlier ones with the same type and unit. With v1 in L and v2 in
+    ml, correcting "ml" to "millilitres", or changing the limits, leaves v1 as it is.
+  - When the unit's text changes, the editor asks: is it the same unit written differently, or a unit of another
+    size?
+  - Averages split only at a new type or a unit of another size.
+  - Tested with two versions in different units.
+- Every edit is still one transaction and one entry in the metric's History.
+
+**The first day**
+
+- `metrics.tracked_from` goes: a metric's first day is its first version's `valid_from`.
+- A value logged on an earlier day is stored under the first version and counts alone. It never moves the first day,
+  and no default fills the days between. Only the user moves the first day, in the editor.
+
+**Weekdays**
+
+- `metric_goals.weekdays` is a bitmask: Monday 1, Tuesday 2, … Sunday 64, whatever day the week starts on.
+  `checkModel` accepts 1 to 127.
+
+**Levels, by their score**
+
+- A level goal ("at most Low") is read by the level's `score`, and the scores of a metric's live levels are all
+  different (`checkModel`).
+- The "none" level is the one with the lowest score, not the first on screen. It is the default of an optional levels
+  metric, and a slip is a level above it.
+- A logged level is read through its `level_id`, never through a stored number: its row's `value` is empty.
+- In 5.4, reordering levels also renumbers their scores, as long as nothing is logged. After that, the editor asks
+  whether only the order on screen changes, or the ranking too, for all days, with a preview.
+
+**Clearing a value**
+
+- Clearing a value is a soft delete (`deleted_at`), so that it syncs.
+- A live value row always holds a number or a level. A day left blank on purpose is a skip.
+
+**Yes/no goals**
+
+- A yes/no goal always stores `target` = 1 (a yes). Otherwise the rule "a row with no target ends the goal" would end
+  it.
+- It can be on every day, on set weekdays, on X days a week or month, or every N days.
+
+**Two columns that go**
+
+- `plain_count` and `counts_as_done` go, with `stat` and `threshold`. "Which way is good" takes their place: a yes/no
+  or levels metric where lower is better shows "days without" in Records, and is left out of the Log's "done" count.
+
+**Saving a day**
+
+- `saveValues(day, answers)` writes only the metrics the user touched:
+  - no default is ever sent;
+  - a value that isn't touched keeps its own version;
+  - a new or changed value is stored under the version in force on its day.
+- A +1 metric changes only through its taps or a hand correction, so a save never takes taps back.
+
+**Two changes on the same day**
+
+- There is only one live version per metric and starting day, but values may already be logged under the version
+  being replaced.
+- The replaced version is soft-deleted and stays readable:
+  - the values logged under it still point to it;
+  - the app loads deleted versions to read them.
+
+  The same goes for goals.
+- `checkModel` counts only live rows for "one per day", and lets a value point to a deleted version.
+- Tested end to end in 5.4: create a metric, log a value, change its type on the same day.
+
+**Typed and +1 on the same day**
+
+- From typed to +1, on a day that already has a value: the taps add to that value.
+- From +1 to typed: a typed value replaces that day's taps. The taps stay stored, as every logged value does.
+- Both are tested.
+
+**The yes/no control**
+
+- Two buttons, with the metric's own two words, or "Done" and "Not done".
+- An unanswered day has neither pressed. The default is shown as a hint, and pressing it stores it as a real answer.
+- For yes/no and levels, pressing the chosen answer again takes it back.
+
+**How step 5.2 is built**
+
+- Four PRs:
+  - 5.2a: the schema and the demo;
+  - 5.2b: what a metric says on a day, goals, streaks and slips;
+  - 5.2c: the Repository, the store and the Log;
+  - 5.2d: Stats, Records, Correlations and the Timeline.
+- Between 5.2c and 5.2d only, those four views read through a bridge marked as temporary in the code. 5.2d deletes it.
+- Speed is measured at three points:
+  - before the first change;
+  - right after 5.2a, with 23 metrics;
+  - at the end of session 1.
+
+  The 20% rule compares the last two.
+
+### Open questions
+
+Each has a proposal. Nothing is built on it until it is answered.
+
+1. **Skipped days and every N days.** Paused days don't count toward the N days (reading 5). Do skipped days?
+   - *Proposal:* they don't either, since the streak rule above treats paused and skipped days the same.
+2. **The target of a yes/no "none at all" goal.** Yes/no goals always store `target` = 1, while a "none at all" row
+   needs no target.
+   - *Proposal:* 1 here too, so that one rule holds for every yes/no goal. A slip is still "a yes".
+   - For amounts and levels, "none at all" stores no target.
+3. **The "Required from" setting.** Today a user setting says from which day Missing data asks. With required in each
+   version, it could go.
+   - *Proposal:* keep it, as the earliest day Missing data ever asks about. The preview of a new metric counts from
+     the later of its first day and this setting.
+4. **A day's +1 taps and versions.** Reading 9 also said "The +1 taps of one day share one version". With two changes
+   on one day, and with typed ↔ +1, a day's taps and its typed value can carry two versions.
+   - *Proposal:* drop that sentence. New taps go under the version in force.
+   - Under a +1 version, the day's total is its typed value plus its taps.
+   - Under a typed version, the day shows its typed value, or its taps' total while nothing is typed.
+   - Only values measured the same way (same type and unit) are added together. The others show with their mark.
+5. **A required day left blank, inside a period already decided.** The design says "A required value left blank ends
+   the streak until it is filled in", while reading 4 makes an "at least" period met once it is reached, missing day
+   or not.
+   - *Proposal:* reading 4 holds for a period already met or already missed.
+   - The design's sentence holds for every period still undecided, and for every daily goal.
