@@ -94,8 +94,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/`, and `nav.ts` (tab switching for views).
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface,
     `LocalRepository` (`local.ts`: the data model's rows on a `db/` driver, each save one transaction;
-    `local-config.ts` reads them as the page's config; `start.ts` fills an empty database with the demo, marked
-    'demo', until step 5.13), `MemoryRepository` (the fake for tests), `rules.ts` (what both accept, with the
+    `local-config.ts` reads them as the page's config, the new goals only approximately until step 5.2d; `start.ts`
+    fills an empty database with the demo, marked 'demo', until step 5.13, rebuilds an older schema's demo and refuses
+    an older schema's database of the user's), `MemoryRepository` (the fake for tests), `rules.ts` (what both accept, with the
     messages) and `contract.test.ts` (what both pass). In a browser the database is SQLite WASM on OPFS in a worker
     (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused; in the app it is the native file
     (`db/native.ts`, through the two commands), picked in `main.tsx`.
@@ -105,13 +106,15 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     one refused; the whole file checked with `checkRows` first, then one transaction), on the driver that `main.tsx`
     hands over; Settings → Your data (`settings/YourData.tsx`) offers them.
     `demo/`: the demo's made-up days as the data model's rows, seeded (150 days, or five years for the records snapshot
-    and, from step 4.3, the speed tests).
+    and the speed tests): 23 metrics that between them show every kind of goal, of "which days" and of a day with
+    nothing logged, and only what was logged is stored (no defaults).
   - Calculations with no DOM: `stats.ts`, `util.ts` (dates and numbers).
   - One folder per view, its rules (no DOM) next to its components: `log/`, `stats/`, `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`), `records/` (the numbers in
     `calc.ts`, their words in `rows.ts`), `timeline/`, `missing/`, `settings/`. Shared: `charts/` (our own SVG, no chart
-    library) and `components/`. `model/`: the data model, schema version 1 (ADR 0013); `db/`: the SQL driver interface
-    every storage sits behind (ADR 0012).
+    library) and `components/`. `model/`: the data model, schema version 2 (ADR 0013, 0015), with
+    `checkModel` (`check.ts`) for every rule SQL doesn't enforce; `db/`: the SQL driver interface every storage sits
+    behind (ADR 0012).
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,
     `aria-label`, `title` and `placeholder` included, goes through `t()`, plurals with `count`. Names the user wrote
     are never translated and carry `data-user-text`; a default event tag and the "Other" category are translated by
