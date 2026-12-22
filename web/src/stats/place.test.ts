@@ -1,8 +1,8 @@
 // Where the Stats tab is: read from the address, changed by the controls, and written back to the address.
 import { beforeEach, expect, test } from 'vitest';
 import { fakeToday } from '../testing/clock';
-import { TEST_CONFIG } from '../testing/config';
-import { seedStore } from '../testing/fixtures';
+import { defOf, seedStore } from '../testing/fixtures';
+import { metricId } from '../testing/local';
 import { statsLog } from './fixtures';
 import {
   chartedMetric,
@@ -18,6 +18,8 @@ import {
   statsHashParts,
 } from './place';
 
+const id = metricId;
+
 beforeEach(() => {
   fakeToday('2026-12-08'); // a Tuesday
   seedStore(statsLog());
@@ -26,27 +28,27 @@ beforeEach(() => {
 
 test('it starts on this week, charting the first metric', () => {
   expect(currentRange()).toEqual(['2026-12-07', '2026-12-08']);
-  expect(chartedMetric()?.key).toBe('sleep');
+  expect(chartedMetric()?.metric.id).toBe(id('sleep'));
   expect(comparedMetric()).toBeNull();
-  expect(statsHashParts()).toEqual(['range=week', 'metric=sleep']);
+  expect(statsHashParts()).toEqual(['range=week', 'metric=' + id('sleep')]);
 });
 
 test('the address brings back the range, the charted metrics and the grouping', () => {
-  startStatsPlace({ view: 'stats', range: '3m', metric: 'happy', compare: 'sleep', gran: 'week' });
-  expect(chartedMetric()?.key).toBe('happy');
-  expect(comparedMetric()?.key).toBe('sleep');
-  expect(statsHashParts()).toEqual(['range=3m', 'metric=happy', 'compare=sleep', 'gran=week']);
+  startStatsPlace({ view: 'stats', range: '3m', metric: id('happy'), compare: id('sleep'), gran: 'week' });
+  expect(chartedMetric()?.metric.id).toBe(id('happy'));
+  expect(comparedMetric()?.metric.id).toBe(id('sleep'));
+  expect(statsHashParts()).toEqual(['range=3m', 'metric=' + id('happy'), 'compare=' + id('sleep'), 'gran=week']);
 });
 
 test('unknown parts of the address are left out', () => {
   startStatsPlace({ view: 'stats', range: 'decade', metric: 'nope', compare: 'gone', gran: 'year' });
-  expect(statsHashParts()).toEqual(['range=week', 'metric=sleep']);
+  expect(statsHashParts()).toEqual(['range=week', 'metric=' + id('sleep')]);
 });
 
 test('picked dates come back in order, kept within the log', () => {
   startStatsPlace({ view: 'stats', from: '2026-11-20', to: '2026-10-10' });
   expect(currentRange()).toEqual(['2026-11-01', '2026-11-20']);
-  expect(statsHashParts()).toEqual(['from=2026-11-01', 'to=2026-11-20', 'metric=sleep']);
+  expect(statsHashParts()).toEqual(['from=2026-11-01', 'to=2026-11-20', 'metric=' + id('sleep')]);
 });
 
 test('a picked date is stored the way it is shown; while one is empty, the range shown stays', () => {
@@ -59,30 +61,26 @@ test('a picked date is stored the way it is shown; while one is empty, the range
 
 test('a new range chooses the grouping again; Day / Week / Month and the selects change only their part', () => {
   chooseGran('month');
-  chooseMetric('coffee');
-  expect(getPlace()).toMatchObject({ gran: 'month', metric: 'coffee' });
+  chooseMetric(id('coffee'));
+  expect(getPlace()).toMatchObject({ gran: 'month', metric: id('coffee') });
   choosePreset('6m');
-  expect(getPlace()).toMatchObject({ range: '6m', gran: null, metric: 'coffee' });
+  expect(getPlace()).toMatchObject({ range: '6m', gran: null, metric: id('coffee') });
 });
 
 test('a month from Months at a glance opens that month of that metric', () => {
   chooseGran('day');
-  chooseMonth(
-    TEST_CONFIG.metrics.find((m) => m.key === 'happy')!,
-    '2026-11-01',
-    '2026-11-30',
-  );
+  chooseMonth(defOf('happy'), '2026-11-01', '2026-11-30');
   expect(getPlace()).toMatchObject({
     range: 'custom',
     from: '2026-11-01',
     to: '2026-11-30',
     gran: null,
-    metric: 'happy',
+    metric: id('happy'),
   });
 });
 
 test('comparing a metric with itself compares with nothing', () => {
-  chooseMetric('happy');
-  startStatsPlace({ view: 'stats', metric: 'happy', compare: 'happy' });
+  chooseMetric(id('happy'));
+  startStatsPlace({ view: 'stats', metric: id('happy'), compare: id('happy') });
   expect(comparedMetric()).toBeNull();
 });

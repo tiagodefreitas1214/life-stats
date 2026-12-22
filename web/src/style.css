@@ -1595,6 +1595,14 @@ svg text.num {
   background: color-mix(in oklab, var(--fg) 9%, var(--surface));
   border: 1px solid var(--line);
 }
+/* The day the measurement changed: a dashed upright line, as on the chart. */
+.chartlegend .sw.change {
+  width: 0;
+  height: 12px;
+  border-radius: 0;
+  border-left: 1.5px dashed var(--muted);
+  vertical-align: -2px;
+}
 .empty {
   padding: 40px 12px;
   text-align: center;

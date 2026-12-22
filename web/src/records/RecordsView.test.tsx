@@ -6,25 +6,35 @@ import { beforeEach, expect, test } from 'vitest';
 import { setLog } from '../data';
 import { fakeToday } from '../testing/clock';
 import { logged, seedStore, versionOf } from '../testing/fixtures';
-import type { Config } from '../types';
+import type { TestDefs } from '../testing/definitions';
 import { RecordsView } from './RecordsView';
 import { spanText } from './rows';
 
-const CONFIG: Config = {
-  startDate: '2025-06-01',
-  categories: [{ key: 'body', label: 'Body' }],
+const DEFS: TestDefs = {
+  start: '2025-06-01',
+  categories: [['body', 'Body']],
   metrics: [
-    { key: 'sleep', label: 'Sleep', type: 'number', unit: 'h', stat: 'avg', required: true, category: 'body' },
-    { key: 'gym', label: 'Gym', type: 'bool', stat: 'count', category: 'body' },
-    { key: 'weight', label: 'Weight', type: 'number', stat: 'avg', records: false, category: 'body' },
-    { key: 'mood', label: 'Mood', type: 'scale', min: 1, max: 10, stat: 'avg' },
+    {
+      key: 'sleep',
+      category: 'body',
+      metric: { name: 'Sleep', summary: 'average' },
+      version: { type: 'number', unit: 'h', required: 1 },
+    },
+    { key: 'gym', category: 'body', metric: { name: 'Gym' }, version: { type: 'bool' } },
+    {
+      key: 'weight',
+      category: 'body',
+      metric: { name: 'Weight', summary: 'average', in_records: 0 },
+      version: { type: 'number' },
+    },
+    { key: 'mood', metric: { name: 'Mood' }, version: { type: 'scale', min: 1, max: 10 } },
   ],
 };
 
 beforeEach(() => {
   fakeToday('2026-12-07');
   seedStore({
-    config: CONFIG,
+    defs: DEFS,
     define: (rows) => void (versionOf(rows, 'gym').valid_from = '2026-01-01'),
     log: [
       logged('2025-08-10', { sleep: 7, mood: 6 }),
@@ -95,7 +105,7 @@ test('a chosen year with nothing left logged falls back to all time', () => {
 });
 
 test('with no metric and nothing logged: the heading and All time, and no card', () => {
-  seedStore({ config: { metrics: [] } });
+  seedStore({ defs: { metrics: [] } });
   render(<RecordsView />);
   expect(screen.getByRole('heading', { name: 'Records' })).toBeTruthy();
   expect(

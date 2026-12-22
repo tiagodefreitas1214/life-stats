@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { definitionsOf } from '../repository/definitions';
 import { logged, testRows, versionOf } from '../testing/fixtures';
-import type { Config } from '../types';
+import type { TestDefs } from '../testing/definitions';
 import { csvCell, csvText, daysCsv, timelineCsv } from './csv';
 
 describe('a cell', () => {
@@ -48,20 +48,33 @@ describe('a cell', () => {
   });
 });
 
-const CONFIG: Config = {
-  startDate: '2026-11-01',
+const DEFS: TestDefs = {
+  start: '2026-11-01',
   metrics: [
-    { key: 'sleep', label: 'Sleep', type: 'number', stat: 'avg' },
-    { key: 'gym', label: '=Gym', type: 'bool', stat: 'count' },
-    { key: 'mood', label: 'Mood, overall', type: 'scale', min: 1, max: 10, stat: 'avg' },
-    { key: 'anger', label: 'Anger', type: 'level', levels: ['None', 'Low', 'High'], emptyValue: 0, stat: 'count' },
-    { key: 'coffee', label: 'Coffee', type: 'number', stat: 'sum', emptyValue: 0 },
+    { key: 'sleep', metric: { name: 'Sleep' }, version: { type: 'number' } },
+    { key: 'gym', metric: { name: '=Gym' }, version: { type: 'bool' } },
+    { key: 'mood', metric: { name: 'Mood, overall' }, version: { type: 'scale', min: 1, max: 10 } },
+    {
+      key: 'anger',
+      metric: { name: 'Anger' },
+      version: { type: 'level', when_blank: 'default' },
+      levels: [
+        ['None', null],
+        ['Low', null],
+        ['High', null],
+      ],
+    },
+    {
+      key: 'coffee',
+      metric: { name: 'Coffee', summary: 'total' },
+      version: { type: 'number', when_blank: 'default', empty_value: 0 },
+    },
   ],
 };
 
 test('the days: a column per metric, its name escaped, yes or no, a level by name, taps summed, defaults empty', () => {
   const defs = definitionsOf(
-    testRows(CONFIG, (rows) => Object.assign(versionOf(rows, 'coffee'), { input: 'increment', increment: 1 })),
+    testRows(DEFS, (rows) => Object.assign(versionOf(rows, 'coffee'), { input: 'increment', increment: 1 })),
   );
   const text = daysCsv(defs, [
     {

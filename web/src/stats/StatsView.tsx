@@ -3,10 +3,10 @@
 // the address; the numbers come from stats.ts and the modules next to this one.
 import { memo, useEffect, useState, useSyncExternalStore } from 'react';
 import { CorrelationsPanel } from '../correlations/CorrelationsPanel';
-import { CONFIG, entries, today } from '../data';
+import { dataStartDay, DEFS, loggedDay, today } from '../data';
 import { t, useLanguage, type Language } from '../i18n';
+import type { MetricDef } from '../metrics/defs';
 import { saveHash } from '../nav';
-import type { Metric } from '../types';
 import { useStore } from '../useStore';
 import { listDays, scrollToView } from '../util';
 import { OverTime } from './OverTime';
@@ -51,7 +51,7 @@ export function StatsView({ open }: { open: boolean }) {
     drawn.version !== version ||
     drawn.language !== language ||
     (drawn.place !== place && !pickingDates(place));
-  if (open && CONFIG && stale) {
+  if (open && DEFS && stale) {
     const [from, to] = currentRange();
     setDrawn({ n: (drawn?.n ?? 0) + 1, version, language, place, from, to });
   }
@@ -60,17 +60,17 @@ export function StatsView({ open }: { open: boolean }) {
     if (open && drawn) saveHash();
   }, [open, drawn]);
 
-  if (!drawn || !CONFIG) return null;
+  if (!drawn || !DEFS) return null;
   return (
     <>
-      <RangeBar place={place} from={drawn.from} to={drawn.to} startDate={CONFIG.startDate} />
+      <RangeBar place={place} from={drawn.from} to={drawn.to} start={dataStartDay() ?? undefined} />
       <Body drawn={drawn} />
     </>
   );
 }
 
 /** The presets and the dates. While a picked date is empty, the inputs show what was picked. */
-function RangeBar(p: { place: StatsPlace; from: string; to: string; startDate?: string }) {
+function RangeBar(p: { place: StatsPlace; from: string; to: string; start?: string }) {
   const picking = pickingDates(p.place);
   const from = picking ? p.place.from : p.from;
   const to = picking ? p.place.to : p.to;
@@ -97,7 +97,7 @@ function RangeBar(p: { place: StatsPlace; from: string; to: string; startDate?: 
             type="date"
             id="r-from"
             value={from}
-            min={p.startDate}
+            min={p.start}
             max={now}
             onChange={(e) => chooseDates(e.target.value, to)}
           />
@@ -108,7 +108,7 @@ function RangeBar(p: { place: StatsPlace; from: string; to: string; startDate?: 
             type="date"
             id="r-to"
             value={to}
-            min={p.startDate}
+            min={p.start}
             max={now}
             onChange={(e) => chooseDates(from, e.target.value)}
           />
@@ -119,8 +119,8 @@ function RangeBar(p: { place: StatsPlace; from: string; to: string; startDate?: 
 }
 
 /** Show one metric in the Over time chart and bring the chart into view. */
-function chartMetric(m: Metric) {
-  chooseMetric(m.key);
+function chartMetric(def: MetricDef) {
+  chooseMetric(def.metric.id);
   scrollToChart();
 }
 
@@ -133,8 +133,8 @@ function scrollToChart() {
 const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
   const { from, to, place } = drawn;
   const m = chartedMetric();
-  if (!m) return null;
-  const logged = listDays(from, to).filter((d) => entries[d]).length;
+  if (!m) return <p className="empty">{t('stats.noMetrics')}</p>;
+  const logged = listDays(from, to).filter((d) => loggedDay(d) !== undefined).length;
   return (
     <>
       <p className="rangesum" id="range-summary">
@@ -148,8 +148,8 @@ const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
       <StatCards
         from={from}
         to={to}
-        prev={previousRange(place.range, from, to, CONFIG?.startDate)}
-        charted={m.key}
+        prev={previousRange(place.range, from, to, dataStartDay())}
+        charted={m.metric.id}
         onChart={chartMetric}
       />
       <MonthsPanel

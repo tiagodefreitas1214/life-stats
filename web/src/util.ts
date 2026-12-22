@@ -1,7 +1,10 @@
 /* Shared helpers with no app state: dates, number formatting, motion. Dates and numbers are written the way the
    page's language writes them (en-GB or es-ES, from i18n.ts). */
 import { locale, t } from './i18n';
-import type { Metric } from './types';
+import type { MetricVersionRow } from './model/types';
+
+/** What writing an amount needs from the version it is measured with: its unit and its time format. */
+export type Spelling = Partial<Pick<MetricVersionRow, 'unit' | 'time_format'>>;
 
 const DAY_MS = 86400000;
 
@@ -59,11 +62,11 @@ export const inputNumber = (v: number): string =>
   v.toLocaleString(locale(), { maximumFractionDigits: 10, useGrouping: false });
 
 /** The words the page counts in. */
-export type Counted = 'day' | 'night' | 'week' | 'month' | 'year' | 'event' | 'pair' | 'time';
+export type Counted = 'day' | 'week' | 'month' | 'year' | 'event' | 'pair' | 'time';
 /** "1 day", "3 days", "3 días". */
 export const plural = (n: number, w: Counted): string => t('count.' + w, { count: n, n });
 
-/** Hours as "3 h 45 min" — for metrics with "timeFormat": "hm" (screen time). */
+/** Hours as "3 h 45 min": for a version whose time format is 'hm' (screen time). */
 function fmtHM(v: number): string {
   const t = Math.round(v * 60),
     h = Math.floor(t / 60),
@@ -75,13 +78,12 @@ export const fmtClock = (v: number): string => {
   const t = Math.round(v * 60);
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
 };
-export const isHM = (m: Partial<Metric>): boolean => m.timeFormat === 'hm';
-/** A metric's value with its unit: "7.5 h", "3 h 45 min", "7.25". */
-export const numText = (m: Partial<Metric>, v: number): string =>
-  isHM(m) ? fmtHM(v) : fmt(v) + (m.unit ? ' ' + m.unit : '');
+export const isHM = (v: Spelling): boolean => v.time_format === 'hm';
+/** An amount with the version's unit: "7.5 h", "3 h 45 min", "7.25". */
+export const numText = (v: Spelling, n: number): string => (isHM(v) ? fmtHM(n) : fmt(n) + (v.unit ? ' ' + v.unit : ''));
 
 /** What was typed into a number box, or null. Time metrics also take 3:45, 3h45, 3h 45m and 45m. */
-export function parseNumber(text: string, m: Partial<Metric>): number | null {
+export function parseNumber(text: string, m: Spelling): number | null {
   const raw = text.trim().toLowerCase().replace(',', '.');
   if (raw === '') return null;
   if (isHM(m)) {

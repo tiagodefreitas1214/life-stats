@@ -1,14 +1,13 @@
 // The two charts that explain a pair: a scatter of two numbers (one dot per day, a dashed trend line, the median
 // split), and for a yes/no habit against a number one row of dots per answer with each row's average marked.
 // Days with the same values share one bigger dot; each dot's tooltip names its days.
-import { nameOf } from '../data';
 import { t } from '../i18n';
-import type { Metric } from '../types';
+import type { Shown } from '../stats';
 import { fmt, mean, plural, textPx } from '../util';
 import { axisFor, groupPoints } from './scatterPlan';
 import { tipProps } from './tip';
 
-const axisTitle = (m: Metric) => m.label + (m.unit ? ' (' + m.unit + ')' : '');
+const axisTitle = (s: Shown) => s.name + (s.version.unit ? ' (' + s.version.unit + ')' : '');
 
 function Dot({ cx, cy, n, tip, color }: { cx: number; cy: number; n: number; tip: string; color: string }) {
   const rad = Math.min(10, 4 + 2 * Math.sqrt(n - 1));
@@ -25,8 +24,8 @@ function Dot({ cx, cy, n, tip, color }: { cx: number; cy: number; n: number; tip
  * is where the days split into a higher and a lower half, or null when they don't.
  */
 export function Scatter(p: {
-  a: Metric;
-  b: Metric;
+  a: Shown;
+  b: Shown;
   xs: number[];
   ys: number[];
   r: number | null;
@@ -68,7 +67,7 @@ export function Scatter(p: {
   }
   return (
     <div className="chartbox" {...tipProps()}>
-      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('chart.scatter', { a: a.label, b: b.label })}>
+      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('chart.scatter', { a: a.name, b: b.name })}>
         {ay.ticks.map((tick) => [
           <line key={'l' + tick} x1={L} x2={W - R} y1={py(tick)} y2={py(tick)} stroke="var(--line)" />,
           <text
@@ -116,7 +115,7 @@ export function Scatter(p: {
               opacity=".6"
             />
             <text x={px(median) + 5} y={T + 11} style={{ fontSize: textPx(11) }} fill="var(--muted)">
-              {t('chart.higher', { name: nameOf(a) })}
+              {t('chart.higher', { name: a.short })}
             </text>
           </>
         )}
@@ -126,7 +125,7 @@ export function Scatter(p: {
             cx={px(pt.x)}
             cy={py(pt.y)}
             n={pt.n}
-            tip={nameOf(a) + ' ' + fmt(pt.x) + ' · ' + nameOf(b) + ' ' + fmt(pt.y) + ' — ' + plural(pt.n, 'day')}
+            tip={a.short + ' ' + fmt(pt.x) + ' · ' + b.short + ' ' + fmt(pt.y) + ' — ' + plural(pt.n, 'day')}
             color={p.color}
           />
         ))}
@@ -136,7 +135,7 @@ export function Scatter(p: {
 }
 
 /** A yes/no habit against a number: one row of dots per answer, with each row's average marked. */
-export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; color: string }) {
+export function Strip(p: { g: Shown; v: Shown; gs: number[]; vs: number[]; color: string }) {
   const { g, v, gs, vs } = p;
   const W = 560,
     H = 190,
@@ -148,7 +147,7 @@ export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; col
   const px = (x: number) => L + ((x - ax.lo) / (ax.hi - ax.lo)) * (W - L - R);
   return (
     <div className="chartbox" {...tipProps()}>
-      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('chart.strip', { v: v.label, g: g.label })}>
+      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('chart.strip', { v: v.name, g: g.name })}>
         {ax.ticks.map((tick) => [
           <line key={'l' + tick} x1={px(tick)} x2={px(tick)} y1={T} y2={H - B} stroke="var(--line)" />,
           <text
@@ -179,7 +178,7 @@ export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; col
               style={{ fontSize: textPx(12.5) }}
               fill="var(--fg)"
             >
-              {t(yes ? 'chart.yes' : 'chart.no', { name: nameOf(g) })}
+              {t(yes ? 'chart.yes' : 'chart.no', { name: g.short })}
             </text>,
             ...groupPoints(
               vals,
@@ -190,7 +189,7 @@ export function Strip(p: { g: Metric; v: Metric; gs: number[]; vs: number[]; col
                 cx={px(pt.x)}
                 cy={y}
                 n={pt.n}
-                tip={nameOf(v) + ' ' + fmt(pt.x) + ' — ' + plural(pt.n, 'day')}
+                tip={v.short + ' ' + fmt(pt.x) + ' — ' + plural(pt.n, 'day')}
                 color={p.color}
               />
             )),

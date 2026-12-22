@@ -117,7 +117,7 @@ test('the This week line counts the saved days of the week and the open day’s 
   const line = (key: string, answer?: Answer) => weekLine(def(key), DAY, answer);
   expect(line('sleep', n(9)).text).toBe('This week: average 8 h · goal 8 h or more');
   expect(line('gym', n(1)).text).toBe('This week: 2 of 2 days · ideal 3 days');
-  expect(line('gym', n(1)).stat?.status).toBe('good');
+  expect(line('gym', n(1)).meter?.status).toBe('ok'); // the goal of 2 days met; the ideal of 3 not yet
   expect(line('gym').text).toBe('This week: 1 of 2 days · ideal 3 days');
   expect(line('coffee', n(2)).text).toBe('This week: 5 cups · goal at most 14 cups');
   expect(line('happy').text).toBe('This week: no ratings yet');

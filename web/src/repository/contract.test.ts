@@ -13,7 +13,7 @@ import { makeRows } from '../model/rows';
 import { insert } from '../model/schema';
 import type { MetricVersionRow } from '../model/types';
 import { SETTING_OPTIONS } from '../settings/options';
-import { TEST_CONFIG } from '../testing/config';
+import { TEST_DEFS, TEST_METRICS, TEST_START } from '../testing/definitions';
 import { DEFAULT_SETTINGS, memoryRepository } from '../testing/fixtures';
 import { localRepository, metricId } from '../testing/local';
 import { bySkip } from './rules';
@@ -94,16 +94,16 @@ const REPOSITORIES: [string, () => Promise<Subject>][] = [
 
 const day = (n: number) => '2026-01-' + String(n).padStart(2, '0');
 const draft = (d: Partial<EventDraft> = {}): EventDraft => ({ day: day(5), title: 'Moved', text: '', tags: [], ...d });
-/** A test config's metric, by its key there. */
+/** A test metric's id, by its key. */
 const id = metricId;
-const START = TEST_CONFIG.startDate ?? '';
+const START = TEST_START;
 const n = (value: number): Answer => ({ value });
 
 for (const [name, makeRepository] of REPOSITORIES) {
   describe(name + ' keeps the Repository contract', () => {
     let subject: Subject;
     let repo: Repository;
-    /** A level of the test config's anger, by its name. */
+    /** A level of the test metrics' anger, by its name. */
     let anger: (level: string) => Answer;
     /** A day's typed number for a metric. */
     const held = (d: LoggedDay | null | undefined, key: string) => d?.values[id(key)]?.value;
@@ -133,9 +133,9 @@ for (const [name, makeRepository] of REPOSITORIES) {
 
     test('the definitions are the ones in use: every metric with its version, levels and goal', async () => {
       const defs = await repo.getDefinitions();
-      expect(defs.metrics.map((m) => m.metric.name)).toEqual(TEST_CONFIG.metrics.map((m) => m.label));
-      expect(defs.metrics.map((m) => m.metric.id)).toEqual(TEST_CONFIG.metrics.map((m) => id(m.key)));
-      expect(defs.categories.map((c) => c.name)).toEqual(TEST_CONFIG.categories?.map((c) => c.label));
+      expect(defs.metrics.map((m) => m.metric.name)).toEqual(TEST_METRICS.map((m) => m.metric.name));
+      expect(defs.metrics.map((m) => m.metric.id)).toEqual(TEST_METRICS.map((m) => id(m.key)));
+      expect(defs.categories.map((c) => c.name)).toEqual(TEST_DEFS.categories?.map(([, name]) => name));
       for (const m of defs.metrics) expect(m.versions.map((v) => v.valid_from)).toEqual([START]);
       const angerDef = defs.metrics.find((m) => m.metric.id === id('anger'));
       expect(angerDef?.levels.map((l) => l.name)).toEqual(['None', 'Low', 'Moderate', 'High']);

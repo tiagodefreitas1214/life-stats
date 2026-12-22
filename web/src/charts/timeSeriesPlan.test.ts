@@ -18,7 +18,12 @@ const point = (v: number | null, extra: Partial<SeriesPoint> = {}): SeriesPoint 
 const input = (o: Partial<TimeSeriesInput>): TimeSeriesInput => ({
   kind: 'line',
   points: [],
-  refs: [],
+  goal: [],
+  high: [],
+  ideal: [],
+  goalLabel: '',
+  idealLabel: '',
+  changes: [],
   trend: null,
   color: 'red',
   yLabel: 'hours',
@@ -71,19 +76,45 @@ test('a gap breaks the solid line and is bridged by a faint dashed one', () => {
   expect(String(solid?.attrs.d).match(/M/g)).toHaveLength(2);
 });
 
-test('goal lines outside the scale are left out; the others carry their label', () => {
+const dashedPaths = (plan: ReturnType<typeof timeSeriesPlan>) =>
+  plan.shapes.filter((s) => s.tag === 'path' && s.attrs.strokeDasharray === '6 4');
+
+test('the goal and the ideal are dashed lines that step where the goal changed, with their words at the end', () => {
   const plan = timeSeriesPlan(
     input({
       kind: 'columns',
-      points: [point(2), point(3)],
-      refs: [
-        { v: 3, cls: 'good', label: 'target 3', amount: '3' },
-        { v: -5, cls: 'ok', label: 'floor −5', amount: '−5' },
-      ],
+      points: [point(2), point(3), point(2.5), point(3)],
+      goal: [2, 2, 2.5, 2.5],
+      ideal: [2.5, 2.5, 3, 3],
+      goalLabel: 'goal 2.5',
+      idealLabel: 'ideal 3',
     }),
   );
-  expect(texts(plan)).toContain('target 3');
-  expect(texts(plan)).not.toContain('floor −5');
+  const [goal, ideal] = dashedPaths(plan);
+  expect(goal?.attrs.stroke).toBe('var(--ok-mark)');
+  expect(ideal?.attrs.stroke).toBe('var(--good-mark)');
+  // One run each, with one step up where the goal changed.
+  expect(String(goal?.attrs.d).match(/M/g)).toHaveLength(1);
+  expect(String(goal?.attrs.d).match(/V/g)).toHaveLength(1);
+  expect(texts(plan)).toEqual(expect.arrayContaining(['goal 2.5', 'ideal 3']));
+});
+
+test('a goal line is broken where a bucket has no goal, and left out where it falls outside the scale', () => {
+  const plan = timeSeriesPlan(
+    input({ kind: 'columns', points: [point(2), point(3), point(2)], goal: [-5, null, 2], goalLabel: 'goal 2' }),
+  );
+  const [goal] = dashedPaths(plan);
+  expect(String(goal?.attrs.d).match(/M/g)).toHaveLength(1); // only the last bucket's
+  expect(texts(plan)).toContain('goal 2');
+});
+
+test('the day the measurement changed is a dashed line where its bucket starts, with what changed', () => {
+  const plan = timeSeriesPlan(
+    input({ points: [point(2), point(3), point(6), point(7)], changes: [{ i: 2, label: '0–10 from here' }] }),
+  );
+  const mark = plan.shapes.find((s) => s.tag === 'line' && s.attrs.strokeDasharray === '3 3');
+  expect(mark?.attrs.x1).toBe(plan.L + 2 * plan.bw);
+  expect(texts(plan)).toContain('0–10 from here');
 });
 
 test('weekends are shaded, events marked, and month starts always labelled', () => {

@@ -10,16 +10,16 @@ import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
 import { logged, memoryRepository, seedStore, versionOf, type EditableRows } from '../testing/fixtures';
 import { metricId } from '../testing/local';
-import type { Config } from '../types';
+import type { TestDefs } from '../testing/definitions';
 import { longDate } from '../util';
 import { MissingView } from './MissingView';
 
-const CONFIG: Config = {
-  startDate: '2026-12-04',
+const DEFS: TestDefs = {
+  start: '2026-12-04',
   metrics: [
-    { key: 'sleep', label: 'Sleep', type: 'number', stat: 'avg', required: true },
-    { key: 'gym', label: 'Gym', type: 'bool', stat: 'count', required: true },
-    { key: 'mood', label: 'Mood', type: 'scale', min: 1, max: 10, stat: 'avg' },
+    { key: 'sleep', metric: { name: 'Sleep' }, version: { type: 'number', required: 1 } },
+    { key: 'gym', metric: { name: 'Gym' }, version: { type: 'bool', required: 1 } },
+    { key: 'mood', metric: { name: 'Mood' }, version: { type: 'scale', min: 1, max: 10 } },
   ],
 };
 
@@ -32,8 +32,8 @@ const showView = vi.fn();
 beforeEach(() => {
   fakeToday('2026-12-07'); // the 4th to the 6th can be missing
   vi.clearAllMocks();
-  repo = memoryRepository(CONFIG, [], define);
-  seedStore({ config: CONFIG, define, log: [logged('2026-12-05', { mood: 6 })], repository: repo });
+  repo = memoryRepository(DEFS, [], define);
+  seedStore({ defs: DEFS, define, log: [logged('2026-12-05', { mood: 6 })], repository: repo });
   registerNav({ showView, saveHash: () => {} });
 });
 

@@ -1,5 +1,5 @@
-// The Stats tab's range, with no DOM: the preset buttons, the days each one covers, the custom range kept between the
-// start date and today, the period it is compared with, and the line that sums it up.
+// The Stats tab's range, with no DOM: the preset buttons, the days each one covers, the custom range kept between
+// where the data starts and today, the period it is compared with, and the line that sums it up.
 import { t } from '../i18n';
 import {
   addDays,
@@ -32,10 +32,10 @@ export function monthsBack(s: string, k: number): string {
 }
 
 /**
- * The days a preset covers, up to today. "All time" starts on `firstDay`, the first day anything was logged. This and
- * last week are calendar weeks starting on `weekStart`.
+ * The days a preset covers, up to today. "All time" starts on `start`, where the data starts. This and last week are
+ * calendar weeks starting on `weekStart`.
  */
-export function presetRange(p: Preset, today: string, firstDay: string, weekStart: WeekStart): [string, string] {
+export function presetRange(p: Preset, today: string, start: string, weekStart: WeekStart): [string, string] {
   switch (p) {
     case 'week':
       return [weekStartOf(today, weekStart), today];
@@ -58,7 +58,7 @@ export function presetRange(p: Preset, today: string, firstDay: string, weekStar
     case 'year':
       return [today.slice(0, 4) + '-01-01', today];
     case 'all':
-      return [firstDay, today];
+      return [start, today];
   }
 }
 
@@ -68,14 +68,13 @@ export interface RangeInputs {
   from: string;
   to: string;
   today: string;
-  startDate?: string;
-  /** The first day anything was logged, for "All time". */
-  firstDay: string;
+  /** Where the data starts (derived: the earliest first day or logged day), for "All time" and as the earliest. */
+  start: string;
   weekStart: WeekStart;
 }
 
 /**
- * The days Stats shows: never after today, never before the start date (days before you started would only read
+ * The days Stats shows: never after today, never before the data starts (days before you started would only read
  * as "missed"). Dates picked in either order work; null while one of them is still empty.
  */
 export function shownRange(r: RangeInputs): [string, string] | null {
@@ -84,10 +83,10 @@ export function shownRange(r: RangeInputs): [string, string] | null {
     if (!r.from || !r.to) return null;
     [from, to] = r.from > r.to ? [r.to, r.from] : [r.from, r.to];
   } else {
-    [from, to] = presetRange(r.choice, r.today, r.firstDay, r.weekStart);
+    [from, to] = presetRange(r.choice, r.today, r.start, r.weekStart);
   }
   if (to > r.today) to = r.today;
-  if (r.startDate && from < r.startDate) from = r.startDate;
+  if (from < r.start) from = r.start;
   if (from > to) from = to;
   return [from, to];
 }
@@ -102,8 +101,13 @@ export interface Previous {
   label: string;
 }
 
-/** The period to compare with, or null for All time or when it would reach back before the start date. */
-export function previousRange(choice: RangeChoice, from: string, to: string, startDate?: string): Previous | null {
+/** The period to compare with, or null for All time or when it would reach back before the data starts. */
+export function previousRange(
+  choice: RangeChoice,
+  from: string,
+  to: string,
+  start: string | null = null,
+): Previous | null {
   const n = daysInclusive(from, to);
   let pf: string, pt: string;
   switch (choice) {
@@ -131,7 +135,7 @@ export function previousRange(choice: RangeChoice, from: string, to: string, sta
       pt = addDays(from, -1);
       pf = addDays(from, -n);
   }
-  if (startDate && pf < startDate) return null;
+  if (start !== null && pf < start) return null;
   const label = NAMED_PREVIOUS.includes(choice) ? t('previous.' + choice) : t('previous.days', { count: n });
   return { from: pf, to: pt, label };
 }

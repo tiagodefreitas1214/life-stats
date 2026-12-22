@@ -10,19 +10,18 @@ import { goalKind, goalValue, judgeEveryDays, judgeGoal, type Judged } from '../
 import { readDays, type DayLog, type Reading } from '../metrics/reading';
 import { judgeSlips } from '../metrics/slips';
 import type { Day, MetricGoalRow, MetricVersionRow } from '../model/types';
+import type { MeterInput } from '../components/meter';
 import type { Answer } from '../repository/types';
-import type { Stat } from '../stats';
 import { numText, plural, shortDate } from '../util';
 
 export interface WeekLine {
   text: string;
   /** What the goal bar draws; null without a goal it can draw. */
-  stat: Stat | null;
+  meter: MeterInput | null;
 }
 
 /** An amount as the metric writes it: "3.5 h", "3 h 45 min", "2". */
-export const amountText = (v: MetricVersionRow, n: number): string =>
-  numText({ unit: v.unit ?? undefined, timeFormat: v.time_format ?? undefined }, n);
+const amountText = (v: MetricVersionRow, n: number): string => numText(v, n);
 
 /** What the day's log reads as with the draft's answer in it. */
 function withAnswer(def: MetricDef, day: Day, held: DayLog | undefined, answer: Answer): DayLog {
@@ -71,26 +70,12 @@ function allWith(def: MetricDef, day: Day, draft: Answer): readonly Reading[] {
   return copy;
 }
 
-/** A goal bar's stat: done against the goal, the ideal as the second tick. */
-function bar(
-  value: number,
-  goal: MetricGoalRow,
-  need: number,
-  ideal: number | null,
-  met: boolean,
-  unitWord = '',
-): Stat {
+/** A goal bar: done against the goal, the ideal as the second tick; coloured once the week is decided. */
+function bar(value: number, goal: MetricGoalRow, need: number, period: Judged | undefined): MeterInput {
   const lower = goal.direction === 'at_most' || goal.days_limit === 'at_most';
-  return {
-    value,
-    main: '',
-    sub: '',
-    goal: { floor: need, target: ideal, lower },
-    status: met ? 'good' : lower ? 'low' : value > 0 ? 'ok' : 'low',
-    n: 7,
-    logged: 0,
-    unitWord,
-  };
+  const verdict = period?.verdict;
+  const status = verdict === 'met' ? (period?.ideal ? 'good' : 'ok') : verdict === 'missed' ? 'low' : 'neutral';
+  return { value, goal: need, ideal: goal.ideal, lower, status };
 }
 
 /** The words of a goal's target: "goal 7 h or more", "goal 7 to 9 h". */
@@ -106,10 +91,10 @@ export function weekLine(def: MetricDef, day: Day, draft: Answer | undefined): W
   const judgeDay = end < now ? end : now;
   const goal = goalOn(def, judgeDay);
   const version = versionOn(def, judgeDay);
-  if (!version) return { text: '', stat: null };
+  if (!version) return { text: '', meter: null };
   const week = (text: string) => t('log.thisWeek', { text });
   const counted = readings.filter((r) => r.counts && r.value !== null && r.day <= now);
-  if (!goal) return { text: week(withoutGoal(def, version, counted)), stat: null };
+  if (!goal) return { text: week(withoutGoal(def, version, counted)), meter: null };
   const kind = goalKind(goal);
   if (kind === 'none') {
     const slips = draft === undefined ? judgedOf(def).slips : judgeSlips(def, allWith(def, day, draft), now);
@@ -117,13 +102,13 @@ export function weekLine(def: MetricDef, day: Day, draft: Answer | undefined): W
     const streak = slips?.current?.count ?? 0;
     return {
       text: week(t('log.slips', { count: thisWeek }) + ' · ' + t('log.streak', { text: plural(streak, 'day') })),
-      stat: null,
+      meter: null,
     };
   }
   if (goal.every_days !== null) {
     const results = draft === undefined ? judgedOf(def).results : judgeEveryDays(def, allWith(def, day, draft), now);
     const last = results.filter((j) => j.goal.every_days !== null).at(-1);
-    return { text: week(everyDaysText(last)), stat: null };
+    return { text: week(everyDaysText(last)), meter: null };
   }
   const judged = judgeGoal(def, readings, now, weekStart()).filter((j) => j.start >= start && j.end <= end);
   const ideal = goal.ideal !== null ? ' · ' + t('log.ideal', { v: idealText(version, goal, kind) }) : '';
@@ -138,25 +123,25 @@ export function weekLine(def: MetricDef, day: Day, draft: Answer | undefined): W
           ? plural(done, 'day') + ' · ' + t('log.goalAtMost', { v: plural(need, 'day') })
           : t('stat.ofDays', { done, count: need }),
       ) + ideal;
-    return { text, stat: bar(done, goal, need, goal.ideal, period?.verdict === 'met', 'day') };
+    return { text, meter: bar(done, goal, need, period) };
   }
   if (kind === 'total') {
     const period = judged.find((j) => j.start === start);
     const total = period?.value ?? 0;
     const text = week(amountText(version, total) + ' · ' + goalWords(version, goal)) + ideal;
-    return { text, stat: bar(total, goal, goal.target!, goal.ideal, period?.verdict === 'met') };
+    return { text, meter: bar(total, goal, goal.target!, period) };
   }
   if (kind === 'average') {
     const values = counted.map((r) => goalValue(r, version)).filter((n): n is number => n !== null);
     const avg = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
     const avgText = avg === null ? t('log.nothingYet') : t('stat.average', { v: amountText(version, avg) });
-    return { text: week(avgText + ' · ' + goalWords(version, goal)) + ideal, stat: null };
+    return { text: week(avgText + ' · ' + goalWords(version, goal)) + ideal, meter: null };
   }
   // A daily goal: the days of this week on goal, of those it asked for so far.
   const days = judged.filter((j) => j.verdict === 'met' || j.verdict === 'missed');
   const met = days.filter((j) => j.verdict === 'met').length;
   const text = week(t('stat.ofDays', { done: met, count: days.length }) + ' · ' + goalWords(version, goal)) + ideal;
-  return { text, stat: null };
+  return { text, meter: null };
 }
 
 /** The ideal as the goal counts it: a number of days, or an amount. */

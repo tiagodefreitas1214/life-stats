@@ -4,14 +4,14 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { registerNav } from '../nav';
-import { TEST_CONFIG } from '../testing/config';
 import { seedStore } from '../testing/fixtures';
+import { metricId } from '../testing/local';
 import { CorrelationsPanel } from './CorrelationsPanel';
 import { FROM, TO, corrLog } from './fixtures';
 import { corrHashParts, getCorr, openPair, startCorr } from './selection';
 
 const saveHash = vi.fn();
-const metric = (key: string) => TEST_CONFIG.metrics.find((m) => m.key === key)!;
+const id = metricId;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -44,7 +44,7 @@ test('a finding picks its pair, explains it with a scatter, and goes into the ad
   expect(within(detail()).getByRole('heading', { level: 3 }).textContent).toBe('Sleep × Happiness');
   expect(within(detail()).getByRole('img', { name: 'Happiness against Sleep, one dot per day' })).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'What it could mean' })).toBeTruthy();
-  expect(corrHashParts()).toEqual(['pair=sleep,happy']);
+  expect(corrHashParts()).toEqual(['pair=' + id('sleep') + ',' + id('happy')]);
   expect(saveHash).toHaveBeenCalled();
   expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
 });
@@ -52,7 +52,7 @@ test('a finding picks its pair, explains it with a scatter, and goes into the ad
 test('a square of the grid picks its pair; a yes/no habit is drawn as rows of dots', () => {
   draw();
   fireEvent.click(screen.getByRole('button', { name: /^Sleep × Gym: / }));
-  expect(getCorr().pair).toEqual(['sleep', 'gym']);
+  expect(getCorr().pair).toEqual([id('sleep'), id('gym')]);
   expect(within(detail()).getByRole('img', { name: 'Sleep on days with and without Gym' })).toBeTruthy();
   expect(detail().textContent).toContain('Days with Gym ✓: Sleep averages');
 });
@@ -78,8 +78,8 @@ test('Next day compares each metric with the others the day after', () => {
 test('the compare chart opens a pair on the same day', () => {
   startCorr({ view: 'stats', lag: '1' });
   draw();
-  act(() => openPair(metric('happy'), metric('energy')));
-  expect(getCorr()).toEqual({ pair: ['happy', 'energy'], lag: 0 });
+  act(() => openPair(id('happy'), id('energy')));
+  expect(getCorr()).toEqual({ pair: [id('happy'), id('energy')], lag: 0 });
   expect(within(detail()).getByRole('heading', { level: 3 }).textContent).toBe('Happiness × Energy');
 });
 
@@ -89,4 +89,11 @@ test('with too few days there are no findings and the panel says what it needs',
   expect(detail().textContent).toBe(
     'Correlations need at least 7 days where both metrics are logged. Keep logging, or pick a longer range such as "All time".',
   );
+});
+
+test('with no metrics at all the panel draws, with nothing to compare', () => {
+  seedStore({ defs: { metrics: [] }, log: corrLog().log });
+  render(<CorrelationsPanel from={FROM} to={TO} version={1} />);
+  expect(document.getElementById('corr-findings')?.childElementCount).toBe(0);
+  expect(document.getElementById('corr-panel')).toBeTruthy();
 });

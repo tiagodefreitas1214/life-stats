@@ -1,18 +1,15 @@
 // What a link could mean: possible readings, never facts.
 import { expect, test } from 'vitest';
-import { TEST_CONFIG } from '../testing/config';
 import { seedStore } from '../testing/fixtures';
 import { listDays } from '../util';
-import { FROM, TO, corrLog } from './fixtures';
+import { FROM, TO, corrLog, shownAt } from './fixtures';
 import { meaningsOf } from './meanings';
-import { pairFacts } from './pairs';
-
-const metric = (key: string) => TEST_CONFIG.metrics.find((m) => m.key === key)!;
-const days = listDays(FROM, TO);
+import { columnsOf, pairFacts } from './pairs';
 
 test('what a link could mean: possible readings, never facts, and the weekend check', () => {
   seedStore(corrLog());
-  const f = pairFacts(metric('sleep'), metric('happy'), days, 0);
+  const cols = columnsOf(listDays(FROM, TO));
+  const f = pairFacts(shownAt('sleep'), shownAt('happy'), cols, 0);
   const meanings = meaningsOf(f, 'solid');
   expect(meanings.slice(0, 4).map((m) => m.text)).toEqual([
     'Sleep may affect Happiness.',
@@ -21,7 +18,7 @@ test('what a link could mean: possible readings, never facts, and the weekend ch
     'It may be coincidence. 21 days is a small sample.',
   ]);
   expect(meanings.slice(4).every((m) => m.check)).toBe(true);
-  const next = meaningsOf(pairFacts(metric('sleep'), metric('happy'), days, 1), 'solid');
+  const next = meaningsOf(pairFacts(shownAt('sleep'), shownAt('happy'), cols, 1), 'solid');
   expect(next[0]?.text).toBe(
     'Sleep came first, which fits Sleep affecting Happiness the day after. The order alone does not prove it.',
   );

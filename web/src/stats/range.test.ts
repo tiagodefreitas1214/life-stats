@@ -28,7 +28,7 @@ test('months back cross the year', () => {
 });
 
 test('the shown range never starts before the log or ends after today, and takes dates in either order', () => {
-  const base = { today: TODAY, startDate: '2026-11-01', firstDay: '2026-11-01', weekStart: 'monday' as const };
+  const base = { today: TODAY, start: '2026-11-01', weekStart: 'monday' as const };
   expect(shownRange({ ...base, choice: '12m', from: '', to: '' })).toEqual(['2026-11-01', TODAY]);
   expect(shownRange({ ...base, choice: 'custom', from: '2026-12-31', to: '2026-11-20' })).toEqual([
     '2026-11-20',
@@ -77,7 +77,6 @@ test('there is nothing to compare with for All time, or before the log started',
 
 test('the line under the range', () => {
   expect(rangeSummary('2026-12-07', TODAY, 1)).toBe(
-    'Monday, 7 December 2026 – Tuesday, 8 December 2026 · 2 days, 1 logged. Weekly goals are scaled to the days in ' +
-      'the range. Each metric counts from its own first entry.',
+    'Monday, 7 December 2026 – Tuesday, 8 December 2026 · 2 days, 1 logged. Each metric counts from its own first day.',
   );
 });

@@ -181,7 +181,7 @@ function MetricCard({ card, day, draft }: { card: Card; day: string; draft: Draf
       </div>
       <div className="weekline" id={'week-' + m.id}>
         <span>{week.text}</span>
-        {week.stat ? <ProgressBar stat={week.stat} /> : null}
+        {week.meter ? <ProgressBar meter={week.meter} /> : null}
       </div>
     </div>
   );

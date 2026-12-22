@@ -30,8 +30,6 @@
   "count": {
     "day_one": "{{n}} día",
     "day_other": "{{n}} días",
-    "night_one": "{{n}} noche",
-    "night_other": "{{n}} noches",
     "week_one": "{{n}} semana",
     "week_other": "{{n}} semanas",
     "month_one": "{{n}} mes",
@@ -73,25 +71,61 @@
     }
   },
   "status": {
-    "good": "★ Objetivo",
-    "ok": "✓ Mínimo",
-    "low": "! Bajo el mínimo",
+    "good": "★ Ideal",
+    "ok": "✓ Objetivo cumplido",
+    "low": "! Objetivo no cumplido",
     "neutral": "Registrado",
     "empty": "Sin datos",
-    "belowTarget": "! Bajo el objetivo",
-    "below": "! Por debajo de {{label}}"
-  },
-  "limit": {
-    "good": "★ Dentro del límite",
-    "ok": "✓ Cerca del límite",
-    "low": "! Por encima del límite"
+    "open": "En curso"
   },
   "goal": {
     "none": "Sin objetivo",
-    "target": "objetivo {{v}}",
-    "floor": "mínimo {{v}}",
-    "limit": "límite {{v}}",
-    "atMost": "como mucho {{v}}"
+    "label": "Objetivo: {{text}}",
+    "ideal": "ideal {{v}}",
+    "per": {
+      "day": "al día",
+      "week": "a la semana",
+      "month": "al mes",
+      "year": "al año"
+    },
+    "atLeast": "{{v}} o más",
+    "atMost": "como mucho {{v}}",
+    "between": "de {{low}} a {{high}}",
+    "levelAtLeast": "{{v}} o más alto",
+    "levelAtMost": "{{v}} o más bajo",
+    "average": "media de {{text}}",
+    "onDays": "{{days}} {{per}}",
+    "onAtMost": "como mucho {{days}} {{per}}",
+    "everyDays_one": "cada {{count}} día",
+    "everyDays_other": "cada {{count}} días",
+    "onWeekdays": "los {{days}}",
+    "everyDay": "todos los días",
+    "noneAtAll": "ninguna vez",
+    "met": {
+      "day_one": "Objetivo cumplido {{met}} de {{count}} día",
+      "day_other": "Objetivo cumplido {{met}} de {{count}} días",
+      "week_one": "Objetivo cumplido {{met}} de {{count}} semana",
+      "week_other": "Objetivo cumplido {{met}} de {{count}} semanas",
+      "month_one": "Objetivo cumplido {{met}} de {{count}} mes",
+      "month_other": "Objetivo cumplido {{met}} de {{count}} meses",
+      "year_one": "Objetivo cumplido {{met}} de {{count}} año",
+      "year_other": "Objetivo cumplido {{met}} de {{count}} años",
+      "time_one": "Objetivo cumplido {{met}} de {{count}} vez",
+      "time_other": "Objetivo cumplido {{met}} de {{count}} veces"
+    },
+    "idealIn_one": "ideal en {{count}}",
+    "idealIn_other": "ideal en {{count}}",
+    "notJudged": "Aún sin valorar",
+    "dueBy": "El próximo antes del {{date}}",
+    "soFar": "{{v}} de {{of}} por ahora",
+    "soFarAtMost": "{{v}} por ahora, como mucho {{of}}",
+    "averageSoFar": "Media de {{v}} por ahora",
+    "nothingYet": "Nada todavía",
+    "slips_one": "{{count}} recaída",
+    "slips_other": "{{count}} recaídas",
+    "noSlips": "Sin recaídas",
+    "sinceSlip_one": "{{count}} día desde la última",
+    "sinceSlip_other": "{{count}} días desde la última"
   },
   "stat": {
     "notTracked": "Aún sin registrar en este periodo",
@@ -100,10 +134,7 @@
     "perDay": "{{v}} por día de media",
     "ofDays_one": "{{done}} de {{count}} día",
     "ofDays_other": "{{done}} de {{count}} días",
-    "ofNights_one": "{{done}} de {{count}} noche",
-    "ofNights_other": "{{done}} de {{count}} noches",
     "streak": "Mejor racha {{best}} · actual {{current}}",
-    "atLeast": "con {{v}} o más",
     "average": "media {{v}}",
     "daysRated_one": "{{count}} día valorado",
     "daysRated_other": "{{count}} días valorados",
@@ -119,8 +150,6 @@
     "perWeek": "{{unit}} por semana",
     "daysPerWeek": "días por semana",
     "daysDonePerWeek": "días hechos por semana",
-    "slept": "{{unit}} de sueño",
-    "averagePerNight": "media de {{unit}} por noche",
     "hours": "horas",
     "averagePerDay": "media de {{unit}} por día",
     "rating": "valoración ({{min}}–{{max}})",
@@ -364,7 +393,7 @@
     "days_other": "los {{count}} días anteriores"
   },
   "stats": {
-    "summary": "{{from}} – {{to}} · {{days}}, {{logged}} registrados. Los objetivos semanales se ajustan a los días del periodo. Cada métrica cuenta desde su primera entrada.",
+    "summary": "{{from}} – {{to}} · {{days}}, {{logged}} registrados. Cada métrica cuenta desde su primer día.",
     "from": "Desde",
     "to": "Hasta",
     "everyMetric": "Todas las métricas en este periodo",
@@ -376,7 +405,8 @@
     "yes": "sí",
     "no": "no",
     "done": "hecho",
-    "notDone": "no hecho"
+    "notDone": "no hecho",
+    "noMetrics": "Todavía no hay métricas."
   },
   "series": {
     "notTracked": "Aún sin registrar",
@@ -388,22 +418,28 @@
     "above": "{{v}} por encima de la media de este periodo",
     "below": "{{v}} por debajo de la media de este periodo",
     "lowHigh": "mínimo {{lo}} · máximo {{hi}}",
-    "loggedOf_one": "{{logged}} de {{count}} día registrado",
-    "loggedOf_other": "{{logged}} de {{count}} días registrados",
     "average": "Media de {{v}} en {{n}}",
     "highest": "máximo: {{when}} ({{v}})",
-    "atOrUnder": "en {{v}} o menos",
-    "atFloor": "en el mínimo o por encima",
-    "atOrAbove": "en {{label}} o más",
-    "hits": "{{hits}} de {{n}} {{bar}}",
-    "goalMet": "★ Objetivo cumplido",
-    "floorMet": "✓ Mínimo cumplido",
-    "goalMissed": "! Objetivo no cumplido",
     "trend": "Media de 7 días",
     "band": "día más bajo–más alto",
     "weekend": "fin de semana",
     "event": "evento de la cronología",
-    "rates": "Las tasas solo cuentan los días que registraste."
+    "rates": "Las tasas cuentan los días con valor: registrado, o el valor por defecto cuando termina el día.",
+    "paused": "En pausa",
+    "kept": "Sin registrar: el valor del {{date}} solo se muestra, no cuenta",
+    "otherWay": "Medido de otra forma",
+    "notYet": "Cuenta cuando termine el día",
+    "countedOf_one": "{{counted}} de {{count}} día contado",
+    "countedOf_other": "{{counted}} de {{count}} días contados",
+    "goalLine": "objetivo {{v}}",
+    "ideal": "ideal {{v}}",
+    "goalAtLeast": "objetivo {{v}} o más",
+    "goalAtMost": "objetivo como mucho {{v}}",
+    "goalBetween": "objetivo de {{low}} a {{high}}",
+    "atGoal": "{{hits}} de {{n}} en el objetivo o mejor",
+    "change": "cambio de medida",
+    "otherWayBefore": "antes se medía de otra forma",
+    "rangeFrom": "{{min}}–{{max}} desde aquí"
   },
   "overTime": {
     "heading": "A lo largo del tiempo",
@@ -421,7 +457,8 @@
     "explain": "Explicar este par",
     "startsOn": "Empieza el {{date}}, la primera entrada de {{what}}.",
     "eitherMetric": "cualquiera de las dos métricas",
-    "table": "Mostrar como tabla"
+    "table": "Mostrar como tabla",
+    "otherWay": "{{name}} se medía de otra forma hasta el {{date}}: ver esos días"
   },
   "months": {
     "heading": "Los meses de un vistazo",

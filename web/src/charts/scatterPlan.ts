@@ -1,12 +1,14 @@
 // Where the scatter and the strip put things, with no DOM: an axis's range and ticks, and the days that share a dot.
-import type { Metric } from '../types';
+import type { Shown } from '../stats';
 import { niceStep } from './timeSeriesPlan';
 
-/** Axis range and ticks: a rating's full min–max, otherwise rounded around the data. */
-export function axisFor(m: Metric, vals: number[]): { lo: number; hi: number; ticks: number[] } {
-  const isScale = m.type === 'scale';
-  let lo = isScale ? (m.min ?? 0) : Math.min(...vals),
-    hi = isScale ? (m.max ?? 10) : Math.max(...vals);
+/** Axis range and ticks: a rating's full range (the shown version's, which its values are on), otherwise rounded
+ * around the data. */
+export function axisFor(s: Shown, vals: number[]): { lo: number; hi: number; ticks: number[] } {
+  const v = s.version;
+  const isScale = v.type === 'scale';
+  let lo = isScale ? (v.min ?? 0) : Math.min(...vals),
+    hi = isScale ? (v.max ?? 10) : Math.max(...vals);
   const step = niceStep(Math.max(hi - lo, 1) / 5);
   if (!isScale) {
     lo = Math.floor(lo / step) * step;

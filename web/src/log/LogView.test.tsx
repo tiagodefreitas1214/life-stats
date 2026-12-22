@@ -370,3 +370,12 @@ test('the jump bar has a chip per category', () => {
       .map((b) => b.textContent),
   ).toEqual(['Body', 'Mood']);
 });
+
+test('with no metrics at all the day still opens, with no cards and no categories', () => {
+  seedStore({ defs: { metrics: [] } });
+  loadDay('2026-12-08');
+  render(<LogView />);
+  expect(document.getElementById('day-label')?.textContent).toBe(longDate('2026-12-08'));
+  expect(document.querySelectorAll('.metric')).toHaveLength(0);
+  expect(document.querySelectorAll('#catnav .chip')).toHaveLength(0);
+});

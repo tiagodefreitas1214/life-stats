@@ -8,20 +8,25 @@ import { setLanguage } from '../i18n';
 import type { MemoryRepository } from '../repository/memory';
 import type { TimelineEvent } from '../repository/types';
 import { fakeToday } from '../testing/clock';
-import { memoryRepository, seedStore } from '../testing/fixtures';
-import type { Config } from '../types';
+import type { TestDefs } from '../testing/definitions';
+import { logged, memoryRepository, seedStore } from '../testing/fixtures';
 import { TimelineView } from './TimelineView';
 
-const CONFIG: Config = {
-  startDate: '2026-01-01',
-  categories: [{ key: 'body', label: 'Body' }],
-  eventTags: [
-    { key: 'milestone', label: 'Milestone' }, // the default name, shown in the page's language
-    { key: 'health', label: 'Doctor visits' }, // a name someone wrote
+const DEFS: TestDefs = {
+  start: '2026-01-01',
+  categories: [['body', 'Body']],
+  tags: [
+    ['milestone', 'Milestone'], // the default name, shown in the page's language
+    ['health', 'Doctor visits'], // a name someone wrote
   ],
   metrics: [
-    { key: 'sleep', label: 'Sleep', type: 'number', unit: 'h', stat: 'avg', category: 'body' },
-    { key: 'coffee', label: 'Coffee', type: 'number', unit: 'cups', stat: 'sum' },
+    {
+      key: 'sleep',
+      category: 'body',
+      metric: { name: 'Sleep', summary: 'average' },
+      version: { type: 'number', unit: 'h' },
+    },
+    { key: 'coffee', metric: { name: 'Coffee', summary: 'total' }, version: { type: 'number', unit: 'cups' } },
   ],
 };
 const EVENTS: TimelineEvent[] = [
@@ -34,13 +39,13 @@ let repo: MemoryRepository;
 
 beforeEach(async () => {
   fakeToday('2026-12-07');
-  repo = memoryRepository(CONFIG, EVENTS);
+  repo = memoryRepository(DEFS, EVENTS);
   seedStore({
-    config: CONFIG,
-    entries: [
-      { day: '2026-11-02', values: { sleep: 9, coffee: 1 } },
-      { day: '2026-11-03', values: { sleep: 8, coffee: 3 } },
-      { day: '2026-10-10', values: { sleep: 7 } },
+    defs: DEFS,
+    log: [
+      logged('2026-11-02', { sleep: 9, coffee: 1 }),
+      logged('2026-11-03', { sleep: 8, coffee: 3 }),
+      logged('2026-10-10', { sleep: 7 }),
     ],
     events: await repo.listEvents(),
     repository: repo,
@@ -133,7 +138,7 @@ test('with no events yet, it says how to start', () => {
   expect(document.getElementById('ev-count')?.textContent).toBe('0 events');
 });
 
-test('a tag no longer in the config shows its key, in grey, and stays pickable on that event', () => {
+test('a tag no longer there shows its key, in grey, and stays pickable on that event', () => {
   render(<TimelineView open />);
   const card = cardOf('Moved to Lisbon');
   const chip = within(card).getByText('retired-tag');
@@ -246,4 +251,10 @@ test('in Spanish a default tag name is translated, and a name someone wrote is k
   } finally {
     setLanguage('en');
   }
+});
+
+test("with no metrics at all a month's numbers say nothing was logged", () => {
+  seedStore({ defs: { metrics: [] }, events: EVENTS });
+  render(<TimelineView open />);
+  expect(openNumbers('November 2026').textContent).toContain('Nothing logged this month.');
 });

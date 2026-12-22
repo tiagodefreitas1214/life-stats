@@ -53,8 +53,9 @@ describe('days', () => {
 });
 
 describe('numbers', () => {
-  const hours = { key: 'screen', timeFormat: 'hm' } as const;
-  const litres = { key: 'water', unit: 'L' };
+  // As a version spells them: its unit and its time format.
+  const hours = { unit: 'h', time_format: 'hm' } as const;
+  const litres = { unit: 'L' };
 
   it('rounds to two decimals and groups thousands', () => {
     expect(fmt(7.256)).toBe('7.26');

@@ -30,8 +30,6 @@
   "count": {
     "day_one": "{{n}} day",
     "day_other": "{{n}} days",
-    "night_one": "{{n}} night",
-    "night_other": "{{n}} nights",
     "week_one": "{{n}} week",
     "week_other": "{{n}} weeks",
     "month_one": "{{n}} month",
@@ -73,25 +71,61 @@
     }
   },
   "status": {
-    "good": "★ Target",
-    "ok": "✓ Floor",
-    "low": "! Below floor",
+    "good": "★ Ideal",
+    "ok": "✓ Goal met",
+    "low": "! Goal missed",
     "neutral": "Logged",
     "empty": "No data",
-    "belowTarget": "! Below target",
-    "below": "! Below {{label}}"
-  },
-  "limit": {
-    "good": "★ Within limit",
-    "ok": "✓ Near limit",
-    "low": "! Over limit"
+    "open": "In progress"
   },
   "goal": {
     "none": "No goal set",
-    "target": "target {{v}}",
-    "floor": "floor {{v}}",
-    "limit": "limit {{v}}",
-    "atMost": "at most {{v}}"
+    "label": "Goal: {{text}}",
+    "ideal": "ideal {{v}}",
+    "per": {
+      "day": "a day",
+      "week": "a week",
+      "month": "a month",
+      "year": "a year"
+    },
+    "atLeast": "{{v}} or more",
+    "atMost": "at most {{v}}",
+    "between": "{{low}} to {{high}}",
+    "levelAtLeast": "{{v}} or higher",
+    "levelAtMost": "{{v}} or lower",
+    "average": "average {{text}}",
+    "onDays": "on {{days}} {{per}}",
+    "onAtMost": "on at most {{days}} {{per}}",
+    "everyDays_one": "every {{count}} day",
+    "everyDays_other": "every {{count}} days",
+    "onWeekdays": "on {{days}}",
+    "everyDay": "every day",
+    "noneAtAll": "none at all",
+    "met": {
+      "day_one": "Goal met on {{met}} of {{count}} day",
+      "day_other": "Goal met on {{met}} of {{count}} days",
+      "week_one": "Goal met in {{met}} of {{count}} week",
+      "week_other": "Goal met in {{met}} of {{count}} weeks",
+      "month_one": "Goal met in {{met}} of {{count}} month",
+      "month_other": "Goal met in {{met}} of {{count}} months",
+      "year_one": "Goal met in {{met}} of {{count}} year",
+      "year_other": "Goal met in {{met}} of {{count}} years",
+      "time_one": "Goal met {{met}} of {{count}} time",
+      "time_other": "Goal met {{met}} of {{count}} times"
+    },
+    "idealIn_one": "ideal in {{count}}",
+    "idealIn_other": "ideal in {{count}}",
+    "notJudged": "Not judged yet",
+    "dueBy": "Next one by {{date}}",
+    "soFar": "{{v}} of {{of}} so far",
+    "soFarAtMost": "{{v}} so far, at most {{of}}",
+    "averageSoFar": "Average {{v}} so far",
+    "nothingYet": "Nothing yet",
+    "slips_one": "{{count}} slip",
+    "slips_other": "{{count}} slips",
+    "noSlips": "No slips",
+    "sinceSlip_one": "{{count}} day since the last",
+    "sinceSlip_other": "{{count}} days since the last"
   },
   "stat": {
     "notTracked": "Not tracked yet in this range",
@@ -100,10 +134,7 @@
     "perDay": "{{v}} per day on average",
     "ofDays_one": "{{done}} of {{count}} day",
     "ofDays_other": "{{done}} of {{count}} days",
-    "ofNights_one": "{{done}} of {{count}} night",
-    "ofNights_other": "{{done}} of {{count}} nights",
     "streak": "Best streak {{best}} · current {{current}}",
-    "atLeast": "with {{v}} or more",
     "average": "average {{v}}",
     "daysRated_one": "{{count}} day rated",
     "daysRated_other": "{{count}} days rated",
@@ -119,8 +150,6 @@
     "perWeek": "{{unit}} per week",
     "daysPerWeek": "days per week",
     "daysDonePerWeek": "days done per week",
-    "slept": "{{unit}} slept",
-    "averagePerNight": "average {{unit}} per night",
     "hours": "hours",
     "averagePerDay": "average {{unit}} per day",
     "rating": "rating ({{min}}–{{max}})",
@@ -364,7 +393,7 @@
     "days_other": "previous {{count}} days"
   },
   "stats": {
-    "summary": "{{from}} – {{to}} · {{days}}, {{logged}} logged. Weekly goals are scaled to the days in the range. Each metric counts from its own first entry.",
+    "summary": "{{from}} – {{to}} · {{days}}, {{logged}} logged. Each metric counts from its own first day.",
     "from": "From",
     "to": "To",
     "everyMetric": "Every metric in this range",
@@ -376,7 +405,8 @@
     "yes": "yes",
     "no": "no",
     "done": "done",
-    "notDone": "not done"
+    "notDone": "not done",
+    "noMetrics": "No metrics yet."
   },
   "series": {
     "notTracked": "Not tracked yet",
@@ -388,22 +418,28 @@
     "above": "{{v}} above the average for this range",
     "below": "{{v}} below the average for this range",
     "lowHigh": "lowest {{lo}} · highest {{hi}}",
-    "loggedOf_one": "{{logged}} of {{count}} day logged",
-    "loggedOf_other": "{{logged}} of {{count}} days logged",
     "average": "Average {{v}} over {{n}}",
     "highest": "highest: {{when}} ({{v}})",
-    "atOrUnder": "at or under {{v}}",
-    "atFloor": "at floor or above",
-    "atOrAbove": "at {{label}} or above",
-    "hits": "{{hits}} of {{n}} {{bar}}",
-    "goalMet": "★ Goal met",
-    "floorMet": "✓ Floor met",
-    "goalMissed": "! Goal missed",
     "trend": "7-day average",
     "band": "lowest–highest day",
     "weekend": "weekend",
     "event": "timeline event",
-    "rates": "Rates count only the days you logged."
+    "rates": "Rates count the days with a value: logged, or a default once the day is over.",
+    "paused": "Paused",
+    "kept": "Not logged: the value from {{date}} is only shown, not counted",
+    "otherWay": "Measured another way",
+    "notYet": "Counts once the day is over",
+    "countedOf_one": "{{counted}} of {{count}} day counted",
+    "countedOf_other": "{{counted}} of {{count}} days counted",
+    "goalLine": "goal {{v}}",
+    "ideal": "ideal {{v}}",
+    "goalAtLeast": "goal {{v}} or more",
+    "goalAtMost": "goal at most {{v}}",
+    "goalBetween": "goal {{low}} to {{high}}",
+    "atGoal": "{{hits}} of {{n}} at the goal or better",
+    "change": "measurement changed",
+    "otherWayBefore": "measured another way before",
+    "rangeFrom": "{{min}}–{{max}} from here"
   },
   "overTime": {
     "heading": "Over time",
@@ -421,7 +457,8 @@
     "explain": "Explain this pair",
     "startsOn": "Starts on {{date}}, the first entry for {{what}}.",
     "eitherMetric": "either metric",
-    "table": "Show as table"
+    "table": "Show as table",
+    "otherWay": "{{name}} was measured another way until {{date}}: show those days"
   },
   "months": {
     "heading": "Months at a glance",

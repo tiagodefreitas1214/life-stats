@@ -62,11 +62,11 @@ export function groupByMonth(shown: TimelineEvent[]): YearGroup[] {
   return years;
 }
 
-/** The days a month's numbers cover: like Stats, none before the tracker started and none after today. */
-export function monthSpan(month: string, startDate: string | undefined, today: string): [string, string] {
+/** The days a month's numbers cover: like Stats, none before the data starts (`start`, derived) and none after today. */
+export function monthSpan(month: string, start: string | null, today: string): [string, string] {
   const first = month + '-01',
     last = lastOfMonth(first);
-  return [startDate && first < startDate ? startDate : first, last > today ? today : last];
+  return [start && first < start ? start : first, last > today ? today : last];
 }
 
 /** The month before ('YYYY-MM'). */

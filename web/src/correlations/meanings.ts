@@ -16,8 +16,8 @@ export interface Meaning {
 export function meaningsOf(f: PairFacts, conf: Confidence): Meaning[] {
   const { xs, ys, n, lag, ds, ts } = f;
   const r = f.r ?? 0;
-  const A = f.first.label,
-    B = f.second.label;
+  const A = f.first.name,
+    B = f.second.name;
   const days = plural(n, 'day');
   if (strength(r) === 'no' || conf === 'chance') {
     return [{ text: t('corr.meaning.nothing', { a: A, b: B, days }) }, { text: t('corr.meaning.keepLogging') }];

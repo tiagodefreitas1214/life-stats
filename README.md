@@ -109,6 +109,10 @@ An import keeps the whole folder as it was next to it, in `LifeStats-before-impo
 
 ## Make it yours
 
+> **Out of date until step 5.4.** The metrics now live in the app's own database (schema version 2,
+> [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md)), not in `config.json`; the metric creator of
+> step 5.4 brings their editor, and this section will then describe it. What follows is the old config's format.
+
 Everything you track is defined in `config.json` in your log's folder (`%APPDATA%\LifeStats\config.json` with the
 Windows app, `data/config.json` from source). Edit it and reload the page (F5); no restart needed.
 
@@ -147,16 +151,32 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 
 ## How the numbers work
 
-- **Every metric starts at its own first entry.** A metric added later is counted from the day you first
-  logged it. After that, days you skipped or left blank stay gaps and never count as zero.
-- **Rates are fair across ranges.** Totals and yes/no habits are shown per week, over the days you logged;
-  ratings, sleep and screen time as averages, with the lowest and highest day. Weekly goals scale with the
-  range. Goal status is never colour alone: **★ target**, **✓ floor**, **! below floor** (or within / over a limit).
-- **Over time** charts by day, week or month, with a 7-day average (once 4 of 7 days are logged), weekends
-  shaded, and timeline events as small diamonds. Hover or use ← / → to read a day; **Show as table** lists it all.
+- **Where the data starts** is worked out from the data: the earliest first day of any metric, or the earliest day
+  logged. There is no start date to set. Each metric counts from its own first day.
+- **What counts.** A metric's default (no, 0, its lowest level, or its own empty value) counts on a day you didn't
+  log, once the day is over. A value kept from an earlier day is only shown, never counted. A day left blank,
+  unanswered, skipped or paused is unknown and never counts as zero.
+- **Ratings, types and units.** A rating whose range changed (0–5, then 0–10) is compared by percentage and shown
+  on today's range. A new type, or a unit of another size, starts again: averages and totals are kept apart on
+  each side; the chart plots the measurement in force at the end of the range, marks the day it changed, and offers
+  a button that shows the days before.
+- **Rates are fair across ranges.** Totals and yes/no habits are shown per week, over the days that count;
+  ratings, sleep and screen time as averages, with the lowest and highest day.
+- **Goals and ideals.** A goal has its own period (a day, a week, a month, a year, or every N days) and may have an
+  ideal beyond it. Stats never scales a goal to the range's length: it says how many of the periods the range
+  touches met it ("goal met in 3 of 4 weeks", "on 20 of 30 days", "4 of 5 times"), counting only periods already
+  judged. **★** when the ideal was reached in at least half of them, **✓** when the goal was met in at least half,
+  **!** when not; never colour alone. A range inside a period still running (this week) shows its progress so far
+  against the whole goal ("1 of 3 days so far"), and says "missed" only once that is certain. "None at all" shows
+  the slips and the days since the last one.
+- **Over time** charts by day, week or month, with a 7-day average (once 4 of 7 days count), weekends shaded,
+  timeline events as small diamonds, and the goal and the ideal as dashed lines (a rate per day or per week) that
+  step where the goal changed. Hover or use ← / → to read a day; **Show as table** lists it all.
 - **How your metrics move together** measures the correlation (−1 to +1) of every pair with at least 7 days
-  logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Each link gets a strength and
-  a confidence (**Fairly consistent** when its 95% range excludes zero over 14+ days, **Tentative** on fewer,
+  logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Days with nothing logged at all
+  are left out, so two +1 counters that both read 0 on days the app was never opened don't look linked; ratings
+  count by percentage, and each metric as measured at the end of the range. Each link gets a strength and a
+  confidence (**Fairly consistent** when its 95% range excludes zero over 14+ days, **Tentative** on fewer,
   otherwise **Could easily be chance**), a chart of the days, checks for a shared trend over the weeks and for
   weekends, and what it could and couldn't mean. A correlation is a pattern in your log, not a cause.
 - **Records** count a metric's default (no, 0, its lowest level) on an optional day you didn't log, once the day

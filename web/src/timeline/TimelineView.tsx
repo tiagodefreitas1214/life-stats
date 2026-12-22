@@ -2,7 +2,7 @@
 // timeline, newest first, grouped by year and month, with search and tag filters. Each month can show its numbers
 // next to the month before.
 import { useState } from 'react';
-import { CONFIG, events, repository, setEvents, today } from '../data';
+import { DEFS, events, repository, setEvents, today } from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
 import { fmtDate, monthName, plural } from '../util';
@@ -27,7 +27,7 @@ export function TimelineView({ open }: { open: boolean }) {
   const [shownOpen, setShownOpen] = useState(false);
   if (open !== shownOpen) {
     setShownOpen(open);
-    if (open && !day && CONFIG) setDay(today());
+    if (open && !day && DEFS) setDay(today());
   }
 
   async function add() {
@@ -51,7 +51,7 @@ export function TimelineView({ open }: { open: boolean }) {
     }
   }
 
-  const loaded = CONFIG !== null;
+  const loaded = DEFS !== null;
   const shown = shownEvents(events, query, filter);
   return (
     <>

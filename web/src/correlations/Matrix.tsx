@@ -1,14 +1,14 @@
 // The All pairs grid: every pair as a square, coloured by direction and strength, with a legend.
 import { CatDot } from '../components/CatDot';
-import { catOf, catVars, nameOf } from '../data';
+import { catVars } from '../data';
 import { t } from '../i18n';
-import type { Metric } from '../types';
+import type { Shown } from '../stats';
 import { MIN_PAIR_DAYS, strength } from './maths';
 import { catSpans, cellKey, corrFill, type Cell, type Pick } from './pairs';
 import { cellTitle, fmtR, strengthText } from './words';
 
 /** Every pair as a square: columns are one day, rows the same day or the day after. */
-export function PairMatrix(p: { ms: Metric[]; cells: Map<string, Cell>; lag: number; sel: Cell | null; pick: Pick }) {
+export function PairMatrix(p: { ms: Shown[]; cells: Map<string, Cell>; lag: number; sel: Cell | null; pick: Pick }) {
   const { ms, lag } = p;
   const cols = lag ? ms : ms.slice(0, -1);
   const rows = lag ? ms : ms.slice(1);
@@ -18,7 +18,7 @@ export function PairMatrix(p: { ms: Metric[]; cells: Map<string, Cell>; lag: num
         <thead>
           <tr className="catrow">
             <th />
-            {catSpans(cols, catOf).map((sp, k) => (
+            {catSpans(cols).map((sp, k) => (
               <th key={k} scope="colgroup" colSpan={sp.n} style={catVars(sp.cat)} data-user-text>
                 <CatDot />
                 {sp.cat.label}
@@ -29,7 +29,7 @@ export function PairMatrix(p: { ms: Metric[]; cells: Map<string, Cell>; lag: num
             <th />
             {cols.map((m) => (
               <th key={m.key} scope="col" data-user-text>
-                {nameOf(m)}
+                {m.short}
               </th>
             ))}
           </tr>
@@ -37,8 +37,8 @@ export function PairMatrix(p: { ms: Metric[]; cells: Map<string, Cell>; lag: num
         <tbody>
           {rows.map((mb) => (
             <tr key={mb.key}>
-              <th scope="row" style={catVars(catOf(mb))} data-user-text>
-                {nameOf(mb)} <CatDot />
+              <th scope="row" style={catVars(mb.cat)} data-user-text>
+                {mb.short} <CatDot />
               </th>
               {cols.map((ma) => {
                 const c = p.cells.get(cellKey(ma, mb));

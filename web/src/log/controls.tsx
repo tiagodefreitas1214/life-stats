@@ -182,7 +182,6 @@ function Stepper({ card, shown, onChange }: ControlProps) {
   const name = card.def.metric.name;
   const [typed, setTyped] = useState<string | null>(null);
   const hm = v.time_format === 'hm';
-  const shape = { timeFormat: v.time_format ?? undefined };
   const text = (n: number | null) => (n === null ? '' : hm ? fmtClock(n) : inputNumber(n));
   const hint = shown.hint && shown.hint.value !== null ? shown.hint : null;
   const placeholder = hint ? text(hint.value) : hm ? 'h:mm' : '–';
@@ -207,7 +206,7 @@ function Stepper({ card, shown, onChange }: ControlProps) {
         onChange={(e) => {
           const raw = e.currentTarget.value;
           setTyped(raw);
-          const n = parseNumber(raw, shape);
+          const n = parseNumber(raw, v);
           onChange(n === null ? null : { value: clamp(n, v) });
         }}
         onBlur={() => setTyped(null)}

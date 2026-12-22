@@ -1,15 +1,24 @@
 // A Stats card's pieces, with no DOM: the big number, the change against the period before, and the small trend.
-import { dataStart, isYes, levelName, numOf, valueOf } from '../data';
-import { bucketValue, bucketsOf, computeStat, isAverage, withUnit, type Gran, type Stat } from '../stats';
 import { t } from '../i18n';
-import type { Metric } from '../types';
-import { isHM, listDays, shortDate } from '../util';
+import {
+  bucketValue,
+  bucketsOf,
+  dayValues,
+  isAverage,
+  levelNameOf,
+  startIn,
+  statOf,
+  type Gran,
+  type Shown,
+  type Stat,
+} from '../stats';
+import { fmt, isHM, numText, plural, shortDate } from '../util';
 import type { Previous } from './range';
 
 /** "12 of 31 days" → ["12", "of 31 days"], so the number can be set large. Times stay whole ("3 h 45 min"). */
-export function splitMain(m: Metric, text: string): [string, string] {
-  const t = !isHM(m) && text.match(/^(\S+)\s+(.+)$/);
-  return t ? [t[1]!, t[2]!] : [text, ''];
+export function splitMain(s: Shown, text: string): [string, string] {
+  const m = !isHM(s.version) && text.match(/^(\S+)\s+(.+)$/);
+  return m ? [m[1]!, m[2]!] : [text, ''];
 }
 
 /** "▲ +1.5 h" against the period before. The arrow stays neutral: up isn't good for every metric. */
@@ -19,13 +28,18 @@ export interface Delta {
   against: string;
 }
 
-export function deltaOf(m: Metric, s: Stat, prev: Previous | null): Delta | null {
-  if (!prev || !s.logged) return null;
-  const p = computeStat(m, prev.from, prev.to, valueOf);
-  if (!p.logged || p.value === null) return null;
-  const d = (s.value ?? 0) - p.value;
-  const word = (m.stat === 'sum' ? m.unit : s.unitWord) || '';
-  const text = Math.abs(d) < 0.005 ? t('stats.noChange') : (d > 0 ? '▲ +' : '▼ −') + withUnit(Math.abs(d), word);
+/** A difference in the card's own words: "1.5 h", "3 days", "0.4". */
+function differenceText(s: Shown, d: number): string {
+  if (s.summary === 'yes' || s.summary === 'level') return plural(Math.round(d), 'day');
+  return s.version.unit ? numText(s.version, d) : fmt(d);
+}
+
+export function deltaOf(s: Shown, stat: Stat, prev: Previous | null): Delta | null {
+  if (!prev || stat.value === null) return null;
+  const p = statOf(s, prev.from, prev.to);
+  if (p.value === null) return null;
+  const d = stat.value - p.value;
+  const text = Math.abs(d) < 0.005 ? t('stats.noChange') : (d > 0 ? '▲ +' : '▼ −') + differenceText(s, Math.abs(d));
   return { text, against: ' ' + t('stats.vs', { label: prev.label }) };
 }
 
@@ -34,38 +48,35 @@ export type Spark =
   | { kind: 'line' | 'cols'; points: { v: number | null }[] }
   | { kind: 'dots'; points: { v: 1 | 0 | undefined; tip: string }[] };
 
-export function sparkOf(m: Metric, from: string, to: string, gran: Gran): Spark | null {
-  const start = dataStart([m], from); // the trend starts where the metric does
-  if (start === null || start > to) return null;
-  if (m.type === 'level' && gran === 'day') {
+export function sparkOf(s: Shown, from: string, to: string, gran: Gran): Spark | null {
+  const start = startIn(s.def, from, to); // the trend starts where the metric does
+  if (start === null) return null;
+  const dv = dayValues(s, start, to);
+  if (!dv.v.some((v) => v !== null)) return null;
+  if ((s.summary === 'level' || s.summary === 'yes') && gran === 'day') {
+    const bool = s.summary === 'yes';
+    const lower = s.def.metric.better === 'lower';
+    const yes = t(lower ? 'stats.yes' : 'stats.done'),
+      no = t(lower ? 'stats.no' : 'stats.notDone');
     return {
       kind: 'dots',
-      points: listDays(start, to).map((d) => {
-        const v = valueOf(d, m.key);
-        const none = v === undefined || v === null;
-        return {
-          v: none ? undefined : isYes(m, v) ? 1 : 0,
-          tip: shortDate(d) + ': ' + (none ? t('stats.notLogged') : levelName(m, v)),
-        };
-      }),
-    };
-  }
-  if (m.type === 'bool' && gran === 'day') {
-    const yes = t(m.plainCount ? 'stats.yes' : 'stats.done'),
-      no = t(m.plainCount ? 'stats.no' : 'stats.notDone');
-    return {
-      kind: 'dots',
-      points: listDays(start, to).map((d) => {
-        const v = numOf(d, m);
-        return {
-          v: v === 1 ? 1 : v === 0 ? 0 : undefined,
-          tip: shortDate(d) + ': ' + (v === 1 ? yes : v === 0 ? no : t('stats.notLogged')),
-        };
+      points: dv.days.map((d, i) => {
+        const v = dv.v[i];
+        const answer = dv.yes[i];
+        const said =
+          v === null || v === undefined
+            ? t('stats.notLogged')
+            : bool
+              ? answer === 1
+                ? yes
+                : no
+              : levelNameOf(s, v, d);
+        return { v: answer === null || answer === undefined ? undefined : answer, tip: shortDate(d) + ': ' + said };
       }),
     };
   }
   return {
-    kind: isAverage(m) ? 'line' : 'cols',
-    points: bucketsOf(start, to, gran).map((b) => ({ v: bucketValue(m, b.days, gran).v })),
+    kind: isAverage(s) ? 'line' : 'cols',
+    points: bucketsOf(start, to, gran).map((b) => ({ v: bucketValue(s, dv, b, gran).v })),
   };
 }

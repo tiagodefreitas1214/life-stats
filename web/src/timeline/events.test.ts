@@ -65,6 +65,6 @@ test("a month's numbers start no earlier than the tracker and end no later than 
   expect(monthSpan('2026-02', '2026-01-01', '2026-12-07')).toEqual(['2026-02-01', '2026-02-28']);
   expect(monthSpan('2026-01', '2026-01-15', '2026-12-07')).toEqual(['2026-01-15', '2026-01-31']);
   expect(monthSpan('2026-12', '2026-01-01', '2026-12-07')).toEqual(['2026-12-01', '2026-12-07']);
-  expect(monthSpan('2026-03', undefined, '2026-12-07')).toEqual(['2026-03-01', '2026-03-31']);
+  expect(monthSpan('2026-03', null, '2026-12-07')).toEqual(['2026-03-01', '2026-03-31']);
   expect(monthBefore('2026-01')).toBe('2025-12');
 });

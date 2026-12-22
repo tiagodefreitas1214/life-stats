@@ -4,7 +4,6 @@
    through useStore.ts. Each metric's readings (metrics/reading.ts) and its goal judged on them (metrics/goals.ts,
    streaks.ts, slips.ts) are worked out when first asked for and kept: a save or a skip drops only the metric it
    changed, a new week start only the judgements, a new day or a new start everything. */
-import { configOf, entriesOf, type Entry } from './bridge';
 import { t } from './i18n';
 import { addDays, daysFrom } from './metrics/calendar';
 import type { MetricDef } from './metrics/defs';
@@ -16,11 +15,13 @@ import { dayOf } from './model/day';
 import type { Day } from './model/types';
 import { categoryKey } from './repository/rules';
 import type { Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
-import { asWeekStart, isSet, type WeekStart } from './util';
-import type { Category, Config, Metric, Value } from './types';
+import { asWeekStart, type WeekStart } from './util';
 
-export interface CategoryWithSlot extends Category {
-  /** 1–5: which category colour it uses; 0 for "Other". */
+/** A category as the page draws it: its key (built-in, or its id), its name, and its colour. */
+export interface CategoryWithSlot {
+  key: string;
+  label: string;
+  /** 1â€“5: which category colour it uses; 0 for "Other". */
   slot: number;
 }
 
@@ -28,7 +29,7 @@ export interface CategoryWithSlot extends Category {
 export let DEFS: Definitions | null = null;
 /** Every logged day, as stored, by day. */
 let LOG = new Map<Day, LoggedDay>();
-/** Metric id → what was logged for it, by day, skips included: what its readings are read from. */
+/** Metric id â†’ what was logged for it, by day, skips included: what its readings are read from. */
 let BY_METRIC = new Map<string, Map<Day, DayLog>>();
 
 /** A metric's goal judged over its kept readings, once. */
@@ -45,19 +46,13 @@ interface Kept {
   readings: Reading[];
   judged?: Judgements;
 }
-/** Metric id → what is kept of it, once asked for. */
+/** Metric id â†’ what is kept of it, once asked for. */
 const KEPT = new Map<string, Kept>();
 /** The day the kept readings run to: a new day reads them again. */
 let KEPT_TO: Day | null = null;
 /** Where the data starts, once worked out (undefined: not yet); see dataStartDay. */
 let START: Day | null | undefined;
 
-/** The config the old views read (bridge.ts, TEMPORARY until 5.2d); null until it is made. */
-export let CONFIG: Config | null = null;
-/** 'YYYY-MM-DD' → the day as stored. */
-export let entries: Record<string, Entry> = {};
-/** Metric key → the earliest day it has a value; charts and stats start there. */
-export let firstLogged: Record<string, string | undefined> = {};
 /** Timeline events, oldest first. */
 export let events: TimelineEvent[] = [];
 let skipped = new Set<string>(); // 'YYYY-MM-DD|metric' left out of Missing data on purpose
@@ -79,19 +74,15 @@ function changed() {
   for (const listener of listeners) listener();
 }
 
-/** The config, once loaded. Everything that needs it runs after App has loaded it. */
-function config(): Config {
-  if (!CONFIG) throw new Error('the config is not loaded yet');
-  return CONFIG;
-}
-
 // ------------------------------------------------------------ definitions and the log
 
 /** What describes the metrics, as loaded. */
 export function setDefinitions(defs: Definitions) {
   DEFS = defs;
+  GROUPS = buildGroups(defs);
+  CAT_OF = new Map(GROUPS.flatMap((g) => g.metrics.map((d) => [d.metric.id, g.cat] as const)));
   forgetAll();
-  bridge();
+  changed();
 }
 
 /** Replace every logged day, as loaded from the repository. */
@@ -104,7 +95,7 @@ export function setLog(days: readonly LoggedDay[]) {
     entryOf(id).set(day, { ...entryOf(id).get(day), skipped: true });
   }
   forgetAll();
-  bridge();
+  changed();
 }
 
 /** Drop every metric's readings and judgements, and the start: what the definitions or the whole log changes. */
@@ -134,10 +125,7 @@ export function putLogDay(day: Day, saved: LoggedDay | null) {
     else byDay.delete(day);
     KEPT.delete(id);
   }
-  // TEMPORARY (5.2c → 5.2d): the old views' days.
-  if (DEFS && saved) putEntry(entriesOf(DEFS, [saved], today())[0]!);
-  else if (DEFS) removeEntry(day);
-  else changed();
+  changed();
 }
 
 /** What a stored day holds for one metric. */
@@ -251,47 +239,12 @@ export function judgedOf(def: MetricDef): Judgements {
   return kept.judged;
 }
 
-/** TEMPORARY (5.2c → 5.2d): the old views' config and days, made from the model by bridge.ts. */
-function bridge() {
-  if (!DEFS) return;
-  const now = today();
-  setConfig(configOf(DEFS, now, dataStartDay()));
-  setEntries(entriesOf(DEFS, [...LOG.values()], now));
-}
-
-export function setConfig(c: Config) {
-  CONFIG = c;
-  GROUPS = buildGroups(c);
-  CAT_OF = new Map(GROUPS.flatMap((g) => g.metrics.map((m) => [m.key, g.cat] as const)));
-  changed();
-}
 /** The day calendar weeks start on (the weekStart setting): records' weeks, This/Last week, week bars, weekday order. */
 export const weekStart = (): WeekStart => WEEK_START;
 /** Set it from the setting's value; everything that counts weeks redraws. */
 export function setWeekStart(value: string | null) {
   WEEK_START = asWeekStart(value);
   for (const kept of KEPT.values()) delete kept.judged; // weeks are judged anew; the readings stay
-  changed();
-}
-/** Replace every logged day, as loaded from the repository. */
-export function setEntries(list: Entry[]) {
-  entries = {};
-  for (const e of list) entries[e.day] = e;
-  indexFirstLogged();
-  changed();
-}
-/** One day as just saved. */
-export function putEntry(e: Entry) {
-  entries = { ...entries, [e.day]: e };
-  indexFirstLogged();
-  changed();
-}
-/** A day just deleted. */
-export function removeEntry(day: string) {
-  const rest = { ...entries };
-  delete rest[day];
-  entries = rest;
-  indexFirstLogged();
   changed();
 }
 export function setEvents(list: TimelineEvent[]) {
@@ -333,34 +286,18 @@ export async function reloadLog() {
   setLog(await repository().getLog());
 }
 
-export const isMetric = (key: string) => config().metrics.some((m) => m.key === key);
+/** True when `id` names a metric in the definitions: what an address may point to. */
+export const isMetric = (id: string) => DEFS?.metrics.some((d) => d.metric.id === id) ?? false;
 
 /** The day you are logging. Before the day start (the dayStartsAtHour setting) it still counts as yesterday. */
 export function today(): string {
-  const hour = DEFS ? DEFS.settings.dayStartsAtHour : config().dayStartsAtHour;
+  const hour = DEFS?.settings.dayStartsAtHour;
   return dayOf(new Date(), typeof hour === 'number' ? hour : 0);
 }
 
 // ------------------------------------------------------------ the metrics, grouped
-/** A category of the model as the page draws it. */
-const categoryOf = (key: string, label: string, i: number): CategoryWithSlot => ({ key, label, slot: (i % 5) + 1 });
-
-/** The metrics the Log shows, grouped by category in its order; unknown or missing ones land in "Other". */
-export function groupedDefs(): { cat: CategoryWithSlot; metrics: MetricDef[] }[] {
-  if (!DEFS) return [];
-  const groups = DEFS.categories.map((c, i) => ({
-    id: c.id,
-    cat: categoryOf(categoryKey(c), c.name || categoryKey(c), i),
-    metrics: [] as MetricDef[],
-  }));
-  const other = { id: '', cat: OTHER, metrics: [] as MetricDef[] };
-  for (const def of DEFS.metrics) (groups.find((g) => g.id === def.metric.category_id) ?? other).metrics.push(def);
-  return [...groups, other].filter((g) => g.metrics.length).map(({ cat, metrics }) => ({ cat, metrics }));
-}
-
-// ------------------------------------------------------------ categories
-// Built once per config instead of on every lookup: catOf() runs for every metric on every render.
-let GROUPS: { cat: CategoryWithSlot; metrics: Metric[] }[] = [];
+// Built once per set of definitions instead of on every lookup: catOf() runs for every metric on every render.
+let GROUPS: { cat: CategoryWithSlot; metrics: MetricDef[] }[] = [];
 let CAT_OF = new Map<string, CategoryWithSlot>();
 // Its name is read each time, so it follows the page's language.
 const OTHER: CategoryWithSlot = {
@@ -371,78 +308,36 @@ const OTHER: CategoryWithSlot = {
   },
 };
 
-/** Metrics grouped by config.categories, in that order. Unknown or missing categories land in "Other". */
-function buildGroups(c: Config) {
-  const groups = (c.categories || []).map((cat, i) => ({
-    cat: { slot: (i % 5) + 1, ...cat },
-    metrics: [] as Metric[],
+/** The metrics by category, in the categories' order; unknown or missing ones land in "Other". */
+function buildGroups(defs: Definitions) {
+  const groups = defs.categories.map((c, i) => ({
+    id: c.id,
+    cat: { key: categoryKey(c), label: c.name || categoryKey(c), slot: (i % 5) + 1 },
+    metrics: [] as MetricDef[],
   }));
-  const byKey = new Map(groups.map((g) => [g.cat.key, g]));
-  const other = { cat: OTHER, metrics: [] as Metric[] };
-  for (const m of c.metrics) (byKey.get(m.category ?? '') || other).metrics.push(m);
-  return groups.concat(other).filter((g) => g.metrics.length);
+  const other = { id: '', cat: OTHER, metrics: [] as MetricDef[] };
+  for (const def of defs.metrics) (groups.find((g) => g.id === def.metric.category_id) ?? other).metrics.push(def);
+  return [...groups, other].filter((g) => g.metrics.length).map(({ cat, metrics }) => ({ cat, metrics }));
 }
-export const groupedMetrics = () => GROUPS;
+
+/** Every metric, grouped by category in its order: what the Log, Stats and Records list. */
+export const groupedDefs = (): { cat: CategoryWithSlot; metrics: MetricDef[] }[] => GROUPS;
 
 const catColor = (c: CategoryWithSlot) => (c.slot ? 'var(--cat-' + c.slot + ')' : 'var(--muted)');
 /** A category's colour as a React style: { '--cat': … }. */
 export const catVars = (c: CategoryWithSlot) => ({ '--cat': catColor(c) });
 /** The category a metric belongs to (with its colour slot). */
-export const catOf = (m: Metric) => CAT_OF.get(m.key) || OTHER;
-export const colorOf = (m: Metric) => catColor(catOf(m));
+export const catOf = (def: MetricDef) => CAT_OF.get(def.metric.id) ?? OTHER;
+export const colorOf = (def: MetricDef) => catColor(catOf(def));
+/** A metric's short name, or its name: what tight places show. */
+export const shortName = (def: MetricDef) => def.metric.short_name || def.metric.name;
 
-export const nameOf = (m: Pick<Metric, 'short' | 'label'>) => m.short || m.label;
-
-/** Remember the first day each metric was recorded. Metrics added later start there, not at startDate. */
-function indexFirstLogged() {
-  firstLogged = {};
-  for (const [day, e] of Object.entries(entries)) {
-    for (const [key, v] of Object.entries(e.values || {})) {
-      const first = firstLogged[key];
-      if (isSet(v) && (!first || day < first)) firstLogged[key] = day;
-    }
-  }
+/**
+ * True when a metric's Stats charts mark timeline events: its category is one of the eventMarkersOn setting's
+ * (stored as category ids), or, while that was never set, the built-in Mood.
+ */
+export function marksEvents(def: MetricDef): boolean {
+  const ids = DEFS?.settings.eventMarkersOn;
+  if (Array.isArray(ids)) return def.metric.category_id !== null && ids.includes(def.metric.category_id);
+  return DEFS?.categories.some((c) => c.id === def.metric.category_id && c.key === 'mood') ?? false;
 }
-
-/** Where a chart of these metrics should start: the first entry of the earliest one, never before `from`. */
-export function dataStart(metrics: Metric[], from: string): string | null {
-  let first: string | null = null;
-  for (const m of metrics) {
-    const f = firstLogged[m.key];
-    if (f && (first === null || f < first)) first = f;
-  }
-  return first === null ? null : first > from ? first : from;
-}
-
-// ------------------------------------------------------------ values
-export const valueOf = (day: string, key: string): Value | undefined => entries[day]?.values?.[key];
-
-/** A level (None / Low / …) as a number. A yes/no stored before the metric became a level reads as the server
-    converts it on its next start: no is 0, yes is "fromYes". */
-export const levelOf = (m: Metric, v: number | boolean): number =>
-  v === true ? (m.fromYes != null ? m.fromYes : 1) : v === false ? 0 : v;
-
-/** A metric's value as a number: yes/no becomes 1/0, a level its number, not logged stays undefined. */
-export function numOf(day: string, m: Metric): number | undefined {
-  const v = valueOf(day, m.key);
-  if (m.type === 'bool') return v === true ? 1 : v === false ? 0 : undefined;
-  if (m.type === 'level') return isSet(v) ? levelOf(m, v) : undefined;
-  return isSet(v) ? (v as number) : undefined; // the server only stores numbers for these types
-}
-
-/** Whether a value counts as a "yes" day: a yes/no answered yes, or any level above the first (None). */
-export const isYes = (m: Metric, v: Value | undefined) =>
-  m.type === 'level' ? isSet(v) && levelOf(m, v) > 0 : v === true;
-
-/** "Moderate" for a level metric's value. */
-export const levelName = (m: Metric, v: number | boolean) => (m.levels || [])[levelOf(m, v)] || String(v);
-
-/** How many days had each level above None: "1 low · 2 moderate · 0 high". */
-export function levelBreakdown(m: Metric, vals: Value[]) {
-  const names = (m.levels || []).slice(1);
-  return names
-    .map((n, i) => vals.filter((v) => isSet(v) && levelOf(m, v) === i + 1).length + ' ' + n.toLowerCase())
-    .join(' · ');
-}
-
-export const isSkipped = (day: string, m: Metric) => skipped.has(day + '|' + m.key);
