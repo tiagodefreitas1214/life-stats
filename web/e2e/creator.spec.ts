@@ -136,3 +136,39 @@ test('Escape with nothing typed closes at once', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
 });
+
+/** A day `n` days before today, as the page's date input takes it. */
+function daysAgo(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
+}
+
+test('a rating’s range changed from a past day: what changes is said before saving, and the Log uses it', async ({
+  page,
+}) => {
+  await openView(page, 'today');
+  const energy = card(page, 'Energy');
+  await energy.getByLabel('Options for Energy').click();
+  await energy.getByRole('button', { name: 'Edit', exact: true }).click();
+  const d = dialog(page);
+  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(d).toContainText('Nothing has changed yet.');
+
+  await d.getByRole('button', { name: '2 Answer' }).click();
+  await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('20');
+  await d.getByRole('button', { name: '4 Save' }).click();
+  await d.getByRole('radio', { name: 'A day' }).check();
+  await d.getByLabel('The day it applies from').fill(daysAgo(10));
+
+  // The demo logs Energy on 0 to 10 since halfway: the days from the one picked keep their range, with a mark.
+  const changes = d.locator('.ed-changes');
+  await expect(changes).toContainText(/\d+ days? from .+ (was|were) logged on 0 to 10\./);
+  await expect(changes).toContainText('The goal average 6 or more a week becomes average 12 or more a week');
+  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(d).toBeHidden();
+
+  await expect(energy.getByRole('slider', { name: 'Energy' })).toHaveAttribute('max', '20');
+  await page.reload();
+  await expect(energy.getByRole('slider', { name: 'Energy' })).toHaveAttribute('max', '20');
+});

@@ -1,5 +1,5 @@
-// The views that screenshots.spec.ts saves for CI: every tab, the Log in compact rows and the creator's screens, in
-// each style, light and dark, on the demo's made-up data.
+// The views that screenshots.spec.ts saves for CI: every tab, the Log in compact rows, the creator's screens and the
+// editor's, in each style, light and dark, on the demo's made-up data.
 import type { Page } from '@playwright/test';
 import { TABS, expect, openView, useSettings } from './fixtures';
 
@@ -62,6 +62,30 @@ export async function creatorScreens(page: Page, path: (screen: string) => strin
   await page.screenshot({ path: path('4') });
   const size = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: path('4-narrow') });
+  if (size) await page.setViewportSize(size);
+}
+
+/**
+ * The editor: a card's menu open on the Log, then Energy's range changed from yesterday, screen 4 with what changes,
+ * wide and narrow. Nothing is saved.
+ */
+export async function editorScreens(page: Page, path: (screen: string) => string) {
+  await openView(page, 'today');
+  const energy = page.locator('[id^="card-"]').filter({ has: page.getByText('Energy', { exact: true }) });
+  await energy.getByLabel('Options for Energy').click();
+  await page.screenshot({ path: path('menu') });
+  await energy.getByRole('button', { name: 'Edit', exact: true }).click();
+  const d = page.getByRole('dialog');
+  await d.getByRole('button', { name: '2 Answer' }).click();
+  await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('20');
+  await d.getByRole('button', { name: '4 Save' }).click();
+  await d.getByRole('radio', { name: 'A day' }).check();
+  await d.locator('.ed-changes').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path('4') });
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await d.locator('.ed-changes').scrollIntoViewIfNeeded();
   await page.screenshot({ path: path('4-narrow') });
   if (size) await page.setViewportSize(size);
 }

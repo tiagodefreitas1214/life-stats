@@ -9,7 +9,7 @@ import type { Row } from '../db/driver';
 import { newId } from '../model/ids';
 import { metricId } from '../testing/local';
 import { REPOSITORIES, type Subject } from '../testing/repositories';
-import { answerWith, draftOf, MetricRefused } from './edit';
+import { answerWith, draftOf, MetricRefused, planEdit } from './edit';
 import { ENDING } from './goals';
 import type { AnswerFields, EditChoices, GoalDraft, MetricDraft, Repository } from './types';
 
@@ -478,6 +478,76 @@ for (const [name, makeRepository] of REPOSITORIES) {
       await repo.moveMetric(id('coffee'), null);
       expect(await names()).toEqual(['Sleep', 'Gym', 'Screen time', 'Coffee']);
       expect(await history('coffee')).toEqual([]);
+    });
+
+    test('an edit that changes nothing writes nothing, even where a level taken away left a gap in the order', async () => {
+      const created = await repo.createMetric(newDraft({ type: 'level' }, { levels: threeLevels() }));
+      const add = async (name: string) =>
+        edit(created.metric.id, (d) => d.levels.push({ id: newId(), name, hint: null, color: null, retired: false }));
+      await add('Furious');
+      await add('Livid');
+      const [, addedFurious] = (await history(created.metric.id)).slice().reverse();
+      await repo.undoChange(addedFurious!.id);
+      const positions = (await def(created.metric.id)).levels
+        .filter((l) => l.deleted_at === null)
+        .map((l) => [l.name, l.position]);
+      expect(positions).toEqual([
+        ['Calm', 0],
+        ['Tense', 1],
+        ['Angry', 2],
+        ['Livid', 4],
+      ]);
+      const entries = (await history(created.metric.id)).length;
+      await edit(created.metric.id, () => {});
+      expect(await history(created.metric.id)).toHaveLength(entries);
+      // Put in another order, they are numbered again.
+      await edit(created.metric.id, (d) => d.levels.reverse());
+      const order = (await def(created.metric.id)).levels.filter((l) => l.deleted_at === null);
+      expect(order.map((l) => [l.name, l.position])).toEqual([
+        ['Livid', 0],
+        ['Angry', 1],
+        ['Tense', 2],
+        ['Calm', 3],
+      ]);
+    });
+
+    test('the edit context holds the history rows and whether anything is logged; planned with it, an edit is what is saved', async () => {
+      expect(await repo.getEditContext(id('happy'))).toEqual({ history: [], hasValues: true });
+      const created = await repo.createMetric(newDraft({ type: 'bool' }));
+      const fresh = await repo.getEditContext(created.metric.id);
+      expect(fresh.hasValues).toBe(false);
+      expect(fresh.history.map((r) => r.id)).toEqual((await repo.getHistory(created.metric.id)).map((c) => c.id));
+
+      await edit('happy', (d) => (d.answer.required = 1), { from: '2026-12-01' });
+      const before = await def('happy');
+      const context = await repo.getEditContext(before.metric.id);
+      expect(context.history).toHaveLength(1);
+      const draft = structuredClone(draftOf(before));
+      draft.answer.max = 20;
+      const choices = { from: '2026-12-10' };
+      const metrics = (await repo.getDefinitions()).metrics.map((m) => m.metric);
+      const ctx = {
+        ...context,
+        today: '2026-12-20',
+        now: '2026-12-20T10:00:00',
+        profileId: 'p',
+        deviceId: 'd',
+        metrics,
+      };
+      const planned = planEdit(before, draft, choices, ctx).next;
+      const saved = await repo.editMetric(before.metric.id, draft, choices);
+      const shape = (d: MetricDef) =>
+        d.versions
+          .filter((v) => v.deleted_at === null)
+          .map((v) => [v.valid_from, v.min, v.max, v.required])
+          .sort();
+      expect(shape(planned)).toEqual(shape(saved));
+      expect(shape(saved)).toEqual([
+        ['2026-11-01', 0, 10, 0],
+        ['2026-12-01', 0, 10, 1],
+        ['2026-12-10', 0, 20, 1],
+      ]);
+      await expect(repo.getEditContext('nope')).rejects.toThrow('no such metric');
     });
 
     // ------------------------------------------------------------ undo

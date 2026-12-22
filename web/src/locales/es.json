@@ -538,7 +538,9 @@
     "dueBy": "el próximo antes del {{date}}",
     "doneOn": "hecho el {{date}}",
     "lateSince": "con retraso desde el {{date}}",
-    "offScale": "Anotado en otra escala"
+    "offScale": "Anotado en otra escala",
+    "menu": "Opciones de {{name}}",
+    "edit": "Editar"
   },
   "timeline": {
     "heading": "Eventos de la cronología",
@@ -693,7 +695,10 @@
       "label": "Tus métricas",
       "help": "Todas las métricas, por categoría. Crea una aquí o al final del Registro.",
       "amountIn": "Cantidad ({{unit}})",
-      "rating": "Valoración de {{low}} a {{high}}"
+      "rating": "Valoración de {{low}} a {{high}}",
+      "up": "Subir {{name}}",
+      "down": "Bajar {{name}}",
+      "edit": "Editar {{name}}"
     }
   },
   "backup": {
@@ -799,7 +804,13 @@
       "levelUp": "Subir el nivel {{n}}",
       "levelDown": "Bajar el nivel {{n}}",
       "levelRemove": "Quitar el nivel {{n}}",
-      "addLevel": "+ Añadir un nivel"
+      "addLevel": "+ Añadir un nivel",
+      "levelRetire": "Retirar",
+      "levelRetireN": "Retirar el nivel {{n}}",
+      "levelBack": "Ofrecer de nuevo",
+      "levelBackN": "Ofrecer de nuevo el nivel {{n}}",
+      "levelRetired": "Retirado: los días que lo usaron lo conservan.",
+      "decimalsAny": "Como se escriba"
     },
     "level": {
       "none": "Nada",
@@ -908,6 +919,34 @@
       "answer": "Elige cómo responderás.",
       "level": "Elige un nivel.",
       "weekdays": "Elige al menos un día de la semana."
+    },
+    "edit": {
+      "unitQuestion": "La unidad era «{{was}}» y ahora es «{{now}}». ¿Es:",
+      "unit": {
+        "spelling": "La misma unidad, escrita de otra forma: las nuevas palabras se ven en todos los días",
+        "size": "Una unidad de otro tamaño: una nueva medida, desde un día"
+      },
+      "orderQuestion": "Los niveles están en otro orden. ¿Qué cambia?",
+      "order": {
+        "screen": "Solo el orden en pantalla: cada nivel conserva su rango",
+        "ranking": "También el rango, para todos los días: los objetivos siguen a su nivel"
+      },
+      "from": "Se aplica desde",
+      "fromToday": "Hoy",
+      "fromDay": "Un día",
+      "fromDate": "El día desde el que se aplica",
+      "changes": "Qué cambia",
+      "nothing": "Todavía no ha cambiado nada.",
+      "startToday": "Empezar hoy"
+    },
+    "field": {
+      "type": "la respuesta",
+      "input": "cómo se responde",
+      "min": "el mínimo",
+      "max": "el máximo",
+      "required": "obligatorio",
+      "when_blank": "lo que muestra un día sin nada registrado",
+      "empty_value": "lo que cuenta un día sin nada registrado"
     }
   },
   "issue": {
@@ -969,5 +1008,51 @@
     "undoCreate": "Crear una métrica no se puede deshacer: elimínala.",
     "undoTwice": "Este cambio ya se deshizo.",
     "undoLater": "Un cambio posterior ({{day}}) volvió a cambiar esta métrica: deshaz ese primero."
+  },
+  "effect": {
+    "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",
+    "words": "Las nuevas palabras se ven en todos los días, también en los pasados.",
+    "measure": "Desde el {{day}}: una nueva medida. Los gráficos muestran el corte y las medias van por separado antes y después.",
+    "measureLogged_one": "1 día desde el {{day}} se registró de la forma anterior. Conserva su valor, con una marca, pero no cuenta en ninguna de las dos medidas.",
+    "measureLogged_other": "{{count}} días desde el {{day}} se registraron de la forma anterior. Conservan su valor, con una marca, pero no cuentan en ninguna de las dos medidas.",
+    "todayOld": "El valor de hoy no contará hasta que vuelvas a responder hoy.",
+    "input": {
+      "increment": "Desde el {{day}}, se responde con un botón +1. Los días pasados quedan como se registraron y las medias continúan.",
+      "value": "Desde el {{day}}, se escribe. Los días pasados quedan como se registraron y las medias continúan."
+    },
+    "outside_one": "1 día está fuera de {{min}} a {{max}}. Conserva su valor, con una marca, y sigue contando.",
+    "outside_other": "{{count}} días están fuera de {{min}} a {{max}}. Conservan su valor, con una marca, y siguen contando.",
+    "below_one": "1 día está por debajo de {{min}}. Conserva su valor, con una marca, y sigue contando.",
+    "below_other": "{{count}} días están por debajo de {{min}}. Conservan su valor, con una marca, y siguen contando.",
+    "above_one": "1 día está por encima de {{max}}. Conserva su valor, con una marca, y sigue contando.",
+    "above_other": "{{count}} días están por encima de {{max}}. Conservan su valor, con una marca, y siguen contando.",
+    "range": "Desde el {{day}}: una nueva versión, de {{min}} a {{max}}.",
+    "rangeLogged_one": "1 día desde el {{day}} se registró de {{min}} a {{max}}. Conserva su valor y su escala, con una marca, y se compara por porcentaje.",
+    "rangeLogged_other": "{{count}} días desde el {{day}} se registraron de {{min}} a {{max}}. Conservan su valor y su escala, con una marca, y se comparan por porcentaje.",
+    "goal": "Desde el {{day}} el objetivo es {{goal}}. Los días anteriores conservan el objetivo que tenían.",
+    "goalReplaces": "Sustituye al objetivo puesto desde el {{day}}: {{goal}}.",
+    "goalEnds": "Desde el {{day}} no hay objetivo. Los días anteriores conservan el objetivo que tenían.",
+    "goalConverted": "El objetivo {{was}} pasa a ser {{now}}: el mismo objetivo en la nueva escala.",
+    "required_zero": "Desde el {{day}}, un día sin respuesta falta.",
+    "required_one": "Desde el {{day}}, un día sin respuesta falta: 1 día desde entonces no la tiene.",
+    "required_other": "Desde el {{day}}, un día sin respuesta falta: {{count}} días desde entonces no la tienen.",
+    "optional": "Desde el {{day}}, un día puede quedarse sin respuesta.",
+    "whenBlank": "Desde el {{day}}, los días sin nada registrado siguen la nueva regla; los anteriores conservan la antigua.",
+    "category": "Pasa al final de {{category}}.",
+    "summary": {
+      "total": "Las estadísticas lo suman, en todos los días. Ningún valor cambia.",
+      "average": "Las estadísticas hacen la media, en todos los días. Ningún valor cambia."
+    },
+    "firstEarlier": "Empieza el {{day}}: los días antes de su antiguo primer día también son suyos.",
+    "firstLater_zero": "Empieza el {{day}}.",
+    "firstLater_one": "Empieza el {{day}}. 1 día registrado antes conserva su valor, pero ya no se lee.",
+    "firstLater_other": "Empieza el {{day}}. {{count}} días registrados antes conservan su valor, pero ya no se leen.",
+    "levels": "Los valores se quedan en su nivel.",
+    "ranking": "Los valores se quedan en su nivel; los periodos pasados se juzgan de nuevo con el nuevo rango.",
+    "retired_zero": "«{{name}}» ya no se ofrece. Ningún día lo usó.",
+    "retired_one": "«{{name}}» ya no se ofrece. 1 día lo usó: lo conserva, como nivel retirado.",
+    "retired_other": "«{{name}}» ya no se ofrece. {{count}} días lo usaron: lo conservan, como nivel retirado.",
+    "levelBack": "«{{name}}» se ofrece de nuevo.",
+    "laterKeeps": "Desde el {{day}}, {{field}} se queda como lo puso un cambio posterior."
   }
 }

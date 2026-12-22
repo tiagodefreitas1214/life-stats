@@ -585,13 +585,15 @@ function editLevels(
 
   const firstDayNow = draft.firstDay;
   const remap = new Map<number, number>();
+  const positionOf = positionsOf(order, all);
   order.forEach((l, i) => {
     const row = all.get(l.id);
     const score = scores.get(l.id)!;
+    const position = positionOf(l.id, i);
     if (!row) {
       set.insert(
         'metric_levels',
-        newLevel(ctx, metricId, i, l, score, from > firstDayNow ? from : null, l.retired ? from : null),
+        newLevel(ctx, metricId, position, l, score, from > firstDayNow ? from : null, l.retired ? from : null),
       );
       return;
     }
@@ -600,7 +602,7 @@ function editLevels(
     if (row.name !== l.name) columns.name = l.name;
     if (!same(row.hint, l.hint)) columns.hint = l.hint;
     if (!same(row.color, l.color)) columns.color = l.color;
-    if (row.position !== i) columns.position = i;
+    if (row.position !== position) columns.position = position;
     if (row.score !== score) {
       if (row.deleted_at === null) remap.set(row.score, score);
       columns.score = score;
@@ -621,6 +623,25 @@ function editLevels(
     }
   }
   return scoreOf;
+}
+
+/**
+ * Where each level goes: as stored while the stored ones keep their order and new ones only follow them (an edit that
+ * changes nothing writes nothing, gaps left by a level taken away included); otherwise numbered from 0 on screen.
+ */
+function positionsOf(
+  order: readonly { id: string }[],
+  rows: ReadonlyMap<string, MetricLevelRow>,
+): (id: string, index: number) => number {
+  const stored = order.map((l) => rows.get(l.id)?.position);
+  const known = stored.filter((p): p is number => p !== undefined);
+  const firstNew = stored.indexOf(undefined);
+  const kept =
+    known.every((p, i) => i === 0 || p > known[i - 1]!) &&
+    (firstNew === -1 || stored.slice(firstNew).every((p) => p === undefined));
+  if (!kept) return (_id, index) => index;
+  const after = known.length ? Math.max(...known) + 1 : 0;
+  return (id, index) => rows.get(id)?.position ?? after + index - known.length;
 }
 
 /** A new level's row. */

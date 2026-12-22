@@ -1,14 +1,18 @@
-// The creator's form, with no DOM: what its screens hold as typed (numbers as text, so "7," can be typed on the way
-// to "7,5"), the defaults of each answer (the spec's table), the goals each answer offers, and the draft it sends to
-// the Repository. Each answer keeps its own fields, so going back to another answer and returning loses nothing.
-// Problems that need no planner (a number that isn't one, a goal without its number) are found here; the rest come
-// from the validator, through the planner the repository runs (preview.ts), each at its field (fieldOfIssue).
+// The creator's and the editor's form, with no DOM: what its screens hold as typed (numbers as text, so "7," can be
+// typed on the way to "7,5"), the defaults of each answer (the spec's table), the goals each answer offers, and the
+// draft it sends to the Repository. Each answer keeps its own fields, so going back to another answer and returning
+// loses nothing. Editing, the form starts from the metric as it is (formOfDraft) and keeps it as `base`: what the
+// screens don't show (icon, colour, a time format) goes back as it was, and a rating's new range proposes the same
+// goal on it. Problems that need no planner (a number that isn't one, a goal without its number) are found here; the
+// rest come from the validator, through the planner the repository runs (preview.ts), each at its field.
 import { t } from '../i18n';
 import { MAX_NAME, WHEN_BLANK, type Issue } from '../metrics/validate';
 import { newId } from '../model/ids';
 import type { Better, Day, DaysLimit, MetricType, WhenBlank } from '../model/types';
 import { answerWith } from '../repository/edit';
+import { onMeasure, type Measure } from '../repository/goals';
 import type { AnswerFields, GoalDraft, GoalFields, MetricDraft } from '../repository/types';
+import { inputNumber } from '../util';
 
 /** The four answers of screen 2, as the model types them. */
 export type AnswerKind = MetricType;
@@ -36,10 +40,14 @@ export interface LevelForm {
   id: string;
   name: string;
   hint: string;
+  /** Not offered any more: a stored level is retired rather than removed, so the days that used it keep it. */
+  retired: boolean;
 }
 
 /** Everything the four screens hold. */
 export interface Form {
+  /** Editing: the metric as it was when the editor opened. Null for a new metric. */
+  base: MetricDraft | null;
   name: string;
   answer: AnswerKind;
   /** False until an answer is picked on screen 2. */
@@ -49,7 +57,8 @@ export interface Form {
   noLabel: string;
   // amount
   unit: string;
-  decimals: number;
+  /** 0 to 3; null: as typed (a metric stored so). */
+  decimals: number | null;
   plusOne: boolean;
   increment: string;
   min: string;
@@ -102,6 +111,7 @@ export interface Problem {
 /** A new metric's form, as the spec's table starts each answer: nothing chosen but the name. */
 export function newForm(name: string, today: Day): Form {
   return {
+    base: null,
     name,
     answer: 'bool',
     answerPicked: false,
@@ -122,6 +132,7 @@ export function newForm(name: string, today: Day): Form {
       id: newId(),
       name: t('editor.level.' + key),
       hint: '',
+      retired: false,
     })),
     goal: null,
     limit: 'at_least',
@@ -147,6 +158,88 @@ export function newForm(name: string, today: Day): Form {
     hint: '',
   };
 }
+
+/** A number as the form shows it: as typed in this language ("7,5"); blank for none. */
+const shownNumber = (n: number | null | undefined): string => (n === null || n === undefined ? '' : inputNumber(n));
+
+/** Which days a goal row asks for, as screen 3 says it. */
+function whichOf(g: GoalFields): Pick<Form, 'which' | 'weekdays' | 'everyDays'> {
+  if (g.weekdays !== null) return { which: 'weekdays', weekdays: g.weekdays, everyDays: '7' };
+  if (g.every_days !== null) return { which: 'every_n', weekdays: 0, everyDays: String(g.every_days) };
+  return { which: 'every', weekdays: 0, everyDays: '7' };
+}
+
+/** A goal as screen 3 holds it: its kind and its sentence's blanks. */
+function goalFormOf(g: GoalDraft | null, type: MetricType): Partial<Form> {
+  if (!g) return { goal: null };
+  const numbers = {
+    target: shownNumber(g.target),
+    targetHigh: shownNumber(g.target_high),
+    ideal: g.ideal_level ? '' : shownNumber(g.ideal),
+    level: g.target_level,
+    idealLevel: g.ideal_level,
+  };
+  if (g.direction === 'none') return { goal: 'none', strict: g.strict === 1 };
+  if (g.measure === 'total' || g.measure === 'average') {
+    const period = g.period === 'day' ? 'week' : g.period;
+    return { ...numbers, goal: g.measure, limit: g.direction === 'at_most' ? 'at_most' : 'at_least', period };
+  }
+  if (g.days_count !== null) {
+    return {
+      ...numbers,
+      goal: 'days',
+      which: type === 'bool' ? 'count' : 'every',
+      daysCount: String(g.days_count),
+      limit: g.days_limit ?? 'at_least',
+      condition: g.direction === 'at_most' ? 'at_most' : 'at_least',
+      period: g.period === 'month' ? 'month' : 'week',
+    };
+  }
+  if (type === 'bool') return { ...numbers, ...whichOf(g), goal: 'days' };
+  if (g.direction === 'between') return { ...numbers, ...whichOf(g), goal: 'between' };
+  return { ...numbers, ...whichOf(g), goal: g.direction === 'at_most' ? 'under' : 'reach' };
+}
+
+/** The form of a metric as it is, for the editor: every screen filled in, and the metric kept as `base`. */
+export function formOfDraft(d: MetricDraft, today: Day): Form {
+  const a = d.answer;
+  const start = newForm(d.metric.name, today);
+  const form: Form = {
+    ...start,
+    base: d,
+    answer: a.type,
+    answerPicked: true,
+    yesLabel: a.yes_label ?? '',
+    noLabel: a.no_label ?? '',
+    unit: a.type === 'number' ? (a.unit ?? '') : '',
+    decimals: a.type === 'number' ? a.decimals : 0,
+    plusOne: a.type === 'number' && a.input === 'increment',
+    increment: a.type === 'number' && a.increment !== null ? shownNumber(a.increment) : start.increment,
+    min: a.type === 'number' ? shownNumber(a.min) : start.min,
+    max: a.type === 'number' ? shownNumber(a.max) : start.max,
+    low: a.type === 'scale' ? shownNumber(a.min) : start.low,
+    high: a.type === 'scale' ? shownNumber(a.max) : start.high,
+    step: a.type === 'scale' ? shownNumber(a.step) : start.step,
+    lowLabel: a.min_label ?? '',
+    highLabel: a.max_label ?? '',
+    levels: d.levels.length
+      ? d.levels.map((l) => ({ id: l.id, name: l.name, hint: l.hint ?? '', retired: l.retired }))
+      : start.levels,
+    ...goalFormOf(d.goal, a.type),
+    required: a.required === 1,
+    whenBlank: a.when_blank,
+    categoryId: d.metric.category_id,
+    better: d.metric.better,
+    summary: d.metric.summary === 'total' ? 'total' : 'average',
+    firstDay: d.firstDay,
+    shortName: d.metric.short_name ?? '',
+    hint: d.metric.hint ?? '',
+  };
+  return form;
+}
+
+/** The levels a goal or a day can pick: the ones not retired. */
+export const liveLevels = (f: Pick<Form, 'levels'>): LevelForm[] => f.levels.filter((l) => !l.retired);
 
 /** The unit shown beside a goal's numbers: an amount's own, as typed. */
 export const unitOf = (f: Pick<Form, 'answer' | 'unit'>): string => (f.answer === 'number' ? f.unit.trim() : '');
@@ -193,9 +286,11 @@ export function withChange(f: Form, patch: Partial<Form>): Form {
   // A yes/no's "number of days" starts as "3 days a week"; the other answers count days only that way.
   if (kindMoved && next.answer === 'bool' && next.goal === 'days' && !told('which')) next.which = 'count';
   if (next.answer !== 'bool' && next.which === 'count') next.which = 'every';
-  // A levels goal names a level that exists: the second one ("Low") until another is picked.
-  if (next.answer === 'level' && !next.levels.some((l) => l.id === next.level)) next.level = next.levels[1]?.id ?? null;
-  if (!next.levels.some((l) => l.id === next.idealLevel)) next.idealLevel = null;
+  // A levels goal names a level that is offered: the second one ("Low") until another is picked.
+  const live = liveLevels(next);
+  if (next.answer === 'level' && !live.some((l) => l.id === next.level)) next.level = live[1]?.id ?? null;
+  if (!live.some((l) => l.id === next.idealLevel)) next.idealLevel = null;
+  proposeOnRange(f, next);
   const goalMoved = kindMoved || next.limit !== f.limit || next.condition !== f.condition;
   if (goalMoved && !told('better')) next.better = betterOf(next);
   if (next.goal === 'none' && f.goal !== 'none' && !told('required')) next.required = true;
@@ -206,6 +301,33 @@ export function withChange(f: Form, patch: Partial<Form>): Form {
   if ((next.answer !== f.answer || next.plusOne !== f.plusOne) && !told('whenBlank')) next.whenBlank = blankStart(next);
   if (!blankChoices(next).includes(next.whenBlank)) next.whenBlank = blankStart(next);
   return next;
+}
+
+/** A rating's range as the form holds it; undefined while its ends aren't numbers. */
+function rangeOf(f: Form): Measure | undefined {
+  const min = typed(f.low),
+    max = typed(f.high);
+  if (f.answer !== 'scale' || min === undefined || max === undefined || Number.isNaN(min) || Number.isNaN(max)) return;
+  return { type: 'scale', min, max };
+}
+
+/**
+ * Editing a rating, a new range proposes the goal it had, on the new range by percentage (3 of 5 becomes 6 of 10),
+ * as the planner reads a goal left as it was. Each number of the goal the user hasn't typed over follows the range.
+ */
+function proposeOnRange(f: Form, next: Form) {
+  const goal = next.base?.goal;
+  const was = next.base?.answer;
+  if (!goal || !was || was.type !== 'scale' || next.goal !== f.goal) return;
+  const before = rangeOf(f),
+    after = rangeOf(next);
+  if (!before || !after || (before.min === after.min && before.max === after.max)) return;
+  const on = (m: Measure) => onMeasure(goal, was, m);
+  const old = on(before),
+    now = on(after);
+  if (next.target === shownNumber(old.target)) next.target = shownNumber(now.target);
+  if (next.targetHigh === shownNumber(old.target_high)) next.targetHigh = shownNumber(now.target_high);
+  if (goal.days_count === null && next.ideal === shownNumber(old.ideal)) next.ideal = shownNumber(now.ideal);
 }
 
 // ------------------------------------------------------------ numbers as typed
@@ -257,50 +379,92 @@ export interface Drafted {
   problems: Problem[];
 }
 
-/** The metric the form describes, for the Repository's createMetric. */
+/** What a new metric has that the screens don't ask yet: icon, colour and priority come with steps 5.8 and 5.10. */
+const NEW_METRIC = { icon: null, color: null, priority: 'normal', in_records: 1 } as const;
+
+/** The metric the form describes: for the Repository's createMetric, or editMetric when it has a base. */
 export function draftOfForm(f: Form): Drafted {
   const n = new Numbers();
-  const answer = answerOfForm(f, n);
+  const parts = answerOfForm(f, n);
   const goal = f.goal === null ? null : goalOfForm(f, n);
   if (!f.name.trim()) n.problems.push({ field: 'name', key: 'issue.nameLength', values: { max: MAX_NAME } });
   if (!f.answerPicked) n.problems.push({ field: 'answer', key: 'editor.problem.answer' });
   if (n.problems.length) return { draft: null, problems: n.problems };
-  const text = (s: string) => s.trim() || null;
+  const base = f.base;
+  // Editing, a text that reads as it was stays exactly as stored, spaces around it included: saving changes nothing.
+  const text = (s: string, stored?: string | null) =>
+    base && stored !== undefined && s.trim() === (stored ?? '').trim() ? stored : s.trim() || null;
+  // Editing, what the screens don't show stays as it was: the same answer keeps its other columns.
+  const same = base && base.answer.type === f.answer ? base.answer : null;
+  const answer = same ? { ...same, ...parts } : answerWith(parts);
+  if (same) {
+    for (const c of ['unit', 'min_label', 'max_label', 'yes_label', 'no_label'] as const) {
+      answer[c] = text(answer[c] ?? '', same[c]);
+    }
+  }
+  const levelOf = (id: string) => base?.levels.find((l) => l.id === id);
   return {
     draft: {
       metric: {
-        name: f.name.trim(),
-        short_name: text(f.shortName),
-        icon: null,
-        color: null,
-        hint: text(f.hint),
+        ...(base?.metric ?? NEW_METRIC),
+        name: text(f.name, base?.metric.name) ?? '',
+        short_name: text(f.shortName, base?.metric.short_name),
+        hint: text(f.hint, base?.metric.hint),
         category_id: f.categoryId,
-        priority: 'normal',
         better: f.better,
-        summary: f.answer === 'number' ? f.summary : null,
-        in_records: 1,
+        // Only an amount offers the choice (another answer keeps what was stored); a stored amount with no choice is
+        // averaged, and stays so while the form says "average".
+        summary:
+          f.answer !== 'number'
+            ? same
+              ? base!.metric.summary
+              : null
+            : f.summary === 'average' && same && base?.metric.summary === null
+              ? null
+              : f.summary,
       },
       firstDay: f.firstDay,
       answer,
       levels:
         f.answer === 'level'
-          ? f.levels.map((l) => ({ id: l.id, name: l.name.trim(), hint: text(l.hint), color: null, retired: false }))
-          : [],
-      goal,
+          ? f.levels.map((l) => ({
+              id: l.id,
+              name: text(l.name, levelOf(l.id)?.name) ?? '',
+              hint: text(l.hint, levelOf(l.id)?.hint),
+              color: levelOf(l.id)?.color ?? null,
+              retired: l.retired,
+            }))
+          : (base?.levels ?? []),
+      goal: base && sameGoalForm(f, base) ? base.goal : goal,
     },
     problems: [],
   };
 }
 
-/** The version's fields of the answer picked: only its own details, the rest as the data model starts them. */
-function answerOfForm(f: Form, n: Numbers): AnswerFields {
+/**
+ * True when screen 3 still says what the metric's goal says, on the same answer: the goal goes back exactly as
+ * stored, whatever columns the form doesn't show.
+ */
+function sameGoalForm(f: Form, base: MetricDraft): boolean {
+  if (f.answer !== base.answer.type) return false;
+  const was = formOfDraft(base, f.firstDay);
+  const blanks = (x: Form) => (x.goal === null ? null : goalOfForm(x, new Numbers()));
+  return (
+    JSON.stringify(blanks(f)) === JSON.stringify(blanks(was)) &&
+    rangeOf(f)?.max === rangeOf(was)?.max &&
+    rangeOf(f)?.min === rangeOf(was)?.min
+  );
+}
+
+/** The version's fields that the answer picked shows: its own details and screen 4's two. */
+function answerOfForm(f: Form, n: Numbers): Partial<AnswerFields> & Pick<AnswerFields, 'type'> {
   const text = (s: string) => s.trim() || null;
   const common = { required: f.required ? 1 : 0, when_blank: f.whenBlank } as const;
   switch (f.answer) {
     case 'bool':
-      return answerWith({ type: 'bool', yes_label: text(f.yesLabel), no_label: text(f.noLabel), ...common });
+      return { type: 'bool', yes_label: text(f.yesLabel), no_label: text(f.noLabel), ...common };
     case 'number':
-      return answerWith({
+      return {
         type: 'number',
         unit: text(f.unit),
         decimals: f.decimals,
@@ -309,9 +473,9 @@ function answerOfForm(f: Form, n: Numbers): AnswerFields {
         min: n.optional('min', f.min),
         max: n.optional('max', f.max),
         ...common,
-      });
+      };
     case 'scale':
-      return answerWith({
+      return {
         type: 'scale',
         min: n.needed('low', f.low),
         max: n.needed('high', f.high),
@@ -319,9 +483,9 @@ function answerOfForm(f: Form, n: Numbers): AnswerFields {
         min_label: text(f.lowLabel),
         max_label: text(f.highLabel),
         ...common,
-      });
+      };
     case 'level':
-      return answerWith({ type: 'level', ...common });
+      return { type: 'level', ...common };
   }
 }
 

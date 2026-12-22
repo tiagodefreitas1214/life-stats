@@ -4,14 +4,19 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { liveVersions } from '../metrics/defs';
 import type { Issue } from '../metrics/validate';
+import { DEFS } from '../data';
+import { draftOf as storedDraft } from '../repository/edit';
 import { fakeToday } from '../testing/clock';
-import { seedStore } from '../testing/fixtures';
+import { TEST_DEFS, TEST_METRICS } from '../testing/definitions';
+import { defOf, seedStore } from '../testing/fixtures';
 import {
   ANSWERS,
   betterOf,
   draftOfForm,
   fieldOfIssue,
+  formOfDraft,
   GOALS_OF,
+  liveLevels,
   newForm,
   screenOf,
   typed,
@@ -252,5 +257,64 @@ describe('problems the form finds itself', () => {
     const def = previewOf(draftOf(picked('bool', { firstDay: '2026-12-01' })), TODAY).def!;
     expect(liveVersions(def)[0]!.valid_from).toBe('2026-12-01');
     expect(previewOf(draftOf(picked('bool', { firstDay: '2026-12-09' })), TODAY).issues[0]?.code).toBe('issue.future');
+  });
+});
+
+describe('editing', () => {
+  /** The editor's form of a test metric, as it opens. */
+  const opened = (key: string) => formOfDraft(storedDraft(defOf(key)), TODAY);
+
+  test('every metric’s form gives back exactly the metric: an edit that changes nothing writes nothing', () => {
+    for (const def of DEFS!.metrics) {
+      const before = storedDraft(def);
+      const form = formOfDraft(before, TODAY);
+      expect(form.answerPicked).toBe(true);
+      expect(draftOf(form), def.metric.name).toEqual(before);
+    }
+  });
+
+  test('what the screens don’t show goes back as it was: a time format, a level’s colour', () => {
+    seedStore({
+      define: (rows) => {
+        rows.levels.find((l) => l.name === 'High')!.color = '#aa3344';
+        rows.metrics.find((m) => m.name === 'Sleep')!.icon = 'moon';
+      },
+    });
+    const screen = draftOf(withChange(opened('screen'), { max: '20' }));
+    expect(screen.answer.time_format).toBe('hm');
+    expect(draftOf(withChange(opened('anger'), { name: 'Rage' })).levels.find((l) => l.name === 'High')?.color).toBe(
+      '#aa3344',
+    );
+    expect(draftOf(withChange(opened('sleep'), { name: 'Rest' })).metric.icon).toBe('moon');
+  });
+
+  test('a rating’s new range proposes the same goal on it, until the goal is typed over', () => {
+    seedStore({
+      defs: {
+        ...TEST_DEFS,
+        metrics: TEST_METRICS.map((m) =>
+          m.key === 'happy' ? { ...m, goal: { measure: 'day', direction: 'at_least', target: 6, ideal: 8 } } : m,
+        ),
+      },
+    });
+    const wider = withChange(opened('happy'), { high: '20' });
+    expect([wider.target, wider.ideal]).toEqual(['12', '16']);
+    const typedOver = withChange(withChange(wider, { target: '13' }), { high: '5' });
+    expect([typedOver.target, typedOver.ideal]).toEqual(['13', '4']);
+    // An amount's goal never follows its limits.
+    expect(withChange(opened('sleep'), { max: '12' }).target).toBe('8');
+  });
+
+  test('a retired level stays in the draft, marked, and is not offered to the goal', () => {
+    const form = opened('anger');
+    const low = form.levels.find((l) => l.name === 'Low')!;
+    const retired = withChange(form, {
+      goal: 'under',
+      level: low.id,
+      levels: form.levels.map((l) => (l.id === low.id ? { ...l, retired: true } : l)),
+    });
+    expect(liveLevels(retired).map((l) => l.name)).toEqual(['None', 'Moderate', 'High']);
+    expect(retired.level).not.toBe(low.id);
+    expect(draftOf(retired).levels.find((l) => l.id === low.id)?.retired).toBe(true);
   });
 });

@@ -767,9 +767,14 @@ textarea {
 }
 .metric .top {
   display: flex;
+  flex-wrap: nowrap; /* not the header's wrap: the card's menu stays at its top right, however long the hint */
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
+}
+.metric .top > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .metric .name {
   font-weight: 600;
@@ -3352,8 +3357,105 @@ input.text.ed-num {
 .metriclist li {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+/* Editing: what the edit will do, under the field that causes it and above Save; the questions it asks. */
+.ed-note {
+  color: var(--muted);
+  font-size: calc(13px * var(--text-scale));
+}
+.ed-question {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+.ed-question legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.ed-changes ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ed-changes button {
+  margin-left: 8px;
+}
+.ed-levels li.retired input.text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+/* A card's menu on the Log: ⋯ at its top right, its choices under it. */
+.cardmenu {
+  position: relative;
+  flex: none;
+}
+.cardmenu summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: calc(16px * var(--text-scale));
+  line-height: 1.3;
+}
+.cardmenu summary::-webkit-details-marker {
+  display: none;
+}
+.cardmenu summary:hover,
+.cardmenu[open] summary {
+  background: var(--raised);
+  color: var(--fg);
+}
+.cardmenu-items {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 5;
+  min-width: 9em;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+.cardmenu-items button {
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-xs);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cardmenu-items button:hover,
+.cardmenu-items button:focus-visible {
+  background: var(--raised);
+}
+.metriclist li .grow {
+  flex: 1 1 14em;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
+}
+.metricbtns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 /* A rating logged on another range: its value beside the buttons, marked. */
 .scale .offscale {

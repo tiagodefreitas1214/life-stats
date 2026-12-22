@@ -538,7 +538,9 @@
     "dueBy": "next one by {{date}}",
     "doneOn": "done on {{date}}",
     "lateSince": "late since {{date}}",
-    "offScale": "Logged on another range"
+    "offScale": "Logged on another range",
+    "menu": "Options for {{name}}",
+    "edit": "Edit"
   },
   "timeline": {
     "heading": "Timeline Events",
@@ -693,7 +695,10 @@
       "label": "Your metrics",
       "help": "Every metric, by category. Create one here, or at the end of the Log.",
       "amountIn": "Amount ({{unit}})",
-      "rating": "Rating {{low}} to {{high}}"
+      "rating": "Rating {{low}} to {{high}}",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down",
+      "edit": "Edit {{name}}"
     }
   },
   "backup": {
@@ -799,7 +804,13 @@
       "levelUp": "Move level {{n}} up",
       "levelDown": "Move level {{n}} down",
       "levelRemove": "Remove level {{n}}",
-      "addLevel": "+ Add a level"
+      "addLevel": "+ Add a level",
+      "levelRetire": "Retire",
+      "levelRetireN": "Retire level {{n}}",
+      "levelBack": "Offer again",
+      "levelBackN": "Offer level {{n}} again",
+      "levelRetired": "Retired: the days that used it keep it.",
+      "decimalsAny": "As typed"
     },
     "level": {
       "none": "None",
@@ -908,6 +919,34 @@
       "answer": "Pick how you will answer.",
       "level": "Pick a level.",
       "weekdays": "Pick at least one weekday."
+    },
+    "edit": {
+      "unitQuestion": "The unit was “{{was}}” and is now “{{now}}”. Is it:",
+      "unit": {
+        "spelling": "The same unit, written differently: the new words show on every day",
+        "size": "A unit of another size: a new measurement, from a day"
+      },
+      "orderQuestion": "The levels are in another order. What changes?",
+      "order": {
+        "screen": "Only the order on screen: each level keeps its ranking",
+        "ranking": "The ranking too, for every day: goals follow their level"
+      },
+      "from": "Applies from",
+      "fromToday": "Today",
+      "fromDay": "A day",
+      "fromDate": "The day it applies from",
+      "changes": "What changes",
+      "nothing": "Nothing has changed yet.",
+      "startToday": "Start today instead"
+    },
+    "field": {
+      "type": "the answer",
+      "input": "how it is answered",
+      "min": "the lowest",
+      "max": "the highest",
+      "required": "required",
+      "when_blank": "what a day with nothing logged shows",
+      "empty_value": "what a day with nothing logged counts as"
     }
   },
   "issue": {
@@ -969,5 +1008,51 @@
     "undoCreate": "Creating a metric can't be undone: delete it instead.",
     "undoTwice": "This change was already undone.",
     "undoLater": "A later change ({{day}}) changed this metric again: undo that one first."
+  },
+  "effect": {
+    "name": "The new name shows everywhere, past days too.",
+    "words": "The new words show on every day, past days too.",
+    "measure": "From {{day}}: a new measurement. Charts show the break, and averages are separate before and after.",
+    "measureLogged_one": "1 day from {{day}} was logged the old way. It keeps its value, shown with a mark, but counts in neither measurement.",
+    "measureLogged_other": "{{count}} days from {{day}} were logged the old way. They keep their value, shown with a mark, but count in neither measurement.",
+    "todayOld": "Today’s value won’t count until today is answered again.",
+    "input": {
+      "increment": "From {{day}}, a +1 button answers it. Past days stay as logged, and averages continue.",
+      "value": "From {{day}}, it is typed. Past days stay as logged, and averages continue."
+    },
+    "outside_one": "1 day is outside {{min}} to {{max}}. It keeps its value, with a mark, and still counts.",
+    "outside_other": "{{count}} days are outside {{min}} to {{max}}. They keep their value, with a mark, and still count.",
+    "below_one": "1 day is below {{min}}. It keeps its value, with a mark, and still counts.",
+    "below_other": "{{count}} days are below {{min}}. They keep their value, with a mark, and still count.",
+    "above_one": "1 day is above {{max}}. It keeps its value, with a mark, and still counts.",
+    "above_other": "{{count}} days are above {{max}}. They keep their value, with a mark, and still count.",
+    "range": "From {{day}}: a new version, {{min}} to {{max}}.",
+    "rangeLogged_one": "1 day from {{day}} was logged on {{min}} to {{max}}. It keeps its value and its range, shown with a mark, and is compared by percentage.",
+    "rangeLogged_other": "{{count}} days from {{day}} were logged on {{min}} to {{max}}. They keep their value and their range, shown with a mark, and are compared by percentage.",
+    "goal": "From {{day}} the goal is {{goal}}. Days before keep the goal they had.",
+    "goalReplaces": "It replaces the goal set from {{day}}: {{goal}}.",
+    "goalEnds": "From {{day}} there is no goal. Days before keep the goal they had.",
+    "goalConverted": "The goal {{was}} becomes {{now}}: the same goal on the new range.",
+    "required_zero": "From {{day}}, a day without an answer is missing.",
+    "required_one": "From {{day}}, a day without an answer is missing: 1 day since then has none.",
+    "required_other": "From {{day}}, a day without an answer is missing: {{count}} days since then have none.",
+    "optional": "From {{day}}, a day can stay without an answer.",
+    "whenBlank": "From {{day}}, days with nothing logged follow the new rule; days before keep the old one.",
+    "category": "It moves to the end of {{category}}.",
+    "summary": {
+      "total": "Stats add it up, on every day. No value changes.",
+      "average": "Stats average it, on every day. No value changes."
+    },
+    "firstEarlier": "It starts on {{day}}: the days before its old first day are its own too.",
+    "firstLater_zero": "It starts on {{day}}.",
+    "firstLater_one": "It starts on {{day}}. 1 day logged before it keeps its value, but isn’t read any more.",
+    "firstLater_other": "It starts on {{day}}. {{count}} days logged before it keep their value, but aren’t read any more.",
+    "levels": "Values stay on their level.",
+    "ranking": "Values stay on their level; past periods are judged again with the new ranking.",
+    "retired_zero": "“{{name}}” is no longer offered. No day used it.",
+    "retired_one": "“{{name}}” is no longer offered. 1 day used it: it keeps it, as a retired level.",
+    "retired_other": "“{{name}}” is no longer offered. {{count}} days used it: they keep it, as a retired level.",
+    "levelBack": "“{{name}}” is offered again.",
+    "laterKeeps": "From {{day}}, {{field}} stays as a later change set it."
   }
 }

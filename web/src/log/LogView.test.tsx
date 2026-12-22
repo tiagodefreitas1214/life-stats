@@ -13,6 +13,8 @@ import { defOf, logged, memoryRepository, seedStore, TEST_PROFILE, versionOf } f
 import { levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import { longDate } from '../util';
+import { EditorHost } from '../editor/Creator';
+import { closeEditor } from '../editor/open';
 import { LogView } from './LogView';
 import { flushSave, loadDay, setDayUi } from './session';
 
@@ -386,4 +388,19 @@ test('with no metrics at all the day still opens, with no cards and no categorie
   expect(document.getElementById('day-label')?.textContent).toBe(longDate('2026-12-08'));
   expect(document.querySelectorAll('.metric')).toHaveLength(0);
   expect(document.querySelectorAll('#catnav .chip')).toHaveLength(0);
+});
+
+test('each card’s menu opens the editor of its metric, the open day saved first', async () => {
+  render(
+    <>
+      <LogView />
+      <EditorHost />
+    </>,
+  );
+  const card = document.getElementById('card-' + metricId('sleep'))!;
+  fireEvent.click(within(card).getByLabelText('Options for Sleep'));
+  await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'Edit' })));
+  expect(within(screen.getByRole('dialog')).getByRole('heading', { level: 2 }).textContent).toBe('Preview and save');
+  expect((card.querySelector('details.cardmenu') as HTMLDetailsElement).open).toBe(false);
+  act(() => closeEditor());
 });

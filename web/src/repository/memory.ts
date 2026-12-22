@@ -223,6 +223,12 @@ export class MemoryRepository implements Repository {
     return historyOf(structuredClone(this.changes.filter((c) => c.metric_id === id)));
   }
 
+  async getEditContext(id: string) {
+    this.metric(id);
+    const { history, hasValues } = this.context(id);
+    return { history: [...history], hasValues };
+  }
+
   async undoChange(changeId: string) {
     const change = this.changes.find((c) => c.id === changeId);
     if (!change) throw new Error('no such change');

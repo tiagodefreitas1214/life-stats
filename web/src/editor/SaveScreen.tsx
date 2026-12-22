@@ -1,7 +1,8 @@
-// Screen 4: the preview and the last fields. The Log's own card for the metric as it would be created, its line of
+// Screen 4: the preview and the last fields. The Log's own card for the metric as it would be saved, its line of
 // Stats in words, and what is already filled in: required, what a day with nothing logged shows, the category; under
-// "More", which way is good, average or total, the first day, a short name and a description. Then what is still in
-// the way, and Save (in the dialog's footer).
+// "More", which way is good, average or total, the first day, a short name and a description. Editing, it asks from
+// when a change that starts from a day applies, and lists what the edit will do. Then what is still in the way, and
+// Save (in the dialog's footer).
 import { useState } from 'react';
 import { DEFS, weekStart } from '../data';
 import { t } from '../i18n';
@@ -9,7 +10,8 @@ import { MetricCard } from '../log/MetricCard';
 import { cardOf, shownOf } from '../log/model';
 import { logSource, weekLine } from '../log/week';
 import type { MetricDef } from '../metrics/defs';
-import { readDays } from '../metrics/reading';
+import { addDays } from '../metrics/calendar';
+import { readDays, type MetricLog } from '../metrics/reading';
 import { MAX_NAME } from '../metrics/validate';
 import type { Day, WhenBlank } from '../model/types';
 import type { Answer } from '../repository/types';
@@ -26,27 +28,45 @@ export interface Blocker {
   text: string;
 }
 
+/** One thing the edit will do, in words; it may offer to start today instead. */
+export interface Said {
+  text: string;
+  startToday?: boolean;
+}
+
 interface SaveProps extends ScreenProps {
   def: MetricDef | null;
   warnings: readonly string[];
   blockers: readonly Blocker[];
   onGo: (screen: 1 | 2 | 3 | 4) => void;
+  /** The metric's days as stored: none for a new metric. */
+  log: MetricLog;
+  /** Editing: what the edit will do, whether anything changes at all, and whether it starts from a day. */
+  effects: readonly Said[];
+  changed: boolean;
+  dated: boolean;
 }
 
-export function SaveScreen({ form, change, problems, today, def, warnings, blockers, onGo }: SaveProps) {
-  const past = form.required ? daysInclusive(form.firstDay, today) - 1 : 0;
+export function SaveScreen(props: SaveProps) {
+  const { form, change, problems, today, def, warnings, blockers, onGo, edit, log } = props;
+  const past = form.required && !edit ? daysInclusive(form.firstDay, today) - 1 : 0;
   const categories = DEFS?.categories ?? [];
   return (
     <>
       <section className="ed-preview" aria-label={t('editor.save.preview')}>
-        {def ? <PreviewCard def={def} today={today} /> : <div className="hint">{t('editor.save.noPreview')}</div>}
+        {def ? (
+          <PreviewCard def={def} today={today} log={log} />
+        ) : (
+          <div className="hint">{t('editor.save.noPreview')}</div>
+        )}
         {def ? (
           <div className="ed-statsline">
-            <div>{statsLine(def, new Map(), today)}</div>
+            <div>{statsLine(def, log, today)}</div>
             <div className="hint">{goalLine(def, today)}</div>
           </div>
         ) : null}
       </section>
+      {edit && props.dated ? <FromField {...props} /> : null}
 
       <Switch
         field="required"
@@ -149,6 +169,7 @@ export function SaveScreen({ form, change, problems, today, def, warnings, block
         </div>
       </details>
 
+      {edit ? <Changes {...props} /> : null}
       {blockers.length || warnings.length ? (
         <section className="ed-before" aria-labelledby="ed-before-head">
           <div className="eyebrow" id="ed-before-head">
@@ -173,6 +194,75 @@ export function SaveScreen({ form, change, problems, today, def, warnings, block
       ) : null}
       <FieldProblems field="save" problems={problems} />
     </>
+  );
+}
+
+/**
+ * Editing, from when a change that starts from a day applies: today, or a day before it, from the first day on (the
+ * planner refuses a day before the current measurement began, at this field).
+ */
+function FromField({ form, problems, today, edit }: SaveProps) {
+  if (!edit) return null;
+  const picking = edit.choices.from !== today;
+  const earliest = form.firstDay < today ? form.firstDay : today;
+  const yesterday = addDays(today, -1);
+  return (
+    <fieldset className="ed-field ed-question">
+      <legend>{t('editor.edit.from')}</legend>
+      <div className="ed-inline">
+        <label className="ed-radio">
+          <input type="radio" name="ed-from" checked={!picking} onChange={() => edit.choose({ from: today })} />
+          <span>{t('editor.edit.fromToday')}</span>
+        </label>
+        <label className="ed-radio">
+          <input
+            type="radio"
+            name="ed-from"
+            checked={picking}
+            disabled={earliest >= today}
+            onChange={() => edit.choose({ from: yesterday < earliest ? earliest : yesterday })}
+          />
+          <span>{t('editor.edit.fromDay')}</span>
+        </label>
+        {picking ? (
+          <input
+            type="date"
+            id={inputId('from')}
+            aria-label={t('editor.edit.fromDate')}
+            value={edit.choices.from}
+            min={earliest}
+            max={today}
+            onChange={(e) => e.currentTarget.value && edit.choose({ from: e.currentTarget.value })}
+          />
+        ) : null}
+      </div>
+      <FieldProblems field="from" problems={problems} />
+    </fieldset>
+  );
+}
+
+/** Editing, everything the edit will do, in words, with "Start today instead" where that avoids a loss of counting. */
+function Changes({ today, edit, effects, changed }: SaveProps) {
+  if (!changed) return <p className="hint ed-changes">{t('editor.edit.nothing')}</p>;
+  if (!effects.length) return null;
+  return (
+    <section className="ed-changes" aria-labelledby="ed-changes-head">
+      <div className="eyebrow" id="ed-changes-head">
+        {t('editor.edit.changes')}
+      </div>
+      <ul>
+        {effects.map((e) => (
+          <li key={e.text}>
+            <span>{e.text}</span>
+            {e.startToday && edit ? (
+              <button className="textbtn" type="button" onClick={() => edit.choose({ from: today })}>
+                {t('editor.edit.startToday')}
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -201,10 +291,9 @@ function BlankField({ form, change, problems }: Pick<ScreenProps, 'form' | 'chan
   );
 }
 
-/** The Log's card for the metric as it would be created, on today: it can be tried, and nothing is stored. */
-export function PreviewCard({ def, today }: { def: MetricDef; today: Day }) {
+/** The Log's card for the metric as it would be saved, on today: it can be tried, and nothing is stored. */
+export function PreviewCard({ def, today, log = new Map() }: { def: MetricDef; today: Day; log?: MetricLog }) {
   const [answer, setAnswer] = useState<Answer | undefined>(undefined);
-  const log = new Map();
   const card = cardOf(def, today, readDays(def, today, today, log, today)[0]);
   if (!card) return null;
   const draft = answer === undefined ? {} : { [def.metric.id]: answer };

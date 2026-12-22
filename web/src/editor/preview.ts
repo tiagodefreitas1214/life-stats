@@ -1,7 +1,7 @@
-// What the creator shows of a metric not saved yet, with no DOM: the metric as the planner would create it (the
-// planner the repository runs, so the two can't disagree: what it refuses are the validator's issues), its line of
-// Stats in words, and an example of each kind of goal in the metric's own unit. A metric with nothing logged gets an
-// example line, labelled as one; nothing made up is ever stored.
+// What the creator and the editor show of a metric not saved yet, with no DOM: the metric as the planner would create
+// or change it (the planner the repository runs, so the two can't disagree: what it refuses are the validator's
+// issues), its line of Stats in words, and an example of each kind of goal in the metric's own unit. A metric with
+// nothing logged gets an example line, labelled as one; nothing made up is ever stored.
 import { DEFS } from '../data';
 import { t } from '../i18n';
 import { addDays } from '../metrics/calendar';
@@ -11,38 +11,61 @@ import { readDays, type DayLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
 import { makeRows } from '../model/rows';
 import type { Day, MetricVersionRow } from '../model/types';
-import { MetricRefused, planCreate } from '../repository/edit';
+import { MetricRefused, planCreate, planEdit, type PlanContext } from '../repository/edit';
 import { localStamp } from '../repository/rules';
-import type { GoalFields, MetricDraft } from '../repository/types';
+import type { EditChoices, EditContext, GoalFields, MetricDraft } from '../repository/types';
 import { goalText, goalWords, shownOf } from '../stats';
 import { fmt, numText } from '../util';
 import type { GoalKind } from './form';
 
-/** A draft as it would be created: the metric, or the issues that refuse it; and the warnings either way. */
+/**
+ * A draft as it would be saved: the metric, or the issues that refuse it; and the warnings either way. `changed` is
+ * false for an edit that changes nothing, which writes nothing.
+ */
 export interface Preview {
   def: MetricDef | null;
   issues: Issue[];
   warnings: Issue[];
+  changed: boolean;
 }
 
-/** The draft through the planner, as on `today`, among the metrics the store holds. */
-export function previewOf(draft: MetricDraft, today: Day): Preview {
-  const ctx = {
+/** What the planner needs, as on `today`, among the metrics the store holds. */
+function contextOf(today: Day, context: EditContext): PlanContext {
+  return {
     today,
     now: localStamp(),
     profileId: '',
     deviceId: '',
     metrics: DEFS?.metrics.map((d) => d.metric) ?? [],
-    history: [],
-    hasValues: false,
+    ...context,
   };
+}
+
+/** The planner's answer as a preview: what it refuses is the validator's issues, said at their fields. */
+function run(plan: () => ReturnType<typeof planCreate>): Preview {
   try {
-    const plan = planCreate(draft, ctx);
-    return { def: plan.next, issues: [], warnings: plan.warnings };
+    const p = plan();
+    return { def: p.next, issues: [], warnings: p.warnings, changed: p.writes.length > 0 };
   } catch (e) {
-    if (e instanceof MetricRefused) return { def: null, issues: e.issues, warnings: [] };
+    if (e instanceof MetricRefused) return { def: null, issues: e.issues, warnings: [], changed: true };
     throw e;
   }
+}
+
+/** A new metric through the planner, as on `today`. */
+export function previewOf(draft: MetricDraft, today: Day): Preview {
+  return run(() => planCreate(draft, contextOf(today, { history: [], hasValues: false })));
+}
+
+/** An edit of `def` through the planner, with its history rows and whether anything is logged. */
+export function previewEdit(
+  def: MetricDef,
+  draft: MetricDraft,
+  choices: EditChoices,
+  context: EditContext,
+  today: Day,
+): Preview {
+  return run(() => planEdit(def, draft, choices, contextOf(today, context)));
 }
 
 // ------------------------------------------------------------ made-up numbers, for examples
@@ -107,6 +130,13 @@ export function exampleText(kind: GoalKind, def: MetricDef, today: Day): string 
   if (!shown) return '';
   const row = makeRows('', '').goal(def.metric.id, today, exampleGoal(kind, shown.version));
   return goalWords(shown, row, shown.version, today);
+}
+
+/** The goal in force on `day`, its words alone ("at least 20 min a day"); null when there is none. */
+export function goalSaid(def: MetricDef, day: Day): string | null {
+  const shown = shownOf(def, day);
+  const goal = goalOn(def, day);
+  return shown && goal ? goalWords(shown, goal, versionOn(def, day) ?? shown.version, day) : null;
 }
 
 /** The goal in force on `day` in words ("Goal: at least 20 min a day"), or "No goal set". */

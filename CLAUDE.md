@@ -97,7 +97,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     included; `getLog`, the logged days as stored; `saveValues(day, answers)`, only the metrics named, under the version
     in force that day; settings, events and skips; `createMetric`, `editMetric(id, draft, choices)`, `moveMetric`,
     `getHistory` and `undoChange`: the editor sends the whole metric as it should be, a `MetricDraft`, and each
-    change is one transaction and one `metric_changes` row, ADR 0016), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
+    change is one transaction and one `metric_changes` row, ADR 0016; `getEditContext`, what the editor needs to run
+    the same planner before saving), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
     driver, each save one transaction; `start.ts` fills an empty database with the demo, marked 'demo', until step
     5.13, rebuilds an older schema's demo and refuses an older schema's database of the user's), `MemoryRepository` (the
     fake for tests, on the same rows), what both share (`definitions.ts` reads the rows, `save.ts` plans a save as rows
@@ -138,11 +139,14 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
-    from the store or from a log of its own), `editor/` (the creator: one `<dialog>`, `Creator.tsx`, with four
-    screens over one form, `form.ts`: its defaults per answer, the goals each answer offers, the draft it sends;
-    `preview.ts` runs the repository's own planner on the draft, so each issue shows at its field, and gives the
-    preview's Stats line and each goal's example; `open.ts` opens it, from "+ New metric" on the Log and in Settings →
-    Metrics, `settings/Metrics.tsx`), `stats/`, `correlations/` (inside Stats:
+    from the store or from a log of its own; each card's menu, ⋯, holds Edit), `editor/` (the creator and the
+    editor: one `<dialog>`, `Creator.tsx`, with four screens over one form, `form.ts`: its defaults per answer, the
+    goals each answer offers, a metric's draft as a form and back, keeping what the form doesn't show, the draft it
+    sends; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its field, and gives
+    the preview's Stats line and each goal's example; editing opens on screen 4, and `effects.ts` says before saving
+    what the edit changes, with counts from the log, each sentence under its field and again above Save; `say.ts`
+    puts numbers and days in an issue's or an effect's words; `open.ts` opens it, from "+ New metric" on the Log and
+    in Settings → Metrics, `settings/Metrics.tsx`, which also moves a metric up or down in its category), `stats/`, `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the

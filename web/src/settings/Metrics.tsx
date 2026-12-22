@@ -1,7 +1,9 @@
 // "Metrics" on the Settings tab: every metric, grouped by category in its order, with how it is answered and its
-// goal in words, and "+ New metric". Edit and the order come with the editor (step 5.4c), History with 5.4d.
-import { DEFS, groupedDefs, today } from '../data';
-import { openCreator } from '../editor/open';
+// goal in words; Edit, Move up and Move down for each (History comes in step 5.4d); and "+ New metric". The order is
+// not history: moving back is the undo.
+import { useState } from 'react';
+import { DEFS, groupedDefs, repository, setDefinitions, today } from '../data';
+import { openCreator, openEditor } from '../editor/open';
 import { t } from '../i18n';
 import { versionOn, type MetricDef } from '../metrics/defs';
 import { goalLine } from '../editor/preview';
@@ -16,10 +18,35 @@ export function answerText(def: MetricDef, day: string): string {
   return t('editor.answer.' + v.type);
 }
 
+/**
+ * Put a metric one place up or down within its category, then read the definitions again (a move may renumber the
+ * whole category). The focus stays on the button that moved it.
+ */
+async function move(list: readonly MetricDef[], i: number, by: -1 | 1) {
+  const id = list[i]!.metric.id;
+  // Before the one above, or before the one two below (the end when there is none).
+  const before = by < 0 ? list[i - 1]!.metric.id : (list[i + 2]?.metric.id ?? null);
+  const r = repository();
+  await r.moveMetric(id, before);
+  setDefinitions(await r.getDefinitions());
+  requestAnimationFrame(() => {
+    const row = document.getElementById('set-metric-' + id);
+    const same = row?.querySelector<HTMLButtonElement>(`[data-move="${by}"]:not(:disabled)`);
+    (same ?? row?.querySelector<HTMLButtonElement>('[data-move]:not(:disabled)'))?.focus();
+  });
+}
+
 export function Metrics() {
   useStore();
   const day = today();
   const groups = DEFS ? groupedDefs() : [];
+  const [failed, setFailed] = useState('');
+  const moveOr = (list: readonly MetricDef[], i: number, by: -1 | 1) => {
+    setFailed('');
+    move(list, i, by).catch((e: unknown) =>
+      setFailed(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) })),
+    );
+  };
   return (
     <section className="setgroup" aria-labelledby="metrics-head">
       <div className="eyebrow" id="metrics-head">
@@ -36,17 +63,59 @@ export function Metrics() {
               {g.cat.label}
             </div>
             <ul>
-              {g.metrics.map((d) => (
-                <li key={d.metric.id} id={'set-metric-' + d.metric.id}>
-                  <b data-user-text>{d.metric.name}</b>
-                  <span className="hint" data-user-text>
-                    {answerText(d, day)} · {goalLine(d, day)}
-                  </span>
-                </li>
-              ))}
+              {g.metrics.map((d, i) => {
+                const name = d.metric.name;
+                return (
+                  <li key={d.metric.id} id={'set-metric-' + d.metric.id}>
+                    <div className="grow">
+                      <b data-user-text>{name}</b>
+                      <span className="hint" data-user-text>
+                        {answerText(d, day)} · {goalLine(d, day)}
+                      </span>
+                    </div>
+                    <span className="metricbtns">
+                      <button
+                        className="iconbtn"
+                        type="button"
+                        data-move="-1"
+                        aria-label={t('settings.metrics.up', { name })}
+                        title={t('settings.metrics.up', { name })}
+                        disabled={i === 0}
+                        onClick={() => moveOr(g.metrics, i, -1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        className="iconbtn"
+                        type="button"
+                        data-move="1"
+                        aria-label={t('settings.metrics.down', { name })}
+                        title={t('settings.metrics.down', { name })}
+                        disabled={i === g.metrics.length - 1}
+                        onClick={() => moveOr(g.metrics, i, 1)}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        className="textbtn"
+                        type="button"
+                        aria-label={t('settings.metrics.edit', { name })}
+                        onClick={() => void openEditor(d.metric.id)}
+                      >
+                        {t('log.edit')}
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))}
+        {failed ? (
+          <div className="ed-problem" role="alert">
+            {failed}
+          </div>
+        ) : null}
         <div>
           <button className="textbtn" type="button" disabled={!DEFS} onClick={() => void openCreator()}>
             {t('editor.newMetric')}

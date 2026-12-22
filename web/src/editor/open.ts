@@ -1,7 +1,15 @@
-// Whether the creator is open, and with what: the Log and Settings open it, App draws it (EditorHost). No DOM. The
-// open day's answers are saved first, so the store the preview reads holds them; leaving the page asks first while
-// the creator holds work not saved yet.
+// Whether the creator or the editor is open, and with what: the Log and Settings open them, App draws them
+// (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them; leaving
+// the page asks first while either holds work not saved yet.
+import { repository } from '../data';
 import { flushSave } from '../log/session';
+import type { EditContext } from '../repository/types';
+
+/** The metric the editor changes, and what its planner needs besides the store (the history rows). */
+export interface Editing {
+  id: string;
+  context: EditContext;
+}
 
 export interface EditorState {
   open: boolean;
@@ -9,9 +17,11 @@ export interface EditorState {
   opens: number;
   /** The name typed on the first screen when it opened (empty: none). */
   name: string;
+  /** The metric being changed; null for a new one. */
+  editing: Editing | null;
 }
 
-let state: EditorState = { open: false, opens: 0, name: '' };
+let state: EditorState = { open: false, opens: 0, name: '', editing: null };
 let unsaved = false;
 const listeners = new Set<() => void>();
 
@@ -30,7 +40,15 @@ function update(next: EditorState) {
 export async function openCreator(name = '') {
   await flushSave();
   unsaved = false;
-  update({ open: true, opens: state.opens + 1, name });
+  update({ open: true, opens: state.opens + 1, name, editing: null });
+}
+
+/** Open the editor of a metric on its last screen, the Log's day saved first, with what its planner needs. */
+export async function openEditor(id: string) {
+  await flushSave();
+  const context = await repository().getEditContext(id);
+  unsaved = false;
+  update({ open: true, opens: state.opens + 1, name: '', editing: { id, context } });
 }
 
 /** Close it, whatever it holds: the creator asks first when something was typed. */

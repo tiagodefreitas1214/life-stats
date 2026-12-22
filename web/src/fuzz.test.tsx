@@ -12,8 +12,9 @@ import { TipLayer } from './charts/tip';
 import { chooseLag, pickPair } from './correlations/selection';
 import { CardBoundary } from './components/CardBoundary';
 import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped, setWeekStart } from './data';
-import { GOALS_OF } from './editor/form';
-import { exampleText, goalLine, statsLine } from './editor/preview';
+import { effectsOf } from './editor/effects';
+import { draftOfForm, formOfDraft, GOALS_OF } from './editor/form';
+import { exampleText, goalLine, previewEdit, statsLine } from './editor/preview';
 import { PreviewCard } from './editor/SaveScreen';
 import { seeded } from './demo/random';
 import { LogView } from './log/LogView';
@@ -29,6 +30,7 @@ import { registerNav } from './nav';
 import { RecordsView } from './records/RecordsView';
 import { Metrics } from './settings/Metrics';
 import { definitionsOf } from './repository/definitions';
+import { draftOf } from './repository/edit';
 import type { LoggedDay, Skip, TimelineEvent } from './repository/types';
 import { chooseDates, chooseGran, choosePreset, currentRange, getPlace, startStatsPlace } from './stats/place';
 import { OverTime } from './stats/OverTime';
@@ -443,6 +445,20 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
       if (v) for (const kind of GOALS_OF[v.type]) expect(exampleText(kind, def, TODAY)).not.toBe('');
     }
     render(<Metrics />);
+  });
+
+  test('the editor opens each metric as it is: its form gives the metric back, and saving it would write nothing', () => {
+    for (const def of DEFS!.metrics) {
+      const base = draftOf(def);
+      const draft = draftOfForm(formOfDraft(base, TODAY)).draft;
+      expect(draft, def.metric.name).toEqual(base);
+      const choices = { from: TODAY };
+      const preview = previewEdit(def, draft!, choices, { history: [], hasValues: true }, TODAY);
+      expect([preview.issues, preview.changed], def.metric.name).toEqual([[], false]);
+      const after = preview.def!;
+      const input = { before: def, after, base, draft: draft!, choices, hasValues: true, today: TODAY };
+      expect(effectsOf({ ...input, log: metricLog(def.metric.id), categoryName: () => '' })).toEqual([]);
+    }
   });
 
   test('Missing data', () => {
