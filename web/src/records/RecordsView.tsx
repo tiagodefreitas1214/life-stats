@@ -1,11 +1,12 @@
-// The Records tab: personal records, streaks and bests for every metric, over all time or one year. The numbers come
-// from calc.ts, from logged days only; rows.ts puts them in words and picks what to show.
+// The Records tab: personal records, streaks and bests for every metric shown in Records, over all time or one year.
+// The numbers come from the metrics' readings and goals as the store keeps them; rows.ts puts them in words and
+// picks what to show.
 import { useState, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
-import { CONFIG, catVars, firstLogged, groupedMetrics, today } from '../data';
+import { catVars, dataStartDay, DEFS, groupedDefs, today } from '../data';
 import { t } from '../i18n';
-import type { Metric } from '../types';
+import { firstDay, type MetricDef } from '../metrics/defs';
 import { useStore } from '../useStore';
 import {
   loggingRow,
@@ -22,11 +23,11 @@ export function RecordsView() {
   useStore();
   const [chosen, setChosen] = useState('all'); // 'all' or a year such as '2026'
 
-  if (!CONFIG) return <Frame />;
+  if (!DEFS) return <Frame />;
   const years = yearsLogged();
   const scope = chosen !== 'all' && !years.includes(chosen) ? 'all' : chosen; // a year with nothing left is all time
-  const range = rangeOf(scope, CONFIG.startDate, today());
-  const logging = loggingRow(range, CONFIG.requiredFrom);
+  const range = rangeOf(scope, dataStartDay(), today());
+  const logging = loggingRow(range);
   return (
     <Frame
       scopes={['all', ...years].map((s) => (
@@ -46,15 +47,15 @@ export function RecordsView() {
           </article>
         ) : null
       }
-      list={groupedMetrics().map((g) => {
-        const ms = g.metrics.filter((m) => m.records !== false);
-        if (!ms.length) return null;
+      list={groupedDefs().map((g) => {
+        const defs = g.metrics.filter((def) => def.metric.in_records === 1);
+        if (!defs.length) return null;
         return (
           <section key={g.cat.key} className="cat" style={catVars(g.cat)}>
             <CatHead cat={g.cat} />
             <div className="recgrid">
-              {ms.map((m) => (
-                <MetricCard key={m.key} m={m} range={range} scope={scope} />
+              {defs.map((def) => (
+                <MetricCard key={def.metric.id} def={def} range={range} scope={scope} />
               ))}
             </div>
           </section>
@@ -85,15 +86,15 @@ function Frame(p: { scopes?: ReactNode; note?: string; overview?: ReactNode; lis
   );
 }
 
-function MetricCard({ m, range, scope }: { m: Metric; range: Range; scope: string }) {
-  const first = firstLogged[m.key];
-  const rows = metricRows(m, range);
+function MetricCard({ def, range, scope }: { def: MetricDef; range: Range; scope: string }) {
+  const first = firstDay(def);
+  const rows = metricRows(def, range);
   return (
     <article className="rec">
       <div className="rec-head">
         <span className="rec-name">
           <CatDot />
-          <span data-user-text>{m.label}</span>
+          <span data-user-text>{def.metric.name}</span>
         </span>
         {first ? <span className="hint">{t('records.since', { span: spanText(first, first) })}</span> : null}
       </div>

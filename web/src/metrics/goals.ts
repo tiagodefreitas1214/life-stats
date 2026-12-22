@@ -40,7 +40,8 @@ export const whichDays = (g: MetricGoalRow): WhichDays =>
   g.every_days !== null ? 'every_n' : g.weekdays !== null ? 'weekdays' : 'every';
 
 /** The period a goal is judged over: a day for daily goals (every day, set weekdays) and for "every N days" checks. */
-const judgedOver = (g: MetricGoalRow): GoalPeriod => (g.measure === 'day' && g.days_count === null ? 'day' : g.period);
+export const judgedOver = (g: MetricGoalRow): GoalPeriod =>
+  g.measure === 'day' && g.days_count === null ? 'day' : g.period;
 
 const EPSILON = 1e-9;
 

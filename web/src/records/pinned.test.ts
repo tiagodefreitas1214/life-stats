@@ -1,21 +1,19 @@
 // Every metric's records, pinned word for word: what rows.ts says for each metric of the demo's five years (made for
-// a fixed day by demo/, read through LocalRepository and, until step 5.2d, the store's bridge to the old shape) and of
-// the test config with every kind of metric, over all time and single years, with weeks starting on Monday and on
-// Sunday. A metric is named by its label: the demo's keys are
-// new ids each time. Written before metricRecords was split by kind (C.8b, #106), so
-// a refactor can show it changed nothing. A change meant to alter the records updates the two files in
-// __snapshots__/ on purpose: npx vitest run -u, then read their diff.
+// a fixed day by demo/, read through LocalRepository into the store) and of the test config with every kind of metric,
+// over all time and single years, with weeks starting on Monday and on Sunday. A metric is named by its name: the
+// demo's ids are new each time. A change meant to alter the records updates the two files in __snapshots__/ on
+// purpose: npx vitest run -u, then read their diff.
 import { expect, test } from 'vitest';
-import { CONFIG, setDefinitions, setLog, setWeekStart } from '../data';
+import { DEFS, dataStartDay, setDefinitions, setLog, setWeekStart } from '../data';
 import { memoryDriver } from '../db/memory';
 import { fillDemo } from '../demo';
 import { LocalRepository } from '../repository/local';
-import type { Entry } from '../bridge';
 import { SETTING_OPTIONS } from '../settings/options';
 import { fakeToday } from '../testing/clock';
 import { TEST_CONFIG } from '../testing/config';
-import { seedStore } from '../testing/fixtures';
-import type { Config, Values } from '../types';
+import { logged, seedStore } from '../testing/fixtures';
+import type { LoggedDay } from '../repository/types';
+import type { Config } from '../types';
 import type { WeekStart } from '../util';
 import { addDays } from '../util';
 import { loggingRow, metricRows, rangeOf } from './rows';
@@ -24,17 +22,17 @@ import { loggingRow, metricRows, rangeOf } from './rows';
 const DEMO_TODAY = '2026-12-15';
 
 /** Each scope's records, metric by metric, one line per record: "label | value | when". */
-function recordsText(config: Config, scopes: [string, WeekStart][], today: string): string {
+function recordsText(scopes: [string, WeekStart][], today: string): string {
   const lines: string[] = [];
   for (const [scope, weekStart] of scopes) {
     setWeekStart(weekStart);
-    const range = rangeOf(scope, config.startDate, today);
+    const range = rangeOf(scope, dataStartDay(), today);
     lines.push(`== ${scope}, weeks from ${weekStart}`);
-    const logging = loggingRow(range, config.requiredFrom);
+    const logging = loggingRow(range);
     lines.push(logging ? [logging.label, logging.value, logging.when].join(' | ') : '(no logging row)');
-    for (const m of config.metrics) {
-      lines.push(`-- ${m.label}`);
-      for (const r of metricRows(m, range)) lines.push([r.label, r.value, r.when].join(' | '));
+    for (const def of DEFS!.metrics) {
+      lines.push(`-- ${def.metric.name}`);
+      for (const r of metricRows(def, range)) lines.push([r.label, r.value, r.when].join(' | '));
     }
   }
   return lines.join('\n') + '\n';
@@ -50,7 +48,6 @@ test('the records of every metric in five years of the demo', { timeout: 60_000 
   setDefinitions(await repo.getDefinitions());
   setLog(await repo.getLog());
   const text = recordsText(
-    CONFIG!,
     [
       ['all', 'monday'],
       ['all', 'sunday'],
@@ -96,35 +93,36 @@ function madeUp(seed: number): () => number {
 }
 
 /** A year and a half of made-up days for KINDS: some days not logged, some values left blank, Screen time later. */
-function kindsLog(): Entry[] {
+function kindsLog(): LoggedDay[] {
   const next = madeUp(7);
   const step = (lo: number, hi: number, by: number) => lo + Math.round((next() * (hi - lo)) / by) * by;
-  const entries: Entry[] = [];
+  const anger = ['None', 'Low', 'Moderate', 'High'];
+  const days: LoggedDay[] = [];
   for (let day = '2025-06-01'; day <= '2026-12-06'; day = addDays(day, 1)) {
     if (next() < 0.05) continue; // a day not logged at all
-    const values: Values = {
-      sleep: next() < 0.04 ? null : step(5, 9.5, 0.5),
-      gym: next() < 0.4,
+    const sleep = next() < 0.04 ? null : step(5, 9.5, 0.5);
+    const values: Record<string, number | string> = {
+      gym: +(next() < 0.4),
       coffee: step(0, 5, 1),
       happy: step(3, 10, 0.25),
       energy: step(1, 10, 1),
-      anger: next() < 0.85 ? 0 : step(1, 3, 1),
-      read: next() < 0.5,
-      nap: next() < 0.3,
+      anger: anger[next() < 0.85 ? 0 : step(1, 3, 1)]!,
+      read: +(next() < 0.5),
+      nap: +(next() < 0.3),
       deep: step(0, 4, 0.5),
     };
+    if (sleep !== null) values.sleep = sleep;
     if (day >= '2026-03-01') values.screen = step(1, 7, 0.25); // tracked from March 2026
-    entries.push({ day, values });
+    days.push(logged(day, values));
   }
-  return entries;
+  return days;
 }
 
 test('the records of every kind of metric in the test config', async () => {
   const today = '2026-12-07'; // a Monday, not logged yet
   fakeToday(today);
-  seedStore({ config: KINDS, entries: kindsLog() });
+  seedStore({ config: KINDS, log: kindsLog() });
   const text = recordsText(
-    KINDS,
     [
       ['all', 'monday'],
       ['all', 'sunday'],

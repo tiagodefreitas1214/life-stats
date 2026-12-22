@@ -1,13 +1,17 @@
-/* Records, streaks and personal bests, calculated only from what was logged. No DOM.
-   The rules, the same everywhere:
-   - a day with nothing recorded (not logged, left blank or skipped) is unknown: it ends a streak and is never
-     counted as zero in an average;
-   - today, while it isn't logged yet, doesn't end a current streak (the streak is then "through yesterday");
-   - weeks are calendar weeks (starting on the weekStart setting) and months calendar months, never rolling windows;
-   - an average over a week or month needs most of its days logged (MIN_WEEK of 7 days, MIN_MONTH days in a month);
+/* Records and personal bests over a series of days, with no DOM. A series holds what each day counts, from the
+   metric's readings (rows.ts builds it). The rules, the same everywhere:
+   - defaults count: an optional day with nothing logged is its default (no, 0, the lowest level) once it is over;
+   - a kept last value, a required day left unanswered, a blank, a skip and a pause are unknown: never counted as zero
+     in an average or a total. A run of days skips blank, skipped, paused and kept-last days (they neither add nor
+     break it); an unanswered day ends it;
+   - today, while it doesn't count yet, doesn't end a current run (the run is then "through yesterday");
+   - weeks are calendar weeks (starting on the weekStart setting) and months calendar months. The only running
+     windows are the slips of "none at all" (7 and 30 days, metrics/slips.ts);
+   - an average over a week or month needs most of its days counted (MIN_WEEK of 7 days, MIN_MONTH days in a month);
    - of equal records the most recent is shown, with how many times it was reached;
-   - "best" and "worst" only where a goal says which way is better, otherwise "highest" and "lowest".
-   What each record says, in words, is in rows.ts. */
+   - "best" and "worst" where the metric says which way is better, otherwise "highest" and "lowest".
+   A goal's streaks are counted in its own period from its judgements (metrics/goals.ts, streaks.ts). What each record
+   says, in words, is in rows.ts. */
 import { isSet, listDays, mean, monthOf, weekStartOf, type WeekStart } from '../util';
 
 /** An average over a calendar week needs this many of its days logged. */

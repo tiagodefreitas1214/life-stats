@@ -1,12 +1,17 @@
 /* The loaded data every view shares (what describes the metrics, what was logged, timeline events, skipped values,
    the day weeks start on), the lookups on it, and the repository the views save through. Changes go through the
    setters, which tell subscribers: the views read the store with useSyncExternalStore(subscribe, storeVersion),
-   through useStore.ts. Each metric's readings (metrics/reading.ts) are worked out when first asked for and kept;
-   a save rebuilds only those of the metrics it changed. */
+   through useStore.ts. Each metric's readings (metrics/reading.ts) and its goal judged on them (metrics/goals.ts,
+   streaks.ts, slips.ts) are worked out when first asked for and kept: a save or a skip drops only the metric it
+   changed, a new week start only the judgements, a new day or a new start everything. */
 import { configOf, entriesOf, type Entry } from './bridge';
 import { t } from './i18n';
+import { addDays, daysFrom } from './metrics/calendar';
 import type { MetricDef } from './metrics/defs';
+import { judgeGoal, type Judged } from './metrics/goals';
 import { readDays, type DayLog, type Reading } from './metrics/reading';
+import { judgeSlips, type Slips } from './metrics/slips';
+import { streaksOf, type Streaks } from './metrics/streaks';
 import { dayOf } from './model/day';
 import type { Day } from './model/types';
 import { categoryKey } from './repository/rules';
@@ -25,10 +30,27 @@ export let DEFS: Definitions | null = null;
 let LOG = new Map<Day, LoggedDay>();
 /** Metric id → what was logged for it, by day, skips included: what its readings are read from. */
 let BY_METRIC = new Map<string, Map<Day, DayLog>>();
-/** Metric id → its readings from the start to today, once asked for. */
-const READINGS = new Map<string, Reading[]>();
+
+/** A metric's goal judged over its kept readings, once. */
+export interface Judgements {
+  /** Each day or period its goals judged, oldest first (judgeGoal): every kind of goal but "none at all". */
+  results: readonly Judged[];
+  /** The streaks of those results, in the goal's own period: days, weeks, months, years or times. */
+  streaks: Streaks;
+  /** Its "none at all" slips and streaks; null when it never had that goal. */
+  slips: Slips | null;
+}
+/** What the store keeps of one metric: its readings from the start to today, one per day, and its judgements. */
+interface Kept {
+  readings: Reading[];
+  judged?: Judgements;
+}
+/** Metric id → what is kept of it, once asked for. */
+const KEPT = new Map<string, Kept>();
 /** The day the kept readings run to: a new day reads them again. */
-let READ_TO: Day | null = null;
+let KEPT_TO: Day | null = null;
+/** Where the data starts, once worked out (undefined: not yet); see dataStartDay. */
+let START: Day | null | undefined;
 
 /** The config the old views read (bridge.ts, TEMPORARY until 5.2d); null until it is made. */
 export let CONFIG: Config | null = null;
@@ -68,7 +90,7 @@ function config(): Config {
 /** What describes the metrics, as loaded. */
 export function setDefinitions(defs: Definitions) {
   DEFS = defs;
-  READINGS.clear();
+  forgetAll();
   bridge();
 }
 
@@ -81,15 +103,27 @@ export function setLog(days: readonly LoggedDay[]) {
     const [day, id] = key.split('|') as [Day, string];
     entryOf(id).set(day, { ...entryOf(id).get(day), skipped: true });
   }
-  READINGS.clear();
+  forgetAll();
   bridge();
 }
 
-/** One day as just saved (null: it holds nothing now). Only the metrics whose day changed read again. */
+/** Drop every metric's readings and judgements, and the start: what the definitions or the whole log changes. */
+function forgetAll() {
+  KEPT.clear();
+  START = undefined;
+}
+
+/**
+ * One day as just saved (null: it holds nothing now). Only the metrics whose day changed read again, unless the day
+ * moves where the data starts: then every metric's readings begin elsewhere, and all are read again.
+ */
 export function putLogDay(day: Day, saved: LoggedDay | null) {
   const before = LOG.get(day);
+  const startBefore = dataStartDay();
   if (saved) LOG.set(day, saved);
   else LOG.delete(day);
+  START = undefined;
+  if (dataStartDay() !== startBefore) KEPT.clear();
   const touched = new Set([...(before ? metricsOf(before) : []), ...(saved ? metricsOf(saved) : [])]);
   for (const id of touched) {
     const byDay = entryOf(id);
@@ -98,7 +132,7 @@ export function putLogDay(day: Day, saved: LoggedDay | null) {
     if (before && saved && JSON.stringify(byDay.get(day) ?? {}) === JSON.stringify(next)) continue;
     if (next.value || next.taps || next.skipped) byDay.set(day, next);
     else byDay.delete(day);
-    READINGS.delete(id);
+    KEPT.delete(id);
   }
   // TEMPORARY (5.2c → 5.2d): the old views' days.
   if (DEFS && saved) putEntry(entriesOf(DEFS, [saved], today())[0]!);
@@ -122,43 +156,99 @@ function entryOf(id: string): Map<Day, DayLog> {
 
 /** A logged day as stored, or undefined. */
 export const loggedDay = (day: Day): LoggedDay | undefined => LOG.get(day);
+/** Every logged day, in no particular order. */
+export const loggedDays = (): Day[] => [...LOG.keys()];
 
 /** What was logged for a metric, by day: what readDay and readDays read. */
 export const metricLog = (id: string): ReadonlyMap<Day, DayLog> => BY_METRIC.get(id) ?? new Map();
 
 /**
  * Where the data starts, derived (the "Start date" setting is gone): the earliest first day of any metric, or the
- * earliest logged day when that is earlier. Null with no metric and nothing logged.
+ * earliest logged day when that is earlier. Null with no metric and nothing logged. Worked out once, and again after
+ * a change of the definitions or the log.
  */
 export function dataStartDay(): Day | null {
+  if (START !== undefined) return START;
   let start: Day | null = null;
   for (const def of DEFS?.metrics ?? []) {
     for (const v of def.versions)
       if (v.deleted_at === null && (start === null || v.valid_from < start)) start = v.valid_from;
   }
   for (const day of LOG.keys()) if (start === null || day < start) start = day;
-  return start;
+  return (START = start);
 }
 
-/** A metric's readings, from where the data starts to today: kept until something it reads changes. */
-export function readingsOf(def: MetricDef): Reading[] {
+/** What is kept of a metric, read now if it isn't yet; a new day drops everything first. */
+function keptOf(def: MetricDef): Kept {
   const now = today();
-  if (READ_TO !== now) {
-    READINGS.clear();
-    READ_TO = now;
+  if (KEPT_TO !== now) {
+    KEPT.clear();
+    KEPT_TO = now;
   }
-  let kept = READINGS.get(def.metric.id);
+  let kept = KEPT.get(def.metric.id);
   if (!kept) {
     const start = dataStartDay();
-    kept = start === null ? [] : readDays(def, start < now ? start : now, now, metricLog(def.metric.id), now);
-    READINGS.set(def.metric.id, kept);
+    const readings = start === null ? [] : readDays(def, start < now ? start : now, now, metricLog(def.metric.id), now);
+    KEPT.set(def.metric.id, (kept = { readings }));
   }
   return kept;
 }
 
-/** What a metric says on one day, the open one on the Log included. */
+/** A metric's readings, one per day from where the data starts to today: kept until something it reads changes. */
+export const readingsOf = (def: MetricDef): readonly Reading[] => keptOf(def).readings;
+
+/** The kept reading of `day`, found by its day (never by its place alone); null outside them or before they exist. */
+function keptAt(kept: readonly Reading[], day: Day): Reading | null {
+  const first = kept[0];
+  if (!first) return null;
+  const r = kept[daysFrom(first.day, day)];
+  return r?.day === day ? r : null;
+}
+
+/**
+ * A metric's readings from `from` to `to`, one per day: the kept ones where they reach, read afresh before the start
+ * or after today. With `keep` false and nothing kept yet, the days are read without keeping five years for a week.
+ */
+export function readingsIn(def: MetricDef, from: Day, to: Day, keep = true): Reading[] {
+  if (from > to) return [];
+  const now = today();
+  const log = metricLog(def.metric.id);
+  const kept = keep || KEPT.has(def.metric.id) ? readingsOf(def) : [];
+  const first = kept[0]?.day;
+  const last = kept.at(-1)?.day;
+  if (first === undefined || last === undefined || to < first || from > last) return readDays(def, from, to, log, now);
+  const out = from < first ? readDays(def, from, addDays(first, -1), log, now) : [];
+  const a = keptAt(kept, from < first ? first : from);
+  const b = keptAt(kept, to > last ? last : to);
+  if (!a || !b) return readDays(def, from, to, log, now); // never: the kept readings run day by day
+  out.push(...kept.slice(daysFrom(first, a.day), daysFrom(first, b.day) + 1));
+  if (to > last) out.push(...readDays(def, addDays(last, 1), to, log, now));
+  return out;
+}
+
+/** What a metric says on one day, the open one on the Log included: the kept reading when there is one. */
 export function readingOn(def: MetricDef, day: Day): Reading {
-  return readDays(def, day, day, metricLog(def.metric.id), today())[0]!;
+  const kept = KEPT.has(def.metric.id) ? keptAt(readingsOf(def), day) : null;
+  return kept ?? readDays(def, day, day, metricLog(def.metric.id), today())[0]!;
+}
+
+/**
+ * A metric's goal judged over its kept readings: worked out once, so every card and row that needs it reads the same
+ * results (judging all 23 demo metrics on five years takes about 0.3 s).
+ */
+export function judgedOf(def: MetricDef): Judgements {
+  const kept = keptOf(def);
+  if (!kept.judged) {
+    const now = today();
+    const results = judgeGoal(def, kept.readings, now, WEEK_START);
+    const quits = def.goals.some((g) => g.deleted_at === null && g.direction === 'none');
+    kept.judged = {
+      results,
+      streaks: streaksOf(results),
+      slips: quits ? judgeSlips(def, kept.readings, now) : null,
+    };
+  }
+  return kept.judged;
 }
 
 /** TEMPORARY (5.2c → 5.2d): the old views' config and days, made from the model by bridge.ts. */
@@ -180,6 +270,7 @@ export const weekStart = (): WeekStart => WEEK_START;
 /** Set it from the setting's value; everything that counts weeks redraws. */
 export function setWeekStart(value: string | null) {
   WEEK_START = asWeekStart(value);
+  for (const kept of KEPT.values()) delete kept.judged; // weeks are judged anew; the readings stay
   changed();
 }
 /** Replace every logged day, as loaded from the repository. */
@@ -219,7 +310,7 @@ export function setSkipped(list: Skip[]) {
     else delete entry.skipped;
     if (entry.value || entry.taps || entry.skipped) byDay.set(day, entry);
     else byDay.delete(day);
-    READINGS.delete(id);
+    KEPT.delete(id);
   }
   skipped = next;
   changed();

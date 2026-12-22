@@ -1,93 +1,267 @@
-// What the Records tab says: each metric's records in words, fully logged days, the range a choice covers, the logging
-// streak and the note.
+// What the Records tab says, from each metric's readings and its goal as the store keeps them: defaults count, a
+// rating is read on today's range, only days measured as today count, streaks run in the goal's own period, and
+// "none at all" has its own streak. Then the tab's pieces: full days, the range a choice covers, the logging streak,
+// the note.
 import { beforeEach, expect, test } from 'vitest';
-import { setEntries, setSkipped } from '../data';
+import { dataStartDay, setSkipped } from '../data';
+import type { MetricDef } from '../metrics/defs';
+import type { MetricGoalRow } from '../model/types';
 import { fakeToday } from '../testing/clock';
-import { seedStore } from '../testing/fixtures';
-import type { Config, Metric } from '../types';
-import { seriesOf } from './calc';
-import { day, present, ser } from './fixtures';
-import { completeOn, loggingRow, metricRecords, metricRows, rangeOf, recordsNote, spanText, yearsLogged } from './rows';
+import { seedMetrics } from '../testing/fixtures';
+import { TestMetric, loggedOn, taps, typed, picked } from '../testing/metric';
+import { addDays } from '../util';
+import {
+  completeOn,
+  loggingRow,
+  metricRows,
+  rangeOf,
+  recordsNote,
+  spanText,
+  yearsLogged,
+  type RecordRow,
+} from './rows';
 
-const CONFIG: Config = {
-  startDate: '2025-06-01',
-  metrics: [
-    { key: 'sleep', label: 'Sleep', type: 'number', unit: 'h', stat: 'avg', required: true },
-    { key: 'gym', label: 'Gym', type: 'bool', stat: 'count', required: true, since: '2026-01-01' },
-    { key: 'mood', label: 'Mood', type: 'scale', min: 1, max: 10, stat: 'avg' },
-  ],
-};
-const full = (day: string) => ({ day, values: { sleep: 7, gym: true } });
+const TODAY = '2026-12-07'; // a Monday, not logged yet
+const START = '2026-11-02'; // a Monday, five weeks before
+const day = (i: number) => addDays(START, i);
+/** All time, from where the data starts. */
+const allTime = () => rangeOf('all', dataStartDay(), TODAY);
+/** A metric's rows by their label. */
+const rowsOf = (def: MetricDef): Record<string, RecordRow> =>
+  Object.fromEntries(metricRows(def, allTime()).map((r) => [r.label, r]));
 
-beforeEach(() => {
-  fakeToday('2026-12-07');
-  seedStore({
-    config: CONFIG,
-    entries: [
-      { day: '2025-08-10', values: { sleep: 7 } },
-      { day: '2025-08-11', values: { sleep: 6 } },
+/** "Done on `count` days of each week", ideal `ideal`. */
+const daysAWeek = (count: number, ideal: number | null = null): Partial<MetricGoalRow> => ({
+  measure: 'day',
+  direction: 'at_least',
+  target: 1,
+  days_count: count,
+  days_limit: 'at_least',
+  ideal,
+  period: 'week',
+});
+const ZERO: { when_blank: 'default'; empty_value: number } = { when_blank: 'default', empty_value: 0 };
+
+beforeEach(() => fakeToday(TODAY));
+
+test('a yes/no with "3 days a week" counts its streak in weeks, and the weeks at the ideal', () => {
+  const gym = new TestMetric({ name: 'Gym', better: 'higher' });
+  const v = gym.version(START, { type: 'bool', ...ZERO });
+  gym.goal(START, daysAWeek(3, 5));
+  // Week 1: 5 days (the ideal); week 2: 3; week 3: 1 (missed); weeks 4 and 5: 3 each; this week still open.
+  const yes = [0, 1, 2, 4, 5, 7, 8, 9, 14, 21, 22, 23, 28, 29, 30];
+  seedMetrics(
+    [gym],
+    yes.map((i) => loggedOn(day(i), [gym, typed(v, 1)])),
+  );
+  const by = rowsOf(gym.def);
+  expect(by['Weeks in a row at the goal']).toEqual({
+    label: 'Weeks in a row at the goal',
+    value: 'now 2 · best 2',
+    when: 'best: ' + spanText(day(21), day(34)) + ' · reached 2 times',
+  });
+  expect(by['Weeks at the ideal']?.value).toBe('1 week');
+  expect(by['Weeks at the ideal']?.when).toBe('out of 5 weeks');
+  // Days not logged are a No (the default) once over: they end a run of days.
+  expect(by['Days in a row']?.value).toBe('now 0 · best 3');
+  expect(by['Most in a week']?.value).toBe('5 days');
+  expect(by['Most in a week']?.when).toBe(spanText(day(0), day(6)));
+});
+
+test('a +1 total counts its default 0 on days with no taps, judged by its daily goal', () => {
+  const coffee = new TestMetric({ name: 'Coffee', better: 'lower', summary: 'total' });
+  const v = coffee.version('2026-11-30', { type: 'number', input: 'increment', increment: 1, step: 1, ...ZERO });
+  coffee.goal('2026-11-30', { measure: 'day', direction: 'at_most', target: 2, period: 'day' });
+  seedMetrics(
+    [coffee],
+    [
+      loggedOn('2026-11-30', [coffee, taps(v, 1, 1, 1)]),
+      loggedOn('2026-12-01', [coffee, taps(v, 1)]),
+      loggedOn('2026-12-03', [coffee, taps(v, 1, 1)]),
+    ],
+  );
+  const by = rowsOf(coffee.def);
+  // 1 to 6 December: 1, 0, 2, 0, 0, 0 cups, every one within 2.
+  expect(by['Days in a row at the goal']?.value).toBe('now 6 · best 6');
+  expect(by['Days in a row at the goal']?.when).toBe('best: ' + spanText('2026-12-01', '2026-12-06'));
+  expect(by['Worst day']?.value).toBe('3'); // less is better: the highest day is the worst
+  expect(by['Most in a week']?.value).toBe('6');
+});
+
+test('a rating whose range changed is read on today’s range: 2.5 of 0–5 and 5 of 0–10 are the same day', () => {
+  const energy = new TestMetric({ name: 'Energy', better: 'higher' });
+  const v1 = energy.version(START, { type: 'scale', min: 0, max: 5, step: 0.5 });
+  const v2 = energy.version(day(14), { type: 'scale', min: 0, max: 10, step: 1 });
+  seedMetrics(
+    [energy],
+    [
+      loggedOn(day(0), [energy, typed(v1, 2.5)]),
+      loggedOn(day(1), [energy, typed(v1, 3)]),
+      loggedOn(day(2), [energy, typed(v1, 4.5)]),
+      loggedOn(day(14), [energy, typed(v2, 4)]),
+      loggedOn(day(15), [energy, typed(v2, 6)]),
+      loggedOn(day(16), [energy, typed(v2, 5)]),
+    ],
+  );
+  const by = rowsOf(energy.def);
+  expect(by['Best day']?.value).toBe('9'); // 4.5 of 5
+  expect(by['Worst day']?.value).toBe('4');
+  expect(by['Most frequent']).toMatchObject({ value: '5 and 6', when: 'on 2 days each' });
+});
+
+test('after a unit of another size, only the days measured as today count', () => {
+  const sleep = new TestMetric({ name: 'Sleep' });
+  const hours = sleep.version(START, { type: 'number', unit: 'h' });
+  const minutes = sleep.version(day(18), { type: 'number', unit: 'min' });
+  seedMetrics([sleep], [loggedOn(day(1), [sleep, typed(hours, 8)]), loggedOn(day(19), [sleep, typed(minutes, 420)])]);
+  const by = rowsOf(sleep.def);
+  expect(by['Highest day']?.value).toBe('420 min');
+  expect(by['Lowest day']?.value).toBe('420 min');
+});
+
+test('levels without a goal: days in a row without, the last time, and the days at each level in use', () => {
+  const anger = new TestMetric({ name: 'Anger', better: 'lower' });
+  const v = anger.version(START, { type: 'level', when_blank: 'default' });
+  const [, low, , high] = ['None', 'Low', 'Moderate', 'High'].map((n) => anger.level(n));
+  seedMetrics(
+    [anger],
+    [
+      loggedOn(day(1), [anger, picked(v, low!)]),
+      loggedOn(day(2), [anger, picked(v, high!)]),
+      loggedOn(day(8), [anger, picked(v, low!)]),
+    ],
+  );
+  const by = rowsOf(anger.def);
+  expect(by['Days in a row without']?.value).toBe('now 26 · best 26');
+  expect(by['Most in a week']?.value).toBe('2 days');
+  expect(by['Last time']).toMatchObject({ value: 'Tue, 10 Nov 2026', when: 'Low' });
+  expect(by['Days by level']).toMatchObject({ value: '32 none · 2 low · 0 moderate · 1 high', when: 'of 35 days' });
+});
+
+test('"none at all": its own streak, the last slip, and the slips that broke it', () => {
+  const sugar = new TestMetric({ name: 'Sugary drinks', better: 'lower' });
+  const v = sugar.version(START, { type: 'bool', ...ZERO });
+  sugar.goal(START, { direction: 'none', strict: 0 });
+  // The second slip within 7 days breaks the streak; one more, 29 days later, doesn't.
+  seedMetrics(
+    [sugar],
+    ['2026-11-03', '2026-11-06', '2026-12-05'].map((d) => loggedOn(d, [sugar, typed(v, 1)])),
+  );
+  const by = rowsOf(sugar.def);
+  expect(by['Streak']).toEqual({
+    label: 'Streak',
+    value: 'now 30 · best 30',
+    when: 'best: ' + spanText('2026-11-07', '2026-12-06'),
+  });
+  expect(by['Last slip']).toMatchObject({ value: 'Sat, 5 Dec 2026', when: '2 days ago' });
+  expect(by['Slips']).toMatchObject({ value: '3', when: '1 broke the streak' });
+});
+
+test('best and worst follow which way is better; without one, highest and lowest', () => {
+  const values = [6, 7, 7, 8, 5, 7, 6.5];
+  const happy = new TestMetric({ name: 'Happy', better: 'neither' });
+  const hv = happy.version(START, { type: 'scale', min: 1, max: 10, step: 0.25 });
+  const screen = new TestMetric({ name: 'Screen', better: 'lower', summary: 'average' });
+  const sv = screen.version(START, { type: 'number', unit: 'h', time_format: 'hm' });
+  screen.goal(START, { measure: 'average', direction: 'at_most', target: 4, period: 'week' });
+  seedMetrics(
+    [happy, screen],
+    values.map((n, i) => loggedOn(day(i), [happy, typed(hv, n)], [screen, typed(sv, n / 2)])),
+  );
+  const labels = metricRows(happy.def, allTime()).map((r) => r.label);
+  expect(labels).toEqual(expect.arrayContaining(['Highest day', 'Lowest day']));
+  expect(labels.some((l) => /best|worst/i.test(l))).toBe(false);
+  const by = rowsOf(screen.def);
+  expect(by['Best day']?.value).toBe('2 h 30 min'); // the lowest
+  expect(by['Weeks in a row at the goal']).toBeDefined();
+});
+
+test('a metric has rows only from its first day, and none in a range with nothing logged', () => {
+  const sleep = new TestMetric({ name: 'Sleep' });
+  const v = sleep.version('2025-06-01', { type: 'number', unit: 'h', required: 1 });
+  const gym = new TestMetric({ name: 'Gym' });
+  gym.version('2026-01-01', { type: 'bool', ...ZERO });
+  seedMetrics([sleep, gym], [loggedOn('2025-08-10', [sleep, typed(v, 7)])]);
+  expect(metricRows(sleep.def, rangeOf('2025', dataStartDay(), TODAY)).length).toBeGreaterThan(0);
+  expect(metricRows(gym.def, rangeOf('2025', dataStartDay(), TODAY))).toEqual([]); // before its first day
+  expect(metricRows(gym.def, allTime())).toEqual([]); // only defaults: nothing logged
+  expect(metricRows(sleep.def, rangeOf('all', null, TODAY))).toEqual([]);
+});
+
+// ------------------------------------------------------------ the tab's own pieces
+
+/** Sleep required from 1 June 2025; the gym, optional, from 2026; two days in 2025 and three this month. */
+function seedTab() {
+  const sleep = new TestMetric({ name: 'Sleep' });
+  const sv = sleep.version('2025-06-01', { type: 'number', unit: 'h', required: 1 });
+  const gym = new TestMetric({ name: 'Gym' });
+  const gv = gym.version('2026-01-01', { type: 'bool', required: 1 });
+  const full = (d: string) => loggedOn(d, [sleep, typed(sv, 7)], [gym, typed(gv, 1)]);
+  seedMetrics(
+    [sleep, gym],
+    [
+      loggedOn('2025-08-10', [sleep, typed(sv, 7)]),
+      loggedOn('2025-08-11', [sleep, typed(sv, 6)]),
+      loggedOn('2026-12-01', [sleep, typed(sv, 7)]),
       full('2026-12-04'),
       full('2026-12-05'),
       full('2026-12-06'),
     ],
-  });
-});
+  );
+  return { sleep, gym };
+}
 
 test('the years with anything logged, oldest first', () => {
+  seedTab();
   expect(yearsLogged()).toEqual(['2025', '2026']);
 });
 
-test('a day is fully logged when saved with every required value, counted from each one’s `since`, or skipped', () => {
+test('a day is fully logged when saved with no required value unanswered; a skip is an answer', () => {
+  const { gym } = seedTab();
   expect(completeOn('2026-12-03')).toBeUndefined(); // not saved
-  expect(completeOn('2025-08-10')).toBe(true); // gym not tracked yet
-  setEntries([{ day: '2026-12-01', values: { sleep: 7, mood: 5 } }]);
-  expect(completeOn('2026-12-01')).toBe(false); // gym blank
-  setSkipped([{ day: '2026-12-01', metric: 'gym' }]);
+  expect(completeOn('2025-08-10')).toBe(true); // the gym not tracked yet
+  expect(completeOn('2026-12-01')).toBe(false); // the gym unanswered
+  setSkipped([{ day: '2026-12-01', metric: gym.metric.id }]);
   expect(completeOn('2026-12-01')).toBe(true);
 });
 
-test('all time runs from the start to today; a past year is the whole year; this year ends today', () => {
-  expect(rangeOf('all', '2025-06-01', '2026-12-07')).toEqual({ from: '2025-06-01', to: '2026-12-07', now: true });
-  expect(rangeOf('2025', '2025-06-01', '2026-12-07')).toEqual({ from: '2025-01-01', to: '2025-12-31', now: false });
-  expect(rangeOf('2026', '2025-06-01', '2026-12-07')).toEqual({ from: '2026-01-01', to: '2026-12-07', now: true });
-  expect(rangeOf('all', undefined, '2026-12-07').from).toBeUndefined();
+test('all time runs from where the data starts to today; a past year is the whole year; this year ends today', () => {
+  seedTab();
+  expect(dataStartDay()).toBe('2025-06-01'); // the first version's day: there is no start date setting
+  expect(allTime()).toEqual({ from: '2025-06-01', to: TODAY, now: true });
+  expect(rangeOf('2025', dataStartDay(), TODAY)).toEqual({ from: '2025-01-01', to: '2025-12-31', now: false });
+  expect(rangeOf('2026', dataStartDay(), TODAY)).toEqual({ from: '2026-01-01', to: TODAY, now: true });
+  expect(rangeOf('all', null, TODAY).from).toBeUndefined();
 });
 
 test('the logging streak: now and best up to today, the best alone in a past year', () => {
-  expect(loggingRow(rangeOf('all', '2025-06-01', '2026-12-07'), undefined)).toEqual({
+  seedTab();
+  expect(loggingRow(allTime())).toEqual({
     label: 'Fully logged days in a row',
     value: 'now 3 · best 3',
     when: 'best: ' + spanText('2026-12-04', '2026-12-06'),
   });
-  expect(loggingRow(rangeOf('2025', '2025-06-01', '2026-12-07'), undefined)).toEqual({
+  expect(loggingRow(rangeOf('2025', dataStartDay(), TODAY))).toEqual({
     label: 'Fully logged days in a row',
     value: '2 days',
     when: spanText('2025-08-10', '2025-08-11'),
   });
 });
 
-test('a best streak of one day says “1 day”, not “1 days”', () => {
-  setEntries([{ day: '2025-08-10', values: { sleep: 7 } }]);
-  expect(loggingRow(rangeOf('2025', '2025-06-01', '2026-12-07'), undefined)?.value).toBe('1 day');
-});
-
-test('the logging streak starts at requiredFrom when that is later, and is absent with no full day', () => {
-  expect(loggingRow(rangeOf('2025', '2025-06-01', '2026-12-07'), '2025-09-01')).toBeNull();
-  expect(loggingRow(rangeOf('all', undefined, '2026-12-07'), undefined)).toBeNull();
-});
-
-test('a metric has rows only from its first logged day within the range', () => {
-  const sleep = CONFIG.metrics[0]!;
-  expect(metricRows(sleep, rangeOf('2025', '2025-06-01', '2026-12-07')).length).toBeGreaterThan(0);
-  expect(metricRows(CONFIG.metrics[2]!, rangeOf('all', '2025-06-01', '2026-12-07'))).toEqual([]); // mood: never
-  expect(metricRows(sleep, rangeOf('all', undefined, '2026-12-07'))).toEqual([]);
+test('no logging row without data, nor without a full day', () => {
+  seedMetrics([]);
+  expect(dataStartDay()).toBeNull();
+  expect(loggingRow(allTime())).toBeNull();
+  seedTab();
+  expect(loggingRow(rangeOf('2024', dataStartDay(), TODAY))).toBeNull();
 });
 
 test('the note names the range, then how records are counted', () => {
-  expect(recordsNote('all', rangeOf('all', '2025-06-01', '2026-12-07'))).toMatch(
-    new RegExp('^All time, ' + spanText('2025-06-01', '2026-12-07') + '\\. Records come only from days you logged'),
+  seedTab();
+  expect(recordsNote('all', allTime())).toMatch(
+    new RegExp('^All time, ' + spanText('2025-06-01', TODAY) + '\\. Where a metric has a default'),
   );
-  expect(recordsNote('2025', rangeOf('2025', '2025-06-01', '2026-12-07'))).toMatch(/^2025, /);
+  expect(recordsNote('2025', rangeOf('2025', dataStartDay(), TODAY))).toMatch(/^2025, /);
 });
 
 test('dates read naturally', () => {
@@ -95,84 +269,4 @@ test('dates read naturally', () => {
   expect(spanText('2026-11-03', '2026-11-09')).toBe('3–9 Nov 2026');
   expect(spanText('2026-10-28', '2026-11-03')).toBe('28 Oct – 3 Nov 2026');
   expect(spanText('2026-12-28', '2027-01-03')).toBe('28 Dec 2026 – 3 Jan 2027');
-});
-
-test('a habit with a weekly goal gets its streaks, best week, best month and goal weeks', () => {
-  const gym: Metric = {
-    key: 'gym',
-    label: 'Gym',
-    type: 'bool',
-    stat: 'count',
-    goal: { per: 'week', floor: 3, target: 5 },
-  };
-  const s = seriesOf(
-    day(0),
-    day(10),
-    (d) => ({ [day(0)]: true, [day(1)]: true, [day(2)]: true, [day(3)]: false, [day(8)]: true, [day(9)]: true })[d],
-  );
-  const rows = metricRecords(gym, s, true, 'monday'); // day 10 is "today", not logged yet
-  const by = Object.fromEntries(rows.map((r) => [r.label, r]));
-  expect(present(by['Days in a row']).value).toBe('now 2 · best 3');
-  expect(present(by['Days in a row']).when).toMatch(/^best: 2–4 Nov 2026/);
-  expect(present(by['Days in a row']).when).toMatch(/through yesterday/);
-  expect(present(by['Most in a week']).value).toBe('3 days');
-  expect(present(by['Most in a week']).when).toBe('2–8 Nov 2026');
-  expect(present(by['Most in a month']).value).toBe('5 days');
-  expect(present(by['Weeks in a row at the floor (3+)']).value).toBe('now 1 · best 1');
-});
-
-test('ratings without a goal say highest and lowest, never best and worst', () => {
-  const mood: Metric = { key: 'happy', label: 'Happy', type: 'scale', min: 1, max: 10, step: 0.25, stat: 'avg' };
-  const rows = metricRecords(mood, ser([6, 7, 7, 8, 5, 7, 6.5]), false, 'monday').map((r) => r.label);
-  expect(rows.includes('Highest day') && rows.includes('Lowest day')).toBe(true);
-  expect(!rows.some((l) => /best|worst/i.test(l))).toBe(true);
-  const screen: Metric = {
-    key: 'screen',
-    label: 'Screen',
-    type: 'number',
-    unit: 'h',
-    timeFormat: 'hm',
-    stat: 'avg',
-    goal: { target: 4, lowerIsBetter: true },
-  };
-  const sr = metricRecords(screen, ser([3.5, 4.5, 3, 3.75, 5, 3.25, 3.5]), false, 'monday');
-  const lowest = present(sr.find((r) => r.label === 'Best day')); // lower is better: the best day is the lowest
-  expect(lowest.value).toBe('3 h');
-  expect(sr.some((r) => r.label === 'Days in a row within 4 h' && r.value === '2 days')).toBe(true);
-});
-
-test('a level metric (alcohol) counts days with any, and splits them by level', () => {
-  const alcohol: Metric = {
-    key: 'alcohol',
-    label: 'Alcohol',
-    type: 'level',
-    levels: ['None', 'Low', 'Moderate', 'High'],
-    stat: 'count',
-    plainCount: true,
-  };
-  const rows = metricRecords(alcohol, ser([0, 2, 0, 0, 1, 3, 0, 0, 0, 2]), false, 'monday');
-  const by = Object.fromEntries(rows.map((r) => [r.label, r]));
-  expect(present(by['Days in a row without']).value).toBe('3 days');
-  expect(present(by['Most in a week']).value).toBe('3 days'); // Mon 2 - Sun 8 Nov: three days with any
-  expect(present(by['Most in a month']).value).toBe('4 days');
-  expect(present(by['Last time']).when).toBe('Moderate');
-  expect(present(by['Days by level']).value).toBe('1 low · 2 moderate · 1 high');
-});
-
-test('sums and averages get calendar weeks and months, not rolling 7 or 30 days', () => {
-  const coffee: Metric = { key: 'coffee', label: 'Coffee', type: 'number', stat: 'sum' };
-  const labels = metricRecords(coffee, ser(Array.from({ length: 40 }, () => 2)), false, 'monday').map((r) => r.label);
-  expect(labels.includes('Most in a week') && labels.includes('Most in a month')).toBe(true);
-  expect(!labels.some((l) => /any 7|any 30|7-day|30-day/.test(l))).toBe(true);
-  const steps: Metric = { key: 'steps', label: 'Steps', type: 'number', stat: 'avg', goal: { target: 4500 } };
-  const sr = metricRecords(
-    steps,
-    ser([5000, 6000, 4000, 4500, 7000, 3000, 5500, 4000, 4000, 4000, 4000, 4000]),
-    false,
-    'monday',
-  );
-  const best = present(sr.find((r) => r.label === 'Best week (average)'));
-  expect(best.value).toBe('5,000');
-  expect(best.when).toMatch(/^2–8 Nov 2026 · 7 of 7 logged/);
-  expect(sr.some((r) => r.label === 'Days in a row at 4,500 or more')).toBe(true);
 });
