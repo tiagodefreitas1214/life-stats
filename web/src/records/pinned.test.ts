@@ -1,15 +1,16 @@
 // Every metric's records, pinned word for word: what rows.ts says for each metric of the demo's five years (made for
-// a fixed day by demo/, read through LocalRepository) and of the test config with every kind of metric, over all time
-// and single years, with weeks starting on Monday and on Sunday. A metric is named by its label: the demo's keys are
+// a fixed day by demo/, read through LocalRepository and, until step 5.2d, the store's bridge to the old shape) and of
+// the test config with every kind of metric, over all time and single years, with weeks starting on Monday and on
+// Sunday. A metric is named by its label: the demo's keys are
 // new ids each time. Written before metricRecords was split by kind (C.8b, #106), so
 // a refactor can show it changed nothing. A change meant to alter the records updates the two files in
 // __snapshots__/ on purpose: npx vitest run -u, then read their diff.
 import { expect, test } from 'vitest';
-import { setWeekStart } from '../data';
+import { CONFIG, setDefinitions, setLog, setWeekStart } from '../data';
 import { memoryDriver } from '../db/memory';
 import { fillDemo } from '../demo';
 import { LocalRepository } from '../repository/local';
-import type { Entry } from '../repository/types';
+import type { Entry } from '../bridge';
 import { SETTING_OPTIONS } from '../settings/options';
 import { fakeToday } from '../testing/clock';
 import { TEST_CONFIG } from '../testing/config';
@@ -45,10 +46,11 @@ test('the records of every metric in five years of the demo', { timeout: 60_000 
   const db = await memoryDriver();
   await fillDemo(db, { today: DEMO_TODAY, days: 1825 });
   const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
-  const config = await repo.getConfig();
-  seedStore({ config, entries: await repo.getDays() });
+  seedStore({ repository: repo });
+  setDefinitions(await repo.getDefinitions());
+  setLog(await repo.getLog());
   const text = recordsText(
-    config,
+    CONFIG!,
     [
       ['all', 'monday'],
       ['all', 'sunday'],

@@ -1,17 +1,36 @@
-/* The loaded data every view shares (config, logged days, timeline events, skipped values, the day weeks start on),
-   the lookups on it, and the repository the views save through. Changes go through the setters, which tell
-   subscribers: the views read the store with useSyncExternalStore(subscribe, storeVersion), through useStore.ts. */
+/* The loaded data every view shares (what describes the metrics, what was logged, timeline events, skipped values,
+   the day weeks start on), the lookups on it, and the repository the views save through. Changes go through the
+   setters, which tell subscribers: the views read the store with useSyncExternalStore(subscribe, storeVersion),
+   through useStore.ts. Each metric's readings (metrics/reading.ts) are worked out when first asked for and kept;
+   a save rebuilds only those of the metrics it changed. */
+import { configOf, entriesOf, type Entry } from './bridge';
 import { t } from './i18n';
+import type { MetricDef } from './metrics/defs';
+import { readDays, type DayLog, type Reading } from './metrics/reading';
+import { dayOf } from './model/day';
+import type { Day } from './model/types';
+import { categoryKey } from './repository/rules';
+import type { Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
 import { asWeekStart, isSet, type WeekStart } from './util';
 import type { Category, Config, Metric, Value } from './types';
-import type { Entry, Repository, Skip, TimelineEvent } from './repository/types';
 
 export interface CategoryWithSlot extends Category {
   /** 1–5: which category colour it uses; 0 for "Other". */
   slot: number;
 }
 
-/** The config the page loaded; null until it has (setConfig). */
+/** What describes the metrics; null until loaded (setDefinitions). */
+export let DEFS: Definitions | null = null;
+/** Every logged day, as stored, by day. */
+let LOG = new Map<Day, LoggedDay>();
+/** Metric id → what was logged for it, by day, skips included: what its readings are read from. */
+let BY_METRIC = new Map<string, Map<Day, DayLog>>();
+/** Metric id → its readings from the start to today, once asked for. */
+const READINGS = new Map<string, Reading[]>();
+/** The day the kept readings run to: a new day reads them again. */
+let READ_TO: Day | null = null;
+
+/** The config the old views read (bridge.ts, TEMPORARY until 5.2d); null until it is made. */
 export let CONFIG: Config | null = null;
 /** 'YYYY-MM-DD' → the day as stored. */
 export let entries: Record<string, Entry> = {};
@@ -42,6 +61,112 @@ function changed() {
 function config(): Config {
   if (!CONFIG) throw new Error('the config is not loaded yet');
   return CONFIG;
+}
+
+// ------------------------------------------------------------ definitions and the log
+
+/** What describes the metrics, as loaded. */
+export function setDefinitions(defs: Definitions) {
+  DEFS = defs;
+  READINGS.clear();
+  bridge();
+}
+
+/** Replace every logged day, as loaded from the repository. */
+export function setLog(days: readonly LoggedDay[]) {
+  LOG = new Map(days.map((d) => [d.day, d]));
+  BY_METRIC = new Map();
+  for (const d of days) for (const id of metricsOf(d)) entryOf(id).set(d.day, dayLogOf(d, id));
+  for (const key of skipped) {
+    const [day, id] = key.split('|') as [Day, string];
+    entryOf(id).set(day, { ...entryOf(id).get(day), skipped: true });
+  }
+  READINGS.clear();
+  bridge();
+}
+
+/** One day as just saved (null: it holds nothing now). Only the metrics whose day changed read again. */
+export function putLogDay(day: Day, saved: LoggedDay | null) {
+  const before = LOG.get(day);
+  if (saved) LOG.set(day, saved);
+  else LOG.delete(day);
+  const touched = new Set([...(before ? metricsOf(before) : []), ...(saved ? metricsOf(saved) : [])]);
+  for (const id of touched) {
+    const byDay = entryOf(id);
+    const next = saved ? dayLogOf(saved, id) : {};
+    if (skipped.has(day + '|' + id)) next.skipped = true;
+    if (before && saved && JSON.stringify(byDay.get(day) ?? {}) === JSON.stringify(next)) continue;
+    if (next.value || next.taps || next.skipped) byDay.set(day, next);
+    else byDay.delete(day);
+    READINGS.delete(id);
+  }
+  // TEMPORARY (5.2c → 5.2d): the old views' days.
+  if (DEFS && saved) putEntry(entriesOf(DEFS, [saved], today())[0]!);
+  else if (DEFS) removeEntry(day);
+  else changed();
+}
+
+/** What a stored day holds for one metric. */
+function dayLogOf(d: LoggedDay, id: string): DayLog {
+  const out: DayLog = {};
+  if (d.values[id]) out.value = d.values[id];
+  if (d.taps[id]) out.taps = d.taps[id];
+  return out;
+}
+const metricsOf = (d: LoggedDay) => new Set([...Object.keys(d.values), ...Object.keys(d.taps)]);
+function entryOf(id: string): Map<Day, DayLog> {
+  let byDay = BY_METRIC.get(id);
+  if (!byDay) BY_METRIC.set(id, (byDay = new Map()));
+  return byDay;
+}
+
+/** A logged day as stored, or undefined. */
+export const loggedDay = (day: Day): LoggedDay | undefined => LOG.get(day);
+
+/** What was logged for a metric, by day: what readDay and readDays read. */
+export const metricLog = (id: string): ReadonlyMap<Day, DayLog> => BY_METRIC.get(id) ?? new Map();
+
+/**
+ * Where the data starts, derived (the "Start date" setting is gone): the earliest first day of any metric, or the
+ * earliest logged day when that is earlier. Null with no metric and nothing logged.
+ */
+export function dataStartDay(): Day | null {
+  let start: Day | null = null;
+  for (const def of DEFS?.metrics ?? []) {
+    for (const v of def.versions)
+      if (v.deleted_at === null && (start === null || v.valid_from < start)) start = v.valid_from;
+  }
+  for (const day of LOG.keys()) if (start === null || day < start) start = day;
+  return start;
+}
+
+/** A metric's readings, from where the data starts to today: kept until something it reads changes. */
+export function readingsOf(def: MetricDef): Reading[] {
+  const now = today();
+  if (READ_TO !== now) {
+    READINGS.clear();
+    READ_TO = now;
+  }
+  let kept = READINGS.get(def.metric.id);
+  if (!kept) {
+    const start = dataStartDay();
+    kept = start === null ? [] : readDays(def, start < now ? start : now, now, metricLog(def.metric.id), now);
+    READINGS.set(def.metric.id, kept);
+  }
+  return kept;
+}
+
+/** What a metric says on one day, the open one on the Log included. */
+export function readingOn(def: MetricDef, day: Day): Reading {
+  return readDays(def, day, day, metricLog(def.metric.id), today())[0]!;
+}
+
+/** TEMPORARY (5.2c → 5.2d): the old views' config and days, made from the model by bridge.ts. */
+function bridge() {
+  if (!DEFS) return;
+  const now = today();
+  setConfig(configOf(DEFS, now, dataStartDay()));
+  setEntries(entriesOf(DEFS, [...LOG.values()], now));
 }
 
 export function setConfig(c: Config) {
@@ -83,7 +208,20 @@ export function setEvents(list: TimelineEvent[]) {
   changed();
 }
 export function setSkipped(list: Skip[]) {
-  skipped = new Set(list.map((s) => s.day + '|' + s.metric));
+  const next = new Set(list.map((s) => s.day + '|' + s.metric));
+  // Only the metrics whose skips changed read again.
+  for (const key of new Set([...skipped, ...next])) {
+    if (skipped.has(key) === next.has(key)) continue;
+    const [day, id] = key.split('|') as [Day, string];
+    const byDay = entryOf(id);
+    const entry = { ...byDay.get(day) };
+    if (next.has(key)) entry.skipped = true;
+    else delete entry.skipped;
+    if (entry.value || entry.taps || entry.skipped) byDay.set(day, entry);
+    else byDay.delete(day);
+    READINGS.delete(id);
+  }
+  skipped = next;
   changed();
 }
 
@@ -100,17 +238,33 @@ export function repository(): Repository {
 }
 
 /** Load every logged day again (Stats and Records read saved data). */
-export async function reloadEntries() {
-  setEntries(await repository().getDays());
+export async function reloadLog() {
+  setLog(await repository().getLog());
 }
 
 export const isMetric = (key: string) => config().metrics.some((m) => m.key === key);
 
-/** The day you are logging. Before `dayStartsAtHour` (default 4 am) it still counts as yesterday. */
+/** The day you are logging. Before the day start (the dayStartsAtHour setting) it still counts as yesterday. */
 export function today(): string {
-  const n = new Date();
-  if (n.getHours() < (config().dayStartsAtHour || 0)) n.setDate(n.getDate() - 1);
-  return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+  const hour = DEFS ? DEFS.settings.dayStartsAtHour : config().dayStartsAtHour;
+  return dayOf(new Date(), typeof hour === 'number' ? hour : 0);
+}
+
+// ------------------------------------------------------------ the metrics, grouped
+/** A category of the model as the page draws it. */
+const categoryOf = (key: string, label: string, i: number): CategoryWithSlot => ({ key, label, slot: (i % 5) + 1 });
+
+/** The metrics the Log shows, grouped by category in its order; unknown or missing ones land in "Other". */
+export function groupedDefs(): { cat: CategoryWithSlot; metrics: MetricDef[] }[] {
+  if (!DEFS) return [];
+  const groups = DEFS.categories.map((c, i) => ({
+    id: c.id,
+    cat: categoryOf(categoryKey(c), c.name || categoryKey(c), i),
+    metrics: [] as MetricDef[],
+  }));
+  const other = { id: '', cat: OTHER, metrics: [] as MetricDef[] };
+  for (const def of DEFS.metrics) (groups.find((g) => g.id === def.metric.category_id) ?? other).metrics.push(def);
+  return [...groups, other].filter((g) => g.metrics.length).map(({ cat, metrics }) => ({ cat, metrics }));
 }
 
 // ------------------------------------------------------------ categories

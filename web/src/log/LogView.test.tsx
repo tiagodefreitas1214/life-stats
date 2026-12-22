@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
-// The Log tab as the user meets it, on the fake repository: the day bar, every kind of control, saving, Retry,
-// deleting a day and the missing-data reminder.
+// The Log tab as the user meets it, on the fake repository: the day bar, every kind of control (a default only a hint
+// until pressed), saving only what was touched, Retry, deleting a day, the mark on a value logged another way, and the
+// missing-data reminder.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { entries, setSkipped } from '../data';
+import { loggedDay, setSkipped } from '../data';
+import { makeRows } from '../model/rows';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
-import { TEST_CONFIG } from '../testing/config';
-import { memoryRepository, seedStore } from '../testing/fixtures';
+import { logged, memoryRepository, seedStore, TEST_PROFILE, versionOf } from '../testing/fixtures';
+import { levelId, metricId } from '../testing/local';
+import { NOW } from '../testing/model';
 import { longDate } from '../util';
 import { LogView } from './LogView';
 import { flushSave, loadDay, setDayUi } from './session';
@@ -20,9 +23,13 @@ const showView = vi.fn();
 beforeEach(async () => {
   fakeToday('2026-12-08'); // a Tuesday
   repo = memoryRepository();
-  const blank = Object.fromEntries(TEST_CONFIG.metrics.map((m) => [m.key, null]));
-  await repo.saveDay('2026-12-07', { ...blank, sleep: 7, coffee: 3, anger: 1, gym: true });
-  seedStore({ entries: await repo.getDays(), repository: repo });
+  await repo.saveValues('2026-12-07', {
+    [metricId('sleep')]: { value: 7 },
+    [metricId('coffee')]: { value: 3 },
+    [metricId('anger')]: { level: levelId('anger', 'Low') },
+    [metricId('gym')]: { value: 1 },
+  });
+  seedStore({ log: await repo.getLog(), repository: repo });
   confirm.mockClear();
   confirm.mockReturnValue(true);
   setDayUi({ confirm, present: (apply) => apply() });
@@ -47,6 +54,14 @@ const card = (name: string) => screen.getByText(name, { selector: '.name' }).clo
 const box = (name: string) => screen.getByRole('textbox', { name }) as HTMLInputElement;
 /** A button by its words, also while it is hidden (a hidden button has no accessible name to find it by). */
 const button = (text: string) => screen.getByText(text, { selector: 'button' });
+/** A metric's typed number on a day, as the store holds it after a save. */
+const held = (day: string, key: string) => loggedDay(day)?.values[metricId(key)]?.value;
+/** The words of a group's pressed buttons. */
+const pressed = (group: HTMLElement) =>
+  within(group)
+    .getAllByRole('button')
+    .filter((b) => b.getAttribute('aria-pressed') === 'true')
+    .map((b) => b.textContent);
 
 test('the day bar: Today, Yesterday, and buttons that stop at today', async () => {
   render(<LogView />);
@@ -74,23 +89,60 @@ test('picking a date opens it', async () => {
   expect(screen.getByText('7 days ago', { selector: '.eyebrow' })).toBeTruthy();
 });
 
-test('a yes/no starts as not done on a new day, and a tap saves it', async () => {
+test('a yes/no has neither answer pressed on a new day; pressing one stores it, pressing it again takes it back', async () => {
   render(<LogView />);
-  const gym = within(card('Gym')).getByRole('button', { name: 'Not done — tap if you did' });
-  expect(gym.getAttribute('aria-pressed')).toBe('false');
-  fireEvent.click(gym);
-  expect(gym.textContent).toBe('✓ Done');
-  expect(gym.getAttribute('aria-pressed')).toBe('true');
+  const gym = within(card('Gym')).getByRole('group', { name: 'Gym' });
+  expect(
+    within(gym)
+      .getAllByRole('button')
+      .map((b) => b.textContent),
+  ).toEqual(['Done', 'Not done']);
+  expect(pressed(gym)).toEqual([]);
+  fireEvent.click(within(gym).getByRole('button', { name: 'Done' }));
+  expect(pressed(gym)).toEqual(['Done']);
   expect(status()).toBe('Saving…');
   await save();
   expect(status()).toBe('✓ Saved for 8 Dec at 12:00');
-  expect(entries['2026-12-08']?.values.gym).toBe(true);
-  expect(within(card('Reading')).getByRole('button').textContent).toBe('Not done — tap if you did');
+  expect(held('2026-12-08', 'gym')).toBe(1);
+  fireEvent.click(within(gym).getByRole('button', { name: 'Done' }));
+  expect(pressed(gym)).toEqual([]);
+  await save();
+  expect(loggedDay('2026-12-08')).toBeUndefined(); // taken back: nothing stored
+  // The metric's own words where it has them.
+  const reading = within(card('Reading')).getByRole('group', { name: 'Reading' });
+  expect(
+    within(reading)
+      .getAllByRole('button')
+      .map((b) => b.textContent),
+  ).toEqual(['Read today', 'Not done']);
 });
 
-test('amounts: − and + step, emptyValue shows, typing is kept until the box is left', async () => {
+test('a yes/no’s default is a hint until pressed; pressing it stores it, pressing it again takes it back', async () => {
+  seedStore({
+    define: (rows) => Object.assign(versionOf(rows, 'read'), { when_blank: 'default', empty_value: 0 }),
+    repository: repo,
+  });
   render(<LogView />);
-  expect(box('Coffee').value).toBe('0');
+  const reading = within(card('Reading')).getByRole('group', { name: 'Reading' });
+  const no = within(reading).getByRole('button', { name: 'Not done' });
+  expect(pressed(reading)).toEqual([]);
+  expect(no.classList.contains('suggested')).toBe(true);
+  expect(no.title).toBe('What a day with nothing logged shows: press it to log it');
+  fireEvent.click(no);
+  expect(pressed(reading)).toEqual(['Not done']);
+  expect(no.classList.contains('suggested')).toBe(false);
+  await save();
+  expect(held('2026-12-08', 'read')).toBe(0);
+  fireEvent.click(no);
+  expect(pressed(reading)).toEqual([]);
+  await save();
+  expect(loggedDay('2026-12-08')).toBeUndefined();
+});
+
+test('amounts: a default shows as the placeholder, − and + step from it, typing is kept until the box is left', async () => {
+  render(<LogView />);
+  expect(box('Coffee').value).toBe('');
+  expect(box('Coffee').placeholder).toBe('0');
   fireEvent.click(screen.getByRole('button', { name: 'Increase Coffee' }));
   fireEvent.click(screen.getByRole('button', { name: 'Increase Coffee' }));
   expect(box('Coffee').value).toBe('2');
@@ -109,8 +161,22 @@ test('amounts: − and + step, emptyValue shows, typing is kept until the box is
   fireEvent.blur(box('Sleep'));
   expect(box('Sleep').value).toBe('');
   await save();
-  expect(entries['2026-12-08']?.values).toMatchObject({ coffee: 2 });
-  expect(entries['2026-12-08']?.values).not.toHaveProperty('sleep'); // a blank isn't stored (ADR 0015)
+  expect(held('2026-12-08', 'coffee')).toBe(2);
+  expect(Object.keys(loggedDay('2026-12-08')?.values ?? {})).toEqual([metricId('coffee')]); // a blank isn't stored
+});
+
+test('a metric that keeps its last value shows it as the placeholder, and says which day it is from', () => {
+  seedStore({
+    define: (rows) => void (versionOf(rows, 'screen').when_blank = 'last'),
+    log: [logged('2026-12-05', { screen: 3.75 })],
+    repository: repo,
+  });
+  render(<LogView />);
+  expect(box('Screen time').value).toBe('');
+  expect(box('Screen time').placeholder).toBe('3:45');
+  expect(within(card('Screen time')).getByText('Last logged on 5 Dec: shown until you log this day')).toBeTruthy();
+  fireEvent.change(box('Screen time'), { target: { value: '2:00' } });
+  expect(within(card('Screen time')).queryByText(/^Last logged on/)).toBeNull();
 });
 
 test('times take 3h45, 3:45 or 45m and show as h:mm', async () => {
@@ -125,7 +191,7 @@ test('times take 3h45, 3:45 or 45m and show as h:mm', async () => {
   fireEvent.blur(screenTime);
   expect(screenTime.value).toBe('0:45');
   await save();
-  expect(entries['2026-12-08']?.values.screen).toBe(0.75);
+  expect(held('2026-12-08', 'screen')).toBe(0.75);
 });
 
 test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Clear unrates it', async () => {
@@ -150,14 +216,14 @@ test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Cl
   fireEvent.click(within(happy).getByRole('button', { name: 'Increase Happiness' }));
   expect(happy.querySelector('.readout')?.textContent).toBe('7.5');
   await save();
-  expect(entries['2026-12-08']?.values.happy).toBe(7.5);
+  expect(held('2026-12-08', 'happy')).toBe(7.5);
 
   fireEvent.click(within(happy).getByRole('button', { name: 'Clear' }));
   expect(happy.querySelector('.slider')?.classList.contains('unset')).toBe(true);
   expect(within(happy).getByText('not rated — drag to rate')).toBeTruthy();
   expect(slider.title).toBe('not rated — drag to rate');
   await save();
-  expect(entries['2026-12-08']?.values.happy).toBeUndefined(); // unrated: no value stored
+  expect(loggedDay('2026-12-08')).toBeUndefined(); // unrated: no value stored
 });
 
 test('a rating in whole steps: one button per number; pressing the chosen one again clears it', () => {
@@ -171,38 +237,62 @@ test('a rating in whole steps: one button per number; pressing the chosen one ag
   expect(buttons.every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
 });
 
-test('levels: the first is chosen on a new day, each has its hint, and a saved day shows its level', async () => {
+test('levels: none is chosen on a new day, the lowest is the hint; pressing the chosen one again takes it back', async () => {
   render(<LogView />);
   const anger = () => within(card('Anger')).getByRole('group', { name: 'Anger' });
-  const pressed = () =>
-    within(anger())
-      .getAllByRole('button')
-      .filter((b) => b.getAttribute('aria-pressed') === 'true')
-      .map((b) => b.textContent);
-  expect(pressed()).toEqual(['None']);
+  const none = () => within(anger()).getByRole('button', { name: 'None' });
+  expect(pressed(anger())).toEqual([]);
+  expect(none().classList.contains('suggested')).toBe(true);
+  expect(none().title).toBe('What a day with nothing logged shows: press it to log it');
   expect(within(anger()).getByRole('button', { name: 'High' }).title).toBe('Most of the day');
   fireEvent.click(within(anger()).getByRole('button', { name: 'Moderate' }));
-  expect(pressed()).toEqual(['Moderate']);
+  expect(pressed(anger())).toEqual(['Moderate']);
+  fireEvent.click(within(anger()).getByRole('button', { name: 'Moderate' }));
+  expect(pressed(anger())).toEqual([]);
+  fireEvent.click(none());
+  await save();
+  expect(loggedDay('2026-12-08')?.values[metricId('anger')]?.level_id).toBe(levelId('anger', 'None'));
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Previous day' })));
-  expect(pressed()).toEqual(['Low']);
+  expect(pressed(anger())).toEqual(['Low']);
 });
 
 test('the category counts and the This week lines follow the draft before it is saved', () => {
   render(<LogView />);
-  const count = document.getElementById('count-body')!;
-  expect(count.textContent).toBe('1 / 4 done'); // coffee's 0
-  fireEvent.click(within(card('Gym')).getByRole('button'));
-  expect(count.textContent).toBe('2 / 4 done');
-  expect(within(card('Gym')).getByText('This week: 2 days · target 3 days · floor 2 days')).toBeTruthy();
+  const count = document.querySelector('section.cat .catcount')!; // Body's, the first category
+  expect(count.textContent).toBe('0 / 4 done'); // coffee's 0 is only a hint
+  fireEvent.click(within(card('Gym')).getByRole('button', { name: 'Done' }));
+  expect(count.textContent).toBe('1 / 4 done');
+  expect(within(card('Gym')).getByText('This week: 2 of 2 days · ideal 3 days')).toBeTruthy();
   expect(card('Gym').querySelector('.meter')).not.toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Increase Sleep' }));
   fireEvent.click(screen.getByRole('button', { name: 'Increase Screen time' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Increase Coffee' }));
   expect(count.classList.contains('full')).toBe(true);
   expect(count.textContent).toBe('4 / 4 done');
 });
 
+test('a value logged when the metric was measured another way says so', () => {
+  seedStore({
+    define: (rows) => {
+      rows.versions.push(
+        makeRows(TEST_PROFILE, NOW).version(metricId('sleep'), '2026-12-01', { unit: 'min', min: 0, max: 1440 }),
+      );
+    },
+    log: [logged('2026-11-20', { sleep: 7 }), logged('2026-12-07', { sleep: 7 })],
+    repository: repo,
+  });
+  loadDay('2026-11-20');
+  const { unmount } = render(<LogView />);
+  expect(within(card('Sleep')).queryByText('Logged when it was measured another way')).toBeNull();
+  unmount();
+  loadDay('2026-12-07');
+  render(<LogView />);
+  expect(within(card('Sleep')).getByText('Logged when it was measured another way')).toBeTruthy();
+  expect(within(card('Sleep')).getByText('min')).toBeTruthy(); // drawn with the version of its day
+});
+
 test('a save that fails says why, keeps the value, and Retry saves it', async () => {
-  vi.spyOn(repo, 'saveDay').mockRejectedValueOnce(new Error("can't reach the tracker server"));
+  vi.spyOn(repo, 'saveValues').mockRejectedValueOnce(new Error("can't reach the tracker server"));
   render(<LogView />);
   const retry = button('Retry');
   expect(retry.hidden).toBe(true);
@@ -214,7 +304,7 @@ test('a save that fails says why, keeps the value, and Retry saves it', async ()
   await settle(() => fireEvent.click(retry));
   expect(status()).toBe('✓ Saved for 8 Dec at 12:00');
   expect(retry.hidden).toBe(true);
-  expect(entries['2026-12-08']?.values.coffee).toBe(1);
+  expect(held('2026-12-08', 'coffee')).toBe(1);
 });
 
 test('a value the server refuses is not saved, with its reason', async () => {
@@ -238,9 +328,10 @@ test('Delete this day asks first, then empties the day', async () => {
   expect(confirm).toHaveBeenLastCalledWith('Delete everything logged for Monday, 7 December 2026?');
   expect(status()).toBe('Deleted');
   expect(box('Sleep').value).toBe('');
-  expect(box('Coffee').value).toBe('0');
+  expect(box('Coffee').value).toBe('');
+  expect(box('Coffee').placeholder).toBe('0');
   expect(button('Delete this day').hidden).toBe(true);
-  expect(await repo.getDays()).toEqual([]);
+  expect(await repo.getLog()).toEqual([]);
 });
 
 test("the reminder lists last week's days with blank required values, and opens them", async () => {
@@ -262,8 +353,8 @@ test("the reminder lists last week's days with blank required values, and opens 
   act(() =>
     setSkipped(
       days.flatMap((day) => [
-        { day, metric: 'sleep' },
-        { day, metric: 'gym' },
+        { day, metric: metricId('sleep') },
+        { day, metric: metricId('gym') },
       ]),
     ),
   );

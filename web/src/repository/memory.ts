@@ -1,55 +1,58 @@
-// A Repository that keeps everything in memory: the fake for tests. Its rules are rules.ts, the ones LocalRepository
-// keeps too, and the contract tests in contract.test.ts hold both to them.
+// A Repository that keeps everything in memory: the fake for tests. It holds the data model's rows for the metrics and
+// what was logged, and saves a day with the same plan as LocalRepository (save.ts), checked by the same rules
+// (rules.ts); the contract tests in contract.test.ts hold both to them, and check its rows with checkRows.
+import type { Row } from '../db/driver';
+import { versionOn } from '../metrics/defs';
 import { newId } from '../model/ids';
-import type { Config, Values } from '../types';
-import {
-  bySkip,
-  checkDay,
-  checkMetricList,
-  checkRange,
-  checkSettings,
-  checkSkip,
-  cleanEvent,
-  cleanValue,
-  localStamp,
-} from './rules';
-import type { Entry, EventDraft, Repository, Settings, Skip, TimelineEvent } from './types';
+import { makeRows, type RowMaker } from '../model/rows';
+import { TABLE_NAMES } from '../model/schema';
+import type { Instant, MetricIncrementRow, MetricValueRow, TableName } from '../model/types';
+import { definitionsOf, metricToSave } from './definitions';
+import { bySkip, checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp } from './rules';
+import { planAnswer, tidy, type RowChange } from './save';
+import type { Answer, EventDraft, LoggedDay, Repository, Settings, Skip, TimelineEvent } from './types';
+
+/** The rows that describe the metrics: what definitionsOf reads. */
+export type DefinitionRows = Parameters<typeof definitionsOf>[0];
 
 export interface MemoryData {
-  config: Config;
+  definitions: DefinitionRows;
   /** The saved settings; their keys are the settings there are. */
   settings: Settings;
   /** The values each setting accepts. */
   settingOptions: Record<string, readonly string[]>;
-  days?: Entry[];
+  /** The profile every row is stamped with. */
+  profileId: string;
+  values?: MetricValueRow[];
+  increments?: MetricIncrementRow[];
   events?: TimelineEvent[];
   skipped?: Skip[];
 }
 
 export class MemoryRepository implements Repository {
-  private config: Config;
+  private readonly definitions: DefinitionRows;
   private settings: Settings;
   private readonly options: Record<string, readonly string[]>;
-  private readonly days = new Map<string, Entry>();
+  private readonly profileId: string;
+  private readonly values: MetricValueRow[];
+  private readonly increments: MetricIncrementRow[];
   private events: TimelineEvent[];
   private skipped: Skip[];
+  private last = 0;
 
   constructor(data: MemoryData) {
-    this.config = structuredClone(data.config);
+    this.definitions = structuredClone(data.definitions);
     this.settings = { ...data.settings };
     this.options = data.settingOptions;
-    for (const e of data.days ?? []) this.days.set(e.day, structuredClone(e));
+    this.profileId = data.profileId;
+    this.values = structuredClone(data.values ?? []);
+    this.increments = structuredClone(data.increments ?? []);
     this.events = structuredClone(data.events ?? []);
     this.skipped = structuredClone(data.skipped ?? []);
   }
 
-  /** Change the config, as editing the metrics would. */
-  setConfig(config: Config) {
-    this.config = structuredClone(config);
-  }
-
-  async getConfig() {
-    return structuredClone(this.config);
+  async getDefinitions() {
+    return definitionsOf(structuredClone(this.definitions));
   }
 
   async getSettings() {
@@ -62,43 +65,75 @@ export class MemoryRepository implements Repository {
     return { ...this.settings };
   }
 
-  async getDays(range: { from?: string; to?: string } = {}) {
+  async getLog(range: { from?: string; to?: string } = {}) {
     const { from, to } = checkRange(range);
-    return [...this.days.values()]
-      .filter((e) => e.day >= from && e.day <= to)
-      .sort((a, b) => (a.day < b.day ? -1 : 1))
-      .map((e) => structuredClone(e));
+    const days = new Map<string, { day: LoggedDay; created: string; updated: string }>();
+    const at = (row: { day: string; created_at: string; updated_at: string }) => {
+      const found = days.get(row.day) ?? {
+        day: { day: row.day, values: {}, taps: {} },
+        created: row.created_at,
+        updated: row.updated_at,
+      };
+      if (row.created_at < found.created) found.created = row.created_at;
+      if (row.updated_at > found.updated) found.updated = row.updated_at;
+      days.set(row.day, found);
+      return found.day;
+    };
+    const inRange = (r: { day: string; deleted_at: string | null }) =>
+      r.deleted_at === null && r.day >= from && r.day <= to;
+    for (const v of this.values.filter(inRange)) {
+      at(v).values[v.metric_id] = { value: v.value, level_id: v.level_id, version_id: v.version_id };
+    }
+    for (const t of this.increments.filter(inRange)) {
+      const taps = (at(t).taps[t.metric_id] ??= []);
+      const same = taps.find((x) => x.version_id === t.version_id);
+      if (same) same.amount = tidy(same.amount + t.amount);
+      else taps.push({ amount: t.amount, version_id: t.version_id });
+    }
+    return [...days.values()]
+      .sort((a, b) => (a.day.day < b.day.day ? -1 : 1))
+      .map(({ day, created, updated }) => ({
+        ...structuredClone(day),
+        createdAt: localStamp(new Date(created)),
+        updatedAt: localStamp(new Date(updated)),
+      }));
   }
 
-  async saveDay(day: string, values: Values) {
+  async saveValues(day: string, answers: Record<string, Answer>) {
     checkDay(day);
-    const metrics = this.config.metrics;
-    checkMetricList(
-      values,
-      metrics.map((m) => m.key),
-    );
-    const existing = this.days.get(day);
-    const known = new Set(metrics.map((m) => m.key));
-    const stored: Values = {};
-    for (const [key, value] of Object.entries(existing?.values ?? {})) if (!known.has(key)) stored[key] = value;
-    for (const m of metrics) {
-      // A blank is not stored (ADR 0015): a live value always holds something.
-      const value = cleanValue(m, values[m.key]);
-      if (value !== null) stored[m.key] = value;
+    checkAnswers(answers);
+    const defs = await this.getDefinitions();
+    const now = this.stamp();
+    const rows = makeRows(this.profileId, now);
+    // Planned whole before anything changes: a refused answer leaves the day as it was.
+    const changes: RowChange[] = Object.keys(answers).flatMap((id) => {
+      const def = metricToSave(defs, id);
+      const held = {
+        value: this.values.find((v) => v.metric_id === id && v.day === day) ?? null,
+        taps: this.increments.filter((t) => t.metric_id === id && t.day === day && t.deleted_at === null),
+      };
+      return planAnswer(def, day, held, answers[id]!, rows, now);
+    });
+    for (const c of changes) {
+      if ('insert' in c) {
+        if (c.table === 'metric_values') this.values.push(c.insert);
+        else this.increments.push(c.insert);
+      } else {
+        const list: { id: string }[] = c.table === 'metric_values' ? this.values : this.increments;
+        const row = list.find((r) => r.id === c.id);
+        if (row) Object.assign(row, c.set);
+      }
     }
-    if (!Object.keys(stored).length) {
-      this.days.delete(day);
-      return { day, values: {} };
-    }
-    const stamp = localStamp();
-    const entry: Entry = { day, values: stored, createdAt: existing?.createdAt ?? stamp, updatedAt: stamp };
-    this.days.set(day, entry);
-    return structuredClone(entry);
+    const [saved] = await this.getLog({ from: day, to: day });
+    return saved ?? null;
   }
 
   async deleteDay(day: string) {
     checkDay(day);
-    this.days.delete(day);
+    const now = this.stamp();
+    for (const r of [...this.values, ...this.increments]) {
+      if (r.day === day && r.deleted_at === null) Object.assign(r, { deleted_at: now, updated_at: now });
+    }
   }
 
   async listEvents() {
@@ -131,7 +166,8 @@ export class MemoryRepository implements Repository {
 
   async skip(day: string, metrics: string[]) {
     checkDay(day);
-    checkSkip(metrics, new Set(this.config.metrics.filter((m) => m.required).map((m) => m.key)));
+    const defs = await this.getDefinitions();
+    checkSkip(metrics, new Set(defs.metrics.filter((m) => versionOn(m, day)?.required).map((m) => m.metric.id)));
     for (const metric of metrics) {
       if (!this.skipped.some((s) => s.day === day && s.metric === metric)) this.skipped.push({ day, metric });
     }
@@ -143,6 +179,46 @@ export class MemoryRepository implements Repository {
     checkDay(day);
     this.skipped = this.skipped.filter((s) => !(s.day === day && s.metric === metric));
     return structuredClone(this.skipped);
+  }
+
+  /**
+   * For tests: change the rows that describe the metrics, in place, as the metric editor (step 5.4) will through the
+   * Repository. `make` stamps new rows with the profile and `now`.
+   */
+  redefine(
+    change: (
+      rows: { -readonly [K in keyof DefinitionRows]: DefinitionRows[K][number][] },
+      make: RowMaker,
+      now: Instant,
+    ) => void,
+  ) {
+    const now = this.stamp();
+    change(this.definitions as never, makeRows(this.profileId, now), now);
+  }
+
+  /** Every row it holds, by table, for checkRows: the metrics' rows and what was logged. */
+  rows(): Map<TableName, Row[]> {
+    const d = this.definitions;
+    const held: Partial<Record<TableName, readonly object[]>> = {
+      categories: d.categories,
+      tags: d.tags,
+      metrics: d.metrics,
+      metric_versions: d.versions,
+      metric_goals: d.goals,
+      metric_levels: d.levels,
+      metric_pauses: d.pauses,
+      user_settings: d.settings,
+      metric_values: this.values,
+      metric_increments: this.increments,
+    };
+    return new Map(TABLE_NAMES.map((t) => [t, structuredClone((held[t] ?? []) as Row[])]));
+  }
+
+  /** The time of a write, in UTC: always later than the one before. */
+  private stamp(): string {
+    const t = Math.max(Date.now(), this.last + 1);
+    this.last = t;
+    return new Date(t).toISOString();
   }
 
   private findEvent(id: string): TimelineEvent {

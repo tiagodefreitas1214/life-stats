@@ -4,9 +4,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from './App';
-import { entries, setRepository } from './data';
+import { loggedDay, setRepository } from './data';
 import { fakeToday } from './testing/clock';
 import { memoryRepository } from './testing/fixtures';
+import { metricId } from './testing/local';
 
 test('the page loads, and Ctrl+S saves the open day at once', async () => {
   fakeToday('2026-12-08');
@@ -17,13 +18,14 @@ test('the page loads, and Ctrl+S saves the open day at once', async () => {
   expect(await screen.findByText('Not logged yet')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
 
-  const save = vi.spyOn(repo, 'saveDay');
+  const save = vi.spyOn(repo, 'saveValues');
   fireEvent.click(screen.getByRole('button', { name: 'Increase Coffee' }));
   await act(async () => {
     fireEvent.keyDown(document, { key: 's', ctrlKey: true });
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(save).toHaveBeenCalledTimes(1);
-  expect(entries['2026-12-08']?.values.coffee).toBe(1);
+  expect(save.mock.calls[0]).toEqual(['2026-12-08', { [metricId('coffee')]: { value: 1 } }]);
+  expect(loggedDay('2026-12-08')?.values[metricId('coffee')]?.value).toBe(1);
   expect(screen.getByRole('status').textContent).toBe('✓ Saved for 8 Dec at 12:00');
 });

@@ -1,6 +1,8 @@
 // The spreadsheet exports (step 4.6): a cell that a spreadsheet would run as a formula is escaped, a number the export
 // writes stays a number, and the days and the timeline come out as the page names them.
 import { describe, expect, test } from 'vitest';
+import { definitionsOf } from '../repository/definitions';
+import { logged, testRows, versionOf } from '../testing/fixtures';
 import type { Config } from '../types';
 import { csvCell, csvText, daysCsv, timelineCsv } from './csv';
 
@@ -47,27 +49,32 @@ describe('a cell', () => {
 });
 
 const CONFIG: Config = {
+  startDate: '2026-11-01',
   metrics: [
     { key: 'sleep', label: 'Sleep', type: 'number', stat: 'avg' },
     { key: 'gym', label: '=Gym', type: 'bool', stat: 'count' },
     { key: 'mood', label: 'Mood, overall', type: 'scale', min: 1, max: 10, stat: 'avg' },
+    { key: 'anger', label: 'Anger', type: 'level', levels: ['None', 'Low', 'High'], emptyValue: 0, stat: 'count' },
+    { key: 'coffee', label: 'Coffee', type: 'number', stat: 'sum', emptyValue: 0 },
   ],
 };
 
-test('the days: a column per metric, its name escaped, yes or no, blanks empty, a metric no longer there at the end', () => {
-  const text = daysCsv(CONFIG, [
+test('the days: a column per metric, its name escaped, yes or no, a level by name, taps summed, defaults empty', () => {
+  const defs = definitionsOf(
+    testRows(CONFIG, (rows) => Object.assign(versionOf(rows, 'coffee'), { input: 'increment', increment: 1 })),
+  );
+  const text = daysCsv(defs, [
     {
-      day: '2026-12-01',
-      values: { sleep: -1.5, gym: true, mood: null },
+      ...logged('2026-12-01', { sleep: -1.5, gym: 1, anger: 'Low' }, { coffee: 3 }),
       createdAt: '2026-12-01T22:00:00',
       updatedAt: '2026-12-02T08:00:00',
     },
-    { day: '2026-12-02', values: { gym: false, old: 4 } },
+    logged('2026-12-02', { gym: 0 }),
   ]);
   expect(text.split('\r\n')).toEqual([
-    '\uFEFFDay,Sleep,\'=Gym,"Mood, overall",old,Created,Updated',
-    '2026-12-01,-1.5,yes,,,2026-12-01T22:00:00,2026-12-02T08:00:00',
-    '2026-12-02,,no,,4,,',
+    '\uFEFFDay,Sleep,\'=Gym,"Mood, overall",Anger,Coffee,Created,Updated',
+    '2026-12-01,-1.5,yes,,Low,3,2026-12-01T22:00:00,2026-12-02T08:00:00',
+    '2026-12-02,,no,,,,,',
     '',
   ]);
 });

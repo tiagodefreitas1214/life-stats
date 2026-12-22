@@ -1,65 +1,86 @@
-// Which days count as missing data: required metrics only, from requiredFrom and each metric's `since`, up to
-// yesterday, newest first; skipped values move to their own list.
+// Which days count as missing data, from each metric's readings: a day before today on which the version in force is
+// required and nothing is logged, newest first. A metric counts from its own first day, never on a paused day, and
+// never while its version is optional; skipped values move to their own list. There is no start date setting.
 import { beforeEach, expect, test, vi } from 'vitest';
-import { setConfig, setEntries, setSkipped } from '../data';
+import { dataStartDay, setLog, setSkipped } from '../data';
+import { makeRows } from '../model/rows';
 import { fakeToday } from '../testing/clock';
-import { seedStore } from '../testing/fixtures';
+import { logged, seedStore, TEST_PROFILE, versionOf, type EditableRows } from '../testing/fixtures';
+import { metricId } from '../testing/local';
+import { NOW } from '../testing/model';
 import type { Config } from '../types';
 import { missingDays, skippedDays } from './days';
 
 const CONFIG: Config = {
   startDate: '2026-12-01',
-  requiredFrom: '2026-12-03',
   dayStartsAtHour: 4,
   metrics: [
     { key: 'sleep', label: 'Sleep', type: 'number', stat: 'avg', required: true },
-    { key: 'gym', label: 'Gym', type: 'bool', stat: 'count', required: true, since: '2026-12-05' },
+    { key: 'gym', label: 'Gym', type: 'bool', stat: 'count', required: true },
     { key: 'mood', label: 'Mood', type: 'scale', min: 1, max: 10, stat: 'avg' },
   ],
 };
 
-const shown = (list: { day: string; metrics: { key: string }[] }[]) =>
-  list.map((x) => x.day + ' ' + x.metrics.map((m) => m.key).join(','));
+/** Sleep optional at first and required from the 3rd; the gym tracked from the 5th. */
+function define(rows: EditableRows) {
+  versionOf(rows, 'sleep').required = 0;
+  rows.versions.push(makeRows(TEST_PROFILE, NOW).version(metricId('sleep'), '2026-12-03', { required: 1 }));
+  versionOf(rows, 'gym').valid_from = '2026-12-05';
+}
+
+const shown = (list: { day: string; metrics: { label: string }[] }[]) =>
+  list.map((x) => x.day + ' ' + x.metrics.map((m) => m.label).join(','));
 
 beforeEach(() => {
   fakeToday('2026-12-07');
-  seedStore({ config: CONFIG });
+  seedStore({ config: CONFIG, define });
 });
 
-test('from requiredFrom to yesterday, newest first; a metric counts from its `since`, optional ones never', () => {
+test('up to yesterday, newest first: a metric from its first day, while required; optional ones never', () => {
   expect(shown(missingDays())).toEqual([
-    '2026-12-06 sleep,gym',
-    '2026-12-05 sleep,gym',
-    '2026-12-04 sleep',
-    '2026-12-03 sleep',
+    '2026-12-06 Sleep,Gym',
+    '2026-12-05 Sleep,Gym',
+    '2026-12-04 Sleep',
+    '2026-12-03 Sleep',
   ]);
 });
 
 test('a logged value is not missing; a blank one on a saved day is', () => {
-  setEntries([
-    { day: '2026-12-06', values: { sleep: 7, gym: true } },
-    { day: '2026-12-05', values: { sleep: 7.5, gym: null } },
-  ]);
-  expect(shown(missingDays())).toEqual(['2026-12-05 gym', '2026-12-04 sleep', '2026-12-03 sleep']);
+  setLog([logged('2026-12-06', { sleep: 7, gym: 1 }), logged('2026-12-05', { sleep: 7.5, mood: 4 })]);
+  expect(shown(missingDays())).toEqual(['2026-12-05 Gym', '2026-12-04 Sleep', '2026-12-03 Sleep']);
 });
 
 test('before the day starts (4 am), yesterday is still today and does not count yet', () => {
   vi.setSystemTime(new Date(2026, 11, 7, 3));
-  expect(shown(missingDays())[0]).toBe('2026-12-05 sleep,gym');
+  expect(shown(missingDays())[0]).toBe('2026-12-05 Sleep,Gym');
 });
 
 test('skipped values leave the missing list and make up the skipped one', () => {
   setSkipped([
-    { day: '2026-12-06', metric: 'gym' },
-    { day: '2026-12-04', metric: 'sleep' },
+    { day: '2026-12-06', metric: metricId('gym') },
+    { day: '2026-12-04', metric: metricId('sleep') },
   ]);
-  expect(shown(missingDays())).toEqual(['2026-12-06 sleep', '2026-12-05 sleep,gym', '2026-12-03 sleep']);
-  expect(shown(skippedDays())).toEqual(['2026-12-06 gym', '2026-12-04 sleep']);
+  expect(shown(missingDays())).toEqual(['2026-12-06 Sleep', '2026-12-05 Sleep,Gym', '2026-12-03 Sleep']);
+  expect(shown(skippedDays())).toEqual(['2026-12-06 Gym', '2026-12-04 Sleep']);
 });
 
-test('without requiredFrom the start date is used, and without either nothing is missing', () => {
-  setConfig({ ...CONFIG, requiredFrom: undefined });
-  expect(shown(missingDays()).at(-1)).toBe('2026-12-01 sleep');
-  setConfig({ ...CONFIG, requiredFrom: undefined, startDate: undefined });
+test('a paused day is never asked for', () => {
+  seedStore({
+    config: CONFIG,
+    define: (rows) => {
+      define(rows);
+      rows.pauses.push(makeRows(TEST_PROFILE, NOW).pause(metricId('sleep'), '2026-12-04', { to_day: '2026-12-05' }));
+    },
+  });
+  expect(shown(missingDays())).toEqual(['2026-12-06 Sleep,Gym', '2026-12-05 Gym', '2026-12-03 Sleep']);
+});
+
+test('the start is worked out from the data: a day logged before every first day moves it, and asks for nothing', () => {
+  expect(dataStartDay()).toBe('2026-12-01');
+  setLog([logged('2026-11-20', { sleep: 6 })]);
+  expect(dataStartDay()).toBe('2026-11-20');
+  expect(shown(missingDays()).at(-1)).toBe('2026-12-03 Sleep');
+  seedStore({ config: { metrics: [] } });
+  expect(dataStartDay()).toBeNull();
   expect(missingDays()).toEqual([]);
 });

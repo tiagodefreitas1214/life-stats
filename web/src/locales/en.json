@@ -440,8 +440,8 @@
     "edit": "Edit {{date}}"
   },
   "log": {
-    "done": "✓ Done",
-    "notDone": "Not done — tap if you did",
+    "done": "Done",
+    "notDone": "Not done",
     "today": "Today",
     "yesterday": "Yesterday",
     "daysAgo_one": "{{count}} day ago",
@@ -468,7 +468,23 @@
     "decrease": "Decrease {{name}}",
     "increase": "Increase {{name}}",
     "missing": "Missing data:",
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "defaultHint": "What a day with nothing logged shows: press it to log it",
+    "retired": "No longer offered",
+    "keptFrom": "Last logged on {{date}}: shown until you log this day",
+    "otherVersion": "Logged when it was measured another way",
+    "outOfRange": "Outside its limits, and still counted",
+    "goalAtLeast": "goal {{v}} or more",
+    "goalAtMost": "goal at most {{v}}",
+    "goalBetween": "goal {{low}} to {{high}}",
+    "ideal": "ideal {{v}}",
+    "slips_one": "{{count}} slip",
+    "slips_other": "{{count}} slips",
+    "streak": "streak {{text}}",
+    "notYet": "not done yet",
+    "dueBy": "next one by {{date}}",
+    "doneOn": "done on {{date}}",
+    "lateSince": "late since {{date}}"
   },
   "timeline": {
     "heading": "Timeline Events",

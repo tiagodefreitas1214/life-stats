@@ -11,8 +11,6 @@ export const SETTING_SCOPES: Record<string, SettingScope> = {
   language: 'user',
   weekStart: 'user',
   dayStartsAtHour: 'user',
-  startDate: 'user',
-  requiredFrom: 'user',
   eventMarkersOn: 'user',
   // How this screen shows it: a phone and a desktop may differ.
   textSize: 'device',

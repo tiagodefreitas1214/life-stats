@@ -1,4 +1,4 @@
-// The Repository on the page's own SQLite database (ADR 0012), in the data model of schema version 1 (ADR 0013).
+// The Repository on the page's own SQLite database (ADR 0012), in the data model of schema version 2 (ADR 0013, 0015).
 // It never knows which driver it has. Its rules are the fake's (rules.ts), held to by contract.test.ts.
 //
 // - Every save is one driver batch, so one transaction: it lands whole or not at all.
@@ -6,10 +6,10 @@
 //   the model gives it (a derived id for a day's value, a mark, a setting, an event's tag) and reads before it
 //   writes: an existing row is updated, never inserted twice. No upserts: PowerSync's views don't take them.
 // - Deleting hides a row (deleted_at) and keeps it: nothing here ever erases data.
-// - A value is checked against, and stored under, the version of its metric in force on its day.
+// - A value is checked against, and stored under, the version of its metric in force on its day (save.ts, the plan
+//   the fake carries out too).
 import type { SqlDriver, Statement } from '../db/driver';
 import { openDatabase } from '../model/database';
-import { dayOf } from '../model/day';
 import { derivedId } from '../model/ids';
 import { inOrder } from '../model/positions';
 import { makeRows, type RowMaker } from '../model/rows';
@@ -21,32 +21,24 @@ import type {
   EventRow,
   EventTagRow,
   Instant,
+  MetricIncrementRow,
+  MetricValueRow,
   Rows,
   TableName,
   TagRow,
   UserSettingRow,
 } from '../model/types';
-import type { Metric, Value, Values } from '../types';
-import { metricOf, configOf, readDefinitions, tagKey, versionFor, type Definitions } from './local-config';
-import {
-  checkDay,
-  checkMetricList,
-  checkRange,
-  checkSettings,
-  checkSkip,
-  cleanEvent,
-  cleanValue,
-  localStamp,
-} from './rules';
-import type { Entry, EventDraft, Repository, Settings, Skip, TimelineEvent } from './types';
+import { versionOn } from '../metrics/defs';
+import type { LoggedTap, LoggedValue } from '../metrics/reading';
+import { metricToSave, readDefinitions } from './definitions';
+import { checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp, tagKey } from './rules';
+import { planAnswer, tidy, type Held, type RowChange } from './save';
+import type { Answer, EventDraft, LoggedDay, Repository, Settings, Skip, TimelineEvent } from './types';
 
 export interface LocalOptions {
   /** The values each setting accepts, its default first (settings/options.ts). */
   settingOptions: Record<string, readonly string[]>;
 }
-
-/** A sum of +1 taps and a correction: rounded so 0.1 + 0.2 makes 0.3, not 0.30000000000000004. */
-const tidy = (n: number) => Math.round(n * 1e9) / 1e9;
 
 export class LocalRepository implements Repository {
   private last = 0;
@@ -62,11 +54,10 @@ export class LocalRepository implements Repository {
     return new LocalRepository(db, await openDatabase(db, 'user'), options);
   }
 
-  // ------------------------------------------------------------------ config and settings
+  // ------------------------------------------------------------------ definitions and settings
 
-  async getConfig() {
-    const defs = await readDefinitions(this.db);
-    return configOf(defs, this.today(defs));
+  getDefinitions() {
+    return readDefinitions(this.db);
   }
 
   async getSettings(): Promise<Settings> {
@@ -105,149 +96,97 @@ export class LocalRepository implements Repository {
 
   // ------------------------------------------------------------------ days
 
-  async getDays(range: { from?: string; to?: string } = {}) {
+  async getLog(range: { from?: string; to?: string } = {}): Promise<LoggedDay[]> {
     const { from, to } = checkRange(range);
-    const levels = await this.levelIndex();
     // One row per day, its values gathered by SQLite as JSON: reading a row out of SQLite WASM costs far more than
-    // parsing it, so this is six times faster on five years than a row per value. A level comes out as its id (the
-    // only text; its row holds no number), a yes/no as true or false, anything else as its number.
-    const values = await this.db.query<{ day: string; vals: string; created_at: string; updated_at: string }>(
-      `SELECT v.day, MIN(v.created_at) AS created_at, MAX(v.updated_at) AS updated_at,
-         json_group_object(v.metric_id, CASE
-           WHEN ver.type = 'level' THEN v.level_id
-           WHEN v.value IS NULL THEN NULL
-           WHEN ver.type = 'bool' THEN json(CASE WHEN v.value <> 0 THEN 'true' ELSE 'false' END)
-           ELSE v.value END) AS vals
-       FROM metric_values v JOIN metric_versions ver ON ver.id = v.version_id
-       WHERE v.deleted_at IS NULL AND v.day >= ? AND v.day <= ?
-       GROUP BY v.day`,
+    // parsing it, so this is several times faster on five years than a row per value. Taps come summed by version.
+    type Grouped = { day: string; items: string; created_at: string; updated_at: string };
+    const values = await this.db.query<Grouped>(
+      `SELECT day, MIN(created_at) AS created_at, MAX(updated_at) AS updated_at,
+         json_group_array(json_array(metric_id, value, level_id, version_id)) AS items
+       FROM metric_values WHERE deleted_at IS NULL AND day >= ? AND day <= ? GROUP BY day`,
       [from, to],
     );
-    const totals = await this.db.query<{
-      metric_id: string;
-      day: string;
-      total: number;
-      created_at: string;
-      updated_at: string;
-    }>(
-      `SELECT metric_id, day, SUM(amount) AS total, MIN(created_at) AS created_at, MAX(updated_at) AS updated_at
-       FROM metric_increments WHERE deleted_at IS NULL AND day >= ? AND day <= ? GROUP BY metric_id, day`,
+    const taps = await this.db.query<Grouped>(
+      `SELECT day, MIN(created_at) AS created_at, MAX(updated_at) AS updated_at,
+         json_group_array(json_array(metric_id, version_id, total)) AS items
+       FROM (SELECT day, metric_id, version_id, SUM(amount) AS total, MIN(created_at) AS created_at,
+               MAX(updated_at) AS updated_at
+             FROM metric_increments WHERE deleted_at IS NULL AND day >= ? AND day <= ?
+             GROUP BY day, metric_id, version_id)
+       GROUP BY day`,
       [from, to],
     );
-    const days = new Map<string, { values: Values; created: string; updated: string }>();
-    const add = (day: string, metricId: string, value: Value, created: string, updated: string) => {
-      const entry = days.get(day) ?? { values: {}, created, updated };
-      entry.values[metricId] = value;
-      if (created < entry.created) entry.created = created;
-      if (updated > entry.updated) entry.updated = updated;
-      days.set(day, entry);
+    const days = new Map<string, { day: LoggedDay; created: string; updated: string }>();
+    const at = (g: Grouped) => {
+      const found = days.get(g.day);
+      if (!found) {
+        const fresh = {
+          day: { day: g.day, values: {}, taps: {} } as LoggedDay,
+          created: g.created_at,
+          updated: g.updated_at,
+        };
+        days.set(g.day, fresh);
+        return fresh;
+      }
+      if (g.created_at < found.created) found.created = g.created_at;
+      if (g.updated_at > found.updated) found.updated = g.updated_at;
+      return found;
     };
-    for (const v of values) {
-      const stored = JSON.parse(v.vals) as Record<string, number | boolean | string | null>;
-      for (const [metricId, value] of Object.entries(stored)) {
-        add(
-          v.day,
-          metricId,
-          typeof value === 'string' ? (levels.get(value) ?? null) : value,
-          v.created_at,
-          v.updated_at,
-        );
+    for (const g of values) {
+      const { day } = at(g);
+      for (const [metricId, value, levelId, versionId] of JSON.parse(g.items) as [
+        string,
+        number | null,
+        string | null,
+        string,
+      ][]) {
+        day.values[metricId] = { value, level_id: levelId, version_id: versionId } satisfies LoggedValue;
       }
     }
-    for (const t of totals) add(t.day, t.metric_id, tidy(t.total), t.created_at, t.updated_at);
-    return [...days.entries()]
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([day, e]): Entry => ({
-        day,
-        values: e.values,
-        createdAt: localStamp(new Date(e.created)),
-        updatedAt: localStamp(new Date(e.updated)),
+    for (const g of taps) {
+      const { day } = at(g);
+      for (const [metricId, versionId, total] of JSON.parse(g.items) as [string, string, number][]) {
+        (day.taps[metricId] ??= []).push({ amount: tidy(total), version_id: versionId } satisfies LoggedTap);
+      }
+    }
+    return [...days.values()]
+      .sort((a, b) => (a.day.day < b.day.day ? -1 : 1))
+      .map(({ day, created, updated }) => ({
+        ...day,
+        createdAt: localStamp(new Date(created)),
+        updatedAt: localStamp(new Date(updated)),
       }));
   }
 
-  async saveDay(day: string, values: Values) {
+  async saveValues(day: string, answers: Record<string, Answer>) {
     checkDay(day);
+    checkAnswers(answers);
     const defs = await readDefinitions(this.db);
-    checkMetricList(
-      values,
-      defs.metrics.map((m) => m.id),
+    const ids = Object.keys(answers);
+    const named = ids.map((id) => metricToSave(defs, id));
+    const marks = ids.map(() => '?').join(', ');
+    const values = await this.db.query<MetricValueRow & Record<string, string>>(
+      `SELECT * FROM metric_values WHERE day = ? AND metric_id IN (${marks})`,
+      [day, ...ids],
     );
-    // Checked as measured that day, every value before anything is written.
-    const clean = defs.metrics.map((m) => {
-      const shape = metricOf(defs, m, day);
-      return { metric: m, shape, version: versionFor(defs, m.id, day), value: cleanValue(shape, values[m.id]) };
-    });
+    const taps = await this.db.query<MetricIncrementRow & Record<string, string>>(
+      `SELECT * FROM metric_increments WHERE day = ? AND deleted_at IS NULL AND metric_id IN (${marks})`,
+      [day, ...ids],
+    );
     const now = this.stamp();
     const rows = this.rows(now);
-    const stored = new Map(
-      (
-        await this.db.query<{
-          id: string;
-          value: number | null;
-          level_id: string | null;
-          version_id: string;
-          deleted_at: string | null;
-        }>('SELECT id, value, level_id, version_id, deleted_at FROM metric_values WHERE day = ?', [day])
-      ).map((r) => [r.id, r]),
-    );
-    const taps = new Map(
-      (
-        await this.db.query<{ metric_id: string; total: number }>(
-          `SELECT metric_id, SUM(amount) AS total FROM metric_increments
-           WHERE day = ? AND deleted_at IS NULL GROUP BY metric_id`,
-          [day],
-        )
-      ).map((r) => [r.metric_id, r]),
-    );
-    const statements: Statement[] = [];
-    for (const { metric, shape, version, value } of clean) {
-      if (version.input === 'increment') {
-        const logged = taps.get(metric.id);
-        if (value === null) {
-          // A +1 metric can't be "left blank": blank takes its taps back, so the day has nothing logged.
-          if (logged) statements.push(this.hideTaps(metric.id, day, now));
-          continue;
-        }
-        // A hand correction is one more row, for the difference: taps from other devices are never overwritten.
-        const amount = tidy(Number(value) - (logged?.total ?? 0));
-        if (amount !== 0 || !logged) {
-          statements.push(
-            insert('metric_increments', rows.increment(metric.id, day, version.id, amount, { source: 'manual' })),
-          );
-        }
-        continue;
-      }
-      const { number, levelId } = this.encode(defs, shape, value);
-      const row = rows.value(metric.id, day, version.id, number, { level_id: levelId });
-      const old = stored.get(row.id);
-      if (number === null && levelId === null) {
-        // A live row always holds a number or a level (ADR 0015): clearing a value deletes its row.
-        if (old && old.deleted_at === null) {
-          statements.push(update('metric_values', row.id, { updated_at: now, deleted_at: now }));
-        }
-      } else if (!old) {
-        statements.push(insert('metric_values', row));
-      } else if (
-        old.deleted_at !== null ||
-        old.value !== number ||
-        old.level_id !== levelId ||
-        old.version_id !== version.id
-      ) {
-        statements.push(
-          update('metric_values', row.id, {
-            value: number,
-            level_id: levelId,
-            version_id: version.id,
-            source: 'manual',
-            updated_at: now,
-            deleted_at: null,
-          }),
-        );
-      }
-    }
-    if (statements.length) await this.db.batch(statements);
-    const [entry] = await this.getDays({ from: day, to: day });
-    return entry ?? { day, values: {} };
+    // Every answer is checked before anything is written; the writes are one batch, so one transaction.
+    const changes = named.flatMap((def) => {
+      const held: Held = {
+        value: values.find((v) => v.metric_id === def.metric.id) ?? null,
+        taps: taps.filter((t) => t.metric_id === def.metric.id),
+      };
+      return planAnswer(def, day, held, answers[def.metric.id]!, rows, now);
+    });
+    if (changes.length) await this.db.batch(changes.map(statementOf));
+    const [saved] = await this.getLog({ from: day, to: day });
+    return saved ?? null;
   }
 
   async deleteDay(day: string) {
@@ -347,7 +286,7 @@ export class LocalRepository implements Repository {
   async skip(day: string, metrics: string[]) {
     checkDay(day);
     const defs = await readDefinitions(this.db);
-    checkSkip(metrics, new Set(defs.metrics.filter((m) => versionFor(defs, m.id, day).required).map((m) => m.id)));
+    checkSkip(metrics, new Set(defs.metrics.filter((m) => versionOn(m, day)?.required).map((m) => m.metric.id)));
     const now = this.stamp();
     const rows = this.rows(now);
     const statements: Statement[] = [];
@@ -384,47 +323,10 @@ export class LocalRepository implements Repository {
     return makeRows(this.info.profile_id, now);
   }
 
-  /** Today under the user's day start. */
-  private today(defs: Definitions) {
-    const hour = defs.settings.get('dayStartsAtHour');
-    return dayOf(new Date(), typeof hour === 'number' ? hour : 0);
-  }
-
   /** The row inserted, or, when a row with its id is already there (even a deleted one), those columns changed. */
   private async put<K extends TableName>(table: K, row: Rows[K], changes: Partial<Rows[K]>): Promise<Statement> {
     const [found] = await this.db.query(`SELECT 1 AS found FROM ${table} WHERE id = ?`, [row.id]);
     return found ? update(table, row.id, changes) : insert(table, row);
-  }
-
-  private hideTaps(metricId: string, day: string, now: Instant): Statement {
-    return {
-      sql: 'UPDATE metric_increments SET deleted_at = ?, updated_at = ? WHERE metric_id = ? AND day = ? AND deleted_at IS NULL',
-      params: [now, now, metricId, day],
-    };
-  }
-
-  /** A value as its columns: a number (yes is 1, no is 0), or, for a level, only its id: its score is read through it. */
-  private encode(defs: Definitions, m: Metric, value: Value): { number: number | null; levelId: string | null } {
-    if (value === null) return { number: null, levelId: null };
-    if (typeof value === 'boolean') return { number: value ? 1 : 0, levelId: null };
-    if (m.type === 'level') {
-      const level = (defs.levels.get(m.key) ?? [])[value];
-      if (!level) throw new Error(m.label + ' has no level ' + value);
-      return { number: null, levelId: level.id };
-    }
-    return { number: value, levelId: null };
-  }
-
-  /** Each live level's place among its metric's levels: the number the page stores for it. */
-  private async levelIndex(): Promise<Map<string, number>> {
-    const levels = await this.db.query<{ id: string; metric_id: string; position: number }>(
-      'SELECT id, metric_id, position FROM metric_levels WHERE deleted_at IS NULL',
-    );
-    const byMetric = new Map<string, typeof levels>();
-    for (const l of levels) byMetric.set(l.metric_id, [...(byMetric.get(l.metric_id) ?? []), l]);
-    const index = new Map<string, number>();
-    for (const list of byMetric.values()) inOrder(list).forEach((l, i) => index.set(l.id, i));
-    return index;
   }
 
   /**
@@ -455,4 +357,10 @@ export class LocalRepository implements Repository {
     if (!event) throw new Error('no such event');
     return event;
   }
+}
+
+/** One planned change of save.ts as SQL. */
+function statementOf(c: RowChange): Statement {
+  if ('insert' in c) return c.table === 'metric_values' ? insert(c.table, c.insert) : insert(c.table, c.insert);
+  return update(c.table, c.id, c.set);
 }

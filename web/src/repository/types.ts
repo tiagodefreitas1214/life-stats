@@ -1,17 +1,35 @@
 // The only way the page reaches its data (ADR 0002). LocalRepository keeps it in the page's own SQLite database
-// (ADR 0012, 0013); MemoryRepository is the fake for tests, and contract.test.ts holds the tests both pass.
-import type { Config, Values } from '../types';
+// (ADR 0012, 0013, 0015); MemoryRepository is the fake for tests, and contract.test.ts holds the tests both pass.
+import type { MetricDef } from '../metrics/defs';
+import type { LoggedTap, LoggedValue } from '../metrics/reading';
+import type { CategoryRow, Day, TagRow } from '../model/types';
 
-/**
- * One logged day, as stored. Values of metrics that left the config stay in `values`. The times are local, to the
- * second ('2026-12-07T10:15:00').
- */
-export interface Entry {
-  day: string;
-  values: Values;
+/** What describes the metrics, read at once. */
+export interface Definitions {
+  categories: CategoryRow[];
+  tags: TagRow[];
+  /** The metrics the page shows: live and not archived, in their order, each with every row it ever had. */
+  metrics: MetricDef[];
+  /** The user's settings as stored, JSON parsed (the day start, the event markers…). */
+  settings: Record<string, unknown>;
+}
+
+/** What one day holds, as stored: live rows only. The times are local, to the second ('2026-12-07T10:15:00'). */
+export interface LoggedDay {
+  day: Day;
+  /** Metric id → its typed value (a level by its id). */
+  values: Record<string, LoggedValue>;
+  /** Metric id → its +1 taps and hand corrections, summed by version. */
+  taps: Record<string, LoggedTap[]>;
   createdAt?: string;
   updatedAt?: string;
 }
+
+/**
+ * A value to save for one metric: a number (a yes/no's 1 or 0), a level by its id, or null to clear what the day
+ * holds for it. A +1 metric's number is the day's total: the difference is saved as a hand correction.
+ */
+export type Answer = { value: number } | { level: string } | null;
 
 /** A timeline event. Its id is text: a UUID in the data model (ADR 0013). */
 export interface TimelineEvent {
@@ -42,19 +60,20 @@ export interface Skip {
 export type Settings = Record<string, string>;
 
 export interface Repository {
-  getConfig(): Promise<Config>;
+  getDefinitions(): Promise<Definitions>;
 
   getSettings(): Promise<Settings>;
   /** Change some settings; answers with all of them as saved. */
   saveSettings(changes: Settings): Promise<Settings>;
 
   /** Logged days, oldest first, optionally only from/to (inclusive, 'YYYY-MM-DD'). */
-  getDays(range?: { from?: string; to?: string }): Promise<Entry[]>;
+  getLog(range?: { from?: string; to?: string }): Promise<LoggedDay[]>;
   /**
-   * Save a day. `values` must name every metric of the config (null = blank), so a page loaded with an older
-   * config can't blank a metric it doesn't know. Answers with the day as stored.
+   * Save the answers of one day, in one transaction: only the metrics named change, so a value not touched keeps
+   * its own version, and no default is ever stored. A new or changed value is checked against, and stored under,
+   * the version in force on its day. Answers with the day as stored, or null when it holds nothing.
    */
-  saveDay(day: string, values: Values): Promise<Entry>;
+  saveValues(day: string, answers: Record<string, Answer>): Promise<LoggedDay | null>;
   deleteDay(day: string): Promise<void>;
 
   /** Timeline events, by day, then in the order they were added. */

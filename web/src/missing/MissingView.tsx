@@ -1,15 +1,14 @@
 // The Missing data tab: days with required values still blank, newest first, to fill in or skip; and the values
 // skipped on purpose, which stay blank in your data and can be brought back here.
 import { useState } from 'react';
-import { CONFIG, entries, repository, setSkipped } from '../data';
+import { DEFS, loggedDay, repository, setSkipped } from '../data';
 import { t } from '../i18n';
 import { goDay } from '../log/session';
 import { showView } from '../nav';
 import type { Skip } from '../repository/types';
-import type { Metric } from '../types';
 import { useStore } from '../useStore';
 import { longDate } from '../util';
-import { missingDays, skippedDays, type BlankDay } from './days';
+import { missingDays, skippedDays, type BlankDay, type BlankMetric } from './days';
 
 export function MissingView() {
   useStore();
@@ -24,7 +23,7 @@ export function MissingView() {
       setStatus(t(failure, { message: e instanceof Error ? e.message : String(e) }));
     }
   }
-  const skip = (day: string, metrics: Metric[]) =>
+  const skip = (day: string, metrics: BlankMetric[]) =>
     void changeSkipped(
       () =>
         repository().skip(
@@ -33,14 +32,14 @@ export function MissingView() {
         ),
       'missing.notSkipped',
     );
-  const undo = (day: string, m: Metric) =>
+  const undo = (day: string, m: BlankMetric) =>
     void changeSkipped(() => repository().unskip(day, m.key), 'missing.notRestored');
   const openDay = (day: string) => {
     void showView('today');
     void goDay(day);
   };
 
-  const loaded = CONFIG !== null;
+  const loaded = DEFS !== null;
   const list = loaded ? missingDays() : [];
   const done = loaded ? skippedDays() : [];
   return (
@@ -59,7 +58,7 @@ export function MissingView() {
               <div className="misshead">
                 <span className="missday">
                   {longDate(x.day)}
-                  {entries[x.day] ? null : <span className="pill s-low">{t('missing.neverSaved')}</span>}
+                  {loggedDay(x.day) ? null : <span className="pill s-low">{t('missing.neverSaved')}</span>}
                 </span>
                 <span className="spacer" />
                 <button type="button" className="textbtn fillin" onClick={() => openDay(x.day)}>
@@ -105,7 +104,7 @@ function Chips({
 }: {
   blank: BlankDay;
   action: 'skip' | 'undo';
-  act: (day: string, m: Metric) => void;
+  act: (day: string, m: BlankMetric) => void;
 }) {
   return (
     <div className="misschips">

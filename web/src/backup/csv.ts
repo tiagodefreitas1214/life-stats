@@ -3,8 +3,8 @@
 // RFC 4180: comma-separated, cells quoted when they must be, CRLF line ends, UTF-8 with a byte order mark so Excel
 // reads accents.
 import { t } from '../i18n';
-import type { Entry, TimelineEvent } from '../repository/types';
-import type { Config, Value } from '../types';
+import { readDay } from '../metrics/reading';
+import type { Definitions, LoggedDay, TimelineEvent } from '../repository/types';
 
 /** A cell: text, a number, or nothing. */
 export type Cell = string | number | null;
@@ -28,27 +28,29 @@ export function csvCell(value: Cell): string {
 export const csvText = (rows: readonly (readonly Cell[])[]): string =>
   '\uFEFF' + rows.map((row) => row.map(csvCell).join(',') + '\r\n').join('');
 
-const valueCell = (v: Value | undefined): Cell =>
-  v === undefined || v === null ? null : typeof v === 'boolean' ? t(v ? 'backup.csv.yes' : 'backup.csv.no') : v;
-
 /**
- * The days: the date, then a column per metric (named as the page names it), then when the day was first saved and
- * last changed. Values of a metric that left the config come after, under its key.
+ * The days: the date, then a column per metric (named as the user named it), then when the day was first saved and
+ * last changed. Each cell is what was logged, read with its own version: a yes or a no, a level's name, or the day's
+ * number (typed plus +1 taps). Defaults aren't logged, so they stay empty. Values of a metric no longer shown (archived
+ * or deleted) are in the JSON export.
  */
-export function daysCsv(config: Config, days: readonly Entry[]): string {
-  const known = config.metrics.map((m) => m.key);
-  const extra = [...new Set(days.flatMap((d) => Object.keys(d.values)))].filter((k) => !known.includes(k)).sort();
-  const keys = [...known, ...extra];
-  const label = new Map(config.metrics.map((m) => [m.key, m.label]));
+export function daysCsv(defs: Definitions, days: readonly LoggedDay[]): string {
   const head = [
     t('backup.csv.day'),
-    ...keys.map((k) => label.get(k) ?? k),
+    ...defs.metrics.map((m) => m.metric.name),
     t('backup.csv.created'),
     t('backup.csv.updated'),
   ];
   const rows = days.map((d) => [
     d.day,
-    ...keys.map((k) => valueCell(d.values[k])),
+    ...defs.metrics.map((def): Cell => {
+      const id = def.metric.id;
+      if (!d.values[id] && !d.taps[id]) return null;
+      const r = readDay(def, d.day, { value: d.values[id], taps: d.taps[id] }, d.day);
+      if (r.kind !== 'logged' || r.value === null) return null;
+      if (r.version?.type === 'bool') return t(r.value === 1 ? 'backup.csv.yes' : 'backup.csv.no');
+      return r.level ? r.level.name : r.value;
+    }),
     d.createdAt ?? null,
     d.updatedAt ?? null,
   ]);

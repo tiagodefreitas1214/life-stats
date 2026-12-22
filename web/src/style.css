@@ -774,26 +774,9 @@ textarea {
 .metric .name {
   font-weight: 600;
 }
-.toggle {
-  width: 100%;
-  padding: 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--raised);
-  font-weight: 600;
-  color: var(--muted);
-}
-.toggle:hover {
-  border-color: var(--line-strong);
-}
-.toggle[aria-pressed='true'] {
-  background: var(--ok-soft);
-  color: var(--ok);
-  border-color: transparent;
-}
 .scale {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
+  grid-template-columns: repeat(var(--n, 10), 1fr); /* --n: how many numbers the rating has */
   gap: 4px;
 }
 .scale button {
@@ -810,15 +793,37 @@ textarea {
   color: var(--on-accent);
   border-color: transparent;
 }
-.scale.levels {
+.scale.levels,
+.scale.yesno {
   display: flex;
   flex-wrap: wrap;
-} /* labelled levels share a row and wrap on narrow cards */
-.scale.levels button {
+} /* labelled levels and the two answers share a row and wrap on narrow cards */
+.scale.levels button,
+.scale.yesno button {
   flex: 1 1 auto;
   padding: 8px 10px;
   font-family: var(--font-body);
   font-weight: 600;
+}
+.scale.yesno button[aria-pressed='true'] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+/* What a day with nothing logged shows: only suggested, so drawn dashed, until it is pressed and stored. */
+.scale button.suggested {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  color: var(--muted);
+}
+/* A level no longer offered that this day was logged with. */
+.scale button.retired {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.metric .answer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .slider {
   display: flex;
@@ -1020,11 +1025,9 @@ textarea {
   margin: 0;
   font-size: calc(12px * var(--text-scale));
 }
-[data-metric-view='rows'] #metrics .toggle {
-  justify-self: start;
-  width: auto;
-  min-width: 170px;
-  padding: 8px 14px;
+[data-metric-view='rows'] #metrics .yesno {
+  align-self: flex-start;
+  min-width: 220px;
 }
 [data-metric-view='rows'] #metrics .slider {
   display: grid;

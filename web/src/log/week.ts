@@ -1,0 +1,163 @@
+// The line under each Log card: how the open day's week stands, the unsaved draft counted, judged by goals.ts with
+// the goal in force (the week's last day, or today for this week). Weeks start on the weekStart setting.
+import { metricLog, today, weekStart } from '../data';
+import { t } from '../i18n';
+import { periodOf } from '../metrics/calendar';
+import { goalOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
+import { goalKind, goalValue, judgeEveryDays, judgeGoal, type Judged } from '../metrics/goals';
+import { readDays, type DayLog, type Reading } from '../metrics/reading';
+import { judgeSlips } from '../metrics/slips';
+import type { Day, MetricGoalRow, MetricVersionRow } from '../model/types';
+import type { Answer } from '../repository/types';
+import type { Stat } from '../stats';
+import { numText, plural, shortDate } from '../util';
+
+export interface WeekLine {
+  text: string;
+  /** What the goal bar draws; null without a goal it can draw. */
+  stat: Stat | null;
+}
+
+/** An amount as the metric writes it: "3.5 h", "3 h 45 min", "2". */
+export const amountText = (v: MetricVersionRow, n: number): string =>
+  numText({ unit: v.unit ?? undefined, timeFormat: v.time_format ?? undefined }, n);
+
+/** What the day's log reads as with the draft's answer in it. */
+function withAnswer(def: MetricDef, day: Day, held: DayLog | undefined, answer: Answer): DayLog {
+  const version = versionOn(def, day);
+  if (answer === null || !version) return { skipped: held?.skipped };
+  const value = 'level' in answer ? { value: null, level_id: answer.level, version_id: version.id } : null;
+  return {
+    skipped: held?.skipped,
+    value: value ?? { value: (answer as { value: number }).value, level_id: null, version_id: version.id },
+  };
+}
+
+/** The week of `day`, read with the draft (undefined: not touched). */
+function weekReadings(def: MetricDef, day: Day, draft: Answer | undefined) {
+  const { start, end } = periodOf(day, 'week', weekStart());
+  const log = new Map(metricLog(def.metric.id));
+  if (draft !== undefined) log.set(day, withAnswer(def, day, log.get(day), draft));
+  const now = today();
+  return { start, end, now, readings: readDays(def, start, end, log, now), log };
+}
+
+/** A goal bar's stat: done against the goal, the ideal as the second tick. */
+function bar(
+  value: number,
+  goal: MetricGoalRow,
+  need: number,
+  ideal: number | null,
+  met: boolean,
+  unitWord = '',
+): Stat {
+  const lower = goal.direction === 'at_most' || goal.days_limit === 'at_most';
+  return {
+    value,
+    main: '',
+    sub: '',
+    goal: { floor: need, target: ideal, lower },
+    status: met ? 'good' : lower ? 'low' : value > 0 ? 'ok' : 'low',
+    n: 7,
+    logged: 0,
+    unitWord,
+  };
+}
+
+/** The words of a goal's target: "goal 7 h or more", "goal 7 to 9 h". */
+function goalWords(v: MetricVersionRow, g: MetricGoalRow): string {
+  const n = (x: number) => amountText(v, x);
+  if (g.direction === 'between') return t('log.goalBetween', { low: n(g.target!), high: n(g.target_high!) });
+  return t(g.direction === 'at_most' ? 'log.goalAtMost' : 'log.goalAtLeast', { v: n(g.target!) });
+}
+
+/** The line under a card for `day`, with the draft's answer for it (undefined when not touched). */
+export function weekLine(def: MetricDef, day: Day, draft: Answer | undefined): WeekLine {
+  const { start, end, now, readings, log } = weekReadings(def, day, draft);
+  const judgeDay = end < now ? end : now;
+  const goal = goalOn(def, judgeDay);
+  const version = versionOn(def, judgeDay);
+  if (!version) return { text: '', stat: null };
+  const week = (text: string) => t('log.thisWeek', { text });
+  const counted = readings.filter((r) => r.counts && r.value !== null && r.day <= now);
+  if (!goal) return { text: week(withoutGoal(def, version, counted)), stat: null };
+  const kind = goalKind(goal);
+  if (kind === 'none') {
+    // A streak's days run from before this week: read them from the start.
+    const first = [...log.keys()].sort()[0];
+    const all = readDays(def, first && first < start ? first : start, now, log, now);
+    const slips = judgeSlips(def, all, now);
+    const thisWeek = slips.slips.filter((d) => d >= start && d <= end).length;
+    const streak = slips.current?.count ?? 0;
+    return {
+      text: week(t('log.slips', { count: thisWeek }) + ' · ' + t('log.streak', { text: plural(streak, 'day') })),
+      stat: null,
+    };
+  }
+  if (goal.every_days !== null) {
+    const first = [...log.keys()].sort()[0];
+    const all = readDays(def, first && first < start ? first : start, now, log, now);
+    const last = judgeEveryDays(def, all, now).at(-1);
+    return { text: week(everyDaysText(last)), stat: null };
+  }
+  const judged = judgeGoal(def, readings, now, weekStart()).filter((j) => j.start >= start && j.end <= end);
+  const ideal = goal.ideal !== null ? ' · ' + t('log.ideal', { v: idealText(version, goal, kind) }) : '';
+  if (kind === 'days') {
+    const period = judged.find((j) => j.start === start);
+    const done = period?.value ?? 0;
+    const need = goal.days_count!;
+    // "2 of 3 days" for a floor; a ceiling reads "1 day · goal at most 1 day".
+    const text =
+      week(
+        goal.days_limit === 'at_most'
+          ? plural(done, 'day') + ' · ' + t('log.goalAtMost', { v: plural(need, 'day') })
+          : t('stat.ofDays', { done, count: need }),
+      ) + ideal;
+    return { text, stat: bar(done, goal, need, goal.ideal, period?.verdict === 'met', 'day') };
+  }
+  if (kind === 'total') {
+    const period = judged.find((j) => j.start === start);
+    const total = period?.value ?? 0;
+    const text = week(amountText(version, total) + ' · ' + goalWords(version, goal)) + ideal;
+    return { text, stat: bar(total, goal, goal.target!, goal.ideal, period?.verdict === 'met') };
+  }
+  if (kind === 'average') {
+    const values = counted.map((r) => goalValue(r, version)).filter((n): n is number => n !== null);
+    const avg = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    const avgText = avg === null ? t('log.nothingYet') : t('stat.average', { v: amountText(version, avg) });
+    return { text: week(avgText + ' · ' + goalWords(version, goal)) + ideal, stat: null };
+  }
+  // A daily goal: the days of this week on goal, of those it asked for so far.
+  const days = judged.filter((j) => j.verdict === 'met' || j.verdict === 'missed');
+  const met = days.filter((j) => j.verdict === 'met').length;
+  const text = week(t('stat.ofDays', { done: met, count: days.length }) + ' · ' + goalWords(version, goal)) + ideal;
+  return { text, stat: null };
+}
+
+/** The ideal as the goal counts it: a number of days, or an amount. */
+const idealText = (v: MetricVersionRow, g: MetricGoalRow, kind: string) =>
+  kind === 'days' ? plural(g.ideal!, 'day') : amountText(v, g.ideal!);
+
+/** Without a goal: yes days, days above the "none" level, a total, or an average. */
+function withoutGoal(def: MetricDef, v: MetricVersionRow, counted: readonly Reading[]): string {
+  if (v.type === 'bool') return plural(counted.filter((r) => r.value === 1).length, 'day');
+  if (v.type === 'level') {
+    return plural(
+      counted.filter((r) => r.level && r.level.score > (noneLevelOn(def, r.day)?.score ?? -Infinity)).length,
+      'day',
+    );
+  }
+  const values = counted.filter((r) => r.version?.type === v.type).map((r) => r.value!);
+  if (!values.length) return t(v.type === 'scale' ? 'log.noRatings' : 'log.nothingYet');
+  const total = values.reduce((a, b) => a + b, 0);
+  if (v.type === 'number' && def.metric.summary === 'total') return amountText(v, total);
+  return t('stat.average', { v: amountText(v, total / values.length) });
+}
+
+/** "Next one by 24 Dec", "late since 28 Nov", or "not done yet". */
+function everyDaysText(last: Judged | undefined): string {
+  if (!last) return t('log.notYet');
+  if (last.verdict === 'open') return t('log.dueBy', { date: shortDate(last.end) });
+  if (last.verdict === 'met') return t('log.doneOn', { date: shortDate(last.end) });
+  return t('log.lateSince', { date: shortDate(last.end) });
+}

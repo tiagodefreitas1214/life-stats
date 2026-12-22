@@ -1,14 +1,16 @@
-// The Log tab's rules, with no DOM: the values a day starts with, how the controls change a value, the "This week"
-// line under each card, the category counts, what a save sends, and the status line's words.
-import { levelOf, valueOf, weekStart } from '../data';
+// The Log tab's rules, with no DOM: each card as measured on the open day, what its control shows, how the controls
+// change a value, the category counts, and the status line's words. The draft holds only what was touched, so a
+// save sends nothing else: no default is ever stored, and a value no one touched keeps its own version.
+import { readingOn } from '../data';
 import { t } from '../i18n';
-import type { Entry } from '../repository/types';
-import { computeStat, goalText, withUnit, type Stat } from '../stats';
-import type { Metric, Value, Values } from '../types';
-import { addDays, daysInclusive, fmt, fmtTime, isSet, numText, shortDate, weekStartOf } from '../util';
+import { levelsOn, versionOn, type MetricDef } from '../metrics/defs';
+import type { Reading } from '../metrics/reading';
+import type { Day, MetricLevelRow, MetricVersionRow } from '../model/types';
+import type { Answer } from '../repository/types';
+import { daysInclusive, fmtTime, shortDate } from '../util';
 
-/** The values shown for the open day, by metric key: what the controls show before they are saved. */
-export type Draft = Record<string, Value>;
+/** The open day's changes, by metric id: only the metrics touched since it was loaded or saved. */
+export type Draft = Record<string, Answer>;
 
 /** Where the open day's saving stands: what the status line under the cards says. */
 export type SaveState =
@@ -20,48 +22,85 @@ export type SaveState =
   | { kind: 'deleted' }
   | { kind: 'deleteFailed'; message: string };
 
-/** What a metric holds when nothing was logged: its emptyValue (0 coffees, the first level), otherwise blank. */
-export const emptyOf = (m: Metric): Value => (m.emptyValue !== undefined ? m.emptyValue : null);
-
-/**
- * The values a day starts with. A level reads as its number (a yes/no stored before it became a level too). On a day
- * already saved, a yes/no with no value stays unanswered instead of becoming "no"; on a new day it starts as "no".
- */
-export function draftFor(metrics: Metric[], entry: Entry | undefined): Draft {
-  const draft: Draft = {};
-  for (const m of metrics) {
-    const v = entry?.values?.[m.key];
-    if (isSet(v)) draft[m.key] = m.type === 'level' ? levelOf(m, v) : v;
-    else draft[m.key] = m.type === 'bool' ? (entry ? null : false) : emptyOf(m);
-  }
-  return draft;
+/** A card: the metric as measured on the open day, what it says that day, and the levels it offers. */
+export interface Card {
+  def: MetricDef;
+  version: MetricVersionRow;
+  reading: Reading;
+  /** The levels in use that day, and a retired one the day was logged with, in their order. */
+  levels: MetricLevelRow[];
+  /** The id of that retired level, shown with a mark. */
+  retired: string | null;
 }
 
-/** A value kept inside the metric's min and max (0 and a billion when the config gives none). */
-export const clamp = (v: number, m: Metric): number => Math.max(m.min ?? 0, Math.min(m.max ?? 1e9, v));
+/** The card of `def` on `day`, or null for a metric with no version. */
+export function cardOf(def: MetricDef, day: Day): Card | null {
+  const version = versionOn(def, day);
+  if (!version) return null;
+  const reading = readingOn(def, day);
+  const inUse = levelsOn(def, day);
+  const kept = reading.level && !inUse.some((l) => l.id === reading.level!.id) ? [reading.level] : [];
+  const levels = def.levels.filter((l) => inUse.includes(l) || kept.includes(l));
+  return { def, version, reading, levels, retired: kept[0]?.id ?? null };
+}
 
-/** The value one step up or down from `current` (blank counts as 0), rounded to two decimals so 0.1 steps stay exact. */
-export const stepBy = (m: Metric, current: Value, dir: 1 | -1): number => {
-  const from = typeof current === 'number' ? current : 0;
-  return clamp(Math.round((from + dir * (m.step || 1)) * 100) / 100, m);
-};
+/**
+ * What a control shows: the draft's answer once touched, else the value logged. With nothing logged, `hint` is the
+ * default or the kept last value: shown, never stored until it is pressed or typed.
+ */
+export interface Shown {
+  value: number | null;
+  level: string | null;
+  hint: { value: number | null; level: string | null; from: Day | null } | null;
+}
+
+export function shownOf(card: Card, draft: Draft): Shown {
+  const id = card.def.metric.id;
+  const r = card.reading;
+  const hint =
+    r.kind === 'default' || r.kind === 'last' ? { value: r.value, level: r.level?.id ?? null, from: r.from } : null;
+  if (id in draft) {
+    const answer = draft[id] ?? null;
+    if (answer === null) return { value: null, level: null, hint };
+    return 'level' in answer ? { value: null, level: answer.level, hint } : { value: answer.value, level: null, hint };
+  }
+  if (r.kind === 'logged') return { value: r.value, level: r.level?.id ?? null, hint: null };
+  return { value: null, level: null, hint };
+}
+
+/** True when the card holds an answer (touched or logged): what the category counts count. */
+export const isAnswered = (shown: Shown) => shown.value !== null || shown.level !== null;
+
+/** A value kept inside the version's limits (0 and a billion when it has none). */
+export const clamp = (v: number, version: MetricVersionRow): number =>
+  Math.max(version.min ?? 0, Math.min(version.max ?? 1e9, v));
+
+/** The step of − and +: a +1 metric's own step, else the version's step, else 1. */
+export const stepOf = (v: MetricVersionRow): number => (v.input === 'increment' ? v.increment : v.step) || v.step || 1;
+
+/** The value one step up or down from `current` (blank counts as 0), rounded so 0.1 steps stay exact. */
+export const stepBy = (v: MetricVersionRow, current: number | null, dir: 1 | -1): number =>
+  clamp(Math.round(((current ?? 0) + dir * stepOf(v)) * 100) / 100, v);
 
 /** A fine-grained rating (0–10 in 0.25 steps) moved onto its nearest step. */
-export const snap = (m: Metric, x: number): number => {
-  const lo = m.min ?? 0;
-  const step = m.step || 1;
-  return clamp(lo + Math.round((x - lo) / step) * step, m);
+export const snap = (v: MetricVersionRow, x: number): number => {
+  const lo = v.min ?? 0;
+  const step = v.step || 1;
+  return clamp(lo + Math.round((x - lo) / step) * step, v);
 };
 
 /** Where an unrated slider's thumb waits: the middle step. Nothing is stored until it is touched. */
-export const sliderStart = (m: Metric): number => snap(m, ((m.min ?? 0) + (m.max ?? 10)) / 2);
+export const sliderStart = (v: MetricVersionRow): number => snap(v, ((v.min ?? 0) + (v.max ?? 10)) / 2);
 
 /** A slider is the control of a rating with steps under 1; a rating in whole steps gets one button per number. */
-export const isSlider = (m: Metric): boolean => m.type === 'scale' && !!m.step && m.step < 1;
+export const isSlider = (v: MetricVersionRow): boolean => v.type === 'scale' && !!v.step && v.step < 1;
 
-/** The yes/no button's words: the config's own, or the default ones. */
-export const toggleText = (m: Metric, v: Value): string =>
-  v === true ? m.yesLabel || t('log.done') : m.noLabel || t('log.notDone');
+/** The yes/no buttons' words: the metric's own, or "Done" and "Not done". */
+export const answerWords = (v: MetricVersionRow): { yes: string; no: string; own: { yes: boolean; no: boolean } } => ({
+  yes: v.yes_label || t('log.done'),
+  no: v.no_label || t('log.notDone'),
+  own: { yes: !!v.yes_label, no: !!v.no_label },
+});
 
 /** "Today", "Yesterday", "3 days ago": above the open day's date. */
 export function dayEyebrow(day: string, todayDay: string): string {
@@ -70,40 +109,18 @@ export function dayEyebrow(day: string, todayDay: string): string {
 }
 
 /**
- * The "This week" line under a card and the stat behind its goal bar, counting the unsaved draft for the open day.
- * Weeks start on the weekStart setting.
+ * "3 / 5 done" for a category: a yes/no counts when it is a yes, the rest when answered. A yes/no or levels metric
+ * where lower is better (a habit to cut down on) isn't a "done" and is left out.
  */
-export function weekLine(m: Metric, day: string, draft: Draft): { text: string; stat: Stat } {
-  const first = weekStartOf(day, weekStart());
-  const get = (d: string, key: string) => (d === day ? draft[key] : valueOf(d, key));
-  const s = computeStat(m, first, addDays(first, 6), get);
-  let week: string;
-  if (m.stat === 'avg') {
-    const none = t(m.type === 'scale' ? 'log.noRatings' : 'log.nothingYet');
-    week = s.value === null ? none : t('stat.average', { v: m.unit ? numText(m, s.value) : fmt(s.value) });
-  } else if (m.stat === 'sum') week = s.main;
-  else week = withUnit(s.value ?? 0, s.unitWord);
-  let text = t('log.thisWeek', { text: week });
-  if (s.goal) text += ' · ' + goalText(s.goal, m.stat === 'sum' ? (m.unit ?? '') : s.unitWord).toLowerCase();
-  return { text, stat: s };
-}
-
-/** "3 / 5 done" for a category: yes/no habits count when done, the rest when filled in. Some opt out (countsAsDone). */
-export function doneCount(metrics: Metric[], draft: Draft): { done: number; total: number } {
-  const counted = metrics.filter((m) => m.countsAsDone !== false);
-  const done = counted.filter((m) => (m.type === 'bool' ? draft[m.key] === true : isSet(draft[m.key]))).length;
+export function doneCount(cards: readonly Card[], draft: Draft): { done: number; total: number } {
+  const counted = cards.filter(
+    (c) => !(c.def.metric.better === 'lower' && (c.version.type === 'bool' || c.version.type === 'level')),
+  );
+  const done = counted.filter((c) => {
+    const shown = shownOf(c, draft);
+    return c.version.type === 'bool' ? shown.value === 1 : isAnswered(shown);
+  }).length;
   return { done, total: counted.length };
-}
-
-/**
- * What a save sends: every metric of the config the page loaded, blank as null. The repository saves only when that
- * list is its own, so a page left open while a metric was removed or renamed can't blank it (checkMetricList in
- * repository/rules.ts).
- */
-export function valuesToSave(metrics: Metric[], draft: Draft): Values {
-  const values: Values = {};
-  for (const m of metrics) values[m.key] = isSet(draft[m.key]) ? draft[m.key] : null;
-  return values;
 }
 
 /** The status line's words. */

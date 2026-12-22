@@ -60,7 +60,6 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
 
   const markedIds = MARKED_CATEGORIES.map((key) => categoryIds.get(key) ?? '');
   out.push(
-    insert('user_settings', setUp.userSetting('startDate', first)),
     insert('user_settings', setUp.userSetting('dayStartsAtHour', 4)),
     insert('user_settings', setUp.userSetting('eventMarkersOn', markedIds)),
   );

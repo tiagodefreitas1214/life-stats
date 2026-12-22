@@ -1,6 +1,6 @@
 // What only LocalRepository does, beyond the contract every repository keeps (contract.test.ts): how it writes the
-// data model's rows (ADR 0013) — each save in one transaction, +1 taps never lost, values under the version of their
-// day, levels by id, settings by scope, nothing ever erased — and the config it reads back from them.
+// data model's rows (ADR 0013, 0015) — each save in one transaction, +1 taps never lost, levels by id, settings by
+// scope, nothing ever erased — and the definitions it reads back from them, deleted versions and goals included.
 import { afterEach, expect, test } from 'vitest';
 import type { SqlDriver, Statement } from '../db/driver';
 import { memoryDriver } from '../db/memory';
@@ -11,29 +11,37 @@ import { makeRows } from '../model/rows';
 import { insert, TABLE_NAMES, TABLES, update } from '../model/schema';
 import { SETTING_SCOPES } from '../model/settings';
 import { SETTING_OPTIONS } from '../settings/options';
-import { fakeToday } from '../testing/clock';
+import { readDay } from '../metrics/reading';
 import { TEST_CONFIG } from '../testing/config';
-import { keysOf, localRepository, type LocalTest } from '../testing/local';
+import { localRepository, metricId, type LocalTest } from '../testing/local';
 import { NOW } from '../testing/model';
-import type { Value, Values } from '../types';
 import { LocalRepository } from './local';
+import type { Answer } from './types';
 
 let open: SqlDriver[] = [];
 
 afterEach(async () => {
-  for (const db of open) expect(await checkModel(db)).toEqual([]);
+  const checked = open;
   open = [];
+  for (const db of checked) expect(await checkModel(db)).toEqual([]);
 });
 
-/** The test config's repository, its metrics' keys by their test config names, and a way to fill in a day. */
+/** The test config's repository, and a way to name answers by the test config's keys. */
 async function setUp(db?: SqlDriver) {
   const local: LocalTest = await localRepository(TEST_CONFIG, db);
   open.push(local.db);
-  const key = keysOf(TEST_CONFIG, await local.repo.getConfig());
-  const values = (given: Record<string, Value> = {}): Values =>
-    Object.fromEntries(TEST_CONFIG.metrics.map((m) => [key[m.key], given[m.key] ?? null]));
-  const id = (name: string) => key[name] ?? '';
-  return { ...local, key, id, values };
+  const id = metricId;
+  /** Answers by the test config's keys: a number, or a level by its name. */
+  const answers = async (given: Record<string, number | string | null>) => {
+    const levels = await local.db.query<{ id: string; name: string }>('SELECT id, name FROM metric_levels');
+    return Object.fromEntries(
+      Object.entries(given).map(([key, v]): [string, Answer] => [
+        id(key),
+        v === null ? null : typeof v === 'number' ? { value: v } : { level: levels.find((l) => l.name === v)?.id ?? v },
+      ]),
+    );
+  };
+  return { ...local, id, answers };
 }
 
 /** setUp, with the database's info. */
@@ -72,15 +80,19 @@ function spy(inner: SqlDriver) {
 
 test('every save is one transaction: a failure at any of its statements leaves the database as it was', async () => {
   const s = spy(await memoryDriver());
-  const { repo, id, values } = await setUp(s.driver);
-  await repo.saveDay('2026-01-02', values({ sleep: 7, gym: true, anger: 2 }));
+  const { repo, id, answers } = await setUp(s.driver);
+  await repo.saveValues('2026-01-02', await answers({ sleep: 7, gym: 1, anger: 'Moderate' }));
+  const later = await answers({ sleep: 8, gym: 0, anger: 'High', coffee: 4 });
+  const cleared = await answers({ sleep: null, anger: null });
+  const fresh = await answers({ sleep: 6, happy: 5 });
   const moved = await repo.createEvent({ day: '2026-01-03', title: 'Moved', text: '', tags: ['change'] });
   await repo.skip('2026-01-04', [id('sleep')]);
   const second = Object.fromEntries(Object.entries(SETTING_OPTIONS).map(([k, v]) => [k, v[1] ?? v[0] ?? '']));
   const saves: [string, () => Promise<unknown>][] = [
     ['saveSettings', () => repo.saveSettings(second)],
-    ['saveDay', () => repo.saveDay('2026-01-02', values({ sleep: 8, gym: false, anger: 3, coffee: 4 }))],
-    ['saveDay, a new day', () => repo.saveDay('2026-01-05', values({ sleep: 6, happy: 5 }))],
+    ['saveValues', () => repo.saveValues('2026-01-02', later)],
+    ['saveValues, cleared', () => repo.saveValues('2026-01-02', cleared)],
+    ['saveValues, a new day', () => repo.saveValues('2026-01-05', fresh)],
     ['deleteDay', () => repo.deleteDay('2026-01-02')],
     ['createEvent', () => repo.createEvent({ day: '2026-01-06', title: 'Trip', text: '', tags: ['travel', 'change'] })],
     ['updateEvent', () => repo.updateEvent(moved.id, { day: '2026-01-07', title: 'Moved', text: '', tags: ['work'] })],
@@ -106,49 +118,38 @@ test('every save is one transaction: a failure at any of its statements leaves t
   }
 });
 
-test('the config comes back as written: the metrics keyed by their ids, the categories by theirs', async () => {
-  const { repo, key } = await setUp();
-  const config = await repo.getConfig();
-  const categoryKey = (testKey: string) => {
-    const label = TEST_CONFIG.categories?.find((c) => c.key === testKey)?.label;
-    return config.categories?.find((c) => c.label === label)?.key;
-  };
-  // fromYes read the old log's yes/no values: the data model stores a level by its id instead. Not counted as done
-  // and counted as days without are one rule in schema version 2, "lower is better" (ADR 0015).
-  const expected = TEST_CONFIG.metrics.map((m) => {
-    const out = { ...m, key: key[m.key], ...(m.category ? { category: categoryKey(m.category) } : {}) };
-    delete out.fromYes;
-    if (out.countsAsDone === false) out.plainCount = true;
-    return out;
-  });
-  expect(config.metrics).toEqual(expected);
-  expect(config.startDate).toBe(TEST_CONFIG.startDate);
-  expect(config.categories?.map((c) => c.label)).toEqual(TEST_CONFIG.categories?.map((c) => c.label));
-});
-
-test('a value is checked against, and stored under, the version of its metric in force on its day', async () => {
-  fakeToday('2026-12-15');
-  const { repo, db, info, id, values } = await withInfo();
-  const [first] = await db.query<{ id: string }>('SELECT id FROM metric_versions WHERE metric_id = ?', [id('sleep')]);
-  const later = makeRows(info.profile_id, NOW).version(id('sleep'), '2026-11-20', { min: 0, max: 12 });
-  await db.batch([insert('metric_versions', later)]);
-
-  await expect(repo.saveDay('2026-12-01', values({ sleep: 13 }))).rejects.toThrow('Sleep must be between 0 and 12');
-  await repo.saveDay('2026-11-10', values({ sleep: 13 }));
-  await repo.saveDay('2026-12-01', values({ sleep: 10 }));
-  const stored = await db.query('SELECT day, version_id FROM metric_values WHERE metric_id = ? ORDER BY day', [
-    id('sleep'),
+test('the definitions come back with every row a metric ever had, deleted versions and goals included', async () => {
+  const { repo, db, info, id } = await withInfo();
+  // Two changes on one day (ADR 0015): the replaced version and goal are soft-deleted, and still read.
+  const now = new Date().toISOString();
+  const rows = makeRows(info.profile_id, now);
+  const [version] = await db.query<{ id: string }>('SELECT id FROM metric_versions WHERE metric_id = ?', [id('sleep')]);
+  const [goal] = await db.query<{ id: string }>('SELECT id FROM metric_goals WHERE metric_id = ?', [id('sleep')]);
+  const start = TEST_CONFIG.startDate ?? '';
+  await db.batch([
+    update('metric_versions', version?.id ?? '', { deleted_at: now, updated_at: now }),
+    insert('metric_versions', rows.version(id('sleep'), start, { unit: 'h', min: 0, max: 12, required: 1 })),
+    update('metric_goals', goal?.id ?? '', { deleted_at: now, updated_at: now }),
+    insert(
+      'metric_goals',
+      rows.goal(id('sleep'), start, { measure: 'average', direction: 'at_least', target: 7, period: 'week' }),
+    ),
   ]);
-  expect(stored).toEqual([
-    { day: '2026-11-10', version_id: first?.id },
-    { day: '2026-12-01', version_id: later.id },
+  const defs = await repo.getDefinitions();
+  const sleep = defs.metrics.find((m) => m.metric.id === id('sleep'));
+  expect(sleep?.versions.map((v) => [v.max, v.deleted_at]).sort()).toEqual([
+    [12, null],
+    [24, now],
   ]);
-  const sleep = (await repo.getConfig()).metrics.find((m) => m.key === id('sleep'));
-  expect(sleep?.max).toBe(12);
+  expect(sleep?.goals.map((g) => [g.target, g.deleted_at]).sort()).toEqual([
+    [7, null],
+    [8, now],
+  ]);
+  expect(defs.metrics.map((m) => m.metric.name)).toEqual(TEST_CONFIG.metrics.map((m) => m.label));
 });
 
 test('a +1 metric adds up its taps: a hand correction is one more row, and no device’s tap is lost', async () => {
-  const { repo, db, info, id, values } = await withInfo();
+  const { repo, db, info, id, answers } = await withInfo();
   const coffee = id('coffee');
   await db.batch([
     { sql: "UPDATE metric_versions SET input = 'increment', increment = 1 WHERE metric_id = ?", params: [coffee] },
@@ -157,16 +158,20 @@ test('a +1 metric adds up its taps: a hand correction is one more row, and no de
   const day = '2026-01-02';
   const tap = () =>
     insert('metric_increments', makeRows(info.profile_id, NOW).increment(coffee, day, version?.id ?? '', 1));
-  const total = async () => (await repo.getDays({ from: day, to: day }))[0]?.values[coffee];
+  const total = async () => {
+    const def = (await repo.getDefinitions()).metrics.find((m) => m.metric.id === coffee);
+    const [logged] = await repo.getLog({ from: day, to: day });
+    return def && readDay(def, day, logged && { value: logged.values[coffee], taps: logged.taps[coffee] }, day).value;
+  };
   const rows = async () =>
     db.query('SELECT amount, source FROM metric_increments WHERE metric_id = ? ORDER BY created_at, amount', [coffee]);
 
   await db.batch([tap(), tap(), tap()]); // three taps, from two devices
   expect(await total()).toBe(3);
-  await repo.saveDay(day, values({ coffee: 5 }));
+  await repo.saveValues(day, await answers({ coffee: 5 }));
   expect(await total()).toBe(5);
-  await repo.saveDay(day, values({ coffee: 1 }));
-  await repo.saveDay(day, values({ coffee: 1 })); // unchanged: nothing written
+  await repo.saveValues(day, await answers({ coffee: 1 }));
+  await repo.saveValues(day, await answers({ coffee: 1 })); // unchanged: nothing written
   expect(await total()).toBe(1);
   expect((await rows()).filter((r) => (r as { source: string }).source === 'manual')).toEqual([
     { amount: 2, source: 'manual' },
@@ -176,9 +181,26 @@ test('a +1 metric adds up its taps: a hand correction is one more row, and no de
   expect(await total()).toBe(2);
 });
 
+test('a typed value replaces the day’s taps: they are deleted, and kept', async () => {
+  const { repo, db, info, id, answers } = await withInfo();
+  const coffee = id('coffee');
+  const [version] = await db.query<{ id: string }>('SELECT id FROM metric_versions WHERE metric_id = ?', [coffee]);
+  const day = '2026-01-02';
+  const tap = () =>
+    insert('metric_increments', makeRows(info.profile_id, NOW).increment(coffee, day, version?.id ?? '', 1));
+  await db.batch([tap(), tap()]);
+  await repo.saveValues(day, await answers({ coffee: 4 }));
+  expect(await db.query('SELECT amount FROM metric_increments WHERE deleted_at IS NOT NULL')).toEqual([
+    { amount: 1 },
+    { amount: 1 },
+  ]);
+  expect((await repo.getLog())[0]?.taps).toEqual({});
+  expect((await repo.getLog())[0]?.values[coffee]?.value).toBe(4);
+});
+
 test('a level is stored by its id alone, read back through it, so renaming it changes nothing logged', async () => {
-  const { repo, db, id, values } = await setUp();
-  await repo.saveDay('2026-01-02', values({ anger: 2 }));
+  const { repo, db, id, answers } = await setUp();
+  await repo.saveValues('2026-01-02', await answers({ anger: 'Moderate' }));
   const [row] = await db.query<{ value: number | null; name: string; level_id: string }>(
     `SELECT v.value, l.name, v.level_id FROM metric_values v JOIN metric_levels l ON l.id = v.level_id
      WHERE v.metric_id = ?`,
@@ -186,30 +208,30 @@ test('a level is stored by its id alone, read back through it, so renaming it ch
   );
   // Its row holds no number (ADR 0015): the score is the level's, so a level is read before a missing number.
   expect(row).toMatchObject({ value: null, name: 'Moderate' });
-  expect((await repo.getDays())[0]?.values[id('anger')]).toBe(2);
+  expect((await repo.getLog())[0]?.values[id('anger')]?.level_id).toBe(row?.level_id);
   await db.batch([update('metric_levels', row?.level_id ?? '', { name: 'Medium' })]);
-  expect((await repo.getDays())[0]?.values[id('anger')]).toBe(2);
-  expect((await repo.getConfig()).metrics.find((m) => m.key === id('anger'))?.levels?.[2]).toBe('Medium');
+  expect((await repo.getLog())[0]?.values[id('anger')]?.level_id).toBe(row?.level_id);
+  const levels = (await repo.getDefinitions()).metrics.find((m) => m.metric.id === id('anger'))?.levels;
+  expect(levels?.map((l) => l.name)).toEqual(['None', 'Low', 'Medium', 'High']);
 });
 
-test('values of a metric that left the config stay with their day, untouched by saving it', async () => {
-  const { repo, db, id, values } = await setUp();
-  await repo.saveDay('2026-01-02', values({ sleep: 7, coffee: 2 }));
-  await db.batch([update('metrics', id('coffee'), { state: 'archived' })]);
-  const left = Object.fromEntries(Object.entries(values({ sleep: 8 })).filter(([k]) => k !== id('coffee')));
-  const saved = await repo.saveDay('2026-01-02', left);
-  expect(saved.values[id('coffee')]).toBe(2);
-  expect(saved.values[id('sleep')]).toBe(8);
+test('values of an archived metric stay with their day, untouched by saving it', async () => {
+  const { repo, db, id, answers } = await setUp();
+  await repo.saveValues('2026-01-02', await answers({ sleep: 7, coffee: 2 }));
+  await db.batch([update('metrics', id('coffee'), { state: 'archived', archived_at: NOW })]);
+  const saved = await repo.saveValues('2026-01-02', await answers({ sleep: 8 }));
+  expect(saved?.values[id('coffee')]?.value).toBe(2);
+  expect(saved?.values[id('sleep')]?.value).toBe(8);
 });
 
 test('deleting a day hides its rows and keeps them; saving it again brings the same rows back', async () => {
-  const { repo, db, values } = await setUp();
-  await repo.saveDay('2026-01-02', values({ sleep: 7 }));
+  const { repo, db, answers } = await setUp();
+  await repo.saveValues('2026-01-02', await answers({ sleep: 7 }));
   const ids = await db.query('SELECT id FROM metric_values ORDER BY id');
   await repo.deleteDay('2026-01-02');
-  expect(await repo.getDays()).toEqual([]);
+  expect(await repo.getLog()).toEqual([]);
   expect(await db.query('SELECT id FROM metric_values WHERE deleted_at IS NOT NULL ORDER BY id')).toEqual(ids);
-  await repo.saveDay('2026-01-02', values({ sleep: 6 }));
+  await repo.saveValues('2026-01-02', await answers({ sleep: 6 }));
   expect(await db.query('SELECT id FROM metric_values WHERE deleted_at IS NULL ORDER BY id')).toEqual(ids);
 });
 
@@ -229,8 +251,8 @@ test('each setting is saved in the table of its scope', async () => {
 });
 
 test('every row it writes carries the profile id', async () => {
-  const { repo, db, info, id, values } = await withInfo();
-  await repo.saveDay('2026-01-02', values({ sleep: 7, anger: 1 }));
+  const { repo, db, info, id, answers } = await withInfo();
+  await repo.saveValues('2026-01-02', await answers({ sleep: 7, anger: 'Low' }));
   await repo.createEvent({ day: '2026-01-03', title: 'Moved', text: '', tags: ['change', 'New tag'] });
   await repo.skip('2026-01-04', [id('gym')]);
   await repo.saveSettings({ language: SETTING_OPTIONS.language?.[1] ?? 'es' });
@@ -250,9 +272,9 @@ test('an event carries a built-in tag by its key and the user’s own by name; a
   const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
   const event = await repo.createEvent({ day: '2026-12-14', title: 'Climbed', text: '', tags: ['Climbing', 'health'] });
   expect(event.tags).toEqual(['health', 'Climbing']); // in the order of the tag list, the new one last
-  const tags = (await repo.getConfig()).eventTags ?? [];
-  expect(tags.at(-1)).toEqual({ key: 'Climbing', label: 'Climbing' });
-  expect(tags.find((t) => t.key === 'health')).toEqual({ key: 'health', label: 'Health' });
+  const tags = (await repo.getDefinitions()).tags;
+  expect(tags.at(-1)).toMatchObject({ key: null, name: 'Climbing' });
+  expect(tags.find((t) => t.key === 'health')).toMatchObject({ name: 'Health' });
 });
 
 test('an empty database is made as the user’s; the demo’s stays the demo’s', async () => {
