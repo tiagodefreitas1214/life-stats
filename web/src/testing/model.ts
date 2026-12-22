@@ -1,4 +1,4 @@
-// A fresh database of the new data model (ADR 0013) for a test: SQLite WASM in memory, schema version 1 made, its
+// A fresh database of the new data model (ADR 0013) for a test: SQLite WASM in memory, the current schema made, its
 // profile id read back, and row builders stamped with that id and a fixed time.
 import type { SqlDriver, Statement } from '../db/driver';
 import { memoryDriver } from '../db/memory';
