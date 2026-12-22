@@ -1,9 +1,8 @@
 // How two metrics move together, in words, with no DOM: r and its strength, the confidence, one pair's headline,
 // direction, how big and how sure it is, a yes/no habit's two groups, and a square of the grid. The numbers come from
 // maths.ts.
-import { nameOf } from '../data';
 import { locale, t } from '../i18n';
-import type { Metric } from '../types';
+import type { Shown } from '../stats';
 import { mean, numText, plural } from '../util';
 import { MIN_PAIR_DAYS, medianSplit, spearman, strength, type Confidence } from './maths';
 import type { Cell, PairFacts } from './pairs';
@@ -26,38 +25,38 @@ export function linkWords(r: number, form: 'sentence' | 'label' = 'sentence'): s
 export const confText = (c: Confidence): string => t('corr.conf.' + c);
 
 /** "above 7 h", "at least 7 h": where medianSplit divided the days. */
-const splitRule = (a: Metric, split: { med: number; atLeast: boolean }) =>
-  t(split.atLeast ? 'corr.rule.atLeast' : 'corr.rule.above', { v: numText(a, split.med) });
+const splitRule = (a: Shown, split: { med: number; atLeast: boolean }) =>
+  t(split.atLeast ? 'corr.rule.atLeast' : 'corr.rule.above', { v: numText(a.version, split.med) });
 
 /** The link in concrete numbers from the log, by metric type. */
 export function headline(f: PairFacts): string {
   const { a, b, xs, ys } = f;
-  if (a.type === 'bool' && b.type === 'bool') {
+  if (a.version.type === 'bool' && b.version.type === 'bool') {
     const share = (x: number) => {
       const on = ys.filter((_, i) => xs[i] === x);
       return on.length ? Math.round((100 * on.filter((v) => v === 1).length) / on.length) + '%' : t('corr.shareNone');
     };
-    return t('corr.headline.bothBool', { a: a.label, b: b.label, yes: share(1), no: share(0) });
+    return t('corr.headline.bothBool', { a: a.name, b: b.name, yes: share(1), no: share(0) });
   }
-  if (a.type === 'bool') {
+  if (a.version.type === 'bool') {
     const yes = ys.filter((_, i) => xs[i] === 1),
       no = ys.filter((_, i) => xs[i] === 0);
-    if (!yes.length || !no.length) return t('corr.headline.boolSame', { a: a.label });
+    if (!yes.length || !no.length) return t('corr.headline.boolSame', { a: a.name });
     return t('corr.headline.bool', {
-      a: a.label,
-      b: b.label,
-      yes: numText(b, mean(yes)!),
-      no: numText(b, mean(no)!),
+      a: a.name,
+      b: b.name,
+      yes: numText(b.version, mean(yes)!),
+      no: numText(b.version, mean(no)!),
     });
   }
   const sp = medianSplit(xs, ys);
-  if (!sp.hi.length || !sp.lo.length) return t('corr.headline.barely', { a: a.label });
+  if (!sp.hi.length || !sp.lo.length) return t('corr.headline.barely', { a: a.name });
   return t('corr.headline.numbers', {
-    a: a.label,
-    b: b.label,
+    a: a.name,
+    b: b.name,
     rule: splitRule(a, sp),
-    hi: numText(b, mean(sp.hi)!),
-    lo: numText(b, mean(sp.lo)!),
+    hi: numText(b.version, mean(sp.hi)!),
+    lo: numText(b.version, mean(sp.lo)!),
   });
 }
 
@@ -67,10 +66,11 @@ export function directionText(f: PairFacts): string {
   const r = f.r!;
   if (strength(r) === 'no') return t('corr.direction.none');
   const lead = t(r > 0 ? 'corr.direction.positive' : 'corr.direction.negative', { strength: strengthText(r) }) + ' ';
-  const names = { a: a.label, b: b.label };
-  if (a.type === 'bool' && b.type === 'bool')
+  const names = { a: a.name, b: b.name };
+  if (a.version.type === 'bool' && b.version.type === 'bool')
     return lead + t(r > 0 ? 'corr.direction.sameDays' : 'corr.direction.notTogether');
-  if (a.type === 'bool') return lead + t(r > 0 ? 'corr.direction.boolHigher' : 'corr.direction.boolLower', names);
+  if (a.version.type === 'bool')
+    return lead + t(r > 0 ? 'corr.direction.boolHigher' : 'corr.direction.boolLower', names);
   return lead + t(r > 0 ? 'corr.direction.together' : 'corr.direction.opposite', names);
 }
 
@@ -87,7 +87,7 @@ export function sureText(f: PairFacts, ci: [number, number] | null, conf: Confid
         : t(r > 0 ? 'corr.sure.positive' : 'corr.sure.negative') +
           (conf === 'tentative' ? ' ' + t('corr.sure.tentative') : '');
   }
-  if (a.type !== 'bool' && b.type !== 'bool') {
+  if (a.version.type !== 'bool' && b.version.type !== 'bool') {
     const rs = spearman(xs, ys);
     if (rs !== null && Math.abs(rs - r) > 0.2) s += ' ' + t('corr.sure.ranked', { r: fmtR(rs) });
   }
@@ -96,7 +96,7 @@ export function sureText(f: PairFacts, ci: [number, number] | null, conf: Confid
 
 /** A finding's title: "Sleep & Happiness", "Sleep → Happiness next day". */
 export const findingTitle = (c: Cell, lag: number) =>
-  t(lag ? 'corr.titleNextDay' : 'corr.titleSameDay', { a: nameOf(c.a), b: nameOf(c.b) });
+  t(lag ? 'corr.titleNextDay' : 'corr.titleSameDay', { a: c.a.short, b: c.b.short });
 
 /** A square of the All pairs grid, in words. */
 export function cellTitle(c: Cell, lag: number): string {
@@ -111,7 +111,7 @@ export function cellTitle(c: Cell, lag: number): string {
             days: plural(c.n, 'day'),
             conf: confText(c.conf!).toLowerCase(),
           });
-  return t(lag ? 'corr.cellNextDay' : 'corr.cellSameDay', { a: nameOf(c.a), b: nameOf(c.b), rest });
+  return t(lag ? 'corr.cellNextDay' : 'corr.cellSameDay', { a: c.a.short, b: c.b.short, rest });
 }
 
 /** "How big": the direction, r, and for two numbers how much more of one went with one more of the other. */
@@ -119,29 +119,31 @@ export function sizeText(f: PairFacts, direction: string, slope: number): string
   const { a, b } = f;
   const r = f.r ?? 0;
   let size = direction + ' ' + t('corr.size.r', { r: fmtR(r) });
-  if (a.type !== 'bool' && b.type !== 'bool' && strength(r) !== 'no') {
-    const one = a.unit ? '1 ' + a.unit : a.type === 'scale' ? t('corr.size.onePoint') : '1';
+  if (a.version.type !== 'bool' && b.version.type !== 'bool' && strength(r) !== 'no') {
+    const one = a.version.unit ? '1 ' + a.version.unit : a.version.type === 'scale' ? t('corr.size.onePoint') : '1';
     size +=
       ' ' +
       t(slope > 0 ? 'corr.size.more' : 'corr.size.less', {
         one,
-        a: a.label,
-        v: numText(b, Math.abs(slope)),
-        b: b.label,
+        a: a.name,
+        v: numText(b.version, Math.abs(slope)),
+        b: b.name,
       });
   }
   return size;
 }
 
 /** "Days with Gym ✓: Happiness averages 7.6 (12 days). Days without: 6.9 (6 days)." */
-export function groupSentence(g: Metric, v: Metric, gs: number[], vs: number[]): string {
+export function groupSentence(g: Shown, v: Shown, gs: number[], vs: number[]): string {
   const yes = vs.filter((_, i) => gs[i] === 1),
     no = vs.filter((_, i) => gs[i] === 0);
   const part = (arr: number[]) =>
     arr.length
-      ? t('corr.group.part', { v: numText(v, mean(arr)!), days: plural(arr.length, 'day') })
+      ? t('corr.group.part', { v: numText(v.version, mean(arr)!), days: plural(arr.length, 'day') })
       : t('corr.group.noDays');
   const gap =
-    yes.length && no.length ? ' ' + t('corr.group.gap', { v: numText(v, Math.abs(mean(yes)! - mean(no)!)) }) : '';
-  return t('corr.group.sentence', { g: g.label, v: v.label, yes: part(yes), no: part(no) }) + gap;
+    yes.length && no.length
+      ? ' ' + t('corr.group.gap', { v: numText(v.version, Math.abs(mean(yes)! - mean(no)!)) })
+      : '';
+  return t('corr.group.sentence', { g: g.name, v: v.name, yes: part(yes), no: part(no) }) + gap;
 }

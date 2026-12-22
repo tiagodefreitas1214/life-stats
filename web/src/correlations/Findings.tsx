@@ -1,13 +1,13 @@
 // The findings worth reading first, split by direction, each a button that explains its pair.
 import { t } from '../i18n';
 import { plural } from '../util';
-import { cellKey, findingsOf, pairFacts, type Cell, type Pick, type RealCell } from './pairs';
+import { cellKey, findingsOf, pairFacts, type Cell, type Columns, type Pick, type RealCell } from './pairs';
 import { confText, findingTitle, fmtR, headline, strengthText } from './words';
 
 /** The findings, split by direction, with how many pairs were compared. */
 export function FindingList(p: {
   findings: NonNullable<ReturnType<typeof findingsOf>>;
-  days: string[];
+  cols: Columns;
   lag: number;
   sel: Cell | null;
   pick: Pick;
@@ -21,7 +21,7 @@ export function FindingList(p: {
           {title}
         </h3>
         {list.map((c) => (
-          <Finding key={cellKey(c.a, c.b)} c={c} days={p.days} lag={p.lag} pressed={c === p.sel} pick={p.pick} />
+          <Finding key={cellKey(c.a, c.b)} c={c} cols={p.cols} lag={p.lag} pressed={c === p.sel} pick={p.pick} />
         ))}
       </div>
     ) : null;
@@ -37,7 +37,7 @@ export function FindingList(p: {
   );
 }
 
-function Finding(p: { c: RealCell; days: string[]; lag: number; pressed: boolean; pick: Pick }) {
+function Finding(p: { c: RealCell; cols: Columns; lag: number; pressed: boolean; pick: Pick }) {
   const { c } = p;
   return (
     <button type="button" className="finding" aria-pressed={p.pressed} onClick={() => p.pick(c, true)}>
@@ -45,9 +45,9 @@ function Finding(p: { c: RealCell; days: string[]; lag: number; pressed: boolean
         {findingTitle(c, p.lag)}
         <span className="pill s-neutral">{strengthText(c.r)}</span>
         <span className={'pill conf-' + c.conf}>{confText(c.conf)}</span>
-        {c.a.category === c.b.category ? <span className="pill s-empty">{t('corr.sameCategory')}</span> : null}
+        {c.a.cat.key === c.b.cat.key ? <span className="pill s-empty">{t('corr.sameCategory')}</span> : null}
       </span>
-      <span className="ftext">{headline(pairFacts(c.a, c.b, p.days, p.lag))}</span>
+      <span className="ftext">{headline(pairFacts(c.a, c.b, p.cols, p.lag))}</span>
       <span className="fmeta">{'r = ' + fmtR(c.r) + ' · ' + plural(c.n, 'day')}</span>
     </button>
   );

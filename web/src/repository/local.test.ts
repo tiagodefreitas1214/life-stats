@@ -12,7 +12,7 @@ import { insert, TABLE_NAMES, TABLES, update } from '../model/schema';
 import { SETTING_SCOPES } from '../model/settings';
 import { SETTING_OPTIONS } from '../settings/options';
 import { readDay } from '../metrics/reading';
-import { TEST_CONFIG } from '../testing/config';
+import { TEST_DEFS, TEST_METRICS, TEST_START } from '../testing/definitions';
 import { localRepository, metricId, type LocalTest } from '../testing/local';
 import { NOW } from '../testing/model';
 import { LocalRepository } from './local';
@@ -28,7 +28,7 @@ afterEach(async () => {
 
 /** The test config's repository, and a way to name answers by the test config's keys. */
 async function setUp(db?: SqlDriver) {
-  const local: LocalTest = await localRepository(TEST_CONFIG, db);
+  const local: LocalTest = await localRepository(TEST_DEFS, db);
   open.push(local.db);
   const id = metricId;
   /** Answers by the test config's keys: a number, or a level by its name. */
@@ -125,7 +125,7 @@ test('the definitions come back with every row a metric ever had, deleted versio
   const rows = makeRows(info.profile_id, now);
   const [version] = await db.query<{ id: string }>('SELECT id FROM metric_versions WHERE metric_id = ?', [id('sleep')]);
   const [goal] = await db.query<{ id: string }>('SELECT id FROM metric_goals WHERE metric_id = ?', [id('sleep')]);
-  const start = TEST_CONFIG.startDate ?? '';
+  const start = TEST_START;
   await db.batch([
     update('metric_versions', version?.id ?? '', { deleted_at: now, updated_at: now }),
     insert('metric_versions', rows.version(id('sleep'), start, { unit: 'h', min: 0, max: 12, required: 1 })),
@@ -145,7 +145,7 @@ test('the definitions come back with every row a metric ever had, deleted versio
     [7, null],
     [8, now],
   ]);
-  expect(defs.metrics.map((m) => m.metric.name)).toEqual(TEST_CONFIG.metrics.map((m) => m.label));
+  expect(defs.metrics.map((m) => m.metric.name)).toEqual(TEST_METRICS.map((m) => m.metric.name));
 });
 
 test('a +1 metric adds up its taps: a hand correction is one more row, and no device’s tap is lost', async () => {

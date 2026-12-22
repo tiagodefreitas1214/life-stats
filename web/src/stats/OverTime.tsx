@@ -3,16 +3,17 @@
 // it is drawn and again when the window changes size.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
-import { catOf, catVars, groupedMetrics } from '../data';
+import { catVars, groupedDefs } from '../data';
 import { t } from '../i18n';
 import { TimeSeries, type TimeSeriesProps } from '../charts/TimeSeries';
 import { MIN_PAIR_DAYS, pairValues, pearson } from '../correlations/maths';
+import { columnsOf } from '../correlations/pairs';
 import { openPair } from '../correlations/selection';
 import { fmtR, linkWords } from '../correlations/words';
-import { isAverage, yLabelFor, type Gran } from '../stats';
-import type { Metric } from '../types';
+import type { MetricDef } from '../metrics/defs';
+import { isAverage, levelNameOf, measuredBefore, shownOf, yLabelFor, type Gran, type Shown } from '../stats';
 import { fmt, fmt1, fmtClock, isHM, listDays, plural, shortDate } from '../util';
-import { chooseCompare, chooseGran, chooseMetric, type StatsPlace } from './place';
+import { chooseCompare, chooseDates, chooseGran, chooseMetric, type StatsPlace } from './place';
 import { UNIT_WORD, chartGran, legendItems, overTime, seriesSummary, type Series } from './series';
 
 const GRANS: Gran[] = ['day', 'week', 'month'];
@@ -26,21 +27,22 @@ export function OverTime(p: {
   from: string;
   to: string;
   place: StatsPlace;
-  m: Metric;
-  m2: Metric | null;
+  m: MetricDef;
+  m2: MetricDef | null;
 }) {
-  const { draw, from, to, place, m, m2 } = p;
+  const { draw, from, to, place } = p;
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [resized, setResized] = useState(-1); // the draw a resize redrew without drawing it in again
   const [hover, setHover] = useState<{ draw: number; i: number | null }>({ draw, i: null });
 
   const data = useMemo(() => {
-    const ms = m2 ? [m, m2] : [m];
-    const chart = overTime(from, to, ms, place.gran);
+    // Each drawn as measured at the range's end, its ratings on today's range.
+    const ms = (p.m2 ? [p.m, p.m2] : [p.m]).map((def) => shownOf(def, to)).filter((s): s is Shown => s !== null);
+    const chart = ms.length ? overTime(from, to, ms, place.gran) : null;
     // `draw` is kept with it: each draw reads the log again.
-    return { draw, ms, chart, charts: chart ? chartProps(chart.list, chart.gran, !!m2) : [] };
-  }, [from, to, m, m2, place.gran, draw]);
+    return { draw, ms, chart, charts: chart ? chartProps(chart.list, chart.gran, ms.length > 1) : [] };
+  }, [from, to, p.m, p.m2, place.gran, draw]);
 
   // Measured each time it is drawn (the tab may have opened at another size), before the browser paints.
   useLayoutEffect(() => {
@@ -69,10 +71,10 @@ export function OverTime(p: {
   }, [draw]);
 
   const chart = data.chart;
-  const anyBool = data.ms.some((x) => x.type === 'bool');
+  const anyBool = data.ms.some((x) => x.summary === 'yes');
   const shownGran = chartGran(place.gran, from, to, data.ms);
   const active = hover.draw === draw ? hover.i : null;
-  const names = data.ms.map((x) => x.label).join(t('common.or'));
+  const names = data.ms.map((x) => x.name).join(t('common.or'));
 
   let body: ReactNode = null;
   if (!chart) {
@@ -81,10 +83,10 @@ export function OverTime(p: {
     body = chart.list.map((s, k) => {
       const props = data.charts[k]!;
       return (
-        <div key={s.m.key + k} className="series" style={catVars(catOf(s.m))}>
+        <div key={s.s.key + k} className="series" style={catVars(s.s.cat)}>
           <div className="serieshead">
             <CatDot />
-            <b data-user-text>{s.m.label}</b>
+            <b data-user-text>{s.s.name}</b>
             <span>{seriesSummary(s, chart.gran)}</span>
           </div>
           {s.withData.length ? (
@@ -97,7 +99,7 @@ export function OverTime(p: {
               onHover={(i) => setHover({ draw, i })}
             />
           ) : (
-            <div className="empty">{t('overTime.nothingFor', { names: s.m.label })}</div>
+            <div className="empty">{t('overTime.nothingFor', { names: s.s.name })}</div>
           )}
         </div>
       );
@@ -112,7 +114,7 @@ export function OverTime(p: {
           <select
             id="chart-metric"
             aria-label={t('overTime.metric')}
-            value={m.key}
+            value={p.m.metric.id}
             onChange={(e) => chooseMetric(e.target.value)}
           >
             <MetricOptions />
@@ -120,7 +122,7 @@ export function OverTime(p: {
           <select
             id="chart-compare"
             aria-label={t('overTime.compare')}
-            value={m2 ? m2.key : ''}
+            value={p.m2 ? p.m2.metric.id : ''}
             onChange={(e) => chooseCompare(e.target.value)}
           >
             <option value="">{t('overTime.compareWith')}</option>
@@ -147,7 +149,8 @@ export function OverTime(p: {
         </div>
       </div>
       <p className="chartsum" id="chart-summary">
-        {chart && <ChartNotes from={from} to={to} start={chart.start} m={m} m2={m2} />}
+        {chart && <ChartNotes from={from} to={to} start={chart.start} ms={data.ms} />}
+        <OtherWayNote from={from} to={to} ms={data.ms} />
       </p>
       <div id="chart" className="charts" ref={box}>
         {body}
@@ -174,11 +177,11 @@ export function OverTime(p: {
 
 /** The metrics by category, for both selects. */
 function MetricOptions() {
-  return groupedMetrics().map((g) => (
+  return groupedDefs().map((g) => (
     <optgroup key={g.cat.key} label={g.cat.label}>
       {g.metrics.map((x) => (
-        <option key={x.key} value={x.key} data-user-text>
-          {x.label}
+        <option key={x.metric.id} value={x.metric.id} data-user-text>
+          {x.metric.name}
         </option>
       ))}
     </optgroup>
@@ -188,30 +191,43 @@ function MetricOptions() {
 /** What each chart draws, made once per draw so moving the crosshair doesn't plan the charts again. */
 function chartProps(list: Series[], gran: Gran, stacked: boolean): ChartProps[] {
   const tips = (i: number) => <ChartTip list={list} i={i} />;
-  const right = list.some((x) => x.refs.length) ? 78 : 18; // the same plot width in both, so the days line up
-  return list.map((s) => {
-    const m = s.m;
+  // The same plot width in both, so the days line up; room on the right for the lines' words.
+  const right = list.some((x) => x.pts.some((pt) => pt.line)) ? 78 : 18;
+  return list.map((x) => {
+    const s = x.s,
+      v = s.version;
     // A level on single days is drawn by name, shortened to fit the axis: None, Low, Mod., High.
-    const levelDay = m.type === 'level' && gran === 'day';
-    const levelShort = (v: number) => {
-      const n = Number.isInteger(v) ? (m.levels || [])[v] : null;
-      return !n ? '' : n.length > 4 ? n.slice(0, 3) + '.' : n;
+    const levelDay = s.summary === 'level' && gran === 'day';
+    const levelShort = (n: number) => {
+      const live = Number.isInteger(n) && s.def.levels.some((l) => l.score === n && l.deleted_at === null);
+      const name = live ? levelNameOf(s, n) : '';
+      return name.length > 4 ? name.slice(0, 3) + '.' : name;
     };
+    const f = isHM(v) ? fmtClock : levelDay ? levelShort : isAverage(s) ? fmt : fmt1;
+    // The words at the lines' right end are the last bucket's: a goal that changed says what it is now.
+    const last = [...x.pts].reverse().find((pt) => pt.line)?.line ?? null;
     return {
-      kind: isAverage(m) ? 'line' : 'columns',
-      points: s.pts,
+      kind: isAverage(s) ? 'line' : 'columns',
+      points: x.pts,
       tips,
-      refs: s.refs,
-      trend: s.trend,
+      goal: x.pts.map((pt) => pt.line?.goal ?? null),
+      high: x.pts.map((pt) => pt.line?.high ?? null),
+      ideal: x.pts.map((pt) => pt.line?.ideal ?? null),
+      goalLabel: last
+        ? t('series.goalLine', { v: last.high !== null ? f(last.goal) + '–' + f(last.high) : f(last.goal) })
+        : '',
+      idealLabel: last && last.ideal !== null ? t('series.ideal', { v: f(last.ideal) }) : '',
+      changes: x.changes.map((c) => ({ i: c.i, label: c.label })),
+      trend: x.trend,
       color: s.color,
-      yLabel: yLabelFor(m, gran),
+      yLabel: yLabelFor(s, gran),
       height: stacked ? 236 : 290,
       right,
-      fmt: isHM(m) ? fmtClock : levelDay ? levelShort : isAverage(m) ? fmt : fmt1,
-      tickFmt: isHM(m) ? fmtClock : levelDay ? levelShort : null,
-      min: m.type === 'scale' ? (m.min ?? null) : 0,
-      max: m.type === 'scale' ? (m.max ?? null) : null,
-      aria: m.label + ', ' + yLabelFor(m, gran) + ', ' + plural(s.pts.length, UNIT_WORD[gran]),
+      fmt: f,
+      tickFmt: isHM(v) ? fmtClock : levelDay ? levelShort : null,
+      min: v.type === 'scale' ? (v.min ?? null) : 0,
+      max: v.type === 'scale' ? (v.max ?? null) : null,
+      aria: s.name + ', ' + yLabelFor(s, gran) + ', ' + plural(x.pts.length, UNIT_WORD[gran]),
     };
   });
 }
@@ -225,13 +241,13 @@ function ChartTip({ list, i }: { list: Series[]; i: number }) {
       {list.map((s) => {
         const pt = s.pts[i];
         if (!pt) return null;
-        const sw = <i className="tipsw" style={{ background: s.color }} />;
+        const sw = <i className="tipsw" style={{ background: s.s.color }} />;
         return (
-          <div key={s.m.key} className="tipser">
+          <div key={s.s.key} className="tipser">
             {many && (
               <div className="tipname" data-user-text>
                 {sw}
-                {s.m.label}
+                {s.s.name}
               </div>
             )}
             <div className="tipval">
@@ -257,18 +273,21 @@ function ChartTip({ list, i }: { list: Series[]; i: number }) {
 }
 
 /** Under the title: where the chart starts and, when comparing, how the two relate. */
-function ChartNotes(p: { from: string; to: string; start: string; m: Metric; m2: Metric | null }) {
-  const { m, m2 } = p;
+function ChartNotes(p: { from: string; to: string; start: string; ms: Shown[] }) {
+  const [m, m2] = p.ms;
+  if (!m) return null;
   let pair: ReactNode = null;
   if (m2) {
-    const v = pairValues(m, m2, listDays(p.start, p.to), 0),
+    // As the correlations count them: days with nothing logged at all are left out.
+    const cols = columnsOf(listDays(p.start, p.to));
+    const v = pairValues(cols.of(m), cols.of(m2), cols.days, 0),
       r = pearson(v.xs, v.ys);
     pair = (
       <span>
         {(v.n < MIN_PAIR_DAYS || r === null
           ? t('overTime.notEnough')
           : t('overTime.sameDays', { link: linkWords(r), r: fmtR(r), days: plural(v.n, 'day') })) + ' '}
-        <button type="button" className="linkbtn" onClick={() => openPair(m, m2)}>
+        <button type="button" className="linkbtn" onClick={() => openPair(m.key, m2.key)}>
           {t('overTime.explain')}
         </button>
       </span>
@@ -278,12 +297,31 @@ function ChartNotes(p: { from: string; to: string; start: string; m: Metric; m2:
     <>
       {p.start > p.from && (
         <span>
-          {t('overTime.startsOn', { date: shortDate(p.start), what: m2 ? t('overTime.eitherMetric') : m.label })}
+          {t('overTime.startsOn', { date: shortDate(p.start), what: m2 ? t('overTime.eitherMetric') : m.name })}
         </span>
       )}
       {pair}
     </>
   );
+}
+
+/**
+ * Where a chart leaves out days measured another way (before a new type or a unit of another size), a button that
+ * shows them: the range those days cover, charted as they were measured then.
+ */
+function OtherWayNote(p: { from: string; to: string; ms: Shown[] }) {
+  return p.ms.map((s) => {
+    const before = measuredBefore(s, p.from, p.to);
+    if (!before) return null;
+    return (
+      <span key={s.key}>
+        {' '}
+        <button type="button" className="linkbtn" onClick={() => chooseDates(before.from, before.to)}>
+          {t('overTime.otherWay', { name: s.name, date: shortDate(before.to) })}
+        </button>
+      </span>
+    );
+  });
 }
 
 /** The same numbers as a table, newest first, for reading exact values without hovering. It stays open between
@@ -295,7 +333,7 @@ function ChartTable({ list, gran }: { list: Series[]; gran: Gran }) {
       {list.map((s) => {
         const q = s.pts[i]!;
         return (
-          <td key={s.m.key} className={q.v === null ? 'none' : ''}>
+          <td key={s.s.key} className={q.v === null ? 'none' : ''}>
             {q.valueStr + (q.statusStr ? '  ' + q.statusStr : '')}
           </td>
         );
@@ -311,8 +349,8 @@ function ChartTable({ list, gran }: { list: Series[]; gran: Gran }) {
             <tr>
               <th>{granName(gran)}</th>
               {list.map((s) => (
-                <th key={s.m.key} data-user-text>
-                  {s.m.label}
+                <th key={s.s.key} data-user-text>
+                  {s.s.name}
                 </th>
               ))}
             </tr>

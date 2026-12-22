@@ -1,0 +1,175 @@
+// One metric over a range, as the Stats cards say it: defaults count and a kept last value doesn't, a rating by
+// percentage on today's range, an average kept apart on each side of a unit of another size, and a goal judged in its
+// own periods, never scaled to the range's length (the spec's "Goal status in Stats").
+import { beforeEach, expect, test } from 'vitest';
+import { changesIn, goalSummary, measuredBefore, shownOf, statOf, type Shown } from './stats';
+import { chartSeries } from './stats/series';
+import { bucketsOf } from './stats';
+import { fakeToday } from './testing/clock';
+import { seedMetrics } from './testing/fixtures';
+import { TestMetric, loggedOn, typed } from './testing/metric';
+import { addDays, listDays } from './util';
+
+const START = '2026-11-01';
+const shown = (m: TestMetric, day: string): Shown => shownOf(m.def, day)!;
+
+/** A yes/no logged every day from `from` to `to`: yes on the days listed, no on the others. */
+function yesOn(m: TestMetric, from: string, to: string, yes: string[]) {
+  const v = m.versions[0]!;
+  return listDays(from, to).map((d) => loggedOn(d, [m, typed(v, yes.includes(d) ? 1 : 0)]));
+}
+
+/** A yes/no with "on at most 1 day a week": a takeaway, say. */
+function atMostOneDay() {
+  const m = new TestMetric({ name: 'Takeaway', better: 'lower' });
+  m.version(START, { type: 'bool' });
+  m.goal(START, {
+    measure: 'day',
+    direction: 'at_least',
+    target: 1,
+    days_count: 1,
+    days_limit: 'at_most',
+    period: 'week',
+  });
+  return m;
+}
+
+beforeEach(() => fakeToday('2026-12-20')); // a Sunday
+
+// ------------------------------------------------------------ how the goal did (correction A)
+
+test('"at most 1 day a week" over 3 days with that one allowed day: the week is met, not scaled to 3 days', () => {
+  const m = atMostOneDay();
+  seedMetrics([m], yesOn(m, '2026-11-30', '2026-12-06', ['2026-12-02']));
+  const goal = goalSummary(shown(m, '2026-12-03'), '2026-12-01', '2026-12-03')!;
+  expect(goal.text).toBe('Goal met in 1 of 1 week');
+  expect(goal.status).toBe('ok');
+  expect(goal.open).toBe(false);
+  expect(goal.meter).toMatchObject({ value: 1, max: 1 });
+});
+
+test('a 10-day range over two weeks, each with its 1 allowed day: both weeks met', () => {
+  const m = atMostOneDay();
+  seedMetrics([m], yesOn(m, '2026-11-30', '2026-12-13', ['2026-12-02', '2026-12-09']));
+  const goal = goalSummary(shown(m, '2026-12-10'), '2026-12-01', '2026-12-10')!;
+  expect(goal.text).toBe('Goal met in 2 of 2 weeks');
+  expect(goal.status).toBe('ok');
+  expect(goal.meter).toMatchObject({ value: 2, goal: 1, max: 2 });
+});
+
+test('a week still open shows its progress against the whole goal, and "missed" only once it is certain', () => {
+  fakeToday('2026-12-09'); // a Wednesday
+  const gym = new TestMetric({ name: 'Gym' });
+  gym.version(START, { type: 'bool' });
+  gym.goal(START, {
+    measure: 'day',
+    direction: 'at_least',
+    target: 1,
+    days_count: 3,
+    days_limit: 'at_least',
+    ideal: 5,
+    period: 'week',
+  });
+  const takeaway = atMostOneDay();
+  seedMetrics(
+    [gym, takeaway],
+    [
+      loggedOn('2026-12-07', [gym, typed(gym.versions[0]!, 1)], [takeaway, typed(takeaway.versions[0]!, 1)]),
+      loggedOn('2026-12-08', [gym, typed(gym.versions[0]!, 0)], [takeaway, typed(takeaway.versions[0]!, 1)]),
+    ],
+  );
+  const open = goalSummary(shown(gym, '2026-12-09'), '2026-12-07', '2026-12-09')!;
+  expect(open.text).toBe('1 of 3 days so far');
+  expect([open.status, open.open]).toEqual(['neutral', true]);
+  expect(open.meter).toMatchObject({ value: 1, goal: 3, ideal: 5 });
+  // Two takeaways by Tuesday: this week can no longer meet "at most 1 day".
+  const missed = goalSummary(shown(takeaway, '2026-12-09'), '2026-12-07', '2026-12-09')!;
+  expect(missed.text).toBe('2 days so far, at most 1 day');
+  expect([missed.status, missed.open]).toEqual(['low', false]);
+});
+
+test('"3 days a week": met and missed weeks, and the streak counted in weeks', () => {
+  fakeToday('2026-12-14'); // a Monday: its week is still open
+  const gym = new TestMetric({ name: 'Gym' });
+  gym.version(START, { type: 'bool' });
+  gym.goal(START, {
+    measure: 'day',
+    direction: 'at_least',
+    target: 1,
+    days_count: 3,
+    days_limit: 'at_least',
+    period: 'week',
+  });
+  const mwf = (monday: string) => [monday, addDays(monday, 2), addDays(monday, 4)];
+  const yes = [
+    ...['2026-11-02', '2026-11-09', '2026-11-16'].flatMap(mwf),
+    '2026-11-23', // only once that week
+    ...['2026-11-30', '2026-12-07'].flatMap(mwf),
+  ];
+  seedMetrics([gym], yesOn(gym, '2026-11-02', '2026-12-13', yes));
+  const stat = statOf(shown(gym, '2026-12-13'), '2026-11-02', '2026-12-13');
+  expect(stat.main).toBe('16 of 42 days');
+  expect(stat.sub).toBe('Best streak 3 weeks · current 2');
+  expect(stat.goal?.text).toBe('Goal met in 5 of 6 weeks');
+  expect(stat.status).toBe('ok');
+});
+
+// ------------------------------------------------------------ what counts
+
+test('a default counts once its day is over; a kept last value is only shown', () => {
+  const coffee = new TestMetric({ name: 'Coffee', summary: 'total' });
+  const v = coffee.version(START, { type: 'number', unit: 'cups', when_blank: 'default', empty_value: 0 });
+  seedMetrics([coffee], [loggedOn('2026-12-01', [coffee, typed(v, 3)])]);
+  const stat = statOf(shown(coffee, '2026-12-07'), '2026-12-01', '2026-12-07');
+  expect([stat.value, stat.counted]).toEqual([3, 7]);
+  expect(stat.sub).toBe('0.43 cups per day on average');
+});
+
+test('a rating across a new range is averaged by percentage and shown on the range in force', () => {
+  const energy = new TestMetric({ name: 'Energy' });
+  const v1 = energy.version(START, { type: 'scale', min: 0, max: 5, step: 0.5 });
+  const v2 = energy.version('2026-12-01', { type: 'scale', min: 0, max: 10 });
+  seedMetrics(
+    [energy],
+    [
+      loggedOn('2026-11-29', [energy, typed(v1, 2.5)]), // 50%
+      loggedOn('2026-11-30', [energy, typed(v1, 5)]), // 100%
+      loggedOn('2026-12-01', [energy, typed(v2, 5)]),
+      loggedOn('2026-12-02', [energy, typed(v2, 10)]),
+    ],
+  );
+  const s = shown(energy, '2026-12-02');
+  expect(statOf(s, '2026-11-29', '2026-12-02')).toMatchObject({ main: '7.5 / 10', counted: 4 });
+  expect(changesIn(s, '2026-11-29', '2026-12-02')).toEqual([
+    { day: '2026-12-01', otherWay: false, label: '0–10 from here' },
+  ]);
+  expect(measuredBefore(s, '2026-11-29', '2026-12-02')).toBeNull(); // a new range still compares
+  const series = chartSeries(s, bucketsOf('2026-11-29', '2026-12-02', 'day'), 'day');
+  expect(series.pts.map((p) => p.v)).toEqual([5, 10, 5, 10]);
+  expect(series.changes.map((c) => c.i)).toEqual([2]);
+});
+
+test('an average is kept apart on each side of a unit of another size; the chart leaves the other side out', () => {
+  const water = new TestMetric({ name: 'Water', summary: 'average' });
+  const litres = water.version(START, { type: 'number', unit: 'L' });
+  const ml = water.version('2026-12-01', { type: 'number', unit: 'ml' });
+  seedMetrics(
+    [water],
+    [
+      loggedOn('2026-11-29', [water, typed(litres, 2)]),
+      loggedOn('2026-11-30', [water, typed(litres, 3)]),
+      loggedOn('2026-12-01', [water, typed(ml, 2500)]),
+      loggedOn('2026-12-02', [water, typed(ml, 1500)]),
+    ],
+  );
+  const now = shown(water, '2026-12-02');
+  expect(statOf(now, '2026-11-29', '2026-12-02')).toMatchObject({ main: '2,000 ml', counted: 2 });
+  expect(statOf(shown(water, '2026-11-30'), '2026-11-29', '2026-11-30')).toMatchObject({ main: '2.5 L', counted: 2 });
+  expect(changesIn(now, '2026-11-29', '2026-12-02')).toEqual([
+    { day: '2026-12-01', otherWay: true, label: 'measured another way before' },
+  ]);
+  expect(measuredBefore(now, '2026-11-29', '2026-12-02')).toEqual({ from: '2026-11-29', to: '2026-11-30' });
+  const series = chartSeries(now, bucketsOf('2026-11-29', '2026-12-02', 'day'), 'day');
+  expect(series.pts.map((p) => p.v)).toEqual([null, null, 2500, 1500]);
+  expect(series.pts[0]?.valueStr).toBe('Measured another way');
+});

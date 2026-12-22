@@ -1,48 +1,66 @@
 // Months at a glance and Everything logged, with no DOM: what each cell says.
-import { firstLogged, isYes, levelName, valueOf } from '../data';
-import { bucketValue, refStatus, refsFor, statusLabel, valueText, type Bucket, type Status } from '../stats';
+import { readingOn } from '../data';
 import { t } from '../i18n';
-import type { Metric } from '../types';
-import { fmt1, fmtClock, inputNumber, isHM, isSet, monthName } from '../util';
+import { noneLevelOn } from '../metrics/defs';
+import {
+  bucketValue,
+  goalSummary,
+  levelNameOf,
+  startIn,
+  valueText,
+  type Bucket,
+  type DayValues,
+  type Shown,
+  type Status,
+} from '../stats';
+import { fmt1, fmtClock, inputNumber, isHM, monthName } from '../util';
 
 export type MonthCell =
   { kind: 'notyet'; title: string } | { kind: 'value'; status: Status; text: string; title: string };
 
-/** One metric in one month: not tracked yet, or its monthly value with its goal status. */
-export function monthCell(m: Metric, b: Bucket): MonthCell {
-  const first = firstLogged[m.key];
-  if (!first || b.days[b.days.length - 1]! < first) {
-    return { kind: 'notyet', title: t('months.notYet', { name: m.label, month: monthName(b.key) }) };
+/**
+ * One metric in one month: not tracked yet, or its monthly value with how its goal did that month (judged by its own
+ * days, weeks or months, as the cards are). `dv` holds its values over the whole range, read once for every month.
+ */
+export function monthCell(s: Shown, b: Bucket, dv: DayValues | null): MonthCell {
+  const first = b.days[0]!;
+  const last = b.days.at(-1)!;
+  const start = startIn(s.def, first, last);
+  if (start === null || !dv) {
+    return { kind: 'notyet', title: t('months.notYet', { name: s.name, month: monthName(b.key) }) };
   }
-  const refs = refsFor(m, 'month');
-  const r = bucketValue(m, b.days, 'month');
-  const st = refStatus(r.v, refs);
+  const r = bucketValue(s, dv, { key: b.key, days: b.days.filter((d) => d >= start) }, 'month');
+  const goal = r.v === null ? null : goalSummary(s, first, last);
+  const st: Status = r.v === null ? 'empty' : goal && !goal.open ? goal.status : 'neutral';
   const icon = st === 'good' ? '★ ' : st === 'ok' ? '✓ ' : st === 'low' ? '! ' : '';
   const title =
-    m.label +
+    s.name +
     ', ' +
     monthName(b.key) +
     ': ' +
     (r.v === null
       ? t('months.nothing')
-      : valueText(m, r.v, 'month') +
-        (st !== 'neutral' ? ' · ' + statusLabel(st, refs) : '') +
+      : valueText(s, r.v, 'month') +
+        (goal ? ' · ' + goal.text : '') +
         ' · ' +
-        t('series.loggedOf', { logged: r.logged, count: r.n }));
+        t('series.countedOf', { counted: r.counted, count: r.n }));
   return { kind: 'value', status: st, text: r.v === null ? '·' : icon + fmt1(r.v), title };
 }
 
-/** A day's value in the Everything logged table: ✓ for yes, the level's name, the number; – no, · blank. */
-export function loggedCell(m: Metric, day: string): { text: string; cls: string } {
-  const v = valueOf(day, m.key);
-  if (m.type === 'bool') return { cls: v ? 'yes' : 'none', text: v ? '✓' : '–' };
-  if (m.type === 'level') {
-    if (!isSet(v)) return { cls: 'none', text: '·' };
-    return isYes(m, v) ? { cls: 'yes', text: levelName(m, v) } : { cls: 'none', text: '–' };
+/**
+ * A day's value in the Everything logged table, as logged: ✓ for yes, the level's name, the number; – for no and for
+ * a default (no, 0, the "none" level), · for nothing.
+ */
+export function loggedCell(s: Shown, day: string): { text: string; cls: string } {
+  const r = readingOn(s.def, day);
+  if (r.kind !== 'logged' || r.value === null || !r.version) {
+    return r.kind === 'default' && r.counts ? { cls: 'none', text: '–' } : { cls: 'none', text: '·' };
   }
-  if (!isSet(v)) return { cls: 'none', text: '·' };
-  return {
-    cls: '',
-    text: isHM(m) && typeof v === 'number' ? fmtClock(v) : typeof v === 'number' ? inputNumber(v) : String(v),
-  };
+  const v = r.value;
+  if (r.version.type === 'bool') return v === 1 ? { cls: 'yes', text: '✓' } : { cls: 'none', text: '–' };
+  if (r.version.type === 'level') {
+    const none = noneLevelOn(s.def, day)?.score ?? -Infinity;
+    return v > none ? { cls: 'yes', text: r.level?.name ?? levelNameOf(s, v, day) } : { cls: 'none', text: '–' };
+  }
+  return { cls: '', text: isHM(r.version) ? fmtClock(v) : inputNumber(v) };
 }

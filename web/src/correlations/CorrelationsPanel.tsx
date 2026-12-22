@@ -2,14 +2,15 @@
 // grid (Matrix.tsx), and one pair explained in plain words with its chart (PairDetail.tsx). The rules are in pairs.ts,
 // maths.ts and words.ts; the picked pair and the lag are in selection.ts.
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { groupedMetrics } from '../data';
+import { groupedDefs } from '../data';
 import { t, useLanguage } from '../i18n';
 import { saveHash } from '../nav';
+import { shownOf, type Shown } from '../stats';
 import { listDays, scrollToView } from '../util';
 import { FindingList } from './Findings';
 import { PairMatrix } from './Matrix';
 import { PairDetail } from './PairDetail';
-import { cellsFor, findingsOf, realCells, selectedCell, type Cell } from './pairs';
+import { cellsFor, columnsOf, findingsOf, realCells, selectedCell, type Cell } from './pairs';
 import { chooseLag, getCorr, pickPair, subscribeCorr } from './selection';
 
 const LAGS = [
@@ -23,11 +24,15 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
 
   // Every pair is measured once per range, log, lag and language; picking a pair only changes what is explained.
   const all = useMemo(() => {
-    const days = listDays(from, to);
-    const ms = groupedMetrics().flatMap((g) => g.metrics); // by category, so related metrics sit together
-    const cells = cellsFor(ms, days, lag);
+    const cols = columnsOf(listDays(from, to)); // each metric's values read once, for every pair
+    // By category, so related metrics sit together.
+    const ms = groupedDefs()
+      .flatMap((g) => g.metrics)
+      .map((def) => shownOf(def, to))
+      .filter((s): s is Shown => s !== null);
+    const cells = cellsFor(ms, cols, lag);
     const real = realCells(cells);
-    return { version, language, days, ms, cells, real, findings: findingsOf(real) };
+    return { version, language, cols, ms, cells, real, findings: findingsOf(real) };
   }, [from, to, lag, version, language]);
   const sel = selectedCell(all.cells, all.real, pair);
 
@@ -36,7 +41,7 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
   }, [pair, lag]);
 
   const pick = (c: Cell, scroll: boolean) => {
-    pickPair(c.a, c.b);
+    pickPair(c.a.key, c.b.key);
     const detail = document.getElementById('corr-detail');
     if (scroll && detail) scrollToView(detail, 'nearest');
   };
@@ -63,7 +68,7 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
       </div>
       <p className="muted">{t('corr.intro')}</p>
       <div id="corr-findings" className="stack tight">
-        {all.findings && <FindingList findings={all.findings} days={all.days} lag={lag} sel={sel} pick={pick} />}
+        {all.findings && <FindingList findings={all.findings} cols={all.cols} lag={lag} sel={sel} pick={pick} />}
       </div>
       <details className="allpairs">
         <summary>
@@ -76,7 +81,7 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
         </div>
       </details>
       <div id="corr-detail" className="corrdetail">
-        <PairDetail cell={sel} days={all.days} lag={lag} />
+        <PairDetail cell={sel} cols={all.cols} lag={lag} />
       </div>
     </div>
   );

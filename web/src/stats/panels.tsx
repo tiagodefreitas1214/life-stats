@@ -1,19 +1,30 @@
 // The Stats panels under the cards: Months at a glance, By weekday, Everything logged in this range, and the export
 // links. (How the metrics move together is in correlations/.)
 import { CatDot } from '../components/CatDot';
-import { catVars, entries, groupedMetrics } from '../data';
+import { catVars, groupedDefs, loggedDay, shortName } from '../data';
 import { t } from '../i18n';
 import { goDay } from '../log/session';
+import type { MetricDef } from '../metrics/defs';
 import { showView } from '../nav';
-import { bucketsOf, unitShort } from '../stats';
-import type { Metric } from '../types';
+import { bucketsOf, dayValues, shownOf, startIn, unitShort, type Shown } from '../stats';
 import { listDays, longDate, monthShort, shortDate, weekdayAbbr, weekdayShort } from '../util';
 import { loggedCell, monthCell } from './tables';
 import { weekdays } from './weekdays';
 
 /** Each metric month by month; a click opens that month of that metric in the chart. */
-export function MonthsPanel(p: { from: string; to: string; onMonth: (m: Metric, from: string, to: string) => void }) {
+export function MonthsPanel(p: {
+  from: string;
+  to: string;
+  onMonth: (def: MetricDef, from: string, to: string) => void;
+}) {
   const months = bucketsOf(p.from, p.to, 'month');
+  // Each metric as measured at the range's end, its values read once for every month.
+  const rowOf = (def: MetricDef) => {
+    const s = shownOf(def, p.to);
+    if (!s) return null;
+    const start = startIn(def, p.from, p.to);
+    return { s, dv: start ? dayValues(s, start, p.to) : null };
+  };
   return (
     <div className="panel">
       <div className="panelhead">
@@ -36,43 +47,46 @@ export function MonthsPanel(p: { from: string; to: string; onMonth: (m: Metric, 
               </tr>
             </thead>
             <tbody>
-              {groupedMetrics().flatMap((g) => [
+              {groupedDefs().flatMap((g) => [
                 <tr key={g.cat.key} className="catrow" style={catVars(g.cat)}>
                   <th colSpan={months.length + 1} scope="colgroup" data-user-text>
                     <CatDot />
                     {g.cat.label}
                   </th>
                 </tr>,
-                ...g.metrics.map((m) => (
-                  <tr key={g.cat.key + '|' + m.key}>
-                    <th scope="row" data-user-text>
-                      {m.short || m.label}
-                      <span className="unit">{unitShort(m)}</span>
-                    </th>
-                    {months.map((b) => {
-                      const c = monthCell(m, b);
-                      return (
-                        <td key={b.key}>
-                          {c.kind === 'notyet' ? (
-                            <span className="mcell notyet" title={c.title}>
-                              —
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              className={'mcell s-' + c.status}
-                              title={c.title}
-                              aria-label={c.title}
-                              onClick={() => p.onMonth(m, b.days[0]!, b.days[b.days.length - 1]!)}
-                            >
-                              {c.text}
-                            </button>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                )),
+                ...g.metrics
+                  .map(rowOf)
+                  .filter((row) => row !== null)
+                  .map(({ s, dv }) => (
+                    <tr key={g.cat.key + '|' + s.key}>
+                      <th scope="row" data-user-text>
+                        {s.short}
+                        <span className="unit">{unitShort(s)}</span>
+                      </th>
+                      {months.map((b) => {
+                        const c = monthCell(s, b, dv);
+                        return (
+                          <td key={b.key}>
+                            {c.kind === 'notyet' ? (
+                              <span className="mcell notyet" title={c.title}>
+                                —
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className={'mcell s-' + c.status}
+                                title={c.title}
+                                aria-label={c.title}
+                                onClick={() => p.onMonth(s.def, b.days[0]!, b.days[b.days.length - 1]!)}
+                              >
+                                {c.text}
+                              </button>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  )),
               ])}
             </tbody>
           </table>
@@ -83,7 +97,7 @@ export function MonthsPanel(p: { from: string; to: string; onMonth: (m: Metric, 
 }
 
 /** Each metric's average on each day of the week, and the weekdays that stand out. */
-export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric) => void }) {
+export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: MetricDef) => void }) {
   const w = weekdays(p.from, p.to);
   return (
     <div className="panel">
@@ -95,10 +109,10 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
         {w && w.notes.length > 0 && (
           <ul className="notes">
             {w.notes.map((n) => (
-              <li key={n.m.key} style={catVars(n.cat)}>
+              <li key={n.s.key} style={catVars(n.cat)}>
                 <CatDot />
                 <span>
-                  <b data-user-text>{n.m.label}</b>
+                  <b data-user-text>{n.s.name}</b>
                   {' ' + n.text}
                 </span>
               </li>
@@ -131,16 +145,16 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
                   </th>
                 </tr>
                 {g.rows.map((r) => (
-                  <tr key={r.m.key}>
+                  <tr key={r.s.key}>
                     <th scope="row">
                       <button
                         type="button"
                         className="linkbtn plain"
-                        title={t('stats.showInChart', { name: r.m.label })}
-                        onClick={() => p.onChart(r.m)}
+                        title={t('stats.showInChart', { name: r.s.name })}
+                        onClick={() => p.onChart(r.s.def)}
                         data-user-text
                       >
-                        {r.m.short || r.m.label}
+                        {r.s.short}
                       </button>
                     </th>
                     {w.order
@@ -179,8 +193,11 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (m: Metric
 export function LoggedPanel({ from, to }: { from: string; to: string }) {
   const days = listDays(from, to)
     .reverse()
-    .filter((d) => entries[d]);
-  const groups = groupedMetrics();
+    .filter((d) => loggedDay(d) !== undefined);
+  // Each column as measured at the range's end; the cells show each day as it was logged.
+  const groups = groupedDefs()
+    .map((g) => ({ cat: g.cat, metrics: g.metrics.map((def) => shownOf(def, to)).filter((s): s is Shown => !!s) }))
+    .filter((g) => g.metrics.length);
   const ms = groups.flatMap((g) => g.metrics);
   return (
     <div className="panel">
@@ -202,9 +219,9 @@ export function LoggedPanel({ from, to }: { from: string; to: string }) {
             </tr>
             <tr>
               <th className="daycol">{t('logged.day')}</th>
-              {ms.map((m) => (
-                <th key={m.key} data-user-text>
-                  {m.short || m.label}
+              {ms.map((s) => (
+                <th key={s.key} data-user-text>
+                  {shortName(s.def)}
                 </th>
               ))}
             </tr>
@@ -228,10 +245,10 @@ export function LoggedPanel({ from, to }: { from: string; to: string }) {
                 }}
               >
                 <td className="daycol">{weekdayShort(d) + ' ' + shortDate(d)}</td>
-                {ms.map((m) => {
-                  const c = loggedCell(m, d);
+                {ms.map((s) => {
+                  const c = loggedCell(s, d);
                   return (
-                    <td key={m.key} className={c.cls}>
+                    <td key={s.key} className={c.cls}>
                       {c.text}
                     </td>
                   );

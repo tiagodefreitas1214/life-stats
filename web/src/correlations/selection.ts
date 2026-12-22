@@ -1,9 +1,8 @@
 // Which pair the correlation panel explains, and whether it compares the same day or the next: a small store, kept
-// in the address ("pair=sleep,happiness&lag=1"). Apart from the Stats place, so picking a pair redraws only the panel.
+// in the address ("pair=<id>,<id>&lag=1"). Apart from the Stats place, so picking a pair redraws only the panel.
 import { flushSync } from 'react-dom';
 import { isMetric } from '../data';
 import type { Place } from '../shell/hash';
-import type { Metric } from '../types';
 import { scrollToView } from '../util';
 
 interface CorrSelection {
@@ -34,12 +33,13 @@ export function startCorr(at: Place) {
   update({ pair, lag: at.lag === '1' ? 1 : 0 });
 }
 
-export const pickPair = (a: Metric, b: Metric) => update({ ...selection, pair: [a.key, b.key] });
+/** Explain the pair of these two metrics, by id. */
+export const pickPair = (a: string, b: string) => update({ ...selection, pair: [a, b] });
 export const chooseLag = (lag: 0 | 1) => update({ ...selection, lag });
 
 /** Explain one pair from elsewhere on the page (the compare chart): on the same day, drawn, then brought into view. */
-export function openPair(a: Metric, b: Metric) {
-  flushSync(() => update({ pair: [a.key, b.key], lag: 0 }));
+export function openPair(a: string, b: string) {
+  flushSync(() => update({ pair: [a, b], lag: 0 }));
   const detail = document.getElementById('corr-detail');
   if (detail) scrollToView(detail);
 }

@@ -1,16 +1,62 @@
-// Which pairs of metrics are measured and shown, with no DOM: every pair's correlation over a range (the same day, or
-// one metric against another the next day), the pair to explain, the findings worth reading first, and one pair
-// ready to describe. The numbers come from maths.ts, the words from words.ts.
-import { colorOf, nameOf, type CategoryWithSlot } from '../data';
+// Which pairs of metrics are measured and shown, with no DOM: each metric's values over a range, every pair's
+// correlation (the same day, or one metric against another the next day), the pair to explain, the findings worth
+// reading first, and one pair ready to describe. The numbers come from maths.ts, the words from words.ts.
+//
+// A value is what Stats counts (a default once its day is over, a rating by percentage on the range shown, only the
+// days measured like the shown version), but a day with nothing logged at all is left out: a day you didn't open the
+// app says nothing about how two metrics move together, and defaults on it would link them by themselves.
+import { loggedDay, type CategoryWithSlot } from '../data';
 import { t } from '../i18n';
-import type { Metric } from '../types';
+import { dayValues, startIn, type Shown } from '../stats';
 import { plural } from '../util';
-import { MIN_PAIR_DAYS, confidenceOf, pairValues, pearson, strength, type Confidence, type PairValues } from './maths';
+import {
+  MIN_PAIR_DAYS,
+  confidenceOf,
+  pairValues,
+  pearson,
+  strength,
+  type Column,
+  type Confidence,
+  type PairValues,
+} from './maths';
+
+/** The days of a range and each metric's values on them, read once per range. */
+export interface Columns {
+  days: string[];
+  of: (s: Shown) => Column;
+}
+
+/** Each metric's values over `days` (consecutive), kept as they are read. */
+export function columnsOf(days: string[]): Columns {
+  const kept = new Map<string, Column>();
+  const from = days[0];
+  const to = days.at(-1);
+  const logged = days.map((d) => loggedDay(d) !== undefined);
+  return {
+    days,
+    of(s) {
+      let col = kept.get(s.key);
+      if (!col) {
+        const start = from && to ? startIn(s.def, from, to) : null;
+        const out: (number | null)[] = new Array<number | null>(days.length).fill(null);
+        if (start && to) {
+          const dv = dayValues(s, start, to);
+          const offset = days.indexOf(start);
+          dv.v.forEach((v, i) => {
+            if (logged[offset + i]) out[offset + i] = v;
+          });
+        }
+        kept.set(s.key, (col = out));
+      }
+      return col;
+    },
+  };
+}
 
 /** One pair; with a lag, `a` is read on a day and `b` on the next. */
 export interface Cell {
-  a: Metric;
-  b: Metric;
+  a: Shown;
+  b: Shown;
   n: number;
   r: number | null;
   /** Enough days with both logged, and both changed. */
@@ -21,7 +67,7 @@ export interface Cell {
 /** A pair with a correlation to show. */
 export type RealCell = Cell & { r: number; conf: Confidence };
 
-export const cellKey = (a: Metric, b: Metric) => a.key + '|' + b.key;
+export const cellKey = (a: Shown, b: Shown) => a.key + '|' + b.key;
 
 /** What picking a pair does: explain it, and with `scroll` bring the explanation into view. */
 export type Pick = (c: Cell, scroll: boolean) => void;
@@ -30,13 +76,13 @@ export type Pick = (c: Cell, scroll: boolean) => void;
  * Every pair, keyed 'keyA|keyB'. On the same day each pair once (the lower triangle of the metrics in category
  * order); with a lag every metric against every one, itself included.
  */
-export function cellsFor(ms: Metric[], days: string[], lag: number): Map<string, Cell> {
+export function cellsFor(ms: Shown[], cols: Columns, lag: number): Map<string, Cell> {
   const cells = new Map<string, Cell>();
   for (let i = lag ? 0 : 1; i < ms.length; i++) {
     for (let j = 0; j < (lag ? ms.length : i); j++) {
       const a = ms[j]!,
         b = ms[i]!;
-      const p = pairValues(a, b, days, lag);
+      const p = pairValues(cols.of(a), cols.of(b), cols.days, lag);
       const r = pearson(p.xs, p.ys);
       const ok = p.n >= MIN_PAIR_DAYS && r !== null;
       cells.set(cellKey(a, b), { a, b, n: p.n, r, ok, conf: ok ? confidenceOf(r, p.n) : null });
@@ -78,7 +124,7 @@ export function findingsOf(real: RealCell[]): Findings | null {
   const top: RealCell[] = [];
   let same = 0;
   for (const c of found) {
-    const expected = c.a.category === c.b.category;
+    const expected = c.a.cat.key === c.b.cat.key;
     if (expected && same >= 2) continue;
     if (expected) same++;
     top.push(c);
@@ -104,15 +150,12 @@ export const corrFill = (r: number, faded: boolean) =>
   '%, var(--surface))';
 
 /** The grid's columns grouped by category: each category's name spans its own metrics. */
-export function catSpans(
-  cols: Metric[],
-  catOf: (m: Metric) => CategoryWithSlot,
-): { cat: CategoryWithSlot; n: number }[] {
+export function catSpans(cols: Shown[]): { cat: CategoryWithSlot; n: number }[] {
   const spans: { cat: CategoryWithSlot; n: number }[] = [];
   for (const m of cols) {
-    const cat = catOf(m),
+    const cat = m.cat,
       last = spans[spans.length - 1];
-    if (last && last.cat === cat) last.n++;
+    if (last && last.cat.key === cat.key) last.n++;
     else spans.push({ cat, n: 1 });
   }
   return spans;
@@ -130,29 +173,29 @@ export function twoByTwo(xs: number[], ys: number[]): { yes: number; no: number;
 
 /** One pair, ready to describe: `a` is the grouping side, `b` the side described. */
 export interface PairFacts extends PairValues {
-  a: Metric;
-  b: Metric;
+  a: Shown;
+  b: Shown;
   r: number | null;
   lag: number;
   color: string;
   /** The metric read on the earlier day. */
-  first: Metric;
-  second: Metric;
+  first: Shown;
+  second: Shown;
 }
 
 /**
  * One pair, ready to describe. For yes/no × number the yes/no metric becomes the grouping side.
  * With a lag, the label of the metric read on the other day says so.
  */
-export function pairFacts(ma: Metric, mb: Metric, days: string[], lagIn: number): PairFacts {
+export function pairFacts(ma: Shown, mb: Shown, cols: Columns, lagIn: number): PairFacts {
   let a = ma,
     b = mb,
     lag = lagIn;
-  if (a.type !== 'bool' && b.type === 'bool') {
+  if (a.version.type !== 'bool' && b.version.type === 'bool') {
     [a, b] = [b, a];
     lag = -lag;
   }
-  const { xs, ys, n, ds, ts } = pairValues(a, b, days, lag);
+  const { xs, ys, n, ds, ts } = pairValues(cols.of(a), cols.of(b), cols.days, lag);
   const r = pearson(xs, ys);
   const f: PairFacts = {
     a,
@@ -164,13 +207,13 @@ export function pairFacts(ma: Metric, mb: Metric, days: string[], lagIn: number)
     lag,
     ds,
     ts,
-    color: colorOf(b),
+    color: b.color,
     first: lag < 0 ? b : a,
     second: lag < 0 ? a : b,
   };
   if (lag) {
     const word = (name: string) => t(lag > 0 ? 'corr.nextDayOf' : 'corr.dayBeforeOf', { name });
-    f.b = Object.assign({}, b, { label: word(b.label), short: word(nameOf(b)) });
+    f.b = { ...b, name: word(b.name), short: word(b.short) };
   }
   return f;
 }

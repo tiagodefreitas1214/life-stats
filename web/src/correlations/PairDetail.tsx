@@ -1,11 +1,10 @@
 // One pair explained: what the log shows, how big and how sure, the gauge, its chart, and what it could mean.
 import type { ReactNode } from 'react';
 import { Scatter, Strip } from '../charts/Scatter';
-import { nameOf } from '../data';
 import { t } from '../i18n';
 import { plural } from '../util';
 import { MIN_PAIR_DAYS, confidenceOf, fisherCI, medianSplit, slopeOf } from './maths';
-import { pairFacts, twoByTwo, type Cell, type PairFacts } from './pairs';
+import { pairFacts, twoByTwo, type Cell, type Columns, type PairFacts } from './pairs';
 import { meaningsOf } from './meanings';
 import { confText, directionText, fmtR, groupSentence, headline, linkWords, sizeText, sureText } from './words';
 
@@ -47,28 +46,30 @@ function Gauge({ r, ci }: { r: number; ci: [number, number] | null }) {
 }
 
 /** One pair explained: what the log shows, how big and how sure, its chart, and what it could mean. */
-export function PairDetail({ cell, days, lag }: { cell: Cell | null; days: string[]; lag: number }) {
+export function PairDetail({ cell, cols, lag }: { cell: Cell | null; cols: Columns; lag: number }) {
   if (!cell) {
     return <p className="muted">{t('corr.needDays', { n: MIN_PAIR_DAYS, all: t('presets.all') })}</p>;
   }
-  const f = pairFacts(cell.a, cell.b, days, lag);
+  const f = pairFacts(cell.a, cell.b, cols, lag);
   const { a, b, xs, n, r } = f;
   return (
     <>
       {n < MIN_PAIR_DAYS || r === null ? (
         <>
-          <h3 data-user-text>{a.label + ' × ' + b.label}</h3>
+          <h3 data-user-text>{a.name + ' × ' + b.name}</h3>
           <p>
             {n < MIN_PAIR_DAYS
               ? t('corr.onlyDays', { days: plural(n, 'day'), n: MIN_PAIR_DAYS })
-              : t('corr.sameEvery', { name: (new Set(xs).size === 1 ? a : b).label })}
+              : t('corr.sameEvery', { name: (new Set(xs).size === 1 ? a : b).name })}
           </p>
         </>
       ) : (
         <Measured f={f} r={r} />
       )}
       {n > 0 && <PairChart f={f} />}
-      {n > 0 && !(a.type === 'bool' && b.type === 'bool') && <p className="hint">{t('corr.dotHint')}</p>}
+      {n > 0 && !(a.version.type === 'bool' && b.version.type === 'bool') && (
+        <p className="hint">{t('corr.dotHint')}</p>
+      )}
       {n >= MIN_PAIR_DAYS && r !== null && (
         <>
           <h4>{t('corr.couldMean')}</h4>
@@ -93,7 +94,7 @@ function Measured({ f, r }: { f: PairFacts; r: number }) {
   return (
     <>
       <div className="pairhead">
-        <h3 data-user-text>{f.a.label + ' × ' + f.b.label}</h3>
+        <h3 data-user-text>{f.a.name + ' × ' + f.b.name}</h3>
         <span className="pill s-neutral">{linkWords(r, 'label')}</span>
         <span className={'pill conf-' + conf}>{confText(conf)}</span>
       </div>
@@ -109,7 +110,7 @@ function Measured({ f, r }: { f: PairFacts; r: number }) {
 /** Two yes/no habits as a table; a yes/no habit and a number as rows of dots; two numbers as a scatter. */
 function PairChart({ f }: { f: PairFacts }): ReactNode {
   const { a, b, xs, ys } = f;
-  if (a.type === 'bool' && b.type === 'bool') {
+  if (a.version.type === 'bool' && b.version.type === 'bool') {
     const [withA, withoutA] = twoByTwo(xs, ys);
     const row = (label: string, x: { yes: number; no: number; pct: string }) => (
       <tr>
@@ -125,20 +126,20 @@ function PairChart({ f }: { f: PairFacts }): ReactNode {
           <thead>
             <tr>
               <th />
-              <th scope="col">{nameOf(b) + ' ✓'}</th>
-              <th scope="col">{t('corr.withoutName', { name: nameOf(b) })}</th>
-              <th scope="col">{t('corr.shareWith', { name: nameOf(b) })}</th>
+              <th scope="col">{b.short + ' ✓'}</th>
+              <th scope="col">{t('corr.withoutName', { name: b.short })}</th>
+              <th scope="col">{t('corr.shareWith', { name: b.short })}</th>
             </tr>
           </thead>
           <tbody>
-            {row(nameOf(a) + ' ✓', withA!)}
-            {row(t('corr.withoutName', { name: nameOf(a) }), withoutA!)}
+            {row(a.short + ' ✓', withA!)}
+            {row(t('corr.withoutName', { name: a.short }), withoutA!)}
           </tbody>
         </table>
       </div>
     );
   }
-  if (a.type === 'bool') {
+  if (a.version.type === 'bool') {
     return (
       <>
         <p className="muted">{groupSentence(a, b, xs, ys)}</p>

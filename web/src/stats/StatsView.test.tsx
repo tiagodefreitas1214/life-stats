@@ -8,6 +8,7 @@ import { getDayState, loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
 import { seedStore } from '../testing/fixtures';
+import { metricId } from '../testing/local';
 import { statsLog } from './fixtures';
 import { getPlace, startStatsPlace } from './place';
 import { StatsView } from './StatsView';
@@ -33,7 +34,7 @@ const open = () =>
     </>,
   );
 const summary = () => document.getElementById('range-summary')?.textContent;
-const card = (key: string) => document.querySelector<HTMLElement>('.statcard[data-key="' + key + '"]')!;
+const card = (key: string) => document.querySelector<HTMLElement>('.statcard[data-key="' + metricId(key) + '"]')!;
 
 test('nothing is drawn until the tab opens; then this week, charting the first metric', () => {
   const { rerender } = render(<StatsView open={false} />);
@@ -67,14 +68,14 @@ test('a click on a card charts that metric and brings the chart into view', () =
   open();
   fireEvent.click(card('happy'));
   expect(card('happy').getAttribute('aria-pressed')).toBe('true');
-  expect((document.getElementById('chart-metric') as HTMLSelectElement).value).toBe('happy');
+  expect((document.getElementById('chart-metric') as HTMLSelectElement).value).toBe(metricId('happy'));
   expect(screen.getByRole('img', { name: /^Happiness, rating \(0–10\)/ })).toBeTruthy();
   expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
 });
 
 test('comparing stacks a second chart, and yes/no habits can’t be shown day by day', () => {
   open();
-  fireEvent.change(document.getElementById('chart-compare')!, { target: { value: 'gym' } });
+  fireEvent.change(document.getElementById('chart-compare')!, { target: { value: metricId('gym') } });
   expect(screen.getAllByRole('img')).toHaveLength(2);
   const day = screen.getByRole('button', { name: 'Day' }) as HTMLButtonElement;
   expect(day.disabled).toBe(true);
@@ -111,9 +112,14 @@ test('a month opens in the chart, as a custom range', () => {
   open();
   fireEvent.click(screen.getByRole('button', { name: 'All time' }));
   fireEvent.click(screen.getByRole('button', { name: /^Happiness, November 2026:/ }));
-  // All time starts on the first day logged, so its November starts there too.
-  expect(getPlace()).toMatchObject({ range: 'custom', from: '2026-11-02', to: '2026-11-30', metric: 'happy' });
-  expect((document.getElementById('r-from') as HTMLInputElement).value).toBe('2026-11-02');
+  // All time starts where the data does (the metrics' first day, 1 November), so its November starts there too.
+  expect(getPlace()).toMatchObject({
+    range: 'custom',
+    from: '2026-11-01',
+    to: '2026-11-30',
+    metric: metricId('happy'),
+  });
+  expect((document.getElementById('r-from') as HTMLInputElement).value).toBe('2026-11-01');
 });
 
 test('a day in Everything logged opens on the Log tab', async () => {
@@ -124,4 +130,11 @@ test('a day in Everything logged opens on the Log tab', async () => {
   fireEvent.click(screen.getByTitle('Edit Monday, 7 December 2026'));
   expect(showView.mock.calls[0]?.[0]).toBe('today');
   await waitFor(() => expect(getDayState().day).toBe('2026-12-07'));
+});
+
+test('with no metrics at all the tab says so, with its range and nothing else', () => {
+  seedStore({ defs: { metrics: [] } });
+  open();
+  expect(screen.getByText('No metrics yet.')).toBeTruthy();
+  expect(document.getElementById('chart-panel')).toBeNull();
 });

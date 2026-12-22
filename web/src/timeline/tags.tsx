@@ -1,8 +1,10 @@
-// Event tags: their names and colours from the config, a tag as a chip, and the toggle buttons that pick tags.
-import { CONFIG } from '../data';
+// Event tags: their names and colours from the definitions, a tag as a chip, and the toggle buttons that pick tags.
+import { DEFS } from '../data';
 import { t } from '../i18n';
+import { tagKey } from '../repository/rules';
 
-const tagList = () => CONFIG?.eventTags ?? [];
+/** The live tags in their order, by the key an event stores. */
+const tagList = () => (DEFS?.tags ?? []).map((x) => ({ key: tagKey(x), label: x.name || tagKey(x) }));
 
 // The built-in tags, by key, with their English names (the demo's TAGS in demo/metrics.ts). The page can't tell
 // whether someone wrote a name themselves, so a tag is translated while its name is still the default one.
@@ -15,7 +17,7 @@ const DEFAULT_TAGS: Record<string, string> = {
   social: 'Social',
 };
 
-/** A tag's name in the config, or undefined when the config no longer has it. */
+/** A tag's name, or undefined when the tag is no longer there. */
 const ownLabel = (key: string): string | undefined => tagList().find((x) => x.key === key)?.label;
 
 /** Whether a tag still has its default name, which is shown translated, rather than words someone wrote. */
@@ -24,13 +26,13 @@ const isDefaultTag = (key: string): boolean => {
   return label !== undefined && DEFAULT_TAGS[key] === label;
 };
 
-/** A tag's name from the config (a default one in the page's language); a tag no longer there shows its key. */
+/** A tag's name (a default one in the page's language); a tag no longer there shows its key. */
 export const tagLabel = (key: string): string => (isDefaultTag(key) ? t('tags.' + key) : (ownLabel(key) ?? key));
 
 /** data-user-text marks the names someone wrote, which are never translated. */
 const userText = (key: string) => (isDefaultTag(key) ? undefined : true);
 
-/** Tags take the category colours in turn; a tag no longer in the config is grey. */
+/** Tags take the category colours in turn; a tag no longer there is grey. */
 function tagVars(key: string) {
   const i = tagList().findIndex((x) => x.key === key);
   return { '--tag': i < 0 ? 'var(--muted)' : `var(--cat-${(i % 5) + 1})` };
@@ -45,8 +47,8 @@ export function TagChip({ tag }: { tag: string }) {
 }
 
 /**
- * Toggle buttons for tags, in a named group: the config's tags, then any chosen tag it no longer has (an old event
- * keeps its tags).
+ * Toggle buttons for tags, in a named group: the live tags, then any chosen tag no longer there (an old event keeps
+ * its tags).
  */
 export function TagPicker({
   label,

@@ -1,14 +1,13 @@
-// Every metric in the range as a card, by category: its figure, goal status, change against the period before, a
-// small trend and the goal bar. A click charts that metric.
+// Every metric in the range as a card, by category: its figure, how its goal did, the change against the period
+// before, a small trend and the goal bar. A click charts that metric.
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
-import { meterOf } from '../components/meter';
 import { ProgressBar } from '../components/ProgressBar';
 import { Sparkline } from '../charts/Sparkline';
-import { catVars, groupedMetrics, valueOf } from '../data';
+import { catVars, groupedDefs } from '../data';
 import { t } from '../i18n';
-import { computeStat, goalText, granFor, statusWord, type Gran } from '../stats';
-import type { Metric } from '../types';
+import type { MetricDef } from '../metrics/defs';
+import { goalText, granFor, shownOf, statOf, statusWord, type Gran } from '../stats';
 import { deltaOf, sparkOf, splitMain } from './cards';
 import type { Previous } from './range';
 
@@ -17,17 +16,17 @@ export function StatCards(p: {
   to: string;
   prev: Previous | null;
   charted: string;
-  onChart: (m: Metric) => void;
+  onChart: (def: MetricDef) => void;
 }) {
   const gran = granFor(p.from, p.to);
   return (
     <div className="cats" id="stat-cards">
-      {groupedMetrics().map((g) => (
+      {groupedDefs().map((g) => (
         <section key={g.cat.key} className="cat" style={catVars(g.cat)}>
           <CatHead cat={g.cat} />
           <div className="statgrid">
-            {g.metrics.map((m) => (
-              <StatCard key={m.key} {...p} m={m} gran={gran} pressed={m.key === p.charted} />
+            {g.metrics.map((def) => (
+              <StatCard key={def.metric.id} {...p} def={def} gran={gran} pressed={def.metric.id === p.charted} />
             ))}
           </div>
         </section>
@@ -37,29 +36,32 @@ export function StatCards(p: {
 }
 
 function StatCard(p: {
-  m: Metric;
+  def: MetricDef;
   from: string;
   to: string;
   prev: Previous | null;
   gran: Gran;
   pressed: boolean;
-  onChart: (m: Metric) => void;
+  onChart: (def: MetricDef) => void;
 }) {
-  const { m } = p;
-  const s = computeStat(m, p.from, p.to, valueOf);
-  const delta = deltaOf(m, s, p.prev);
-  const spark = sparkOf(m, p.from, p.to, p.gran);
-  const [figure, rest] = splitMain(m, s.main);
-  const open = () => p.onChart(m);
+  const shown = shownOf(p.def, p.to);
+  if (!shown) return null;
+  const s = statOf(shown, p.from, p.to);
+  const delta = deltaOf(shown, s, p.prev);
+  const spark = sparkOf(shown, p.from, p.to, p.gran);
+  const [figure, rest] = splitMain(shown, s.main);
+  const open = () => p.onChart(p.def);
+  const goal = s.goal;
+  const inProgress = !!goal?.open && s.status !== 'empty';
   // The same slots in the same order for every metric, so tiles and rows can line them up (style.css).
   return (
     <div
       className="statcard"
-      data-key={m.key}
+      data-key={shown.key}
       role="button"
       tabIndex={0}
       aria-pressed={p.pressed}
-      title={t('stats.showInChart', { name: m.label })}
+      title={t('stats.showInChart', { name: shown.name })}
       onClick={open}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -70,9 +72,11 @@ function StatCard(p: {
     >
       <div className="sc-name">
         <CatDot />
-        <span data-user-text>{m.label}</span>
+        <span data-user-text>{shown.name}</span>
       </div>
-      <span className={'sc-status pill s-' + s.status}>{statusWord(s.status, s.goal)}</span>
+      <span className={'sc-status pill s-' + (inProgress ? 'neutral' : s.status)}>
+        {statusWord(s.status, inProgress)}
+      </span>
       <div className="sc-value">
         <strong>{figure}</strong>
         {rest ? <span>{rest}</span> : null}
@@ -88,9 +92,15 @@ function StatCard(p: {
       </div>
       <div className="sc-trend">{spark && <Sparkline spark={spark} />}</div>
       <div className="sc-goal">
-        {meterOf(s) ? <ProgressBar stat={s} /> : <span className="nogoal">{m.goal ? '' : t('goal.none')}</span>}
+        {goal?.meter ? (
+          <ProgressBar meter={goal.meter} />
+        ) : (
+          <span className="nogoal">{goal ? goal.text : t('goal.none')}</span>
+        )}
       </div>
-      <div className="sc-goaltext hint">{s.goal ? goalText(s.goal, s.unitWord) : ''}</div>
+      <div className="sc-goaltext hint">
+        {goal ? (goal.meter ? goal.text + ' · ' : '') + goalText(shown, goal.goal, goal.version) : ''}
+      </div>
     </div>
   );
 }

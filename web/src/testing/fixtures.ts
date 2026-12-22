@@ -1,25 +1,15 @@
 // What the page's tests share: the default settings, a new fake repository, and the store filled in one call.
 // No vitest import here: see repository/contract.test.ts.
-import type { Entry } from '../bridge';
-import {
-  setConfig,
-  setDefinitions,
-  setEntries,
-  setEvents,
-  setLog,
-  setRepository,
-  setSkipped,
-  setWeekStart,
-} from '../data';
+import { DEFS, setDefinitions, setEvents, setLog, setRepository, setSkipped, setWeekStart } from '../data';
+import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
+import type { Day } from '../model/types';
 import { definitionsOf } from '../repository/definitions';
 import { MemoryRepository, type DefinitionRows } from '../repository/memory';
 import type { LoggedDay, Repository, Skip, TimelineEvent } from '../repository/types';
 import { SETTING_OPTIONS } from '../settings/options';
-import type { Day } from '../model/types';
-import type { Config } from '../types';
-import { TEST_CONFIG } from './config';
-import { configRows, levelId, metricId, versionId } from './local';
+import { TEST_DEFS, type TestDefs } from './definitions';
+import { definitionRows, levelId, metricId, versionId } from './local';
 import type { TestMetric } from './metric';
 import { NOW } from './model';
 
@@ -35,26 +25,26 @@ export const DEFAULT_SETTINGS: Record<string, string> = Object.fromEntries(
 );
 
 /**
- * `config` as the data model's rows (each metric's ids derived from its key: testing/local.ts), then changed by
- * `define`: what the old config can't say, such as a +1 metric or a second version.
+ * `defs` as the data model's rows (each metric's ids derived from its key: testing/local.ts), then changed by
+ * `define`: what one version per metric can't say, such as a second version or a pause.
  */
-export function testRows(config: Config = TEST_CONFIG, define?: (rows: EditableRows) => void): DefinitionRows {
-  const rows = configRows(config, makeRows(TEST_PROFILE, NOW));
+export function testRows(defs: TestDefs = TEST_DEFS, define?: (rows: EditableRows) => void): DefinitionRows {
+  const rows = definitionRows(defs, makeRows(TEST_PROFILE, NOW));
   define?.(rows as EditableRows);
   return rows;
 }
 
-/** The version row of a test config's metric, in rows a `define` is given. */
+/** The version row of a test metric, in rows a `define` is given. */
 export const versionOf = (rows: EditableRows, key: string) => rows.versions.find((v) => v.id === versionId(key))!;
 
-/** A new fake repository on `config`, every setting at its default, with `events` already saved. */
+/** A new fake repository on `defs`, every setting at its default, with `events` already saved. */
 export const memoryRepository = (
-  config: Config = TEST_CONFIG,
+  defs: TestDefs = TEST_DEFS,
   events: TimelineEvent[] = [],
   define?: (rows: EditableRows) => void,
 ) =>
   new MemoryRepository({
-    definitions: testRows(config, define),
+    definitions: testRows(defs, define),
     settings: DEFAULT_SETTINGS,
     settingOptions: SETTING_OPTIONS,
     profileId: TEST_PROFILE,
@@ -62,8 +52,8 @@ export const memoryRepository = (
   });
 
 /**
- * A day as the repository gives it, for test config metrics named by key: a number (a yes/no's 1 or 0) as the typed
- * value, a level by its name; `taps`, a +1 metric's taps summed. All under each metric's first version.
+ * A day as the repository gives it, for test metrics named by key: a number (a yes/no's 1 or 0) as the typed value,
+ * a level by its name; `taps`, a +1 metric's taps summed. All under each metric's first version.
  */
 export function logged(
   day: Day,
@@ -86,15 +76,20 @@ export function logged(
   };
 }
 
-/** What seedStore puts in the store. Left out: TEST_CONFIG, nothing logged, and a new fake repository. */
+/** A test metric's definition in the store, by its key. */
+export function defOf(key: string): MetricDef {
+  const def = DEFS?.metrics.find((d) => d.metric.id === metricId(key));
+  if (!def) throw new Error(`no metric "${key}" in the store`);
+  return def;
+}
+
+/** What seedStore puts in the store. Left out: TEST_DEFS, nothing logged, and a new fake repository. */
 export interface Seed {
-  config?: Config;
-  /** Changes to the config's rows, for the store and the fake repository alike. */
+  defs?: TestDefs;
+  /** Changes to the definitions' rows, for the store and the fake repository alike. */
   define?: (rows: EditableRows) => void;
-  /** What the Log and Missing data read: logged days by metric id (see logged()). */
+  /** Logged days by metric id (see logged()). */
   log?: LoggedDay[];
-  /** TEMPORARY (5.2c → 5.2d): what the old views read, as their tests give it. */
-  entries?: Entry[];
   events?: TimelineEvent[];
   skipped?: Skip[];
   repository?: Repository;
@@ -114,25 +109,14 @@ export function seedMetrics(metrics: readonly TestMetric[], log: LoggedDay[] = [
 }
 
 /**
- * Put a whole log in the store: the definitions of `config`, the days, the events, the skipped values, the repository,
- * and weeks that start on Monday. Every part is set, so nothing an earlier test left in the store is still there.
+ * Put a whole log in the store: the definitions, the days, the events, the skipped values, the repository, and weeks
+ * that start on Monday. Every part is set, so nothing an earlier test left in the store is still there.
  */
-export function seedStore({
-  config = TEST_CONFIG,
-  define,
-  log = [],
-  entries = [],
-  events = [],
-  skipped = [],
-  repository,
-}: Seed = {}) {
-  setRepository(repository ?? memoryRepository(config, events, define));
-  setDefinitions(definitionsOf(testRows(config, define)));
+export function seedStore({ defs = TEST_DEFS, define, log = [], events = [], skipped = [], repository }: Seed = {}) {
+  setRepository(repository ?? memoryRepository(defs, events, define));
+  setDefinitions(definitionsOf(testRows(defs, define)));
   setSkipped(skipped);
   setLog(log);
-  // TEMPORARY (5.2c → 5.2d): the old views' tests give their config and days in the old shape.
-  setConfig(config);
-  setEntries(entries);
   setEvents(events);
   setWeekStart('monday');
 }

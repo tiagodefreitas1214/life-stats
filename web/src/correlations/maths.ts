@@ -1,13 +1,14 @@
-// How two metrics move together, in numbers, with no DOM: the days both are logged, the correlation and the range it
+// How two metrics move together, in numbers, with no DOM: the days both count, the correlation and the range it
 // plausibly lies in, how sure it is, a correlation with a third series held fixed, the slope and the median split. What
 // they mean in words is in words.ts.
-import { numOf } from '../data';
-import type { Metric } from '../types';
 import { mean } from '../util';
 
 export const MIN_PAIR_DAYS = 7; // with fewer days than this a correlation is mostly noise
 
-/** The days where both metrics of a pair are logged. */
+/** One metric's value on each day of a range, in order; null where it doesn't count (pairs.ts reads them). */
+export type Column = readonly (number | null)[];
+
+/** The days where both metrics of a pair count. */
 export interface PairValues {
   xs: number[];
   ys: number[];
@@ -18,24 +19,21 @@ export interface PairValues {
   n: number;
 }
 
-/** Values of two metrics where both are logged; `lag` reads b that many days later (`days` are consecutive). */
-export function pairValues(a: Metric, b: Metric, days: string[], lag?: number): PairValues {
+/** Values of two metrics where both count; `lag` reads b that many days later (`days` are consecutive). */
+export function pairValues(a: Column, b: Column, days: readonly string[], lag = 0): PairValues {
   const xs: number[] = [],
     ys: number[] = [],
     ds: string[] = [],
     ts: number[] = [];
-  days.forEach((d, i) => {
-    const later = days[i + (lag || 0)];
-    if (later === undefined) return;
-    const x = numOf(d, a),
-      y = numOf(later, b);
-    if (x !== undefined && y !== undefined) {
-      xs.push(x);
-      ys.push(y);
-      ds.push(d);
-      ts.push(i);
-    }
-  });
+  for (let i = 0; i < days.length; i++) {
+    const x = a[i];
+    const y = b[i + lag];
+    if (x === null || x === undefined || y === null || y === undefined) continue;
+    xs.push(x);
+    ys.push(y);
+    ds.push(days[i]!);
+    ts.push(i);
+  }
   return { xs, ys, ds, ts, n: xs.length };
 }
 

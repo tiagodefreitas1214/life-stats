@@ -129,10 +129,7 @@ export function metricRows(def: MetricDef, { from, to, now }: Range): RecordRow[
     series: readings.map((r) => ({ day: r.day, v: value(r) })),
     runDays: readings.filter((r) => !QUIET.has(r.kind)).map((r) => ({ day: r.day, v: value(r) })),
     weekStart: weekStart(),
-    val: (v) =>
-      ref.type === 'number'
-        ? numText({ unit: ref.unit ?? undefined, timeFormat: ref.time_format ?? undefined }, v)
-        : fmt(v),
+    val: (v) => (ref.type === 'number' ? numText(ref, v) : fmt(v)),
     add: (label, value, when) => rows.push({ label, value, when: when || '' }),
   };
   if (c.goal && goalKind(c.goal) === 'none') quitRecords(c);

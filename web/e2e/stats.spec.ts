@@ -4,7 +4,7 @@ import { expect, openView, selectedTab, test } from './fixtures';
 
 test('the range, the charted metrics and the lag survive a reload', async ({ page }) => {
   await openView(page, 'stats');
-  await page.getByRole('button', { name: '3 months' }).click();
+  await page.getByRole('button', { name: '3 months', exact: true }).click();
   await expect(page).toHaveURL(/#stats&range=3m&metric=/);
 
   // A metric's key is its id, made anew in each database: the address holds the ids.
@@ -22,7 +22,7 @@ test('the range, the charted metrics and the lag survive a reload', async ({ pag
   await expect(page).toHaveURL((url) => url.hash === place);
 
   await page.reload();
-  await expect(page.getByRole('button', { name: '3 months' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: '3 months', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Month', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('combobox', { name: 'Metric to chart' })).toHaveValue(steps ?? '');
   await expect(page.locator('#chart svg')).toHaveCount(2);

@@ -8,16 +8,16 @@ import { fakeToday } from '../testing/clock';
 import { logged, seedStore, TEST_PROFILE, versionOf, type EditableRows } from '../testing/fixtures';
 import { metricId } from '../testing/local';
 import { NOW } from '../testing/model';
-import type { Config } from '../types';
+import type { TestDefs } from '../testing/definitions';
 import { missingDays, skippedDays } from './days';
 
-const CONFIG: Config = {
-  startDate: '2026-12-01',
+const DEFS: TestDefs = {
+  start: '2026-12-01',
   dayStartsAtHour: 4,
   metrics: [
-    { key: 'sleep', label: 'Sleep', type: 'number', stat: 'avg', required: true },
-    { key: 'gym', label: 'Gym', type: 'bool', stat: 'count', required: true },
-    { key: 'mood', label: 'Mood', type: 'scale', min: 1, max: 10, stat: 'avg' },
+    { key: 'sleep', metric: { name: 'Sleep' }, version: { type: 'number', required: 1 } },
+    { key: 'gym', metric: { name: 'Gym' }, version: { type: 'bool', required: 1 } },
+    { key: 'mood', metric: { name: 'Mood' }, version: { type: 'scale', min: 1, max: 10 } },
   ],
 };
 
@@ -33,7 +33,7 @@ const shown = (list: { day: string; metrics: { label: string }[] }[]) =>
 
 beforeEach(() => {
   fakeToday('2026-12-07');
-  seedStore({ config: CONFIG, define });
+  seedStore({ defs: DEFS, define });
 });
 
 test('up to yesterday, newest first: a metric from its first day, while required; optional ones never', () => {
@@ -66,7 +66,7 @@ test('skipped values leave the missing list and make up the skipped one', () => 
 
 test('a paused day is never asked for', () => {
   seedStore({
-    config: CONFIG,
+    defs: DEFS,
     define: (rows) => {
       define(rows);
       rows.pauses.push(makeRows(TEST_PROFILE, NOW).pause(metricId('sleep'), '2026-12-04', { to_day: '2026-12-05' }));
@@ -80,7 +80,7 @@ test('the start is worked out from the data: a day logged before every first day
   setLog([logged('2026-11-20', { sleep: 6 })]);
   expect(dataStartDay()).toBe('2026-11-20');
   expect(shown(missingDays()).at(-1)).toBe('2026-12-03 Sleep');
-  seedStore({ config: { metrics: [] } });
+  seedStore({ defs: { metrics: [] } });
   expect(dataStartDay()).toBeNull();
   expect(missingDays()).toEqual([]);
 });

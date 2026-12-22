@@ -1,7 +1,8 @@
 // The over-time chart's plan, with no DOM: columns or a line over day / week / month buckets, drawn at the real
-// pixel width so text stays readable on a phone. It answers with the shapes in the order they are painted, which
-// TimeSeries.tsx turns into SVG, and the geometry the crosshair and the keyboard need.
-import type { Ref, Status } from '../stats';
+// pixel width so text stays readable on a phone, with the goal and the ideal as dashed lines that step where the
+// goal changed, and the days the measurement changed marked. It answers with the shapes in the order they are
+// painted, which TimeSeries.tsx turns into SVG, and the geometry the crosshair and the keyboard need.
+import type { Status } from '../stats';
 import { fmt, textPx } from '../util';
 
 /** One bucket of the chart. */
@@ -25,8 +26,15 @@ export interface SeriesPoint {
 export interface TimeSeriesInput {
   kind: 'line' | 'columns';
   points: SeriesPoint[];
-  /** Floor / target / limit lines. */
-  refs: Ref[];
+  /** The goal per bucket (null where there is none), the upper bound of "between", and the ideal target. */
+  goal: (number | null)[];
+  high: (number | null)[];
+  ideal: (number | null)[];
+  /** The words at the end of the lines: "goal 2.5 L", "ideal 3 L". */
+  goalLabel: string;
+  idealLabel: string;
+  /** Where the measurement changed: a dashed line at the start of bucket `i`, with its words. */
+  changes: { i: number; label: string }[];
   /** A smoothed line (7-day average) over the marks; null per bucket where there is too little to average. */
   trend: (number | null)[] | null;
   /** The series colour; marks with a goal status take the status colour. */
@@ -90,7 +98,6 @@ export function niceStep(raw: number): number {
 export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
   const pts = o.points;
   const n = pts.length;
-  const refs = o.refs;
   const trend = o.trend;
   const color = o.color;
   const fillFor = (status: string) => FILL[status] || color;
@@ -108,7 +115,7 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
   const data: number[] = [];
   for (const p of pts) if (p.v !== null) data.push(p.v, p.lo !== null ? p.lo : p.v, p.hi !== null ? p.hi : p.v);
   if (trend) for (const v of trend) if (v !== null) data.push(v);
-  const refVals = refs.map((r) => r.v);
+  const refVals = [...o.goal, ...o.high, ...o.ideal].filter((v): v is number => v !== null);
   let lo: number, hi: number, step: number;
   if (cols) {
     step = niceStep(Math.max(1, ...data, ...refVals) / 5);
@@ -349,19 +356,64 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
     });
   });
 
-  for (const r of refs) {
-    if (r.v < lo || r.v > hi) continue;
-    const ry = y(r.v);
-    add('line', {
-      x1: L,
-      x2: L + pw,
-      y1: ry,
-      y2: ry,
-      stroke: fillFor(r.cls),
-      strokeWidth: 1.5,
-      strokeDasharray: '6 4',
+  // The goal and the ideal: dashed, one level per bucket, joined where the goal changed.
+  const steps = (vals: (number | null)[]) => {
+    let d = '';
+    let prev: number | null = null;
+    vals.forEach((v, i) => {
+      if (v === null || v < lo - 1e-9 || v > hi + 1e-9) {
+        prev = null;
+        return;
+      }
+      const yy = y(v);
+      d += prev === null ? 'M' + (L + i * bw) + ',' + yy : prev !== yy ? 'V' + yy : '';
+      d += 'H' + (L + (i + 1) * bw);
+      prev = yy;
     });
-    addText({ x: L + pw + 6, y: ry + 4, fill: 'var(--muted)' }, r.label, 11);
+    return d;
+  };
+  const dashed = { fill: 'none', strokeWidth: 1.5, strokeDasharray: '6 4' };
+  for (const [vals, cls] of [
+    [o.goal, 'ok'],
+    [o.high, 'ok'],
+    [o.ideal, 'good'],
+  ] as const) {
+    const d = steps(vals);
+    if (d) add('path', { ...dashed, d, stroke: fillFor(cls) });
+  }
+  // Their words at the right end, where the lines reach it; the ideal's moved off the goal's when they are close.
+  const end = (vals: (number | null)[]) => {
+    const v = vals[n - 1];
+    return v === null || v === undefined || v < lo - 1e-9 || v > hi + 1e-9 ? null : y(v);
+  };
+  const goalY = end(o.goal);
+  let idealY = end(o.ideal);
+  if (goalY !== null) addText({ x: L + pw + 6, y: goalY + 4, fill: 'var(--muted)' }, o.goalLabel, 11);
+  if (idealY !== null) {
+    if (goalY !== null && Math.abs(idealY - goalY) < 13) idealY = goalY + (idealY < goalY ? -13 : 13);
+    addText({ x: L + pw + 6, y: idealY + 4, fill: 'var(--muted)' }, o.idealLabel, 11);
+  }
+
+  // The days the measurement changed: a dashed line where its bucket starts, and what changed.
+  for (const c of o.changes) {
+    if (c.i < 0 || c.i >= n) continue;
+    const x = L + c.i * bw;
+    add('line', { x1: x, x2: x, y1: T, y2: T + ph, stroke: 'var(--muted)', strokeDasharray: '3 3' });
+    const right = x > L + pw * 0.6;
+    labels.push({
+      tag: 'text',
+      attrs: {
+        x: right ? x - 4 : x + 4,
+        y: T + 11,
+        textAnchor: right ? 'end' : 'start',
+        fill: 'var(--muted)',
+        stroke: 'var(--surface)',
+        strokeWidth: 3,
+        paintOrder: 'stroke',
+      },
+      text: c.label,
+      style: sized(11),
+    });
   }
   shapes.push(...labels);
 

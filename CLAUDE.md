@@ -106,8 +106,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and goal judgements (`judgedOf`), worked out when first asked for and kept: a save or a skip drops only the metric
     it changed, a new week start only the judgements, a new day or a moved start everything; readings are found by
     their day (`readingsIn`, `readingOn`), never by place alone. Where the data starts is derived (the earliest first
-    day or logged day), never a setting. TEMPORARY (5.2c → 5.2d): `bridge.ts` turns them into the old config and days
-    (`types.ts`) that Stats, Correlations and the Timeline's month numbers still read.
+    day or logged day), never a setting. Views list the metrics with `groupedDefs()` (by category; `catOf`, `colorOf`,
+    `shortName`), and `marksEvents` says whose charts show timeline events.
     `backup/`: the export (the whole database as JSON, with the schema version, origin and profile; CSVs of the days
     and the timeline, formula-escaped) and the import (an empty database, or the demo replaced after a yes; a 'user'
     one refused; the whole file checked with `checkRows` first, then one transaction), on the driver that `main.tsx`
@@ -116,15 +116,19 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and the speed tests): 23 metrics that between them show every kind of goal, of "which days" and of a day with
     nothing logged, and only what was logged is stored (no defaults); halfway, Energy's range goes from 0–5 to 0–10
     and Water's goal goes up.
-  - Calculations with no DOM: `stats.ts`, `util.ts` (dates and numbers), and `metrics/` (ADR 0015; the Log, Missing
-    data and Records read through it, the other views from step 5.2d): a metric's definition and what is in force on a day (`defs.ts`), what it says on each day,
+  - Calculations with no DOM: `stats.ts` (a metric as Stats shows it, `Shown`: as measured at the range's end, its
+    ratings on today's range; its counted values per day, `dayValues`, read once per range; `statOf`; how its goal
+    did, `goalSummary`, in its own periods, never scaled to the range; the chart's goal and ideal lines and the days
+    its measurement changed), `util.ts` (dates and numbers), and `metrics/` (ADR 0015; every view reads through
+    it): a metric's definition and what is in force on a day (`defs.ts`), what it says on each day,
     logged or not (`reading.ts`), ratings by percentage (`scale.ts`), goals judged by day or period (`goals.ts`),
     streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build definitions with
     `testing/metric.ts`.
   - One folder per view, its rules (no DOM) next to its components: `log/` (a card per metric drawn with the version
     in force on the open day; the draft holds only what was touched; a default is a dashed suggestion, stored only when
     pressed; the week line from `metrics/goals.ts`, in `week.ts`), `stats/`, `correlations/` (inside Stats:
-    the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`), `records/` (a series' numbers in
+    the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
+    per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the
     readings), `settings/`. Shared: `charts/` (our own SVG, no chart
     library) and `components/`. `model/`: the data model, schema version 2 (ADR 0013, 0015), with
@@ -141,8 +145,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   here too, run with Node (ADR 0014): dry run first, backup before writing.
 - **Tests**: the page's next to their modules
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
-  `web/src/testing/` (the one test config, `seedStore()`, `localRepository()`, `fakeToday()`, and what is undone
-  after each test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`
+  `web/src/testing/` (the tests' metrics in the model's own form, `definitions.ts`, with ids derived from their
+  keys; `seedStore()`, `logged()`, `defOf()`, `localRepository()`, `fakeToday()`, and what is undone after each
+  test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`
   and `choose()` in `fixtures.ts`); Rust in `desktop/src-tauri/src/`. Most rules above have a test that checks them.
   Each suite's command and what it covers: `docs/dev-setup.md`.
 

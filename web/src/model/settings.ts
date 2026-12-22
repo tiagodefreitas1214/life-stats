@@ -32,10 +32,3 @@ export function settingRow(rows: RowMaker, key: string, value: unknown) {
   if (scope === 'device') return { table: 'device_settings' as const, row: rows.deviceSetting(key, value) };
   throw new Error(`"${key}" is not a setting this app knows.`);
 }
-
-/** Fields of today's config that became tables instead of settings. */
-export const CONFIG_TABLES: Record<string, string> = {
-  metrics: 'metrics, metric_versions, metric_levels, metric_goals',
-  categories: 'categories',
-  eventTags: 'tags',
-};

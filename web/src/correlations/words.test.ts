@@ -1,15 +1,11 @@
 // One pair in words: a link's strength and direction, a square of the grid, and a yes/no habit against a number.
 import { afterEach, expect, test } from 'vitest';
-import { groupedMetrics } from '../data';
 import { setLanguage } from '../i18n';
-import { TEST_CONFIG } from '../testing/config';
 import { seedStore } from '../testing/fixtures';
 import { listDays } from '../util';
-import { FROM, TO, corrLog } from './fixtures';
-import { cellsFor } from './pairs';
+import { FROM, TO, allShown, corrLog, pairKey, shownAt } from './fixtures';
+import { cellsFor, columnsOf } from './pairs';
 import { cellTitle, groupSentence, linkWords } from './words';
-
-const metric = (key: string) => TEST_CONFIG.metrics.find((m) => m.key === key)!;
 
 afterEach(() => setLanguage('en'));
 
@@ -53,20 +49,24 @@ test.each(LINKS)('a link of r = %s in words, in English and in Spanish', (r, sen
 // ------------------------------------------------------------ a pair in words
 test('a square of the grid in words', () => {
   seedStore(corrLog());
-  const ms = groupedMetrics().flatMap((g) => g.metrics);
-  const cells = cellsFor(ms, listDays(FROM, TO), 0);
-  expect(cellTitle(cells.get('sleep|happy')!, 0)).toBe(
+  const cells = cellsFor(allShown(), columnsOf(listDays(FROM, TO)), 0);
+  expect(cellTitle(cells.get(pairKey('sleep', 'happy'))!, 0)).toBe(
     'Sleep × Happiness: r = +1.00 (a very strong positive link), 21 days — fairly consistent',
   );
-  expect(cellTitle(cells.get('sleep|coffee')!, 0)).toBe('Sleep × Coffee: one of them never changed in this range');
-  expect(cellTitle(cells.get('sleep|screen')!, 1)).toBe('Sleep → next day Screen time: only 0 days with both logged');
+  expect(cellTitle(cells.get(pairKey('sleep', 'coffee'))!, 0)).toBe(
+    'Sleep × Coffee: one of them never changed in this range',
+  );
+  expect(cellTitle(cells.get(pairKey('sleep', 'screen'))!, 1)).toBe(
+    'Sleep → next day Screen time: only 0 days with both logged',
+  );
 });
 
 test('a yes/no habit against a number, in words', () => {
-  expect(groupSentence(metric('gym'), metric('sleep'), [1, 1, 0], [8, 6, 7])).toBe(
+  seedStore(corrLog());
+  expect(groupSentence(shownAt('gym'), shownAt('sleep'), [1, 1, 0], [8, 6, 7])).toBe(
     'Days with Gym ✓: Sleep averages 7 h (2 days). Days without: 7 h (1 day). A difference of 0 h.',
   );
-  expect(groupSentence(metric('gym'), metric('sleep'), [1], [8])).toBe(
+  expect(groupSentence(shownAt('gym'), shownAt('sleep'), [1], [8])).toBe(
     'Days with Gym ✓: Sleep averages 8 h (1 day). Days without: no days.',
   );
 });

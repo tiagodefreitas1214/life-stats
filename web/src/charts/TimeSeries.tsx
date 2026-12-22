@@ -22,13 +22,19 @@ const Marks = memo(function Marks({ plan }: { plan: ReturnType<typeof timeSeries
 
 export function TimeSeries(p: TimeSeriesProps) {
   const id = 'ts' + useId().replace(/\W/g, '');
-  const { kind, points, refs, trend, color, yLabel, width, height, right, fmt, tickFmt, min, max } = p;
+  const { kind, points, goal, high, ideal, goalLabel, idealLabel, changes, trend, color, yLabel } = p;
+  const { width, height, right, fmt, tickFmt, min, max } = p;
   const plan = useMemo(
     () =>
       timeSeriesPlan({
         kind,
         points,
-        refs,
+        goal,
+        high,
+        ideal,
+        goalLabel,
+        idealLabel,
+        changes,
         trend,
         color,
         yLabel,
@@ -41,7 +47,27 @@ export function TimeSeries(p: TimeSeriesProps) {
         max,
         gradientId: id,
       }),
-    [kind, points, refs, trend, color, yLabel, width, height, right, fmt, tickFmt, min, max, id],
+    [
+      kind,
+      points,
+      goal,
+      high,
+      ideal,
+      goalLabel,
+      idealLabel,
+      changes,
+      trend,
+      color,
+      yLabel,
+      width,
+      height,
+      right,
+      fmt,
+      tickFmt,
+      min,
+      max,
+      id,
+    ],
   );
   const box = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(-1); // the bucket the keyboard walks from: the last one pointed at
