@@ -3,6 +3,7 @@
 // No, no coffee, no anger) has no row, because a default is worked out when a day is read. Its database says origin = 'demo' (database_info), written in the same
 // transaction as its rows, so no later code can mistake it for the user's data. Nothing of the user's is ever read.
 import type { SqlDriver, Statement } from '../db/driver';
+import { convert } from '../metrics/scale';
 import { createStatements, newInfo } from '../model/database';
 import { addDays } from '../model/day';
 import { makeRows } from '../model/rows';
@@ -46,16 +47,24 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     out.push(insert('tags', row));
   });
 
+  // Halfway, some metrics change (DemoMetric.change): written that evening, as the metric creator would.
+  const half = addDays(today, -Math.floor(days / 2));
+  const changed = makeRows(info.profile_id, evening(half));
   const metrics = METRICS.map((d, position) => {
     const metric: MetricRow = setUp.metric({ ...d.metric, category_id: categoryIds.get(d.category) ?? null, position });
     const version: MetricVersionRow = setUp.version(metric.id, first, d.version);
+    const later = d.change?.version ? changed.version(metric.id, half, { ...d.version, ...d.change.version }) : null;
     const levels: MetricLevelRow[] = (d.levels ?? []).map(([name, hint], i) =>
       setUp.level(metric.id, i, name, { hint }),
     );
     out.push(insert('metrics', metric), insert('metric_versions', version));
+    if (later) out.push(insert('metric_versions', later));
     for (const level of levels) out.push(insert('metric_levels', level));
     if (d.goal) out.push(insert('metric_goals', setUp.goal(metric.id, first, d.goal)));
-    return { key: d.key, metric, version, levels };
+    if (d.goal && d.change?.goal) {
+      out.push(insert('metric_goals', changed.goal(metric.id, half, { ...d.goal, ...d.change.goal })));
+    }
+    return { key: d.key, metric, version, later, levels };
   });
 
   const markedIds = MARKED_CATEGORIES.map((key) => categoryIds.get(key) ?? '');
@@ -71,8 +80,9 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     const values = dayValues(rnd, day, ago);
     if (rnd.next() < 0.05) values.energy = null; // or a rating is left blank
     const rows = makeRows(info.profile_id, evening(day));
-    for (const { key, metric, version, levels } of metrics) {
-      const value = values[key];
+    for (const { key, metric, version: first, later, levels } of metrics) {
+      const version = later && day >= half ? later : first;
+      const value = onVersion(values[key], version, later ?? first);
       if (value === null || isDefault(version, value)) continue;
       if (version.input === 'increment') {
         // One row per cup, as tapping +1 writes them.
@@ -99,6 +109,21 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     for (const tag of tags) out.push(insert('event_tags', rows.eventTag(event.id, tagIds.get(tag) ?? '')));
   }
   return out;
+}
+
+/**
+ * A day's value under the version in force: days.ts gives a rating on its latest range, and an earlier range reads it
+ * by percentage, to its own step (Energy's 8 of 10 is 4 of 5).
+ */
+function onVersion(
+  value: number | boolean | null,
+  version: MetricVersionRow,
+  latest: MetricVersionRow,
+): number | boolean | null {
+  if (typeof value !== 'number' || version.type !== 'scale' || version === latest) return value;
+  const n = convert(value, latest, version) ?? value;
+  const step = version.step ?? 1;
+  return Math.round(n / step) * step;
 }
 
 /**

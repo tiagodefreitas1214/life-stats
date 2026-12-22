@@ -152,6 +152,36 @@ test('between them the demo’s metrics show every kind of goal, of "which days"
   expect(METRICS).toHaveLength(23);
 });
 
+test('halfway, Energy goes from 0–5 to 0–10 with its goal converted, and Water’s goal goes up', async () => {
+  fakeToday(TODAY);
+  const { defs, days } = await demo();
+  const half = '2026-10-01'; // 75 of the 150 days before today
+  const named = (name: string) => defs.metrics.find((m) => m.metric.name === name)!;
+  const energy = named('Energy');
+  expect(energy.versions.map((v) => [v.valid_from, v.min, v.max, v.step])).toEqual([
+    ['2026-07-18', 0, 5, 0.5],
+    ['2026-10-01', 0, 10, 1],
+  ]);
+  expect(energy.goals.map((g) => [g.valid_from, g.measure, g.direction, g.target])).toEqual([
+    ['2026-07-18', 'average', 'at_least', 3],
+    [half, 'average', 'at_least', 6],
+  ]);
+  expect(named('Water').goals.map((g) => [g.valid_from, g.target, g.ideal])).toEqual([
+    ['2026-07-18', 2, 2.5],
+    [half, 2.5, 3],
+  ]);
+  // Each value is logged under the version in force that day, on its own range and step.
+  const [v1, v2] = energy.versions;
+  const logged = days.flatMap((d) =>
+    d.values[energy.metric.id] ? [{ day: d.day, ...d.values[energy.metric.id]! }] : [],
+  );
+  expect(logged.every((x) => x.version_id === (x.day < half ? v1!.id : v2!.id))).toBe(true);
+  const before = logged.filter((x) => x.day < half).map((x) => x.value!);
+  expect(Math.max(...before)).toBeLessThanOrEqual(5);
+  expect(before.every((n) => Number.isInteger(n * 2))).toBe(true);
+  expect(Math.max(...logged.filter((x) => x.day >= half).map((x) => x.value!))).toBeGreaterThan(5);
+});
+
 test('it stores only what was logged: no row holds what an optional day shows anyway', async () => {
   const { db } = await demo();
   const defaults = await db.query(

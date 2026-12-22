@@ -159,11 +159,16 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
   a confidence (**Fairly consistent** when its 95% range excludes zero over 14+ days, **Tentative** on fewer,
   otherwise **Could easily be chance**), a chart of the days, checks for a shared trend over the weeks and for
   weekends, and what it could and couldn't mean. A correlation is a pattern in your log, not a cause.
-- **Records** only use what you logged. A day you didn't log, left blank or skipped ends a streak; today,
-  until it's logged, doesn't. Weeks are calendar weeks, Monday to Sunday (or Sunday to Saturday, a setting), and
-  months calendar months, so they compare like for like. A week's average needs 5 of its days logged, a month's 20.
-  Of equal records the most recent is shown, with how often it was reached. "Best" and "worst" appear only where a
-  goal says which way is better; otherwise it's "highest" and "lowest".
+- **Records** count a metric's default (no, 0, its lowest level) on an optional day you didn't log, once the day
+  is over; a day left blank, unanswered, skipped or paused is unknown and never counts as zero. A rating whose range
+  changed is read by percentage on today's range, and only days measured the way they are today count (a new type
+  or a unit of another size starts again). A goal's streak counts in its own period: days for "2 L a day", weeks
+  for "3 days a week", months for "4 days a month", times for "every 14 days", each judged by the goal it had then;
+  "none at all" has its own streak, where a single slip now and then doesn't break it. Today, until it counts,
+  doesn't end a streak. Weeks are calendar weeks, Monday to Sunday (or Sunday to Saturday, a setting), and months
+  calendar months, so they compare like for like. A week's average needs 5 of its days, a month's 20. Of equal
+  records the most recent is shown, with how often it was reached. "Best" and "worst" appear where the metric says
+  which way is better; otherwise it's "highest" and "lowest".
 - **Missing data** lists required values still blank, newest first. **Skip** leaves one blank on purpose
   (and **Skipped** can undo it); recent gaps also show as a quiet line on the Log.
 

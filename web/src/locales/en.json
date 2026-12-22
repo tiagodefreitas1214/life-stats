@@ -36,6 +36,8 @@
     "week_other": "{{n}} weeks",
     "month_one": "{{n}} month",
     "month_other": "{{n}} months",
+    "year_one": "{{n}} year",
+    "year_other": "{{n}} years",
     "event_one": "{{n}} event",
     "event_other": "{{n}} events",
     "pair_one": "{{n}} pair",
@@ -144,7 +146,7 @@
     "since": "since {{span}}",
     "nothingYet": "Nothing logged yet.",
     "nothingIn": "Nothing logged in {{year}}.",
-    "note": "{{scope}}, {{span}}. Records come only from days you logged: a day not logged, left blank or skipped ends a streak and never counts as zero. {{weeks}} and months follow the calendar; a week's average needs at least 5 of its days logged, a month's 20. Of equal records the most recent is shown.",
+    "note": "{{scope}}, {{span}}. Where a metric has a default (no, 0, its lowest level), a day with nothing logged counts as it once the day is over; a day left blank, unanswered, skipped or paused is unknown and never counts as zero. Streaks count in the goal's own days, weeks or months. {{weeks}} and months follow the calendar; a week's average needs at least 5 of its days, a month's 20. Of equal records the most recent is shown.",
     "weeks": {
       "monday": "Weeks run Monday to Sunday",
       "sunday": "Weeks run Sunday to Saturday"
@@ -153,23 +155,15 @@
     "nowBest": "now {{now}} · best {{best}}",
     "bestWhen": "best: {{span}}",
     "notYet": "Not yet",
-    "weeksAtFloor": "Weeks in a row at the floor ({{n}}+)",
-    "weeksAtTarget": "Weeks in a row at the target ({{n}}+)",
-    "weeksAtFloorNights": "Weeks in a row at the floor ({{n}}+ nights)",
     "mostInWeek": "Most in a week",
     "mostInMonth": "Most in a month",
     "daysWithout": "Days in a row without",
     "lastTime": "Last time",
     "byLevel": "Days by level",
-    "ofDaysLogged_one": "of {{count}} day logged",
-    "ofDaysLogged_other": "of {{count}} days logged",
     "daysInRow": "Days in a row",
     "throughYesterday": "now: through yesterday",
-    "nightsAtLeast": "Nights in a row at {{v}} or more",
     "daysWithin": "Days in a row within {{v}}",
     "daysAtLeast": "Days in a row at {{v}} or more",
-    "longestNight": "Longest night",
-    "shortestNight": "Shortest night",
     "cover": "{{logged}} of {{size}} logged",
     "day": {
       "best": "Best day",
@@ -182,12 +176,6 @@
       "worst": "Worst week (average)",
       "highest": "Highest week (average)",
       "lowest": "Lowest week (average)"
-    },
-    "weekNight": {
-      "best": "Best week (average night)",
-      "worst": "Worst week (average night)",
-      "highest": "Highest week (average night)",
-      "lowest": "Lowest week (average night)"
     },
     "months": {
       "best": "Best and worst month",
@@ -202,7 +190,30 @@
     "steadiestWeek": "Steadiest week",
     "everyDay": "{{v}} every day",
     "range": "{{lo}} to {{hi}}",
-    "weekOf": "week of {{span}}"
+    "weekOf": "week of {{span}}",
+    "atGoal": {
+      "day": "Days in a row at the goal",
+      "week": "Weeks in a row at the goal",
+      "month": "Months in a row at the goal",
+      "year": "Years in a row at the goal"
+    },
+    "onTime": "Times in a row on time",
+    "atIdeal": {
+      "day": "Days at the ideal",
+      "week": "Weeks at the ideal",
+      "month": "Months at the ideal",
+      "year": "Years at the ideal"
+    },
+    "outOf": "out of {{of}}",
+    "ofDays_one": "of {{count}} day",
+    "ofDays_other": "of {{count}} days",
+    "streak": "Streak",
+    "lastSlip": "Last slip",
+    "slips": "Slips",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago",
+    "broke_one": "{{count}} broke the streak",
+    "broke_other": "{{count}} broke a streak"
   },
   "corr": {
     "heading": "How your metrics move together",

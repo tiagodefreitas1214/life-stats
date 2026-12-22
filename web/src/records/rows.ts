@@ -1,10 +1,16 @@
-// What the Records tab says, with no DOM: each metric's records as rows of words, and the tab's own pieces (the years
-// to pick from, the days that count as fully logged, the range a choice covers, the logging streak and the note).
-// The numbers themselves come from calc.ts.
-import { CONFIG, entries, firstLogged, isSkipped, levelOf, valueOf, weekStart } from '../data';
+// What the Records tab says, with no DOM: each metric's records as rows of words, from its readings and its goal
+// judged (the store keeps both, data.ts), and the tab's own pieces (the years to pick from, the days that count as
+// fully logged, the range a choice covers, the logging streak and the note). The numbers of a series come from
+// calc.ts; the goal's streaks from metrics/streaks.ts and slips.ts.
+import { DEFS, judgedOf, loggedDay, loggedDays, readingOn, readingsIn, today, weekStart } from '../data';
 import { t } from '../i18n';
-import type { Metric } from '../types';
-import { fmt, fmtDate, isHM, monthName, monthOf, numText, plural, type WeekStart } from '../util';
+import { daysFrom } from '../metrics/calendar';
+import { firstDay, goalOn, levelsOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
+import { goalKind, goalValue, judgedOver, meets } from '../metrics/goals';
+import type { Reading } from '../metrics/reading';
+import { streaksOf as goalStreaks, type Streak } from '../metrics/streaks';
+import type { Day, MetricGoalRow, MetricVersionRow } from '../model/types';
+import { fmt, fmtDate, monthName, monthOf, numText, plural, type Counted, type WeekStart } from '../util';
 import {
   EPS,
   MIN_MONTH,
@@ -17,16 +23,12 @@ import {
   steadiestWeek,
   streaksOf,
   valuesIn,
-  weekRuns,
   type BestPeriod,
-  type Dir,
-  type Logged,
-  type Point,
   type Series,
   type Streaks,
 } from './calc';
 
-// ------------------------------------------------------------ one metric's records, as text rows
+// ------------------------------------------------------------ dates and runs in words
 
 const sameYear = (a: string, b: string) => a.slice(0, 4) === b.slice(0, 4);
 const dayText = (d: string) => fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -41,31 +43,34 @@ export function spanText(from: string, to: string): string {
 const tiesText = (r: { ties: number } | null) =>
   r && r.ties > 1 ? ' · ' + t('records.reached', { times: plural(r.ties, 'time') }) : '';
 
-/** Which way is better for this metric, from its goal; null when nothing says so. */
-function directionOf(m: Metric): Dir | null {
-  if (m.stat === 'countAtLeast') return 'high';
-  if (!m.goal) return null;
-  return m.goal.lowerIsBetter ? 'low' : 'high';
-}
-
 type End = 'best' | 'worst' | 'highest' | 'lowest';
 
-/** The two ends: best/worst where a goal sets the direction, otherwise highest/lowest. */
-function ends(m: Metric): { high: End; low: End } {
-  const dir = directionOf(m);
-  if (!dir) return { high: 'highest', low: 'lowest' };
-  return dir === 'high' ? { high: 'best', low: 'worst' } : { high: 'worst', low: 'best' };
+/** The two ends: best and worst where the metric says which way is better, otherwise highest and lowest. */
+function ends(def: MetricDef): { high: End; low: End } {
+  if (def.metric.better === 'higher') return { high: 'best', low: 'worst' };
+  if (def.metric.better === 'lower') return { high: 'worst', low: 'best' };
+  return { high: 'highest', low: 'lowest' };
 }
 
-/** "now 3 · best 12", or "12 days" when the series doesn't reach today. */
+/** "now 3 · best 12". */
 const nowAndBest = (now: number, best: number) => t('records.nowBest', { now, best });
 /** "best: 3–9 Nov 2026" while a current run is shown, otherwise just the span. */
 const bestWhen = (span: string, now: boolean) => (now ? t('records.bestWhen', { span }) : span);
 
-const runText = (s: Streaks, now: boolean, unit: 'day' | 'week' | 'night') =>
+const runText = (s: Streaks, now: boolean, unit: Counted) =>
   now ? nowAndBest(s.current.len, s.longest!.len) : plural(s.longest!.len, unit);
 const runWhen = (s: Streaks, now: boolean) =>
   s.longest ? bestWhen(spanText(s.longest.from, s.longest.to), now) + tiesText(s.longest) : '';
+
+/** The longest of a goal's streaks, the most recent of equals, with how many reached its length. */
+function longest(all: readonly Streak[]): (Streak & { ties: number }) | null {
+  let best: (Streak & { ties: number }) | null = null;
+  for (const s of all) {
+    if (!best || s.count > best.count) best = { ...s, ties: 1 };
+    else if (s.count === best.count) best = { ...s, ties: best.ties + 1 };
+  }
+  return best;
+}
 
 export interface RecordRow {
   label: string;
@@ -73,199 +78,254 @@ export interface RecordRow {
   when: string;
 }
 
-/** One metric's series and what its rows are made with; `add` puts a row in its card. */
+// ------------------------------------------------------------ one metric's records
+
+/** One metric over the range, and what its rows are made with; `add` puts a row in its card. */
 interface Card {
-  m: Metric;
-  series: Series<Logged>;
-  /** Only the days with a value. */
-  logged: Series<Logged>;
-  /** The series ends today, so current streaks mean something. */
-  now: boolean;
-  /** Today when the series ends today: its week is still open. */
-  today: string | null;
+  def: MetricDef;
+  /** Today's version: what the values are measured and shown with. Days measured another way don't count. */
+  ref: MetricVersionRow;
+  /** Today's goal, or null. */
+  goal: MetricGoalRow | null;
+  range: { from: Day; to: Day; now: boolean };
+  readings: readonly Reading[];
+  /**
+   * One item per day: its counted value on today's measurement (a rating on today's range, a yes/no's 1 or 0, a
+   * level's score), undefined when it doesn't count (blank, skipped, paused, a kept last value, another measurement).
+   */
+  series: Series<number>;
+  /** The days a run of days walks: blank, skipped, paused and kept-last days left out, as they neither add nor break. */
+  runDays: Series<number>;
   weekStart: WeekStart;
-  /** A value in the metric's own unit: "7.5 h", "3 h 45 min", "4,500". */
+  /** A value in the metric's own unit: "7.5 h", "3 h 45 min", "4,500"; a rating as a number. */
   val: (v: number) => string;
   add: (label: string, value: string, when?: string) => void;
 }
 
-type Goal = NonNullable<Metric['goal']>;
-
-const num = (x: Point<Logged>) => x.v as number;
-/** A goal per week (its floor and target count days or a total in each calendar week), or null. */
-const weeklyGoal = (m: Metric) => (m.goal && m.goal.per === 'week' ? m.goal : null);
+/** What doesn't count and doesn't break a run of days either (the spec's "Streaks"). */
+const QUIET = new Set<Reading['kind']>(['blank', 'skipped', 'paused', 'last']);
 
 /**
- * The record rows for one metric over a series: [{ label, value, when }]. `now` is true when the series ends today,
- * so current streaks mean something. A level metric's series holds level numbers (0 = None). Calendar weeks start on
- * `weekStart`.
+ * A metric's record rows over the range: [{ label, value, when }], from its first day within the range; none when
+ * nothing was logged in it. A rating is read on today's range, and only days measured as today count.
  */
-export function metricRecords(m: Metric, series: Series<Logged>, now: boolean, weekStart: WeekStart): RecordRow[] {
+export function metricRows(def: MetricDef, { from, to, now }: Range): RecordRow[] {
+  const first = firstDay(def);
+  const day = today();
+  const ref = versionOn(def, day);
+  if (from === undefined || first === null || !ref) return [];
+  const start = first > from ? first : from;
+  if (start > to) return [];
+  const readings = readingsIn(def, start, to);
+  const value = (r: Reading) => goalValue(r, ref) ?? undefined;
+  if (!readings.some((r) => r.kind === 'logged' && value(r) !== undefined)) return [];
   const rows: RecordRow[] = [];
-  const logged = series.filter((x) => x.v !== undefined);
-  if (!logged.length) return rows;
-  const card: Card = {
-    m,
-    series,
-    logged,
-    now,
-    today: now ? series[series.length - 1]!.day : null,
-    weekStart,
-    val: (v) => (m.unit || isHM(m) ? numText(m, v) : fmt(v)),
+  const c: Card = {
+    def,
+    ref,
+    goal: goalOn(def, day),
+    range: { from: start, to, now },
+    readings,
+    series: readings.map((r) => ({ day: r.day, v: value(r) })),
+    runDays: readings.filter((r) => !QUIET.has(r.kind)).map((r) => ({ day: r.day, v: value(r) })),
+    weekStart: weekStart(),
+    val: (v) =>
+      ref.type === 'number'
+        ? numText({ unit: ref.unit ?? undefined, timeFormat: ref.time_format ?? undefined }, v)
+        : fmt(v),
     add: (label, value, when) => rows.push({ label, value, when: when || '' }),
   };
-  if (m.type === 'level') levelRecords(card);
-  else if (m.type === 'bool' && !m.plainCount) habitRecords(card);
-  else if (m.type === 'bool') plainYesNoRecords(card);
-  else if (m.stat === 'sum') totalRecords(card);
-  else averageRecords(card);
+  if (c.goal && goalKind(c.goal) === 'none') quitRecords(c);
+  else if (ref.type === 'bool') yesNoRecords(c);
+  else if (ref.type === 'level') levelRecords(c);
+  else if (ref.type === 'number' && def.metric.summary === 'total') totalRecords(c);
+  else averageRecords(c);
   return rows;
 }
 
-/** Levels (alcohol): days in a row without, the most days with any, the last time, and the days by level. */
+/** Runs of days in the card where `ok` holds; a run reaching today, still open, is "through yesterday". */
+const runsOf = (c: Card, ok: (v: number) => boolean) => streaksOf(c.runDays, ok, c.range.now);
+
+/** A yes/no: days in a row with a yes (or without, when less is better and there is no goal), the most in a week and
+    a month, the goal's streak, and the last time for one counted plainly. */
+function yesNoRecords(c: Card) {
+  const { def, goal, range } = c;
+  if (def.metric.better === 'lower' && !goal) {
+    const s = runsOf(c, (v) => v === 0);
+    if (s.longest) c.add(t('records.daysWithout'), runText(s, range.now, 'day'), runWhen(s, range.now));
+    mostInPeriods(c, c.series, (n) => plural(n, 'day'));
+    lastTime(c, (v) => v === 1);
+    return;
+  }
+  // Days in a row say something next to a goal of days a week; a daily, set-weekday or every-N goal has its own.
+  if (!goal || goalKind(goal) === 'days') {
+    const s = runsOf(c, (v) => v === 1);
+    if (s.longest) {
+      const open =
+        range.now && s.current.throughYesterday && s.current.len ? ' · ' + t('records.throughYesterday') : '';
+      c.add(t('records.daysInRow'), runText(s, range.now, 'day'), runWhen(s, range.now) + open);
+    }
+  }
+  mostInPeriods(c, c.series, (n) => plural(n, 'day'));
+  goalRecords(c);
+}
+
+/** True when a level reading is above the "none" level of its day: a day "with any". */
+const above = (c: Card, day: Day, v: number) => v > (noneLevelOn(c.def, day)?.score ?? -Infinity);
+
+/** Levels: without a goal, days in a row without, the most days with any and the last time; the goal's streak; and
+    the days at each level in use today. */
 function levelRecords(c: Card) {
-  const { m, series, logged, now } = c;
-  const any = series.map((x) => ({ day: x.day, v: x.v === undefined ? undefined : num(x) > 0 }));
-  const s = streaksOf(any, (v) => v === false, now);
-  if (s.longest) c.add(t('records.daysWithout'), runText(s, now, 'day'), runWhen(s, now));
-  mostInPeriods(c, any, (n) => plural(n, 'day'));
-  const last = [...logged].reverse().find((x) => num(x) > 0);
+  const { def, goal, range } = c;
+  if (!goal && def.metric.better !== 'higher') {
+    const any = (s: Series<number>) =>
+      s.map((x) => ({ day: x.day, v: x.v === undefined ? undefined : +above(c, x.day, x.v) }));
+    const s = streaksOf(any(c.runDays), (v) => v === 0, range.now);
+    if (s.longest) c.add(t('records.daysWithout'), runText(s, range.now, 'day'), runWhen(s, range.now));
+    mostInPeriods(c, any(c.series), (n) => plural(n, 'day'));
+    lastTime(c, (v, day) => above(c, day, v));
+  }
+  goalRecords(c);
+  byLevel(c);
+}
+
+/** "490 bad · 978 ok · 35 good", of the days counted. */
+function byLevel(c: Card) {
+  const levels = levelsOn(c.def, today()).sort((a, b) => a.score - b.score);
+  const counted = c.series.filter((x) => x.v !== undefined);
+  if (!levels.length || !counted.length) return;
   c.add(
-    t('records.lastTime'),
-    last ? dayText(last.day) : t('records.notYet'),
-    last ? (m.levels || [])[num(last)] || '' : '',
+    t('records.byLevel'),
+    levels.map((l) => fmt(counted.filter((x) => x.v === l.score).length) + ' ' + l.name.toLowerCase()).join(' · '),
+    t('records.ofDays', { count: counted.length }),
   );
-  const names = (m.levels || []).slice(1);
-  if (last && names.length) {
-    c.add(
-      t('records.byLevel'),
-      names.map((n, i) => logged.filter((x) => x.v === i + 1).length + ' ' + n.toLowerCase()).join(' · '),
-      t('records.ofDaysLogged', { count: logged.length }),
-    );
-  }
 }
 
-/** A yes/no habit: days in a row done, the most in a week and in a month, and weeks in a row at its weekly goal. */
-function habitRecords(c: Card) {
-  const { m, series, now } = c;
-  const s = streaksOf(series, (v) => v === true, now);
-  if (s.longest) {
-    const open = now && s.current.throughYesterday && s.current.len ? ' · ' + t('records.throughYesterday') : '';
-    c.add(t('records.daysInRow'), runText(s, now, 'day'), runWhen(s, now) + open);
-  }
-  mostInPeriods(c, series, (n) => plural(n, 'day'));
-  const weekly = weeklyGoal(m);
-  if (weekly && weekly.floor != null) weekGoal(c, weekly.floor, t('records.weeksAtFloor', { n: fmt(weekly.floor) }));
-  if (weekly && weekly.target != null)
-    weekGoal(c, weekly.target, t('records.weeksAtTarget', { n: fmt(weekly.target) }));
+/** The last day whose value `is` holds; a level's name with it. */
+function lastTime(c: Card, is: (v: number, day: Day) => boolean) {
+  const last = [...c.series].reverse().find((x) => x.v !== undefined && is(x.v, x.day));
+  const level = last && c.ref.type === 'level' ? (readingOn(c.def, last.day).level?.name ?? '') : '';
+  c.add(t('records.lastTime'), last ? dayText(last.day) : t('records.notYet'), level);
 }
 
-/**
- * A yes/no counted plainly, not a habit to keep up: days in a row without, the most in a week and in a month, and the
- * last time.
- */
-function plainYesNoRecords(c: Card) {
-  const { series, logged, now } = c;
-  const s = streaksOf(series, (v) => v === false, now);
-  if (s.longest) c.add(t('records.daysWithout'), runText(s, now, 'day'), runWhen(s, now));
-  mostInPeriods(c, series, (n) => plural(n, 'day'));
-  const last = [...logged].reverse().find((x) => x.v === true);
-  c.add(t('records.lastTime'), last ? dayText(last.day) : t('records.notYet'), '');
-}
-
-/** A total (coffee, hours of study): the highest day, the most in a week and in a month, and weeks at the floor. */
+/** A total (study, coffee): the end day, the most in a week and in a month, and the goal's streak. */
 function totalRecords(c: Card) {
-  const { m, series, val } = c;
-  const hi = extremeDay(series, 'high')!;
-  c.add(t('records.day.' + ends(m).high), val(hi.value), dayText(hi.day) + tiesText(hi));
-  mostInPeriods(c, series, val);
-  const weekly = weeklyGoal(m);
-  if (weekly && weekly.floor != null) weekGoal(c, weekly.floor, t('records.weeksAtFloor', { n: val(weekly.floor) }));
+  const hi = extremeDay(c.series, 'high');
+  if (hi) c.add(t('records.day.' + ends(c.def).high), c.val(hi.value), dayText(hi.day) + tiesText(hi));
+  mostInPeriods(c, c.series, c.val);
+  goalRecords(c);
 }
 
-/**
- * Ratings, averages and nights over a threshold: the streak at the goal, the two ends, the best and worst weeks and
- * months, and for a rating the value given most often and the steadiest week.
- */
+/** Averages and ratings: the goal's streak, the two ends, the end weeks and months, and for a rating the value given
+    most often and the steadiest week. */
 function averageRecords(c: Card) {
-  const { m } = c;
-  if (m.stat === 'countAtLeast') nightsStreak(c);
-  else if (m.goal && (m.goal.floor != null || m.goal.target != null)) goalStreak(c, m.goal);
+  goalRecords(c);
   extremeDays(c);
   extremeWeeks(c);
   extremeMonths(c);
-  if (m.type === 'scale') ratingRecords(c);
-}
-
-/** Nights in a row at the threshold, and weeks in a row with enough such nights. */
-function nightsStreak(c: Card) {
-  const { m, series, now, val } = c;
-  const s = streaksOf(series, (v) => (v as number) >= m.threshold!, now);
-  if (s.longest) c.add(t('records.nightsAtLeast', { v: val(m.threshold!) }), runText(s, now, 'night'), runWhen(s, now));
-  const weekly = weeklyGoal(m);
-  if (weekly && weekly.floor != null)
-    weekGoal(c, weekly.floor, t('records.weeksAtFloorNights', { n: fmt(weekly.floor) }));
+  if (c.ref.type === 'scale') ratingRecords(c);
 }
 
 /**
- * The line a day's streak is held to: under a limit its target, else its floor; otherwise its floor, else its target.
+ * The goal's streak in its own period (days, weeks, months, years, or times for "every N days"), the days in a row
+ * that met a "days a week" goal's daily condition, and how many periods reached the ideal. Periods are judged by the
+ * goal in force then, so a goal that changed is followed as it was.
  */
-function streakLine(goal: Goal): number {
-  const first = goal.lowerIsBetter ? goal.target : goal.floor;
-  const second = goal.lowerIsBetter ? goal.floor : goal.target;
-  return (first ?? second) as number;
+function goalRecords(c: Card) {
+  const { goal, range } = c;
+  if (!goal) return;
+  const results = judgedOf(c.def).results.filter((j) => j.end >= range.from && j.start <= range.to);
+  const unit: Counted = goal.every_days !== null ? 'time' : judgedOver(goal);
+  const label = goal.every_days !== null ? t('records.onTime') : t('records.atGoal.' + unit);
+  const runs = goalStreaks(results);
+  const best = longest(runs.all);
+  if (!best) c.add(label, t('records.notYet'));
+  else {
+    const value = range.now ? nowAndBest(runs.current?.count ?? 0, best.count) : plural(best.count, unit);
+    // This month, met early, ends on its last day: the span stops at today, never in days to come.
+    const now = today();
+    if (best.end > now) best.end = now;
+    c.add(label, value, bestWhen(spanText(best.start, best.end), range.now) + tiesText(best));
+  }
+  conditionRecord(c, goal);
+  if (goal.ideal !== null && goal.every_days === null) {
+    const judged = results.filter((j) => j.verdict === 'met' || j.verdict === 'missed' || j.verdict === 'undecided');
+    const ideal = judged.filter((j) => j.verdict === 'met' && j.ideal).length;
+    if (judged.length)
+      c.add(t('records.atIdeal.' + unit), plural(ideal, unit), t('records.outOf', { of: plural(judged.length, unit) }));
+  }
 }
 
-/** Days in a row within a limit, or at least at the goal's line. */
-function goalStreak(c: Card, goal: Goal) {
-  const { series, now, val } = c;
-  const line = streakLine(goal);
-  const ok = goal.lowerIsBetter
-    ? (v: Logged) => (v as number) <= line + EPS
-    : (v: Logged) => (v as number) >= line - EPS;
-  const s = streaksOf(series, ok, now);
-  if (s.longest)
-    c.add(
-      t(goal.lowerIsBetter ? 'records.daysWithin' : 'records.daysAtLeast', { v: val(line) }),
-      runText(s, now, 'day'),
-      runWhen(s, now),
-    );
+/** For an amount or a rating with a goal of days a week: the days in a row that met its daily condition. */
+function conditionRecord(c: Card, goal: MetricGoalRow) {
+  if (c.ref.type === 'bool' || c.ref.type === 'level' || goalKind(goal) !== 'days' || goal.days_limit !== 'at_least')
+    return;
+  if (goal.direction !== 'at_least' && goal.direction !== 'at_most') return;
+  const s = runsOf(c, (v) => meets(goal, v));
+  if (!s.longest) return;
+  const key = goal.direction === 'at_most' ? 'records.daysWithin' : 'records.daysAtLeast';
+  c.add(t(key, { v: c.val(goal.target!) }), runText(s, c.range.now, 'day'), runWhen(s, c.range.now));
 }
 
-/** The highest and lowest day (the longest and shortest night): best and worst when a goal says which way is better. */
+/**
+ * "None at all": the streak (a slip within the rules doesn't break it, slips.ts), the last slip and how long ago, the
+ * slips and how many broke a streak, and the most days with one in a week and a month; a level's days by level.
+ */
+function quitRecords(c: Card) {
+  const slips = judgedOf(c.def).slips;
+  const { from, to, now } = c.range;
+  if (!slips) return;
+  const inRange = (d: Day) => d >= from && d <= to;
+  const best = longest(slips.streaks.filter((s) => s.end >= from && s.start <= to));
+  if (best) {
+    const value = now ? nowAndBest(slips.current?.count ?? 0, best.count) : plural(best.count, 'day');
+    c.add(t('records.streak'), value, bestWhen(spanText(best.start, best.end), now) + tiesText(best));
+  }
+  const days = slips.slips.filter(inRange);
+  const last = days.at(-1);
+  const level = last && c.ref.type === 'level' ? readingOn(c.def, last).level?.name : undefined;
+  const ago = last && now ? t('records.daysAgo', { count: daysFrom(last, today()) }) : undefined;
+  c.add(t('records.lastSlip'), last ? dayText(last) : t('records.notYet'), [level, ago].filter(Boolean).join(' · '));
+  c.add(t('records.slips'), fmt(days.length), t('records.broke', { count: slips.breaks.filter(inRange).length }));
+  const slipDays = new Set(days);
+  mostInPeriods(
+    c,
+    c.series.map((x) => ({ day: x.day, v: x.v === undefined ? undefined : +slipDays.has(x.day) })),
+    (n) => plural(n, 'day'),
+  );
+  if (c.ref.type === 'level') byLevel(c);
+}
+
+/** The highest and lowest day: best and worst when the metric says which way is better. */
 function extremeDays(c: Card) {
-  const { m, series, val } = c;
-  const e = ends(m);
-  const night = m.stat === 'countAtLeast';
-  const hi = extremeDay(series, 'high')!;
-  const lo = extremeDay(series, 'low')!;
-  c.add(t(night ? 'records.longestNight' : 'records.day.' + e.high), val(hi.value), dayText(hi.day) + tiesText(hi));
-  c.add(t(night ? 'records.shortestNight' : 'records.day.' + e.low), val(lo.value), dayText(lo.day) + tiesText(lo));
+  const e = ends(c.def);
+  const hi = extremeDay(c.series, 'high');
+  const lo = extremeDay(c.series, 'low');
+  if (hi) c.add(t('records.day.' + e.high), c.val(hi.value), dayText(hi.day) + tiesText(hi));
+  if (lo) c.add(t('records.day.' + e.low), c.val(lo.value), dayText(lo.day) + tiesText(lo));
 }
 
-/** The highest and lowest calendar week on average, each with at least MIN_WEEK of its days logged. */
+/** The highest and lowest calendar week on average, each with at least MIN_WEEK of its days counted. */
 function extremeWeeks(c: Card) {
-  const { m, series, val, weekStart } = c;
-  const e = ends(m);
-  const night = m.stat === 'countAtLeast';
+  const { series, val, weekStart } = c;
+  const e = ends(c.def);
   const whi = bestPeriod(series, 'week', 'mean', 'high', MIN_WEEK, weekStart);
   const wlo = bestPeriod(series, 'week', 'mean', 'low', MIN_WEEK, weekStart);
   const cover = (w: BestPeriod) => ' · ' + t('records.cover', { logged: w.logged, size: w.size });
-  const week = (end: End) => t((night ? 'records.weekNight.' : 'records.week.') + end);
-  if (whi) c.add(week(e.high), val(whi.value), spanText(whi.from, whi.to) + cover(whi) + tiesText(whi));
+  if (whi) c.add(t('records.week.' + e.high), val(whi.value), spanText(whi.from, whi.to) + cover(whi) + tiesText(whi));
   if (wlo && (!whi || Math.abs(wlo.value - whi.value) > EPS))
-    c.add(week(e.low), val(wlo.value), spanText(wlo.from, wlo.to) + cover(wlo) + tiesText(wlo));
+    c.add(t('records.week.' + e.low), val(wlo.value), spanText(wlo.from, wlo.to) + cover(wlo) + tiesText(wlo));
 }
 
-/** The highest and lowest calendar month on average, once two months have MIN_MONTH days logged. */
+/** The highest and lowest calendar month on average, once two months have MIN_MONTH days counted. */
 function extremeMonths(c: Card) {
-  const { m, series, val, weekStart } = c;
+  const { series, val, weekStart } = c;
   const months = periodsOf(series, 'month', weekStart).filter((p) => valuesIn(p.days).length >= MIN_MONTH);
   if (months.length < 2) return;
   const mhi = bestPeriod(series, 'month', 'mean', 'high', MIN_MONTH)!;
   const mlo = bestPeriod(series, 'month', 'mean', 'low', MIN_MONTH)!;
   c.add(
-    t('records.months.' + ends(m).high),
+    t('records.months.' + ends(c.def).high),
     val(mhi.value) + ' · ' + val(mlo.value),
     monthName(mhi.key) + ' · ' + monthName(mlo.key),
   );
@@ -274,7 +334,7 @@ function extremeMonths(c: Card) {
 /** A rating: the value given most often, and the calendar week whose values spread least. */
 function ratingRecords(c: Card) {
   const { series, val, weekStart } = c;
-  const f = mostFrequent(series as Series<number>);
+  const f = mostFrequent(series);
   if (f)
     c.add(
       t('records.mostFrequent'),
@@ -292,19 +352,8 @@ function ratingRecords(c: Card) {
     );
 }
 
-/** Weeks in a row whose total met `need` (a yes counts 1; for nights over a threshold, each such night). */
-function weekGoal(c: Card, need: number, label: string) {
-  const { m, series, now } = c;
-  const yes: Series<Logged> =
-    m.stat === 'countAtLeast'
-      ? series.map((x) => ({ day: x.day, v: x.v === undefined ? undefined : num(x) >= m.threshold! }))
-      : series;
-  const r = weekRuns(yes, (total) => total >= need - EPS, c.today, c.weekStart);
-  c.add(label, r.longest ? runText(r, now, 'week') : t('records.notYet'), r.longest ? runWhen(r, now) : '');
-}
-
-/** The most in a calendar week and in a calendar month: yes-days, or the total. */
-function mostInPeriods(c: Card, s: Series<Logged>, text: (n: number) => string) {
+/** The most in a calendar week and in a calendar month: yes-days, days with any, or the total. */
+function mostInPeriods(c: Card, s: Series<number>, text: (n: number) => string) {
   const wk = bestPeriod(s, 'week', 'sum', 'high', 1, c.weekStart);
   if (wk && wk.value) c.add(t('records.mostInWeek'), text(wk.value), spanText(wk.from, wk.to) + tiesText(wk));
   const mo = bestPeriod(s, 'month', 'sum', 'high');
@@ -314,58 +363,48 @@ function mostInPeriods(c: Card, s: Series<Logged>, text: (n: number) => string) 
 // ------------------------------------------------------------ the tab's own pieces
 
 /** The years with anything logged, oldest first. */
-export const yearsLogged = (): string[] => [...new Set(Object.keys(entries).map((d) => d.slice(0, 4)))].sort();
+export const yearsLogged = (): string[] => [...new Set(loggedDays().map((d) => d.slice(0, 4)))].sort();
 
-/** A day counts as fully logged when it was saved and no required value is blank, unless skipped on purpose. */
-export function completeOn(day: string): boolean | undefined {
-  if (!entries[day] || !CONFIG) return undefined;
-  const start = CONFIG.startDate;
-  return CONFIG.metrics.every((m) => {
-    const since = m.since || start;
-    return !m.required || (since !== undefined && day < since) || valueOf(day, m.key) != null || isSkipped(day, m);
-  });
+/**
+ * Each day from `from` to `to`: true when it was saved and no metric's reading of it is a required value left
+ * unanswered (a skip is an answer), false when one is, undefined when nothing was saved that day.
+ */
+function fullDays(from: Day, to: Day): Series<boolean> {
+  const unanswered = new Set<Day>();
+  for (const def of DEFS?.metrics ?? []) {
+    for (const r of readingsIn(def, from, to)) if (r.kind === 'unanswered') unanswered.add(r.day);
+  }
+  return seriesOf(from, to, (d) => (loggedDay(d) ? !unanswered.has(d) : undefined));
 }
 
-/** The days a choice covers: all time from the start, or one year; never past today. */
+/** A day counts as fully logged when it was saved and no required value is left unanswered (skipped counts). */
+export const completeOn = (day: Day): boolean | undefined => fullDays(day, day)[0]!.v;
+
+/** The days a choice covers: all time from where the data starts, or one year; never past today. */
 export interface Range {
-  /** Undefined only when the config has no start date (then there is nothing to show for all time). */
+  /** Undefined only when there is no data at all (then there is nothing to show for all time). */
   from: string | undefined;
   to: string;
   /** The range ends today, so current streaks mean something. */
   now: boolean;
 }
 
-export function rangeOf(scope: string, startDate: string | undefined, today: string): Range {
-  const from = scope === 'all' ? startDate : scope + '-01-01';
+export function rangeOf(scope: string, start: Day | null, today: Day): Range {
+  const from = scope === 'all' ? (start ?? undefined) : scope + '-01-01';
   const to = scope === 'all' || scope + '-12-31' > today ? today : scope + '-12-31';
   return { from, to, now: to === today };
 }
 
-/** How consistently the days themselves were logged (from `requiredFrom` when later), or null with no full day. */
-export function loggingRow({ from, to, now }: Range, requiredFrom: string | undefined): RecordRow | null {
-  if (from === undefined) return null;
-  const logFrom = requiredFrom && requiredFrom > from ? requiredFrom : from;
-  if (logFrom > to) return null;
-  const full = streaksOf(seriesOf(logFrom, to, completeOn), (v) => v === true, now);
+/** How consistently the days themselves were logged, or null with no full day. */
+export function loggingRow({ from, to, now }: Range): RecordRow | null {
+  if (from === undefined || from > to) return null;
+  const full = streaksOf(fullDays(from, to), (v) => v === true, now);
   if (!full.longest) return null;
   return {
     label: t('records.fullDays'),
     value: now ? nowAndBest(full.current.len, full.longest.len) : plural(full.longest.len, 'day'),
     when: bestWhen(spanText(full.longest.from, full.longest.to), now),
   };
-}
-
-/** A metric's record rows over the range, from its first logged day; a level metric counts in level numbers. */
-export function metricRows(m: Metric, { from, to, now }: Range): RecordRow[] {
-  const first = firstLogged[m.key];
-  if (!first || from === undefined) return [];
-  const start = first > from ? first : from;
-  if (start > to) return [];
-  const get = (d: string) => {
-    const v = valueOf(d, m.key);
-    return m.type === 'level' && v !== null && v !== undefined ? levelOf(m, v) : v;
-  };
-  return metricRecords(m, seriesOf(start, to, get), now, weekStart());
 }
 
 /** The line under the heading: the range, and how records are counted. */

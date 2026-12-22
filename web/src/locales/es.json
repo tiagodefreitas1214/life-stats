@@ -36,6 +36,8 @@
     "week_other": "{{n}} semanas",
     "month_one": "{{n}} mes",
     "month_other": "{{n}} meses",
+    "year_one": "{{n}} año",
+    "year_other": "{{n}} años",
     "event_one": "{{n}} evento",
     "event_other": "{{n}} eventos",
     "pair_one": "{{n}} par",
@@ -144,7 +146,7 @@
     "since": "desde {{span}}",
     "nothingYet": "Aún no hay nada registrado.",
     "nothingIn": "Nada registrado en {{year}}.",
-    "note": "{{scope}}, {{span}}. Los récords salen solo de los días que registraste: un día sin registrar, en blanco u omitido corta una racha y nunca cuenta como cero. {{weeks}} y los meses siguen el calendario; la media de una semana necesita al menos 5 de sus días registrados, y la de un mes, 20. Entre récords iguales se muestra el más reciente.",
+    "note": "{{scope}}, {{span}}. Si una métrica tiene un valor por defecto (no, 0, su nivel más bajo), un día sin registrar cuenta con él cuando termina; un día en blanco, sin responder, omitido o en pausa es desconocido y nunca cuenta como cero. Las rachas cuentan en los días, semanas o meses del propio objetivo. {{weeks}} y los meses siguen el calendario; la media de una semana necesita al menos 5 de sus días, y la de un mes, 20. Entre récords iguales se muestra el más reciente.",
     "weeks": {
       "monday": "Las semanas van de lunes a domingo",
       "sunday": "Las semanas van de domingo a sábado"
@@ -153,23 +155,15 @@
     "nowBest": "ahora {{now}} · mejor {{best}}",
     "bestWhen": "mejor: {{span}}",
     "notYet": "Todavía no",
-    "weeksAtFloor": "Semanas seguidas en el mínimo ({{n}}+)",
-    "weeksAtTarget": "Semanas seguidas en el objetivo ({{n}}+)",
-    "weeksAtFloorNights": "Semanas seguidas en el mínimo ({{n}}+ noches)",
     "mostInWeek": "Máximo en una semana",
     "mostInMonth": "Máximo en un mes",
     "daysWithout": "Días seguidos sin",
     "lastTime": "Última vez",
     "byLevel": "Días por nivel",
-    "ofDaysLogged_one": "de {{count}} día registrado",
-    "ofDaysLogged_other": "de {{count}} días registrados",
     "daysInRow": "Días seguidos",
     "throughYesterday": "ahora: hasta ayer",
-    "nightsAtLeast": "Noches seguidas con {{v}} o más",
     "daysWithin": "Días seguidos dentro de {{v}}",
     "daysAtLeast": "Días seguidos con {{v}} o más",
-    "longestNight": "Noche más larga",
-    "shortestNight": "Noche más corta",
     "cover": "{{logged}} de {{size}} registrados",
     "day": {
       "best": "Mejor día",
@@ -182,12 +176,6 @@
       "worst": "Peor semana (media)",
       "highest": "Semana más alta (media)",
       "lowest": "Semana más baja (media)"
-    },
-    "weekNight": {
-      "best": "Mejor semana (noche media)",
-      "worst": "Peor semana (noche media)",
-      "highest": "Semana más alta (noche media)",
-      "lowest": "Semana más baja (noche media)"
     },
     "months": {
       "best": "Mejor y peor mes",
@@ -202,7 +190,30 @@
     "steadiestWeek": "Semana más estable",
     "everyDay": "{{v}} todos los días",
     "range": "{{lo}} a {{hi}}",
-    "weekOf": "semana del {{span}}"
+    "weekOf": "semana del {{span}}",
+    "atGoal": {
+      "day": "Días seguidos en el objetivo",
+      "week": "Semanas seguidas en el objetivo",
+      "month": "Meses seguidos en el objetivo",
+      "year": "Años seguidos en el objetivo"
+    },
+    "onTime": "Veces seguidas a tiempo",
+    "atIdeal": {
+      "day": "Días en el ideal",
+      "week": "Semanas en el ideal",
+      "month": "Meses en el ideal",
+      "year": "Años en el ideal"
+    },
+    "outOf": "de {{of}}",
+    "ofDays_one": "de {{count}} día",
+    "ofDays_other": "de {{count}} días",
+    "streak": "Racha",
+    "lastSlip": "Último desliz",
+    "slips": "Deslices",
+    "daysAgo_one": "hace {{count}} día",
+    "daysAgo_other": "hace {{count}} días",
+    "broke_one": "{{count}} cortó la racha",
+    "broke_other": "{{count}} cortaron una racha"
   },
   "corr": {
     "heading": "Cómo se mueven juntas tus métricas",

@@ -20,6 +20,7 @@ import type { Day } from '../model/types';
 import type { Config } from '../types';
 import { TEST_CONFIG } from './config';
 import { configRows, levelId, metricId, versionId } from './local';
+import type { TestMetric } from './metric';
 import { NOW } from './model';
 
 /** The rows that describe the metrics, open to change: what a test's `define` edits in place. */
@@ -97,6 +98,19 @@ export interface Seed {
   events?: TimelineEvent[];
   skipped?: Skip[];
   repository?: Repository;
+}
+
+/**
+ * Put metrics built by hand (testing/metric.ts) in the store, with their logged days (loggedOn) and skips, no
+ * categories, and weeks that start on Monday: for the tests of what the views read from the store.
+ */
+export function seedMetrics(metrics: readonly TestMetric[], log: LoggedDay[] = [], skipped: Skip[] = []) {
+  setRepository(memoryRepository());
+  setDefinitions({ categories: [], tags: [], metrics: metrics.map((m) => m.def), settings: {} });
+  setSkipped(skipped);
+  setLog(log);
+  setEvents([]);
+  setWeekStart('monday');
 }
 
 /**

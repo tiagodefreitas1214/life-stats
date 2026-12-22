@@ -59,7 +59,7 @@ export const inputNumber = (v: number): string =>
   v.toLocaleString(locale(), { maximumFractionDigits: 10, useGrouping: false });
 
 /** The words the page counts in. */
-export type Counted = 'day' | 'night' | 'week' | 'month' | 'event' | 'pair' | 'time';
+export type Counted = 'day' | 'night' | 'week' | 'month' | 'year' | 'event' | 'pair' | 'time';
 /** "1 day", "3 days", "3 días". */
 export const plural = (n: number, w: Counted): string => t('count.' + w, { count: n, n });
 

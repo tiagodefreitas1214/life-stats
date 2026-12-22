@@ -4,6 +4,7 @@ import type { DayLog, LoggedTap, LoggedValue, MetricLog } from '../metrics/readi
 import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
 import type * as T from '../model/types';
+import type { LoggedDay } from '../repository/types';
 import { NOW } from './model';
 
 const rows = makeRows('00000000-0000-4000-8000-000000000001', NOW);
@@ -82,6 +83,16 @@ export function logOf(days: Record<T.Day, LoggedValue | DayLog>): MetricLog {
   return new Map(
     Object.entries(days).map(([day, entry]) => [day, 'version_id' in entry ? { value: entry as LoggedValue } : entry]),
   );
+}
+
+/** A day as the repository gives it, for the store: each metric's typed value, or its taps. */
+export function loggedOn(day: T.Day, ...entries: [TestMetric, LoggedValue | readonly LoggedTap[]][]): LoggedDay {
+  const out: LoggedDay = { day, values: {}, taps: {} };
+  for (const [m, entry] of entries) {
+    if (Array.isArray(entry)) out.taps[m.metric.id] = [...(entry as readonly LoggedTap[])];
+    else out.values[m.metric.id] = entry as LoggedValue;
+  }
+  return out;
 }
 
 /** Days `from`, `from + 1`… with the same value each. */

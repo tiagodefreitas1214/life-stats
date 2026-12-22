@@ -1,6 +1,7 @@
 // What the demo tracks: its groups, metrics and tags, and the life events its days follow. Written as the model's rows
 // (schema version 2, ADR 0015), so the demo needs no config file. Between them its metrics show every kind of goal,
 // every "which days" rule and every rule for a day with nothing logged; coffee is a +1 metric, each cup its own row.
+// Halfway through its days Energy's range goes from 0–5 to 0–10 and Water's goal goes up.
 import type { MetricGoalRow, MetricRow, MetricVersionRow } from '../model/types';
 
 /** The demo's own names for its metrics: how days.ts gives a day's values. They are never stored. */
@@ -59,6 +60,11 @@ export interface DemoMetric {
   goal?: Partial<MetricGoalRow>;
   /** A level metric's levels, from the lowest score: [name, hint]. */
   levels?: [string, string | null][];
+  /**
+   * What changes halfway through the demo's days: a new version (these fields over `version`) and a new goal (over
+   * `goal`), both from that day, as the metric creator writes them.
+   */
+  change?: { version?: Partial<MetricVersionRow>; goal?: Partial<MetricGoalRow> };
 }
 
 /** Monday 1, Tuesday 2 … Sunday 64 (metric_goals.weekdays). */
@@ -186,6 +192,8 @@ export const METRICS: DemoMetric[] = [
     metric: { name: 'Water', short_name: 'Water', hint: 'Litres today', summary: 'average', better: 'higher' },
     version: { type: 'number', unit: 'L', step: 0.25, min: 0, max: 6 },
     goal: average('at_least', 2, 2.5),
+    // Raised halfway: each week is judged by the goal it had, so the goal line steps up.
+    change: { goal: { target: 2.5, ideal: 3 } },
   },
   {
     key: 'diet',
@@ -307,7 +315,11 @@ export const METRICS: DemoMetric[] = [
       hint: 'How much energy did you have today? · 0 = the worst possible day',
       better: 'higher',
     },
-    version: { type: 'scale', min: 0, max: 10 },
+    // Rated from 0 to 5 in halves until halfway, then from 0 to 10, its goal converted the same day: averages,
+    // charts and goals read both ranges by percentage (ADR 0015).
+    version: { type: 'scale', min: 0, max: 5, step: 0.5 },
+    goal: average('at_least', 3),
+    change: { version: { max: 10, step: 1 }, goal: { target: 6 } },
   },
   {
     key: 'anger',
