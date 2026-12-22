@@ -3,12 +3,18 @@
 // No, no coffee, no anger) has no row, because a default is worked out when a day is read. Its database says origin = 'demo' (database_info), written in the same
 // transaction as its rows, so no later code can mistake it for the user's data. Nothing of the user's is ever read.
 import type { SqlDriver, Statement } from '../db/driver';
+import { liveVersions, versionOn } from '../metrics/defs';
 import { convert } from '../metrics/scale';
 import { createStatements, newInfo } from '../model/database';
 import { addDays } from '../model/day';
+import { newId } from '../model/ids';
 import { makeRows } from '../model/rows';
-import { insert } from '../model/schema';
-import type { Day, Instant, MetricLevelRow, MetricRow, MetricVersionRow } from '../model/types';
+import { insert, update } from '../model/schema';
+import type { Day, Instant, MetricChangeRow, MetricGoalRow, MetricRow, MetricVersionRow } from '../model/types';
+import { answerWith, draftOf, METRIC_COLUMNS, planCreate, planEdit, type PlanContext } from '../repository/edit';
+import { ENDING } from '../repository/goals';
+import type { RowWrite } from '../repository/rowset';
+import type { GoalDraft, LevelDraft, MetricFields } from '../repository/types';
 import { dayValues } from './days';
 import { CATEGORIES, EVENTS, MARKED_CATEGORIES, METRICS, TAGS, type DemoCategory } from './metrics';
 import { seeded } from './random';
@@ -47,24 +53,56 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     out.push(insert('tags', row));
   });
 
-  // Halfway, some metrics change (DemoMetric.change): written that evening, as the metric creator would.
+  // Each metric is created on the first day, and some change halfway (DemoMetric.change): written that evening, through
+  // the planner the metric editor uses, so their history holds both.
   const half = addDays(today, -Math.floor(days / 2));
-  const changed = makeRows(info.profile_id, evening(half));
-  const metrics = METRICS.map((d, position) => {
-    const metric: MetricRow = setUp.metric({ ...d.metric, category_id: categoryIds.get(d.category) ?? null, position });
-    const version: MetricVersionRow = setUp.version(metric.id, first, d.version);
-    const later = d.change?.version ? changed.version(metric.id, half, { ...d.version, ...d.change.version }) : null;
-    const levels: MetricLevelRow[] = (d.levels ?? []).map(([name, hint], i) =>
-      setUp.level(metric.id, i, name, { hint }),
+  const metricRows: MetricRow[] = [];
+  const context = (now: Instant, history: MetricChangeRow[] = []): PlanContext => ({
+    today,
+    now,
+    profileId: info.profile_id,
+    deviceId: info.device_id,
+    metrics: metricRows,
+    history,
+    hasValues: false,
+  });
+  const metrics = METRICS.map((d) => {
+    const levels: LevelDraft[] = (d.levels ?? []).map(([name, hint]) => ({
+      id: newId(),
+      name,
+      hint,
+      color: null,
+      retired: false,
+    }));
+    const made = planCreate(
+      {
+        metric: { ...METRIC_DEFAULTS, ...d.metric, category_id: categoryIds.get(d.category) ?? null },
+        firstDay: first,
+        answer: answerWith(d.version),
+        levels,
+        goal: d.goal ? goalDraft(d.goal, d.version.type, levels) : null,
+      },
+      context(evening(first)),
     );
-    out.push(insert('metrics', metric), insert('metric_versions', version));
-    if (later) out.push(insert('metric_versions', later));
-    for (const level of levels) out.push(insert('metric_levels', level));
-    if (d.goal) out.push(insert('metric_goals', setUp.goal(metric.id, first, d.goal)));
-    if (d.goal && d.change?.goal) {
-      out.push(insert('metric_goals', changed.goal(metric.id, half, { ...d.goal, ...d.change.goal })));
+    out.push(...made.writes.map(statementOf));
+    metricRows.push(made.next.metric);
+    let def = made.next;
+    if (d.change) {
+      const draft = draftOf(def);
+      const changed = planEdit(
+        def,
+        {
+          ...draft,
+          answer: { ...draft.answer, ...d.change.version },
+          goal: draft.goal && d.change.goal ? { ...draft.goal, ...d.change.goal } : draft.goal,
+        },
+        { from: half },
+        context(evening(half), made.change ? [made.change] : []),
+      );
+      out.push(...changed.writes.map(statementOf));
+      def = changed.next;
     }
-    return { key: d.key, metric, version, later, levels };
+    return { key: d.key, def };
   });
 
   const markedIds = MARKED_CATEGORIES.map((key) => categoryIds.get(key) ?? '');
@@ -80,22 +118,22 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     const values = dayValues(rnd, day, ago);
     if (rnd.next() < 0.05) values.energy = null; // or a rating is left blank
     const rows = makeRows(info.profile_id, evening(day));
-    for (const { key, metric, version: first, later, levels } of metrics) {
-      const version = later && day >= half ? later : first;
-      const value = onVersion(values[key], version, later ?? first);
+    for (const { key, def } of metrics) {
+      const version = versionOn(def, day)!;
+      const value = onVersion(values[key], version, liveVersions(def).at(-1)!);
       if (value === null || isDefault(version, value)) continue;
       if (version.input === 'increment') {
         // One row per cup, as tapping +1 writes them.
         for (let cup = 0; cup < Number(value); cup++) {
-          out.push(insert('metric_increments', rows.increment(metric.id, day, version.id, 1)));
+          out.push(insert('metric_increments', rows.increment(def.metric.id, day, version.id, 1)));
         }
         continue;
       }
       // A level's row holds only its id: its score is read through it.
-      const level = version.type === 'level' && typeof value === 'number' ? levels[value] : undefined;
+      const level = version.type === 'level' && typeof value === 'number' ? def.levels[value] : undefined;
       const number = level ? null : typeof value === 'boolean' ? Number(value) : value;
       out.push(
-        insert('metric_values', rows.value(metric.id, day, version.id, number, { level_id: level?.id ?? null })),
+        insert('metric_values', rows.value(def.metric.id, day, version.id, number, { level_id: level?.id ?? null })),
       );
     }
   }
@@ -109,6 +147,28 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     for (const tag of tags) out.push(insert('event_tags', rows.eventTag(event.id, tagIds.get(tag) ?? '')));
   }
   return out;
+}
+
+/** A metric's own fields as the data model makes them (rows.ts), for what a demo metric leaves out. */
+const METRIC_DEFAULTS = Object.fromEntries(
+  METRIC_COLUMNS.map((c) => [c, makeRows('', '').metric()[c]]),
+) as unknown as MetricFields;
+
+/** A demo goal as the editor sends it: a levels goal names its level, whose score is its place in the list. */
+function goalDraft(goal: Partial<MetricGoalRow>, type: MetricVersionRow['type'], levels: LevelDraft[]): GoalDraft {
+  const g = { ...ENDING, ...goal };
+  const levelOf = (score: number | null) => (score === null ? null : (levels[score]?.id ?? null));
+  const named = type === 'level' && g.direction !== 'none';
+  return {
+    ...g,
+    target_level: named ? levelOf(g.target) : null,
+    ideal_level: named && g.days_count === null ? levelOf(g.ideal) : null,
+  };
+}
+
+/** One planned row as SQL. */
+function statementOf(w: RowWrite): Statement {
+  return 'insert' in w ? insert(w.table, w.insert as never) : update(w.table, w.id, w.set as never);
 }
 
 /**

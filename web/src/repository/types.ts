@@ -2,7 +2,7 @@
 // (ADR 0012, 0013, 0015); MemoryRepository is the fake for tests, and contract.test.ts holds the tests both pass.
 import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
-import type { CategoryRow, Day, TagRow } from '../model/types';
+import type { CategoryRow, Day, Instant, MetricGoalRow, MetricRow, MetricVersionRow, TagRow } from '../model/types';
 
 /** What describes the metrics, read at once. */
 export interface Definitions {
@@ -59,6 +59,116 @@ export interface Skip {
 /** The saved look and layout: setting key → chosen value (settings/options.ts). */
 export type Settings = Record<string, string>;
 
+/** What the user sets of a metric itself: the same on every day. */
+export type MetricFields = Pick<
+  MetricRow,
+  'name' | 'short_name' | 'icon' | 'color' | 'hint' | 'category_id' | 'priority' | 'better' | 'summary' | 'in_records'
+>;
+
+/** How a metric is answered: a version's own columns. */
+export type AnswerFields = Pick<
+  MetricVersionRow,
+  | 'type'
+  | 'input'
+  | 'increment'
+  | 'unit'
+  | 'min'
+  | 'max'
+  | 'step'
+  | 'decimals'
+  | 'min_label'
+  | 'max_label'
+  | 'yes_label'
+  | 'no_label'
+  | 'time_format'
+  | 'required'
+  | 'when_blank'
+  | 'empty_value'
+>;
+
+/** A goal row's own columns. */
+export type GoalFields = Pick<
+  MetricGoalRow,
+  | 'measure'
+  | 'direction'
+  | 'target'
+  | 'target_high'
+  | 'ideal'
+  | 'period'
+  | 'days_count'
+  | 'days_limit'
+  | 'weekdays'
+  | 'every_days'
+  | 'strict'
+>;
+
+/**
+ * A goal as the editor sends it. A levels goal names its level by id (`target_level`, and `ideal_level` when it
+ * doesn't count days): the planner writes that level's score, whatever the ranking. Its numbers are on the draft's
+ * own answer: a rating's on the range the draft says.
+ */
+export interface GoalDraft extends GoalFields {
+  target_level: string | null;
+  ideal_level: string | null;
+}
+
+/** A level as the editor sends it: a new one carries an id the editor made (newId). */
+export interface LevelDraft {
+  id: string;
+  name: string;
+  hint: string | null;
+  color: string | null;
+  /** Not offered any more: days that used it keep it. */
+  retired: boolean;
+}
+
+/** A metric as it should be: the editor sends the whole of it, and the planner works out the rows that change. */
+export interface MetricDraft {
+  metric: MetricFields;
+  /** The first day: its first version starts on it. */
+  firstDay: Day;
+  answer: AnswerFields;
+  /** Every level, in the order on screen, retired ones included. */
+  levels: LevelDraft[];
+  goal: GoalDraft | null;
+}
+
+/** What an edit of a metric needs to know besides the draft. */
+export interface EditChoices {
+  /** The day a change that starts a new version or a new goal applies from: today, unless the user picks a day. */
+  from: Day;
+  /** Asked when the unit's text changes: the same unit written differently, or a unit of another size. */
+  unit?: 'spelling' | 'size';
+  /**
+   * Asked when levels are put in another order after something was logged: only their order on screen, or their
+   * ranking too, for all days. With nothing logged the ranking follows the screen.
+   */
+  levelOrder?: 'screen' | 'ranking';
+}
+
+/** What one entry of a metric's history says changed, field by field ('name', 'unit', 'goal', 'levels'…). */
+export interface FieldChange {
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
+export type ChangeKind = 'create' | 'edit' | 'undo';
+
+/** One entry of a metric's history. */
+export interface MetricChange {
+  id: string;
+  at: Instant;
+  kind: ChangeKind;
+  /** The day its dated parts apply from. */
+  from: Day | null;
+  fields: FieldChange[];
+  /** The change an undo took back. */
+  undoes: string | null;
+  /** The undo that took this one back, while it stands. */
+  undoneBy: string | null;
+}
+
 export interface Repository {
   getDefinitions(): Promise<Definitions>;
 
@@ -88,4 +198,18 @@ export interface Repository {
   skip(day: string, metrics: string[]): Promise<Skip[]>;
   /** Ask for a skipped value again; answers with every skip. */
   unskip(day: string, metric: string): Promise<Skip[]>;
+
+  /**
+   * Metrics. Each create, edit and undo is one transaction and one entry in the metric's history; none of them ever
+   * changes a logged value. What doesn't fit the one validator (metrics/validate.ts) is refused with MetricRefused,
+   * and nothing is written.
+   */
+  createMetric(draft: MetricDraft): Promise<MetricDef>;
+  editMetric(id: string, draft: MetricDraft, choices: EditChoices): Promise<MetricDef>;
+  /** Put a metric just before another of its category (null: at its end). The order is not history. */
+  moveMetric(id: string, before: string | null): Promise<void>;
+  /** The metric's history, newest first. */
+  getHistory(id: string): Promise<MetricChange[]>;
+  /** Take a change back, as a new change: refused, with the reason, when the result wouldn't fit. */
+  undoChange(changeId: string): Promise<MetricDef>;
 }

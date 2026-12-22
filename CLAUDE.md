@@ -95,11 +95,17 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
     (`types.ts`: `getDefinitions`, every metric with every version, goal, level and pause it ever had, deleted ones
     included; `getLog`, the logged days as stored; `saveValues(day, answers)`, only the metrics named, under the version
-    in force that day; settings, events and skips), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
+    in force that day; settings, events and skips; `createMetric`, `editMetric(id, draft, choices)`, `moveMetric`,
+    `getHistory` and `undoChange`: the editor sends the whole metric as it should be, a `MetricDraft`, and each
+    change is one transaction and one `metric_changes` row, ADR 0016), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
     driver, each save one transaction; `start.ts` fills an empty database with the demo, marked 'demo', until step
     5.13, rebuilds an older schema's demo and refuses an older schema's database of the user's), `MemoryRepository` (the
     fake for tests, on the same rows), what both share (`definitions.ts` reads the rows, `save.ts` plans a save as rows
-    to write, `rules.ts` checks what comes in, with the messages) and `contract.test.ts` (what both pass). In a browser the database is SQLite WASM on OPFS in a worker
+    to write, `edit.ts` and `undo.ts` plan a metric's create, edit and undo the same way: presentation in place, the
+    rest from a day, reaching later versions field by field except what each owns (`versions.ts`), goals kept on
+    each range (`goals.ts`), the history entry from a working copy of the rows (`rowset.ts`, `history.ts`); `rules.ts`
+    checks what comes in, with the messages) and `contract.test.ts` and `editing.test.ts` (what both pass, on
+    `testing/repositories.ts`). In a browser the database is SQLite WASM on OPFS in a worker
     (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused; in the app it is the native file
     (`db/native.ts`, through the two commands), picked in `main.tsx`.
     `data.ts` is the store, read by views through `useStore.ts`: the definitions, the log, and each metric's readings

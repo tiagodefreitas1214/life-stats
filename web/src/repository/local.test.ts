@@ -15,6 +15,7 @@ import { readDay } from '../metrics/reading';
 import { TEST_DEFS, TEST_METRICS, TEST_START } from '../testing/definitions';
 import { localRepository, metricId, type LocalTest } from '../testing/local';
 import { NOW } from '../testing/model';
+import { draftOf } from './edit';
 import { LocalRepository } from './local';
 import type { Answer } from './types';
 
@@ -78,7 +79,7 @@ function spy(inner: SqlDriver) {
   return { driver, batches, failNextAt: (at: number) => (failAt = at) };
 }
 
-test('every save is one transaction: a failure at any of its statements leaves the database as it was', async () => {
+test('every save and every change of a metric is one transaction: a failure at any statement leaves the database as it was', async () => {
   const s = spy(await memoryDriver());
   const { repo, id, answers } = await setUp(s.driver);
   await repo.saveValues('2026-01-02', await answers({ sleep: 7, gym: 1, anger: 'Moderate' }));
@@ -88,7 +89,35 @@ test('every save is one transaction: a failure at any of its statements leaves t
   const moved = await repo.createEvent({ day: '2026-01-03', title: 'Moved', text: '', tags: ['change'] });
   await repo.skip('2026-01-04', [id('sleep')]);
   const second = Object.fromEntries(Object.entries(SETTING_OPTIONS).map(([k, v]) => [k, v[1] ?? v[0] ?? '']));
+  const defs = await repo.getDefinitions();
+  const draft = (key: string) => draftOf(defs.metrics.find((m) => m.metric.id === id(key))!);
+  const gym = draft('gym');
+  await repo.editMetric(id('gym'), { ...gym, metric: { ...gym.metric, name: 'Workout' } }, { from: '2026-12-10' });
+  const [renamed] = await repo.getHistory(id('gym'));
+  const happy = draft('happy');
+  const anger = draft('anger');
   const saves: [string, () => Promise<unknown>][] = [
+    ['createMetric', () => repo.createMetric({ ...draft('read'), metric: { ...draft('read').metric, name: 'Walk' } })],
+    [
+      'editMetric, a new range and required from a day',
+      () =>
+        repo.editMetric(
+          id('happy'),
+          { ...happy, answer: { ...happy.answer, max: 5, required: 1 } },
+          { from: '2026-12-01' },
+        ),
+    ],
+    [
+      'editMetric, the levels ranked again',
+      () =>
+        repo.editMetric(
+          id('anger'),
+          { ...anger, levels: [...anger.levels].reverse() },
+          { from: '2026-12-10', levelOrder: 'ranking' },
+        ),
+    ],
+    ['moveMetric', () => repo.moveMetric(id('coffee'), id('sleep'))],
+    ['undoChange', () => repo.undoChange(renamed!.id)],
     ['saveSettings', () => repo.saveSettings(second)],
     ['saveValues', () => repo.saveValues('2026-01-02', later)],
     ['saveValues, cleared', () => repo.saveValues('2026-01-02', cleared)],

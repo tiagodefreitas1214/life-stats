@@ -315,11 +315,12 @@ export const METRICS: DemoMetric[] = [
       hint: 'How much energy did you have today? · 0 = the worst possible day',
       better: 'higher',
     },
-    // Rated from 0 to 5 in halves until halfway, then from 0 to 10, its goal converted the same day: averages,
-    // charts and goals read both ranges by percentage (ADR 0015).
-    version: { type: 'scale', min: 0, max: 5, step: 0.5 },
+    // Rated from 0 to 5 until halfway, then from 0 to 10, its goal converted the same day: averages, charts and goals
+    // read both ranges by percentage (ADR 0015). Whole steps on both: a step is the same on every version that
+    // measures the same way, as the editor writes it.
+    version: { type: 'scale', min: 0, max: 5, step: 1 },
     goal: average('at_least', 3),
-    change: { version: { max: 10, step: 1 }, goal: { target: 6 } },
+    change: { version: { max: 10 }, goal: { target: 6 } },
   },
   {
     key: 'anger',

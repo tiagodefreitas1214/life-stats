@@ -129,14 +129,14 @@ Worst and best month | 4.49 · 3.43 | August 2026 · November 2026
 Most frequent | 4 | on 178 days
 Steadiest week | 3.75 to 4.75 | week of 6 Feb 2023
 -- Energy
-Weeks in a row at the goal | now 9 · best 42 | best: 30 May 2022 – 19 Mar 2023
-Best day | 10 | Sun, 1 Feb 2026 · reached 9 times
-Worst day | 3 | Wed, 16 Sept 2026 · reached 5 times
-Best week (average) | 7.83 | 20–26 May 2024 · 6 of 7 logged · reached 2 times
+Weeks in a row at the goal | now 9 · best 101 | best: 13 Dec 2021 – 19 Nov 2023
+Best day | 10 | Sun, 1 Feb 2026 · reached 40 times
+Worst day | 3 | Wed, 16 Sept 2026 · reached 4 times
+Best week (average) | 8.67 | 11–17 Dec 2023 · 6 of 7 logged
 Worst week (average) | 5 | 7–13 Sept 2026 · 6 of 7 logged
-Best and worst month | 7.14 · 6.11 | September 2022 · September 2026
-Most frequent | 7 | on 530 days
-Steadiest week | 6 every day | week of 25 Mar 2024
+Best and worst month | 7.57 · 6.11 | September 2022 · September 2026
+Most frequent | 6 | on 611 days
+Steadiest week | 6 every day | week of 25 Mar 2024 · reached 2 times
 -- Anger
 Days in a row without | now 0 · best 60 | best: 30 Jun – 28 Aug 2022
 Most in a week | 3 days | 21–27 Nov 2022
@@ -282,14 +282,14 @@ Worst and best month | 4.49 · 3.43 | August 2026 · November 2026
 Most frequent | 4 | on 178 days
 Steadiest week | 4 to 4.75 | week of 23 Oct 2022
 -- Energy
-Weeks in a row at the goal | now 8 · best 47 | best: 21 Jul 2024 – 14 Jun 2025
-Best day | 10 | Sun, 1 Feb 2026 · reached 9 times
-Worst day | 3 | Wed, 16 Sept 2026 · reached 5 times
-Best week (average) | 8 | 1–7 Feb 2026 · 7 of 7 logged
+Weeks in a row at the goal | now 8 · best 92 | best: 12 Dec 2021 – 16 Sept 2023
+Best day | 10 | Sun, 1 Feb 2026 · reached 40 times
+Worst day | 3 | Wed, 16 Sept 2026 · reached 4 times
+Best week (average) | 8.29 | 4–10 Dec 2022 · 7 of 7 logged
 Worst week (average) | 5.29 | 13–19 Sept 2026 · 7 of 7 logged
-Best and worst month | 7.14 · 6.11 | September 2022 · September 2026
-Most frequent | 7 | on 530 days
-Steadiest week | 7 to 8 | week of 10 Jul 2022
+Best and worst month | 7.57 · 6.11 | September 2022 · September 2026
+Most frequent | 6 | on 611 days
+Steadiest week | 8 every day | week of 12 May 2024 · reached 3 times
 -- Anger
 Days in a row without | now 0 · best 60 | best: 30 Jun – 28 Aug 2022
 Most in a week | 3 days | 13–19 Sept 2026 · reached 2 times
@@ -421,13 +421,13 @@ Best week (average) | 3.93 | 20–26 Dec 2021 · 7 of 7 logged
 Most frequent | 3.5 | on 3 days
 Steadiest week | 3.5 to 5 | week of 27 Dec 2021
 -- Energy
-Weeks in a row at the goal | 1 week | 20–26 Dec 2021
-Best day | 9 | Tue, 21 Dec 2021
+Weeks in a row at the goal | 3 weeks | 13 Dec 2021 – 2 Jan 2022
+Best day | 10 | Tue, 21 Dec 2021
 Worst day | 4 | Wed, 29 Dec 2021 · reached 2 times
-Best week (average) | 6.71 | 20–26 Dec 2021 · 7 of 7 logged
-Worst week (average) | 5.4 | 27–31 Dec 2021 · 5 of 5 logged
-Most frequent | 6 | on 4 days
-Steadiest week | 4 to 7 | week of 27 Dec 2021
+Best week (average) | 7.14 | 20–26 Dec 2021 · 7 of 7 logged
+Worst week (average) | 6 | 27–31 Dec 2021 · 5 of 5 logged
+Most frequent | 6 | on 7 days
+Steadiest week | 4 to 8 | week of 27 Dec 2021
 -- Anger
 -- Sadness
 Worst day | 3.75 | Fri, 24 Dec 2021
@@ -567,13 +567,13 @@ Worst and best month | 4.4 · 3.88 | June 2024 · October 2024
 Most frequent | 3.75 | on 35 days
 Steadiest week | 3.5 to 4.5 | week of 7 Oct 2024
 -- Energy
-Weeks in a row at the goal | 19 weeks | 1 Jul – 10 Nov 2024
-Best day | 10 | Mon, 18 Nov 2024 · reached 2 times
+Weeks in a row at the goal | 25 weeks | 1 Jan – 23 Jun 2024
+Best day | 10 | Mon, 18 Nov 2024 · reached 5 times
 Worst day | 3 | Fri, 16 Aug 2024
-Best week (average) | 7.83 | 20–26 May 2024 · 6 of 7 logged
+Best week (average) | 8 | 20–26 May 2024 · 6 of 7 logged
 Worst week (average) | 5.67 | 24–30 Jun 2024 · 6 of 7 logged
-Best and worst month | 6.81 · 6.31 | May 2024 · June 2024
-Most frequent | 7 | on 107 days
+Best and worst month | 7.31 · 6.39 | May 2024 · July 2024
+Most frequent | 6 | on 123 days
 Steadiest week | 6 every day | week of 25 Mar 2024
 -- Anger
 Days in a row without | 39 days | 23 Jan – 1 Mar 2024
