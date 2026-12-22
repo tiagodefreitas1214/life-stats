@@ -76,6 +76,8 @@ export interface RecordRow {
   label: string;
   value: string;
   when: string;
+  /** `when` is a level's name, which the user wrote: shown as theirs, never as the page's words. */
+  named?: true;
 }
 
 // ------------------------------------------------------------ one metric's records
@@ -99,7 +101,7 @@ interface Card {
   weekStart: WeekStart;
   /** A value in the metric's own unit: "7.5 h", "3 h 45 min", "4,500"; a rating as a number. */
   val: (v: number) => string;
-  add: (label: string, value: string, when?: string) => void;
+  add: (label: string, value: string, when?: string, named?: boolean) => void;
 }
 
 /** What doesn't count and doesn't break a run of days either (the spec's "Streaks"). */
@@ -130,7 +132,8 @@ export function metricRows(def: MetricDef, { from, to, now }: Range): RecordRow[
     runDays: readings.filter((r) => !QUIET.has(r.kind)).map((r) => ({ day: r.day, v: value(r) })),
     weekStart: weekStart(),
     val: (v) => (ref.type === 'number' ? numText(ref, v) : fmt(v)),
-    add: (label, value, when) => rows.push({ label, value, when: when || '' }),
+    add: (label, value, when, named) =>
+      rows.push({ label, value, when: when || '', ...(named ? { named: true } : {}) }),
   };
   if (c.goal && goalKind(c.goal) === 'none') quitRecords(c);
   else if (ref.type === 'bool') yesNoRecords(c);
@@ -202,7 +205,7 @@ function byLevel(c: Card) {
 function lastTime(c: Card, is: (v: number, day: Day) => boolean) {
   const last = [...c.series].reverse().find((x) => x.v !== undefined && is(x.v, x.day));
   const level = last && c.ref.type === 'level' ? (readingOn(c.def, last.day).level?.name ?? '') : '';
-  c.add(t('records.lastTime'), last ? dayText(last.day) : t('records.notYet'), level);
+  c.add(t('records.lastTime'), last ? dayText(last.day) : t('records.notYet'), level, !!level);
 }
 
 /** A total (study, coffee): the end day, the most in a week and in a month, and the goal's streak. */

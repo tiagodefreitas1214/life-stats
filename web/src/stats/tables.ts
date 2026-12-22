@@ -49,9 +49,9 @@ export function monthCell(s: Shown, b: Bucket, dv: DayValues | null): MonthCell 
 
 /**
  * A day's value in the Everything logged table, as logged: ✓ for yes, the level's name, the number; – for no and for
- * a default (no, 0, the "none" level), · for nothing.
+ * a default (no, 0, the "none" level), · for nothing. `name` says the text is a level's name, which the user wrote.
  */
-export function loggedCell(s: Shown, day: string): { text: string; cls: string } {
+export function loggedCell(s: Shown, day: string): { text: string; cls: string; name?: true } {
   const r = readingOn(s.def, day);
   if (r.kind !== 'logged' || r.value === null || !r.version) {
     return r.kind === 'default' && r.counts ? { cls: 'none', text: '–' } : { cls: 'none', text: '·' };
@@ -60,7 +60,9 @@ export function loggedCell(s: Shown, day: string): { text: string; cls: string }
   if (r.version.type === 'bool') return v === 1 ? { cls: 'yes', text: '✓' } : { cls: 'none', text: '–' };
   if (r.version.type === 'level') {
     const none = noneLevelOn(s.def, day)?.score ?? -Infinity;
-    return v > none ? { cls: 'yes', text: r.level?.name ?? levelNameOf(s, v, day) } : { cls: 'none', text: '–' };
+    return v > none
+      ? { cls: 'yes', text: r.level?.name ?? levelNameOf(s, v, day), name: true }
+      : { cls: 'none', text: '–' };
   }
   return { cls: '', text: isHM(r.version) ? fmtClock(v) : inputNumber(v) };
 }

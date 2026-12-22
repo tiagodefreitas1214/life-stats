@@ -1,9 +1,10 @@
-// Screenshots of every tab, and the Log in compact rows, in each style, light and dark, on the demo: CI keeps them
+// Screenshots of every tab, the Log in compact rows and the creator's screens (wide and narrow), in each style, light
+// and dark, on the demo: CI keeps them
 // with each pull request (the "screenshots" artifact), so a change to the look can be checked without installing
 // anything.
 // They are pictures to look at, not comparisons: fonts render a little differently on each system.
 import { test } from './fixtures';
-import { LOOKS, forEachView, useLook } from './views';
+import { LOOKS, creatorScreens, forEachView, useLook } from './views';
 
 for (const { style, mode } of LOOKS) {
   test(`screenshots: ${style}, ${mode}`, async ({ page }) => {
@@ -12,5 +13,6 @@ for (const { style, mode } of LOOKS) {
     await forEachView(page, style, async (view) => {
       await page.screenshot({ path: `test-results/screenshots/${style}-${mode}-${view}.png`, fullPage: true });
     });
+    await creatorScreens(page, (screen) => `test-results/screenshots/${style}-${mode}-creator-${screen}.png`);
   });
 }

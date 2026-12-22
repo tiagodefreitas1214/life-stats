@@ -1,12 +1,13 @@
 // The input under each Log card, one per kind of answer, drawn with the version in force on the open day: two buttons
-// for yes/no, a row of numbers or level names, a slider for fine-grained ratings, and a number box with − and + for
-// amounts and times. Each shows what `shown` holds and reports an answer through `onChange`; saving is the session's
-// job. A default or a kept last value is only a hint: pressing or typing it stores it as a real answer.
+// for yes/no, a row of numbers (a rating with up to 7 values) or level names, a slider for the other ratings, in their
+// own step, and a number box with − and + for amounts and times. Each shows what `shown` holds and reports an answer
+// through `onChange`; saving is the session's job. A default or a kept last value is only a hint: pressing or typing
+// it stores it as a real answer.
 import { useState, type CSSProperties } from 'react';
 import { t } from '../i18n';
 import type { Answer } from '../repository/types';
 import { fmt, fmtClock, inputNumber, parseNumber } from '../util';
-import { answerWords, clamp, isSlider, sliderStart, snap, stepBy, type Card, type Shown } from './model';
+import { answerWords, clamp, isSlider, ratingValues, sliderStart, snap, stepBy, type Card, type Shown } from './model';
 
 interface ControlProps {
   card: Card;
@@ -49,18 +50,20 @@ function YesNo({ card, shown, onChange }: ControlProps) {
   );
 }
 
-/** A rating in whole steps (1–10): one button per number, on one row; pressing the chosen one again clears it. */
+/**
+ * A rating with few values (1–5, 0 to 3 in halves): one button per value, in its own step, on one row; pressing the
+ * chosen one again clears it. A logged value that is none of them (logged on another range) shows beside them.
+ */
 function ScaleButtons({ card, shown, onChange }: ControlProps) {
-  const v = card.version;
-  const numbers: number[] = [];
-  for (let i = v.min ?? 0; i <= (v.max ?? 10); i++) numbers.push(i);
+  const numbers = ratingValues(card.version);
+  const off = shown.value !== null && !numbers.includes(shown.value) ? shown.value : null;
   return (
     <div
       className="scale"
       role="group"
       aria-label={card.def.metric.name}
       data-user-text
-      style={{ '--n': numbers.length } as CSSProperties}
+      style={{ '--n': numbers.length + (off === null ? 0 : 1) } as CSSProperties}
     >
       {numbers.map((i) => (
         <button
@@ -71,9 +74,14 @@ function ScaleButtons({ card, shown, onChange }: ControlProps) {
           className={shown.value === null && shown.hint?.value === i ? 'suggested' : undefined}
           onClick={() => onChange(shown.value === i ? null : { value: i })}
         >
-          {String(i)}
+          {fmt(i)}
         </button>
       ))}
+      {off === null ? null : (
+        <span className="offscale" title={t('log.offScale')}>
+          {fmt(off)}
+        </span>
+      )}
     </div>
   );
 }
@@ -112,7 +120,7 @@ function Levels({ card, shown, onChange }: ControlProps) {
 }
 
 /**
- * A fine-grained rating (0–10 in 0.25 steps): drag the slider, or − / + by one step. Until it is touched it stays
+ * A rating with more than 7 values (0–10, in 1s or 0.25s): drag the slider, or − / + by one step. Until it is touched it stays
  * "not rated", never 0; tapping the thumb of an unrated slider rates it where it waits.
  */
 function Slider({ card, shown, onChange }: ControlProps) {

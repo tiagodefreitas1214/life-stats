@@ -122,7 +122,7 @@ function Rows({ rows }: { rows: RecordRow[] }) {
           <dt>{r.label}</dt>
           <dd>
             <b>{r.value}</b>
-            {r.when ? <span>{r.when}</span> : null}
+            {r.when ? <span data-user-text={r.named}>{r.when}</span> : null}
           </dd>
         </div>
       ))}

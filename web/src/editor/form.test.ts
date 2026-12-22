@@ -1,0 +1,256 @@
+// The creator's form: each answer starts as the spec's table says, every goal each answer offers makes a definition
+// the validator accepts, what follows from a choice (which way is good, "required" with "none at all"), the problems
+// it finds itself, and where the validator's issues show.
+import { beforeEach, describe, expect, test } from 'vitest';
+import { liveVersions } from '../metrics/defs';
+import type { Issue } from '../metrics/validate';
+import { fakeToday } from '../testing/clock';
+import { seedStore } from '../testing/fixtures';
+import {
+  ANSWERS,
+  betterOf,
+  draftOfForm,
+  fieldOfIssue,
+  GOALS_OF,
+  newForm,
+  screenOf,
+  typed,
+  withChange,
+  type AnswerKind,
+  type Form,
+  type GoalKind,
+} from './form';
+import { previewOf } from './preview';
+
+const TODAY = '2026-12-08';
+
+beforeEach(() => {
+  fakeToday(TODAY);
+  seedStore();
+});
+
+/** A form with its answer picked, as screen 2 leaves it. */
+const picked = (answer: AnswerKind, patch: Partial<Form> = {}) =>
+  withChange(withChange(newForm('Meditation', TODAY), { answer, answerPicked: true }), patch);
+const draftOf = (f: Form) => {
+  const { draft, problems } = draftOfForm(f);
+  expect(problems).toEqual([]);
+  return draft!;
+};
+
+describe('each answer starts as the spec says', () => {
+  test('yes / no: its two words are "Done" and "Not done" (stored as none of its own); a blank day shows No', () => {
+    const d = draftOf(picked('bool'));
+    expect(d.answer).toMatchObject({
+      type: 'bool',
+      yes_label: null,
+      no_label: null,
+      required: 0,
+      when_blank: 'default',
+    });
+    expect(d.metric).toMatchObject({ name: 'Meditation', summary: null, better: 'neither', category_id: null });
+    expect(d.firstDay).toBe(TODAY);
+    expect(d.levels).toEqual([]);
+    expect(d.goal).toBeNull();
+  });
+
+  test('an amount: no unit, whole numbers, typed, from 0 up, blank when nothing is logged; averaged', () => {
+    const d = draftOf(picked('number'));
+    expect(d.answer).toMatchObject({
+      type: 'number',
+      unit: null,
+      decimals: 0,
+      input: 'value',
+      increment: null,
+      min: 0,
+      max: null,
+      when_blank: 'blank',
+    });
+    expect(d.metric.summary).toBe('average');
+  });
+
+  test('an amount with +1: its step, 0 on a day with nothing logged, summed', () => {
+    const d = draftOf(picked('number', { plusOne: true, increment: '2' }));
+    expect(d.answer).toMatchObject({ input: 'increment', increment: 2, when_blank: 'default' });
+    expect(d.metric.summary).toBe('total');
+  });
+
+  test('a rating: 0 to 10 in steps of 0.25, blank when nothing is logged', () => {
+    expect(draftOf(picked('scale')).answer).toMatchObject({
+      type: 'scale',
+      min: 0,
+      max: 10,
+      step: 0.25,
+      when_blank: 'blank',
+    });
+  });
+
+  test('levels: None, Low, Moderate, High, in order; a blank day shows the first', () => {
+    const d = draftOf(picked('level'));
+    expect(d.levels.map((l) => l.name)).toEqual(['None', 'Low', 'Moderate', 'High']);
+    expect(d.answer).toMatchObject({ type: 'level', when_blank: 'default' });
+  });
+
+  test('going to another answer and back keeps what was typed in each', () => {
+    let f = picked('number', { unit: 'min', max: '90' });
+    f = withChange(f, { answer: 'scale', low: '1', high: '5' });
+    f = withChange(f, { answer: 'number' });
+    expect(draftOf(f).answer).toMatchObject({ unit: 'min', max: 90 });
+    expect(draftOf(withChange(f, { answer: 'scale' })).answer).toMatchObject({ min: 1, max: 5 });
+  });
+});
+
+describe('every goal each answer offers makes a metric the validator accepts', () => {
+  /** A goal of a kind with its numbers filled in, as a person would on screen 3. */
+  const withGoal = (answer: AnswerKind, goal: GoalKind, patch: Partial<Form> = {}) =>
+    picked(answer, {
+      unit: 'min',
+      max: answer === 'number' ? '120' : '',
+      goal,
+      target: '6',
+      targetHigh: '8',
+      ...patch,
+    });
+
+  const cases = ANSWERS.flatMap((answer) => GOALS_OF[answer].map((goal) => [answer, goal] as const));
+  test.each(cases)('%s with "%s"', (answer, goal) => {
+    const preview = previewOf(draftOf(withGoal(answer, goal)), TODAY);
+    expect(preview.issues).toEqual([]);
+    expect(preview.def?.goals).toHaveLength(1);
+  });
+
+  test('the answers offer the goals of the spec’s table', () => {
+    expect(GOALS_OF.bool).toEqual(['days', 'none']);
+    expect(GOALS_OF.scale).not.toContain('total');
+    expect(GOALS_OF.scale).not.toContain('none');
+    expect(GOALS_OF.level).toEqual(['under', 'days', 'none']);
+    expect(GOALS_OF.number).toHaveLength(7);
+  });
+
+  test('the columns of each kind', () => {
+    const goal = (answer: AnswerKind, kind: GoalKind, patch: Partial<Form> = {}) =>
+      draftOf(withGoal(answer, kind, patch)).goal;
+    expect(goal('number', 'reach', { ideal: '9' })).toMatchObject({
+      measure: 'day',
+      direction: 'at_least',
+      target: 6,
+      ideal: 9,
+      period: 'day',
+    });
+    expect(goal('number', 'between')).toMatchObject({ direction: 'between', target: 6, target_high: 8 });
+    expect(goal('number', 'total', { limit: 'at_least', period: 'month' })).toMatchObject({
+      measure: 'total',
+      direction: 'at_least',
+      period: 'month',
+    });
+    expect(goal('number', 'days', { condition: 'at_most', daysCount: '2', limit: 'at_most' })).toMatchObject({
+      measure: 'day',
+      direction: 'at_most',
+      target: 6,
+      days_count: 2,
+      days_limit: 'at_most',
+      period: 'week',
+    });
+    expect(goal('bool', 'days')).toMatchObject({ target: 1, days_count: 3, days_limit: 'at_least', period: 'week' });
+    expect(goal('bool', 'days', { which: 'every_n', everyDays: '14' })).toMatchObject({
+      target: 1,
+      days_count: null,
+      every_days: 14,
+      period: 'day',
+    });
+    expect(goal('bool', 'days', { which: 'weekdays', weekdays: 1 | 4 | 16 })).toMatchObject({ weekdays: 21 });
+    expect(goal('level', 'none', { strict: true })).toMatchObject({ direction: 'none', target: null, strict: 1 });
+    const levels = picked('level');
+    expect(draftOf(withChange(levels, { goal: 'under' })).goal).toMatchObject({
+      direction: 'at_most',
+      target_level: levels.levels[1]!.id,
+    });
+  });
+});
+
+describe('what follows from a choice', () => {
+  test('a goal fills in which way is good', () => {
+    const better = (patch: Partial<Form>) => betterOf({ ...picked('number'), ...patch });
+    expect(better({ goal: 'reach' })).toBe('higher');
+    expect(better({ goal: 'under' })).toBe('lower');
+    expect(better({ goal: 'between' })).toBe('neither');
+    expect(better({ goal: 'none' })).toBe('lower');
+    expect(better({ goal: 'average', limit: 'at_most' })).toBe('lower');
+    expect(better({ goal: 'days', limit: 'at_least', condition: 'at_least' })).toBe('higher');
+    expect(better({ goal: 'days', limit: 'at_most', condition: 'at_least' })).toBe('lower');
+    expect(betterOf({ ...picked('bool'), goal: 'days', limit: 'at_most' })).toBe('lower');
+    expect(withChange(picked('number'), { goal: 'reach' }).better).toBe('higher');
+    expect(withChange(picked('number'), { goal: null }).better).toBe('neither');
+  });
+
+  test('"none at all" turns "required" on, and it stays changeable', () => {
+    const quit = withChange(picked('bool'), { goal: 'none' });
+    expect(quit.required).toBe(true);
+    expect(draftOf(quit).answer.required).toBe(1);
+    const off = withChange(quit, { required: false });
+    expect(off.required).toBe(false);
+    expect(withChange(off, { strict: true }).required).toBe(false);
+    expect(picked('bool').required).toBe(false);
+  });
+
+  test('an answer that doesn’t offer the goal drops it', () => {
+    expect(withChange(picked('number', { goal: 'total' }), { answer: 'scale' }).goal).toBeNull();
+    expect(withChange(picked('number', { goal: 'days' }), { answer: 'bool' }).goal).toBe('days');
+  });
+
+  test('a total or average goal says how an amount sums up', () => {
+    expect(withChange(picked('number'), { goal: 'total' }).summary).toBe('total');
+    expect(withChange(picked('number', { plusOne: true }), { goal: 'average' }).summary).toBe('average');
+  });
+});
+
+describe('problems the form finds itself', () => {
+  test('a number that isn’t one, a number missing, days that aren’t whole, a name missing, an answer not picked', () => {
+    expect(typed('7,5')).toBe(7.5);
+    expect(typed(' ')).toBeUndefined();
+    expect(typed('7,5,')).toBeNaN();
+    const problems = (f: Form) => draftOfForm(f).problems.map((p) => [p.field, p.key]);
+    expect(problems(picked('number', { max: 'lots' }))).toEqual([['max', 'editor.problem.number']]);
+    expect(problems(picked('scale', { high: '' }))).toEqual([['high', 'editor.problem.needed']]);
+    expect(problems(picked('bool', { goal: 'days', daysCount: '2.5' }))).toEqual([
+      ['daysCount', 'editor.problem.whole'],
+    ]);
+    expect(problems(picked('bool', { goal: 'days', which: 'weekdays' }))).toEqual([
+      ['weekdays', 'editor.problem.weekdays'],
+    ]);
+    expect(problems(newForm(' ', TODAY))).toEqual([
+      ['name', 'issue.nameLength'],
+      ['answer', 'editor.problem.answer'],
+    ]);
+  });
+
+  test('the validator’s issues show at the field that sets them, on its screen', () => {
+    const at = (issue: Partial<Issue>, answer: AnswerKind) =>
+      fieldOfIssue({ field: 'x', code: '', reason: '', table: 'metrics', id: '', ...issue }, { answer });
+    expect(at({ table: 'metric_versions', field: 'min' }, 'scale')).toBe('low');
+    expect(at({ table: 'metric_versions', field: 'min' }, 'number')).toBe('min');
+    expect(at({ table: 'metric_levels', field: 'name', id: 'L1' }, 'level')).toBe('level:L1');
+    expect(at({ table: 'metric_goals', field: 'target' }, 'level')).toBe('level');
+    expect(at({ table: 'metric_goals', field: 'target_high' }, 'number')).toBe('targetHigh');
+    expect(at({ table: 'metric_goals', field: 'measure' }, 'number')).toBe('goal');
+    expect(at({ table: 'metrics', field: 'name' }, 'number')).toBe('name');
+    expect([
+      screenOf('name'),
+      screenOf('low'),
+      screenOf('level:L1'),
+      screenOf('targetHigh'),
+      screenOf('firstDay'),
+    ]).toEqual([1, 2, 2, 3, 4]);
+    // A rating whose lowest is not below its highest: refused at "Lowest".
+    const refused = previewOf(draftOf(picked('scale', { low: '10', high: '0' })), TODAY);
+    expect(refused.issues.map((i) => [fieldOfIssue(i, { answer: 'scale' }), i.code])).toEqual([
+      ['low', 'issue.ratingOrder'],
+    ]);
+  });
+
+  test('a first day before today starts the metric on it', () => {
+    const def = previewOf(draftOf(picked('bool', { firstDay: '2026-12-01' })), TODAY).def!;
+    expect(liveVersions(def)[0]!.valid_from).toBe('2026-12-01');
+    expect(previewOf(draftOf(picked('bool', { firstDay: '2026-12-09' })), TODAY).issues[0]?.code).toBe('issue.future');
+  });
+});

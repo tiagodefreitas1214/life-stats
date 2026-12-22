@@ -1,18 +1,17 @@
 // The Log tab: one day's values, edited in place and saved automatically. The day and its draft live in session.ts;
 // the rules in model.ts and week.ts; this draws them: the missing-data reminder, the day bar (any past day, up to
-// today), the category jump bar, a card per metric as measured that day with its control and its "This week" line,
-// and the save status.
+// today), the category jump bar, a card per metric as measured that day with its control and its "This week" line
+// (MetricCard.tsx), "+ New metric", and the save status.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
-import { ProgressBar } from '../components/ProgressBar';
 import { catVars, DEFS, groupedDefs, loggedDay, today } from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
-import { addDays, longDate, scrollToView, shortDate } from '../util';
-import type { ReadingMark } from '../metrics/reading';
-import { Control } from './controls';
+import { openCreator } from '../editor/open';
+import { addDays, longDate, scrollToView } from '../util';
+import { MetricCard } from './MetricCard';
 import { cardOf, dayEyebrow, doneCount, saveStateText, shownOf, type Card, type Draft } from './model';
 import { weekLine } from './week';
 import { Reminder } from './Reminder';
@@ -120,7 +119,7 @@ export function LogView() {
                   <div className="grid">
                     {g.cards.map((card) => (
                       <CardBoundary key={card.def.metric.id} name="log">
-                        <MetricCard card={card} day={day} draft={s.draft} />
+                        <LogCard card={card} day={day} draft={s.draft} />
                       </CardBoundary>
                     ))}
                   </div>
@@ -129,6 +128,12 @@ export function LogView() {
             })
           : null}
       </div>
+
+      {day ? (
+        <button className="textbtn newmetric" type="button" onClick={() => void openCreator()}>
+          {t('editor.newMetric')}
+        </button>
+      ) : null}
 
       <div className="actions">
         <button className="primary" id="save" type="button" hidden={!s.retry} onClick={() => void flushSave()}>
@@ -152,49 +157,20 @@ export function LogView() {
   );
 }
 
-/**
- * One metric: its name and hint, its control, a mark on a value logged another way or on a value kept from an earlier
- * day, and how the week stands.
- */
-function MetricCard({ card, day, draft }: { card: Card; day: string; draft: Draft }) {
-  const m = card.def.metric;
-  const week = weekLine(card.def, day, m.id in draft ? (draft[m.id] ?? null) : undefined);
-  const mark = markKey(m.id in draft ? [] : card.reading.marks);
-  const keptFrom = !(m.id in draft) && card.reading.kind === 'last' ? card.reading.from : null;
+/** A card of the open day, as the store and the draft have it: what MetricCard draws, worked out inside its boundary. */
+function LogCard({ card, day, draft }: { card: Card; day: string; draft: Draft }) {
+  const id = card.def.metric.id;
+  const touched = id in draft;
   return (
-    <div className="metric" id={'card-' + m.id}>
-      <div className="top">
-        <div>
-          <div className="name" data-user-text>
-            {m.name}
-          </div>
-          {m.hint ? (
-            <div className="hint" data-user-text>
-              {m.hint}
-            </div>
-          ) : null}
-        </div>
-      </div>
-      {/* The control and what is said about its value stay together: one cell in compact rows. */}
-      <div className="answer">
-        <Control card={card} shown={shownOf(card, draft)} onChange={(answer) => setValue(m.id, answer)} />
-        {mark ? <div className="hint mark">{t(mark)}</div> : null}
-        {keptFrom ? <div className="hint mark">{t('log.keptFrom', { date: shortDate(keptFrom) })}</div> : null}
-      </div>
-      <div className="weekline" id={'week-' + m.id}>
-        <span>{week.text}</span>
-        {week.meter ? <ProgressBar meter={week.meter} /> : null}
-      </div>
-    </div>
+    <MetricCard
+      id={'card-' + id}
+      card={card}
+      shown={shownOf(card, draft)}
+      touched={touched}
+      week={weekLine(card.def, day, touched ? (draft[id] ?? null) : undefined)}
+      onChange={(answer) => setValue(id, answer)}
+    />
   );
-}
-
-/** What a card says about its logged value: unreadable first, since nothing else about it can be known. */
-function markKey(marks: readonly ReadingMark[]): string | null {
-  if (marks.includes('unreadable')) return 'log.unreadable';
-  if (marks.includes('other_version')) return 'log.otherVersion';
-  if (marks.includes('out_of_range')) return 'log.outOfRange';
-  return null;
 }
 
 /**

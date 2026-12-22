@@ -3091,6 +3091,280 @@ details[open]::details-content {
   }
 }
 
+/* ---------------------------------------------------------------- the creator (editor/) */
+/* One modal dialog: a centred box of at most 640 px, the whole window when it is narrow. */
+dialog.editor {
+  width: min(640px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--tip-shadow);
+}
+dialog.editor[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.editor::backdrop {
+  background: color-mix(in oklab, var(--fg) 40%, transparent);
+}
+@media (max-width: 600px) {
+  dialog.editor {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+}
+.ed-top,
+.ed-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.ed-top {
+  border-bottom: 1px solid var(--line);
+}
+.ed-foot {
+  border-top: 1px solid var(--line);
+}
+.ed-where {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ed-where > span:first-child {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ed-steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 14px 0;
+}
+.ed-steps button {
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: calc(13px * var(--text-scale));
+}
+.ed-steps button[aria-current='step'] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.ed-body {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ed-body h2:focus:not(:focus-visible) {
+  outline: none;
+}
+.ed-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ed-field.grow {
+  flex: 1 1 240px;
+  align-items: stretch;
+}
+.ed-field > label,
+.ed-field > legend,
+.ed-label {
+  padding: 0;
+  font-weight: 600;
+  font-size: calc(14px * var(--text-scale));
+}
+.ed-field input.text:not(.ed-num) {
+  min-width: min(260px, 100%);
+}
+input.text.ed-num {
+  width: 7em;
+}
+.ed-body input[aria-invalid='true'] {
+  border-color: var(--low);
+}
+.ed-problem {
+  color: var(--low);
+  font-size: calc(13px * var(--text-scale));
+}
+.ed-matches ul,
+.metriclist ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ed-matches li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ed-answers,
+.ed-goals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ed-answer,
+.ed-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+.ed-answer.on,
+.ed-goal.on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.ed-radio,
+.ed-check,
+.ed-switch label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.ed-radio > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ed-body input[type='radio'],
+.ed-body input[type='checkbox'] {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+.ed-check {
+  align-items: center;
+  gap: 4px;
+}
+.ed-switch label {
+  align-items: center;
+  font-weight: 600;
+}
+.ed-details,
+.ed-sentence,
+.ed-more[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ed-sentence {
+  padding-left: 26px;
+}
+.ed-inline,
+.ed-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.ed-line {
+  gap: 8px;
+}
+.ed-levels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: stretch;
+}
+.ed-levelrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ed-levelrow input.text {
+  flex: 1 1 9em;
+  width: auto;
+  min-width: 0;
+}
+.ed-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ed-card {
+  max-width: 380px;
+}
+.ed-statsline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ed-more summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ed-before ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ed-blocker {
+  color: var(--low);
+}
+.ed-blocker button {
+  margin-left: 8px;
+}
+/* "+ New metric" at the end of the Log; the Settings list of metrics. */
+.newmetric {
+  align-self: flex-start;
+}
+.metriclist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+/* A rating logged on another range: its value beside the buttons, marked. */
+.scale .offscale {
+  align-self: center;
+  justify-self: center;
+  font-family: var(--font-num);
+  font-size: calc(13px * var(--text-scale));
+  color: var(--muted);
+  text-decoration: underline dotted;
+}
+
 /* ---------------------------------------------------------------- responsive */
 @media (min-width: 780px) {
   /* The range stays reachable while you scroll through the charts. */

@@ -8,6 +8,7 @@ import {
   loggedDay,
   loggedDays,
   putLogDay,
+  putMetric,
   readingOn,
   readingsIn,
   readingsOf,
@@ -128,6 +129,28 @@ test('a save or a skip drops only what it changed; a new week start only the jud
   setWeekStart('sunday');
   expect(readingsOf(a.def)).toBe(readA); // the readings stay
   expect(judgedOf(a.def)).not.toBe(judgedA); // weeks are judged again
+});
+
+test('a metric created or changed takes its place by position; only it is read again, unless the start moves', () => {
+  const { a, b } = twoMetrics();
+  const readA = readingsOf(a.def);
+  const judgedA = judgedOf(a.def);
+  const readB = readingsOf(b.def);
+  const changed = { ...b.def, metric: { ...b.def.metric, name: 'B2' } };
+  const told = storeVersion();
+  putMetric(changed);
+  expect(storeVersion()).toBeGreaterThan(told);
+  expect(DEFS?.metrics.map((d) => d.metric.name)).toEqual(['A', 'B2']);
+  expect(readingsOf(a.def)).toBe(readA);
+  expect(judgedOf(a.def)).toBe(judgedA);
+  expect(readingsOf(changed)).not.toBe(readB);
+  // A new metric that starts earlier moves where the data starts: every metric reads from there.
+  const c = new TestMetric({ name: 'C', position: -1 });
+  c.version('2026-11-20', { type: 'bool' });
+  putMetric(c.def);
+  expect(DEFS?.metrics.map((d) => d.metric.name)).toEqual(['C', 'A', 'B2']);
+  expect(dataStartDay()).toBe('2026-11-20');
+  expect(readingsOf(a.def)[0]?.day).toBe('2026-11-20');
 });
 
 test('a new day reads everything again, up to it', () => {

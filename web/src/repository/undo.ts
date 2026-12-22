@@ -20,8 +20,8 @@ import { inHistoryOrder, undoneBy, type ParsedChange } from './history';
 import { parseKey, rowKey, same, RowSet } from './rowset';
 import { ANSWER_COLUMNS, answerOf, normalize, ownFields, replaceVersion, versionAt, type Own } from './versions';
 
-function refuse(def: MetricDef, field: string, reason: string): never {
-  throw new MetricRefused([{ field, reason, table: 'metrics', id: def.metric.id }]);
+function refuse(def: MetricDef, field: string, code: string, reason: string): never {
+  throw new MetricRefused([{ field, code, reason, table: 'metrics', id: def.metric.id }]);
 }
 
 /** The undo of change `changeId` of `def`: its rows, checked whole, and its own history entry. */
@@ -30,8 +30,8 @@ export function planUndo(def: MetricDef, changeId: string, ctx: PlanContext): Pl
   const target = history.find((c) => c.row.id === changeId);
   if (!target) throw new Error('no such change');
   if (target.kind === 'create')
-    refuse(def, 'history', "a metric's creation can't be undone: delete the metric instead");
-  if (undoneBy(history).get(changeId)) refuse(def, 'history', 'this change was already undone');
+    refuse(def, 'history', 'issue.undoCreate', "a metric's creation can't be undone: delete the metric instead");
+  if (undoneBy(history).get(changeId)) refuse(def, 'history', 'issue.undoTwice', 'this change was already undone');
 
   const cid = target.row.id;
   const rows = makeRows(ctx.profileId, ctx.now);
@@ -196,6 +196,8 @@ function laterChange(history: readonly ParsedChange[], target: ParsedChange): Is
   return [
     {
       field: 'history',
+      code: 'issue.undoLater',
+      values: { day },
       reason: `a later change (${day}) changed this metric again: undo it first`,
       table: 'metric_changes',
       id: last.row.id,

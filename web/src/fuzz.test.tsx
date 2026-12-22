@@ -10,7 +10,11 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { TipLayer } from './charts/tip';
 import { chooseLag, pickPair } from './correlations/selection';
-import { DEFS, setDefinitions, setEvents, setLog, setRepository, setSkipped, setWeekStart } from './data';
+import { CardBoundary } from './components/CardBoundary';
+import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped, setWeekStart } from './data';
+import { GOALS_OF } from './editor/form';
+import { exampleText, goalLine, statsLine } from './editor/preview';
+import { PreviewCard } from './editor/SaveScreen';
 import { seeded } from './demo/random';
 import { LogView } from './log/LogView';
 import { loadDay, setDayUi } from './log/session';
@@ -23,6 +27,7 @@ import { makeRows } from './model/rows';
 import type { MetricGoalRow, MetricLevelRow, MetricRow, MetricVersionRow } from './model/types';
 import { registerNav } from './nav';
 import { RecordsView } from './records/RecordsView';
+import { Metrics } from './settings/Metrics';
 import { definitionsOf } from './repository/definitions';
 import type { LoggedDay, Skip, TimelineEvent } from './repository/types';
 import { chooseDates, chooseGran, choosePreset, currentRange, getPlace, startStatsPlace } from './stats/place';
@@ -423,6 +428,21 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
       details.open = true;
       act(() => void fireEvent(details, new Event('toggle')));
     }
+  });
+
+  test('the creator’s preview of each metric (its card, its Stats line, its goal and the examples), and Settings → Metrics', () => {
+    for (const def of DEFS!.metrics) {
+      render(
+        <CardBoundary name="preview">
+          <PreviewCard def={def} today={TODAY} />
+        </CardBoundary>,
+      ).unmount();
+      expect(statsLine(def, metricLog(def.metric.id), TODAY)).not.toBe('');
+      expect(goalLine(def, TODAY)).not.toBe('');
+      const v = versionOn(def, TODAY);
+      if (v) for (const kind of GOALS_OF[v.type]) expect(exampleText(kind, def, TODAY)).not.toBe('');
+    }
+    render(<Metrics />);
   });
 
   test('Missing data', () => {

@@ -12,7 +12,7 @@
 //   the goal the draft says from that day, or ends it.
 // - Every create and edit is one change row (history.ts, ADR 0016).
 import { firstDay, liveVersions, sameMeasurement, segmentOf, type MetricDef } from '../metrics/defs';
-import { limitIssue, metricWarnings, validateMetric, type Issue } from '../metrics/validate';
+import { limitIssue, metricWarnings, validateMetric, type Issue, type IssueValues } from '../metrics/validate';
 import { newId } from '../model/ids';
 import { inOrder, place } from '../model/positions';
 import { inForceOn, isGoal } from '../model/read';
@@ -202,7 +202,15 @@ function slotIssues(def: MetricDef): Issue[] {
     const seen = new Set<string>();
     for (const r of rows.filter((x) => x.deleted_at === null)) {
       if (seen.has(r.valid_from)) {
-        out.push({ field: 'valid_from', reason: `two live rows start on ${r.valid_from}`, table, id: r.id });
+        const reason = `two live rows start on ${r.valid_from}`;
+        out.push({
+          field: 'valid_from',
+          code: 'issue.twoRows',
+          values: { day: r.valid_from },
+          reason,
+          table,
+          id: r.id,
+        });
       }
       seen.add(r.valid_from);
     }
@@ -241,14 +249,14 @@ export function finish(
   };
 }
 
-function refuse(metricId: string, field: string, reason: string): never {
-  throw new MetricRefused([{ field, reason, table: 'metrics', id: metricId }]);
+function refuse(metricId: string, field: string, code: string, reason: string, values?: IssueValues): never {
+  throw new MetricRefused([{ field, code, ...(values ? { values } : {}), reason, table: 'metrics', id: metricId }]);
 }
 
 /** A day that is real and not in the future. */
 function checkPast(metricId: string, field: string, day: Day, today: Day) {
   checkDay(day);
-  if (day > today) refuse(metricId, field, "can't be in the future");
+  if (day > today) refuse(metricId, field, 'issue.future', "can't be in the future");
 }
 
 // ------------------------------------------------------------------ create
@@ -317,7 +325,7 @@ export function planEdit(def: MetricDef, draft: MetricDraft, choices: EditChoice
   const from = choices.from;
   checkPast(id, 'from', from, ctx.today);
   checkPast(id, 'first_day', draft.firstDay, ctx.today);
-  if (from < draft.firstDay) refuse(id, 'from', 'must be on or after the first day');
+  if (from < draft.firstDay) refuse(id, 'from', 'issue.fromBeforeFirst', 'must be on or after the first day');
 
   const base = draftOf(def);
   const rows = makeRows(ctx.profileId, ctx.now);
@@ -336,7 +344,12 @@ export function planEdit(def: MetricDef, draft: MetricDraft, choices: EditChoice
   const curRow = set.versions.find((v) => v.id === cur.id)!;
   const unitChanged = (draft.answer.unit ?? '').trim() !== (cur.unit ?? '').trim();
   if (unitChanged && draft.answer.type === cur.type && !choices.unit) {
-    refuse(id, 'unit', 'say whether it is the same unit written differently, or a unit of another size');
+    refuse(
+      id,
+      'unit',
+      'issue.unitQuestion',
+      'say whether it is the same unit written differently, or a unit of another size',
+    );
   }
   const measureChanged = draft.answer.type !== cur.type || (unitChanged && choices.unit === 'size');
   const differs = ANSWER_COLUMNS.filter((c) => !same(draft.answer[c], cur[c]));
@@ -353,7 +366,15 @@ export function planEdit(def: MetricDef, draft: MetricDraft, choices: EditChoice
       for (const v of reach) set.set('metric_versions', v, columns);
     }
     if (from < runStart && dated.some((c) => c !== 'required')) {
-      refuse(id, 'from', `must be on or after ${runStart}: before that day it was measured another way`);
+      refuse(
+        id,
+        'from',
+        'issue.fromBeforeRun',
+        `must be on or after ${runStart}: before that day it was measured another way`,
+        {
+          day: runStart,
+        },
+      );
     }
   }
   if (dated.length) startVersion(set, draft.answer, dated, measureChanged, from, own, rows, recorded, changeId);
@@ -407,7 +428,13 @@ function moveFirstDay(set: RowSet, def: MetricDef, day: Day) {
   if (!first || first.valid_from === day) return;
   const second = live[1];
   if (second && day >= second.valid_from) {
-    refuse(def.metric.id, 'first_day', `must be before ${second.valid_from}, when it was first measured another way`);
+    refuse(
+      def.metric.id,
+      'first_day',
+      'issue.firstDayPastVersion',
+      `must be before ${second.valid_from}, when it was first measured another way`,
+      { day: second.valid_from },
+    );
   }
   set.set('metric_versions', first, { valid_from: day });
   for (const l of set.levels) {

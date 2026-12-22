@@ -152,7 +152,7 @@ test('levels without a goal: days in a row without, the last time, and the days 
   const by = rowsOf(anger.def);
   expect(by['Days in a row without']?.value).toBe('now 26 · best 26');
   expect(by['Most in a week']?.value).toBe('2 days');
-  expect(by['Last time']).toMatchObject({ value: 'Tue, 10 Nov 2026', when: 'Low' });
+  expect(by['Last time']).toEqual({ label: 'Last time', value: 'Tue, 10 Nov 2026', when: 'Low', named: true });
   expect(by['Days by level']).toMatchObject({ value: '32 none · 2 low · 0 moderate · 1 high', when: 'of 35 days' });
 });
 

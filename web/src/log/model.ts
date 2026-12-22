@@ -33,11 +33,14 @@ export interface Card {
   retired: string | null;
 }
 
-/** The card of `def` on `day`, or null for a metric with no version. */
-export function cardOf(def: MetricDef, day: Day): Card | null {
+/**
+ * The card of `def` on `day`, or null for a metric with no version. It reads the day from the store, unless given
+ * the reading (a preview's, for a metric the store doesn't hold).
+ */
+export function cardOf(def: MetricDef, day: Day, given?: Reading): Card | null {
   const version = versionOn(def, day);
   if (!version) return null;
-  const reading = readingOn(def, day);
+  const reading = given ?? readingOn(def, day);
   const inUse = levelsOn(def, day);
   const kept = reading.level && !inUse.some((l) => l.id === reading.level!.id) ? [reading.level] : [];
   const levels = def.levels.filter((l) => inUse.includes(l) || kept.includes(l));
@@ -92,8 +95,29 @@ export const snap = (v: MetricVersionRow, x: number): number => {
 /** Where an unrated slider's thumb waits: the middle step. Nothing is stored until it is touched. */
 export const sliderStart = (v: MetricVersionRow): number => snap(v, ((v.min ?? 0) + (v.max ?? 10)) / 2);
 
-/** A slider is the control of a rating with steps under 1; a rating in whole steps gets one button per number. */
-export const isSlider = (v: MetricVersionRow): boolean => v.type === 'scale' && !!v.step && v.step < 1;
+/** The most values a rating shows as buttons, one each; a rating with more gets the slider. */
+export const MAX_BUTTONS = 7;
+
+/** How many values a rating can take: (highest − lowest) ÷ step + 1 (0 to 3 in halves: 7). */
+export const ratingCount = (v: MetricVersionRow): number => {
+  const lo = v.min ?? 0;
+  const hi = v.max ?? 10;
+  const step = v.step || 1;
+  return hi > lo ? Math.floor((hi - lo) / step + 1e-9) + 1 : 1;
+};
+
+/** Each value of a rating with buttons, lowest first, in its own step (0, 0.5, … 3), rounded so halves stay exact. */
+export function ratingValues(v: MetricVersionRow): number[] {
+  const lo = v.min ?? 0;
+  const step = v.step || 1;
+  return Array.from(
+    { length: Math.min(ratingCount(v), MAX_BUTTONS) },
+    (_, i) => Math.round((lo + i * step) * 1e6) / 1e6,
+  );
+}
+
+/** A rating with more than MAX_BUTTONS values gets the slider, in its own step; one with fewer, a button per value. */
+export const isSlider = (v: MetricVersionRow): boolean => v.type === 'scale' && ratingCount(v) > MAX_BUTTONS;
 
 /** The yes/no buttons' words: the metric's own, or "Done" and "Not done". */
 export const answerWords = (v: MetricVersionRow): { yes: string; no: string; own: { yes: boolean; no: boolean } } => ({

@@ -335,9 +335,12 @@ function ChartTable({ list, gran }: { list: Series[]; gran: Gran }) {
       <td>{pt.long}</td>
       {list.map((s) => {
         const q = s.pts[i]!;
+        // A level's day shows its name, which the user wrote.
+        const name = s.s.summary === 'level' && gran === 'day' && q.v !== null;
         return (
           <td key={s.s.key} className={q.v === null ? 'none' : ''}>
-            {q.valueStr + (q.statusStr ? '  ' + q.statusStr : '')}
+            {name ? <span data-user-text>{q.valueStr}</span> : q.valueStr}
+            {q.statusStr ? '  ' + q.statusStr : ''}
           </td>
         );
       })}
