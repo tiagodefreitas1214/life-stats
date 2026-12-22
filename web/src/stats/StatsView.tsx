@@ -3,6 +3,7 @@
 // the address; the numbers come from stats.ts and the modules next to this one.
 import { memo, useEffect, useState, useSyncExternalStore } from 'react';
 import { CorrelationsPanel } from '../correlations/CorrelationsPanel';
+import { CardBoundary } from '../components/CardBoundary';
 import { dataStartDay, DEFS, loggedDay, today } from '../data';
 import { t, useLanguage, type Language } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
@@ -140,7 +141,9 @@ const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
       <p className="rangesum" id="range-summary">
         {rangeSummary(from, to, logged)}
       </p>
-      <OverTime draw={drawn.n} from={from} to={to} place={place} m={m} m2={comparedMetric()} />
+      <CardBoundary name="chart">
+        <OverTime draw={drawn.n} from={from} to={to} place={place} m={m} m2={comparedMetric()} />
+      </CardBoundary>
       <div className="sectionhead">
         <h2>{t('stats.everyMetric')}</h2>
         <span className="hint">{t('stats.clickMetric')}</span>
@@ -152,17 +155,25 @@ const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
         charted={m.metric.id}
         onChart={chartMetric}
       />
-      <MonthsPanel
-        from={from}
-        to={to}
-        onMonth={(metric, first, last) => {
-          chooseMonth(metric, first, last);
-          scrollToChart();
-        }}
-      />
-      <WeekdaysPanel from={from} to={to} onChart={chartMetric} />
-      <CorrelationsPanel from={from} to={to} version={drawn.version} />
-      <LoggedPanel from={from} to={to} />
+      <CardBoundary name="stats">
+        <MonthsPanel
+          from={from}
+          to={to}
+          onMonth={(metric, first, last) => {
+            chooseMonth(metric, first, last);
+            scrollToChart();
+          }}
+        />
+      </CardBoundary>
+      <CardBoundary name="stats">
+        <WeekdaysPanel from={from} to={to} onChart={chartMetric} />
+      </CardBoundary>
+      <CardBoundary name="correlations">
+        <CorrelationsPanel from={from} to={to} version={drawn.version} />
+      </CardBoundary>
+      <CardBoundary name="stats">
+        <LoggedPanel from={from} to={to} />
+      </CardBoundary>
     </>
   );
 });

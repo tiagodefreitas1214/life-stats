@@ -3,6 +3,7 @@
 // version or level is another metric's, a metric with no version, and chains that go round in a circle.
 import { beforeEach, expect, test } from 'vitest';
 import { testModel, type TestModel } from '../testing/model';
+import { MAX_METRICS } from '../metrics/validate';
 import { checkModel } from './check';
 import { newId } from './ids';
 import { NOW } from '../testing/model';
@@ -126,6 +127,7 @@ test('a levels value holds its level and no number, and any other value a number
     ['metrics', mood],
     ['metric_versions', levels],
     ['metric_levels', low],
+    ['metric_levels', m.rows.level(mood.id, 1, 'High')],
     ['metric_values', m.rows.value(mood.id, '2026-03-01', levels.id, 0, { level_id: low.id })],
     ['metric_values', m.rows.value(mood.id, '2026-03-02', levels.id, null)],
     ['metric_values', m.rows.value(metric.id, '2026-03-01', version.id, null)],
@@ -148,7 +150,22 @@ test('the live levels of a metric have different scores; a deleted one is not co
     ['metric_levels', m.rows.level(mood.id, 2, 'Gone', { score: 1, deleted_at: NOW })],
     ['metric_levels', m.rows.level(mood.id, 3, 'Top', { score: 1 })],
   );
-  expect(await problems()).toEqual(['metric_levels: another live level of its metric has the same score']);
+  expect(await problems()).toEqual(['metric_levels: score: another live level of its metric has the same score']);
+});
+
+test(`more than ${MAX_METRICS} metrics active or paused: the first one past the limit is the problem`, async () => {
+  const more = Array.from({ length: MAX_METRICS }, (_, i) => m.rows.metric({ name: `M${i}`, position: i + 1 }));
+  await m.write(...more.map((x) => ['metrics', x] as ['metrics', MetricRow]));
+  await m.write(
+    ...more.map(
+      (x) => ['metric_versions', m.rows.version(x.id, '2026-01-01')] as ['metric_versions', MetricVersionRow],
+    ),
+  );
+  expect(await problems()).toEqual([
+    `metrics: state: at most ${MAX_METRICS} metrics can be active or paused at once; archive one to add another`,
+  ]);
+  await m.run({ sql: `UPDATE metrics SET state = 'archived' WHERE id = ?`, params: [more[0]!.id] });
+  expect(await problems()).toEqual([]);
 });
 
 test('a version replaced on the day it starts stays readable: its values keep pointing to it', async () => {
@@ -159,28 +176,36 @@ test('a version replaced on the day it starts stays readable: its values keep po
     ['metric_values', m.rows.value(metric.id, '2026-06-01', replaced.id, 7)],
   );
   expect(await problems()).toEqual([]);
-  await m.write(['metric_versions', m.rows.version(metric.id, '2026-06-01', { type: 'scale' })]);
+  await m.write(['metric_versions', m.rows.version(metric.id, '2026-06-01', { type: 'scale', min: 0, max: 10 })]);
   expect(await problems()).toEqual(['metric_versions: a second live row for the same metric_id and valid_from']);
 });
 
 test.each<[string, Partial<MetricGoalRow>, string]>([
-  ['weekdays beyond Sunday', { target: 1, weekdays: 128 }, 'weekdays is not a set of days'],
-  ['no weekday at all', { target: 1, weekdays: 0 }, 'weekdays is not a set of days'],
-  ['every day', { target: 1, every_days: 1 }, 'every_days must be a whole number of days from 2 to 365'],
+  ['weekdays beyond Sunday', { target: 1, weekdays: 128 }, 'weekdays: needs at least one weekday'],
+  ['no weekday at all', { target: 1, weekdays: 0 }, 'weekdays: needs at least one weekday'],
+  ['every day', { target: 1, every_days: 1 }, 'every_days: must be a whole number of days from 2 to 365'],
   ['two rules for which days', { target: 1, weekdays: 1, every_days: 3 }, 'one rule for which days'],
-  ['a number of days with no limit', { target: 1, days_count: 3, period: 'week' }, 'days_count and days_limit'],
+  [
+    'a number of days with no limit',
+    { target: 1, days_count: 3, period: 'week' },
+    'days_count: a number of days and its limit go together',
+  ],
   [
     'more days than a week has',
     { target: 1, days_count: 8, days_limit: 'at_least', period: 'week' },
-    'days_count must be 1 to 7 days a week',
+    'days_count: must be 1 to 7 days a week',
   ],
   ['a number of days a day', { target: 1, days_count: 1, days_limit: 'at_least' }, 'per week or month'],
   ['"none at all" with a target', { direction: 'none', target: 1 }, 'a "none at all" goal has no target'],
   ['"none at all" on weekdays', { direction: 'none', weekdays: 1 }, 'a "none at all" goal has no weekdays'],
   ['"none at all" with an ideal', { direction: 'none', ideal: 0 }, 'a "none at all" goal has no ideal'],
   ['strict, but not "none at all"', { target: 7, strict: 1 }, 'only a "none at all" goal can be strict'],
-  ['"between" upside down', { direction: 'between', target: 9, target_high: 7 }, 'a target_high above its target'],
-  ['a top without "between"', { target: 7, target_high: 9 }, 'only a "between" goal has a target_high'],
+  [
+    '"between" upside down',
+    { direction: 'between', target: 9, target_high: 7 },
+    'target_high: "between" goes from low to high',
+  ],
+  ['a top without "between"', { target: 7, target_high: 9 }, 'target_high: only a "between" goal has an upper target'],
   ['an ideal short of the goal', { target: 7, ideal: 6 }, 'the ideal is beyond the target'],
   ['an ideal over a limit', { direction: 'at_most', target: 4, ideal: 5 }, 'the ideal is beyond the target'],
   ['a total each day', { measure: 'total', target: 20 }, 'a total is measured over a week, a month or a year'],
@@ -227,26 +252,28 @@ test('a goal fits each version in force while it is: what its answer allows, ins
   const days = { days_count: 3, days_limit: 'at_least', period: 'week' } as const;
   expect(await fit({ type: 'bool' }, { target: 1, ...days })).toEqual([]);
   expect(await fit({ type: 'bool' }, { direction: 'none' })).toEqual([]);
-  expect(await fit({ type: 'bool' }, { target: 0, ...days })).toEqual(['a yes/no goal has target 1 (a yes)']);
+  expect(await fit({ type: 'bool' }, { target: 0, ...days })).toEqual(['target: a yes/no goal has target 1 (a yes)']);
   expect(await fit({ type: 'bool' }, { measure: 'average', target: 1, period: 'week' })).toEqual([
-    'a yes/no goal counts days with a yes, or is "none at all"',
+    'measure: a yes/no goal counts days with a yes, or is "none at all"',
   ]);
-  expect(await fit({ type: 'scale', min: 0, max: 10 }, { target: 11 })).toEqual(['its target 11 is outside 0 to 10']);
+  expect(await fit({ type: 'scale', min: 0, max: 10 }, { target: 11 })).toEqual(['target: 11 is outside 0 to 10']);
   expect(await fit({ type: 'scale', min: 0, max: 10 }, { direction: 'none' })).toEqual([
-    'a rating can\'t have a "none at all" goal',
+    'measure: a rating can\'t have a "none at all" goal',
   ]);
   expect(await fit({ type: 'number', min: 0, max: 5 }, { direction: 'between', target: 1, target_high: 6 })).toEqual([
-    'its target 6 is outside 0 to 5',
+    'target_high: 6 is outside 0 to 5',
   ]);
   // A total adds days up: it can go past one day's limit.
   expect(await fit({ type: 'number', min: 0, max: 5 }, { measure: 'total', target: 20, period: 'week' })).toEqual([]);
   expect(await fit({ type: 'level' }, { direction: 'at_most', target: 1 }, [0, 1, 2])).toEqual([]);
   expect(await fit({ type: 'level' }, { direction: 'at_most', target: 5 }, [0, 1, 2])).toEqual([
-    "its target is not the score of one of the metric's levels",
+    "target: is not the score of one of the metric's levels",
   ]);
-  expect(await fit({ type: 'level' }, { target: 1 }, [0, 1])).toEqual(['a levels goal "at least" a level counts days']);
+  expect(await fit({ type: 'level' }, { target: 1 }, [0, 1])).toEqual([
+    'days_count: a levels goal "at least" a level counts days',
+  ]);
   expect(await fit({ type: 'level' }, { measure: 'average', target: 1, period: 'week' }, [0, 1])).toEqual([
-    'a levels goal is "at most" a level, a number of days, or "none at all"',
+    'measure: a levels goal is "at most" a level, a number of days, or "none at all"',
   ]);
 });
 
@@ -255,7 +282,9 @@ test('a goal belongs to its measurement: a later version it doesn’t fit is a p
     ['metric_goals', m.rows.goal(metric.id, '2026-01-01', { target: 7 })],
     ['metric_versions', m.rows.version(metric.id, '2026-06-01', { type: 'bool' })],
   );
-  expect(await problems()).toEqual(['metric_goals: a yes/no goal has target 1 (a yes) (version from 2026-06-01)']);
+  expect(await problems()).toEqual([
+    'metric_goals: target: a yes/no goal has target 1 (a yes) (version from 2026-06-01)',
+  ]);
   // The change of type ends the old goal on its day.
   await m.write(['metric_goals', m.rows.goal(metric.id, '2026-06-01')]);
   expect(await problems()).toEqual([]);

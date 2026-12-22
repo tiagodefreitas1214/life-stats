@@ -1,0 +1,431 @@
+// @vitest-environment jsdom
+// Step 5.3's fuzz test. Random definitions, each one the validator accepts, with stored values that fit and values
+// that don't (outside the limits, under another metric's version, a level that isn't there, a number that isn't one,
+// +1 taps of either), skips and events; then every view draws them: the Log on many days, Stats in every range with
+// every metric charted alone and compared and the correlations with pairs opened, Records in every period, the
+// Timeline with every month's numbers open, and Missing data. Nothing may throw, no card's boundary may show and
+// nothing may be logged as an error. The seed is fixed, so a failure comes back on every run: change SEED to look
+// at other definitions.
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { TipLayer } from './charts/tip';
+import { chooseLag, pickPair } from './correlations/selection';
+import { DEFS, setDefinitions, setEvents, setLog, setRepository, setSkipped, setWeekStart } from './data';
+import { seeded } from './demo/random';
+import { LogView } from './log/LogView';
+import { loadDay, setDayUi } from './log/session';
+import { addDays } from './metrics/calendar';
+import { versionOn } from './metrics/defs';
+import type { LoggedTap, LoggedValue } from './metrics/reading';
+import { validateMetric } from './metrics/validate';
+import { MissingView } from './missing/MissingView';
+import { makeRows } from './model/rows';
+import type { MetricGoalRow, MetricLevelRow, MetricRow, MetricVersionRow } from './model/types';
+import { registerNav } from './nav';
+import { RecordsView } from './records/RecordsView';
+import { definitionsOf } from './repository/definitions';
+import type { LoggedDay, Skip, TimelineEvent } from './repository/types';
+import { chooseDates, chooseGran, choosePreset, currentRange, getPlace, startStatsPlace } from './stats/place';
+import { OverTime } from './stats/OverTime';
+import { StatsView } from './stats/StatsView';
+import { fakeToday } from './testing/clock';
+import { memoryRepository } from './testing/fixtures';
+import { TestMetric } from './testing/metric';
+import { NOW } from './testing/model';
+import { TimelineView } from './timeline/TimelineView';
+
+const SEED = 503;
+const TODAY = '2026-12-08';
+const FIRST = '2026-05-01';
+const METRICS = 26;
+
+const r = seeded(SEED);
+const chance = (p: number) => r.next() < p;
+const int = (lo: number, hi: number) => lo + Math.floor(r.next() * (hi - lo + 1));
+const DAYS: string[] = [];
+for (let d = FIRST; d <= TODAY; d = addDays(d, 1)) DAYS.push(d);
+const make = makeRows('fuzz', NOW);
+
+// ------------------------------------------------------------ definitions
+
+const CATEGORIES = [
+  make.category({ key: 'body', name: 'Body', color: 'teal' }),
+  make.category({ key: 'mood', name: 'Mood', position: 1 }),
+  make.category({ name: 'A category name of some length 🌱', position: 2 }),
+];
+const TAGS = [make.tag({ key: 'milestone' }), make.tag({ name: 'Health', position: 1 })];
+const NAMES = [
+  'Sleep',
+  'Água 💧',
+  'x'.repeat(58),
+  '<b>bold</b>',
+  '=SUM(A1)',
+  'שינה',
+  'Steps',
+  '  padded  ',
+  'A',
+  'Café',
+];
+const UNITS = [null, 'h', 'L', 'ml', 'kg', 'min', 'steps', 'cups', 'km', '€', 'x'.repeat(13)];
+
+/** Only what is set: a key with undefined would wipe a row's default. */
+function defined<T extends object>(p: T): Partial<T> {
+  return Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)) as Partial<T>;
+}
+
+/** A version of any answer, or (with `like`) one that measures the same way and changes its unit, range or rules. */
+function randomVersion(like?: Partial<MetricVersionRow>): Partial<MetricVersionRow> {
+  const type = like?.type ?? r.pick(['bool', 'number', 'number', 'scale', 'level'] as const);
+  const p: Partial<MetricVersionRow> = {
+    type,
+    required: chance(0.3) ? 1 : 0,
+    when_blank: r.pick(['default', 'blank', 'last'] as const),
+  };
+  if (type === 'bool') p.yes_label = chance(0.5) ? 'Done' : null;
+  if (type === 'number') {
+    p.input = chance(0.3) ? 'increment' : 'value';
+    if (p.input === 'increment') p.increment = r.pick([1, 0.25, 0.5, 250, 0]);
+    p.unit = r.pick(UNITS);
+    p.decimals = r.pick([null, 0, 1, 2, 3, 4]);
+    p.step = r.pick([null, 0.1, 0.5, 1, 0]);
+    p.min = r.pick([null, 0, 30, -5]);
+    p.max = r.pick([null, 10, 250, 24, 0]);
+    p.time_format = p.unit === 'h' && chance(0.5) ? 'hm' : null;
+    p.empty_value = chance(0.3) ? r.pick([0, 5]) : null;
+  }
+  if (type === 'scale') {
+    p.min = r.pick([0, 1, 5]);
+    p.max = r.pick([5, 10]);
+    p.step = r.pick([null, 0.5, 1, 3]);
+    p.min_label = chance(0.5) ? 'Awful' : null;
+    p.max_label = chance(0.5) ? 'Great' : null;
+    p.empty_value = chance(0.2) ? p.min : null;
+  }
+  return p;
+}
+
+/** Any goal at all: the validator refuses most of them, and that is what it is for. */
+function anyGoal(): Partial<MetricGoalRow> {
+  const direction = r.pick(['at_least', 'at_most', 'between', 'none'] as const);
+  return defined<Partial<MetricGoalRow>>({
+    direction,
+    measure: r.pick(['day', 'total', 'average'] as const),
+    target: direction === 'none' ? undefined : r.pick([0, 1, 7, 20]),
+    target_high: direction === 'between' ? r.pick([2, 9]) : undefined,
+    period: r.pick(['day', 'week', 'month', 'year'] as const),
+    weekdays: chance(0.3) ? r.pick([0, 31, 200]) : undefined,
+    every_days: chance(0.2) ? r.pick([1, 3]) : undefined,
+  });
+}
+
+/** Which days a daily goal asks for: every day, some weekdays, a number of days a period, or every N days. */
+function whichDays(atMost = false): Partial<MetricGoalRow> {
+  return r.pick<Partial<MetricGoalRow>>([
+    {},
+    { weekdays: r.pick([1 + 4 + 16, 31, 96]) },
+    {
+      days_count: int(1, 6),
+      days_limit: atMost ? 'at_most' : r.pick(['at_least', 'at_most'] as const),
+      period: r.pick(['week', 'month'] as const),
+    },
+    { every_days: r.pick([2, 3, 7]) },
+  ]);
+}
+
+/** A goal for the version it starts with: mostly one that fits it, now and then any goal at all. */
+function goalFor(m: TestMetric, v: Partial<MetricVersionRow>): Partial<MetricGoalRow> {
+  if (chance(0.05)) return anyGoal();
+  if (v.type === 'bool')
+    return chance(0.25) ? { direction: 'none', strict: chance(0.5) ? 1 : 0 } : { target: 1, ...whichDays() };
+  if (v.type === 'level') {
+    const scores = m.levels.filter((l) => !l.deleted_at).map((l) => l.score);
+    if (!scores.length || chance(0.2)) return { direction: 'none' };
+    const target = r.pick(scores);
+    return r.pick<Partial<MetricGoalRow>>([
+      { direction: 'at_most', target },
+      { direction: 'at_most', target, ...whichDays(true) },
+      { target, days_count: int(1, 5), days_limit: 'at_least', period: 'week' },
+    ]);
+  }
+  const lo = v.min ?? 0;
+  const hi = v.max ?? lo + 20;
+  const target = lo + Math.round(r.next() * (hi - lo));
+  const ideal = (by: number) => (chance(0.4) ? { ideal: target + by } : {});
+  const daily = (): Partial<MetricGoalRow> =>
+    r.pick<Partial<MetricGoalRow>>([
+      { target, ...ideal(1), ...whichDays() },
+      { direction: 'at_most', target, ...ideal(-1) },
+      { direction: 'between', target: lo, target_high: hi },
+      { measure: 'average', target, period: r.pick(['week', 'month'] as const), ...ideal(1) },
+    ]);
+  if (v.type === 'scale') return daily();
+  if (chance(0.25)) return { direction: 'none' };
+  if (chance(0.3)) {
+    const period = r.pick(['week', 'month', 'year'] as const);
+    return { measure: 'total', target: target * 7, period, ...(chance(0.4) ? { ideal: target * 8 } : {}) };
+  }
+  return daily();
+}
+
+function randomMetric(position: number): TestMetric {
+  const m = new TestMetric({
+    name: r.pick(NAMES) + (chance(0.5) ? ` ${position}` : ''),
+    short_name: chance(0.2) ? r.pick(['S', 'Zz', 'x'.repeat(30)]) : null,
+    hint: chance(0.3) ? 'How it went' : null,
+    category_id: r.pick([null, ...CATEGORIES.map((c) => c.id)]),
+    position,
+    better: r.pick(['higher', 'lower', 'neither'] as const),
+    summary: r.pick([null, 'total', 'average'] as const),
+    in_records: chance(0.85) ? 1 : 0,
+    state: chance(0.1) ? 'paused' : 'active',
+  } satisfies Partial<MetricRow>);
+  let from = r.pick(DAYS.slice(0, 60));
+  let previous: Partial<MetricVersionRow> | undefined;
+  for (let k = int(1, 3); k > 0; k--) {
+    const v = randomVersion(previous && chance(0.5) ? previous : undefined);
+    m.version(from, v);
+    if (v.type === 'level' && !m.levels.length) addLevels(m);
+    // A new version ends the goal it may not fit (the editor will ask), and may bring one of its own.
+    if (previous && m.goals.length && chance(0.8)) m.goal(from, {});
+    if (chance(0.7)) m.goal(from, goalFor(m, v));
+    previous = v;
+    from = r.pick(DAYS.filter((d) => d >= from)); // the same day sometimes: it replaces the version
+  }
+  if (chance(0.15)) {
+    const pause = r.pick(DAYS);
+    m.pause(pause, chance(0.5) ? r.pick(DAYS.filter((d) => d >= pause)) : null);
+  }
+  return m;
+}
+
+/** 1 to 8 levels, some retired, deleted or offered from a later day; now and then two of the same score or name. */
+function addLevels(m: TestMetric) {
+  for (let k = int(1, 8); k > 0; k--) {
+    m.level(
+      r.pick(['None', 'Low', 'Some', 'High', 'Very high', '']) + (chance(0.8) ? ` ${k}` : ''),
+      defined<Partial<MetricLevelRow>>({
+        score: chance(0.05) ? int(0, 3) : undefined,
+        retired_from: chance(0.15) ? r.pick(DAYS) : undefined,
+        deleted_at: chance(0.05) ? NOW : undefined,
+        from_day: chance(0.1) ? r.pick(DAYS) : undefined,
+        hint: chance(0.2) ? 'What it means' : undefined,
+      }),
+    );
+  }
+}
+
+/** Random metrics until METRICS of them pass the validator: what the import and the editor would let in. */
+const metrics: TestMetric[] = [];
+for (let tries = 0; metrics.length < METRICS && tries < 50_000; tries++) {
+  const m = randomMetric(metrics.length);
+  if (validateMetric(m.def).length === 0) metrics.push(m);
+}
+
+// ------------------------------------------------------------ what was stored
+
+const ANOTHER_METRICS_VERSION = new TestMetric().version(FIRST).id;
+
+/** A value that fits the version it is stored under. */
+function fitting(m: TestMetric, v: MetricVersionRow): LoggedValue {
+  const at = (value: number | null, level_id: string | null = null) => ({ value, level_id, version_id: v.id });
+  switch (v.type) {
+    case 'bool':
+      return at(int(0, 1));
+    case 'scale': {
+      const lo = v.min ?? 0;
+      const step = v.step ?? 1;
+      return at(lo + int(0, Math.round(((v.max ?? 10) - lo) / step)) * step);
+    }
+    case 'level': {
+      const live = m.levels.filter((l) => !l.deleted_at);
+      const level = live.length ? r.pick(live) : null;
+      return at(null, level?.id ?? 'no-level');
+    }
+    case 'number': {
+      const lo = v.min ?? 0;
+      const hi = v.max ?? lo + 20;
+      const x = lo + r.next() * (hi - lo);
+      const k = 10 ** (v.decimals ?? 1);
+      return at(Math.round(x * k) / k);
+    }
+  }
+}
+
+/** A value that doesn't fit, as a damaged file or sync could leave it. */
+function broken(v: MetricVersionRow): LoggedValue {
+  const at = (value: number | null, level_id: string | null = null, version_id = v.id) => ({
+    value,
+    level_id,
+    version_id,
+  });
+  return r.pick([
+    at((v.max ?? 10) + 7),
+    at(-3),
+    at(1e12),
+    at(3, null, ANOTHER_METRICS_VERSION),
+    at(null, 'a-level-that-is-not-there'),
+    at(NaN),
+    at(Infinity),
+    at(null),
+    at(7), // a yes/no's 7, a level's number
+  ]);
+}
+
+function tapsOf(v: MetricVersionRow): LoggedTap[] {
+  const one = v.increment || 1;
+  return Array.from({ length: int(1, 4) }, () =>
+    chance(0.9)
+      ? { amount: chance(0.85) ? one : -one, version_id: v.id }
+      : r.pick([
+          { amount: NaN, version_id: v.id },
+          { amount: one, version_id: ANOTHER_METRICS_VERSION },
+          { amount: 1e9, version_id: v.id },
+        ]),
+  );
+}
+
+const log: LoggedDay[] = [];
+const skipped: Skip[] = [];
+// From before the data starts to two days after today.
+for (let day = addDays(FIRST, -10); day <= addDays(TODAY, 2); day = addDays(day, 1)) {
+  const entry: LoggedDay = { day, values: {}, taps: {} };
+  for (const m of metrics) {
+    const id = m.metric.id;
+    if (!chance(0.55)) {
+      if (chance(0.04)) skipped.push({ day, metric: id });
+      continue;
+    }
+    const v = chance(0.8) ? (versionOn(m.def, day) ?? m.versions[0]!) : r.pick(m.versions);
+    if (v.input === 'increment' && chance(0.7)) entry.taps[id] = tapsOf(v);
+    else entry.values[id] = chance(0.92) ? fitting(m, v) : broken(v);
+  }
+  if (Object.keys(entry.values).length || Object.keys(entry.taps).length) log.push(entry);
+}
+
+const events: TimelineEvent[] = Array.from({ length: 14 }, (_, i) => ({
+  id: `event-${i}`,
+  day: r.pick(DAYS),
+  title: r.pick(['Moved', '', '=HYPERLINK("x")', 'A title of some length that goes on and on for a while']),
+  text: chance(0.5) ? 'Line one\nline two' : '',
+  tags: chance(0.6) ? [r.pick(['milestone', TAGS[1]!.id, 'a-tag-that-is-gone'])] : [],
+}));
+
+// ------------------------------------------------------------ drawing
+
+let errors: unknown[][];
+
+beforeEach(() => {
+  fakeToday(TODAY);
+  errors = [];
+  vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void errors.push(args));
+  Element.prototype.scrollIntoView = vi.fn();
+  window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList); // jsdom has none: less motion
+  setRepository(memoryRepository()); // nothing here saves
+  setDefinitions(
+    definitionsOf({
+      categories: CATEGORIES,
+      tags: TAGS,
+      metrics: metrics.map((m) => m.metric),
+      versions: metrics.flatMap((m) => m.versions),
+      goals: metrics.flatMap((m) => m.goals),
+      levels: metrics.flatMap((m) => m.levels),
+      pauses: metrics.flatMap((m) => m.pauses),
+      settings: [make.userSetting('eventMarkersOn', [CATEGORIES[0]!.id, CATEGORIES[2]!.id])],
+    }),
+  );
+  setSkipped(skipped);
+  setLog(log);
+  setEvents(events);
+  setWeekStart('monday');
+  registerNav({ showView: vi.fn(), saveHash: vi.fn() });
+  setDayUi({ confirm: () => true, present: (apply) => apply() });
+});
+
+afterEach(() => {
+  const shown = [...document.querySelectorAll('[data-boundary]')].map((b) => b.getAttribute('data-boundary'));
+  const logged = errors.map((e) => e.map(String).join(' ').slice(0, 300));
+  cleanup(); // before the checks, so a failure doesn't leave its page to the next test
+  vi.restoreAllMocks();
+  expect(shown, 'cards whose drawing failed').toEqual([]);
+  expect(logged, 'errors logged while drawing').toEqual([]);
+});
+
+describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => {
+  test('they cover every answer, input and kind of goal, levels in use and retired, versions and pauses', () => {
+    expect(metrics).toHaveLength(METRICS);
+    const versions = metrics.flatMap((m) => m.versions.filter((v) => !v.deleted_at));
+    expect(new Set(versions.map((v) => v.type))).toEqual(new Set(['bool', 'number', 'scale', 'level']));
+    expect(versions.some((v) => v.input === 'increment')).toBe(true);
+    const goals = metrics.flatMap((m) => m.goals);
+    expect(new Set(goals.map((g) => g.direction))).toEqual(new Set(['at_least', 'at_most', 'between', 'none']));
+    expect(new Set(goals.map((g) => g.measure))).toEqual(new Set(['day', 'total', 'average']));
+    expect(goals.some((g) => g.days_count !== null) && goals.some((g) => g.every_days !== null)).toBe(true);
+    expect(metrics.some((m) => m.levels.some((l) => l.retired_from !== null))).toBe(true);
+    expect(metrics.some((m) => m.versions.length > 1) && metrics.some((m) => m.pauses.length > 0)).toBe(true);
+    expect(metrics.some((m) => m.metric.state === 'paused')).toBe(true);
+  });
+
+  test('the Log, on days with values that fit, values that don’t, and nothing', () => {
+    render(<LogView />);
+    for (const day of [TODAY, ...DAYS.filter((_, i) => i % 9 === 0), addDays(FIRST, -5)]) {
+      act(() => loadDay(day));
+      expect(document.querySelectorAll('.metric').length).toBeGreaterThan(0);
+    }
+  });
+
+  test('Stats in short and long ranges, one from before the data starts, and pairs opened, same day and next', () => {
+    startStatsPlace({ view: 'stats' });
+    render(
+      <>
+        <StatsView open={true} />
+        <TipLayer />
+      </>,
+    );
+    for (const preset of ['lastweek', 'month', '3m', 'all'] as const) act(() => choosePreset(preset));
+    act(() => chooseDates(addDays(FIRST, -30), TODAY));
+    const ids = metrics.map((m) => m.metric.id);
+    for (let i = 0; i < 12; i++) {
+      act(() => {
+        pickPair(ids[(i * 5) % ids.length]!, ids[(i * 7 + 3) % ids.length]!);
+        chooseLag(i % 2 ? 1 : 0);
+      });
+    }
+    expect(document.querySelectorAll('.statcard').length).toBeGreaterThan(0);
+  });
+
+  // The chart alone: drawing the whole tab again for each metric takes a second in jsdom.
+  test('every metric’s chart over all its days, alone and compared, by day, week and month', () => {
+    startStatsPlace({ view: 'stats', range: 'all' });
+    const [from, to] = currentRange();
+    const defs = DEFS!.metrics;
+    (['day', 'week', 'month'] as const).forEach((gran, g) => {
+      act(() => chooseGran(gran));
+      defs.forEach((m, i) => {
+        // Alone and compared in turn, so every metric is drawn both ways.
+        const m2 = (i + g) % 2 ? defs[(i + 1) % defs.length]! : null;
+        render(<OverTime draw={1} from={from} to={to} place={getPlace()} m={m} m2={m2} />).unmount();
+      });
+    });
+  });
+
+  test('Records in every period', () => {
+    render(<RecordsView />);
+    const scopes = [...document.querySelectorAll<HTMLButtonElement>('#records-scope button')];
+    expect(scopes.length).toBeGreaterThan(0);
+    for (const scope of scopes) fireEvent.click(scope);
+  });
+
+  test('the Timeline, with every month’s numbers open', () => {
+    render(<TimelineView open={true} />);
+    const months = [...document.querySelectorAll('details')];
+    expect(months.length).toBeGreaterThan(0);
+    for (const details of months) {
+      details.open = true;
+      act(() => void fireEvent(details, new Event('toggle')));
+    }
+  });
+
+  test('Missing data', () => {
+    render(<MissingView />);
+  });
+});

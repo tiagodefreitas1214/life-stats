@@ -70,7 +70,8 @@ export function makeRows(profileId: string, now: T.Instant) {
       no_label: null,
       time_format: null,
       required: 0,
-      when_blank: 'blank',
+      // A yes/no or a +1 amount can only show its default (No, 0) on a day with nothing logged; others start blank.
+      when_blank: p.type === 'bool' || p.input === 'increment' ? 'default' : 'blank',
       empty_value: null,
       ...p,
     }),

@@ -1,6 +1,7 @@
 // Every metric in the range as a card, by category: its figure, how its goal did, the change against the period
 // before, a small trend and the goal bar. A click charts that metric.
 import { CatDot } from '../components/CatDot';
+import { CardBoundary } from '../components/CardBoundary';
 import { CatHead } from '../components/CatHead';
 import { ProgressBar } from '../components/ProgressBar';
 import { Sparkline } from '../charts/Sparkline';
@@ -26,7 +27,9 @@ export function StatCards(p: {
           <CatHead cat={g.cat} />
           <div className="statgrid">
             {g.metrics.map((def) => (
-              <StatCard key={def.metric.id} {...p} def={def} gran={gran} pressed={def.metric.id === p.charted} />
+              <CardBoundary key={def.metric.id} name="stats">
+                <StatCard {...p} def={def} gran={gran} pressed={def.metric.id === p.charted} />
+              </CardBoundary>
             ))}
           </div>
         </section>

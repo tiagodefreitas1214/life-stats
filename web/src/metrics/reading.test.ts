@@ -185,6 +185,49 @@ describe('a logged value', () => {
   });
 });
 
+describe("what can't be read (a damaged sync or file): logged, never counted, marked", () => {
+  const unreadable = ['logged', null, false, ['unreadable']];
+  const look = (r: Reading) => [r.kind, r.value, r.counts, r.marks];
+
+  test('a version the metric doesn’t have, a number that isn’t one, or a tap of either: the whole day', () => {
+    const m = new TestMetric();
+    const v = m.version('2026-12-01', { min: 0, max: 10 });
+    const other = new TestMetric().version('2026-12-01');
+    const on = (entry: Parameters<typeof logOf>[0][string]) => look(read(m, '2026-12-10', { '2026-12-10': entry }));
+    expect(on(typed(other, 3))).toEqual(unreadable);
+    expect(on(typed(v, NaN))).toEqual(unreadable);
+    expect(on(typed(v, Infinity))).toEqual(unreadable);
+    expect(on({ value: null, level_id: null, version_id: v.id })).toEqual(unreadable);
+    expect(on({ taps: taps(other, 1) })).toEqual(unreadable);
+    // One bad tap: a total that left it out would be wrong, so nothing of the day is counted.
+    expect(on({ value: typed(v, 2), taps: [...taps(v, 1), ...taps(v, NaN)] })).toEqual(unreadable);
+  });
+
+  test('a level the metric doesn’t have: read with its own version', () => {
+    const m = new TestMetric();
+    const v = m.version('2026-12-01', { type: 'level' });
+    m.level('None');
+    m.level('Low');
+    const r = read(m, '2026-12-10', { '2026-12-10': { value: null, level_id: 'no-such-level', version_id: v.id } });
+    expect(look(r)).toEqual(unreadable);
+    expect(r.version).toBe(v);
+  });
+
+  test('a deleted row is not there at all; after an unreadable day, no earlier value is kept', () => {
+    const m = new TestMetric();
+    const v = m.version('2026-12-01', { when_blank: 'last' });
+    const other = new TestMetric().version('2026-12-01');
+    const gone = { ...typed(other, 3), deleted_at: '2026-12-11T00:00:00.000Z' };
+    expect(read(m, '2026-12-10', { '2026-12-10': gone }).kind).toBe('blank');
+    const log = logOf({ '2026-12-05': typed(v, 4), '2026-12-06': typed(other, 9) });
+    expect(readDays(m.def, '2026-12-05', '2026-12-07', log, TODAY).map(brief)).toEqual([
+      ['logged', 4, true],
+      ['logged', null, false],
+      ['blank', null, false],
+    ]);
+  });
+});
+
 describe("a day's total, typed and +1", () => {
   test('3 taps, then a typed 5 (which takes the taps away), then +1 again: 5, then 6', () => {
     const m = new TestMetric();

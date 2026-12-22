@@ -3,7 +3,8 @@
     "title": "Life Stats",
     "openElsewhere": "Life Stats is already open in another tab or window. Use that one, or close it and reload this page.",
     "cantOpen": "Life Stats can't open its data: {{message}}",
-    "cantRead": "Life Stats can't read its data: {{message}}"
+    "cantRead": "Life Stats can't read its data: {{message}}",
+    "cardFailed": "This part couldn’t be drawn. The rest of the page works, and your data is unchanged."
   },
   "tabs": {
     "label": "Sections",
@@ -522,6 +523,7 @@
     "keptFrom": "Last logged on {{date}}: shown until you log this day",
     "otherVersion": "Logged when it was measured another way",
     "outOfRange": "Outside its limits, and still counted",
+    "unreadable": "Stored in a way that can’t be read, so not counted: log it again to replace it",
     "goalAtLeast": "goal {{v}} or more",
     "goalAtMost": "goal at most {{v}}",
     "goalBetween": "goal {{low}} to {{high}}",

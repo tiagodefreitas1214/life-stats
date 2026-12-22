@@ -120,20 +120,23 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     ratings on today's range; its counted values per day, `dayValues`, read once per range; `statOf`; how its goal
     did, `goalSummary`, in its own periods, never scaled to the range; the chart's goal and ideal lines and the days
     its measurement changed), `util.ts` (dates and numbers), and `metrics/` (ADR 0015; every view reads through
-    it): a metric's definition and what is in force on a day (`defs.ts`), what it says on each day,
-    logged or not (`reading.ts`), ratings by percentage (`scale.ts`), goals judged by day or period (`goals.ts`),
-    streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build definitions with
-    `testing/metric.ts`.
+    it): a metric's definition and what is in force on a day (`defs.ts`), the one check of a definition
+    (`validate.ts`: the spec's "Checks before saving", each problem naming its field and row; the import, `checkModel`
+    and later the editor use it), what it says on each day, logged or not, never throwing (`reading.ts`: what can't be
+    read is logged, marked `unreadable` and never counted), ratings by percentage (`scale.ts`), goals judged by day
+    or period (`goals.ts`), streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build
+    definitions with `testing/metric.ts`.
   - One folder per view, its rules (no DOM) next to its components: `log/` (a card per metric drawn with the version
     in force on the open day; the draft holds only what was touched; a default is a dashed suggestion, stored only when
     pressed; the week line from `metrics/goals.ts`, in `week.ts`), `stats/`, `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the
-    readings), `settings/`. Shared: `charts/` (our own SVG, no chart
-    library) and `components/`. `model/`: the data model, schema version 2 (ADR 0013, 0015), with
-    `checkModel` (`check.ts`) for every rule SQL doesn't enforce; `db/`: the SQL driver interface every storage sits
-    behind (ADR 0012).
+    readings), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
+    goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
+    says so in its place, and tries again once the data changes). `model/`: the data model, schema version 2 (ADR
+    0013, 0015), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
+    `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,
     `aria-label`, `title` and `placeholder` included, goes through `t()`, plurals with `count`. Names the user wrote
     are never translated and carry `data-user-text`; a default event tag and the "Other" category are translated by
@@ -148,7 +151,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   `web/src/testing/` (the tests' metrics in the model's own form, `definitions.ts`, with ids derived from their
   keys; `seedStore()`, `logged()`, `defOf()`, `localRepository()`, `fakeToday()`, and what is undone after each
   test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`
-  and `choose()` in `fixtures.ts`); Rust in `desktop/src-tauri/src/`. Most rules above have a test that checks them.
+  and `choose()` in `fixtures.ts`); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
+  random definitions the validator accepts (a fixed seed), with values that fit and values that don't: nothing may
+  throw and no boundary may show. Most rules above have a test that checks them.
   Each suite's command and what it covers: `docs/dev-setup.md`.
 
 ## Where it's going

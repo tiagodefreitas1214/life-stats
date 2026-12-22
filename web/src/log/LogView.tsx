@@ -3,6 +3,7 @@
 // today), the category jump bar, a card per metric as measured that day with its control and its "This week" line,
 // and the save status.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { CardBoundary } from '../components/CardBoundary';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
 import { ProgressBar } from '../components/ProgressBar';
@@ -10,6 +11,7 @@ import { catVars, DEFS, groupedDefs, loggedDay, today } from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
 import { addDays, longDate, scrollToView, shortDate } from '../util';
+import type { ReadingMark } from '../metrics/reading';
 import { Control } from './controls';
 import { cardOf, dayEyebrow, doneCount, saveStateText, shownOf, type Card, type Draft } from './model';
 import { weekLine } from './week';
@@ -117,7 +119,9 @@ export function LogView() {
                   </CatHead>
                   <div className="grid">
                     {g.cards.map((card) => (
-                      <MetricCard key={card.def.metric.id} card={card} day={day} draft={s.draft} />
+                      <CardBoundary key={card.def.metric.id} name="log">
+                        <MetricCard card={card} day={day} draft={s.draft} />
+                      </CardBoundary>
                     ))}
                   </div>
                 </section>
@@ -155,7 +159,7 @@ export function LogView() {
 function MetricCard({ card, day, draft }: { card: Card; day: string; draft: Draft }) {
   const m = card.def.metric;
   const week = weekLine(card.def, day, m.id in draft ? (draft[m.id] ?? null) : undefined);
-  const marks = m.id in draft ? [] : card.reading.marks;
+  const mark = markKey(m.id in draft ? [] : card.reading.marks);
   const keptFrom = !(m.id in draft) && card.reading.kind === 'last' ? card.reading.from : null;
   return (
     <div className="metric" id={'card-' + m.id}>
@@ -174,9 +178,7 @@ function MetricCard({ card, day, draft }: { card: Card; day: string; draft: Draf
       {/* The control and what is said about its value stay together: one cell in compact rows. */}
       <div className="answer">
         <Control card={card} shown={shownOf(card, draft)} onChange={(answer) => setValue(m.id, answer)} />
-        {marks.includes('other_version') || marks.includes('out_of_range') ? (
-          <div className="hint mark">{t(marks.includes('other_version') ? 'log.otherVersion' : 'log.outOfRange')}</div>
-        ) : null}
+        {mark ? <div className="hint mark">{t(mark)}</div> : null}
         {keptFrom ? <div className="hint mark">{t('log.keptFrom', { date: shortDate(keptFrom) })}</div> : null}
       </div>
       <div className="weekline" id={'week-' + m.id}>
@@ -185,6 +187,14 @@ function MetricCard({ card, day, draft }: { card: Card; day: string; draft: Draf
       </div>
     </div>
   );
+}
+
+/** What a card says about its logged value: unreadable first, since nothing else about it can be known. */
+function markKey(marks: readonly ReadingMark[]): string | null {
+  if (marks.includes('unreadable')) return 'log.unreadable';
+  if (marks.includes('other_version')) return 'log.otherVersion';
+  if (marks.includes('out_of_range')) return 'log.outOfRange';
+  return null;
 }
 
 /**

@@ -53,6 +53,7 @@ describe('Phase 5: the metric lifecycle', () => {
       ['metric_versions', version],
       ['metric_levels', low],
       ['metric_levels', high],
+      ['metric_levels', m.rows.level(mood.id, 2, 'Okay')], // two stay in use once Low retires
       ['metric_values', m.rows.value(mood.id, '2026-03-01', version.id, null, { level_id: high.id })],
     );
     await m.run(
