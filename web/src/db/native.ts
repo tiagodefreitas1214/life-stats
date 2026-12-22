@@ -18,16 +18,22 @@ function failure(e: unknown): Error {
   return e.kind === 'taken' ? new DatabaseTaken(e.message) : new Error(e.message);
 }
 
-async function call<T>(command: 'db_query' | 'db_batch', args: Record<string, unknown>): Promise<T> {
-  try {
-    return await invoke<T>(command, args);
-  } catch (e) {
-    throw failure(e);
-  }
-}
+/** How a command is sent: Tauri's invoke in the app; a stand-in in the tests. */
+export type Send = (command: string, args: Record<string, unknown>) => Promise<unknown>;
 
-/** The app's database, opened by its first read: a folder that can't be used, or a file that is taken, says so here. */
-export async function nativeDriver(): Promise<SqlDriver> {
+/**
+ * The app's database, opened by its first read: a folder that can't be used, or a file that is taken, says so here.
+ * `send` is a parameter, not a module mock, because the test files of a Vitest worker share their modules
+ * (`isolate: false`): a file that loaded this module first would keep the real invoke for every file after it.
+ */
+export async function nativeDriver(send: Send = invoke): Promise<SqlDriver> {
+  const call = async <T>(command: 'db_query' | 'db_batch', args: Record<string, unknown>): Promise<T> => {
+    try {
+      return (await send(command, args)) as T;
+    } catch (e) {
+      throw failure(e);
+    }
+  };
   const driver: SqlDriver = {
     query: (sql, params = []) => call('db_query', { sql, params }),
     batch: async (statements) => {
