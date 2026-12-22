@@ -103,10 +103,7 @@ test('a failed save keeps the changes, says why, and Retry saves them', async ()
 });
 
 test('a metric archived since the page loaded is refused, and nothing is saved', async () => {
-  repo.redefine((rows, _make, now) => {
-    const coffee = rows.metrics.find((m) => m.id === id('coffee'));
-    if (coffee) Object.assign(coffee, { state: 'archived', archived_at: now, updated_at: now });
-  });
+  repo.archive(id('coffee'));
   setValue(id('sleep'), n(8));
   setValue(id('coffee'), n(2));
   expect(await flushSave()).toBe(false);

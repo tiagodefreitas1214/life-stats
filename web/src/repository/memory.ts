@@ -1,19 +1,38 @@
 // A Repository that keeps everything in memory: the fake for tests. It holds the data model's rows for the metrics and
-// what was logged, and saves a day with the same plan as LocalRepository (save.ts), checked by the same rules
-// (rules.ts); the contract tests in contract.test.ts hold both to them, and check its rows with checkRows.
+// what was logged, and saves a day and changes a metric with the same plans as LocalRepository (save.ts, edit.ts,
+// undo.ts), checked by the same rules (rules.ts); the contract tests in contract.test.ts hold both to them, and check
+// its rows with checkRows.
 import type { Row } from '../db/driver';
-import { versionOn } from '../metrics/defs';
+import { versionOn, type MetricDef } from '../metrics/defs';
 import { newId } from '../model/ids';
-import { makeRows, type RowMaker } from '../model/rows';
+import { inOrder } from '../model/positions';
+import { makeRows } from '../model/rows';
 import { TABLE_NAMES } from '../model/schema';
-import type { Instant, MetricIncrementRow, MetricValueRow, TableName } from '../model/types';
+import type { MetricChangeRow, MetricIncrementRow, MetricValueRow, TableName } from '../model/types';
 import { definitionsOf, metricToSave } from './definitions';
+import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
+import { historyOf } from './history';
+import type { RowWrite } from './rowset';
+import { planUndo } from './undo';
 import { bySkip, checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp } from './rules';
 import { planAnswer, tidy, type RowChange } from './save';
-import type { Answer, EventDraft, LoggedDay, Repository, Settings, Skip, TimelineEvent } from './types';
+import type {
+  Answer,
+  EditChoices,
+  EventDraft,
+  LoggedDay,
+  MetricDraft,
+  Repository,
+  Settings,
+  Skip,
+  TimelineEvent,
+} from './types';
 
 /** The rows that describe the metrics: what definitionsOf reads. */
 export type DefinitionRows = Parameters<typeof definitionsOf>[0];
+
+/** Those rows, open to change. */
+type HeldRows = { -readonly [K in keyof DefinitionRows]: DefinitionRows[K][number][] };
 
 export interface MemoryData {
   definitions: DefinitionRows;
@@ -23,6 +42,8 @@ export interface MemoryData {
   settingOptions: Record<string, readonly string[]>;
   /** The profile every row is stamped with. */
   profileId: string;
+  /** The device its history says it was made on; a new one when left out. */
+  deviceId?: string;
   values?: MetricValueRow[];
   increments?: MetricIncrementRow[];
   events?: TimelineEvent[];
@@ -30,10 +51,12 @@ export interface MemoryData {
 }
 
 export class MemoryRepository implements Repository {
-  private readonly definitions: DefinitionRows;
+  private readonly definitions: HeldRows;
   private settings: Settings;
   private readonly options: Record<string, readonly string[]>;
   private readonly profileId: string;
+  private readonly deviceId: string;
+  private readonly changes: MetricChangeRow[] = [];
   private readonly values: MetricValueRow[];
   private readonly increments: MetricIncrementRow[];
   private events: TimelineEvent[];
@@ -41,10 +64,11 @@ export class MemoryRepository implements Repository {
   private last = 0;
 
   constructor(data: MemoryData) {
-    this.definitions = structuredClone(data.definitions);
+    this.definitions = structuredClone(data.definitions) as HeldRows;
     this.settings = { ...data.settings };
     this.options = data.settingOptions;
     this.profileId = data.profileId;
+    this.deviceId = data.deviceId ?? newId();
     this.values = structuredClone(data.values ?? []);
     this.increments = structuredClone(data.increments ?? []);
     this.events = structuredClone(data.events ?? []);
@@ -181,19 +205,86 @@ export class MemoryRepository implements Repository {
     return structuredClone(this.skipped);
   }
 
-  /**
-   * For tests: change the rows that describe the metrics, in place, as the metric editor (step 5.4) will through the
-   * Repository. `make` stamps new rows with the profile and `now`.
-   */
-  redefine(
-    change: (
-      rows: { -readonly [K in keyof DefinitionRows]: DefinitionRows[K][number][] },
-      make: RowMaker,
-      now: Instant,
-    ) => void,
-  ) {
+  async createMetric(draft: MetricDraft) {
+    const plan = planCreate(draft, this.context(null));
+    return this.carryOut(plan.next.metric.id, plan);
+  }
+
+  async editMetric(id: string, draft: MetricDraft, choices: EditChoices) {
+    return this.carryOut(id, planEdit(this.metric(id), draft, choices, this.context(id)));
+  }
+
+  async moveMetric(id: string, before: string | null) {
+    this.apply(planMove(this.definitions.metrics, id, before, this.stamp()));
+  }
+
+  async getHistory(id: string) {
+    this.metric(id);
+    return historyOf(structuredClone(this.changes.filter((c) => c.metric_id === id)));
+  }
+
+  async undoChange(changeId: string) {
+    const change = this.changes.find((c) => c.id === changeId);
+    if (!change) throw new Error('no such change');
+    const id = change.metric_id;
+    return this.carryOut(id, planUndo(this.metric(id), changeId, this.context(id)));
+  }
+
+  /** For tests, until the Repository archives a metric (step 5.6): archived as the editor will. */
+  archive(metricId: string) {
     const now = this.stamp();
-    change(this.definitions as never, makeRows(this.profileId, now), now);
+    const m = this.definitions.metrics.find((r) => r.id === metricId);
+    if (m) Object.assign(m, { state: 'archived', archived_at: now, updated_at: now });
+  }
+
+  /** A live metric, archived or not, with every row it ever had (a copy); "no such metric" when there is none. */
+  private metric(id: string): MetricDef {
+    const d = this.definitions;
+    const metric = d.metrics.find((m) => m.id === id && m.deleted_at === null);
+    if (!metric) throw new Error('no such metric');
+    const of = <T extends { metric_id: string }>(rows: readonly T[]) => rows.filter((r) => r.metric_id === id);
+    return structuredClone({
+      metric,
+      versions: of(d.versions),
+      goals: of(d.goals),
+      levels: inOrder(of(d.levels)),
+      pauses: of(d.pauses),
+    });
+  }
+
+  private context(id: string | null): PlanContext {
+    const logged = (r: { metric_id: string; deleted_at: string | null }) => r.metric_id === id && r.deleted_at === null;
+    return {
+      today: localStamp().slice(0, 10),
+      now: this.stamp(),
+      profileId: this.profileId,
+      deviceId: this.deviceId,
+      metrics: structuredClone(this.definitions.metrics),
+      history: structuredClone(this.changes.filter((c) => c.metric_id === id)),
+      hasValues: this.values.some(logged) || this.increments.some(logged),
+    };
+  }
+
+  private carryOut(id: string, plan: Plan): MetricDef {
+    this.apply(plan.writes);
+    return this.metric(id);
+  }
+
+  /** A plan's rows written: new rows added, changed ones changed in place. */
+  private apply(writes: readonly RowWrite[]) {
+    const d = this.definitions;
+    const tables: Record<RowWrite['table'], { id: string }[]> = {
+      metrics: d.metrics,
+      metric_versions: d.versions,
+      metric_goals: d.goals,
+      metric_levels: d.levels,
+      metric_changes: this.changes,
+    };
+    for (const w of structuredClone(writes)) {
+      const list = tables[w.table];
+      if ('insert' in w) list.push(w.insert);
+      else Object.assign(list.find((r) => r.id === w.id) ?? {}, w.set);
+    }
   }
 
   /** Every row it holds, by table, for checkRows: the metrics' rows and what was logged. */
@@ -207,6 +298,7 @@ export class MemoryRepository implements Repository {
       metric_goals: d.goals,
       metric_levels: d.levels,
       metric_pauses: d.pauses,
+      metric_changes: this.changes,
       user_settings: d.settings,
       metric_values: this.values,
       metric_increments: this.increments,

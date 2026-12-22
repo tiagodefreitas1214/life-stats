@@ -159,7 +159,7 @@ test('halfway, Energy goes from 0–5 to 0–10 with its goal converted, and Wat
   const named = (name: string) => defs.metrics.find((m) => m.metric.name === name)!;
   const energy = named('Energy');
   expect(energy.versions.map((v) => [v.valid_from, v.min, v.max, v.step])).toEqual([
-    ['2026-07-18', 0, 5, 0.5],
+    ['2026-07-18', 0, 5, 1],
     ['2026-10-01', 0, 10, 1],
   ]);
   expect(energy.goals.map((g) => [g.valid_from, g.measure, g.direction, g.target])).toEqual([
@@ -178,8 +178,29 @@ test('halfway, Energy goes from 0–5 to 0–10 with its goal converted, and Wat
   expect(logged.every((x) => x.version_id === (x.day < half ? v1!.id : v2!.id))).toBe(true);
   const before = logged.filter((x) => x.day < half).map((x) => x.value!);
   expect(Math.max(...before)).toBeLessThanOrEqual(5);
-  expect(before.every((n) => Number.isInteger(n * 2))).toBe(true);
+  expect(before.every((n) => Number.isInteger(n))).toBe(true);
   expect(Math.max(...logged.filter((x) => x.day >= half).map((x) => x.value!))).toBeGreaterThan(5);
+});
+
+test('its metrics were created and changed through the editor’s planner: each has its history', async () => {
+  const { db, defs } = await demo();
+  const changes = await db.query<{ metric_id: string; field: string; valid_from: string }>(
+    'SELECT metric_id, field, valid_from FROM metric_changes ORDER BY created_at',
+  );
+  const of = (name: string) => {
+    const id = defs.metrics.find((m) => m.metric.name === name)!.metric.id;
+    return changes.filter((c) => c.metric_id === id).map((c) => [c.field, c.valid_from]);
+  };
+  expect(of('Energy')).toEqual([
+    ['create', '2026-07-18'],
+    ['edit', '2026-10-01'],
+  ]);
+  expect(of('Water')).toEqual([
+    ['create', '2026-07-18'],
+    ['edit', '2026-10-01'],
+  ]);
+  expect(of('Sleep')).toEqual([['create', '2026-07-18']]);
+  expect(changes.filter((c) => c.field === 'create')).toHaveLength(METRICS.length);
 });
 
 test('it stores only what was logged: no row holds what an optional day shows anyway', async () => {

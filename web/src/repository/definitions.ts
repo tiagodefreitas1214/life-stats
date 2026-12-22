@@ -70,6 +70,22 @@ export async function readDefinitions(db: SqlDriver): Promise<Definitions> {
   return definitionsOf({ categories, tags, metrics, versions, goals, levels, pauses, settings });
 }
 
+/** One live metric with every row it ever had, archived or not; null when there is none. */
+export async function readMetric(db: SqlDriver, id: string): Promise<MetricDef | null> {
+  const [metric] = (await db.query('SELECT * FROM metrics WHERE id = ? AND deleted_at IS NULL', [id])) as unknown as
+    MetricRow[] | [];
+  if (!metric) return null;
+  const of = async <T>(table: string) =>
+    (await db.query(`SELECT * FROM ${table} WHERE metric_id = ?`, [id])) as unknown as T[];
+  const [versions, goals, levels, pauses] = await Promise.all([
+    of<MetricVersionRow>('metric_versions'),
+    of<MetricGoalRow>('metric_goals'),
+    of<MetricLevelRow>('metric_levels'),
+    of<MetricPauseRow>('metric_pauses'),
+  ]);
+  return { metric, versions, goals, levels: inOrder(levels), pauses };
+}
+
 /** A metric the page can save: live and not archived. A page loaded before it was removed is told to reload. */
 export function metricToSave(defs: Definitions, id: string): MetricDef {
   const def = defs.metrics.find((m) => m.metric.id === id);

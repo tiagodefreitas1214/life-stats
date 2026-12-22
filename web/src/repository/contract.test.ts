@@ -6,91 +6,27 @@
 // The suite lives in this test file, not in a helper module: on Windows, a helper that imports vitest gets a second
 // copy of it when the terminal's path starts with a lowercase "c:" (as VS Code's does), and its tests never register.
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { versionOn } from '../metrics/defs';
 import { readDay } from '../metrics/reading';
-import { checkModel, checkRows, type Problem } from '../model/check';
-import { readInfo } from '../model/database';
-import { makeRows } from '../model/rows';
-import { insert } from '../model/schema';
 import type { MetricVersionRow } from '../model/types';
 import { SETTING_OPTIONS } from '../settings/options';
 import { TEST_DEFS, TEST_METRICS, TEST_START } from '../testing/definitions';
-import { DEFAULT_SETTINGS, memoryRepository } from '../testing/fixtures';
-import { localRepository, metricId } from '../testing/local';
+import { DEFAULT_SETTINGS } from '../testing/fixtures';
+import { metricId } from '../testing/local';
+import { REPOSITORIES, type Subject } from '../testing/repositories';
+import { draftOf } from './edit';
 import { bySkip } from './rules';
 import type { Answer, EventDraft, LoggedDay, Repository, Skip } from './types';
 
-type VersionParts = Partial<Omit<MetricVersionRow, 'id' | 'metric_id' | 'valid_from'>>;
+type AnswerParts = Partial<Omit<MetricVersionRow, 'id' | 'metric_id' | 'valid_from'>>;
 
-interface Subject {
-  repo: Repository;
-  /** What is wrong with the rows underneath. */
-  problems: () => Promise<Problem[]>;
-  /**
-   * A new version of a metric from a day, as the metric editor (step 5.4) will make one: a live version that starts
-   * the same day is replaced (soft-deleted, ADR 0015).
-   */
-  newVersion: (metric: string, from: string, parts: VersionParts) => Promise<void>;
-  /** The metric archived, as the editor will. */
-  archive: (metric: string) => Promise<void>;
+/** A metric changed from a day, through the editor's method: these fields of its answer, the rest as they are. */
+async function newVersion(repo: Repository, metric: string, from: string, parts: AnswerParts) {
+  const def = (await repo.getDefinitions()).metrics.find((m) => m.metric.id === metric);
+  if (!def) throw new Error('no metric ' + metric);
+  const draft = draftOf(def);
+  await repo.editMetric(metric, { ...draft, answer: { ...draft.answer, ...parts } }, { from });
 }
-
-const REPOSITORIES: [string, () => Promise<Subject>][] = [
-  [
-    'MemoryRepository',
-    async () => {
-      const repo = memoryRepository();
-      return {
-        repo,
-        problems: async () => checkRows(repo.rows()),
-        newVersion: async (metric, from, parts) =>
-          repo.redefine((rows, make, now) => {
-            for (const v of rows.versions) {
-              if (v.metric_id === metric && v.valid_from === from && v.deleted_at === null) {
-                Object.assign(v, { deleted_at: now, updated_at: now });
-              }
-            }
-            rows.versions.push(make.version(metric, from, parts));
-          }),
-        archive: async (metric) =>
-          repo.redefine((rows, _make, now) => {
-            const m = rows.metrics.find((r) => r.id === metric);
-            if (m) Object.assign(m, { state: 'archived', archived_at: now, updated_at: now });
-          }),
-      };
-    },
-  ],
-  [
-    'LocalRepository',
-    async () => {
-      const { repo, db } = await localRepository();
-      const info = await readInfo(db);
-      return {
-        repo,
-        problems: () => checkModel(db),
-        newVersion: async (metric, from, parts) => {
-          const now = new Date().toISOString();
-          await db.batch([
-            {
-              sql: `UPDATE metric_versions SET deleted_at = ?, updated_at = ?
-                    WHERE metric_id = ? AND valid_from = ? AND deleted_at IS NULL`,
-              params: [now, now, metric, from],
-            },
-            insert('metric_versions', makeRows(info?.profile_id ?? '', now).version(metric, from, parts)),
-          ]);
-        },
-        archive: async (metric) => {
-          const now = new Date().toISOString();
-          await db.batch([
-            {
-              sql: `UPDATE metrics SET state = 'archived', archived_at = ?, updated_at = ? WHERE id = ?`,
-              params: [now, now, metric],
-            },
-          ]);
-        },
-      };
-    },
-  ],
-];
 
 const day = (n: number) => '2026-01-' + String(n).padStart(2, '0');
 const draft = (d: Partial<EventDraft> = {}): EventDraft => ({ day: day(5), title: 'Moved', text: '', tags: [], ...d });
@@ -200,19 +136,21 @@ for (const [name, makeRepository] of REPOSITORIES) {
     });
 
     test('a value no one touched keeps its own version; a changed one takes the version of its day', async () => {
-      await repo.saveValues(day(2), { [id('sleep')]: n(7) });
+      const on = '2026-11-12';
+      await repo.saveValues(on, { [id('sleep')]: n(7) });
       const [before] = await repo.getLog();
       const old = before?.values[id('sleep')]?.version_id;
-      await subject.newVersion(id('sleep'), day(1), { type: 'number', unit: 'h', min: 0, max: 12, required: 1 });
-      const later = (await repo.getDefinitions()).metrics
-        .find((m) => m.metric.id === id('sleep'))
-        ?.versions.find((v) => v.valid_from === day(1))?.id;
+      // Optional from 10 November, and up to 12 h on every version that measures in hours.
+      await newVersion(repo, id('sleep'), '2026-11-10', { required: 0, max: 12 });
+      const sleep = (await repo.getDefinitions()).metrics.find((m) => m.metric.id === id('sleep'))!;
+      const later = versionOn(sleep, on)?.id;
+      expect(later).not.toBe(old);
 
-      await repo.saveValues(day(2), { [id('gym')]: n(1) });
+      await repo.saveValues(on, { [id('gym')]: n(1) });
       expect((await repo.getLog())[0]?.values[id('sleep')]?.version_id).toBe(old);
       // Checked against the version of its day: this one goes up to 12.
-      await expect(repo.saveValues(day(2), { [id('sleep')]: n(13) })).rejects.toThrow('Sleep must be between 0 and 12');
-      await repo.saveValues(day(2), { [id('sleep')]: n(8) });
+      await expect(repo.saveValues(on, { [id('sleep')]: n(13) })).rejects.toThrow('Sleep must be between 0 and 12');
+      await repo.saveValues(on, { [id('sleep')]: n(8) });
       expect((await repo.getLog())[0]?.values[id('sleep')]).toEqual({ value: 8, level_id: null, version_id: later });
     });
 
@@ -253,14 +191,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
     });
 
     test('a +1 metric’s answer is the day’s total: the difference is one more row, and its taps stay', async () => {
-      await subject.newVersion(id('coffee'), START, {
-        type: 'number',
-        input: 'increment',
-        increment: 1,
-        decimals: 0,
-        min: 0,
-        max: 20,
-      });
+      await newVersion(repo, id('coffee'), START, { input: 'increment', increment: 1 });
       await repo.saveValues(day(2), { [id('coffee')]: n(3) });
       await repo.saveValues(day(2), { [id('coffee')]: n(5) });
       expect(await reads(day(2), 'coffee')).toBe(5);
@@ -277,14 +208,14 @@ for (const [name, makeRepository] of REPOSITORIES) {
     });
 
     test('3 taps, then a typed 5, then +1 again: the day shows 5, and the taps are not added back', async () => {
-      const plusOne: VersionParts = { type: 'number', input: 'increment', increment: 1, decimals: 0, min: 0, max: 20 };
-      await subject.newVersion(id('coffee'), START, plusOne);
+      const plusOne: AnswerParts = { input: 'increment', increment: 1 };
+      await newVersion(repo, id('coffee'), START, plusOne);
       await repo.saveValues(day(2), { [id('coffee')]: n(3) });
-      await subject.newVersion(id('coffee'), START, { type: 'number', decimals: 0, min: 0, max: 20 });
+      await newVersion(repo, id('coffee'), START, { input: 'value' });
       expect(await reads(day(2), 'coffee')).toBe(3); // the taps still add up under a typed version of the same unit
       await repo.saveValues(day(2), { [id('coffee')]: n(5) });
       expect((await repo.getLog())[0]?.taps).toEqual({});
-      await subject.newVersion(id('coffee'), START, plusOne);
+      await newVersion(repo, id('coffee'), START, plusOne);
       expect(await reads(day(2), 'coffee')).toBe(5);
       await repo.saveValues(day(2), { [id('coffee')]: n(6) }); // one more tap adds to the typed 5
       expect(await reads(day(2), 'coffee')).toBe(6);
@@ -299,7 +230,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
     });
 
     test('a deleted day is gone, its taps too, and deleting a day never logged is fine', async () => {
-      await subject.newVersion(id('coffee'), START, { type: 'number', input: 'increment', increment: 1 });
+      await newVersion(repo, id('coffee'), START, { input: 'increment', increment: 1 });
       await repo.saveValues(day(2), { [id('sleep')]: n(7), [id('coffee')]: n(2) });
       await repo.deleteDay(day(2));
       await repo.deleteDay(day(3));
@@ -375,7 +306,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
       await expect(repo.skip(day(4), [id('happy')])).rejects.toThrow('metrics must list required metrics');
       await expect(repo.skip(day(4), [])).rejects.toThrow('metrics must list required metrics');
       // Happiness required from 10 November on: skippable then, not the day before.
-      await subject.newVersion(id('happy'), '2026-11-10', { type: 'scale', min: 0, max: 10, step: 0.25, required: 1 });
+      await newVersion(repo, id('happy'), '2026-11-10', { required: 1 });
       await expect(repo.skip('2026-11-09', [id('happy')])).rejects.toThrow('metrics must list required metrics');
       expect(await repo.skip('2026-11-10', [id('happy')])).toEqual([{ day: '2026-11-10', metric: id('happy') }]);
     });

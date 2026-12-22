@@ -416,3 +416,106 @@ Numbered as in the plan round.
 - The 20% rule compares the last two.
 - The CPU check of `docs/dev-setup.md` runs before and after each run. If runs 2 and 3 differ in it by more than 25%,
   the run is repeated: the 450 ms limit alone would miss that.
+
+### Answers from the plan round of session 2 (steps 5.4 to 5.7)
+
+Agreed on 22 Dec 2026. Where they differ from what is above, they win.
+
+**Required**
+
+- On screen 4 the "required" switch starts off for a new metric. It turns on by itself when the goal "none at all" is
+  picked, and stays changeable.
+- When it is on, it applies from the metric's first day, and the preview says how many past days that asks for.
+- When editing, picking "none at all" turns it on too, visibly, from the goal's day and never earlier.
+
+**Undo**
+
+- Each History entry has its own Undo, field by field:
+  - each column the change wrote goes back, if it still holds what the change wrote;
+  - a column a later change wrote again stays as that change left it, and the undo's preview names it;
+  - the result goes through the validator. If it doesn't fit, nothing is written, and the message names the later
+    change to undo first.
+- Example: Energy goes from 0–5 to 0–10 (its goal 3 becomes 6), then the goal goes from 6 to 8. Undoing the range
+  is refused: the goal 8 would be outside 0 to 5.
+- An undo is an entry of its own, and undoing it puts the change back. "Created" has no Undo: removing a metric is
+  Delete.
+- ADR 0016 says what an entry holds.
+
+**A new type or unit dated before days already logged**
+
+- It is allowed, with the warning: the values logged in the old measurement keep it, show with a mark, and count in
+  neither run.
+- No change can be dated in the future, so the editor offers "Start today instead".
+- If today already has a value under the old measurement, the editor says it won't count until today is answered
+  again.
+
+**Re-ranking levels**
+
+- Goals follow the level. Every goal column that holds a level's score (`target`, `target_high`, and `ideal` when it
+  isn't a number of days) moves with it, on live and soft-deleted goal rows.
+- Undoing the re-ranking puts them back.
+- With nothing logged, putting levels in another order renumbers their scores. Once something is logged, the editor
+  asks whether only the order on screen changes or the ranking too.
+
+**From a day means from that day on**
+
+- When later versions exist, a change dated before them reaches them too, field by field. A range changed from
+  1 Dec, with another version starting on 10 Dec, doesn't go back to the old range on the 10th.
+- A later version keeps a field only when a later change set that same field. The editor says so before saving.
+  - So a version owns the fields its change set (ADR 0016), and takes the others from the version before it.
+  - A version that starts a measurement of its own (a new type, or a unit of another size) takes only "required"
+    from before.
+- Goals work the same way: a goal set from a day replaces the later goal rows up to the next change of measurement,
+  and the preview names them. A rating's goal is written again at each later range, converted by percentage.
+- A goal the user left as it was, read on the new range (the editor's proposal of 3 of 5 as 6 of 10), is not a new
+  goal: every goal row keeps its days, each converted where the range changed.
+- A change dated before the current measurement began can only change "required". The rest, such as a rating's
+  range dated before the rating existed, is refused, with the first day it can apply from.
+
+**Undo follows the same rule**
+
+- Undoing a change that added a version also takes its fields out of the later versions that only copied them.
+- Tested: C1 changes the range (a new version), then C2 turns "required" on from a later day (a version that copied
+  the range). Undoing C1 leaves C2's version with the old range, still required.
+- The undo's preview shows the same effects, with counts, as an edit's. Values logged under a version the undo
+  removes can stop counting.
+
+**The first day**
+
+- Moving it moves the goal that started on it, both ways.
+- Moved later, the goal in force on the new first day starts on it, and the goals before it go, so none starts
+  before the first day and no day loses its goal.
+- It can't move past the next version.
+- Levels that exist from the start keep `from_day` empty. Levels added on or before a new, later first day now exist
+  from the start.
+
+**The preview's Stats line**
+
+- For a metric with no values, it is labelled as an example ("Example: average 12 min a day"). When editing, it uses
+  the real values.
+- Nothing made up is ever stored.
+
+**The order**
+
+- Move up and Move down write no history entry, and `MetricChange` has no "move" kind: moving back is the undo.
+- A change of category is in History. It puts the metric at the end of that category.
+
+**Screen 3**
+
+- Under each kind of goal, a short example in the user's own unit ("Reach: at least 20 min a day").
+
+**Undo instead of asking**
+
+- 5.6: after Archive or Delete from a card, a message with "Undo", instead of asking first.
+- 5.7: after a hand correction, "Undo +1" covers only the taps made after it. It deletes the newest live +1 row
+  created after the day's newest hand correction, and isn't offered when there is none.
+
+**How it is built**
+
+- One planner for both repositories, as for a day's values: `repository/edit.ts` and `repository/undo.ts`. The
+  editor runs the same planner to check a draft before saving.
+- An edit that changes nothing writes nothing, not even a History entry.
+- Icon, colour and priority are columns the planner already writes; the editor offers them from 5.8 and 5.10.
+- In 5.4 a goal changes from the edit's day. A chosen day, or "since the start", comes in 5.5.
+- The demo writes its metrics and its two halfway changes through the planner, so its History isn't empty. Its
+  Energy goes in whole steps on both ranges, since a step is the same on every version that measures the same way.

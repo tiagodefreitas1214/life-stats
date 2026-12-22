@@ -10,10 +10,7 @@ const coffee = metricId('coffee');
 test('values of an archived metric stay with their day, untouched by saving it', async () => {
   const repo = memoryRepository();
   await repo.saveValues('2026-01-02', { [sleep]: { value: 7 }, [coffee]: { value: 2 } });
-  repo.redefine((rows, _make, now) => {
-    const m = rows.metrics.find((r) => r.id === coffee);
-    if (m) Object.assign(m, { state: 'archived', archived_at: now, updated_at: now });
-  });
+  repo.archive(coffee);
   const saved = await repo.saveValues('2026-01-02', { [sleep]: { value: 8 } });
   expect(saved?.values[coffee]?.value).toBe(2);
   expect(saved?.values[sleep]?.value).toBe(8);

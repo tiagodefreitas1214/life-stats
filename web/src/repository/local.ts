@@ -18,6 +18,8 @@ import { settingRow } from '../model/settings';
 import type {
   DatabaseInfoRow,
   DeviceSettingRow,
+  MetricChangeRow,
+  MetricRow,
   EventRow,
   EventTagRow,
   Instant,
@@ -28,12 +30,26 @@ import type {
   TagRow,
   UserSettingRow,
 } from '../model/types';
-import { versionOn } from '../metrics/defs';
+import { versionOn, type MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
-import { metricToSave, readDefinitions } from './definitions';
+import { metricToSave, readDefinitions, readMetric } from './definitions';
+import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
+import { historyOf } from './history';
+import type { RowWrite } from './rowset';
+import { planUndo } from './undo';
 import { checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp, tagKey } from './rules';
 import { planAnswer, tidy, type Held, type RowChange } from './save';
-import type { Answer, EventDraft, LoggedDay, Repository, Settings, Skip, TimelineEvent } from './types';
+import type {
+  Answer,
+  EditChoices,
+  EventDraft,
+  LoggedDay,
+  MetricDraft,
+  Repository,
+  Settings,
+  Skip,
+  TimelineEvent,
+} from './types';
 
 export interface LocalOptions {
   /** The values each setting accepts, its default first (settings/options.ts). */
@@ -310,6 +326,80 @@ export class LocalRepository implements Repository {
     return this.listSkipped();
   }
 
+  // ------------------------------------------------------------------ metrics
+
+  async createMetric(draft: MetricDraft) {
+    const plan = planCreate(draft, await this.context(null));
+    await this.db.batch(plan.writes.map(writeOf));
+    return this.metric(plan.next.metric.id);
+  }
+
+  async editMetric(id: string, draft: MetricDraft, choices: EditChoices) {
+    const plan = planEdit(await this.metric(id), draft, choices, await this.context(id));
+    return this.carryOut(id, plan);
+  }
+
+  async moveMetric(id: string, before: string | null) {
+    const metrics = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics');
+    const writes = planMove(metrics, id, before, this.stamp());
+    if (writes.length) await this.db.batch(writes.map(writeOf));
+  }
+
+  async getHistory(id: string) {
+    await this.metric(id);
+    return historyOf(await this.changes(id));
+  }
+
+  async undoChange(changeId: string) {
+    const [found] = await this.db.query<{ metric_id: string }>('SELECT metric_id FROM metric_changes WHERE id = ?', [
+      changeId,
+    ]);
+    if (!found) throw new Error('no such change');
+    const plan = planUndo(await this.metric(found.metric_id), changeId, await this.context(found.metric_id));
+    return this.carryOut(found.metric_id, plan);
+  }
+
+  /** A live metric, archived or not, with every row it ever had; "no such metric" when there is none. */
+  private async metric(id: string): Promise<MetricDef> {
+    const def = await readMetric(this.db, id);
+    if (!def) throw new Error('no such metric');
+    return def;
+  }
+
+  private async changes(id: string) {
+    return this.db.query<MetricChangeRow & Record<string, string>>('SELECT * FROM metric_changes WHERE metric_id = ?', [
+      id,
+    ]);
+  }
+
+  /** What a plan needs to know besides the metric: one time for every row it writes. */
+  private async context(id: string | null): Promise<PlanContext> {
+    const metrics = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics');
+    const history = id ? await this.changes(id) : [];
+    const logged = id
+      ? await this.db.query(
+          `SELECT 1 FROM metric_values WHERE metric_id = ? AND deleted_at IS NULL
+           UNION ALL SELECT 1 FROM metric_increments WHERE metric_id = ? AND deleted_at IS NULL LIMIT 1`,
+          [id, id],
+        )
+      : [];
+    return {
+      today: localStamp().slice(0, 10),
+      now: this.stamp(),
+      profileId: this.info.profile_id,
+      deviceId: this.info.device_id,
+      metrics,
+      history,
+      hasValues: logged.length > 0,
+    };
+  }
+
+  /** A plan's rows written in one batch, so one transaction; then the metric as stored. */
+  private async carryOut(id: string, plan: Plan) {
+    if (plan.writes.length) await this.db.batch(plan.writes.map(writeOf));
+    return this.metric(id);
+  }
+
   // ------------------------------------------------------------------ helpers
 
   /** The time of a write, in UTC: always later than the one before, so rows written in turn keep their order. */
@@ -357,6 +447,11 @@ export class LocalRepository implements Repository {
     if (!event) throw new Error('no such event');
     return event;
   }
+}
+
+/** One planned row of a metric's change as SQL. */
+function writeOf(w: RowWrite): Statement {
+  return 'insert' in w ? insert(w.table, w.insert as never) : update(w.table, w.id, w.set as never);
 }
 
 /** One planned change of save.ts as SQL. */
