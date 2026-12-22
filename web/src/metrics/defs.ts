@@ -88,11 +88,12 @@ export const otherMeasure = (own: MetricVersionRow, inForce: MetricVersionRow): 
 
 /**
  * The versions an edit of presentation reaches (the unit's spelling, the words, decimals, the steps, an amount's
- * limits, the time format): `version` and the earlier live ones that measure the same way. With v1 in L and v2 in
- * ml, an edit of v2 leaves v1 as it is.
+ * limits, the time format): `version` and the earlier ones that measure the same way, oldest first. With v1 in L and
+ * v2 in ml, an edit of v2 leaves v1 as it is. Versions replaced on their own day are reached too: values logged
+ * before the replacement still point to them, and they must read with the same words as their day's live version.
  */
 export const presentationReach = (def: MetricDef, version: MetricVersionRow): MetricVersionRow[] =>
-  liveVersions(def).filter((v) => v.valid_from <= version.valid_from && sameMeasurement(v, version));
+  [...def.versions].sort(byStart).filter((v) => v.valid_from <= version.valid_from && sameMeasurement(v, version));
 
 /** A run of live versions in a row that measure the same way: averages and charts go on inside one, never across. */
 export interface Segment {

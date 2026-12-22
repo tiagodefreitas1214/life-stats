@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { TestMetric } from '../testing/metric';
+import { TestMetric, logOf, typed } from '../testing/metric';
 import {
   firstDay,
   goalOn,
@@ -14,6 +14,8 @@ import {
   versionById,
   versionOn,
 } from './defs';
+import { goalValue } from './goals';
+import { readDay } from './reading';
 
 describe('what is in force on a day', () => {
   test('every version from its first day to the day before the next one, the first one before the first day', () => {
@@ -125,5 +127,19 @@ describe('measuring the same way', () => {
     ]);
     expect(segmentOf(m.def, v2)?.from).toBe('2026-10-01');
     expect(segmentOf(m.def, v4)?.from).toBe('2026-12-01');
+  });
+
+  test('an edit of the spelling reaches a version replaced on its own day, so its values still count', () => {
+    const m = new TestMetric();
+    m.version('2026-11-01', { unit: 'L' });
+    const replaced = m.version('2026-12-01', { unit: 'ml' });
+    const now = m.version('2026-12-01', { unit: 'ml', required: 1 }); // a second change on the same day
+    const log = logOf({ '2026-12-02': typed(replaced, 250) }); // logged between the two changes
+    const reach = presentationReach(m.def, now);
+    expect(reach).toEqual([replaced, now]);
+    for (const v of reach) v.unit = 'millilitres'; // what the editor writes: "ml" was the same unit, spelt short
+    const r = readDay(m.def, '2026-12-02', log.get('2026-12-02'), '2026-12-10');
+    expect(r.marks).toEqual([]);
+    expect(goalValue(r, now)).toBe(250);
   });
 });
