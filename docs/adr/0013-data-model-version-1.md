@@ -1,6 +1,6 @@
 # 0013. The data model, schema version 1
 
-- **Status:** Accepted
+- **Status:** Accepted; its metric columns changed by [0015](0015-goals-defaults-and-schema-version-2.md)
 - **Date:** 2026-12-20
 - **Extends** 0011 and replaces the parts listed under "What changes from 0011". Built on 0012 (a native SQLite file
   and SQLite WASM, PowerSync's client rules).
