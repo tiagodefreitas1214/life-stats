@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { everyDay, logOf, picked, TestMetric, typed } from '../testing/metric';
-import { goalKind, judgeGoal, whichDays, type Judged } from './goals';
+import { goalKind, goalUnit, inGoalUnit, judgeGoal, unitSince, whichDays, type Judged } from './goals';
 import { readDays, type DayLog, type LoggedValue } from './reading';
 
 // Tuesday 22 Dec 2026. Weeks start on Monday: 7–13 Dec and 14–20 Dec are over, 21–27 Dec is still open.
@@ -425,5 +425,78 @@ describe('the goal a period is judged by', () => {
       '2026-12-17',
     );
     expect(r.map((x) => x.start)).toEqual(['2026-12-14', '2026-12-15']);
+  });
+});
+
+describe('what counts with a goal whose unit changed (the spec’s Clarifications)', () => {
+  /** "At least 1 a day" from 1 Oct, then "at least 20 a week" from 1 Dec: 2 a day until then, 4 a day since. */
+  function dailyThenWeekly() {
+    const m = new TestMetric({ summary: 'total' });
+    const v = m.version('2026-10-01', { unit: 'pages' });
+    m.goal('2026-10-01', { target: 1 });
+    m.goal('2026-12-01', { measure: 'total', period: 'week', target: 20 });
+    const log = everyDay('2026-10-01', 82, (d) => typed(v, d < '2026-12-01' ? 2 : 4)); // to 21 Dec
+    return { m, results: judge(m, log, '2026-10-01') };
+  }
+
+  test('the units: days, weeks, months, years, each "every N days", and "none at all"', () => {
+    const m = new TestMetric();
+    const unit = (p: Parameters<TestMetric['goal']>[1]) => goalUnit(m.goal('2026-12-01', p));
+    expect(unit({ target: 2 })).toBe('day');
+    expect(unit({ target: 1, weekdays: 1 + 4 })).toBe('day');
+    expect(unit({ target: 1, period: 'week', days_count: 3, days_limit: 'at_least' })).toBe('week');
+    expect(unit({ measure: 'total', period: 'week', target: 20 })).toBe('week');
+    expect(unit({ measure: 'total', period: 'month', target: 90 })).toBe('month');
+    expect(unit({ measure: 'average', period: 'year', target: 7 })).toBe('year');
+    expect(unit({ target: 1, every_days: 3 })).not.toBe(unit({ target: 1, every_days: 5 }));
+    expect(unit({ direction: 'none', target: null })).toBe('none');
+  });
+
+  test('"1 a day", then "20 a week": on 22 Dec only the weeks since 1 Dec count, never the days before', () => {
+    const { m, results } = dailyThenWeekly();
+    expect(results).toHaveLength(61 + 4); // the days of October and November, then four weeks from 30 Nov
+    expect(unitSince(m.def, TODAY)).toBe('2026-12-01');
+    const counted = inGoalUnit(m.def, results, TODAY);
+    expect(counted.map((j) => [j.start, j.verdict])).toEqual([
+      ['2026-11-30', 'met'], // judged by the goal on its last day: 30 Nov's 2 pages count in the week
+      ['2026-12-07', 'met'],
+      ['2026-12-14', 'met'],
+      ['2026-12-21', 'open'],
+    ]);
+    // On 30 Nov the goal was still "1 a day": its days count, and the week that ends under the new goal doesn't.
+    expect(unitSince(m.def, '2026-11-30')).toBe('2026-10-01');
+    expect(inGoalUnit(m.def, results, '2026-11-30')).toHaveLength(61);
+    expect(inGoalUnit(m.def, results, '2026-11-30').every((j) => j.start === j.end)).toBe(true);
+  });
+
+  test('a change of target alone keeps the unit; a stretch without a goal neither keeps nor changes it', () => {
+    const m = new TestMetric();
+    m.version('2026-10-01', { unit: 'L' });
+    m.goal('2026-10-01', { target: 2 });
+    m.goal('2026-11-01', { target: 2.5 });
+    expect(unitSince(m.def, TODAY)).toBe('2026-10-01');
+    m.goal('2026-11-15', { target: null }); // the goal ended
+    m.goal('2026-12-01', { target: 3 });
+    expect(unitSince(m.def, TODAY)).toBe('2026-10-01');
+    expect(unitSince(m.def, '2026-11-20')).toBeNull(); // no goal that day
+    m.goal('2026-12-10', { measure: 'total', period: 'week', target: 20 });
+    expect(unitSince(m.def, TODAY)).toBe('2026-12-10');
+    m.goal('2026-12-15', { target: 3 }); // back to a day: the days before the weeks are counted no more
+    expect(unitSince(m.def, TODAY)).toBe('2026-12-15');
+  });
+
+  test('"every 3 days", then "every 5 days": another N starts the count again', () => {
+    const m = new TestMetric();
+    const v = m.version('2026-11-30', { type: 'bool', when_blank: 'default' });
+    m.goal('2026-11-30', { target: 1, every_days: 3 });
+    m.goal('2026-12-14', { target: 1, every_days: 5 });
+    const results = judge(
+      m,
+      everyDay('2026-11-30', 22, (_, i) => typed(v, i % 2 === 0 ? 1 : 0)),
+    );
+    expect(results.some((j) => j.goal.every_days === 3)).toBe(true);
+    const counted = inGoalUnit(m.def, results, TODAY);
+    expect(counted.length).toBeGreaterThan(0);
+    expect(counted.every((j) => j.goal.every_days === 5 && j.end >= '2026-12-14')).toBe(true);
   });
 });

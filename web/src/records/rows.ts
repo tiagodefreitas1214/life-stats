@@ -6,7 +6,7 @@ import { DEFS, judgedOf, loggedDay, loggedDays, readingOn, readingsIn, today, we
 import { t } from '../i18n';
 import { daysFrom } from '../metrics/calendar';
 import { firstDay, goalOn, levelsOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
-import { goalKind, goalValue, judgedOver, meets } from '../metrics/goals';
+import { goalKind, goalValue, inGoalUnit, judgedOver, meets } from '../metrics/goals';
 import type { Reading } from '../metrics/reading';
 import { streaksOf as goalStreaks, type Streak } from '../metrics/streaks';
 import type { Day, MetricGoalRow, MetricVersionRow } from '../model/types';
@@ -123,7 +123,7 @@ export function metricRows(def: MetricDef, { from, to, now }: Range): RecordRow[
   const c: Card = {
     def,
     ref,
-    goal: goalOn(def, day),
+    goal: goalOn(def, to < day ? to : day),
     range: { from: start, to, now },
     readings,
     series: readings.map((r) => ({ day: r.day, v: value(r) })),
@@ -226,12 +226,15 @@ function averageRecords(c: Card) {
 /**
  * The goal's streak in its own period (days, weeks, months, years, or times for "every N days"), the days in a row
  * that met a "days a week" goal's daily condition, and how many periods reached the ideal. Periods are judged by the
- * goal in force then, so a goal that changed is followed as it was.
+ * goal in force then, so a target that changed is followed as it was; only those in the unit of the goal at the
+ * range's end count, since that unit last changed.
  */
 function goalRecords(c: Card) {
   const { goal, range } = c;
   if (!goal) return;
-  const results = judgedOf(c.def).results.filter((j) => j.end >= range.from && j.start <= range.to);
+  const now = today();
+  const inRange = judgedOf(c.def).results.filter((j) => j.end >= range.from && j.start <= range.to);
+  const results = inGoalUnit(c.def, inRange, range.to < now ? range.to : now);
   const unit: Counted = goal.every_days !== null ? 'time' : judgedOver(goal);
   const label = goal.every_days !== null ? t('records.onTime') : t('records.atGoal.' + unit);
   const runs = goalStreaks(results);
@@ -240,7 +243,6 @@ function goalRecords(c: Card) {
   else {
     const value = range.now ? nowAndBest(runs.current?.count ?? 0, best.count) : plural(best.count, unit);
     // This month, met early, ends on its last day: the span stops at today, never in days to come.
-    const now = today();
     if (best.end > now) best.end = now;
     c.add(label, value, bestWhen(spanText(best.start, best.end), range.now) + tiesText(best));
   }

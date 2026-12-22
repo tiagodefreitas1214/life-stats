@@ -4,13 +4,16 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { TipLayer } from '../charts/tip';
+import { DEFS, putLogDay, setDefinitions } from '../data';
+import { setLanguage } from '../i18n';
 import { getDayState, loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
-import { seedStore } from '../testing/fixtures';
+import { logged, seedStore } from '../testing/fixtures';
 import { metricId } from '../testing/local';
 import { statsLog } from './fixtures';
-import { getPlace, startStatsPlace } from './place';
+import { chooseGran, chooseMetric, choosePreset, getPlace, startStatsPlace } from './place';
+import * as tables from './tables';
 import { StatsView } from './StatsView';
 
 const showView = vi.fn();
@@ -137,4 +140,47 @@ test('with no metrics at all the tab says so, with its range and nothing else', 
   open();
   expect(screen.getByText('No metrics yet.')).toBeTruthy();
   expect(document.getElementById('chart-panel')).toBeNull();
+});
+
+test('Everything logged is drawn again when what it shows can change, not for a new grouping or charted metric', () => {
+  const cells = vi.spyOn(tables, 'loggedCell');
+  open();
+  const drawnAgain = () => {
+    const n = cells.mock.calls.length;
+    cells.mockClear();
+    return n > 0;
+  };
+  const table = () => document.getElementById('log')!.textContent;
+  expect(drawnAgain()).toBe(true);
+  act(() => chooseGran('week'));
+  expect(drawnAgain()).toBe(false);
+  act(() => chooseMetric(metricId('happy')));
+  expect(drawnAgain()).toBe(false);
+  // The log: coffee on Monday goes from 2 to 5.
+  act(() => putLogDay('2026-12-07', logged('2026-12-07', { sleep: 6, coffee: 5 })));
+  expect(drawnAgain()).toBe(true);
+  expect(table()).toContain('5');
+  // The definitions: a new short name.
+  act(() =>
+    setDefinitions({
+      ...DEFS!,
+      metrics: DEFS!.metrics.map((d) =>
+        d.metric.id === metricId('coffee') ? { ...d, metric: { ...d.metric, short_name: 'Cafe' } } : d,
+      ),
+    }),
+  );
+  expect(drawnAgain()).toBe(true);
+  expect(table()).toContain('Cafe');
+  // The range.
+  act(() => choosePreset('month'));
+  expect(drawnAgain()).toBe(true);
+  // The language.
+  try {
+    act(() => setLanguage('es'));
+    expect(drawnAgain()).toBe(true);
+    expect(within(document.getElementById('log')!).getByRole('columnheader', { name: 'Día' })).toBeTruthy();
+  } finally {
+    act(() => setLanguage('en'));
+    cells.mockRestore();
+  }
 });

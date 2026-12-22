@@ -6,7 +6,8 @@ import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
 import type { Answer } from '../repository/types';
 import { fakeToday } from '../testing/clock';
-import { logged, seedStore, TEST_PROFILE, versionOf } from '../testing/fixtures';
+import { logged, seedMetrics, seedStore, TEST_PROFILE, versionOf } from '../testing/fixtures';
+import { loggedOn, TestMetric, typed } from '../testing/metric';
 import { levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import {
@@ -123,6 +124,20 @@ test('the This week line counts the saved days of the week and the open day’s 
   expect(line('happy').text).toBe('This week: no ratings yet');
   expect(line('screen', n(3.75)).text).toBe('This week: average 3 h 45 min');
   expect(line('anger').text).toBe('This week: 0 days');
+});
+
+test('a goal whose unit changed during the week: the line counts only what its goal counts', () => {
+  fakeToday('2026-12-11'); // a Friday
+  const walk = new TestMetric({ name: 'Walk' });
+  const v = walk.version('2026-11-30', { type: 'bool', when_blank: 'default', empty_value: 0 });
+  walk.goal('2026-11-30', { target: 1, every_days: 3 });
+  walk.goal('2026-12-09', { target: 1 }); // every day from Wednesday
+  seedMetrics(
+    [walk],
+    ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'].map((d) => loggedOn(d, [walk, typed(v, 1)])),
+  );
+  // Monday and Tuesday were times of "every 3 days": Wednesday and Thursday are the days of "every day".
+  expect(weekLine(walk.def, '2026-12-11', undefined).text).toMatch(/^This week: 2 of 2 days · /);
 });
 
 test('with weeks starting on Sunday, the This week line counts from the Sunday', () => {

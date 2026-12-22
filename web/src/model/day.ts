@@ -5,6 +5,20 @@
 /** The day `instant` belongs to on a clock in `timeZone` (the device's own by default): before `dayStartsAtHour`
  *  it still counts as the day before. Only the wall clock's date and hour are read, so a clock change can't shift it. */
 export function dayOf(instant: Date, dayStartsAtHour: number, timeZone?: string): string {
+  const [year, month, day, hour] = timeZone === undefined ? localClock(instant) : zoneClock(instant, timeZone);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (hour < dayStartsAtHour) date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * The device's own wall clock, from the Date getters: today() asks for it on every reading of a kept day, and an
+ * Intl formatter costs more than the reading. A formatter kept for the local zone would also keep that zone if the
+ * computer's zone changed while the app is open; the getters follow it.
+ */
+const localClock = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()] as const;
+
+function zoneClock(instant: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',
@@ -14,9 +28,7 @@ export function dayOf(instant: Date, dayStartsAtHour: number, timeZone?: string)
     hourCycle: 'h23',
   }).formatToParts(instant);
   const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  const date = new Date(Date.UTC(part('year'), part('month') - 1, part('day')));
-  if (part('hour') < dayStartsAtHour) date.setUTCDate(date.getUTCDate() - 1);
-  return date.toISOString().slice(0, 10);
+  return [part('year'), part('month'), part('day'), part('hour')] as const;
 }
 
 /** The day before or after `day`, counted on the calendar ('2026-03-01', -1 → '2026-02-28'). */

@@ -9,7 +9,7 @@ import type { MetricGoalRow } from '../model/types';
 import { fakeToday } from '../testing/clock';
 import { seedMetrics } from '../testing/fixtures';
 import { TestMetric, loggedOn, taps, typed, picked } from '../testing/metric';
-import { addDays } from '../util';
+import { addDays, listDays } from '../util';
 import {
   completeOn,
   loggingRow,
@@ -66,6 +66,24 @@ test('a yes/no with "3 days a week" counts its streak in weeks, and the weeks at
   expect(by['Days in a row']?.value).toBe('now 0 · best 3');
   expect(by['Most in a week']?.value).toBe('5 days');
   expect(by['Most in a week']?.when).toBe(spanText(day(0), day(6)));
+});
+
+test('a goal whose unit changed: its streak counts the new unit only, and a past year counts in that year’s', () => {
+  const gym = new TestMetric({ name: 'Gym', better: 'higher' });
+  const v = gym.version('2025-12-01', { type: 'bool', ...ZERO });
+  gym.goal('2025-12-01', { target: 1 }); // every day
+  gym.goal('2026-11-23', daysAWeek(3)); // from a Monday
+  // Every day in December 2025 and from 1 to 22 Nov 2026, then Monday, Wednesday and Friday for two weeks.
+  const yes = [...listDays('2025-12-01', '2025-12-31'), ...listDays('2026-11-01', '2026-11-22')];
+  yes.push('2026-11-23', '2026-11-25', '2026-11-27', '2026-11-30', '2026-12-02', '2026-12-04');
+  seedMetrics(
+    [gym],
+    yes.map((d) => loggedOn(d, [gym, typed(v, 1)])),
+  );
+  expect(rowsOf(gym.def)['Weeks in a row at the goal']?.value).toBe('now 2 · best 2');
+  const year = Object.fromEntries(metricRows(gym.def, rangeOf('2025', dataStartDay(), TODAY)).map((r) => [r.label, r]));
+  expect(year['Days in a row at the goal']?.value).toBe('31 days');
+  expect(year['Weeks in a row at the goal']).toBeUndefined();
 });
 
 test('a +1 total counts its default 0 on days with no taps, judged by its daily goal', () => {

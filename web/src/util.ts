@@ -8,6 +8,23 @@ export type Spelling = Partial<Pick<MetricVersionRow, 'unit' | 'time_format'>>;
 
 const DAY_MS = 86400000;
 
+// ------------------------------------------------------------ formatters
+/**
+ * The formatter named `key` in the page's language, made the first time it is asked for. `toLocaleString` makes a new
+ * one on every call, and making one costs far more than using it: Stats writes tens of thousands of numbers and days
+ * on a long log. None of these reads the device's time zone (days are written in UTC), so keeping them can't keep a
+ * zone the device has left.
+ */
+const FORMATTERS = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
+function formatter<F extends Intl.NumberFormat | Intl.DateTimeFormat>(key: string, make: (locale: string) => F): F {
+  const id = locale() + ' ' + key;
+  let kept = FORMATTERS.get(id) as F | undefined;
+  if (kept === undefined) FORMATTERS.set(id, (kept = make(locale())));
+  return kept;
+}
+const numberFormat = (key: string, o?: Intl.NumberFormatOptions): Intl.NumberFormat =>
+  formatter(key, (l) => new Intl.NumberFormat(l, o));
+
 // ------------------------------------------------------------ dates
 // All arithmetic happens in UTC so daylight-saving changes never shift a day. Days are 'YYYY-MM-DD' strings.
 const toMs = (s: string): number => {
@@ -34,8 +51,11 @@ export const listDays = (a: string, b: string): string[] => {
   for (let d = a; d <= b; d = addDays(d, 1)) out.push(d);
   return out;
 };
-export const fmtDate = (s: string, o?: Intl.DateTimeFormatOptions): string =>
-  new Date(toMs(s)).toLocaleDateString(locale(), Object.assign({ timeZone: 'UTC' }, o));
+/** A day as the page's language writes it. `o` names date fields: given only time fields, it would write no date. */
+export const fmtDate = (s: string, o?: Intl.DateTimeFormatOptions): string => {
+  const key = 'date ' + JSON.stringify(o ?? {});
+  return formatter(key, (l) => new Intl.DateTimeFormat(l, { timeZone: 'UTC', ...o })).format(toMs(s));
+};
 export const longDate = (s: string): string =>
   fmtDate(s, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 export const shortDate = (s: string): string => fmtDate(s, { day: 'numeric', month: 'short' });
@@ -53,13 +73,13 @@ export const fmtTime = (iso: string): string =>
 export const fmt = (v: number): string => {
   const r = Math.round(v * 100) / 100 + 0; // + 0 turns -0 into 0
   return Math.abs(r) >= 1000
-    ? Math.round(r).toLocaleString(locale())
-    : r.toLocaleString(locale(), { maximumFractionDigits: 2, useGrouping: false });
+    ? numberFormat('grouped').format(Math.round(r))
+    : numberFormat('2 decimals', { maximumFractionDigits: 2, useGrouping: false }).format(r);
 };
 export const fmt1 = (v: number): string => fmt(Math.round(v * 10) / 10);
 /** A number for an input box: no grouping, the language's decimal mark ("7.5", "7,5"). */
 export const inputNumber = (v: number): string =>
-  v.toLocaleString(locale(), { maximumFractionDigits: 10, useGrouping: false });
+  numberFormat('input', { maximumFractionDigits: 10, useGrouping: false }).format(v);
 
 /** The words the page counts in. */
 export type Counted = 'day' | 'week' | 'month' | 'year' | 'event' | 'pair' | 'time';

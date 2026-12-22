@@ -32,7 +32,7 @@ import {
   versionOn,
   type MetricDef,
 } from './metrics/defs';
-import { goalKind, goalValue, judgedOver, whichDays, type Judged } from './metrics/goals';
+import { goalKind, goalValue, inGoalUnit, judgedOver, whichDays, type Judged } from './metrics/goals';
 import type { Reading } from './metrics/reading';
 import { convert } from './metrics/scale';
 import { streaksOf, yesDays } from './metrics/streaks';
@@ -245,13 +245,17 @@ function levelBreakdown(s: Shown, dv: DayValues, to: Day): string {
   return levels.map((l) => dv.v.filter((x) => x === l.score).length + ' ' + l.name.toLowerCase()).join(' · ');
 }
 
-/** "Best streak 3 weeks · current 1": in the goal's own period, or days with a yes without a goal. */
+/**
+ * "Best streak 3 weeks · current 1": in the goal's own period since its unit last changed, or days with a yes without
+ * a goal.
+ */
 function streakText(s: Shown, dv: DayValues, from: Day, to: Day): string {
   const now = today();
-  const goal = goalOn(s.def, to < now ? to : now);
+  const judgeDay = to < now ? to : now;
+  const goal = goalOn(s.def, judgeDay);
   if (goal && goal.direction !== 'none') {
     const unit: Counted = goal.every_days !== null ? 'time' : (judgedOver(goal) as Counted);
-    const streaks = streaksOf(overlapping(judgedOf(s.def).results, from, to));
+    const streaks = streaksOf(inGoalUnit(s.def, overlapping(judgedOf(s.def).results, from, to), judgeDay));
     return t('stat.streak', { best: plural(streaks.best?.count ?? 0, unit), current: streaks.current?.count ?? 0 });
   }
   const streaks = streaksOf(yesDays(s.def, dv.readings, now));
@@ -295,8 +299,9 @@ const DECIDED = new Set(['met', 'missed', 'undecided']);
 
 /**
  * How the goal did over [from, to], never scaled to the range's length: every period it overlaps that was judged
- * met, missed or undecided counts once ("goal met in 3 of 4 weeks"); open periods and those with nothing to judge
- * don't. ★ when the ideal was reached in at least half of them, ✓ when the goal was met in at least half, ! when not.
+ * met, missed or undecided counts once ("goal met in 3 of 4 weeks"), in the unit of the goal at the range's end and
+ * only since that unit last changed; open periods and those with nothing to judge don't. ★ when the ideal was reached
+ * in at least half of them, ✓ when the goal was met in at least half, ! when not.
  * A range inside one period still running shows its progress so far, and says "missed" only once that is certain.
  */
 export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
@@ -306,7 +311,7 @@ export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
   const version = versionOn(s.def, judgeDay);
   if (!goal || !version) return null;
   if (goal.direction === 'none') return slipsSummary(s, goal, version, from, to);
-  const results = overlapping(judgedOf(s.def).results, from, to);
+  const results = inGoalUnit(s.def, overlapping(judgedOf(s.def).results, from, to), judgeDay);
   const only = results.length === 1 ? results[0]! : null;
   const running = only && only.start <= from && only.end >= to && only.end >= now;
   if (running && (judgedOver(only.goal) !== 'day' || only.goal.every_days !== null)) {
