@@ -1,6 +1,6 @@
 # 0015. Goals, defaults and schema version 2
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Extends** 0013 and changes the parts listed under "What changes from 0013". It serves the design in
   [`docs/specs/metric-creator.md`](../specs/metric-creator.md) (step 5.1), whose "Clarifications" are part of it.
@@ -46,12 +46,12 @@ for the editor, the import and later sync.
 | `metric_versions` | `stat`, `threshold`, `counts_as_done`, `plain_count` | go. What a day must reach is the goal's target, and "which way is good" decides what `plain_count` and `counts_as_done` did |
 | | `required` | new: 0 or 1 |
 | | `when_blank` | new: 'default', 'blank' or 'last', for an optional metric |
-| | `empty_value` | stays: the number a default counts as (a yes/no's No and a +1's nothing are 0). Null for levels, whose default is the live level with the lowest score |
+| | `empty_value` | stays: the number a default counts as (a yes/no's No and a +1's nothing are 0). Null for levels, whose default is the lowest-score level in use on that day |
 | | `min_label`, `max_label` | new: the words at a rating's ends |
 | `metric_goals` | `floor`, `frequency` | go |
 | | `measure` | new: 'day', 'total' or 'average' |
 | | `direction` | also takes 'between' and 'none' (none at all) |
-| | `target` | the goal: a number, 1 for a yes/no, a level's `score` for levels. Null with a direction other than 'none' ends the goal |
+| | `target` | the goal: a number, 1 for a yes/no, a level's `score` for levels. Null with a direction other than 'none' ends the goal. With 'none', `target`, `target_high` and `ideal` are always null, for every answer |
 | | `target_high` | new: the top of 'between' |
 | | `ideal` | new: optional, beyond the target in its direction; a number of days when `days_count` is set |
 | | `days_count`, `days_limit` | new: a number of days in the period, 'at_least' or 'at_most' |
@@ -82,12 +82,17 @@ How one goal row reads:
   - a yes/no defaults to No, and a +1 amount to 0;
   - a typed amount stays blank, or defaults to 0, or keeps its last value;
   - a rating stays blank;
-  - levels default to the lowest-score level, or stay blank;
+  - levels default to the lowest-score level in use on that day, or stay blank;
   - a required metric has no default.
 - **Counting.** A default counts in stats, goals and streaks from the first day. A kept last value is only shown.
   Correlations leave out days with nothing logged at all.
 - **Saving writes only what the user touched** (`saveValues`). An untouched value keeps its version, and +1 taps
   change only through taps and hand corrections.
+- **A day's total** is its live typed value plus its live taps, whichever version is in force. Values of another type
+  or unit are never added. When a typed value replaces a day's taps, `saveValues` soft-deletes them in the same
+  transaction.
+- **Where the data starts is derived:** the earliest first day of any metric, or the earliest logged day if that is
+  earlier. The Log has no lower limit.
 
 ### Versions: what starts a new one
 
@@ -104,6 +109,7 @@ How one goal row reads:
 
   The engineering plan's rule "a version row is never edited once a value uses it" now holds for the first group
   only. Either way, an edit is one transaction and one `metric_changes` row.
+- **Turning `required` on or off "from a day"** sets it on the version that starts that day and on every later one.
 - **Averages split** only at a new type or a unit of another size.
   - Two versions with different unit text always mean a unit of another size, because the editor asks which one is
     meant.
@@ -114,8 +120,17 @@ How one goal row reads:
   - `checkModel`'s uniqueness counts live rows only. The same holds for goals.
 - **Levels by score.**
   - The live levels of a metric have different scores.
-  - A level goal and the default level are read by score.
-  - Re-ranking levels (5.4) changes their scores and never a logged row.
+  - A level goal is read by score.
+  - The "none" level of a day is the lowest-score level in use on it: `from_day` on or before the day, and
+    `retired_from` after it or empty. It is the default and the line above which a level is a slip, so retiring
+    "None" never turns old "Low" days into non-slips.
+  - Re-ranking levels (5.4) changes their scores and never a logged row. Only a re-ranking the user confirms changes
+    past days.
+- **A goal belongs to its measurement.**
+  - When the type or the unit's size changes, the old goal ends on that day, unless the same edit sets a new one.
+  - `checkModel` reports a live goal that doesn't fit the version in force.
+  - A week, month or year in which the measurement changed is judged only on the days of the new one. Like a metric's
+    first period, it counts only if it is met.
 
 ### Ratings are compared by percentage
 
@@ -125,7 +140,7 @@ How one goal row reads:
 ### Quitting is a goal
 
 - **`metrics.kind` goes.** "None at all" is a goal row.
-- **A slip** is a yes, an amount above 0, or a level above the lowest score.
+- **A slip** is a yes, an amount above 0, or a level above that day's "none" level.
 - **What breaks the streak:** the second slip within 7 running days, or the third within 30. With `strict`, the first.
 - **Phase 6:** `quit_periods` and `metric_costs` stay as they are, for the live counter and the money saved. They
   belong to metrics whose goal is "none at all".
@@ -145,6 +160,8 @@ How one goal row reads:
 
 - **Erase waits 7 days** and can be cancelled. 0013 left that length to Phase 5.
 - **Weekdays** are counted from Monday in the bitmask. `checkModel` accepts 1 to 127.
+- **The settings `requiredFrom` and `startDate` go.** Each version's `required` is the only rule for what is asked,
+  and the start is derived. Only the demo and the tests set them.
 
 **Types in Postgres:**
 - the new text columns become `text`;
@@ -162,6 +179,7 @@ How one goal row reads:
 - **`metric_values`:** "a value left blank on purpose is a row whose value is null" goes. Clearing a value is a soft
   delete, and a day left blank on purpose is a skip.
 - **`metrics`:** `required`, `required_from`, `tracked_from` and `kind` go, as above.
+- **Its settings table:** `startDate` and `requiredFrom` leave the user scope.
 - **The erase wait** is set, as above. Everything else in 0013 stands.
 
 ## Consequences

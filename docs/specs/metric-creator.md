@@ -191,8 +191,9 @@ A new row in `metric_versions` doesn't always split the averages: only a new typ
 
 ## Clarifications
 
-Agreed in the plan round of step 5.1 (22 Dec 2026), and accepted with this file. The design above stays word for word.
-Where it is open, this section says how it is built; where an answer here changes it, this section wins.
+Agreed in the plan round and the review of step 5.1 (22 Dec 2026), and accepted with this file. The design above stays
+word for word. Where it is open, this section says how it is built; where an answer here changes it, this section
+wins.
 
 ### How the design is read
 
@@ -209,9 +210,11 @@ Numbered as in the plan round.
    - an "at most" total or number of days that is already over is missed;
    - every other case ("at most" not yet over, "between", averages) is undecided, because the missing day can change
      the result. It ends the streak until the day is answered or skipped.
+   - The design's "A required value left blank ends the streak until it is filled in" therefore holds for every period
+     still undecided and for every daily goal, not for a period already met or missed.
    - Tested with "at most 1 day a week", required, and one day unanswered.
-5. **Every N days.** The next one is due N days after the last yes, and paused days don't count toward the N days. The
-   streak counts the times done on time; a yes after the due day is late and ends it.
+5. **Every N days.** The next one is due N days after the last yes. Paused and skipped days don't count toward the N
+   days. The streak counts the times done on time; a yes after the due day is late and ends it.
 6. **"None at all" is always every day:** no set weekdays, X days or every N days with it.
 7. **"X days a month"** is at most 31; a shorter month then needs all its days.
 8. **Goals stay inside an amount's limits** too, not only inside a rating's range.
@@ -230,13 +233,26 @@ Numbered as in the plan round.
     the names proposed above.
 14. **The demo grows from 18 to 23 metrics,** so each speed table says how many metrics and rows it ran on.
 
-### Answers from the plan round
+### Answers from the plan round and the review
 
 **Required**
 
 - `required` belongs to a version (`metric_versions.required`, next to `when_blank`), so a change "from a day" leaves
   earlier days with their own rule. `metrics.required_from` goes.
+- Turning `required` on or off "from a day" sets it on the version that starts that day and on every later one.
 - A new metric is required from its first day; the preview says how many past days that asks for.
+- **The "Required from" setting goes.** Each version's `required` is the only rule: a date that hides days could also
+  hide the days the user chose to be asked about. It goes from Missing data in 5.2c, and from Records' "full days" in
+  5.2d.
+
+**Where the data starts**
+
+- **The "Start date" setting goes too.** Without it, Records had no start and showed nothing; with it, the Log refused
+  earlier days.
+- The start is derived in the store: the earliest first day of any metric, or the earliest logged day if that is
+  earlier.
+- The Log has no lower limit: any past day can be logged.
+- The Log changes in 5.2c, the other views in 5.2d. The views are tested on a database without the setting.
 
 **Changes that start a new version, and changes that don't**
 
@@ -259,6 +275,16 @@ Numbered as in the plan round.
   - Tested with two versions in different units.
 - Every edit is still one transaction and one entry in the metric's History.
 
+**A goal belongs to its measurement**
+
+- When the type or the unit's size changes, the old goal ends on that day, unless the user sets a new one in the same
+  edit; the editor asks.
+- For a rating's range, the editor proposes the converted goal, as the design says.
+- `checkModel` reports a live goal that doesn't fit the version in force.
+- A week, month or year in which the type or the unit changed is judged only on the days of the new measurement. Like
+  a metric's first period, it counts only if it is met.
+- The judging and the checks come in 5.2, the editor in 5.4.
+
 **The first day**
 
 - `metrics.tracked_from` goes: a metric's first day is its first version's `valid_from`.
@@ -274,8 +300,13 @@ Numbered as in the plan round.
 
 - A level goal ("at most Low") is read by the level's `score`, and the scores of a metric's live levels are all
   different (`checkModel`).
-- The "none" level is the one with the lowest score, not the first on screen. It is the default of an optional levels
-  metric, and a slip is a level above it.
+- **The "none" level** is the level with the lowest score among those in use on that day: added on or before it
+  (`from_day`), and not retired by then (`retired_from`). It is not the first on screen, and not the lowest level
+  today.
+  - It is the default of an optional levels metric, and a slip is a level above it.
+  - So retiring "None" doesn't turn old "Low" days into non-slips. Only a re-ranking the user confirms changes past
+    days.
+  - Tested: retire "None", add a lower level later, and past defaults and slips stay the same.
 - A logged level is read through its `level_id`, never through a stored number: its row's `value` is empty.
 - In 5.4, reordering levels also renumbers their scores, as long as nothing is logged. After that, the editor asks
   whether only the order on screen changes, or the ranking too, for all days, with a preview.
@@ -287,9 +318,10 @@ Numbered as in the plan round.
 
 **Yes/no goals**
 
-- A yes/no goal always stores `target` = 1 (a yes). Otherwise the rule "a row with no target ends the goal" would end
-  it.
+- A yes/no goal stores `target` = 1 (a yes), so the rule "a row with no target ends the goal" doesn't end it.
 - It can be on every day, on set weekdays, on X days a week or month, or every N days.
+- **A "none at all" row never stores a target,** for any answer, yes/no included. `checkModel`: with direction 'none',
+  `target`, `target_high` and `ideal` are empty.
 
 **Two columns that go**
 
@@ -316,11 +348,14 @@ Numbered as in the plan round.
 - `checkModel` counts only live rows for "one per day", and lets a value point to a deleted version.
 - Tested end to end in 5.4: create a metric, log a value, change its type on the same day.
 
-**Typed and +1 on the same day**
+**A day's total, typed and +1**
 
+- A day's total is its live typed value plus its live taps, whichever version is in force. Values of another type or
+  unit are never added.
 - From typed to +1, on a day that already has a value: the taps add to that value.
-- From +1 to typed: a typed value replaces that day's taps. The taps stay stored, as every logged value does.
-- Both are tested.
+- When a typed value replaces a day's taps, `saveValues` soft-deletes those taps in the same transaction. Otherwise 3
+  taps, then typing 5, then going back to +1 would show 8.
+- Tested with that sequence: 3 taps, a typed 5, then +1 again shows 5.
 
 **The yes/no control**
 
@@ -336,35 +371,14 @@ Numbered as in the plan round.
   - 5.2c: the Repository, the store and the Log;
   - 5.2d: Stats, Records, Correlations and the Timeline.
 - Between 5.2c and 5.2d only, those four views read through a bridge marked as temporary in the code. 5.2d deletes it.
-- Speed is measured at three points:
+- After a save, the store rebuilds the readings of the metrics that changed, never all of them.
+
+**Speed**
+
+- Measured at three points:
   - before the first change;
   - right after 5.2a, with 23 metrics;
   - at the end of session 1.
-
-  The 20% rule compares the last two.
-
-### Open questions
-
-Each has a proposal. Nothing is built on it until it is answered.
-
-1. **Skipped days and every N days.** Paused days don't count toward the N days (reading 5). Do skipped days?
-   - *Proposal:* they don't either, since the streak rule above treats paused and skipped days the same.
-2. **The target of a yes/no "none at all" goal.** Yes/no goals always store `target` = 1, while a "none at all" row
-   needs no target.
-   - *Proposal:* 1 here too, so that one rule holds for every yes/no goal. A slip is still "a yes".
-   - For amounts and levels, "none at all" stores no target.
-3. **The "Required from" setting.** Today a user setting says from which day Missing data asks. With required in each
-   version, it could go.
-   - *Proposal:* keep it, as the earliest day Missing data ever asks about. The preview of a new metric counts from
-     the later of its first day and this setting.
-4. **A day's +1 taps and versions.** Reading 9 also said "The +1 taps of one day share one version". With two changes
-   on one day, and with typed ↔ +1, a day's taps and its typed value can carry two versions.
-   - *Proposal:* drop that sentence. New taps go under the version in force.
-   - Under a +1 version, the day's total is its typed value plus its taps.
-   - Under a typed version, the day shows its typed value, or its taps' total while nothing is typed.
-   - Only values measured the same way (same type and unit) are added together. The others show with their mark.
-5. **A required day left blank, inside a period already decided.** The design says "A required value left blank ends
-   the streak until it is filled in", while reading 4 makes an "at least" period met once it is reached, missing day
-   or not.
-   - *Proposal:* reading 4 holds for a period already met or already missed.
-   - The design's sentence holds for every period still undecided, and for every daily goal.
+- The 20% rule compares the last two.
+- The CPU check of `docs/dev-setup.md` runs before and after each run. If runs 2 and 3 differ in it by more than 25%,
+  the run is repeated: the 450 ms limit alone would miss that.
