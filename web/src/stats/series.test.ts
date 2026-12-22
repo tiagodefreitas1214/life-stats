@@ -345,7 +345,7 @@ test('a day in Everything logged: ✓ for yes, the level’s name, the number; �
   expect(loggedCell(shown('gym'), '2026-12-06')).toEqual({ cls: 'none', text: '–' });
   expect(loggedCell(shown('gym'), TODAY)).toEqual({ cls: 'none', text: '·' });
   expect(loggedCell(shown('coffee'), '2026-11-01')).toEqual({ cls: 'none', text: '–' }); // its default 0
-  expect(loggedCell(shown('anger'), '2026-12-07')).toEqual({ cls: 'yes', text: 'Moderate' });
+  expect(loggedCell(shown('anger'), '2026-12-07')).toEqual({ cls: 'yes', text: 'Moderate', name: true }); // the user's
   expect(loggedCell(shown('anger'), '2026-12-06')).toEqual({ cls: 'none', text: '–' });
   expect(loggedCell(shown('screen'), '2026-12-07')).toEqual({ cls: 'none', text: '·' });
   expect(loggedCell(shown('sleep'), '2026-12-07')).toEqual({ cls: '', text: '8' });

@@ -18,6 +18,7 @@ import {
   dayEyebrow,
   doneCount,
   isSlider,
+  ratingValues,
   saveStateText,
   shownOf,
   sliderStart,
@@ -89,10 +90,28 @@ test('− and + move one step, blank counts as 0, decimals stay exact, and min a
   expect(stepOf({ ...water, input: 'increment', increment: 2 })).toBe(2);
 });
 
-test('fine ratings are sliders that snap to their steps and wait in the middle; whole ones are buttons', () => {
+test.each([
+  [1, 5, null, false],
+  [1, 5, 1, false],
+  [0, 6, 1, false],
+  [0, 7, 1, true],
+  [0, 10, 1, true],
+  [1, 10, null, true],
+  [0, 10, 0.25, true],
+  [0, 3, 0.5, false],
+  [0, 4, 0.5, true],
+])('a rating from %s to %s in steps of %s: a slider is %s (up to 7 values get buttons)', (min, max, step, slider) => {
+  expect(isSlider({ ...version('happy'), min, max, step })).toBe(slider);
+});
+
+test('a rating with buttons has one per value, in its own step', () => {
+  expect(ratingValues({ ...version('happy'), min: 0, max: 3, step: 0.5 })).toEqual([0, 0.5, 1, 1.5, 2, 2.5, 3]);
+  expect(ratingValues({ ...version('happy'), min: 1, max: 5, step: null })).toEqual([1, 2, 3, 4, 5]);
+  expect(ratingValues({ ...version('happy'), min: 0, max: 0.6, step: 0.1 })).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]);
+});
+
+test('sliders snap to their steps and wait in the middle', () => {
   const happy = version('happy');
-  expect(isSlider(happy)).toBe(true);
-  expect(isSlider(version('energy'))).toBe(false);
   expect(snap(happy, 5.1)).toBe(5);
   expect(snap(happy, 5.2)).toBe(5.25);
   expect(snap(happy, 11)).toBe(10);

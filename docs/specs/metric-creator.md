@@ -504,6 +504,13 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 
 - Under each kind of goal, a short example in the user's own unit ("Reach: at least 20 min a day").
 
+**The rating control** (agreed with the plan of session 2)
+
+- A rating's possible values are (highest − lowest) ÷ step + 1.
+- Up to 7 get one button each, in the rating's own step: 1 to 5, or 0 to 3 in halves (0, 0.5, … 3).
+- More get the slider, in the rating's own step: 0 to 10 in whole steps or in 0.25s.
+- A logged value that is none of the buttons (logged on another range) shows beside them, marked.
+
 **Undo instead of asking**
 
 - 5.6: after Archive or Delete from a card, a message with "Undo", instead of asking first.

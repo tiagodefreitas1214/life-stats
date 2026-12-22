@@ -5,6 +5,8 @@ import { flushSync } from 'react-dom';
 import { TipLayer } from './charts/tip';
 import { corrHashParts, startCorr } from './correlations/selection';
 import { DEFS, setDefinitions, setEvents, setLog, setSkipped, today } from './data';
+import { EditorHost } from './editor/Creator';
+import { editorUnsaved, getEditorState } from './editor/open';
 import { t, useLanguage } from './i18n';
 import { LogView } from './log/LogView';
 import { flushSave, isDirty, isSaving, loadDay, newDayStarted, setDayUi } from './log/session';
@@ -124,23 +126,27 @@ export function App({ repo }: { repo: Repository }) {
         );
       })}
       <TipLayer />
+      <EditorHost />
     </>
   );
 }
 
-/** Ctrl+S saves the open day; leaving with unsaved changes saves them, and asks first while they are still saving. */
+/**
+ * Ctrl+S saves the open day; leaving with unsaved changes saves them, and asks first while they are still saving, or
+ * while the creator or an event holds something typed.
+ */
 function keepUnsavedWork(openView: () => View) {
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      if (openView() === 'today') void flushSave();
+      if (openView() === 'today' && !getEditorState().open) void flushSave();
     }
   });
   window.addEventListener('beforeunload', (e) => {
     if (isDirty()) void flushSave();
     const draft = (id: string) =>
       document.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)?.value.trim();
-    if (isDirty() || isSaving() || draft('ev-text') || draft('ev-title')) {
+    if (isDirty() || isSaving() || editorUnsaved() || draft('ev-text') || draft('ev-title')) {
       e.preventDefault();
       e.returnValue = ''; // what older browsers look for
     }

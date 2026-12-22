@@ -161,7 +161,14 @@ describe('a second active metric with the same name is a warning, never a refusa
     const m = metric({}, undefined, { name: 'Sleep' });
     const twin = rows.metric({ name: ' sleep ' });
     expect(metricWarnings(m.def, [m.metric, twin])).toEqual([
-      { field: 'name', reason: 'another active metric is called " sleep "', table: 'metrics', id: m.metric.id },
+      {
+        field: 'name',
+        code: 'issue.sameName',
+        values: { name: ' sleep ' },
+        reason: 'another active metric is called " sleep "',
+        table: 'metrics',
+        id: m.metric.id,
+      },
     ]);
     expect(validateMetric(m.def)).toEqual([]);
   });

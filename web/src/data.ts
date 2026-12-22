@@ -2,8 +2,8 @@
    the day weeks start on), the lookups on it, and the repository the views save through. Changes go through the
    setters, which tell subscribers: the views read the store with useSyncExternalStore(subscribe, storeVersion),
    through useStore.ts. Each metric's readings (metrics/reading.ts) and its goal judged on them (metrics/goals.ts
-   and slips.ts) are worked out when first asked for and kept: a save or a skip drops only the metric it
-   changed, a new week start only the judgements, a new day or a new start everything. */
+   and slips.ts) are worked out when first asked for and kept: a save, a skip or a metric created or changed drops
+   only that metric, a new week start only the judgements, a new day or a new start everything. */
 import { t } from './i18n';
 import { addDays, daysFrom } from './metrics/calendar';
 import type { MetricDef } from './metrics/defs';
@@ -79,6 +79,25 @@ export function setDefinitions(defs: Definitions) {
   GROUPS = buildGroups(defs);
   CAT_OF = new Map(GROUPS.flatMap((g) => g.metrics.map((d) => [d.metric.id, g.cat] as const)));
   forgetAll();
+  changed();
+}
+
+/**
+ * One metric as just created or changed: it takes its place among the others (by position), and only its readings
+ * are read again, unless it moves where the data starts.
+ */
+export function putMetric(def: MetricDef) {
+  if (!DEFS) return;
+  const startBefore = dataStartDay();
+  const others = DEFS.metrics.filter((d) => d.metric.id !== def.metric.id);
+  const at = others.findIndex((d) => d.metric.position > def.metric.position);
+  const metrics = at < 0 ? [...others, def] : [...others.slice(0, at), def, ...others.slice(at)];
+  DEFS = { ...DEFS, metrics };
+  GROUPS = buildGroups(DEFS);
+  CAT_OF = new Map(GROUPS.flatMap((g) => g.metrics.map((d) => [d.metric.id, g.cat] as const)));
+  START = undefined;
+  if (dataStartDay() !== startBefore) KEPT.clear();
+  else KEPT.delete(def.metric.id);
   changed();
 }
 
@@ -223,13 +242,15 @@ export function readingOn(def: MetricDef, day: Day): Reading {
  */
 export function judgedOf(def: MetricDef): Judgements {
   const kept = keptOf(def);
-  if (!kept.judged) {
-    const now = today();
-    const results = judgeGoal(def, kept.readings, now, WEEK_START);
-    const quits = def.goals.some((g) => g.deleted_at === null && g.direction === 'none');
-    kept.judged = { results, slips: quits ? judgeSlips(def, kept.readings, now) : null };
-  }
+  kept.judged ??= judgementsOf(def, kept.readings, today(), WEEK_START);
   return kept.judged;
+}
+
+/** A metric's goal judged over readings from its start to today: the store's, or a preview's own. */
+export function judgementsOf(def: MetricDef, readings: readonly Reading[], now: Day, start: WeekStart): Judgements {
+  const results = judgeGoal(def, readings, now, start);
+  const quits = def.goals.some((g) => g.deleted_at === null && g.direction === 'none');
+  return { results, slips: quits ? judgeSlips(def, readings, now) : null };
 }
 
 /** The day calendar weeks start on (the weekStart setting): records' weeks, This/Last week, week bars, weekday order. */

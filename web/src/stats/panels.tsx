@@ -262,7 +262,7 @@ export const LoggedPanel = memo(function LoggedPanel({
                 {ms.map((s) => {
                   const c = loggedCell(s, d);
                   return (
-                    <td key={s.key} className={c.cls}>
+                    <td key={s.key} className={c.cls} data-user-text={c.name}>
                       {c.text}
                     </td>
                   );

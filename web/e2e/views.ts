@@ -1,5 +1,5 @@
-// The 42 views that screenshots.spec.ts saves for CI: every tab, and the Log in compact rows, in each style, light and
-// dark, on the demo's made-up data.
+// The views that screenshots.spec.ts saves for CI: every tab, the Log in compact rows and the creator's screens, in
+// each style, light and dark, on the demo's made-up data.
 import type { Page } from '@playwright/test';
 import { TABS, expect, openView, useSettings } from './fixtures';
 
@@ -41,4 +41,27 @@ export async function forEachView(page: Page, style: string, picture: (view: str
   } finally {
     await useMetricView(page, 'cards');
   }
+}
+
+/** The creator's screens 2 to 4 for an amount with a goal, then screen 4 in a narrow window, each as a picture. */
+export async function creatorScreens(page: Page, path: (screen: string) => string) {
+  await openView(page, 'today');
+  await page.getByRole('button', { name: '+ New metric' }).click();
+  const d = page.getByRole('dialog');
+  await d.getByRole('textbox', { name: 'Name' }).fill('Reading');
+  await d.getByRole('button', { name: 'Create “Reading”' }).click();
+  await d.getByRole('radio', { name: /^Amount/ }).check();
+  await d.getByRole('textbox', { name: 'Unit' }).fill('min');
+  await page.screenshot({ path: path('2') });
+  await d.getByRole('button', { name: 'Next', exact: true }).click();
+  await d.getByRole('radio', { name: /^Reach/ }).check();
+  await d.getByRole('textbox', { name: 'Goal' }).fill('20');
+  await page.screenshot({ path: path('3') });
+  await d.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await page.screenshot({ path: path('4') });
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: path('4-narrow') });
+  if (size) await page.setViewportSize(size);
 }

@@ -4,12 +4,12 @@
 // missing-data reminder.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { loggedDay, setSkipped } from '../data';
+import { loggedDay, putMetric, setSkipped } from '../data';
 import { makeRows } from '../model/rows';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
-import { logged, memoryRepository, seedStore, TEST_PROFILE, versionOf } from '../testing/fixtures';
+import { defOf, logged, memoryRepository, seedStore, TEST_PROFILE, versionOf } from '../testing/fixtures';
 import { levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import { longDate } from '../util';
@@ -226,15 +226,23 @@ test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Cl
   expect(loggedDay('2026-12-08')).toBeUndefined(); // unrated: no value stored
 });
 
-test('a rating in whole steps: one button per number; pressing the chosen one again clears it', () => {
+test('a rating with up to 7 values: one button per value, in its own step; pressing the chosen one again clears it', () => {
+  const energy = defOf('energy');
+  putMetric({ ...energy, versions: energy.versions.map((v) => ({ ...v, min: 0, max: 3, step: 0.5 })) });
   render(<LogView />);
-  const energy = within(card('Energy')).getByRole('group', { name: 'Energy' });
-  const buttons = within(energy).getAllByRole('button');
-  expect(buttons.map((b) => b.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
-  fireEvent.click(buttons[6]!);
-  expect(buttons[6]!.getAttribute('aria-pressed')).toBe('true');
-  fireEvent.click(buttons[6]!);
+  const group = within(card('Energy')).getByRole('group', { name: 'Energy' });
+  const buttons = within(group).getAllByRole('button');
+  expect(buttons.map((b) => b.textContent)).toEqual(['0', '0.5', '1', '1.5', '2', '2.5', '3']);
+  fireEvent.click(buttons[3]!);
+  expect(buttons[3]!.getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(buttons[3]!);
   expect(buttons.every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
+});
+
+test('a rating with more than 7 values (1 to 10 in whole steps) gets the slider, in its own step', () => {
+  render(<LogView />);
+  const slider = within(card('Energy')).getByRole('slider', { name: 'Energy' }) as HTMLInputElement;
+  expect([slider.min, slider.max, slider.step]).toEqual(['1', '10', '1']);
 });
 
 test('levels: none is chosen on a new day, the lowest is the hint; pressing the chosen one again takes it back', async () => {

@@ -1,0 +1,214 @@
+// @vitest-environment jsdom
+// The creator as the user meets it, on the fake repository: Back, Next and the step bar keep what was typed; each
+// problem shows at its field; the preview draws the Log's own control; nothing is stored until Save, and Save puts
+// the metric on the Log with its "created" entry; closing with something typed asks first; "none at all" turns
+// "required" on; a metric that already has the word can be opened instead.
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { DEFS } from '../data';
+import { LogView } from '../log/LogView';
+import { loadDay, setDayUi } from '../log/session';
+import { registerNav } from '../nav';
+import type { MemoryRepository } from '../repository/memory';
+import { fakeToday } from '../testing/clock';
+import { memoryRepository, seedStore } from '../testing/fixtures';
+import { EditorHost } from './Creator';
+import { closeEditor, editorUnsaved, openCreator } from './open';
+
+const TODAY = '2026-12-08';
+let repo: MemoryRepository;
+const showView = vi.fn();
+const confirm = vi.fn<(question?: string) => boolean>(() => true);
+
+beforeEach(() => {
+  fakeToday(TODAY);
+  repo = memoryRepository();
+  seedStore({ repository: repo });
+  registerNav({ showView, saveHash: () => {} });
+  setDayUi({ confirm: () => true, present: (apply) => apply() });
+  showView.mockClear();
+  confirm.mockClear();
+  confirm.mockReturnValue(true);
+  window.confirm = confirm;
+});
+
+afterEach(() => act(() => closeEditor()));
+
+const open = async () => {
+  render(<EditorHost />);
+  await act(() => openCreator());
+};
+const heading = () => screen.getByRole('heading', { level: 2 }).textContent;
+const box = (name: string | RegExp) => screen.getByRole('textbox', { name }) as HTMLInputElement;
+const type = (name: string | RegExp, text: string) => fireEvent.change(box(name), { target: { value: text } });
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+const pick = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
+const next = () => press(/^(Next|Create)/);
+const back = () => press('Back');
+
+test('Back, Next and the step bar keep what was typed on every screen', async () => {
+  await open();
+  expect(heading()).toBe('What do you want to track?');
+  type('Name', 'Meditation');
+  press('Create “Meditation”');
+  expect(heading()).toBe('How will you answer each day?');
+  pick(/^Amount/);
+  type('Unit', 'min');
+  next();
+  expect(heading()).toBe('Do you have a goal?');
+  expect((screen.getByRole('radio', { name: /^No, just observe/ }) as HTMLInputElement).checked).toBe(true);
+  pick(/^Reach/);
+  type('Goal', '20');
+  next();
+  expect(heading()).toBe('Preview and save');
+  back();
+  expect((screen.getByRole('radio', { name: /^Reach/ }) as HTMLInputElement).checked).toBe(true);
+  expect(box('Goal').value).toBe('20');
+  back();
+  expect(box('Unit').value).toBe('min');
+  back();
+  expect(box('Name').value).toBe('Meditation');
+  press('4 Save');
+  expect(heading()).toBe('Preview and save');
+  expect(screen.getByText('Goal: 20 min or more a day')).toBeTruthy();
+});
+
+test('every word on the four screens is filled in, and each answer says what it is for', async () => {
+  const words = () => {
+    const d = document.querySelector('dialog')!;
+    const attrs = [...d.querySelectorAll('[aria-label], [title], [placeholder]')].flatMap((el) =>
+      ['aria-label', 'title', 'placeholder'].map((a) => el.getAttribute(a) ?? ''),
+    );
+    return [d.textContent ?? '', ...attrs].join('\n');
+  };
+  await open();
+  type('Name', 'Noise');
+  for (const screenOn of [1, 2, 3, 4]) {
+    if (screenOn === 2) {
+      pick(/^Levels/); // its levels, with a name and a description each
+      for (const hint of ['Done or not', 'A number, with its unit', 'A score between two ends', 'A few named steps'])
+        expect(words()).toContain(hint);
+    }
+    expect(words()).not.toContain('{{');
+    if (screenOn < 4) next();
+  }
+  expect(heading()).toBe('Preview and save');
+});
+
+test('each problem shows at its field, and Next waits until it is fixed', async () => {
+  await open();
+  next();
+  expect(heading()).toBe('What do you want to track?');
+  expect(box('Name').getAttribute('aria-invalid')).toBe('true');
+  expect(screen.getByText('A name has 1 to 60 characters, not only spaces.')).toBeTruthy();
+  type('Name', 'Focus');
+  next();
+  next();
+  expect(screen.getByText('Pick how you will answer.')).toBeTruthy();
+  pick(/^Rating/);
+  type('Lowest', '10');
+  type('Highest', '0');
+  next();
+  expect(heading()).toBe('How will you answer each day?');
+  const lowest = box('Lowest');
+  expect(lowest.getAttribute('aria-invalid')).toBe('true');
+  expect(document.getElementById(lowest.getAttribute('aria-describedby')!)?.textContent).toBe(
+    'The lowest must be below the highest.',
+  );
+  type('Lowest', 'ten');
+  expect(document.getElementById(box('Lowest').getAttribute('aria-describedby')!)?.textContent).toBe(
+    'Write a number, such as 7 or 7.5.',
+  );
+  type('Lowest', '1');
+  type('Highest', '5');
+  next();
+  expect(heading()).toBe('Do you have a goal?');
+});
+
+test('the preview draws the Log’s own control; Save stores the metric, its "created" entry, and puts it on the Log', async () => {
+  await open();
+  type('Name', 'Focus');
+  next();
+  pick(/^Rating/);
+  type('Lowest', '1');
+  type('Highest', '5');
+  type('Step', '1');
+  next();
+  next();
+  const preview = within(screen.getByRole('region', { name: 'Preview' }));
+  const buttons = (group: HTMLElement) =>
+    within(group)
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+  expect(buttons(preview.getByRole('group', { name: 'Focus' }))).toEqual(['1', '2', '3', '4', '5']);
+  expect(preview.getByText('Example: average 4 of 5')).toBeTruthy();
+  // Trying the preview stores nothing.
+  fireEvent.click(preview.getByRole('button', { name: '4' }));
+  expect((await repo.getDefinitions()).metrics.some((d) => d.metric.name === 'Focus')).toBe(false);
+  expect(await repo.getLog()).toEqual([]);
+
+  await act(async () => press('Save'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  const saved = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Focus')!;
+  expect(saved.versions[0]).toMatchObject({ type: 'scale', min: 1, max: 5, step: 1, valid_from: TODAY, required: 0 });
+  expect((await repo.getHistory(saved.metric.id)).map((c) => c.kind)).toEqual(['create']);
+  expect(DEFS?.metrics.some((d) => d.metric.id === saved.metric.id)).toBe(true);
+  expect(await repo.getLog()).toEqual([]);
+
+  loadDay(TODAY);
+  render(<LogView />);
+  const card = document.getElementById('card-' + saved.metric.id)!;
+  expect(buttons(within(card).getByRole('group', { name: 'Focus' }))).toEqual(['1', '2', '3', '4', '5']);
+});
+
+test('closing with something typed asks first; nothing is stored', async () => {
+  await open();
+  expect(editorUnsaved()).toBe(false);
+  type('Name', 'Meditation');
+  expect(editorUnsaved()).toBe(true);
+  confirm.mockReturnValue(false);
+  press('Close');
+  expect(confirm).toHaveBeenCalledWith('Close without saving what you typed?');
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  confirm.mockReturnValue(true);
+  press('Close');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(editorUnsaved()).toBe(false);
+  expect((await repo.getDefinitions()).metrics.some((d) => d.metric.name === 'Meditation')).toBe(false);
+});
+
+test('"none at all" turns "required" on, visibly, and it stays changeable', async () => {
+  await open();
+  type('Name', 'Smoking');
+  next();
+  pick(/^Yes \/ no/);
+  next();
+  pick(/^None at all/);
+  next();
+  const required = screen.getByRole('switch', { name: 'Required' }) as HTMLInputElement;
+  expect(required.checked).toBe(true);
+  fireEvent.click(required);
+  expect((screen.getByRole('switch', { name: 'Required' }) as HTMLInputElement).checked).toBe(false);
+  expect(screen.getByText('A day can stay without an answer.')).toBeTruthy();
+});
+
+test('a required metric started on an earlier day says how many past days it asks for', async () => {
+  await open();
+  type('Name', 'Steps');
+  next();
+  pick(/^Amount/);
+  next();
+  next();
+  fireEvent.click(screen.getByRole('switch', { name: 'Required' }));
+  fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2026-12-01' } });
+  expect(screen.getByText(/that asks for 7 past days too/)).toBeTruthy();
+});
+
+test('a metric that already has the word in its name can be opened instead', async () => {
+  await open();
+  type('Name', 'slee');
+  expect(screen.getByText('Already yours')).toBeTruthy();
+  await act(async () => press('Open Sleep'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(showView.mock.calls[0]?.[0]).toBe('today');
+});

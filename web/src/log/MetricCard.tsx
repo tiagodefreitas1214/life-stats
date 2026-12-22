@@ -1,0 +1,62 @@
+// One metric's card on the Log: its name and hint, its control, a mark on a value logged another way or kept from an
+// earlier day, and how the week stands. It draws what it is given, so the Log (from the store and the open day's
+// draft) and the creator's preview (from a definition not saved yet) show the same card.
+import { ProgressBar } from '../components/ProgressBar';
+import { t } from '../i18n';
+import type { ReadingMark } from '../metrics/reading';
+import type { Answer } from '../repository/types';
+import { shortDate } from '../util';
+import { Control } from './controls';
+import type { Card, Shown } from './model';
+import type { WeekLine } from './week';
+
+export interface MetricCardProps {
+  card: Card;
+  shown: Shown;
+  /** True once the day's answer was touched: the marks of what was logged no longer apply. */
+  touched: boolean;
+  week: WeekLine;
+  onChange: (answer: Answer) => void;
+  /** The card's id on the page; the Log's is 'card-' and the metric's id. */
+  id?: string;
+}
+
+export function MetricCard({ card, shown, touched, week, onChange, id }: MetricCardProps) {
+  const m = card.def.metric;
+  const mark = markKey(touched ? [] : card.reading.marks);
+  const keptFrom = !touched && card.reading.kind === 'last' ? card.reading.from : null;
+  return (
+    <div className="metric" id={id}>
+      <div className="top">
+        <div>
+          <div className="name" data-user-text>
+            {m.name}
+          </div>
+          {m.hint ? (
+            <div className="hint" data-user-text>
+              {m.hint}
+            </div>
+          ) : null}
+        </div>
+      </div>
+      {/* The control and what is said about its value stay together: one cell in compact rows. */}
+      <div className="answer">
+        <Control card={card} shown={shown} onChange={onChange} />
+        {mark ? <div className="hint mark">{t(mark)}</div> : null}
+        {keptFrom ? <div className="hint mark">{t('log.keptFrom', { date: shortDate(keptFrom) })}</div> : null}
+      </div>
+      <div className="weekline" id={id ? 'week-' + m.id : undefined}>
+        <span>{week.text}</span>
+        {week.meter ? <ProgressBar meter={week.meter} /> : null}
+      </div>
+    </div>
+  );
+}
+
+/** What a card says about its logged value: unreadable first, since nothing else about it can be known. */
+function markKey(marks: readonly ReadingMark[]): string | null {
+  if (marks.includes('unreadable')) return 'log.unreadable';
+  if (marks.includes('other_version')) return 'log.otherVersion';
+  if (marks.includes('out_of_range')) return 'log.outOfRange';
+  return null;
+}

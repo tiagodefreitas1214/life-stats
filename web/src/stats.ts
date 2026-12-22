@@ -423,6 +423,11 @@ function weekdaysText(bits: number, start: WeekStart): string {
  * shown).
  */
 export function goalText(s: Shown, goal: MetricGoalRow, goalVersion: MetricVersionRow, day: Day = today()): string {
+  return t('goal.label', { text: goalWords(s, goal, goalVersion, day) });
+}
+
+/** A goal in words, without "Goal:": "at most 2 a day", "every 14 days" (the creator's examples). */
+export function goalWords(s: Shown, goal: MetricGoalRow, goalVersion: MetricVersionRow, day: Day = today()): string {
   const kind = goalKind(goal);
   const per = (p: GoalPeriod) => t('goal.per.' + p);
   const bool = s.version.type === 'bool';
@@ -451,7 +456,7 @@ export function goalText(s: Shown, goal: MetricGoalRow, goalVersion: MetricVersi
     const ideal = kind === 'days' ? plural(goal.ideal, 'day') : goalAmount(s, goalVersion, goal.ideal, day);
     text += ' · ' + t('goal.ideal', { v: ideal });
   }
-  return t('goal.label', { text });
+  return text;
 }
 
 /** "★ Ideal", "✓ Goal met", "! Goal missed", "In progress", "Logged", "No data". */
