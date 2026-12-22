@@ -1,8 +1,11 @@
 // The page's database at start: an empty one comes up filled with the demo and marked as the demo's; one already
-// made, the user's or the demo's, is opened as it is and never filled (again).
+// made, the user's or the demo's, is opened as it is and never filled (again). One made for another schema version is
+// rebuilt as the new demo when it is the demo, and refused, untouched, when it is the user's (ADR 0015).
 import { expect, test } from 'vitest';
 import { memoryDriver } from '../db/memory';
-import { openDatabase, readInfo } from '../model/database';
+import type { SqlDriver } from '../db/driver';
+import { OtherSchema, openDatabase, readInfo } from '../model/database';
+import { SCHEMA_VERSION } from '../model/schema';
 import { demoDaysIn, openLocal } from './start';
 
 const NOON = new Date(2026, 11, 15, 12);
@@ -39,4 +42,47 @@ test('the address can ask for a longer demo, within reason', () => {
   for (const wrong of ['?demo-days=', '?demo-days=0', '?demo-days=2.5', '?demo-days=lots', '?demo-days=99999']) {
     expect(demoDaysIn(wrong), wrong).toBe(150);
   }
+});
+
+/** A database as an older schema version left it: one old-style table with a row, and its info saying version 1. */
+async function olderDatabase(origin: 'demo' | 'user'): Promise<SqlDriver> {
+  const db = await memoryDriver();
+  await db.batch([
+    { sql: 'CREATE TABLE metrics (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL)' },
+    { sql: "INSERT INTO metrics (id, kind) VALUES ('old', 'quit')" },
+    {
+      sql: `CREATE TABLE database_info (id TEXT NOT NULL PRIMARY KEY, schema_version INTEGER NOT NULL, origin TEXT NOT NULL,
+            profile_id TEXT NOT NULL, device_id TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+    },
+    {
+      sql: `INSERT INTO database_info VALUES ('database', 1, ?, 'p', 'd', '2026-12-01T00:00:00.000Z',
+            '2026-12-01T00:00:00.000Z')`,
+      params: [origin],
+    },
+  ]);
+  return db;
+}
+
+const everything = async (db: SqlDriver) => [
+  await db.query('SELECT type, name, sql FROM sqlite_master ORDER BY name'),
+  await db.query('SELECT * FROM metrics'),
+  await db.query('SELECT * FROM database_info'),
+];
+
+test('an older demo database is rebuilt as the new demo, in one go', async () => {
+  const db = await olderDatabase('demo');
+  const repo = await openLocal(db, 20, NOON);
+  const info = await readInfo(db);
+  expect(info).toMatchObject({ origin: 'demo', schema_version: SCHEMA_VERSION });
+  expect(await db.query("SELECT id FROM metrics WHERE id = 'old'")).toEqual([]);
+  expect((await repo.getDays()).at(-1)?.day).toBe('2026-12-14');
+});
+
+test('an older database of the user’s is refused and left exactly as it was', async () => {
+  const db = await olderDatabase('user');
+  const before = await everything(db);
+  const opened = openLocal(db, 20, NOON);
+  await expect(opened).rejects.toBeInstanceOf(OtherSchema);
+  await expect(opened).rejects.toThrow('It holds your own data, so nothing was changed');
+  expect(await everything(db)).toEqual(before);
 });

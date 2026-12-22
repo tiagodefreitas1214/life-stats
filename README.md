@@ -170,7 +170,8 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
 - `web/` is the page, built by [Vite](https://vite.dev) into `web/dist/`
   ([ADR 0010](docs/adr/0010-frontend-toolchain.md)). It keeps its data in its own SQLite database
   ([ADR 0012](docs/adr/0012-where-the-database-lives.md)), in the data model of
-  [ADR 0013](docs/adr/0013-data-model-version-1.md), through `src/repository/`. In it: `index.html`, `src/style.css` (every colour and font is a
+  [ADR 0013](docs/adr/0013-data-model-version-1.md), schema version 2 since
+  [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md), through `src/repository/`. In it: `index.html`, `src/style.css` (every colour and font is a
   token; styles, light and dark, palettes and accents are token sets chosen by attributes on `<html>`), the
   modules in `src/`, with the calculations (`stats.ts`, `correlations/maths.ts`, `records/calc.ts`, typed) kept free
   of the DOM, and fonts, textures and icons in `public/`. A new setting value goes in `web/src/settings/options.ts`,

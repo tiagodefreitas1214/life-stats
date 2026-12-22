@@ -18,7 +18,7 @@ let v1: MetricVersionRow;
 beforeEach(async () => {
   m = await testModel();
   metric = m.rows.metric({ name: 'Reading' });
-  v1 = m.rows.version(metric.id, '2026-01-01', { type: 'number', unit: 'pages', stat: 'sum' });
+  v1 = m.rows.version(metric.id, '2026-01-01', { type: 'number', unit: 'pages' });
   await m.write(['metrics', metric], ['metric_versions', v1]);
 });
 
@@ -28,7 +28,7 @@ afterEach(async () => {
 
 describe('Phase 5: the metric lifecycle', () => {
   test('measurement versions: a change of how a metric is measured starts a version; old values keep theirs', async () => {
-    const v2 = m.rows.version(metric.id, '2026-06-01', { type: 'number', unit: 'minutes', stat: 'sum' });
+    const v2 = m.rows.version(metric.id, '2026-06-01', { type: 'number', unit: 'minutes' });
     await m.write(
       ['metric_versions', v2],
       ['metric_values', m.rows.value(metric.id, '2026-05-31', v1.id, 30)],
@@ -45,7 +45,7 @@ describe('Phase 5: the metric lifecycle', () => {
 
   test('levels with ids: renaming or reordering a level keeps what was logged; a retired level stays', async () => {
     const mood = m.rows.metric({ name: 'Mood' });
-    const version = m.rows.version(mood.id, '2026-01-01', { type: 'level', stat: 'avg' });
+    const version = m.rows.version(mood.id, '2026-01-01', { type: 'level' });
     const low = m.rows.level(mood.id, 0, 'Low');
     const high = m.rows.level(mood.id, 1, 'High');
     await m.write(
@@ -53,7 +53,7 @@ describe('Phase 5: the metric lifecycle', () => {
       ['metric_versions', version],
       ['metric_levels', low],
       ['metric_levels', high],
-      ['metric_values', m.rows.value(mood.id, '2026-03-01', version.id, high.score, { level_id: high.id })],
+      ['metric_values', m.rows.value(mood.id, '2026-03-01', version.id, null, { level_id: high.id })],
     );
     await m.run(
       { sql: 'UPDATE metric_levels SET name = ?, position = 0 WHERE id = ?', params: ['Great', high.id] },
@@ -62,7 +62,7 @@ describe('Phase 5: the metric lifecycle', () => {
     const [logged] = await m.db.query(
       `SELECT l.name, l.score, v.value FROM metric_values v JOIN metric_levels l ON l.id = v.level_id`,
     );
-    expect(logged).toEqual({ name: 'Great', score: 1, value: 1 });
+    expect(logged).toEqual({ name: 'Great', score: 1, value: null });
     expect(await m.db.query('SELECT name, retired_from FROM metric_levels WHERE id = ?', [low.id])).toEqual([
       { name: 'Low', retired_from: '2026-04-01' },
     ]);
@@ -71,12 +71,12 @@ describe('Phase 5: the metric lifecycle', () => {
   test('goal history: a goal change applies from its day; earlier days keep the goal they had', async () => {
     await m.write(
       ['metric_goals', m.rows.goal(metric.id, '2026-01-01', { target: 20 })],
-      ['metric_goals', m.rows.goal(metric.id, '2026-07-01', { target: 30, period: 'week', frequency: 5 })],
+      ['metric_goals', m.rows.goal(metric.id, '2026-07-01', { target: 30, period: 'week', measure: 'total' })],
       ['metric_goals', m.rows.goal(metric.id, '2026-10-01')],
-      ['metric_goals', m.rows.goal(metric.id, '2027-01-01', { target: 5000, period: 'year' })],
+      ['metric_goals', m.rows.goal(metric.id, '2027-01-01', { measure: 'total', target: 5000, period: 'year' })],
     );
     expect((await goalOn(m.db, metric.id, '2026-06-30'))!.target).toBe(20);
-    expect(await goalOn(m.db, metric.id, '2026-07-01')).toMatchObject({ target: 30, period: 'week', frequency: 5 });
+    expect(await goalOn(m.db, metric.id, '2026-07-01')).toMatchObject({ target: 30, period: 'week', measure: 'total' });
     expect(await goalOn(m.db, metric.id, '2026-10-01')).toBeNull();
     expect(await goalOn(m.db, metric.id, '2025-12-31')).toBeNull();
     // A goal can be measured over a year too (5000 pages in 2027).
@@ -166,7 +166,6 @@ describe('Phase 5: the metric lifecycle', () => {
       input: 'increment',
       increment: 1,
       unit: 'glasses',
-      stat: 'sum',
     });
     const phone = makeRows(m.info.profile_id, '2026-03-01T09:00:00.000Z');
     const laptop = makeRows(m.info.profile_id, '2026-03-01T09:00:00.000Z');
@@ -214,7 +213,7 @@ describe('Phase 5: the metric lifecycle', () => {
     const coffee = m.rows.metric({ name: 'Coffee', priority: 'low', template_key: 'coffee' });
     await m.write(
       ['metrics', coffee],
-      ['metric_versions', m.rows.version(coffee.id, '2026-01-01', { type: 'bool', stat: 'count' })],
+      ['metric_versions', m.rows.version(coffee.id, '2026-01-01', { type: 'bool' })],
       ['metric_chains', m.rows.chain(metric.id, coffee.id)],
     );
     await m.run({ sql: "UPDATE metrics SET priority = 'high' WHERE id = ?", params: [metric.id] });
@@ -350,11 +349,11 @@ describe('Year goals', () => {
 
 describe('Phase 6: quitting', () => {
   test('a quit period ended by a relapse, and a cost with its history', async () => {
-    const smoking = m.rows.metric({ name: 'Smoking', kind: 'quit' });
+    const smoking = m.rows.metric({ name: 'Smoking', better: 'lower' });
     const relapse = m.rows.event('2026-05-20', { kind: 'relapse', metric_id: smoking.id });
     await m.write(
       ['metrics', smoking],
-      ['metric_versions', m.rows.version(smoking.id, '2026-01-01', { type: 'bool', stat: 'count' })],
+      ['metric_versions', m.rows.version(smoking.id, '2026-01-01', { type: 'bool' })],
       ['events', relapse],
       [
         'quit_periods',

@@ -109,7 +109,8 @@ test('amounts: − and + step, emptyValue shows, typing is kept until the box is
   fireEvent.blur(box('Sleep'));
   expect(box('Sleep').value).toBe('');
   await save();
-  expect(entries['2026-12-08']?.values).toMatchObject({ coffee: 2, sleep: null });
+  expect(entries['2026-12-08']?.values).toMatchObject({ coffee: 2 });
+  expect(entries['2026-12-08']?.values).not.toHaveProperty('sleep'); // a blank isn't stored (ADR 0015)
 });
 
 test('times take 3h45, 3:45 or 45m and show as h:mm', async () => {
@@ -156,7 +157,7 @@ test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Cl
   expect(within(happy).getByText('not rated — drag to rate')).toBeTruthy();
   expect(slider.title).toBe('not rated — drag to rate');
   await save();
-  expect(entries['2026-12-08']?.values.happy).toBeNull();
+  expect(entries['2026-12-08']?.values.happy).toBeUndefined(); // unrated: no value stored
 });
 
 test('a rating in whole steps: one button per number; pressing the chosen one again clears it', () => {

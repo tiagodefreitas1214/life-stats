@@ -8,7 +8,7 @@ import { LocalRepository } from '../repository/local';
 import { SETTING_OPTIONS } from '../settings/options';
 import { fakeToday } from '../testing/clock';
 import { demoStatements, fillDemo, type DemoOptions } from '.';
-import { EVENTS, METRICS } from './metrics';
+import { EVENTS, METRICS, type DemoMetric } from './metrics';
 
 const TODAY = '2026-12-15';
 
@@ -82,4 +82,80 @@ test('it is marked as the demo’s in the one transaction that writes it, and pa
   await db.batch(statements);
   expect((await readInfo(db))?.origin).toBe('demo');
   expect(await checkModel(db)).toEqual([]);
+});
+
+/** What kind of goal a demo metric has, as ADR 0015's goals table names them. */
+function goalKind(goal: DemoMetric['goal']): string | null {
+  if (!goal) return null;
+  if (goal.direction === 'none') return 'none at all';
+  if (goal.measure === 'total' || goal.measure === 'average') return goal.measure;
+  if (goal.days_count != null) return 'number of days';
+  return goal.direction === 'between' ? 'between' : goal.direction === 'at_most' ? 'stay under' : 'reach';
+}
+
+/** Which days a demo goal asks for. */
+function whichDays(goal: DemoMetric['goal']): string | null {
+  if (!goal || goal.measure === 'total' || goal.measure === 'average' || goal.direction === 'none') return null;
+  if (goal.weekdays != null) return 'set weekdays';
+  if (goal.every_days != null) return 'every N days';
+  if (goal.days_count != null) return `X days a ${goal.period}`;
+  return 'every day';
+}
+
+/** What a demo metric's day shows with nothing logged, as the spec's "When nothing is logged" table names it. */
+function whenBlank({ version: v }: DemoMetric): string {
+  if (v.required) return 'required';
+  const typed = v.input === 'increment' ? 'with +1' : 'typed';
+  if (v.type === 'number') return `${typed} amount: ${v.when_blank === 'default' ? 0 : (v.when_blank ?? 'blank')}`;
+  return `${v.type}: ${v.when_blank ?? 'blank'}`;
+}
+
+test('between them the demo’s metrics show every kind of goal, of "which days" and of a day with nothing logged', () => {
+  const all = (f: (d: DemoMetric) => string | null) => new Set(METRICS.map(f).filter((x) => x !== null));
+  expect(all((d) => goalKind(d.goal))).toEqual(
+    new Set(['reach', 'stay under', 'between', 'total', 'average', 'number of days', 'none at all']),
+  );
+  expect(all((d) => whichDays(d.goal))).toEqual(
+    new Set(['every day', 'set weekdays', 'X days a week', 'X days a month', 'every N days']),
+  );
+  // A total and an average per week, an average per month; "at most" a number of days too.
+  expect(all((d) => (d.goal?.measure === 'day' ? null : (d.goal?.period ?? null)))).toEqual(new Set(['week', 'month']));
+  expect(METRICS.some((d) => d.goal?.days_limit === 'at_most')).toBe(true);
+  expect(METRICS.some((d) => d.goal?.ideal != null && d.goal.days_count != null)).toBe(true);
+  expect(METRICS.some((d) => d.goal?.direction === 'none' && d.goal.strict === 1)).toBe(true);
+  expect(all(whenBlank)).toEqual(
+    new Set([
+      'required',
+      'bool: default',
+      'with +1 amount: 0',
+      'level: default',
+      'level: blank',
+      'typed amount: blank',
+      'typed amount: 0',
+      'typed amount: last',
+      'scale: blank',
+    ]),
+  );
+  expect(METRICS).toHaveLength(23);
+});
+
+test('it stores only what was logged: no row holds what an optional day shows anyway', async () => {
+  const { db } = await demo();
+  const defaults = await db.query(
+    `SELECT m.name, v.day FROM metric_values v
+       JOIN metric_versions ver ON ver.id = v.version_id JOIN metrics m ON m.id = v.metric_id
+     WHERE ver.required = 0 AND ver.when_blank = 'default' AND (
+       (ver.type = 'level' AND v.level_id = (SELECT id FROM metric_levels l WHERE l.metric_id = v.metric_id
+                                             ORDER BY l.score LIMIT 1))
+       OR (ver.type <> 'level' AND v.value = ver.empty_value))`,
+  );
+  expect(defaults).toEqual([]);
+  const [noTaps] = await db.query<{ n: number }>('SELECT COUNT(*) AS n FROM metric_increments WHERE amount = 0');
+  expect(noTaps?.n).toBe(0);
+  // A required metric is answered on every day that was logged at all, its first level included.
+  const [alcohol] = await db.query<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM metric_values v JOIN metrics m ON m.id = v.metric_id
+       JOIN metric_levels l ON l.id = v.level_id WHERE m.name = 'Alcohol' AND l.name = 'None'`,
+  );
+  expect(alcohol?.n).toBeGreaterThan(50);
 });

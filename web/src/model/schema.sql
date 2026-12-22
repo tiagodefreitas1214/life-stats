@@ -1,5 +1,5 @@
--- The Life Stats data model, schema version 1 (ADR 0013, which extends 0011): the tables of every device's SQLite
--- database (ADR 0012). Until 0.7.0 it may change freely: the demo is rebuilt, nothing is migrated.
+-- The Life Stats data model, schema version 2 (ADR 0015, which extends 0013 and 0011): the tables of every device's
+-- SQLite database (ADR 0012). Until 0.7.0 it may change freely: the demo is rebuilt, nothing is migrated.
 --
 -- PowerSync's client rules hold from day one (ADR 0012), so Phase 10 syncs these same tables:
 --   - every id is text: a random UUID, or a UUID derived from stable parts (model/ids.ts), so two devices that write
@@ -30,6 +30,7 @@ CREATE TABLE categories (
   user_id     TEXT NOT NULL,
   key         TEXT,                          -- a built-in category ('other'), whose name is translated; null: the user's
   name        TEXT NOT NULL DEFAULT '',      -- the user's own words; unused when key is set
+  color       TEXT,
   position    REAL NOT NULL,                 -- the order on the page
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
@@ -41,6 +42,7 @@ CREATE TABLE lists (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   name        TEXT NOT NULL,
+  color       TEXT,
   position    REAL NOT NULL,
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
@@ -63,6 +65,7 @@ CREATE INDEX list_metrics_list ON list_metrics (list_id);
 -- ── Metrics and their history ─────────────────────────────────────────────────────────────────────────────────────
 
 -- What the user logs: who it is and how it's shown. How it's measured is in metric_versions; its goal in metric_goals.
+-- Its first day is its first live version's valid_from. Quitting is a goal ('none' in metric_goals), not a kind.
 -- A deleted metric (deleted_at) is hidden and keeps every value; only an erase request removes them.
 CREATE TABLE metrics (
   id            TEXT NOT NULL PRIMARY KEY,
@@ -75,11 +78,10 @@ CREATE TABLE metrics (
   category_id   TEXT,
   position      REAL NOT NULL,               -- the order within its category
   priority      TEXT NOT NULL DEFAULT 'normal',   -- 'high', 'normal' or 'low'
-  kind          TEXT NOT NULL DEFAULT 'build',    -- 'build' (a habit to do) or 'quit' (one to stop: Phase 6)
   template_key  TEXT,                        -- the built-in template it was made from ('sleep'), if any
-  required      INTEGER NOT NULL DEFAULT 0,  -- 1: Missing data asks for it
-  required_from TEXT,                        -- day: asked for from this day on
-  tracked_from  TEXT,                        -- day: the first day it counts in stats
+  better        TEXT NOT NULL DEFAULT 'neither',  -- which way is good: 'higher', 'lower' or 'neither'
+  summary       TEXT,                        -- for amounts: 'total' or 'average' over a range; null for other types
+                                             -- (ratings always average; yes/no and levels count days)
   in_records    INTEGER NOT NULL DEFAULT 1,  -- 1: shown in Records
   state         TEXT NOT NULL DEFAULT 'active',   -- 'active', 'paused' (see metric_pauses) or 'archived'
   archived_at   TEXT,
@@ -103,7 +105,13 @@ CREATE TABLE metric_pauses (
 CREATE INDEX metric_pauses_metric ON metric_pauses (metric_id);
 
 -- How a metric is measured, from a day on. A change of how it's measured starts a new version; each value keeps the
--- version it was logged under. The version for a day is the one with the latest valid_from on or before it.
+-- version it was logged under. The version for a day is the live one with the latest valid_from on or before it.
+-- Two groups of columns (ADR 0015):
+--   - a new version from a day: type, input, a unit of another size, a rating's min and max, required, when_blank,
+--     empty_value;
+--   - edited in place, on every version with the same type and unit: the unit's spelling, the words, decimals, step,
+--     increment, an amount's limits, time_format.
+-- A version replaced on the day it starts is soft-deleted and stays readable: values logged under it point to it.
 CREATE TABLE metric_versions (
   id             TEXT NOT NULL PRIMARY KEY,
   user_id        TEXT NOT NULL,
@@ -113,19 +121,20 @@ CREATE TABLE metric_versions (
   input          TEXT NOT NULL DEFAULT 'value',  -- 'value': one per day (metric_values); 'increment': +1 taps
                                              -- (metric_increments), the day's total derived
   increment      REAL,                       -- what one +1 adds (1 by default)
-  stat           TEXT NOT NULL,              -- 'sum', 'count', 'countAtLeast' or 'avg'
   unit           TEXT,
-  min            REAL,
-  max            REAL,
+  min            REAL,                       -- a rating's lowest, or an amount's lower limit
+  max            REAL,                       -- a rating's highest, or an amount's upper limit
   step           REAL,
   decimals       INTEGER,                    -- 0: whole numbers
-  threshold      REAL,                       -- for 'countAtLeast': what a day must reach
-  empty_value    REAL,                       -- what a day with nothing logged counts as, if anything
+  min_label      TEXT,                       -- for 'scale': the words at its lowest and highest end
+  max_label      TEXT,
   yes_label      TEXT,                       -- for 'bool': the words for yes and no
   no_label       TEXT,
   time_format    TEXT,                       -- 'hm': shown as hours and minutes
-  counts_as_done INTEGER NOT NULL DEFAULT 1,  -- 1: a yes (or a value) counts toward the day's "done" on Log
-  plain_count    INTEGER NOT NULL DEFAULT 0,
+  required       INTEGER NOT NULL DEFAULT 0, -- 1: every day needs an answer, and Missing data asks for it
+  when_blank     TEXT NOT NULL DEFAULT 'blank',  -- an optional day with nothing logged: 'default' (empty_value, or a
+                                             -- level metric's lowest level in use that day), 'blank' or 'last'
+  empty_value    REAL,                       -- the number a default counts as: 0 for a yes/no's No or a +1 amount
   created_at     TEXT NOT NULL,
   updated_at     TEXT NOT NULL,
   deleted_at     TEXT
@@ -139,9 +148,11 @@ CREATE TABLE metric_levels (
   user_id      TEXT NOT NULL,
   metric_id    TEXT NOT NULL,
   position     REAL NOT NULL,                -- the order shown
-  score        REAL NOT NULL,                -- the number it counts as in stats, kept when the order changes
+  score        REAL NOT NULL,                -- the number it counts as in stats, kept when the order changes; the
+                                             -- live levels of a metric have different scores
   name         TEXT NOT NULL,
   hint         TEXT,
+  color        TEXT,
   from_day     TEXT,                         -- day it was added; null: from the metric's start
   retired_from TEXT,                         -- day it stopped being offered; null: in use
   created_at   TEXT NOT NULL,
@@ -151,17 +162,28 @@ CREATE TABLE metric_levels (
 CREATE INDEX metric_levels_metric ON metric_levels (metric_id);
 
 -- A metric's goal, from a day on: a change applies from the day it's made, and earlier days keep the goal they had.
--- A row with neither floor nor target ends the goal from its day.
+-- A row with no target and a direction other than 'none' ends the goal from its day. Seven kinds (ADR 0015):
+--   reach, stay under, between: measure 'day', direction, target (target_high), period 'day'; weekdays or every_days;
+--   number of days: measure 'day', days_count and days_limit, period 'week' or 'month'; the day's condition is
+--     direction and target (1, a yes, for a yes/no);
+--   total, average: measure 'total' or 'average', direction, target, period 'week', 'month' or 'year';
+--   none at all: direction 'none' and strict; no target, target_high or ideal.
 CREATE TABLE metric_goals (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   metric_id   TEXT NOT NULL,
   valid_from  TEXT NOT NULL,                 -- day
-  direction   TEXT NOT NULL DEFAULT 'at_least',  -- 'at_least' (a mark to reach) or 'at_most' (a limit to stay under)
-  floor       REAL,                          -- the least that still counts
-  target      REAL,
+  measure     TEXT NOT NULL DEFAULT 'day',   -- 'day', 'total' or 'average'
+  direction   TEXT NOT NULL DEFAULT 'at_least',  -- 'at_least', 'at_most', 'between' or 'none' (none at all)
+  target      REAL,                          -- the goal: a number; 1 for a yes/no; a level's score for levels
+  target_high REAL,                          -- the top of 'between'
+  ideal       REAL,                          -- optional, beyond the target; a number of days with days_count
   period      TEXT NOT NULL DEFAULT 'day',   -- 'day', 'week', 'month' or 'year': what the goal is measured over
-  frequency   INTEGER,                       -- times per period (3 a week); null: every day
+  days_count  INTEGER,                       -- how many days of the period meet the day's condition
+  days_limit  TEXT,                          -- 'at_least' or 'at_most' that many days
+  weekdays    INTEGER,                       -- the days it asks for: Monday 1, Tuesday 2 … Sunday 64; null: every day
+  every_days  INTEGER,                       -- due every N days (2 to 365), counted from the last yes
+  strict      INTEGER NOT NULL DEFAULT 0,    -- for 'none': 1, the first slip breaks the streak
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
@@ -198,14 +220,15 @@ CREATE TABLE metric_chains (
 -- ── What is logged ────────────────────────────────────────────────────────────────────────────────────────────────
 
 -- One value of a metric on a day (input 'value'). id = derivedId('value', metric_id, day): two devices logging the
--- same metric on the same day write the same row. A value left blank on purpose is a row whose value is null.
+-- same metric on the same day write the same row. A live row always holds a number or a level; clearing a value
+-- deletes the row (deleted_at), and a day left blank on purpose is a skip (day_marks).
 CREATE TABLE metric_values (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   metric_id   TEXT NOT NULL,
   day         TEXT NOT NULL,
-  value       REAL,                          -- a number; yes/no as 1/0; for a level, its score at the time
-  level_id    TEXT,                          -- for a 'level' metric: the level chosen
+  value       REAL,                          -- a number; yes/no as 1/0; null for a level, read through level_id
+  level_id    TEXT,                          -- for a 'level' metric: the level chosen, whose score it counts as
   version_id  TEXT NOT NULL,                 -- the metric_versions row it was logged under
   source      TEXT NOT NULL DEFAULT 'manual',    -- 'manual', 'import' or 'health' (health apps, later)
   created_at  TEXT NOT NULL,
@@ -249,7 +272,7 @@ CREATE INDEX day_marks_day ON day_marks (day);
 
 -- ── Quitting (Phase 6) ────────────────────────────────────────────────────────────────────────────────────────────
 
--- A run without the habit, from its start to the relapse that ended it (an event of kind 'relapse').
+-- A run without the habit (a metric whose goal is 'none at all'), from its start to the relapse that ended it (an event of kind 'relapse').
 CREATE TABLE quit_periods (
   id               TEXT NOT NULL PRIMARY KEY,
   user_id          TEXT NOT NULL,
@@ -306,6 +329,7 @@ CREATE TABLE tags (
   user_id     TEXT NOT NULL,
   key         TEXT,                          -- a built-in tag ('health'), whose name is translated; null: the user's
   name        TEXT NOT NULL DEFAULT '',
+  color       TEXT,
   position    REAL NOT NULL,
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,

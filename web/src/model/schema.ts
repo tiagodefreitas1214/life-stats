@@ -1,4 +1,4 @@
-// Schema version 1 (ADR 0013) as code: its SQL, and what SQL doesn't enforce under PowerSync's client rules
+// Schema version 2 (ADR 0015, extending 0013) as code: its SQL, and what SQL doesn't enforce under PowerSync's client rules
 // (ADR 0012), declared so checkModel (check.ts) and the tests can: each table's scope, every link, every closed set of
 // values, and every id derived from its row's parts.
 import type { Statement } from '../db/driver';
@@ -6,8 +6,11 @@ import { derivedId } from './ids';
 import schemaSql from './schema.sql?raw';
 import type { Rows, TableName } from './types';
 
-/** Version 1 is a clean start; until 0.7.0 the schema changes freely and the demo is rebuilt, with no migration. */
-export const SCHEMA_VERSION = 1;
+/**
+ * Until 0.7.0 the schema changes freely with no migration: an older demo database is rebuilt, and an older one of
+ * the user's is refused (repository/start.ts).
+ */
+export const SCHEMA_VERSION = 2;
 
 /** schema.sql as statements, one per CREATE (a driver runs one statement at a time). */
 export function schemaStatements(): Statement[] {
@@ -119,14 +122,17 @@ export const NOT_LINKS = [
 /** The closed sets of values a text column may hold (SQL has no CHECKs under the client rules). */
 export const ALLOWED: { table: TableName; column: string; values: readonly (string | null)[] }[] = [
   { table: 'metrics', column: 'priority', values: ['high', 'normal', 'low'] },
-  { table: 'metrics', column: 'kind', values: ['build', 'quit'] },
+  { table: 'metrics', column: 'better', values: ['higher', 'lower', 'neither'] },
+  { table: 'metrics', column: 'summary', values: ['total', 'average', null] },
   { table: 'metrics', column: 'state', values: ['active', 'paused', 'archived'] },
   { table: 'metric_versions', column: 'type', values: ['bool', 'number', 'scale', 'level'] },
   { table: 'metric_versions', column: 'input', values: ['value', 'increment'] },
-  { table: 'metric_versions', column: 'stat', values: ['sum', 'count', 'countAtLeast', 'avg'] },
   { table: 'metric_versions', column: 'time_format', values: ['hm', null] },
-  { table: 'metric_goals', column: 'direction', values: ['at_least', 'at_most'] },
+  { table: 'metric_versions', column: 'when_blank', values: ['default', 'blank', 'last'] },
+  { table: 'metric_goals', column: 'measure', values: ['day', 'total', 'average'] },
+  { table: 'metric_goals', column: 'direction', values: ['at_least', 'at_most', 'between', 'none'] },
   { table: 'metric_goals', column: 'period', values: ['day', 'week', 'month', 'year'] },
+  { table: 'metric_goals', column: 'days_limit', values: ['at_least', 'at_most', null] },
   { table: 'metric_values', column: 'source', values: ['manual', 'import', 'health'] },
   { table: 'metric_increments', column: 'source', values: ['plus_one', 'manual', 'import', 'health'] },
   { table: 'day_marks', column: 'mark', values: ['done', 'skipped'] },

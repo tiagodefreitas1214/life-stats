@@ -32,10 +32,13 @@ export function inForceOn<T extends { valid_from: Day; deleted_at: string | null
 export const versionOn = (db: SqlDriver, metricId: string, day: Day) =>
   inForce<MetricVersionRow>(db, 'metric_versions', metricId, day);
 
-/** The metric's goal on `day`; null when it had none (or a row with neither floor nor target ended it). */
+/** True when a goal row is a goal: 'none at all', or any other direction with a target. Otherwise it ends one. */
+export const isGoal = (goal: MetricGoalRow) => goal.direction === 'none' || goal.target !== null;
+
+/** The metric's goal on `day`; null when it had none (or a row with no target ended it). */
 export async function goalOn(db: SqlDriver, metricId: string, day: Day): Promise<MetricGoalRow | null> {
   const goal = await inForce<MetricGoalRow>(db, 'metric_goals', metricId, day);
-  return goal && (goal.floor !== null || goal.target !== null) ? goal : null;
+  return goal && isGoal(goal) ? goal : null;
 }
 
 /** What the habit being quit cost on `day`. */

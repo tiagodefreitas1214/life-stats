@@ -1,5 +1,6 @@
-// The demo: made-up days for trying the app and for testing it, as rows of schema version 1 (ADR 0013). The same seed
-// and days always give the same values. Its database says origin = 'demo' (database_info), written in the same
+// The demo: made-up days for trying the app and for testing it, as rows of schema version 2 (ADR 0015). The same seed
+// and days always give the same values. Like the page, it stores only what was logged: a day left at its default (a
+// No, no coffee, no anger) has no row, because a default is worked out when a day is read. Its database says origin = 'demo' (database_info), written in the same
 // transaction as its rows, so no later code can mistake it for the user's data. Nothing of the user's is ever read.
 import type { SqlDriver, Statement } from '../db/driver';
 import { createStatements, newInfo } from '../model/database';
@@ -73,6 +74,7 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     const rows = makeRows(info.profile_id, evening(day));
     for (const { key, metric, version, levels } of metrics) {
       const value = values[key];
+      if (value === null || isDefault(version, value)) continue;
       if (version.input === 'increment') {
         // One row per cup, as tapping +1 writes them.
         for (let cup = 0; cup < Number(value); cup++) {
@@ -80,8 +82,9 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
         }
         continue;
       }
+      // A level's row holds only its id: its score is read through it.
       const level = version.type === 'level' && typeof value === 'number' ? levels[value] : undefined;
-      const number = value === null ? null : typeof value === 'boolean' ? Number(value) : (level?.score ?? value);
+      const number = level ? null : typeof value === 'boolean' ? Number(value) : value;
       out.push(
         insert('metric_values', rows.value(metric.id, day, version.id, number, { level_id: level?.id ?? null })),
       );
@@ -97,6 +100,27 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     for (const tag of tags) out.push(insert('event_tags', rows.eventTag(event.id, tagIds.get(tag) ?? '')));
   }
   return out;
+}
+
+/**
+ * True when a value is what an optional metric shows anyway with nothing logged (a No, a 0, its lowest level): the
+ * demo leaves such a day unlogged, as a user would.
+ */
+function isDefault(version: MetricVersionRow, value: number | boolean): boolean {
+  if (version.required || version.when_blank !== 'default') return false;
+  if (version.type === 'level') return value === 0;
+  return Number(value) === (version.empty_value ?? 0);
+}
+
+/**
+ * Rebuild a demo database made for another schema version as the new demo, in one transaction: every table dropped,
+ * then the demo written. Only for a database whose origin is 'demo' (repository/start.ts checks): never the user's.
+ */
+export async function replaceDemo(db: SqlDriver, options: DemoOptions): Promise<void> {
+  const tables = await db.query<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+  );
+  await db.batch([...tables.map((t) => ({ sql: `DROP TABLE "${t.name}"` })), ...demoStatements(options)]);
 }
 
 /** Fill an empty database with the demo, in one transaction. */

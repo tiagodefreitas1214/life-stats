@@ -1,5 +1,6 @@
 // What the demo tracks: its groups, metrics and tags, and the life events its days follow. Written as the model's rows
-// (ADR 0013), so the demo needs no config file. Coffee is a +1 metric: each cup is its own row.
+// (schema version 2, ADR 0015), so the demo needs no config file. Between them its metrics show every kind of goal,
+// every "which days" rule and every rule for a day with nothing logged; coffee is a +1 metric, each cup its own row.
 import type { MetricGoalRow, MetricRow, MetricVersionRow } from '../model/types';
 
 /** The demo's own names for its metrics: how days.ts gives a day's values. They are never stored. */
@@ -11,11 +12,16 @@ export type DemoKey =
   | 'exercise'
   | 'steps'
   | 'sleep'
+  | 'sleepQuality'
   | 'water'
   | 'diet'
   | 'coffee'
+  | 'outdoors'
+  | 'weight'
   | 'alcohol'
+  | 'sugaryDrinks'
   | 'tidy'
+  | 'sheets'
   | 'satisfaction'
   | 'happiness'
   | 'stress'
@@ -49,18 +55,38 @@ export interface DemoMetric {
   key: DemoKey;
   category: DemoCategory;
   metric: Partial<MetricRow>;
-  version: Partial<MetricVersionRow> & Pick<MetricVersionRow, 'type' | 'stat'>;
+  version: Partial<MetricVersionRow> & Pick<MetricVersionRow, 'type'>;
   goal?: Partial<MetricGoalRow>;
-  /** A level metric's levels, from the lowest: [name, hint]. */
+  /** A level metric's levels, from the lowest score: [name, hint]. */
   levels?: [string, string | null][];
 }
 
-const perWeek = (floor: number | null, target: number | null): Partial<MetricGoalRow> => ({
-  floor,
-  target,
+/** Monday 1, Tuesday 2 … Sunday 64 (metric_goals.weekdays). */
+const MONDAY = 1;
+const WEDNESDAY = 4;
+const FRIDAY = 16;
+
+/** A yes/no done on `count` days of each week, or at most that many (its daily condition: a yes). */
+const daysAWeek = (count: number, ideal: number | null = null): Partial<MetricGoalRow> => ({
+  measure: 'day',
+  direction: 'at_least',
+  target: 1,
+  days_count: count,
+  days_limit: 'at_least',
+  ideal,
   period: 'week',
 });
-const daily = (floor: number | null, target: number | null): Partial<MetricGoalRow> => ({ floor, target });
+/** An amount or a rating on average over a period. */
+const average = (
+  direction: 'at_least' | 'at_most',
+  target: number,
+  ideal: number | null = null,
+  period: MetricGoalRow['period'] = 'week',
+): Partial<MetricGoalRow> => ({ measure: 'average', direction, target, ideal, period });
+/** Nothing at all, ever: quitting. */
+const noneAtAll = (strict: 0 | 1 = 0): Partial<MetricGoalRow> => ({ direction: 'none', strict });
+/** A yes/no or a +1 metric's default when nothing is logged: No, or 0. */
+const ZERO_WHEN_BLANK: Partial<MetricVersionRow> = { when_blank: 'default', empty_value: 0 };
 const NONE_TO_HIGH = (hints: (string | null)[] = []): [string, string | null][] =>
   ['None', 'Low', 'Moderate', 'High'].map((name, i) => [name, hints[i] ?? null]);
 
@@ -68,23 +94,23 @@ export const METRICS: DemoMetric[] = [
   {
     key: 'study',
     category: 'mind',
-    metric: { name: 'Focused study', short_name: 'Study', hint: 'Floor 5 h · target 8 h per week' },
-    version: { type: 'number', stat: 'sum', unit: 'h', step: 0.5, min: 0, max: 16 },
-    goal: perWeek(5, 8),
+    metric: { name: 'Focused study', short_name: 'Study', summary: 'total', better: 'higher' },
+    version: { type: 'number', unit: 'h', step: 0.5, min: 0, max: 16, ...ZERO_WHEN_BLANK },
+    goal: { measure: 'total', direction: 'at_least', target: 5, ideal: 8, period: 'week' },
   },
   {
     key: 'reading',
     category: 'mind',
-    metric: { name: 'Reading session', short_name: 'Reading', hint: 'Floor 3 · target 5 per week' },
-    version: { type: 'bool', stat: 'count' },
-    goal: perWeek(3, 5),
+    metric: { name: 'Reading session', short_name: 'Reading', better: 'higher' },
+    version: { type: 'bool', ...ZERO_WHEN_BLANK },
+    goal: daysAWeek(3, 5),
   },
   {
     key: 'journal',
     category: 'mind',
-    metric: { name: 'Journal entry', short_name: 'Journal', hint: 'Floor 2 · target 4 per week' },
-    version: { type: 'bool', stat: 'count' },
-    goal: perWeek(2, 4),
+    metric: { name: 'Journal entry', short_name: 'Journal', hint: 'Monday, Wednesday and Friday', better: 'higher' },
+    version: { type: 'bool', yes_label: 'Written', no_label: 'Not today', ...ZERO_WHEN_BLANK },
+    goal: { measure: 'day', direction: 'at_least', target: 1, period: 'day', weekdays: MONDAY + WEDNESDAY + FRIDAY },
   },
   {
     key: 'screenTime',
@@ -92,25 +118,32 @@ export const METRICS: DemoMetric[] = [
     metric: {
       name: 'Phone screen time',
       short_name: 'Screen',
-      required: 1,
-      hint: "From your phone's screen-time page · type 3:45 or 3.75 · limit 4 h a day",
+      hint: "From your phone's screen-time page · type 3:45 or 3.75",
+      summary: 'average',
+      better: 'lower',
     },
-    version: { type: 'number', stat: 'avg', unit: 'h', time_format: 'hm', step: 0.25, min: 0, max: 24 },
-    goal: { target: 4, direction: 'at_most' },
+    version: { type: 'number', unit: 'h', time_format: 'hm', step: 0.25, min: 0, max: 24, required: 1 },
+    goal: average('at_most', 4),
   },
   {
     key: 'exercise',
     category: 'body',
-    metric: { name: 'Exercise', short_name: 'Exercise', hint: 'Floor 3 · target 5 sessions per week' },
-    version: { type: 'bool', stat: 'count' },
-    goal: perWeek(3, 5),
+    metric: { name: 'Exercise', short_name: 'Exercise', better: 'higher' },
+    version: { type: 'bool', ...ZERO_WHEN_BLANK },
+    goal: daysAWeek(3, 5),
   },
   {
     key: 'steps',
     category: 'body',
-    metric: { name: 'Steps', short_name: 'Steps', hint: 'From your phone or watch · goal 4,500 a day on average' },
-    version: { type: 'number', stat: 'avg', step: 500, min: 0, max: 100000, decimals: 0 },
-    goal: daily(null, 4500),
+    metric: {
+      name: 'Steps',
+      short_name: 'Steps',
+      hint: 'From your phone or watch',
+      summary: 'average',
+      better: 'higher',
+    },
+    version: { type: 'number', step: 500, min: 0, max: 100000, decimals: 0 },
+    goal: average('at_least', 4500, null, 'month'),
   },
   {
     key: 'sleep',
@@ -118,46 +151,79 @@ export const METRICS: DemoMetric[] = [
     metric: {
       name: 'Sleep',
       short_name: 'Sleep',
-      required: 1,
-      hint: 'Hours slept last night · goal: 7.5 h or more on 5–7 nights a week',
+      hint: 'Hours slept last night',
+      summary: 'average',
+      better: 'higher',
     },
-    version: { type: 'number', stat: 'countAtLeast', threshold: 7.5, unit: 'h', step: 0.5, min: 0, max: 14 },
-    goal: perWeek(5, 7),
+    version: { type: 'number', unit: 'h', step: 0.5, min: 0, max: 14, required: 1 },
+    goal: {
+      measure: 'day',
+      direction: 'at_least',
+      target: 7.5,
+      days_count: 5,
+      days_limit: 'at_least',
+      ideal: 7,
+      period: 'week',
+    },
+  },
+  {
+    key: 'sleepQuality',
+    category: 'body',
+    metric: { name: 'Sleep quality', short_name: 'Sleep q.', better: 'higher' },
+    // Its lowest level isn't "none", so a day with nothing logged stays blank.
+    version: { type: 'level', when_blank: 'blank' },
+    levels: [
+      ['Bad', 'Woke up tired'],
+      ['OK', null],
+      ['Good', 'Woke up rested'],
+    ],
+    // "Bad" (its lowest score, 0) on at most one day a week.
+    goal: { measure: 'day', direction: 'at_most', target: 0, days_count: 1, days_limit: 'at_most', period: 'week' },
   },
   {
     key: 'water',
     category: 'body',
-    metric: { name: 'Water', short_name: 'Water', hint: 'Litres today · floor 2, target 2.5 on average' },
-    version: { type: 'number', stat: 'avg', unit: 'L', step: 0.25, min: 0, max: 6 },
-    goal: daily(2, 2.5),
+    metric: { name: 'Water', short_name: 'Water', hint: 'Litres today', summary: 'average', better: 'higher' },
+    version: { type: 'number', unit: 'L', step: 0.25, min: 0, max: 6 },
+    goal: average('at_least', 2, 2.5),
   },
   {
     key: 'diet',
     category: 'body',
-    metric: {
-      name: 'Diet',
-      short_name: 'Diet',
-      required: 1,
-      hint: 'Rate today from 1 to 10 · floor 7, target 8 on average',
-    },
-    version: { type: 'scale', stat: 'avg', min: 1, max: 10, step: 0.25 },
-    goal: daily(7, 8),
+    metric: { name: 'Diet', short_name: 'Diet', hint: 'Rate today from 1 to 10', better: 'higher' },
+    version: { type: 'scale', min: 1, max: 10, step: 0.25, min_label: 'Poor', max_label: 'Excellent', required: 1 },
+    goal: average('at_least', 7, 8),
   },
   {
     key: 'coffee',
     category: 'body',
-    metric: { name: 'Coffee', short_name: 'Coffee', hint: 'Cups today' },
+    metric: { name: 'Coffee', short_name: 'Coffee', hint: 'Cups today', summary: 'total', better: 'lower' },
     version: {
       type: 'number',
-      stat: 'sum',
       input: 'increment',
       increment: 1,
       step: 1,
       min: 0,
       max: 20,
       decimals: 0,
-      empty_value: 0,
+      ...ZERO_WHEN_BLANK,
     },
+    goal: { measure: 'day', direction: 'at_most', target: 2, period: 'day' },
+  },
+  {
+    key: 'outdoors',
+    category: 'body',
+    metric: { name: 'Time outdoors', short_name: 'Outdoors', summary: 'average', better: 'higher' },
+    version: { type: 'number', unit: 'h', time_format: 'hm', step: 0.25, min: 0, max: 16, ...ZERO_WHEN_BLANK },
+    goal: { measure: 'day', direction: 'at_least', target: 1, period: 'day' },
+  },
+  {
+    key: 'weight',
+    category: 'body',
+    metric: { name: 'Weight', short_name: 'Weight', hint: 'Weighed now and then', summary: 'average' },
+    // Weighed twice a week or so: the days between show the last weight, which is never counted.
+    version: { type: 'number', unit: 'kg', step: 0.1, decimals: 1, min: 30, max: 250, when_blank: 'last' },
+    goal: { measure: 'day', direction: 'between', target: 70, target_high: 75, period: 'day' },
   },
   {
     key: 'alcohol',
@@ -166,21 +232,38 @@ export const METRICS: DemoMetric[] = [
       name: 'Alcohol',
       short_name: 'Alcohol',
       hint: 'Low: a drink or two · Moderate: a few beers, not drunk · High: more than that',
+      better: 'lower',
     },
-    version: { type: 'level', stat: 'count', empty_value: 0, plain_count: 1, counts_as_done: 0 },
+    // Quitting starts as required: the day of a slip is the day most likely to go unlogged.
+    version: { type: 'level', required: 1, when_blank: 'default' },
     levels: NONE_TO_HIGH([
       'No alcohol today',
       'A small amount: a drink or two',
       'A few beers or similar, without getting drunk',
       'A larger amount',
     ]),
+    goal: noneAtAll(),
+  },
+  {
+    key: 'sugaryDrinks',
+    category: 'body',
+    metric: { name: 'Sugary drinks', short_name: 'Sugary', hint: 'Soda, juice, energy drinks', better: 'lower' },
+    version: { type: 'bool', yes_label: 'Had one', no_label: 'None', ...ZERO_WHEN_BLANK },
+    goal: noneAtAll(1),
   },
   {
     key: 'tidy',
     category: 'home',
-    metric: { name: 'Tidied up', short_name: 'Tidy', hint: 'At least once per week' },
-    version: { type: 'bool', stat: 'count' },
-    goal: perWeek(1, null),
+    metric: { name: 'Tidied up', short_name: 'Tidy', better: 'higher' },
+    version: { type: 'bool', ...ZERO_WHEN_BLANK },
+    goal: { measure: 'day', direction: 'at_least', target: 1, days_count: 4, days_limit: 'at_least', period: 'month' },
+  },
+  {
+    key: 'sheets',
+    category: 'home',
+    metric: { name: 'Changed the sheets', short_name: 'Sheets', better: 'higher' },
+    version: { type: 'bool', ...ZERO_WHEN_BLANK },
+    goal: { measure: 'day', direction: 'at_least', target: 1, period: 'day', every_days: 14 },
   },
   {
     key: 'satisfaction',
@@ -188,10 +271,10 @@ export const METRICS: DemoMetric[] = [
     metric: {
       name: 'Satisfaction & peace',
       short_name: 'Satisf.',
-      required: 1,
       hint: 'How calm and content did you feel today? · 0 = the worst possible day',
+      better: 'higher',
     },
-    version: { type: 'scale', stat: 'avg', min: 0, max: 10, step: 0.25 },
+    version: { type: 'scale', min: 0, max: 10, step: 0.25, required: 1 },
   },
   {
     key: 'happiness',
@@ -199,10 +282,10 @@ export const METRICS: DemoMetric[] = [
     metric: {
       name: 'Happiness & enjoyment',
       short_name: 'Happy',
-      required: 1,
       hint: 'How much did you enjoy today? · 0 = the worst possible day',
+      better: 'higher',
     },
-    version: { type: 'scale', stat: 'avg', min: 0, max: 10, step: 0.25 },
+    version: { type: 'scale', min: 0, max: 10, step: 0.25, required: 1 },
   },
   {
     key: 'stress',
@@ -210,10 +293,10 @@ export const METRICS: DemoMetric[] = [
     metric: {
       name: 'Stress',
       short_name: 'Stress',
-      required: 1,
       hint: 'How stressed did you feel today? · 0 = none at all',
+      better: 'lower',
     },
-    version: { type: 'scale', stat: 'avg', min: 0, max: 10, step: 0.25 },
+    version: { type: 'scale', min: 0, max: 10, step: 0.25, required: 1 },
   },
   {
     key: 'energy',
@@ -222,14 +305,16 @@ export const METRICS: DemoMetric[] = [
       name: 'Energy',
       short_name: 'Energy',
       hint: 'How much energy did you have today? · 0 = the worst possible day',
+      better: 'higher',
     },
-    version: { type: 'scale', stat: 'avg', min: 0, max: 10 },
+    version: { type: 'scale', min: 0, max: 10 },
   },
   {
     key: 'anger',
     category: 'mood',
-    metric: { name: 'Anger', short_name: 'Anger', required: 1, hint: 'How angry did you feel today?' },
-    version: { type: 'level', stat: 'count', empty_value: 0, plain_count: 1, counts_as_done: 0 },
+    metric: { name: 'Anger', short_name: 'Anger', hint: 'How angry did you feel today?', better: 'lower' },
+    // Optional: a day with nothing logged is "None", its lowest level.
+    version: { type: 'level', when_blank: 'default' },
     levels: NONE_TO_HIGH(),
   },
   {
@@ -238,10 +323,10 @@ export const METRICS: DemoMetric[] = [
     metric: {
       name: 'Sadness',
       short_name: 'Sadness',
-      required: 1,
       hint: 'How sad did you feel today? · 0 = none at all',
+      better: 'lower',
     },
-    version: { type: 'scale', stat: 'avg', min: 0, max: 10, step: 0.25 },
+    version: { type: 'scale', min: 0, max: 10, step: 0.25, required: 1 },
   },
 ];
 

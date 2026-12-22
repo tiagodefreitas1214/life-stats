@@ -81,7 +81,15 @@ export class MemoryRepository implements Repository {
     const known = new Set(metrics.map((m) => m.key));
     const stored: Values = {};
     for (const [key, value] of Object.entries(existing?.values ?? {})) if (!known.has(key)) stored[key] = value;
-    for (const m of metrics) stored[m.key] = cleanValue(m, values[m.key]);
+    for (const m of metrics) {
+      // A blank is not stored (ADR 0015): a live value always holds something.
+      const value = cleanValue(m, values[m.key]);
+      if (value !== null) stored[m.key] = value;
+    }
+    if (!Object.keys(stored).length) {
+      this.days.delete(day);
+      return { day, values: {} };
+    }
     const stamp = localStamp();
     const entry: Entry = { day, values: stored, createdAt: existing?.createdAt ?? stamp, updatedAt: stamp };
     this.days.set(day, entry);

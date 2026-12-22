@@ -33,7 +33,6 @@ const REPOSITORIES: [string, () => Promise<Subject>][] = [
 ];
 
 /** Every metric of the test config, blank, by its key in the test config. */
-const BLANK: Record<string, Value> = Object.fromEntries(TEST_CONFIG.metrics.map((m) => [m.key, null]));
 const day = (n: number) => '2026-01-' + String(n).padStart(2, '0');
 const draft = (d: Partial<EventDraft> = {}): EventDraft => ({ day: day(5), title: 'Moved', text: '', tags: [], ...d });
 
@@ -84,10 +83,11 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await repo.getSettings()).toEqual(DEFAULT_SETTINGS);
     });
 
-    test('a saved day comes back as stored: a blank value becomes the metric’s empty value', async () => {
+    test('a saved day comes back as stored: a blank value isn’t stored, or becomes the metric’s empty value', async () => {
+      // A live value always holds a number or a level (ADR 0015): a blank is no row at all.
       const saved = await repo.saveDay(day(2), values({ sleep: 7.5, gym: true, happy: 6.5, anger: 1 }));
       expect(saved.day).toBe(day(2));
-      expect(byName(saved.values)).toEqual({ ...BLANK, sleep: 7.5, gym: true, happy: 6.5, anger: 1, coffee: 0 });
+      expect(byName(saved.values)).toEqual({ sleep: 7.5, gym: true, happy: 6.5, anger: 1, coffee: 0 });
       expect(typeof saved.createdAt).toBe('string');
       expect(await repo.getDays()).toEqual([saved]);
     });
