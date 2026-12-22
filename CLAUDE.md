@@ -108,7 +108,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `demo/`: the demo's made-up days as the data model's rows, seeded (150 days, or five years for the records snapshot
     and the speed tests): 23 metrics that between them show every kind of goal, of "which days" and of a day with
     nothing logged, and only what was logged is stored (no defaults).
-  - Calculations with no DOM: `stats.ts`, `util.ts` (dates and numbers).
+  - Calculations with no DOM: `stats.ts`, `util.ts` (dates and numbers), and `metrics/` (ADR 0015, not used by the
+    page until step 5.2c): a metric's definition and what is in force on a day (`defs.ts`), what it says on each day,
+    logged or not (`reading.ts`), ratings by percentage (`scale.ts`), goals judged by day or period (`goals.ts`),
+    streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build definitions with
+    `testing/metric.ts`.
   - One folder per view, its rules (no DOM) next to its components: `log/`, `stats/`, `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`), `records/` (the numbers in
     `calc.ts`, their words in `rows.ts`), `timeline/`, `missing/`, `settings/`. Shared: `charts/` (our own SVG, no chart
