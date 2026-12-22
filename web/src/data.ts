@@ -1,8 +1,8 @@
 /* The loaded data every view shares (what describes the metrics, what was logged, timeline events, skipped values,
    the day weeks start on), the lookups on it, and the repository the views save through. Changes go through the
    setters, which tell subscribers: the views read the store with useSyncExternalStore(subscribe, storeVersion),
-   through useStore.ts. Each metric's readings (metrics/reading.ts) and its goal judged on them (metrics/goals.ts,
-   streaks.ts, slips.ts) are worked out when first asked for and kept: a save or a skip drops only the metric it
+   through useStore.ts. Each metric's readings (metrics/reading.ts) and its goal judged on them (metrics/goals.ts
+   and slips.ts) are worked out when first asked for and kept: a save or a skip drops only the metric it
    changed, a new week start only the judgements, a new day or a new start everything. */
 import { t } from './i18n';
 import { addDays, daysFrom } from './metrics/calendar';
@@ -10,7 +10,6 @@ import type { MetricDef } from './metrics/defs';
 import { judgeGoal, type Judged } from './metrics/goals';
 import { readDays, type DayLog, type Reading } from './metrics/reading';
 import { judgeSlips, type Slips } from './metrics/slips';
-import { streaksOf, type Streaks } from './metrics/streaks';
 import { dayOf } from './model/day';
 import type { Day } from './model/types';
 import { categoryKey } from './repository/rules';
@@ -21,7 +20,7 @@ import { asWeekStart, type WeekStart } from './util';
 export interface CategoryWithSlot {
   key: string;
   label: string;
-  /** 1â€“5: which category colour it uses; 0 for "Other". */
+  /** 1–5: which category colour it uses; 0 for "Other". */
   slot: number;
 }
 
@@ -29,15 +28,13 @@ export interface CategoryWithSlot {
 export let DEFS: Definitions | null = null;
 /** Every logged day, as stored, by day. */
 let LOG = new Map<Day, LoggedDay>();
-/** Metric id â†’ what was logged for it, by day, skips included: what its readings are read from. */
+/** Metric id → what was logged for it, by day, skips included: what its readings are read from. */
 let BY_METRIC = new Map<string, Map<Day, DayLog>>();
 
 /** A metric's goal judged over its kept readings, once. */
 export interface Judgements {
   /** Each day or period its goals judged, oldest first (judgeGoal): every kind of goal but "none at all". */
   results: readonly Judged[];
-  /** The streaks of those results, in the goal's own period: days, weeks, months, years or times. */
-  streaks: Streaks;
   /** Its "none at all" slips and streaks; null when it never had that goal. */
   slips: Slips | null;
 }
@@ -46,7 +43,7 @@ interface Kept {
   readings: Reading[];
   judged?: Judgements;
 }
-/** Metric id â†’ what is kept of it, once asked for. */
+/** Metric id → what is kept of it, once asked for. */
 const KEPT = new Map<string, Kept>();
 /** The day the kept readings run to: a new day reads them again. */
 let KEPT_TO: Day | null = null;
@@ -230,11 +227,7 @@ export function judgedOf(def: MetricDef): Judgements {
     const now = today();
     const results = judgeGoal(def, kept.readings, now, WEEK_START);
     const quits = def.goals.some((g) => g.deleted_at === null && g.direction === 'none');
-    kept.judged = {
-      results,
-      streaks: streaksOf(results),
-      slips: quits ? judgeSlips(def, kept.readings, now) : null,
-    };
+    kept.judged = { results, slips: quits ? judgeSlips(def, kept.readings, now) : null };
   }
   return kept.judged;
 }

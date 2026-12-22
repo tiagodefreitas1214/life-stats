@@ -172,7 +172,7 @@ const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
         <CorrelationsPanel from={from} to={to} version={drawn.version} />
       </CardBoundary>
       <CardBoundary name="stats">
-        <LoggedPanel from={from} to={to} />
+        <LoggedPanel from={from} to={to} version={drawn.version} language={drawn.language} />
       </CardBoundary>
     </>
   );

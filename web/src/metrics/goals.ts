@@ -1,7 +1,9 @@
 // Judging a goal (ADR 0015 and the spec's Clarifications): the seven kinds, which days, the ideal target, and each
 // period judged by the goal in force on its last day, or on today for the period still open. "None at all" is in
 // slips.ts. A period is met, missed, undecided (a required day left unanswered could still change it), open (still
-// running, nothing decided yet) or none (nothing to judge).
+// running, nothing decided yet) or none (nothing to judge). What is counted with a goal is only what was judged in its
+// unit since that unit last changed (inGoalUnit).
+import { isGoal } from '../model/read';
 import type { Day, GoalPeriod, MetricGoalRow, MetricVersionRow } from '../model/types';
 import { addDays, daysFrom, eachDay, periodOf, weekdayBit, type WeekStart } from './calendar';
 import { firstDay, goalOn, sameMeasurement, versionOn, type MetricDef } from './defs';
@@ -42,6 +44,50 @@ export const whichDays = (g: MetricGoalRow): WhichDays =>
 /** The period a goal is judged over: a day for daily goals (every day, set weekdays) and for "every N days" checks. */
 export const judgedOver = (g: MetricGoalRow): GoalPeriod =>
   g.measure === 'day' && g.days_count === null ? 'day' : g.period;
+
+/**
+ * What a goal's results count: days, weeks, months or years, the times of "every N days" (a new N is a new unit), or
+ * the days of "none at all", which slips.ts counts its own way.
+ */
+export const goalUnit = (g: MetricGoalRow): string =>
+  g.direction === 'none' ? 'none' : g.every_days !== null ? 'every ' + g.every_days : judgedOver(g);
+
+/**
+ * The day the goal in force on `day` last changed unit: the start of the goals before it, back to the first one that
+ * counted in another unit. A change of target alone keeps the unit; a stretch with no goal neither keeps nor changes
+ * it. Null when there is no goal on `day`.
+ */
+export function unitSince(def: MetricDef, day: Day): Day | null {
+  const goal = goalOn(def, day);
+  if (!goal) return null;
+  const unit = goalUnit(goal);
+  const earlier = def.goals
+    .filter((g) => g.deleted_at === null && g.valid_from < goal.valid_from && isGoal(g))
+    .sort((a, b) => (a.valid_from > b.valid_from ? -1 : a.valid_from < b.valid_from ? 1 : 0));
+  let since = goal.valid_from;
+  for (const g of earlier) {
+    if (goalUnit(g) !== unit) break;
+    since = g.valid_from;
+  }
+  return since;
+}
+
+/**
+ * The results that count with the goal in force on `day` (a range's last day, or today), oldest first: those in its
+ * unit since that unit last changed. "1 a day" until November and "20 a week" since are never counted together, and
+ * a streak starts again when the unit changes. No stored row changes: the results before stay as they were judged.
+ */
+export function inGoalUnit<J extends Pick<Judged, 'end' | 'goal'>>(
+  def: MetricDef,
+  results: readonly J[],
+  day: Day,
+): J[] {
+  const goal = goalOn(def, day);
+  const since = unitSince(def, day);
+  if (!goal || since === null) return [];
+  const unit = goalUnit(goal);
+  return results.filter((j) => j.end >= since && goalUnit(j.goal) === unit);
+}
 
 const EPSILON = 1e-9;
 

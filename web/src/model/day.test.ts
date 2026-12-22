@@ -1,6 +1,6 @@
 // A value's day (ADR 0013): the local date under the day start (4:00), on the wall clock of the user's time zone, the
 // same across zones and clock changes, and never computed from a UTC time. The plan's failure row "Any: the wrong day".
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { testModel } from '../testing/model';
 import { addDays, dayOf } from './day';
 
@@ -75,4 +75,57 @@ test('a logged day is stored as chosen: its UTC created_at never moves it', asyn
   await m.write(['metrics', metric], ['metric_versions', version], ['metric_values', value]);
   const [back] = await m.db.query('SELECT day, created_at FROM metric_values');
   expect(back).toEqual({ day: '2026-06-09', created_at: createdAt });
+});
+
+describe('on the device’s own clock (no zone named): the same days, read from the Date getters', () => {
+  // Node reads the device's zone from TZ, and follows it when it changes while running: these tests move it, then
+  // put it back by name (taking TZ away would leave the last zone in place).
+  const env = (globalThis as unknown as { process: { env: Record<string, string> } }).process.env;
+  const DEVICE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const onDevice = (zone: string) => void (env.TZ = zone);
+  afterEach(() => onDevice(DEVICE_ZONE));
+
+  test('the day start hour, and midnight', () => {
+    onDevice('Europe/Madrid');
+    const madrid = (local: string) => at(local, 'Europe/Madrid');
+    expect(dayOf(madrid('2026-06-10T03:59'), 4)).toBe('2026-06-09');
+    expect(dayOf(madrid('2026-06-10T04:00'), 4)).toBe('2026-06-10');
+    expect(dayOf(madrid('2026-06-10T00:00'), 4)).toBe('2026-06-09');
+    expect(dayOf(madrid('2026-06-10T00:00'), 0)).toBe('2026-06-10');
+    expect(dayOf(madrid('2026-06-09T23:59'), 0)).toBe('2026-06-09');
+    expect(dayOf(madrid('2027-01-01T00:30'), 4)).toBe('2026-12-31');
+  });
+
+  test('across the clock changes, only the wall clock counts', () => {
+    onDevice('Europe/Madrid');
+    expect(dayOf(at('2026-03-29T01:59', 'Europe/Madrid'), 4)).toBe('2026-03-28');
+    expect(dayOf(at('2026-03-29T03:59', 'Europe/Madrid'), 4)).toBe('2026-03-28');
+    expect(dayOf(at('2026-03-29T04:00', 'Europe/Madrid'), 4)).toBe('2026-03-29');
+    expect(dayOf(new Date('2026-10-25T00:30:00Z'), 4)).toBe('2026-10-24'); // 02:30 summer time
+    expect(dayOf(new Date('2026-10-25T01:30:00Z'), 4)).toBe('2026-10-24'); // 02:30 winter time
+    expect(dayOf(at('2026-10-25T04:00', 'Europe/Madrid'), 4)).toBe('2026-10-25');
+  });
+
+  test.each(['Europe/Madrid', 'America/New_York', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
+    'every 113 minutes of 2026 in %s: the day the zone’s formatter gives',
+    (zone) => {
+      onDevice(zone);
+      const differ: string[] = [];
+      for (let t = Date.parse('2026-01-01T00:00:00Z'); t < Date.parse('2027-01-01T00:00:00Z'); t += 113 * 60_000) {
+        const instant = new Date(t);
+        for (const hour of [0, 4]) {
+          if (dayOf(instant, hour) !== dayOf(instant, hour, zone)) differ.push(`${instant.toISOString()} at ${hour}`);
+        }
+      }
+      expect(differ).toEqual([]);
+    },
+  );
+
+  test('when the computer’s zone changes while the page is open, the day follows it', () => {
+    const instant = new Date('2026-06-10T20:00:00Z');
+    onDevice('Asia/Tokyo'); // 05:00 on 11 June
+    expect(dayOf(instant, 4)).toBe('2026-06-11');
+    onDevice('America/New_York'); // 16:00 on 10 June
+    expect(dayOf(instant, 4)).toBe('2026-06-10');
+  });
 });

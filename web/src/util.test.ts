@@ -1,16 +1,20 @@
 // The date, number and parsing helpers every view leans on: these tests pin what they do, so a change to them can't
 // go unnoticed.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLanguage } from './i18n';
 import {
   addDays,
   daysInclusive,
   firstOfMonth,
   fmt,
   fmtClock,
+  fmtDate,
+  inputNumber,
   isWeekend,
   lastOfMonth,
   listDays,
   longDate,
+  monthName,
   numText,
   parseNumber,
   weekdayIndex,
@@ -77,5 +81,45 @@ describe('numbers', () => {
     expect(parseNumber('3h45', hours)).toBe(3.75);
     expect(parseNumber('45m', hours)).toBe(0.75);
     expect(parseNumber('2h', hours)).toBe(2);
+  });
+});
+
+describe('formatters kept per language', () => {
+  afterEach(() => setLanguage('en'));
+  const numbers = [0, -0, 0.005, 2.5, 7.256, -3.333, 999.995, 1000, 4500.4, 45000, 1234567.891, 1e-7];
+  const days = ['2026-01-01', '2026-03-29', '2026-10-25', '2028-02-29', '2026-12-31'];
+  const written = () => ({
+    fmt: numbers.map(fmt),
+    input: numbers.map(inputNumber),
+    days: days.map((d) => [fmtDate(d), longDate(d), monthName(d.slice(0, 7)), fmtDate(d, { weekday: 'short' })]),
+  });
+  // What the page wrote before it kept its formatters: a new one for every call.
+  const asBefore = (locale: string) => ({
+    fmt: numbers.map((v) => {
+      const r = Math.round(v * 100) / 100 + 0;
+      return Math.abs(r) >= 1000
+        ? Math.round(r).toLocaleString(locale)
+        : r.toLocaleString(locale, { maximumFractionDigits: 2, useGrouping: false });
+    }),
+    input: numbers.map((v) => v.toLocaleString(locale, { maximumFractionDigits: 10, useGrouping: false })),
+    days: days.map((d) => {
+      const at = new Date(d + 'T00:00:00Z');
+      const date = (o?: Intl.DateTimeFormatOptions) => at.toLocaleDateString(locale, { timeZone: 'UTC', ...o });
+      return [
+        date(),
+        date({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        date({ month: 'long', year: 'numeric' }),
+        date({ weekday: 'short' }),
+      ];
+    }),
+  });
+
+  it('write what a new formatter writes, in each language and after switching back', () => {
+    expect(written()).toEqual(asBefore('en-GB'));
+    setLanguage('es');
+    expect(written()).toEqual(asBefore('es-ES'));
+    setLanguage('en');
+    expect(written()).toEqual(asBefore('en-GB'));
+    expect(fmt(2.5)).toBe('2.5');
   });
 });

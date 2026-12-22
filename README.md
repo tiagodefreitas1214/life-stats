@@ -168,10 +168,13 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
   judged. **★** when the ideal was reached in at least half of them, **✓** when the goal was met in at least half,
   **!** when not; never colour alone. A range inside a period still running (this week) shows its progress so far
   against the whole goal ("1 of 3 days so far"), and says "missed" only once that is certain. "None at all" shows
-  the slips and the days since the last one.
+  the slips and the days since the last one. When a goal's unit changes ("1 a day", then "20 a week"), only the
+  periods since then count, in the new unit, and its streak starts again; a new target alone changes nothing.
 - **Over time** charts by day, week or month, with a 7-day average (once 4 of 7 days count), weekends shaded,
   timeline events as small diamonds, and the goal and the ideal as dashed lines (a rate per day or per week) that
-  step where the goal changed. Hover or use ← / → to read a day; **Show as table** lists it all.
+  step where the goal changed. The day, week or month still running is drawn without a goal colour, and left out of
+  "at the goal or better", until its result is certain. Hover or use ← / → to read a day; **Show as table** lists
+  it all.
 - **How your metrics move together** measures the correlation (−1 to +1) of every pair with at least 7 days
   logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Days with nothing logged at all
   are left out, so two +1 counters that both read 0 on days the app was never opened don't look linked; ratings
@@ -183,7 +186,8 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
   is over; a day left blank, unanswered, skipped or paused is unknown and never counts as zero. A rating whose range
   changed is read by percentage on today's range, and only days measured the way they are today count (a new type
   or a unit of another size starts again). A goal's streak counts in its own period: days for "2 L a day", weeks
-  for "3 days a week", months for "4 days a month", times for "every 14 days", each judged by the goal it had then;
+  for "3 days a week", months for "4 days a month", times for "every 14 days", each judged by the goal it had then,
+  and only since the goal last changed its unit (a past year counts in that year's unit);
   "none at all" has its own streak, where a single slip now and then doesn't break it. Today, until it counts,
   doesn't end a streak. Weeks are calendar weeks, Monday to Sunday (or Sunday to Saturday, a setting), and months
   calendar months, so they compare like for like. A week's average needs 5 of its days, a month's 20. Of equal

@@ -1,9 +1,11 @@
 // The Over time chart's data, the Stats cards' pieces, By weekday and the two tables, on the Stats test log.
 import { beforeEach, expect, test } from 'vitest';
 import { readingOn, setWeekStart } from '../data';
-import { bucketsOf, shownOf, statOf, type Shown } from '../stats';
+import { bucketsOf, goalSummary, shownOf, statOf, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
-import { defOf, logged, seedStore, versionOf } from '../testing/fixtures';
+import { defOf, logged, seedMetrics, seedStore, versionOf } from '../testing/fixtures';
+import { loggedOn, TestMetric, typed } from '../testing/metric';
+import { listDays } from '../util';
 import { metricId } from '../testing/local';
 import { deltaOf, sparkOf, splitMain } from './cards';
 import { statsDays, statsLog } from './fixtures';
@@ -74,6 +76,45 @@ test('one week of sleep: the summary, the goal colours and the legend', () => {
     { sw: 'f-low', text: '! Goal missed' },
     { sw: 'weekend', text: 'weekend' },
   ]);
+});
+
+test('the week still running has no goal colour and isn’t counted, unless it is certain: card and chart agree', () => {
+  // Five weeks over from Monday 2 Nov, and this week (7 and 8 Dec) still running.
+  const water = new TestMetric({ name: 'Water' });
+  const litres = water.version('2026-11-02', { unit: 'L' });
+  water.goal('2026-11-02', { measure: 'average', period: 'week', target: 2 });
+  const pages = new TestMetric({ name: 'Pages', summary: 'total' });
+  const page = pages.version('2026-11-02', { unit: 'pages' });
+  pages.goal('2026-11-02', { measure: 'total', period: 'week', target: 20 });
+  // A day's litres and pages in each week over: met, missed, met, met, missed (7 × 2 pages is under 20).
+  const weeks = [
+    [2.5, 4],
+    [1.5, 2],
+    [2.5, 4],
+    [2.5, 4],
+    [1.5, 2],
+  ];
+  const log = listDays('2026-11-02', '2026-12-06').map((d, i) => {
+    const [l, n] = weeks[Math.floor(i / 7)]!;
+    return loggedOn(d, [water, typed(litres, l!)], [pages, typed(page, n!)]);
+  });
+  log.push(loggedOn('2026-12-07', [water, typed(litres, 3)], [pages, typed(page, 25)])); // this week, so far
+  seedMetrics([water, pages], log);
+  const chart = (m: TestMetric) => chartSeries(shownOf(m.def, TODAY)!, bucketsOf('2026-11-02', TODAY, 'week'), 'week');
+  const card = (m: TestMetric) => goalSummary(shownOf(m.def, TODAY)!, '2026-11-02', TODAY)?.text;
+
+  // An average can still move: this week is drawn, in progress, and left out of both.
+  const w = chart(water);
+  expect(w.pts.map((p) => p.status)).toEqual(['ok', 'low', 'ok', 'ok', 'low', 'neutral']);
+  expect(w.pts.at(-1)).toMatchObject({ v: 3, judged: false, statusStr: 'In progress' });
+  expect(card(water)).toBe('Goal met in 3 of 5 weeks');
+  expect(seriesSummary(w, 'week')).toContain('3 of 5 weeks at the goal or better');
+
+  // "At least 20 a week" reached on Monday is certain: met on the chart and on the card.
+  const p = chart(pages);
+  expect(p.pts.at(-1)).toMatchObject({ status: 'ok', judged: true, statusStr: '✓ Goal met' });
+  expect(card(pages)).toBe('Goal met in 4 of 6 weeks');
+  expect(seriesSummary(p, 'week')).toContain('4 of 6 weeks at the goal or better');
 });
 
 test('a mood metric over five weeks gets a trend line and marks the timeline’s events', () => {

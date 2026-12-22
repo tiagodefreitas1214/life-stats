@@ -4,7 +4,8 @@
 import { beforeEach, expect, test } from 'vitest';
 import { changesIn, goalSummary, measuredBefore, shownOf, statOf, type Shown } from './stats';
 import { chartSeries } from './stats/series';
-import { bucketsOf } from './stats';
+import { bucketsOf, dayValues } from './stats';
+import { monthCell } from './stats/tables';
 import { fakeToday } from './testing/clock';
 import { seedMetrics } from './testing/fixtures';
 import { TestMetric, loggedOn, typed } from './testing/metric';
@@ -112,6 +113,62 @@ test('"3 days a week": met and missed weeks, and the streak counted in weeks', (
   expect(stat.sub).toBe('Best streak 3 weeks · current 2');
   expect(stat.goal?.text).toBe('Goal met in 5 of 6 weeks');
   expect(stat.status).toBe('ok');
+});
+
+// ------------------------------------------------------------ a goal whose unit changed
+
+/** "At least 1 a day" from 1 Oct, then "at least 20 a week" from 1 Dec (Tuesday): 2 pages a day, then 4. */
+function pagesThenWeekly() {
+  const m = new TestMetric({ name: 'Pages', summary: 'total' });
+  const v = m.version('2026-10-01', { unit: 'pages' });
+  m.goal('2026-10-01', { target: 1 });
+  m.goal('2026-12-01', { measure: 'total', period: 'week', target: 20 });
+  seedMetrics(
+    [m],
+    listDays('2026-10-01', '2026-12-21').map((d) => loggedOn(d, [m, typed(v, d < '2026-12-01' ? 2 : 4)])),
+  );
+  return m;
+}
+
+test('a goal whose unit changed counts in its new unit only: on 22 Dec, 3 weeks since 1 Dec, not 64 weeks', () => {
+  fakeToday('2026-12-22');
+  const m = pagesThenWeekly();
+  expect(goalSummary(shown(m, '2026-12-22'), '2026-10-01', '2026-12-22')?.text).toBe('Goal met in 3 of 3 weeks');
+  // A range that ends before the change counts in days, and leaves out the week that ends under the new goal.
+  expect(goalSummary(shown(m, '2026-11-30'), '2026-10-01', '2026-11-30')?.text).toBe('Goal met on 61 of 61 days');
+});
+
+test('Months at a glance and the month in numbers count each month in the unit of its own goal', () => {
+  fakeToday('2026-12-22');
+  const m = pagesThenWeekly();
+  const s = shown(m, '2026-12-22');
+  const dv = dayValues(s, '2026-10-01', '2026-12-22');
+  const [, november, december] = bucketsOf('2026-10-01', '2026-12-22', 'month', 'monday');
+  expect(monthCell(s, november!, dv)).toMatchObject({ kind: 'value', status: 'ok' });
+  expect(monthCell(s, november!, dv).title).toContain('Goal met on 30 of 30 days');
+  expect(monthCell(s, december!, dv).title).toContain('Goal met in 3 of 3 weeks');
+  // The Timeline's month numbers are statOf over the month.
+  expect(statOf(shown(m, '2026-11-30'), '2026-11-01', '2026-11-30').goal?.text).toBe('Goal met on 30 of 30 days');
+});
+
+test('a streak starts again when the unit changes: "every day", then "3 days a week"', () => {
+  fakeToday('2026-12-22');
+  const gym = new TestMetric({ name: 'Gym' });
+  gym.version('2026-10-01', { type: 'bool' });
+  gym.goal('2026-10-01', { target: 1 });
+  gym.goal('2026-12-01', { target: 1, days_count: 3, days_limit: 'at_least', period: 'week' });
+  const mwf = (monday: string) => [monday, addDays(monday, 2), addDays(monday, 4)];
+  const yes = [
+    ...listDays('2026-10-01', '2026-11-30'),
+    ...['2026-12-02', '2026-12-04'], // with Monday 30 Nov, 3 days that week
+    ...['2026-12-07', '2026-12-14'].flatMap(mwf),
+    '2026-12-21', // this week, still open
+  ];
+  seedMetrics([gym], yesOn(gym, '2026-10-01', '2026-12-21', yes));
+  // 61 days in a row, then the weeks of 30 Nov, 7 Dec and 14 Dec: the weeks alone make the streak.
+  const stat = statOf(shown(gym, '2026-12-22'), '2026-10-01', '2026-12-22');
+  expect(stat.sub).toBe('Best streak 3 weeks · current 3');
+  expect(stat.goal?.text).toBe('Goal met in 3 of 3 weeks');
 });
 
 // ------------------------------------------------------------ what counts

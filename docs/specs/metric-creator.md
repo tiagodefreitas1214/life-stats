@@ -285,6 +285,29 @@ Numbered as in the plan round.
   a metric's first period, it counts only if it is met.
 - The judging and the checks come in 5.2, the editor in 5.4.
 
+**A goal whose unit changed** (agreed after step 5.3)
+
+- A goal's unit is what its results count: days, weeks, months or years, or the times of "every N days", where each
+  N is a unit of its own. "None at all" counts its slips its own way.
+- Counts and streaks use only the results since the unit last changed, up to the goal in force at the range's end
+  (today, for a range that hasn't ended).
+  - With "at least 1 a day" from 1 Oct and "at least 20 a week" from 1 Dec, the card on 22 Dec counts the weeks from
+    the week of 30 Nov, never the 61 days before. A range that ends on 30 Nov counts those days.
+  - A change of target alone ("20 a week", then "25 a week") changes nothing. A stretch without a goal doesn't change
+    the unit either.
+  - The streak starts again when the unit changes.
+- No stored row changes: each period keeps the goal it was judged by.
+- This holds wherever results are counted or streaks shown: the Stats cards, Months at a glance, the Timeline's
+  month numbers, Records and the Log's week line. Records count with the goal at the end of the range, so a past
+  year counts in that year's unit.
+
+**A period still running on a chart** (agreed after step 5.3)
+
+- A week, month or year still running is drawn, with no goal colour, and the chart's sentence doesn't count it,
+  unless its result is already certain (an "at least" total already reached, an "at most" one already over).
+- So the chart's "16 of 23 weeks at the goal or better" says the same as the card's "goal met in 16 of 23 weeks"
+  when the bars are the goal's own period.
+
 **The first day**
 
 - `metrics.tracked_from` goes: a metric's first day is its first version's `valid_from`.

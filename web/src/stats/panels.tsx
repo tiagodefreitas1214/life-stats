@@ -1,8 +1,9 @@
 // The Stats panels under the cards: Months at a glance, By weekday, Everything logged in this range, and the export
 // links. (How the metrics move together is in correlations/.)
+import { memo } from 'react';
 import { CatDot } from '../components/CatDot';
 import { catVars, groupedDefs, loggedDay, shortName } from '../data';
-import { t } from '../i18n';
+import { t, type Language } from '../i18n';
 import { goDay } from '../log/session';
 import type { MetricDef } from '../metrics/defs';
 import { showView } from '../nav';
@@ -189,8 +190,21 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: Metr
   );
 }
 
-/** Every day logged in the range, newest first; a click opens the day in the Log. */
-export function LoggedPanel({ from, to }: { from: string; to: string }) {
+/**
+ * Every day logged in the range, newest first; a click opens the day in the Log. It reads every metric on every
+ * logged day (40,000 cells in five years), so it is drawn again only when what it shows can change: the range, the
+ * store (`version`: the log, the definitions, a skip, the week start) or the language. A new grouping or charted
+ * metric leaves it as it is.
+ */
+export const LoggedPanel = memo(function LoggedPanel({
+  from,
+  to,
+}: {
+  from: string;
+  to: string;
+  version: number;
+  language: Language;
+}) {
   const days = listDays(from, to)
     .reverse()
     .filter((d) => loggedDay(d) !== undefined);
@@ -260,4 +274,4 @@ export function LoggedPanel({ from, to }: { from: string; to: string }) {
       </div>
     </div>
   );
-}
+});

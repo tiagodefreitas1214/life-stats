@@ -124,8 +124,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     (`validate.ts`: the spec's "Checks before saving", each problem naming its field and row; the import, `checkModel`
     and later the editor use it), what it says on each day, logged or not, never throwing (`reading.ts`: what can't be
     read is logged, marked `unreadable` and never counted), ratings by percentage (`scale.ts`), goals judged by day
-    or period (`goals.ts`), streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build
-    definitions with `testing/metric.ts`.
+    or period and counted only in the unit of the goal at a range's end since it last changed (`goals.ts`,
+    `inGoalUnit`), streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build definitions with
+    `testing/metric.ts`.
   - One folder per view, its rules (no DOM) next to its components: `log/` (a card per metric drawn with the version
     in force on the open day; the draft holds only what was touched; a default is a dashed suggestion, stored only when
     pressed; the week line from `metrics/goals.ts`, in `week.ts`), `stats/`, `correlations/` (inside Stats:

@@ -6,7 +6,7 @@ import { judgedOf, metricLog, readingsIn, readingsOf, today, weekStart } from '.
 import { t } from '../i18n';
 import { daysFrom, periodOf } from '../metrics/calendar';
 import { goalOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
-import { goalKind, goalValue, judgeEveryDays, judgeGoal, type Judged } from '../metrics/goals';
+import { goalKind, goalValue, inGoalUnit, judgeEveryDays, judgeGoal, type Judged } from '../metrics/goals';
 import { readDays, type DayLog, type Reading } from '../metrics/reading';
 import { judgeSlips } from '../metrics/slips';
 import type { Day, MetricGoalRow, MetricVersionRow } from '../model/types';
@@ -110,7 +110,10 @@ export function weekLine(def: MetricDef, day: Day, draft: Answer | undefined): W
     const last = results.filter((j) => j.goal.every_days !== null).at(-1);
     return { text: week(everyDaysText(last)), meter: null };
   }
-  const judged = judgeGoal(def, readings, now, weekStart()).filter((j) => j.start >= start && j.end <= end);
+  // Only this week's results in the unit of its goal: a change from "every 3 days" to "2 L a day" on Wednesday
+  // leaves no time of the old goal among the days counted.
+  const thisWeek = judgeGoal(def, readings, now, weekStart()).filter((j) => j.start >= start && j.end <= end);
+  const judged = inGoalUnit(def, thisWeek, judgeDay);
   const ideal = goal.ideal !== null ? ' · ' + t('log.ideal', { v: idealText(version, goal, kind) }) : '';
   if (kind === 'days') {
     const period = judged.find((j) => j.start === start);
