@@ -3,6 +3,7 @@
 // it is drawn and again when the window changes size.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
+import { CardBoundary } from '../components/CardBoundary';
 import { catVars, groupedDefs } from '../data';
 import { t } from '../i18n';
 import { TimeSeries, type TimeSeriesProps } from '../charts/TimeSeries';
@@ -90,14 +91,16 @@ export function OverTime(p: {
             <span>{seriesSummary(s, chart.gran)}</span>
           </div>
           {s.withData.length ? (
-            <TimeSeries
-              key={draw}
-              {...props}
-              width={width}
-              animate={resized !== draw}
-              active={active}
-              onHover={(i) => setHover({ draw, i })}
-            />
+            <CardBoundary name="chart">
+              <TimeSeries
+                key={draw}
+                {...props}
+                width={width}
+                animate={resized !== draw}
+                active={active}
+                onHover={(i) => setHover({ draw, i })}
+              />
+            </CardBoundary>
           ) : (
             <div className="empty">{t('overTime.nothingFor', { names: s.s.name })}</div>
           )}

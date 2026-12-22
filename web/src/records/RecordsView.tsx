@@ -3,6 +3,7 @@
 // picks what to show.
 import { useState, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
+import { CardBoundary } from '../components/CardBoundary';
 import { CatHead } from '../components/CatHead';
 import { catVars, dataStartDay, DEFS, groupedDefs, today } from '../data';
 import { t } from '../i18n';
@@ -38,13 +39,15 @@ export function RecordsView() {
       note={recordsNote(scope, range)}
       overview={
         logging ? (
-          <article className="rec rec-wide">
-            <div className="rec-head">
-              <span className="rec-name">{t('records.logging')}</span>
-              <span className="hint">{t('records.loggingHint')}</span>
-            </div>
-            <Rows rows={[logging]} />
-          </article>
+          <CardBoundary name="records">
+            <article className="rec rec-wide">
+              <div className="rec-head">
+                <span className="rec-name">{t('records.logging')}</span>
+                <span className="hint">{t('records.loggingHint')}</span>
+              </div>
+              <Rows rows={[logging]} />
+            </article>
+          </CardBoundary>
         ) : null
       }
       list={groupedDefs().map((g) => {
@@ -55,7 +58,9 @@ export function RecordsView() {
             <CatHead cat={g.cat} />
             <div className="recgrid">
               {defs.map((def) => (
-                <MetricCard key={def.metric.id} def={def} range={range} scope={scope} />
+                <CardBoundary key={def.metric.id} name="records">
+                  <MetricCard def={def} range={range} scope={scope} />
+                </CardBoundary>
               ))}
             </div>
           </section>

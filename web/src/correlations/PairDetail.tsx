@@ -1,6 +1,7 @@
 // One pair explained: what the log shows, how big and how sure, the gauge, its chart, and what it could mean.
 import type { ReactNode } from 'react';
 import { Scatter, Strip } from '../charts/Scatter';
+import { CardBoundary } from '../components/CardBoundary';
 import { t } from '../i18n';
 import { plural } from '../util';
 import { MIN_PAIR_DAYS, confidenceOf, fisherCI, medianSplit, slopeOf } from './maths';
@@ -66,7 +67,11 @@ export function PairDetail({ cell, cols, lag }: { cell: Cell | null; cols: Colum
       ) : (
         <Measured f={f} r={r} />
       )}
-      {n > 0 && <PairChart f={f} />}
+      {n > 0 && (
+        <CardBoundary name="chart">
+          <PairChart f={f} />
+        </CardBoundary>
+      )}
       {n > 0 && !(a.version.type === 'bool' && b.version.type === 'bool') && (
         <p className="hint">{t('corr.dotHint')}</p>
       )}

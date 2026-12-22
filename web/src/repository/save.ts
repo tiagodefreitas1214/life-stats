@@ -53,6 +53,13 @@ export function planAnswer(
   if (version.input === 'increment') {
     // The day's total as it reads now: its typed value plus the taps that measure the same way.
     const current = readDay(def, day, { value: liveValue, taps: held.taps }, day);
+    if (current.marks.includes('unreadable')) {
+      // Nothing can be added to a total that can't be read: the answer replaces what is stored.
+      const out = dropTaps();
+      if (liveValue) out.push({ table: 'metric_values', id: liveValue.id, set: deleted });
+      const row = rows.increment(def.metric.id, day, version.id, number!, { source: 'manual' });
+      return [...out, { table: 'metric_increments', insert: row }];
+    }
     const total =
       current.kind === 'logged' && current.version && sameMeasurement(current.version, version) ? current.value! : 0;
     const amount = tidy(number! - total);

@@ -39,10 +39,10 @@ beforeEach(() => {
   seedStore();
 });
 
-test('a new day: nothing is shown as logged; a default is a hint only (coffee’s 0, anger’s lowest level)', () => {
+test('a new day: nothing is shown as logged; a default is a hint only (coffee’s 0, read’s No, anger’s lowest level)', () => {
   expect(shown('sleep')).toEqual({ value: null, level: null, hint: null }); // required, unanswered
   expect(shown('gym')).toEqual({ value: null, level: null, hint: null });
-  expect(shown('read')).toEqual({ value: null, level: null, hint: null });
+  expect(shown('read')).toEqual({ value: null, level: null, hint: { value: 0, level: null, from: null } });
   expect(shown('coffee')).toEqual({ value: null, level: null, hint: { value: 0, level: null, from: null } });
   expect(shown('anger')).toMatchObject({ value: null, level: null, hint: { level: levelId('anger', 'None') } });
   expect(card('sleep').reading.kind).toBe('unanswered');

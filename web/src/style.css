@@ -1603,6 +1603,14 @@ svg text.num {
   border-left: 1.5px dashed var(--muted);
   vertical-align: -2px;
 }
+/* A card whose drawing failed (CardBoundary): it says so in its place, and the rest of the page goes on. */
+.cardfail {
+  padding: 12px;
+  color: var(--muted);
+  font-size: calc(13px * var(--text-scale));
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+}
 .empty {
   padding: 40px 12px;
   text-align: center;

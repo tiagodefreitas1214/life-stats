@@ -3,7 +3,8 @@
     "title": "Life Stats",
     "openElsewhere": "Life Stats ya está abierto en otra pestaña o ventana. Usa esa, o ciérrala y vuelve a cargar esta página.",
     "cantOpen": "Life Stats no puede abrir sus datos: {{message}}",
-    "cantRead": "Life Stats no puede leer sus datos: {{message}}"
+    "cantRead": "Life Stats no puede leer sus datos: {{message}}",
+    "cardFailed": "Esta parte no se pudo dibujar. El resto de la página funciona y tus datos siguen igual."
   },
   "tabs": {
     "label": "Secciones",
@@ -522,6 +523,7 @@
     "keptFrom": "Último registro el {{date}}: se muestra hasta que registres este día",
     "otherVersion": "Anotado cuando se medía de otra forma",
     "outOfRange": "Fuera de sus límites, y cuenta igual",
+    "unreadable": "Guardado de una forma que no se puede leer, así que no cuenta: anótalo de nuevo para sustituirlo",
     "goalAtLeast": "objetivo {{v}} o más",
     "goalAtMost": "objetivo {{v}} como mucho",
     "goalBetween": "objetivo de {{low}} a {{high}}",

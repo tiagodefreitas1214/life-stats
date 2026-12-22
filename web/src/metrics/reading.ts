@@ -42,8 +42,11 @@ export type ReadingKind =
   /** After today. */
   | 'later';
 
-/** Out of an amount's limits or a rating's range; a level no longer offered; another type, unit or range. */
-export type ReadingMark = 'out_of_range' | 'retired_level' | 'other_version';
+/**
+ * Out of an amount's limits or a rating's range; a level no longer offered; another type, unit or range; or stored in
+ * a way that can't be read (a version or level the metric doesn't have, a number that isn't one): never counted.
+ */
+export type ReadingMark = 'out_of_range' | 'retired_level' | 'other_version' | 'unreadable';
 
 export interface Reading {
   day: Day;
@@ -76,6 +79,7 @@ export interface DayLog {
 export type MetricLog = ReadonlyMap<Day, DayLog>;
 
 const NONE: readonly ReadingMark[] = [];
+const UNREADABLE: readonly ReadingMark[] = ['unreadable'];
 
 /** The reading of every day from `from` to `to`, both included, in order. */
 export function readDays(def: MetricDef, from: Day, to: Day, log: MetricLog, today: Day): Reading[] {
@@ -153,7 +157,8 @@ export function defaultOn(
 /**
  * A day's logged reading, or null when nothing live was logged. Its total is the typed value plus the taps that
  * measure the same way, whichever version is in force (ADR 0015): from typed to +1 the taps add to the day's value;
- * values of another type or unit are never added.
+ * values of another type or unit are never added. A live row that can't be read makes the whole day unreadable
+ * rather than a total that leaves part of it out: it is logged, never counted, and a new answer replaces it.
  */
 function readLogged(
   def: MetricDef,
@@ -163,27 +168,40 @@ function readLogged(
   today: Day,
 ): Reading | null {
   const typed = entry.value && !entry.value.deleted_at ? entry.value : null;
-  const typedVersion = typed ? versionById(def, typed.version_id) : null;
+  const liveTaps = (entry.taps ?? []).filter((t) => !t.deleted_at);
+  if (!typed && liveTaps.length === 0) return null;
+  const unreadable = (readWith: MetricVersionRow | null): Reading => ({
+    day,
+    kind: 'logged',
+    value: null,
+    level: null,
+    version: readWith,
+    counts: false,
+    from: null,
+    marks: UNREADABLE,
+  });
   const taps: { amount: number; version: MetricVersionRow }[] = [];
-  for (const t of entry.taps ?? []) {
-    const version = t.deleted_at ? null : versionById(def, t.version_id);
-    if (version) taps.push({ amount: t.amount, version });
+  for (const t of liveTaps) {
+    const version = versionById(def, t.version_id);
+    if (!version || !Number.isFinite(t.amount)) return unreadable(inForce);
+    taps.push({ amount: t.amount, version });
   }
   let version: MetricVersionRow;
   let value: number;
   let level: MetricLevelRow | null = null;
-  if (typed && typedVersion) {
+  if (typed) {
+    const typedVersion = versionById(def, typed.version_id);
+    if (!typedVersion) return unreadable(inForce);
     version = typedVersion;
     if (typedVersion.type === 'level') {
       level = typed.level_id === null ? null : levelById(def, typed.level_id);
-      if (!level) return null;
+      if (!level) return unreadable(typedVersion);
       value = level.score;
     } else {
-      if (typed.value === null) return null;
+      if (typeof typed.value !== 'number' || !Number.isFinite(typed.value)) return unreadable(typedVersion);
       value = typed.value + sum(taps, typedVersion);
     }
   } else {
-    if (taps.length === 0) return null;
     const own =
       taps.find((t) => t.version.id === inForce?.id) ??
       taps.find((t) => inForce && sameMeasurement(t.version, inForce));

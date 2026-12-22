@@ -2,6 +2,7 @@
 // timeline, newest first, grouped by year and month, with search and tag filters. Each month can show its numbers
 // next to the month before.
 import { useState } from 'react';
+import { CardBoundary } from '../components/CardBoundary';
 import { DEFS, events, repository, setEvents, today } from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
@@ -133,28 +134,34 @@ export function TimelineView({ open }: { open: boolean }) {
             <section key={year} className="ev-year" aria-label={year}>
               <h3 className="ev-yearhead">{year}</h3>
               {list.map(({ month, list: monthEvents }) => (
-                <section key={month} className="ev-month" aria-label={monthName(month)}>
-                  <div className="ev-monthhead">
-                    <h4>{fmtDate(month + '-01', { month: 'long' })}</h4>
-                    <span className="hint">{plural(monthEvents.length, 'event')}</span>
-                  </div>
-                  <div className="ev-list">
-                    {monthEvents.map((ev) => (
-                      <EventCard key={ev.id} ev={ev} onProblem={setStatus} />
-                    ))}
-                  </div>
-                  <details
-                    className="ev-numbers"
-                    open={months[month] ?? false}
-                    onToggle={(e) => {
-                      const isOpen = e.currentTarget.open;
-                      setMonths((m) => ({ ...m, [month]: isOpen }));
-                    }}
-                  >
-                    <summary>{t('timeline.inNumbers')}</summary>
-                    {month in months ? <MonthNumbers month={month} /> : null}
-                  </details>
-                </section>
+                <CardBoundary key={month} name="month">
+                  <section className="ev-month" aria-label={monthName(month)}>
+                    <div className="ev-monthhead">
+                      <h4>{fmtDate(month + '-01', { month: 'long' })}</h4>
+                      <span className="hint">{plural(monthEvents.length, 'event')}</span>
+                    </div>
+                    <div className="ev-list">
+                      {monthEvents.map((ev) => (
+                        <EventCard key={ev.id} ev={ev} onProblem={setStatus} />
+                      ))}
+                    </div>
+                    <details
+                      className="ev-numbers"
+                      open={months[month] ?? false}
+                      onToggle={(e) => {
+                        const isOpen = e.currentTarget.open;
+                        setMonths((m) => ({ ...m, [month]: isOpen }));
+                      }}
+                    >
+                      <summary>{t('timeline.inNumbers')}</summary>
+                      {month in months ? (
+                        <CardBoundary name="month-numbers">
+                          <MonthNumbers month={month} />
+                        </CardBoundary>
+                      ) : null}
+                    </details>
+                  </section>
+                </CardBoundary>
               ))}
             </section>
           ))

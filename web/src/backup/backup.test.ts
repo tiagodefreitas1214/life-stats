@@ -32,6 +32,7 @@ async function everyKindOfRow(): Promise<TestModel> {
   const old1 = r.version(old.id, '2026-01-01');
   const light = r.level(sleep.id, 0, 'Light', { hint: 'Woke up\ntwice', color: 'amber' });
   const deep = r.level(sleep.id, 1, 'Deep', { retired_from: '2026-06-01' });
+  const restless = r.level(sleep.id, 2, 'Restless');
   const list = r.list({ name: 'Morning' });
   const relapse = r.event('2026-05-02', { kind: 'relapse', title: 'Slipped', metric_id: smoking.id });
   const goalReach = r.yearGoal(2026, 'reach', 'Read 30 books', { target: 30, unit: 'books', measure: 'sum' });
@@ -63,6 +64,7 @@ async function everyKindOfRow(): Promise<TestModel> {
     ['metric_versions', r.version(water.id, '2026-02-01', { deleted_at: DELETED })],
     ['metric_levels', light],
     ['metric_levels', deep],
+    ['metric_levels', restless],
     ['metric_goals', r.goal(sleep.id, '2026-01-01', { direction: 'at_most', target: light.score })],
     [
       'metric_goals',
