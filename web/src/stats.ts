@@ -401,7 +401,7 @@ function goalAmount(s: Shown, goalVersion: MetricVersionRow, n: number, day: Day
 }
 
 /** What one day must be: "7.5 h or more", "at most 2", "70 to 75 kg", "Good or higher". */
-function conditionText(s: Shown, goal: MetricGoalRow, goalVersion: MetricVersionRow, day: Day): string {
+export function conditionText(s: Shown, goal: MetricGoalRow, goalVersion: MetricVersionRow, day: Day): string {
   const n = (x: number | null) => goalAmount(s, goalVersion, x ?? 0, day);
   const level = s.version.type === 'level';
   if (goal.direction === 'between') return t('goal.between', { low: n(goal.target), high: n(goal.target_high) });
@@ -554,7 +554,8 @@ export function goalLineOf(s: Shown, b: Bucket, gran: Gran): GoalLine | null {
   const perChart = gran === 'day' ? 1 : 7;
   if (s.summary === 'average') {
     if (kind === 'total') return null;
-    if (kind === 'days') return line(on(goal.target), on(goal.target_high), null);
+    // A number of days asks something of each day: a week's or a month's average isn't what it judges.
+    if (kind === 'days') return gran === 'day' ? line(on(goal.target), on(goal.target_high), null) : null;
     return line(on(goal.target), on(goal.target_high), on(goal.ideal));
   }
   if (s.summary === 'total') {

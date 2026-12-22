@@ -438,6 +438,9 @@
     "goalAtMost": "objetivo como mucho {{v}}",
     "goalBetween": "objetivo de {{low}} a {{high}}",
     "atGoal": "{{hits}} de {{n}} en el objetivo o mejor",
+    "undecided": "Sin decidir: falta responder un día obligatorio",
+    "daysAt": "{{done}} de {{days}} con {{cond}}",
+    "daysAtMost": "{{days}} con {{cond}} · objetivo como mucho {{limit}}",
     "change": "cambio de medida",
     "otherWayBefore": "antes se medía de otra forma",
     "rangeFrom": "{{min}}–{{max}} desde aquí"

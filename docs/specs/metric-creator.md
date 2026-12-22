@@ -301,12 +301,23 @@ Numbered as in the plan round.
   month numbers, Records and the Log's week line. Records count with the goal at the end of the range, so a past
   year counts in that year's unit.
 
-**A period still running on a chart** (agreed after step 5.3)
+**A chart's periods, as the goal judged them** (agreed after step 5.3)
 
-- A week, month or year still running is drawn, with no goal colour, and the chart's sentence doesn't count it,
-  unless its result is already certain (an "at least" total already reached, an "at most" one already over).
-- So the chart's "16 of 23 weeks at the goal or better" says the same as the card's "goal met in 16 of 23 weeks"
-  when the bars are the goal's own period.
+- When a bucket is the goal's own period (a week of a goal judged by the week, a day of a daily one), its colour,
+  its status words and its place in "N of M at the goal or better" come from the goal's judgement, finished or not:
+  - met, or met with the ideal: its colour, counted as a hit;
+  - missed: its colour, counted;
+  - undecided (a required day left unanswered): no goal colour, counted in M but not as a hit, as the card does; the
+    tooltip says why;
+  - open, or nothing to judge (such as a first week that wasn't met): no goal colour, not counted.
+- This doesn't depend on a goal line. So the chart grouped by the goal's period gives the same two numbers as the
+  card: "15 of 22 weeks at the goal or better" next to "goal met in 15 of 22 weeks".
+- Any other bucket is compared with its goal line, only a reference, and while it still runs it has no goal colour
+  and isn't counted.
+- A goal that counts days ("7.5 h or more on 5 days a week"), on an amount or a rating, has no line on the week and
+  month charts: their point is an average, and the goal isn't about it. Its own periods say "4 of 5 days at 7.5 h or
+  more" in the tooltip. The day chart keeps the daily line.
+- A yes/no is never charted day by day, so a yes/no goal judged by the day has no chart grouped by its period.
 
 **The first day**
 

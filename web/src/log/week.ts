@@ -140,10 +140,12 @@ export function weekLine(def: MetricDef, day: Day, draft: Answer | undefined): W
     const avgText = avg === null ? t('log.nothingYet') : t('stat.average', { v: amountText(version, avg) });
     return { text: week(avgText + ' · ' + goalWords(version, goal)) + ideal, meter: null };
   }
-  // A daily goal: the days of this week on goal, of those it asked for so far.
+  // A daily goal: the days of this week on goal, of those it asked for so far. A yes/no's goal is the yes itself,
+  // so it needs no words ("goal 1 or more" would say nothing).
   const days = judged.filter((j) => j.verdict === 'met' || j.verdict === 'missed');
   const met = days.filter((j) => j.verdict === 'met').length;
-  const text = week(t('stat.ofDays', { done: met, count: days.length }) + ' · ' + goalWords(version, goal)) + ideal;
+  const done = t('stat.ofDays', { done: met, count: days.length });
+  const text = week(version.type === 'bool' ? done : done + ' · ' + goalWords(version, goal)) + ideal;
   return { text, meter: null };
 }
 

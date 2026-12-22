@@ -172,9 +172,10 @@ Windows app, `data/config.json` from source). Edit it and reload the page (F5); 
   periods since then count, in the new unit, and its streak starts again; a new target alone changes nothing.
 - **Over time** charts by day, week or month, with a 7-day average (once 4 of 7 days count), weekends shaded,
   timeline events as small diamonds, and the goal and the ideal as dashed lines (a rate per day or per week) that
-  step where the goal changed. The day, week or month still running is drawn without a goal colour, and left out of
-  "at the goal or better", until its result is certain. Hover or use ← / → to read a day; **Show as table** lists
-  it all.
+  step where the goal changed. Grouped by the goal's own period, each day, week or month is coloured and counted as
+  the goal judged it, so "15 of 22 weeks at the goal or better" matches the card; one still running, or not judged,
+  has no goal colour. A goal of days ("7.5 h on 5 days a week") has no line on the week and month charts, and their
+  tooltip says "4 of 5 days at 7.5 h or more". Hover or use ← / → to read a day; **Show as table** lists it all.
 - **How your metrics move together** measures the correlation (−1 to +1) of every pair with at least 7 days
   logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Days with nothing logged at all
   are left out, so two +1 counters that both read 0 on days the app was never opened don't look linked; ratings

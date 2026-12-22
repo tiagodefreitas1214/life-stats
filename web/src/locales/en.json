@@ -438,6 +438,9 @@
     "goalAtMost": "goal at most {{v}}",
     "goalBetween": "goal {{low}} to {{high}}",
     "atGoal": "{{hits}} of {{n}} at the goal or better",
+    "undecided": "Undecided: a required day is still unanswered",
+    "daysAt": "{{done}} of {{days}} at {{cond}}",
+    "daysAtMost": "{{days}} at {{cond}} · goal at most {{limit}}",
     "change": "measurement changed",
     "otherWayBefore": "measured another way before",
     "rangeFrom": "{{min}}–{{max}} from here"
