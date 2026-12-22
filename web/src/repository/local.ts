@@ -109,14 +109,14 @@ export class LocalRepository implements Repository {
     const { from, to } = checkRange(range);
     const levels = await this.levelIndex();
     // One row per day, its values gathered by SQLite as JSON: reading a row out of SQLite WASM costs far more than
-    // parsing it, so this is six times faster on five years than a row per value. A yes/no comes out as true or
-    // false, a level as its id (the only text), anything else as its number.
+    // parsing it, so this is six times faster on five years than a row per value. A level comes out as its id (the
+    // only text; its row holds no number), a yes/no as true or false, anything else as its number.
     const values = await this.db.query<{ day: string; vals: string; created_at: string; updated_at: string }>(
       `SELECT v.day, MIN(v.created_at) AS created_at, MAX(v.updated_at) AS updated_at,
          json_group_object(v.metric_id, CASE
+           WHEN ver.type = 'level' THEN v.level_id
            WHEN v.value IS NULL THEN NULL
            WHEN ver.type = 'bool' THEN json(CASE WHEN v.value <> 0 THEN 'true' ELSE 'false' END)
-           WHEN ver.type = 'level' THEN v.level_id
            ELSE v.value END) AS vals
        FROM metric_values v JOIN metric_versions ver ON ver.id = v.version_id
        WHERE v.deleted_at IS NULL AND v.day >= ? AND v.day <= ?
@@ -220,7 +220,12 @@ export class LocalRepository implements Repository {
       const { number, levelId } = this.encode(defs, shape, value);
       const row = rows.value(metric.id, day, version.id, number, { level_id: levelId });
       const old = stored.get(row.id);
-      if (!old) {
+      if (number === null && levelId === null) {
+        // A live row always holds a number or a level (ADR 0015): clearing a value deletes its row.
+        if (old && old.deleted_at === null) {
+          statements.push(update('metric_values', row.id, { updated_at: now, deleted_at: now }));
+        }
+      } else if (!old) {
         statements.push(insert('metric_values', row));
       } else if (
         old.deleted_at !== null ||
@@ -342,7 +347,7 @@ export class LocalRepository implements Repository {
   async skip(day: string, metrics: string[]) {
     checkDay(day);
     const defs = await readDefinitions(this.db);
-    checkSkip(metrics, new Set(defs.metrics.filter((m) => m.required).map((m) => m.id)));
+    checkSkip(metrics, new Set(defs.metrics.filter((m) => versionFor(defs, m.id, day).required).map((m) => m.id)));
     const now = this.stamp();
     const rows = this.rows(now);
     const statements: Statement[] = [];
@@ -398,14 +403,14 @@ export class LocalRepository implements Repository {
     };
   }
 
-  /** A value as its columns: a number (yes is 1, no is 0, a level its score) and, for a level, its id. */
+  /** A value as its columns: a number (yes is 1, no is 0), or, for a level, only its id: its score is read through it. */
   private encode(defs: Definitions, m: Metric, value: Value): { number: number | null; levelId: string | null } {
     if (value === null) return { number: null, levelId: null };
     if (typeof value === 'boolean') return { number: value ? 1 : 0, levelId: null };
     if (m.type === 'level') {
       const level = (defs.levels.get(m.key) ?? [])[value];
       if (!level) throw new Error(m.label + ' has no level ' + value);
-      return { number: level.score, levelId: level.id };
+      return { number: null, levelId: level.id };
     }
     return { number: value, levelId: null };
   }

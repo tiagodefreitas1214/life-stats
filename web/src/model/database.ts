@@ -1,4 +1,4 @@
-// Making and opening a database of schema version 1 (ADR 0013). database_info is local to the device: it holds the
+// Making and opening a database of the current schema version (ADR 0013, 0015). database_info is local to the device: it holds the
 // schema version, whether the data is the demo's or the user's, and the local profile id that every synced row
 // carries as user_id from the first write. That id is made once, here, and never changes.
 import type { SqlDriver, Statement } from '../db/driver';
@@ -40,8 +40,25 @@ export async function readInfo(db: SqlDriver): Promise<DatabaseInfoRow | null> {
 }
 
 /**
- * The database's info, making the database first if it is empty. A database of another schema version is refused:
- * until 0.7.0 there are no migrations (the demo is rebuilt instead).
+ * A database made for another schema version. There are no migrations before 0.7.0 (ADR 0015):
+ * repository/start.ts rebuilds an older demo, and one that holds the user's own data is refused and left as it is.
+ */
+export class OtherSchema extends Error {
+  constructor(readonly info: DatabaseInfoRow) {
+    super(
+      `This database has schema version ${info.schema_version}, and this app reads version ${SCHEMA_VERSION}. ` +
+        (info.origin === 'user'
+          ? 'It holds your own data, so nothing was changed. There are no migrations before 0.7.0: keep its folder ' +
+            'somewhere safe, and start again with an empty database.'
+          : 'There are no migrations before 0.7.0: start again with an empty database.'),
+    );
+    this.name = 'OtherSchema';
+  }
+}
+
+/**
+ * The database's info, making the database first if it is empty. A database of another schema version is refused
+ * (OtherSchema) before anything is read or written.
  */
 export async function openDatabase(db: SqlDriver, originIfNew: Origin): Promise<DatabaseInfoRow> {
   let info = await readInfo(db);
@@ -50,11 +67,6 @@ export async function openDatabase(db: SqlDriver, originIfNew: Origin): Promise<
     info = await readInfo(db);
     if (!info) throw new Error('The new database lost its database_info row.');
   }
-  if (info.schema_version !== SCHEMA_VERSION) {
-    throw new Error(
-      `This database has schema version ${info.schema_version}, and this app reads version ${SCHEMA_VERSION}. ` +
-        'There are no migrations before 0.7.0: start again with an empty database.',
-    );
-  }
+  if (info.schema_version !== SCHEMA_VERSION) throw new OtherSchema(info);
   return info;
 }

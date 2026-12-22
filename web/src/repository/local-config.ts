@@ -2,9 +2,13 @@
 // levels and goals, and the user's settings) and of the shape the page knows them in (types.ts's Config). A metric's
 // key in that shape is its id; a category's or a tag's is its built-in key, or else its id (a category) or its
 // name (a tag, as events carry tags by name).
+//
+// Until step 5.2d the page still reads metrics in that shape, which knows only a floor and a target per day or week:
+// metricOf maps schema version 2's goals onto it as closely as it can (ADR 0015). Goals it can't express (between,
+// at most a number of days, every N days, none at all) are left out until the views read the new model.
 import type { SqlDriver } from '../db/driver';
 import { inOrder } from '../model/positions';
-import { inForceOn } from '../model/read';
+import { inForceOn, isGoal } from '../model/read';
 import type {
   CategoryRow,
   Day,
@@ -16,6 +20,46 @@ import type {
   UserSettingRow,
 } from '../model/types';
 import type { Config, Metric } from '../types';
+
+type LegacyGoal = NonNullable<Metric['goal']>;
+
+/** How many days each goal period has, to put a month's or a year's goal per week in today's page shape. */
+const PERIOD_DAYS = { day: 1, week: 7, month: 30, year: 365 } as const;
+
+/** How many weekdays a goal's weekday bits ask for (Monday 1 … Sunday 64). */
+const weekdayCount = (bits: number) => [1, 2, 4, 8, 16, 32, 64].filter((b) => bits & b).length;
+
+/** How today's page sums a metric up: from its type, its summary, and a goal that counts days over a threshold. */
+function statOf(m: MetricRow, v: MetricVersionRow, goal: MetricGoalRow | null): Metric['stat'] {
+  if (v.type === 'bool' || v.type === 'level') return 'count';
+  if (v.type === 'scale') return 'avg';
+  if (goal?.measure === 'day' && goal.days_count !== null && goal.direction === 'at_least' && goal.target !== null) {
+    return 'countAtLeast';
+  }
+  return m.summary === 'total' ? 'sum' : 'avg';
+}
+
+/** A version 2 goal in today's page shape (a floor and a target, per day or per week), or undefined when it has none. */
+function legacyGoal(v: MetricVersionRow, goal: MetricGoalRow | null): LegacyGoal | undefined {
+  if (!goal || !isGoal(goal) || goal.target === null) return undefined;
+  if (goal.direction !== 'at_least' && goal.direction !== 'at_most') return undefined;
+  if (goal.every_days !== null || goal.days_limit === 'at_most') return undefined;
+  const lower = goal.direction === 'at_most' ? { lowerIsBetter: true } : {};
+  const perWeek = (n: number) => Math.round(((n * 7) / PERIOD_DAYS[goal.period]) * 10) / 10;
+  const pair = (target: number, ideal: number | null): LegacyGoal =>
+    ideal === null ? { target } : { floor: target, target: ideal };
+  if (goal.measure === 'day' && goal.days_count !== null) {
+    return { ...pair(perWeek(goal.days_count), goal.ideal === null ? null : perWeek(goal.ideal)), per: 'week' };
+  }
+  if (goal.measure === 'day' && goal.weekdays !== null && v.type === 'bool') {
+    return { floor: weekdayCount(goal.weekdays), per: 'week' };
+  }
+  if (goal.measure === 'total') {
+    return { ...pair(perWeek(goal.target), goal.ideal === null ? null : perWeek(goal.ideal)), per: 'week', ...lower };
+  }
+  // An average, or a daily mark: today's page measures both against the average.
+  return { ...pair(goal.target, goal.ideal), ...lower };
+}
 
 /** Everything that describes the metrics, read at once: a handful of small queries. */
 export interface Definitions {
@@ -74,7 +118,8 @@ export const tagKey = (t: TagRow) => t.key ?? t.name;
 /** A metric as the page knows it, measured as on `day`. Fields that hold their default are left out. */
 export function metricOf(defs: Definitions, m: MetricRow, day: Day): Metric {
   const v = versionFor(defs, m.id, day);
-  const out: Metric = { key: m.id, label: m.name, type: v.type, stat: v.stat };
+  const goal = inForceOn(defs.goals.get(m.id) ?? [], day);
+  const out: Metric = { key: m.id, label: m.name, type: v.type, stat: statOf(m, v, goal) };
   const category = defs.categories.find((c) => c.id === m.category_id);
   if (m.short_name !== null) out.short = m.short_name;
   if (category) out.category = categoryKey(category);
@@ -83,27 +128,27 @@ export function metricOf(defs: Definitions, m: MetricRow, day: Day): Metric {
   if (v.max !== null) out.max = v.max;
   if (v.step !== null) out.step = v.step;
   if (v.decimals === 0) out.integer = true;
-  if (v.threshold !== null) out.threshold = v.threshold;
-  if (v.empty_value !== null) out.emptyValue = v.type === 'bool' ? v.empty_value !== 0 : v.empty_value;
-  const goal = inForceOn(defs.goals.get(m.id) ?? [], day);
-  if (goal && (goal.floor !== null || goal.target !== null)) {
-    out.goal = {};
-    if (goal.floor !== null) out.goal.floor = goal.floor;
-    if (goal.target !== null) out.goal.target = goal.target;
-    if (goal.period === 'week') out.goal.per = 'week';
-    if (goal.direction === 'at_most') out.goal.lowerIsBetter = true;
+  if (out.stat === 'countAtLeast' && goal?.target != null) out.threshold = goal.target;
+  const levels = v.type === 'level' ? (defs.levels.get(m.id) ?? []) : [];
+  if (!v.required && v.when_blank === 'default' && v.type !== 'bool') {
+    // A level's default is the lowest-score level; today's page knows a level by its place.
+    const lowest = levels.reduce<MetricLevelRow | null>((low, l) => (!low || l.score < low.score ? l : low), null);
+    if (v.type === 'level') out.emptyValue = lowest ? levels.indexOf(lowest) : null;
+    else if (v.empty_value !== null) out.emptyValue = v.empty_value;
   }
-  if (m.required) out.required = true;
-  if (m.required_from !== null) out.requiredFrom = m.required_from;
-  if (m.tracked_from !== null) out.since = m.tracked_from;
-  if (v.plain_count) out.plainCount = true;
-  if (!v.counts_as_done) out.countsAsDone = false;
+  const legacy = legacyGoal(v, goal);
+  if (legacy) out.goal = legacy;
+  if (v.required) out.required = true;
+  if ((v.type === 'bool' || v.type === 'level') && m.better === 'lower') {
+    // "Lower is better" stands for both of today's flags: counted as days without, and not a "done" on the Log.
+    out.plainCount = true;
+    out.countsAsDone = false;
+  }
   if (v.yes_label !== null) out.yesLabel = v.yes_label;
   if (v.no_label !== null) out.noLabel = v.no_label;
   if (v.time_format !== null) out.timeFormat = v.time_format;
   if (!m.in_records) out.records = false;
   if (v.type === 'level') {
-    const levels = defs.levels.get(m.id) ?? [];
     out.levels = levels.map((l) => l.name);
     if (levels.some((l) => l.hint !== null)) out.levelHints = levels.map((l) => l.hint ?? '');
   }

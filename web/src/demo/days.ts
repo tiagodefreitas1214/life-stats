@@ -1,6 +1,7 @@
 // One made-up day of the demo. The numbers follow a few simple habits (weekends, a cold, a new job, a running club),
 // so the charts, records and correlations have something to show. `ago` is how many days before today it is, so the
-// events in metrics.ts leave a trace.
+// events in metrics.ts leave a trace. A level is its place in the metric's levels (from the lowest score), and null
+// is "not logged that day".
 import type { DemoKey } from './metrics';
 import type { Random } from './random';
 
@@ -64,5 +65,16 @@ export function dayValues(rnd: Random, day: string, ago: number): DemoValues {
     energy: clamp(rnd.gauss(6.5 + 0.4 * (sleep - 7.4) - on(flu, 2.5), 1.1), 1, 10, 1),
     anger: angry,
     sadness: sad,
+    // Drawn last, so the older metrics' numbers stay as they were.
+    sleepQuality: rnd.next() < 0.15 ? null : sleep < 6.5 ? 0 : sleep < 7.5 ? 1 : 2,
+    outdoors: flu ? 0 : clamp(rnd.gauss(0.9 + on(weekend, 0.8) + on(running && runDay, 1), 0.6), 0, 8, 0.25),
+    // Weighed on Mondays and Thursdays, most weeks; slowly down since the running club started.
+    weight:
+      (wd === 0 || wd === 3) && rnd.next() < 0.8
+        ? Math.round(rnd.gauss(73.4 - on(running, (52 - ago) * 0.02), 0.3) * 10) / 10
+        : null,
+    sugaryDrinks: rnd.next() < (trip ? 0.6 : 0.05),
+    // Every 13 days, so always on time for "every 14 days", except during the flu.
+    sheets: ago % 13 === 5 && !flu,
   };
 }

@@ -13,8 +13,8 @@ test('values of a metric taken out of the config stay with the day', async () =>
   const metrics = TEST_CONFIG.metrics.filter((m) => m.key !== 'coffee');
   repo.setConfig({ ...TEST_CONFIG, metrics });
   const saved = await repo.saveDay('2026-01-02', { ...blank(metrics), sleep: 8, gym: false });
-  // anger: 0 is its empty value
-  expect(saved.values).toEqual({ ...blank(metrics), coffee: 2, sleep: 8, gym: false, anger: 0 });
+  // anger: 0 is its empty value; a blank isn't stored (ADR 0015)
+  expect(saved.values).toEqual({ coffee: 2, sleep: 8, gym: false, anger: 0 });
 });
 
 test('what a caller gets is a copy: changing it changes nothing stored', async () => {

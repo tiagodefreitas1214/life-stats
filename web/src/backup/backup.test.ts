@@ -20,17 +20,17 @@ const DELETED = '2026-12-01T09:00:00.000Z';
 async function everyKindOfRow(): Promise<TestModel> {
   const m = await testModel();
   const r = m.rows;
-  const body = r.category({ name: 'Body' });
-  const sleep = r.metric({ name: 'Sleep "deep", =good', category_id: body.id, required: 1 });
+  const body = r.category({ name: 'Body', color: 'teal' });
+  const sleep = r.metric({ name: 'Sleep "deep", =good', category_id: body.id, better: 'higher' });
   const water = r.metric({ name: 'Water', position: 1 });
-  const smoking = r.metric({ name: 'Smoking', kind: 'quit', position: 2 });
+  const smoking = r.metric({ name: 'Smoking', better: 'lower', position: 2 });
   const old = r.metric({ name: 'Deleted, values kept', position: 3, deleted_at: DELETED });
-  const sleep1 = r.version(sleep.id, '2026-01-01', { type: 'level', stat: 'avg' });
-  const sleep2 = r.version(sleep.id, '2026-06-01', { type: 'level', stat: 'avg', max: 12.5 });
-  const water1 = r.version(water.id, '2026-01-01', { input: 'increment', increment: 0.25, stat: 'sum', unit: 'l' });
-  const smoking1 = r.version(smoking.id, '2026-01-01', { type: 'bool', stat: 'count' });
+  const sleep1 = r.version(sleep.id, '2026-01-01', { type: 'level' });
+  const sleep2 = r.version(sleep.id, '2026-06-01', { type: 'level', required: 1, when_blank: 'default' });
+  const water1 = r.version(water.id, '2026-01-01', { input: 'increment', increment: 0.25, unit: 'l' });
+  const smoking1 = r.version(smoking.id, '2026-01-01', { type: 'bool' });
   const old1 = r.version(old.id, '2026-01-01');
-  const light = r.level(sleep.id, 0, 'Light', { hint: 'Woke up\ntwice' });
+  const light = r.level(sleep.id, 0, 'Light', { hint: 'Woke up\ntwice', color: 'amber' });
   const deep = r.level(sleep.id, 1, 'Deep', { retired_from: '2026-06-01' });
   const list = r.list({ name: 'Morning' });
   const relapse = r.event('2026-05-02', { kind: 'relapse', title: 'Slipped', metric_id: smoking.id });
@@ -63,17 +63,27 @@ async function everyKindOfRow(): Promise<TestModel> {
     ['metric_versions', r.version(water.id, '2026-02-01', { deleted_at: DELETED })],
     ['metric_levels', light],
     ['metric_levels', deep],
-    ['metric_goals', r.goal(sleep.id, '2026-01-01', { target: 8 })],
-    ['metric_goals', r.goal(sleep.id, '2026-06-01', { floor: 6, target: 8.5, period: 'week' })],
-    ['metric_goals', r.goal(water.id, '2026-01-01', { target: 2, period: 'year' })],
+    ['metric_goals', r.goal(sleep.id, '2026-01-01', { direction: 'at_most', target: light.score })],
+    [
+      'metric_goals',
+      r.goal(sleep.id, '2026-06-01', {
+        target: deep.score,
+        days_count: 3,
+        days_limit: 'at_least',
+        ideal: 5,
+        period: 'week',
+      }),
+    ],
+    ['metric_goals', r.goal(water.id, '2026-01-01', { measure: 'total', target: 200, period: 'year' })],
+    ['metric_goals', r.goal(smoking.id, '2026-01-01', { direction: 'none', strict: 1 })],
     ['metric_pauses', r.pause(water.id, '2026-04-01', { to_day: '2026-04-07' })],
     ['metric_changes', r.change(sleep.id, m.info.device_id, 'max', { before: '12', after: '12.5' })],
     ['metric_chains', r.chain(water.id, sleep.id)],
     ['lists', list],
     ['list_metrics', r.listMetric(list.id, sleep.id)],
     ['list_metrics', r.listMetric(list.id, water.id, { position: 1, deleted_at: DELETED })],
-    ['metric_values', r.value(sleep.id, '2026-03-01', sleep1.id, 0, { level_id: light.id })],
-    ['metric_values', r.value(sleep.id, '2026-07-01', sleep2.id, 1, { level_id: deep.id, source: 'import' })],
+    ['metric_values', r.value(sleep.id, '2026-03-01', sleep1.id, null, { level_id: light.id })],
+    ['metric_values', r.value(sleep.id, '2026-07-01', sleep2.id, null, { level_id: deep.id, source: 'import' })],
     ['metric_values', r.value(sleep.id, '2026-07-02', sleep2.id, null, { deleted_at: DELETED })],
     ['metric_values', r.value(old.id, '2026-03-01', old1.id, -3.75)],
     ['metric_values', r.value(smoking.id, '2026-05-02', smoking1.id, 1)],
@@ -155,7 +165,7 @@ describe('an export imported into an empty database exports as the same file', (
       );
     }
     const info = (await readInfo(copy))!;
-    expect(info).toMatchObject({ origin: 'user', profile_id: m.info.profile_id, schema_version: 1 });
+    expect(info).toMatchObject({ origin: 'user', profile_id: m.info.profile_id, schema_version: 2 });
     expect(info.device_id, 'the device id stays with the device').not.toBe(m.info.device_id);
   });
 });
@@ -166,7 +176,7 @@ describe('the file', () => {
     const backup = await exportBackup(m.db, new Date(NOW));
     const text = backupJson(backup);
     expect(JSON.parse(text)).toEqual(backup);
-    expect(backup).toMatchObject({ format: 'life-stats', schema_version: 1, origin: 'user', exported_at: NOW });
+    expect(backup).toMatchObject({ format: 'life-stats', schema_version: 2, origin: 'user', exported_at: NOW });
     expect(backup.profile_id).toBe(m.info.profile_id);
     expect(Object.keys(backup.tables)).toEqual(EXPORTED);
     expect(Object.keys(backup.tables)).not.toContain('database_info');
@@ -262,7 +272,7 @@ describe('a file the import refuses before writing anything', () => {
   });
 
   test.each([
-    ['another schema version', (d) => (d.schema_version = 2), 'schema version 2, and this app reads version 1'],
+    ['another schema version', (d) => (d.schema_version = 1), 'schema version 1, and this app reads version 2'],
     ['no origin', (d) => delete d.origin, 'demo or a log'],
     ['a profile id that is not a UUID', (d) => (d.profile_id = 'me'), 'profile id'],
     ['no tables', (d) => Reflect.deleteProperty(d, 'tables'), 'no tables'],
@@ -272,7 +282,7 @@ describe('a file the import refuses before writing anything', () => {
     ["a column it doesn't know", (d) => (firstRow(d, 'metrics')['name) VALUES (1); --'] = 1), "metrics doesn't have"],
     ['a column missing', (d) => delete firstRow(d, 'metrics').name, "metrics doesn't have"],
     ['a value that is not text or a number', (d) => (firstRow(d, 'metrics').name = { a: 1 }), 'other than text'],
-    ['a yes/no as true', (d) => (firstRow(d, 'metrics').required = true), 'other than text'],
+    ['a yes/no as true', (d) => (firstRow(d, 'metrics').in_records = true), 'other than text'],
     ['a row of another profile', (d) => (firstRow(d, 'tags').user_id = newId()), 'tags belongs to another profile'],
     [
       'an entry whose year goal is not there',

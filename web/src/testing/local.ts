@@ -8,9 +8,39 @@ import { makeRows, type RowMaker } from '../model/rows';
 import { insert } from '../model/schema';
 import { LocalRepository } from '../repository/local';
 import { SETTING_OPTIONS } from '../settings/options';
-import type { Config } from '../types';
+import type { MetricGoalRow } from '../model/types';
+import type { Config, Metric } from '../types';
 import { TEST_CONFIG } from './config';
 import { NOW } from './model';
+
+/**
+ * Today's goal shape as a schema version 2 goal row (ADR 0015), the inverse of the page's adapter
+ * (repository/local-config.ts): a yes/no's or a threshold's weekly floor counts days, a sum's is a total, anything
+ * else is measured on the average.
+ */
+function goalRow(m: Metric): Partial<MetricGoalRow> | null {
+  const goal = m.goal;
+  if (!goal || (goal.floor == null && goal.target == null)) return null;
+  const target = (goal.floor ?? goal.target)!;
+  const ideal = goal.floor != null && goal.target != null ? goal.target : null;
+  const direction = goal.lowerIsBetter ? 'at_most' : 'at_least';
+  const countsDays = m.type === 'bool' || m.type === 'level' || m.stat === 'countAtLeast';
+  if (countsDays && goal.per === 'week') {
+    const condition = m.stat === 'countAtLeast' ? (m.threshold ?? 0) : 1;
+    return {
+      measure: 'day',
+      direction: 'at_least',
+      target: condition,
+      days_count: target,
+      days_limit: 'at_least',
+      ideal,
+      period: 'week',
+    };
+  }
+  if (m.stat === 'sum')
+    return { measure: 'total', direction, target, ideal, period: goal.per === 'week' ? 'week' : 'day' };
+  return { measure: 'average', direction, target, ideal, period: 'week' };
+}
 
 /** The rows that describe `config`'s categories, tags, metrics and settings. Every metric is measured from startDate. */
 export function configStatements(config: Config, rows: RowMaker): Statement[] {
@@ -32,42 +62,38 @@ export function configStatements(config: Config, rows: RowMaker): Statement[] {
       hint: m.hint ?? null,
       category_id: categoryIds.get(m.category ?? '') ?? null,
       position,
-      required: m.required ? 1 : 0,
-      required_from: m.requiredFrom ?? null,
-      tracked_from: m.since ?? null,
+      // Today's two flags are one in version 2: lower is better.
+      better: m.plainCount || m.countsAsDone === false ? 'lower' : 'neither',
+      summary: m.type !== 'number' ? null : m.stat === 'sum' ? 'total' : 'average',
       in_records: m.records === false ? 0 : 1,
     });
     const empty = m.emptyValue;
     const version = rows.version(metric.id, from, {
       type: m.type,
-      stat: m.stat,
       unit: m.unit ?? null,
       min: m.min ?? null,
       max: m.max ?? null,
       step: m.step ?? null,
       decimals: m.integer ? 0 : null,
-      threshold: m.threshold ?? null,
-      empty_value: empty === undefined || empty === null ? null : typeof empty === 'boolean' ? Number(empty) : empty,
+      required: m.required ? 1 : 0,
+      when_blank: empty === undefined || empty === null ? 'blank' : 'default',
+      // A level's default is its lowest level, read through the level rows; a yes/no's No is 0.
+      empty_value:
+        empty === undefined || empty === null || m.type === 'level'
+          ? null
+          : typeof empty === 'boolean'
+            ? Number(empty)
+            : empty,
       yes_label: m.yesLabel ?? null,
       no_label: m.noLabel ?? null,
       time_format: m.timeFormat ?? null,
-      counts_as_done: m.countsAsDone === false ? 0 : 1,
-      plain_count: m.plainCount ? 1 : 0,
     });
     out.push(insert('metrics', metric), insert('metric_versions', version));
     (m.levels ?? []).forEach((name, i) => {
       out.push(insert('metric_levels', rows.level(metric.id, i, name, { hint: m.levelHints?.[i] ?? null })));
     });
-    const goal = m.goal;
-    if (goal && (goal.floor != null || goal.target != null)) {
-      const row = rows.goal(metric.id, from, {
-        floor: goal.floor ?? null,
-        target: goal.target ?? null,
-        period: goal.per === 'week' ? 'week' : 'day',
-        direction: goal.lowerIsBetter ? 'at_most' : 'at_least',
-      });
-      out.push(insert('metric_goals', row));
-    }
+    const goal = goalRow(m);
+    if (goal) out.push(insert('metric_goals', rows.goal(metric.id, from, goal)));
   });
   const settings: [string, unknown][] = [
     ['startDate', config.startDate],

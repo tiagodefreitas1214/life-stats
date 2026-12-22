@@ -1,4 +1,4 @@
-// The rows of schema.sql (schema version 1, ADR 0013), one type per table, column for column: every column is
+// The rows of schema.sql (schema version 2, ADR 0015), one type per table, column for column: every column is
 // present, a nullable one as `| null`. schema.test.ts checks the two agree.
 
 /** 'YYYY-MM-DD', the user's local day under their day start (day.ts). */
@@ -24,11 +24,13 @@ interface Deletable extends Synced {
 export interface CategoryRow extends Deletable {
   key: string | null;
   name: string;
+  color: string | null;
   position: number;
 }
 
 export interface ListRow extends Deletable {
   name: string;
+  color: string | null;
   position: number;
 }
 
@@ -39,7 +41,10 @@ export interface ListMetricRow extends Deletable {
 }
 
 export type Priority = 'high' | 'normal' | 'low';
-export type MetricKind = 'build' | 'quit';
+/** Which way is good: a goal or a template fills it in; without either it is 'neither'. */
+export type Better = 'higher' | 'lower' | 'neither';
+/** How an amount is summed up over a range. */
+export type Summary = 'total' | 'average';
 export type MetricState = 'active' | 'paused' | 'archived';
 
 export interface MetricRow extends Deletable {
@@ -51,11 +56,9 @@ export interface MetricRow extends Deletable {
   category_id: string | null;
   position: number;
   priority: Priority;
-  kind: MetricKind;
   template_key: string | null;
-  required: Flag;
-  required_from: Day | null;
-  tracked_from: Day | null;
+  better: Better;
+  summary: Summary | null;
   in_records: Flag;
   state: MetricState;
   archived_at: Instant | null;
@@ -69,7 +72,8 @@ export interface MetricPauseRow extends Deletable {
 
 export type MetricType = 'bool' | 'number' | 'scale' | 'level';
 export type MetricInput = 'value' | 'increment';
-export type StatKind = 'sum' | 'count' | 'countAtLeast' | 'avg';
+/** What an optional day with nothing logged shows: the default, blank, or the last value logged. */
+export type WhenBlank = 'default' | 'blank' | 'last';
 
 export interface MetricVersionRow extends Deletable {
   metric_id: string;
@@ -77,19 +81,19 @@ export interface MetricVersionRow extends Deletable {
   type: MetricType;
   input: MetricInput;
   increment: number | null;
-  stat: StatKind;
   unit: string | null;
   min: number | null;
   max: number | null;
   step: number | null;
   decimals: number | null;
-  threshold: number | null;
-  empty_value: number | null;
+  min_label: string | null;
+  max_label: string | null;
   yes_label: string | null;
   no_label: string | null;
   time_format: 'hm' | null;
-  counts_as_done: Flag;
-  plain_count: Flag;
+  required: Flag;
+  when_blank: WhenBlank;
+  empty_value: number | null;
 }
 
 export interface MetricLevelRow extends Deletable {
@@ -98,22 +102,35 @@ export interface MetricLevelRow extends Deletable {
   score: number;
   name: string;
   hint: string | null;
+  color: string | null;
   from_day: Day | null;
   retired_from: Day | null;
 }
 
-export type GoalDirection = 'at_least' | 'at_most';
+/** 'none': none at all, the goal of quitting. */
+export type GoalDirection = 'at_least' | 'at_most' | 'between' | 'none';
+/** What a goal measures: each day, or a total or an average over its period. */
+export type GoalMeasure = 'day' | 'total' | 'average';
+/** At least or at most that many days. */
+export type DaysLimit = 'at_least' | 'at_most';
 export type Period = 'day' | 'week' | 'month';
 export type GoalPeriod = Period | 'year';
 
 export interface MetricGoalRow extends Deletable {
   metric_id: string;
   valid_from: Day;
+  measure: GoalMeasure;
   direction: GoalDirection;
-  floor: number | null;
   target: number | null;
+  target_high: number | null;
+  ideal: number | null;
   period: GoalPeriod;
-  frequency: number | null;
+  days_count: number | null;
+  days_limit: DaysLimit | null;
+  /** Monday 1, Tuesday 2 … Sunday 64, whatever day the week starts on; null: every day. */
+  weekdays: number | null;
+  every_days: number | null;
+  strict: Flag;
 }
 
 export interface MetricChangeRow extends Synced {
@@ -190,6 +207,7 @@ export interface EventRow extends Deletable {
 export interface TagRow extends Deletable {
   key: string | null;
   name: string;
+  color: string | null;
   position: number;
 }
 

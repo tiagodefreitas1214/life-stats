@@ -113,10 +113,12 @@ test('the config comes back as written: the metrics keyed by their ids, the cate
     const label = TEST_CONFIG.categories?.find((c) => c.key === testKey)?.label;
     return config.categories?.find((c) => c.label === label)?.key;
   };
-  // fromYes read the old log's yes/no values: the data model stores a level by its id instead.
+  // fromYes read the old log's yes/no values: the data model stores a level by its id instead. Not counted as done
+  // and counted as days without are one rule in schema version 2, "lower is better" (ADR 0015).
   const expected = TEST_CONFIG.metrics.map((m) => {
     const out = { ...m, key: key[m.key], ...(m.category ? { category: categoryKey(m.category) } : {}) };
     delete out.fromYes;
+    if (out.countsAsDone === false) out.plainCount = true;
     return out;
   });
   expect(config.metrics).toEqual(expected);
@@ -128,7 +130,7 @@ test('a value is checked against, and stored under, the version of its metric in
   fakeToday('2026-12-15');
   const { repo, db, info, id, values } = await withInfo();
   const [first] = await db.query<{ id: string }>('SELECT id FROM metric_versions WHERE metric_id = ?', [id('sleep')]);
-  const later = makeRows(info.profile_id, NOW).version(id('sleep'), '2026-11-20', { stat: 'avg', min: 0, max: 12 });
+  const later = makeRows(info.profile_id, NOW).version(id('sleep'), '2026-11-20', { min: 0, max: 12 });
   await db.batch([insert('metric_versions', later)]);
 
   await expect(repo.saveDay('2026-12-01', values({ sleep: 13 }))).rejects.toThrow('Sleep must be between 0 and 12');
@@ -174,15 +176,17 @@ test('a +1 metric adds up its taps: a hand correction is one more row, and no de
   expect(await total()).toBe(2);
 });
 
-test('a level is stored by its id and score, so renaming it changes nothing logged', async () => {
+test('a level is stored by its id alone, read back through it, so renaming it changes nothing logged', async () => {
   const { repo, db, id, values } = await setUp();
   await repo.saveDay('2026-01-02', values({ anger: 2 }));
-  const [row] = await db.query<{ value: number; name: string; level_id: string }>(
+  const [row] = await db.query<{ value: number | null; name: string; level_id: string }>(
     `SELECT v.value, l.name, v.level_id FROM metric_values v JOIN metric_levels l ON l.id = v.level_id
      WHERE v.metric_id = ?`,
     [id('anger')],
   );
-  expect(row).toMatchObject({ value: 2, name: 'Moderate' });
+  // Its row holds no number (ADR 0015): the score is the level's, so a level is read before a missing number.
+  expect(row).toMatchObject({ value: null, name: 'Moderate' });
+  expect((await repo.getDays())[0]?.values[id('anger')]).toBe(2);
   await db.batch([update('metric_levels', row?.level_id ?? '', { name: 'Medium' })]);
   expect((await repo.getDays())[0]?.values[id('anger')]).toBe(2);
   expect((await repo.getConfig()).metrics.find((m) => m.key === id('anger'))?.levels?.[2]).toBe('Medium');

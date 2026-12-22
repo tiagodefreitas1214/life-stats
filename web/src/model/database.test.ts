@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest';
 import { memoryDriver } from '../db/memory';
 import { isUuid } from './ids';
-import { createStatements, newInfo, openDatabase, readInfo } from './database';
+import { OtherSchema, createStatements, newInfo, openDatabase, readInfo } from './database';
 import { insert } from './schema';
 import { makeRows } from './rows';
 
@@ -40,9 +40,20 @@ test('the demo marks its database demo in the same transaction as its rows, or n
   expect(await readInfo(broken)).toBeNull();
 });
 
-test('a database of another schema version is refused, with what to do', async () => {
-  const db = await memoryDriver();
-  await openDatabase(db, 'user');
-  await db.batch([{ sql: "UPDATE database_info SET schema_version = 2 WHERE id = 'database'" }]);
-  await expect(openDatabase(db, 'user')).rejects.toThrow(/schema version 2.*start again/);
+test('a database of another schema version is refused, with what to do, and the user’s is told nothing changed', async () => {
+  for (const [origin, version] of [
+    ['user', 1],
+    ['user', 3],
+    ['demo', 1],
+  ] as const) {
+    const db = await memoryDriver();
+    await openDatabase(db, origin);
+    await db.batch([{ sql: `UPDATE database_info SET schema_version = ${version} WHERE id = 'database'` }]);
+    const refused = openDatabase(db, origin);
+    await expect(refused).rejects.toBeInstanceOf(OtherSchema);
+    await expect(refused).rejects.toThrow(
+      new RegExp(`schema version ${version}, and this app reads version 2.*start again`),
+    );
+    if (origin === 'user') await expect(refused).rejects.toThrow('It holds your own data, so nothing was changed');
+  }
 });
