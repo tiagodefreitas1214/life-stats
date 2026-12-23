@@ -100,11 +100,15 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     included; `deleteDay`, the values of the metrics the Log shows; `saveValues(day, answers)`, only the metrics named, under the version
     in force that day; settings, events and skips; `createMetric`, `editMetric(id, draft, choices)` (a goal from
     the edit's day or since the start, `goalFrom`), `moveMetric`, `setArchived`, `setDeleted` (restore is
-    `setDeleted(id, false)`; the opposite is the undo, `lifecycle.ts`), `getHistory` and `undoChange`: the editor sends
+    `setDeleted(id, false)`, which also cancels a waiting erase; the opposite is the undo, `lifecycle.ts`),
+    `eraseSummary`, `requestErase` (a deleted metric, its name typed), `cancelErase` and `eraseDue` (after 7 days,
+    every row naming the metric goes but the events, which lose the link, and the request, marked done; the tables
+    from the model's links, `erase.ts`; run by `openLocal` as the database opens), `getHistory` and `undoChange`: the editor sends
     the whole metric as it should be, a `MetricDraft`, and each change is one transaction and one `metric_changes`
     row, ADR 0016; `getEditContext`, what the editor needs to run
     the same planner before saving), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
-    driver, each save one transaction; `start.ts` fills an empty database with the demo, marked 'demo', until step
+    driver, each save one transaction, and nothing removed for good but by `eraseDue`; `start.ts` fills an empty
+    database with the demo, marked 'demo', until step
     5.13, rebuilds an older schema's demo and refuses an older schema's database of the user's), `MemoryRepository` (the
     fake for tests, on the same rows), what both share (`definitions.ts` reads the rows, `save.ts` plans a save as rows
     to write, `edit.ts` and `undo.ts` plan a metric's create, edit and undo the same way: presentation in place, the
@@ -158,7 +162,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
     metric" and each card's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a
-    metric up or down in its category and lists the archived (Unarchive) and deleted ones (Restore); screen 1 offers
+    metric up or down in its category and lists the archived (Unarchive) and deleted ones (Restore, and Erase in
+    `settings/DeletedMetrics.tsx`: the export first, the counts, the name typed, then Cancel); screen 1 offers
     Restore for an archived or deleted one), `stats/` (a deleted metric leaves the charted place and the address,
     `forgetChartMetric`), `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once

@@ -576,3 +576,18 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 - A metric deleted while the page is open stops being charted, compared or explained in a pair, and the address stops
   naming it; an address that names a deleted metric is read as if it named none.
 - The days CSV lists the archived metrics among the others, then a column per deleted one, "Name (deleted)".
+
+**Erase** (step 5.6b)
+
+- Erase is offered only for a deleted metric, in Settings → Metrics → Deleted metrics. It opens a question under the
+  row: what goes ("137 days: 324 +1 taps", a count left out when it is 0), the 7-day wait, the export of everything
+  (the same JSON as Settings → Your data), and the name to type. "Erase in 7 days" is enabled once the name matches as
+  written, spaces around it aside; the repository checks the same and refuses otherwise.
+- While it waits, the row says "Erased on <day>, unless you cancel it" with "Cancel the erase"; Restore also cancels
+  it, in the same transaction. Asking again while one waits changes nothing.
+- The erase is carried out as the database opens (`openLocal`), in one transaction, once 7 days have passed since the
+  request. It removes every row that names the metric, read from the model's links, so a later table can't be
+  forgotten; events that mention it keep their text and lose the link; the request stays, marked done. If the metric
+  was brought back meanwhile, the request is cancelled instead.
+- Asking for an erase and cancelling one write no History entry: the `erase_requests` row is their record, and the
+  History goes with the metric.

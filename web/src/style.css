@@ -3557,6 +3557,37 @@ input.text.ed-num {
   text-decoration: underline dotted;
 }
 
+/* Erasing a deleted metric: the question opens under its row, the whole width. */
+.eraseask {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--low);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+.eraseask p {
+  margin: 0;
+}
+.eraseexport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.erasename {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.primary.erasebtn {
+  background: var(--low);
+  color: var(--on-accent);
+}
 /* A menu's action that removes something: in the warning colour. */
 .cardmenu-items button.danger {
   color: var(--low);

@@ -1104,6 +1104,8 @@
     "firstDayPastVersion": "The first day must be before {{day}}, when it started being measured another way.",
     "undoCreate": "Creating a metric can't be undone: delete it instead.",
     "undoTwice": "This change was already undone.",
+    "eraseLive": "Only a deleted metric can be erased: delete it first.",
+    "eraseName": "Type the metric's name exactly as it is written to erase it.",
     "undoState": "Archiving, deleting or bringing a metric back is undone by its opposite: unarchive, restore, archive or delete it.",
     "undoLater": "A later change ({{day}}) changed this metric again: undo that one first."
   },
@@ -1183,5 +1185,32 @@
     "deletedGroup": "Deleted metrics",
     "deletedHelp": "Shown only here and in the exports, with every value kept. Restore brings one back as it was.",
     "deletedOn": "Deleted {{day}}"
+  },
+  "erase": {
+    "open": "Erase…",
+    "openLabel": "Erase {{name}} for good",
+    "title": "Erase {{name}} for good?",
+    "what": "It removes everything logged for it, {{days}}: {{logged}}, with its history, goals and levels. Timeline events that mention it keep their words.",
+    "nothing": "Nothing was logged for it. It removes its history, goals and levels.",
+    "counting": "Counting what it would remove…",
+    "days_one": "1 day",
+    "days_other": "{{count}} days",
+    "values_one": "1 value",
+    "values_other": "{{count}} values",
+    "taps_one": "1 +1 tap",
+    "taps_other": "{{count}} +1 taps",
+    "wait_one": "It happens in 1 day. Until then you can cancel it, or restore the metric.",
+    "wait_other": "It happens in {{count}} days. Until then you can cancel it, or restore the metric.",
+    "exportFirst": "Keep a copy of everything first:",
+    "export": "Export everything (JSON)",
+    "type": "Type {{name}} to confirm",
+    "confirm_one": "Erase in 1 day",
+    "confirm_other": "Erase in {{count}} days",
+    "due": "Erased on {{day}}, unless you cancel it",
+    "cancel": "Cancel the erase",
+    "cancelLabel": "Cancel the erase of {{name}}",
+    "requested": "{{name}} will be erased on {{day}}. You can cancel it until then.",
+    "cancelled": "The erase of {{name}} is cancelled: it stays deleted, with every value.",
+    "failed": "Not done: {{message}}"
   }
 }

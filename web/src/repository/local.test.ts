@@ -1,6 +1,7 @@
 // What only LocalRepository does, beyond the contract every repository keeps (contract.test.ts): how it writes the
 // data model's rows (ADR 0013, 0015) — each save in one transaction, +1 taps never lost, levels by id, settings by
-// scope, nothing ever erased — and the definitions it reads back from them, deleted versions and goals included.
+// scope, nothing erased but what an erase the user asked for removes once due — and the definitions it reads back
+// from them, deleted versions and goals included.
 import { afterEach, expect, test } from 'vitest';
 import type { SqlDriver, Statement } from '../db/driver';
 import { memoryDriver } from '../db/memory';
@@ -96,6 +97,9 @@ test('every save and every change of a metric is one transaction: a failure at a
   const [renamed] = await repo.getHistory(id('gym'));
   const happy = draft('happy');
   const anger = draft('anger');
+  await repo.setDeleted(id('energy'), true);
+  await repo.requestErase(id('energy'), 'Energy');
+  const later8 = new Date(Date.now() + 8 * 86_400_000);
   const saves: [string, () => Promise<unknown>][] = [
     ['createMetric', () => repo.createMetric({ ...draft('read'), metric: { ...draft('read').metric, name: 'Walk' } })],
     [
@@ -128,6 +132,11 @@ test('every save and every change of a metric is one transaction: a failure at a
     ['deleteEvent', () => repo.deleteEvent(moved.id)],
     ['skip', () => repo.skip('2026-01-08', [id('sleep'), id('gym')])],
     ['unskip', () => repo.unskip('2026-01-04', id('sleep'))],
+    ['setArchived', () => repo.setArchived(id('read'), true)],
+    ['setDeleted', () => repo.setDeleted(id('screen'), true)],
+    ['requestErase', () => repo.requestErase(id('screen'), 'Screen time')],
+    ['setDeleted, restored with its erase cancelled', () => repo.setDeleted(id('screen'), false)],
+    ['eraseDue', () => repo.eraseDue(later8)],
   ];
   for (const [name, save] of saves) {
     const before = await everything(s.driver);
@@ -251,6 +260,23 @@ test('values of an archived metric stay with their day, untouched by saving it',
   const saved = await repo.saveValues('2026-01-02', await answers({ sleep: 8 }));
   expect(saved?.values[id('coffee')]?.value).toBe(2);
   expect(saved?.values[id('sleep')]?.value).toBe(8);
+});
+
+test('an erase keeps the events that mention the metric, their text whole, without the link', async () => {
+  const { repo, db, id, answers } = await setUp();
+  await repo.saveValues('2026-01-02', await answers({ coffee: 3, sleep: 7 }));
+  const event = await repo.createEvent({ day: '2026-01-02', title: 'Quit coffee', text: 'Day one', tags: [] });
+  await db.batch([update('events', event.id, { kind: 'milestone', metric_id: id('coffee') })]);
+  await repo.setDeleted(id('coffee'), true);
+  await repo.requestErase(id('coffee'), 'Coffee');
+  expect(await repo.eraseDue(new Date(Date.now() + 8 * 86_400_000))).toEqual([id('coffee')]);
+  const [row] = await db.query('SELECT * FROM events WHERE id = ?', [event.id]);
+  expect(row).toMatchObject({ title: 'Quit coffee', text: 'Day one', kind: 'milestone', metric_id: null });
+  expect(await repo.listEvents()).toMatchObject([{ id: event.id, title: 'Quit coffee', text: 'Day one' }]);
+  const [request] = await db.query('SELECT * FROM erase_requests');
+  expect(request).toMatchObject({ target: 'metric', target_id: id('coffee'), cancelled_at: null });
+  expect(request?.done_at).not.toBeNull();
+  expect((await repo.getLog())[0]?.values[id('sleep')]?.value).toBe(7);
 });
 
 test('deleting a day hides its rows and keeps them; saving it again brings the same rows back', async () => {

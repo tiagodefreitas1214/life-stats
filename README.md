@@ -157,7 +157,12 @@ value you logged.
   - "Delete this day" on the Log removes only what the Log shows: an archived or deleted metric's value that day
     stays, so restoring brings back every value.
   - Each is an entry in the metric's History; its opposite (Unarchive, Restore) is its undo.
-- Coming next: erase a deleted metric for good (step 5.6b), and several +1 taps a day (5.7).
+- **Erase,** only from Settings → Metrics → Deleted metrics, removes a metric for good: every value and +1 tap, its
+  history, goals and levels. It first offers the export of everything, says how many days, values and taps will go,
+  and asks for the metric's name, typed as written. It then waits 7 days, done as the app opens once they have
+  passed; until then "Cancel the erase", or Restore, keeps everything. Timeline events that mention the metric keep
+  their words. Erasing and deleting a value or a day are the only ways a logged value goes.
+- Coming next: several +1 taps a day (step 5.7).
 
 ## How the numbers work
 

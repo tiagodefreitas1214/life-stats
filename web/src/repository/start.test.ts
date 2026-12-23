@@ -4,6 +4,7 @@
 import { expect, test } from 'vitest';
 import { memoryDriver } from '../db/memory';
 import type { SqlDriver } from '../db/driver';
+import { checkModel } from '../model/check';
 import { OtherSchema, openDatabase, readInfo } from '../model/database';
 import { SCHEMA_VERSION } from '../model/schema';
 import { demoDaysIn, openLocal } from './start';
@@ -85,4 +86,19 @@ test('an older database of the user’s is refused and left exactly as it was', 
   await expect(opened).rejects.toBeInstanceOf(OtherSchema);
   await expect(opened).rejects.toThrow('It holds your own data, so nothing was changed');
   expect(await everything(db)).toEqual(before);
+});
+
+test('opened once an erase is due, the database carries it out before anything reads it; not before', async () => {
+  const db = await memoryDriver();
+  const repo = await openLocal(db, 20, NOON);
+  const energy = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Energy')!.metric.id;
+  await repo.setDeleted(energy, true);
+  await repo.requestErase(energy, 'Energy');
+  const later = (days: number) => new Date(Date.now() + days * 86_400_000);
+  await openLocal(db, 20, later(6));
+  expect((await repo.getDefinitions()).deleted.map((d) => d.def.metric.id)).toEqual([energy]);
+  const reopened = await openLocal(db, 20, later(8));
+  expect((await reopened.getDefinitions()).deleted).toEqual([]);
+  expect((await db.query('SELECT 1 FROM metric_values WHERE metric_id = ?', [energy])).length).toBe(0);
+  expect(await checkModel(db)).toEqual([]);
 });

@@ -835,6 +835,60 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(back?.values[id('coffee')]?.value).toBe(2);
     });
 
+    // ------------------------------------------------------------ erase (step 5.6b)
+
+    const DAY = 86_400_000;
+    const inDays = (n: number) => new Date(Date.now() + n * DAY);
+
+    test('an erase waits 7 days: day 6 nothing; cancelled, day 8 nothing; restored, everything is there', async () => {
+      const log = await repo.getLog();
+      await repo.setDeleted(id('sleep'), true);
+      expect(await repo.eraseSummary(id('sleep'))).toEqual({ days: 3, values: 3, taps: 0 });
+      const asked = await repo.requestErase(id('sleep'), ' Sleep ');
+      expect(Date.parse(asked.eraseDueAt!) - Date.now()).toBeGreaterThan(7 * DAY - 60_000);
+      expect((await repo.getDefinitions()).deleted[0]?.eraseDueAt).toBe(asked.eraseDueAt);
+      expect(await repo.eraseDue(inDays(6))).toEqual([]);
+      expect((await repo.cancelErase(id('sleep'))).eraseDueAt).toBeNull();
+      expect(await repo.eraseDue(inDays(8))).toEqual([]);
+      await repo.setDeleted(id('sleep'), false);
+      expect(await repo.getLog()).toEqual(log);
+      expect(await subject.naming(id('sleep'))).toContain('metric_values');
+    });
+
+    test('an erase not cancelled removes, on day 8, every row that names the metric', async () => {
+      await repo.setDeleted(id('coffee'), true);
+      await repo.requestErase(id('coffee'), 'Coffee');
+      await repo.requestErase(id('coffee'), 'Coffee'); // asked again while it waits: still one request
+      expect(await repo.eraseDue(inDays(8))).toEqual([id('coffee')]);
+      logged = await subject.logged(); // its values are gone, as asked
+      expect(logged.some((r) => r.metric_id === id('coffee'))).toBe(false);
+      expect(await subject.naming(id('coffee'))).toEqual(['erase_requests']);
+      const defs = await repo.getDefinitions();
+      expect([...defs.metrics, ...defs.deleted.map((d) => d.def)].some((d) => d.metric.id === id('coffee'))).toBe(
+        false,
+      );
+      expect((await repo.getLog()).some((d) => id('coffee') in d.values || id('coffee') in d.taps)).toBe(false);
+      expect(await repo.eraseDue(inDays(9))).toEqual([]); // done once
+    });
+
+    test('only a deleted metric is erased, and only with its name typed as written; nothing is written', async () => {
+      expect(await refusedAt(repo.requestErase(id('gym'), 'Gym'))).toEqual(['erase']);
+      await repo.setDeleted(id('gym'), true);
+      expect(await refusedAt(repo.requestErase(id('gym'), 'gym'))).toEqual(['erase']);
+      expect(await refusedAt(repo.requestErase(id('gym'), 'Gy'))).toEqual(['erase']);
+      expect((await repo.getDefinitions()).deleted[0]?.eraseDueAt).toBeNull();
+      expect(await subject.naming(id('gym'))).not.toContain('erase_requests');
+    });
+
+    test('restoring cancels a waiting erase, so its day comes and nothing goes', async () => {
+      await repo.setDeleted(id('gym'), true);
+      await repo.requestErase(id('gym'), 'Gym');
+      await repo.setDeleted(id('gym'), false);
+      expect(await repo.eraseDue(inDays(8))).toEqual([]);
+      await repo.setDeleted(id('gym'), true);
+      expect((await repo.getDefinitions()).deleted[0]?.eraseDueAt).toBeNull();
+    });
+
     test('a metric changed to another type on the day it was created keeps the value logged that day', async () => {
       const made = await repo.createMetric(
         newDraft({ type: 'number', unit: 'min', min: 0 }, { firstDay: '2026-12-01' }),
