@@ -20,6 +20,7 @@ import { daysInclusive } from '../util';
 import { Choice, Field, FieldProblems, inputId, Switch, TextBox } from './fields';
 import { blankChoices } from './form';
 import type { FieldLine } from './entries';
+import { sideWords, type GoalPreview } from './goalPreview';
 import { Words } from './History';
 import { goalLine, statsLine } from './preview';
 import type { ScreenProps } from './screen';
@@ -49,6 +50,10 @@ interface SaveProps extends ScreenProps {
   effects: readonly Said[];
   changed: boolean;
   dated: boolean;
+  /** Editing: the goal's days judged again, when the edit changes a goal or a level's ranking. */
+  goal: GoalPreview | null;
+  /** Editing: the draft's goal differs from the one in force, so it may apply since the start. */
+  goalEdited: boolean;
 }
 
 export function SaveScreen(props: SaveProps) {
@@ -205,9 +210,10 @@ export function SaveScreen(props: SaveProps) {
  * Editing, from when a change that starts from a day applies: today, or a day before it, from the first day on (the
  * planner refuses a day before the current measurement began, at this field).
  */
-function FromField({ form, problems, today, edit }: SaveProps) {
+function FromField({ form, problems, today, edit, goalEdited }: SaveProps) {
   if (!edit) return null;
-  const picking = edit.choices.from !== today;
+  const start = goalEdited && edit.choices.goalFrom === 'start';
+  const picking = !start && edit.choices.from !== today;
   const earliest = form.firstDay < today ? form.firstDay : today;
   const yesterday = addDays(today, -1);
   return (
@@ -215,7 +221,12 @@ function FromField({ form, problems, today, edit }: SaveProps) {
       <legend>{t('editor.edit.from')}</legend>
       <div className="ed-inline">
         <label className="ed-radio">
-          <input type="radio" name="ed-from" checked={!picking} onChange={() => edit.choose({ from: today })} />
+          <input
+            type="radio"
+            name="ed-from"
+            checked={!picking && !start}
+            onChange={() => edit.choose({ from: today, goalFrom: 'from' })}
+          />
           <span>{t('editor.edit.fromToday')}</span>
         </label>
         <label className="ed-radio">
@@ -224,10 +235,21 @@ function FromField({ form, problems, today, edit }: SaveProps) {
             name="ed-from"
             checked={picking}
             disabled={earliest >= today}
-            onChange={() => edit.choose({ from: yesterday < earliest ? earliest : yesterday })}
+            onChange={() => edit.choose({ from: yesterday < earliest ? earliest : yesterday, goalFrom: 'from' })}
           />
           <span>{t('editor.edit.fromDay')}</span>
         </label>
+        {goalEdited ? (
+          <label className="ed-radio">
+            <input
+              type="radio"
+              name="ed-from"
+              checked={start}
+              onChange={() => edit.choose({ from: today, goalFrom: 'start' })}
+            />
+            <span>{t('editor.edit.fromStart')}</span>
+          </label>
+        ) : null}
         {picking ? (
           <input
             type="date"
@@ -240,6 +262,7 @@ function FromField({ form, problems, today, edit }: SaveProps) {
           />
         ) : null}
       </div>
+      {start ? <p className="hint">{t('editor.edit.fromStartHint')}</p> : null}
       <FieldProblems field="from" problems={problems} />
     </fieldset>
   );
@@ -249,9 +272,9 @@ function FromField({ form, problems, today, edit }: SaveProps) {
  * Editing, right under the preview: each field that will differ, before and after, then everything the edit will
  * do, in words, with "Start today instead" where that avoids a loss of counting.
  */
-function Changes({ today, edit, lines, effects, changed }: SaveProps) {
+function Changes({ today, edit, lines, effects, changed, goal }: SaveProps) {
   if (!changed) return <p className="hint ed-changes">{t('editor.edit.nothing')}</p>;
-  if (!lines.length && !effects.length) return null;
+  if (!lines.length && !effects.length && !goal) return null;
   return (
     <section className="ed-changes" aria-labelledby="ed-changes-head">
       <div className="eyebrow" id="ed-changes-head">
@@ -280,6 +303,7 @@ function Changes({ today, edit, lines, effects, changed }: SaveProps) {
           </li>
         ))}
       </ul>
+      {goal ? <GoalJudged goal={goal} /> : null}
     </section>
   );
 }
@@ -325,5 +349,33 @@ export function PreviewCard({ def, today, log = new Map() }: { def: MetricDef; t
         onChange={setAnswer}
       />
     </div>
+  );
+}
+
+/** The goal's days judged again: the streak now, the best, the periods met, and the Records rows that change. */
+function GoalJudged({ goal }: { goal: GoalPreview }) {
+  const line = (label: string, what: 'current' | 'best' | 'met') => (
+    <li key={what}>
+      <span className="hist-label">{label}:</span> {sideWords(goal.before, what)} → {sideWords(goal.after, what)}
+    </li>
+  );
+  const met = goal.before?.met != null || goal.after?.met != null;
+  return (
+    <section className="ed-judged" aria-labelledby="ed-judged-head">
+      <div className="eyebrow" id="ed-judged-head">
+        {t('goalPreview.title')}
+      </div>
+      <ul className="hist-fields ed-fields">
+        {line(t('goalPreview.current'), 'current')}
+        {line(t('goalPreview.best'), 'best')}
+        {met ? line(t('goalPreview.met'), 'met') : null}
+        {goal.records.map((r) => (
+          <li key={r.label}>
+            <span className="hist-label">{r.label}:</span> {r.before} → {r.after}
+          </li>
+        ))}
+      </ul>
+      {goal.restarts ? <p className="hint">{t('goalPreview.restarts')}</p> : null}
+    </section>
   );
 }

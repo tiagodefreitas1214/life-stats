@@ -332,3 +332,28 @@ test('a value logged, then the type changed the same day: the value still reads,
     await expect(glasses).toContainText('3');
   }
 });
+
+test('a goal set since the start: the past is judged again before saving, and History dates it from the first day', async ({
+  page,
+}) => {
+  await openView(page, 'today');
+  await fromMenu(page, 'Water', 'Edit');
+  const d = dialog(page);
+  await d.getByRole('button', { name: '3 Goal' }).click();
+  await d.getByRole('textbox', { name: 'Goal', exact: true }).fill('2.75');
+  await d.getByRole('button', { name: '4 Save' }).click();
+  const judged = d.getByRole('region', { name: 'The past, judged again' });
+  await expect(judged).toHaveCount(0); // from today, no past day changes
+  await d.getByRole('radio', { name: 'Since the start' }).check();
+  await expect(judged).toContainText('Best streak:');
+  await expect(judged).toContainText('Met:');
+  await expect(d.locator('.ed-changes')).toContainText('the first day measured this way, the goal is');
+  await expect(d.locator('.ed-changes')).toContainText('It replaces the goal set from');
+  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(d).toBeHidden();
+
+  await fromMenu(page, 'Water', 'History');
+  const first = d.locator('.hist > li').first();
+  await expect(first).toContainText(/^Changed, from /);
+  await expect(first).toContainText('2.75 L or more a day on average, each week');
+});
