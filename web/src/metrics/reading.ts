@@ -65,8 +65,14 @@ export interface Reading {
 
 /** A day's typed value as stored: live rows only count (a deleted one is skipped). */
 export type LoggedValue = Pick<MetricValueRow, 'value' | 'level_id' | 'version_id'> & { deleted_at?: Instant | null };
-/** One +1 tap or hand correction as stored. */
-export type LoggedTap = Pick<MetricIncrementRow, 'amount' | 'version_id'> & { deleted_at?: Instant | null };
+/**
+ * One +1 tap or hand correction as stored, or a day's taps of one version summed. `plusOnes` says how many of them are
+ * +1s made since the day's newest hand correction: what Undo +1 can take back (left out when none).
+ */
+export type LoggedTap = Pick<MetricIncrementRow, 'amount' | 'version_id'> & {
+  deleted_at?: Instant | null;
+  plusOnes?: number;
+};
 
 /** What was stored for one metric on one day. */
 export interface DayLog {

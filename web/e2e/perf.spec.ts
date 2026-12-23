@@ -203,11 +203,12 @@ test('correlations, all time', async ({ page }, testInfo) => {
 
 test('a change on the Log, and its save', async ({ page }, testInfo) => {
   await open(page, '', FIRST.log!);
-  const samples: Record<string, Sample[]> = { 'Coffee + or −, with the save': [] };
+  const samples: Record<string, Sample[]> = { 'Coffee +1 or Undo +1, with the save': [] };
   for (let i = 0; i < RUNS; i++) {
-    const label = i % 2 ? 'Decrease Coffee' : 'Increase Coffee';
-    // 1.5 s: past the autosave (600 ms) and its redraw, so the long tasks include the save
-    samples['Coffee + or −, with the save']!.push(
+    const label = i % 2 ? 'Undo the last +1 of Coffee' : 'Add 1 to Coffee';
+    // 1.5 s: a tap is written at once, but the window stays the one of the typed values' autosave (600 ms) and its
+    // redraw, so the rows compare
+    samples['Coffee +1 or Undo +1, with the save']!.push(
       await timed(page, { css: `button[aria-label="${label}"]` }, { css: 'body' }, 1500),
     );
     await page.waitForTimeout(300);

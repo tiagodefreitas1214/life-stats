@@ -1,10 +1,10 @@
 // The open day's saving: a short wait after the last change, one save at a time, only what was touched sent, failures
 // kept for Retry, the guard against an old list of metrics, deleting, and moving between days.
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loggedDay, setDefinitions } from '../data';
 import type { MemoryRepository } from '../repository/memory';
 import type { Answer, LoggedDay, Repository } from '../repository/types';
-import { logged, memoryRepository, seedStore } from '../testing/fixtures';
+import { logged, memoryRepository, seedStore, versionOf, type EditableRows } from '../testing/fixtures';
 import { metricId } from '../testing/local';
 import {
   AUTOSAVE_MS,
@@ -12,11 +12,15 @@ import {
   flushSave,
   getDayState,
   goDay,
+  isDirty,
   isSaving,
   loadDay,
   newDayStarted,
   setDayUi,
+  setTotal,
   setValue,
+  tapMetric,
+  undoTapMetric,
 } from './session';
 
 let repo: MemoryRepository;
@@ -189,4 +193,120 @@ test('a new day opens by itself when the page stayed open on the old one with no
   const loads = getDayState().loads;
   newDayStarted('2026-12-10', '2026-12-11');
   expect(getDayState()).toMatchObject({ day: '2026-12-10', loads }); // unsaved changes stay
+});
+
+describe('a metric counted with +1', () => {
+  const plusOne = (rows: EditableRows) =>
+    Object.assign(versionOf(rows, 'coffee'), { input: 'increment', increment: 1 });
+  /** The day's Coffee as the store reads it: its taps and corrections summed. */
+  const total = (day: string) => (loggedDay(day)?.taps[id('coffee')] ?? []).reduce((s, t) => s + t.amount, 0);
+  /** How many writes ran at once, at most. */
+  let most = 0;
+
+  beforeEach(() => {
+    repo = memoryRepository(undefined, [], plusOne);
+    seedStore({ define: plusOne, repository: repo });
+    most = 0;
+    let running = 0;
+    for (const name of ['saveValues', 'tap', 'undoTap'] as const) {
+      const real = repo[name].bind(repo) as (...a: unknown[]) => Promise<unknown>;
+      (repo as unknown as Record<string, unknown>)[name] = async (...a: unknown[]) => {
+        most = Math.max(most, ++running);
+        try {
+          return await real(...a);
+        } finally {
+          running--;
+        }
+      };
+    }
+    loadDay('2026-12-08');
+  });
+
+  test('taps, Undo +1 and a typed total are written in the order made, one at a time, never beside a save', async () => {
+    for (let i = 0; i < 10; i++) tapMetric(id('coffee'));
+    setValue(id('sleep'), n(7));
+    void flushSave();
+    for (let i = 0; i < 10; i++) tapMetric(id('coffee'));
+    expect(isDirty()).toBe(true);
+    expect(await flushSave()).toBe(true);
+    expect(total('2026-12-08')).toBe(20);
+    expect(held('2026-12-08', 'sleep')).toBe(7);
+    expect(most).toBe(1);
+    expect(getDayState()).toMatchObject({ draft: {}, writes: [], typing: {}, status: { kind: 'saved' } });
+    // A total typed just before a tap is written before it; Undo +1 then takes back only that tap.
+    setTotal(id('coffee'), n(5));
+    tapMetric(id('coffee'));
+    expect(getDayState().writes.map((w) => w.kind)).toEqual(['set', 'tap']);
+    await flushSave();
+    expect(total('2026-12-08')).toBe(6);
+    undoTapMetric(id('coffee'));
+    undoTapMetric(id('coffee')); // nothing left to take back: the correction stands
+    await flushSave();
+    expect(total('2026-12-08')).toBe(5);
+    expect(getDayState().draft).toEqual({});
+  });
+
+  test('a total typed waits until the typing stops, and is one correction', async () => {
+    const save = vi.spyOn(repo, 'saveValues');
+    setTotal(id('coffee'), n(1));
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS / 2);
+    setTotal(id('coffee'), n(12));
+    expect(getDayState().typing).toEqual({ [id('coffee')]: n(12) });
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    await vi.waitFor(() => expect(getDayState().status.kind).toBe('saved'));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]).toEqual(['2026-12-08', { [id('coffee')]: n(12) }]);
+    expect(total('2026-12-08')).toBe(12);
+  });
+
+  test('a write that fails waits with the ones after it, says why, and Retry writes them in order', async () => {
+    const real = repo.tap;
+    let fail = true;
+    repo.tap = (day, metric) => {
+      if (!fail) return real(day, metric);
+      fail = false;
+      return Promise.reject(new Error('the disk is full'));
+    };
+    tapMetric(id('coffee'));
+    tapMetric(id('coffee'));
+    await vi.waitFor(() => expect(getDayState().status.kind).toBe('failed'));
+    expect(getDayState()).toMatchObject({ retry: true, status: { message: 'the disk is full' } });
+    expect(getDayState().writes).toHaveLength(2);
+    expect(isDirty()).toBe(true);
+    expect(await flushSave()).toBe(true);
+    expect(total('2026-12-08')).toBe(2);
+    expect(getDayState()).toMatchObject({ retry: false, writes: [], status: { kind: 'saved' } });
+  });
+
+  test('leaving a day whose taps could not be written asks, and dropping them leaves the next day clean', async () => {
+    repo.tap = () => Promise.reject(new Error('the disk is full'));
+    tapMetric(id('coffee'));
+    await vi.waitFor(() => expect(getDayState().status.kind).toBe('failed'));
+    confirm.mockReturnValueOnce(false);
+    expect(await goDay('2026-12-07')).toBe(false);
+    expect(getDayState()).toMatchObject({ day: '2026-12-08', writes: [{ kind: 'tap' }] });
+    expect(await goDay('2026-12-07')).toBe(true);
+    expect(getDayState()).toMatchObject({ day: '2026-12-07', writes: [], typing: {} });
+    expect(isDirty()).toBe(false);
+    expect(loggedDay('2026-12-08')).toBeUndefined();
+  });
+
+  test('deleting the day drops the taps not written yet', async () => {
+    let finish: () => void = () => {};
+    const real = repo.tap;
+    repo.tap = async (day, metric) => {
+      await new Promise<void>((resolve) => (finish = resolve));
+      return real(day, metric);
+    };
+    tapMetric(id('coffee'));
+    tapMetric(id('coffee'));
+    tapMetric(id('coffee'));
+    const deleting = deleteDay();
+    await vi.advanceTimersByTimeAsync(0);
+    finish(); // the tap being written finishes; the two after it never start
+    await deleting;
+    expect(getDayState().writes).toEqual([]);
+    expect(await repo.getLog({ from: '2026-12-08' })).toEqual([]);
+    expect(loggedDay('2026-12-08')).toBeUndefined();
+  });
 });

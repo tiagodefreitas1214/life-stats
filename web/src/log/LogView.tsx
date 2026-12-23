@@ -14,10 +14,21 @@ import { openCreator, openEditor, openHistory } from '../editor/open';
 import type { MetricDef } from '../metrics/defs';
 import { addDays, longDate, scrollToView } from '../util';
 import { MetricCard } from './MetricCard';
-import { cardOf, dayEyebrow, doneCount, saveStateText, shownOf, type Card, type Draft } from './model';
+import { cardOf, dayEyebrow, doneCount, isTapped, saveStateText, shownOf, tappingOf, type Card } from './model';
 import { weekLine } from './week';
 import { Reminder } from './Reminder';
-import { deleteDay, flushSave, getDayState, goDay, setValue, subscribeDay } from './session';
+import {
+  deleteDay,
+  flushSave,
+  getDayState,
+  goDay,
+  setTotal,
+  setValue,
+  subscribeDay,
+  tapMetric,
+  undoTapMetric,
+  type DayState,
+} from './session';
 
 export function LogView() {
   useStore();
@@ -121,7 +132,7 @@ export function LogView() {
                   <div className="grid">
                     {g.cards.map((card) => (
                       <CardBoundary key={card.def.metric.id} name="log">
-                        <LogCard card={card} day={day} draft={s.draft} />
+                        <LogCard card={card} day={day} s={s} />
                       </CardBoundary>
                     ))}
                   </div>
@@ -168,9 +179,28 @@ function shownLogged(day: string): boolean {
   );
 }
 
-/** A card of the open day, as the store and the draft have it: what MetricCard draws, worked out inside its boundary. */
-function LogCard({ card, day, draft }: { card: Card; day: string; draft: Draft }) {
+/**
+ * A card of the open day, as the store and the draft have it (a +1 metric: the store and its writes not written yet):
+ * what MetricCard draws, worked out inside its boundary.
+ */
+function LogCard({ card, day, s }: { card: Card; day: string; s: DayState }) {
   const id = card.def.metric.id;
+  if (isTapped(card)) {
+    const { shown, touched, answer, tapping } = tappingOf(card, s.writes, s.typing);
+    return (
+      <MetricCard
+        id={'card-' + id}
+        card={card}
+        shown={shown}
+        touched={touched}
+        week={weekLine(card.def, day, answer)}
+        onChange={(total) => setTotal(id, total)}
+        tapping={{ ...tapping, onTap: () => tapMetric(id), onUndo: () => undoTapMetric(id) }}
+        menu={<CardMenu def={card.def} />}
+      />
+    );
+  }
+  const draft = s.draft;
   const touched = id in draft;
   return (
     <MetricCard

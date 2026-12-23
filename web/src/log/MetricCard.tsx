@@ -8,7 +8,7 @@ import type { ReadingMark } from '../metrics/reading';
 import type { Answer } from '../repository/types';
 import { shortDate } from '../util';
 import { Control } from './controls';
-import type { Card, Shown } from './model';
+import type { Card, Shown, TapControl } from './model';
 import type { WeekLine } from './week';
 
 export interface MetricCardProps {
@@ -22,9 +22,11 @@ export interface MetricCardProps {
   id?: string;
   /** The metric's menu, at the top right: the Log's has Edit; the preview has none. */
   menu?: ReactNode;
+  /** A +1 metric on the Log: its taps not written yet, and what +1 and Undo +1 do. The preview's +1 adds to its box. */
+  tapping?: TapControl;
 }
 
-export function MetricCard({ card, shown, touched, week, onChange, id, menu }: MetricCardProps) {
+export function MetricCard({ card, shown, touched, week, onChange, id, menu, tapping }: MetricCardProps) {
   const m = card.def.metric;
   const mark = markKey(touched ? [] : card.reading.marks);
   const keptFrom = !touched && card.reading.kind === 'last' ? card.reading.from : null;
@@ -45,7 +47,7 @@ export function MetricCard({ card, shown, touched, week, onChange, id, menu }: M
       </div>
       {/* The control and what is said about its value stay together: one cell in compact rows. */}
       <div className="answer">
-        <Control card={card} shown={shown} onChange={onChange} />
+        <Control card={card} shown={shown} onChange={onChange} tapping={tapping} />
         {mark ? <div className="hint mark">{t(mark)}</div> : null}
         {keptFrom ? <div className="hint mark">{t('log.keptFrom', { date: shortDate(keptFrom) })}</div> : null}
       </div>

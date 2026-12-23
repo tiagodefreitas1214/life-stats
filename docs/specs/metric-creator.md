@@ -591,3 +591,21 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
   was brought back meanwhile, the request is cancelled instead.
 - Asking for an erase and cancelling one write no History entry: the `erase_requests` row is their record, and the
   History goes with the metric.
+
+**Several +1 taps a day** (step 5.7)
+
+- A +1 card shows the day's total in a box and a "+1" button in its own step, in place of − and +. Each tap is one
+  `plus_one` row of that step, under the version in force that day (`tap`), so taps add up and none overwrites
+  another. A tap that would take the total over the metric's highest value is refused, and at that value the button is
+  off (still focusable, so a quick run of taps keeps the focus).
+- The box is the hand correction: a total typed there is saved, once the typing stops, as one `manual` row for the
+  difference, as before. Undo +1 (`undoTap`) soft-deletes the day's newest live `plus_one` row made after its newest
+  live `manual` row; it shows while there is one (`LoggedTap.plusOnes` counts them), so a correction ends what Undo +1
+  can take back. With none, `undoTap` writes nothing and answers with the day as stored. When the last one goes, the
+  focus moves to +1.
+- On the Log, a +1 metric never enters the draft: its taps, its Undo +1 and its typed totals go on one queue, written
+  in the order they were made, one at a time and never beside a save of the other values, and each answer goes into
+  the store before the next write starts. So 20 quick taps are 20, even with another value saved in the middle. Taps
+  still being written show beside the total ("+2…", in the metric's unit), never added into it; a write that fails
+  stays, with the ones after it, and the status line offers Retry, as for a failed save.
+- The creator's preview has no queue: its +1 adds to the box, and nothing is stored.

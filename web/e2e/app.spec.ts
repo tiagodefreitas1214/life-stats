@@ -19,8 +19,8 @@ test('a logged value is saved and still there after a reload', async ({ page }) 
   await openView(page, 'today');
   const coffee = page.getByRole('textbox', { name: 'Coffee', exact: true });
   const before = Number((await coffee.inputValue()) || 0);
-  await page.getByRole('button', { name: 'Increase Coffee' }).click();
-  await page.getByRole('button', { name: 'Increase Coffee' }).click();
+  await page.getByRole('button', { name: 'Add 1 to Coffee' }).click();
+  await page.getByRole('button', { name: 'Add 1 to Coffee' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
   await page.reload();
   await expect(coffee).toHaveValue(String(before + 2));
@@ -106,6 +106,6 @@ test('a second tab finds the app open in the first, and the first keeps working'
   // It waits a few seconds for the first to let go, as a reload's new page does, then says so.
   await expect(second.getByRole('alert')).toHaveText(/already open in another tab or window/, { timeout: 15_000 });
   await second.close();
-  await page.getByRole('button', { name: 'Increase Coffee' }).click();
+  await page.getByRole('button', { name: 'Add 1 to Coffee' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
 });

@@ -17,7 +17,7 @@ import type { RowWrite } from './rowset';
 import { planLifecycle } from './lifecycle';
 import { planUndo } from './undo';
 import { bySkip, checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp } from './rules';
-import { planAnswer, tidy, type RowChange } from './save';
+import { planAnswer, planTap, planUndoTap, plusOnesOf, tidy, type Held, type RowChange } from './save';
 import type {
   Answer,
   DeletedMetric,
@@ -113,11 +113,22 @@ export class MemoryRepository implements Repository {
     for (const v of this.values.filter(inRange)) {
       at(v).values[v.metric_id] = { value: v.value, level_id: v.level_id, version_id: v.version_id };
     }
-    for (const t of this.increments.filter(inRange)) {
+    const increments = this.increments.filter(inRange);
+    for (const t of increments) {
       const taps = (at(t).taps[t.metric_id] ??= []);
       const same = taps.find((x) => x.version_id === t.version_id);
       if (same) same.amount = tidy(same.amount + t.amount);
       else taps.push({ amount: t.amount, version_id: t.version_id });
+    }
+    // With each sum, how many of its +1s came after the day's newest hand correction: what Undo +1 can take back.
+    for (const { day, taps } of [...days.values()].map((d) => d.day)) {
+      for (const [metricId, sums] of Object.entries(taps)) {
+        const own = increments.filter((t) => t.day === day && t.metric_id === metricId);
+        for (const sum of sums) {
+          const n = plusOnesOf(own.filter((t) => t.version_id === sum.version_id || t.source === 'manual'));
+          if (n) sum.plusOnes = n;
+        }
+      }
     }
     return [...days.values()]
       .sort((a, b) => (a.day.day < b.day.day ? -1 : 1))
@@ -135,14 +146,41 @@ export class MemoryRepository implements Repository {
     const now = this.stamp();
     const rows = makeRows(this.profileId, now);
     // Planned whole before anything changes: a refused answer leaves the day as it was.
-    const changes: RowChange[] = Object.keys(answers).flatMap((id) => {
-      const def = metricToSave(defs, id);
-      const held = {
-        value: this.values.find((v) => v.metric_id === id && v.day === day) ?? null,
-        taps: this.increments.filter((t) => t.metric_id === id && t.day === day && t.deleted_at === null),
-      };
-      return planAnswer(def, day, held, answers[id]!, rows, now);
-    });
+    const changes: RowChange[] = Object.keys(answers).flatMap((id) =>
+      planAnswer(metricToSave(defs, id), day, this.held(day, id), answers[id]!, rows, now),
+    );
+    this.applyDay(changes);
+    const [saved] = await this.getLog({ from: day, to: day });
+    return saved ?? null;
+  }
+
+  async tap(day: string, metricId: string) {
+    checkDay(day);
+    const def = metricToSave(await this.getDefinitions(), metricId);
+    const now = this.stamp();
+    this.applyDay(planTap(def, day, this.held(day, metricId), makeRows(this.profileId, now)));
+    const [saved] = await this.getLog({ from: day, to: day });
+    return saved!;
+  }
+
+  async undoTap(day: string, metricId: string) {
+    checkDay(day);
+    metricToSave(await this.getDefinitions(), metricId);
+    this.applyDay(planUndoTap(this.held(day, metricId), this.stamp()));
+    const [saved] = await this.getLog({ from: day, to: day });
+    return saved ?? null;
+  }
+
+  /** What `day` holds for one metric: its value row (live or deleted) and its live taps. */
+  private held(day: string, id: string): Held {
+    return {
+      value: this.values.find((v) => v.metric_id === id && v.day === day) ?? null,
+      taps: this.increments.filter((t) => t.metric_id === id && t.day === day && t.deleted_at === null),
+    };
+  }
+
+  /** Planned day rows written to the lists, in order. */
+  private applyDay(changes: readonly RowChange[]) {
     for (const c of changes) {
       if ('insert' in c) {
         if (c.table === 'metric_values') this.values.push(c.insert);
@@ -153,8 +191,6 @@ export class MemoryRepository implements Repository {
         if (row) Object.assign(row, c.set);
       }
     }
-    const [saved] = await this.getLog({ from: day, to: day });
-    return saved ?? null;
   }
 
   async deleteDay(day: string) {

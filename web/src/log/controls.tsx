@@ -1,22 +1,38 @@
 // The input under each Log card, one per kind of answer, drawn with the version in force on the open day: two buttons
 // for yes/no, a row of numbers (a rating with up to 7 values) or level names, a slider for the other ratings, in their
-// own step, and a number box with − and + for amounts and times. Each shows what `shown` holds and reports an answer
-// through `onChange`; saving is the session's job. A default or a kept last value is only a hint: pressing or typing
-// it stores it as a real answer.
-import { useState, type CSSProperties } from 'react';
+// own step, a number box with − and + for amounts and times, and the total with "+1" for a metric counted with +1.
+// Each shows what `shown` holds and reports an answer through `onChange`; saving is the session's job. A default or a
+// kept last value is only a hint: pressing or typing it stores it as a real answer.
+import { useRef, useState, type CSSProperties } from 'react';
 import { t } from '../i18n';
 import type { Answer } from '../repository/types';
+import { tidy } from '../repository/save';
 import { fmt, fmtClock, inputNumber, parseNumber } from '../util';
-import { answerWords, clamp, isSlider, ratingValues, sliderStart, snap, stepBy, type Card, type Shown } from './model';
+import {
+  answerWords,
+  clamp,
+  isSlider,
+  isTapped,
+  ratingValues,
+  sliderStart,
+  snap,
+  stepBy,
+  stepOf,
+  type Card,
+  type Shown,
+  type TapControl,
+} from './model';
 
 interface ControlProps {
   card: Card;
   shown: Shown;
   onChange: (answer: Answer) => void;
+  tapping?: TapControl;
 }
 
 export function Control(p: ControlProps) {
   const type = p.card.version.type;
+  if (isTapped(p.card)) return <PlusOne {...p} />;
   if (type === 'bool') return <YesNo {...p} />;
   if (isSlider(p.card.version)) return <Slider {...p} />;
   if (type === 'scale') return <ScaleButtons {...p} />;
@@ -230,6 +246,81 @@ function Stepper({ card, shown, onChange }: ControlProps) {
       <span className="unit" data-user-text={hm ? undefined : true}>
         {hm ? 'h:min' : v.unit || ''}
       </span>
+    </div>
+  );
+}
+
+/**
+ * A metric counted with +1: the day's total in a box and "+1" (its own step) beside it. The box is the hand correction:
+ * a total typed there is saved as the difference. Taps still being written show as "+2…" beside the total, never
+ * added into it; Undo +1 takes back the newest tap since the last correction, and shows while there is one. At the
+ * metric's highest value, +1 is off. In the creator's preview (no `tapping`), +1 adds to the box.
+ */
+function PlusOne({ card, shown, onChange, tapping }: ControlProps) {
+  const v = card.version;
+  const name = card.def.metric.name;
+  const [typed, setTyped] = useState<string | null>(null);
+  const plus = useRef<HTMLButtonElement>(null);
+  const step = stepOf(v);
+  const hint = shown.hint && shown.hint.value !== null ? shown.hint.value : null;
+  const total = shown.value ?? hint ?? 0;
+  const pending = tapping?.pending ?? 0;
+  const full = v.max !== null && tidy(total + pending * step + step) > v.max;
+  const tap = () => {
+    if (full) return;
+    if (tapping) tapping.onTap();
+    else onChange({ value: clamp(tidy(total + step), v) });
+  };
+  const undo = () => {
+    // The last tap taken back takes Undo +1 away: the focus goes to +1, not to the page.
+    if (tapping && tapping.undoable <= 1) plus.current?.focus();
+    tapping?.onUndo();
+  };
+  return (
+    <div className="stepper plusone">
+      <input
+        inputMode="decimal"
+        placeholder={hint === null ? '–' : inputNumber(hint)}
+        aria-label={name}
+        data-user-text
+        value={typed ?? (shown.value === null ? '' : inputNumber(shown.value))}
+        onChange={(e) => {
+          const raw = e.currentTarget.value;
+          setTyped(raw);
+          const n = parseNumber(raw, v);
+          onChange(n === null ? null : { value: clamp(n, v) });
+        }}
+        onBlur={() => setTyped(null)}
+      />
+      <span className="unit" data-user-text>
+        {v.unit || ''}
+      </span>
+      {/* Always there, so "+1" never moves under a finger tapping quickly. */}
+      <span className="pending" title={pending === 0 ? undefined : t('log.tapsPending')}>
+        {pending === 0 ? '' : (pending > 0 ? '+' : '−') + fmt(tidy(Math.abs(pending) * step)) + '…'}
+      </span>
+      <button
+        ref={plus}
+        className="plusbtn"
+        type="button"
+        aria-label={t('log.tap', { step: fmt(step), name })}
+        title={full ? t('log.tapFull', { max: fmt(v.max!) }) : undefined}
+        // Off, but still focusable: the focus of a quick run of taps stays on it.
+        aria-disabled={full || undefined}
+        onClick={tap}
+      >
+        {'+' + fmt(step)}
+      </button>
+      {tapping && tapping.undoable > 0 ? (
+        <button
+          className="textbtn"
+          type="button"
+          aria-label={t('log.undoTapLabel', { step: fmt(step), name })}
+          onClick={undo}
+        >
+          {t('log.undoTap', { step: fmt(step) })}
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -42,7 +42,7 @@ import type { RowWrite } from './rowset';
 import { planLifecycle } from './lifecycle';
 import { planUndo } from './undo';
 import { checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp, tagKey } from './rules';
-import { planAnswer, tidy, type Held, type RowChange } from './save';
+import { planAnswer, planTap, planUndoTap, tidy, type Held, type RowChange } from './save';
 import type {
   Answer,
   DeletedMetric,
@@ -129,15 +129,21 @@ export class LocalRepository implements Repository {
        FROM metric_values WHERE deleted_at IS NULL AND day >= ? AND day <= ? GROUP BY day`,
       [from, to],
     );
+    // With each sum, how many of its +1s came after the day's newest hand correction: what Undo +1 can take back.
     const taps = await this.db.query<Grouped>(
       `SELECT day, MIN(created_at) AS created_at, MAX(updated_at) AS updated_at,
-         json_group_array(json_array(metric_id, version_id, total)) AS items
-       FROM (SELECT day, metric_id, version_id, SUM(amount) AS total, MIN(created_at) AS created_at,
-               MAX(updated_at) AS updated_at
-             FROM metric_increments WHERE deleted_at IS NULL AND day >= ? AND day <= ?
-             GROUP BY day, metric_id, version_id)
+         json_group_array(json_array(metric_id, version_id, total, plus_ones)) AS items
+       FROM (SELECT i.day, i.metric_id, i.version_id, SUM(i.amount) AS total,
+               SUM(i.source = 'plus_one' AND i.created_at > COALESCE(m.at, '')) AS plus_ones,
+               MIN(i.created_at) AS created_at, MAX(i.updated_at) AS updated_at
+             FROM metric_increments i
+             LEFT JOIN (SELECT day, metric_id, MAX(created_at) AS at FROM metric_increments
+                        WHERE deleted_at IS NULL AND source = 'manual' AND day >= ? AND day <= ?
+                        GROUP BY day, metric_id) m ON m.day = i.day AND m.metric_id = i.metric_id
+             WHERE i.deleted_at IS NULL AND i.day >= ? AND i.day <= ?
+             GROUP BY i.day, i.metric_id, i.version_id)
        GROUP BY day`,
-      [from, to],
+      [from, to, from, to],
     );
     const days = new Map<string, { day: LoggedDay; created: string; updated: string }>();
     const at = (g: Grouped) => {
@@ -168,8 +174,10 @@ export class LocalRepository implements Repository {
     }
     for (const g of taps) {
       const { day } = at(g);
-      for (const [metricId, versionId, total] of JSON.parse(g.items) as [string, string, number][]) {
-        (day.taps[metricId] ??= []).push({ amount: tidy(total), version_id: versionId } satisfies LoggedTap);
+      for (const [metricId, versionId, total, plusOnes] of JSON.parse(g.items) as [string, string, number, number][]) {
+        const tap: LoggedTap = { amount: tidy(total), version_id: versionId };
+        if (plusOnes) tap.plusOnes = plusOnes;
+        (day.taps[metricId] ??= []).push(tap);
       }
     }
     return [...days.values()]
@@ -187,6 +195,40 @@ export class LocalRepository implements Repository {
     const defs = await readDefinitions(this.db);
     const ids = Object.keys(answers);
     const named = ids.map((id) => metricToSave(defs, id));
+    const held = await this.held(day, ids);
+    const now = this.stamp();
+    const rows = this.rows(now);
+    // Every answer is checked before anything is written; the writes are one batch, so one transaction.
+    const changes = named.flatMap((def) =>
+      planAnswer(def, day, held(def.metric.id), answers[def.metric.id]!, rows, now),
+    );
+    if (changes.length) await this.db.batch(changes.map(statementOf));
+    const [saved] = await this.getLog({ from: day, to: day });
+    return saved ?? null;
+  }
+
+  async tap(day: string, metricId: string) {
+    checkDay(day);
+    const def = metricToSave(await readDefinitions(this.db), metricId);
+    const held = await this.held(day, [metricId]);
+    const now = this.stamp();
+    await this.db.batch(planTap(def, day, held(metricId), this.rows(now)).map(statementOf));
+    const [saved] = await this.getLog({ from: day, to: day });
+    return saved!;
+  }
+
+  async undoTap(day: string, metricId: string) {
+    checkDay(day);
+    metricToSave(await readDefinitions(this.db), metricId);
+    const held = await this.held(day, [metricId]);
+    const changes = planUndoTap(held(metricId), this.stamp());
+    if (changes.length) await this.db.batch(changes.map(statementOf));
+    const [saved] = await this.getLog({ from: day, to: day });
+    return saved ?? null;
+  }
+
+  /** What `day` holds for each of `ids`: its value row (live or deleted) and its live taps, read in two queries. */
+  private async held(day: string, ids: readonly string[]): Promise<(id: string) => Held> {
     const marks = ids.map(() => '?').join(', ');
     const values = await this.db.query<MetricValueRow & Record<string, string>>(
       `SELECT * FROM metric_values WHERE day = ? AND metric_id IN (${marks})`,
@@ -196,19 +238,10 @@ export class LocalRepository implements Repository {
       `SELECT * FROM metric_increments WHERE day = ? AND deleted_at IS NULL AND metric_id IN (${marks})`,
       [day, ...ids],
     );
-    const now = this.stamp();
-    const rows = this.rows(now);
-    // Every answer is checked before anything is written; the writes are one batch, so one transaction.
-    const changes = named.flatMap((def) => {
-      const held: Held = {
-        value: values.find((v) => v.metric_id === def.metric.id) ?? null,
-        taps: taps.filter((t) => t.metric_id === def.metric.id),
-      };
-      return planAnswer(def, day, held, answers[def.metric.id]!, rows, now);
+    return (id) => ({
+      value: values.find((v) => v.metric_id === id) ?? null,
+      taps: taps.filter((t) => t.metric_id === id),
     });
-    if (changes.length) await this.db.batch(changes.map(statementOf));
-    const [saved] = await this.getLog({ from: day, to: day });
-    return saved ?? null;
   }
 
   async deleteDay(day: string) {

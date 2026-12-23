@@ -220,6 +220,17 @@ export interface Repository {
    */
   saveValues(day: string, answers: Record<string, Answer>): Promise<LoggedDay | null>;
   /**
+   * One +1 for a +1 metric on `day`: a row of its step, under the version in force that day, so taps add up and none
+   * overwrites another. Refused when the day's total would go over the metric's highest value. Answers with the day
+   * as stored.
+   */
+  tap(day: string, metricId: string): Promise<LoggedDay>;
+  /**
+   * Take back the day's newest +1 made since its newest hand correction (a soft delete); with none, nothing changes.
+   * Answers with the day as stored, or null when it holds nothing.
+   */
+  undoTap(day: string, metricId: string): Promise<LoggedDay | null>;
+  /**
    * Delete a day as the Log shows it: the values and +1 taps of the metrics still in use. An archived or deleted
    * metric's values that day stay, so restoring it brings every one of them back.
    */
