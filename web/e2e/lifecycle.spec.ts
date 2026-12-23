@@ -110,3 +110,32 @@ test('archived from its card: off the Log, marked in Stats, Records and the Time
     page.locator('#metrics .metric').filter({ has: page.getByText('Water', { exact: true }) }),
   ).toBeVisible();
 });
+
+test('a deleted metric asked to be erased: what goes, the name typed, the day it happens; cancelled, it stays', async ({
+  page,
+}) => {
+  await openView(page, 'today');
+  const card = page.locator('#metrics .metric').filter({ has: page.getByText('Water', { exact: true }) });
+  await card.getByLabel('Options for Water').click();
+  await card.getByRole('button', { name: 'Delete' }).click();
+  await tab(page, 'Settings');
+  const row = page.locator('#setting-deleted li').filter({ hasText: 'Water' });
+  await row.getByRole('button', { name: 'Erase Water for good' }).click();
+  const ask = page.getByRole('group', { name: 'Erase Water for good?' });
+  await expect(ask).toContainText(/It removes everything logged for it, \d+ days: \d+ values, with/);
+  const erase = ask.getByRole('button', { name: 'Erase in 7 days' });
+  await expect(erase).toBeDisabled();
+  await ask.getByRole('textbox', { name: 'Type Water to confirm' }).fill('Water');
+  await erase.click();
+  await expect(row).toContainText(/Erased on \d+ \w+, unless you cancel it/);
+  await expect(page.locator('.noticebar')).toContainText('Water will be erased on');
+  await page.reload(); // the request is stored, and nothing is erased before its day
+  await expect(row).toContainText(/Erased on/);
+  await row.getByRole('button', { name: 'Cancel the erase of Water' }).click();
+  await expect(row).toContainText(/Deleted \d+ \w+/);
+  await row.getByRole('button', { name: 'Restore Water' }).click();
+  await tab(page, 'Log');
+  await expect(
+    page.locator('#metrics .metric').filter({ has: page.getByText('Water', { exact: true }) }),
+  ).toBeVisible();
+});

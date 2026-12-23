@@ -260,7 +260,35 @@ export interface Repository {
   setArchived(id: string, archived: boolean): Promise<MetricDef>;
   /**
    * Delete a metric, or restore it with every value: one change in its History, no value touched. Restoring an
-   * active one is refused past MAX_METRICS active metrics.
+   * active one is refused past MAX_METRICS active metrics, and cancels an erase it was waiting for, in the same
+   * transaction.
    */
   setDeleted(id: string, deleted: boolean): Promise<MetricDef>;
+
+  /**
+   * Erase (step 5.6b): the only way, with deleting a value or a day, that logged values go. What erasing a deleted
+   * metric would remove: the days it has values or +1 taps on, its values, its taps.
+   */
+  eraseSummary(id: string): Promise<EraseSummary>;
+  /**
+   * Ask to erase a deleted metric, its name typed exactly (spaces around it aside): it is erased once ERASE_WAIT_DAYS
+   * have passed, unless cancelled or restored first. Refused, with MetricRefused, for a metric not deleted or a name
+   * typed otherwise. Asking again while one waits changes nothing.
+   */
+  requestErase(id: string, typedName: string): Promise<DeletedMetric>;
+  /** Cancel the erase a deleted metric is waiting for; nothing when none is. */
+  cancelErase(id: string): Promise<DeletedMetric>;
+  /**
+   * Carry out every erase that has waited long enough by `now`, all in one transaction: every row that names the
+   * metric goes for good, except the events that mention it (they keep their text and lose the link) and the request
+   * itself (marked done). Runs as the database opens. Answers the ids erased.
+   */
+  eraseDue(now?: Date): Promise<string[]>;
+}
+
+/** What erasing a metric would remove. */
+export interface EraseSummary {
+  days: number;
+  values: number;
+  taps: number;
 }

@@ -8,9 +8,10 @@ import { newId } from '../model/ids';
 import { inOrder } from '../model/positions';
 import { makeRows } from '../model/rows';
 import { TABLE_NAMES } from '../model/schema';
-import type { MetricChangeRow, MetricIncrementRow, MetricValueRow, TableName } from '../model/types';
+import type { EraseRequestRow, MetricChangeRow, MetricIncrementRow, MetricValueRow, TableName } from '../model/types';
 import { definitionsOf, metricToSave } from './definitions';
 import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
+import { checkErase, isDue, isWaiting } from './erase';
 import { historyOf } from './history';
 import type { RowWrite } from './rowset';
 import { planLifecycle } from './lifecycle';
@@ -19,7 +20,9 @@ import { bySkip, checkAnswers, checkDay, checkRange, checkSettings, checkSkip, c
 import { planAnswer, tidy, type RowChange } from './save';
 import type {
   Answer,
+  DeletedMetric,
   EditChoices,
+  EraseSummary,
   EventDraft,
   LoggedDay,
   MetricDraft,
@@ -30,7 +33,7 @@ import type {
 } from './types';
 
 /** The rows that describe the metrics: what definitionsOf reads. */
-export type DefinitionRows = Parameters<typeof definitionsOf>[0];
+export type DefinitionRows = Omit<Parameters<typeof definitionsOf>[0], 'eraseRequests'>;
 
 /** Those rows, open to change. */
 type HeldRows = { -readonly [K in keyof DefinitionRows]: DefinitionRows[K][number][] };
@@ -62,6 +65,7 @@ export class MemoryRepository implements Repository {
   private readonly increments: MetricIncrementRow[];
   private events: TimelineEvent[];
   private skipped: Skip[];
+  private readonly eraseRequests: EraseRequestRow[] = [];
   private last = 0;
 
   constructor(data: MemoryData) {
@@ -77,7 +81,7 @@ export class MemoryRepository implements Repository {
   }
 
   async getDefinitions() {
-    return definitionsOf(structuredClone(this.definitions));
+    return definitionsOf({ ...structuredClone(this.definitions), eraseRequests: structuredClone(this.eraseRequests) });
   }
 
   async getSettings() {
@@ -248,7 +252,73 @@ export class MemoryRepository implements Repository {
 
   async setDeleted(id: string, deleted: boolean) {
     const plan = planLifecycle(this.metric(id, true), deleted ? 'delete' : 'restore', this.context(id));
-    return this.carryOut(id, plan, true);
+    const def = this.carryOut(id, plan, true);
+    if (!deleted && plan.writes.length) this.cancel(id, plan.change?.created_at ?? this.stamp());
+    return def;
+  }
+
+  // ------------------------------------------------------------------ erase (step 5.6b)
+
+  async eraseSummary(id: string): Promise<EraseSummary> {
+    this.metric(id, true);
+    const live = (r: { metric_id: string; deleted_at: string | null }) => r.metric_id === id && r.deleted_at === null;
+    const values = this.values.filter(live);
+    const taps = this.increments.filter(live);
+    return { days: new Set([...values, ...taps].map((r) => r.day)).size, values: values.length, taps: taps.length };
+  }
+
+  async requestErase(id: string, typedName: string): Promise<DeletedMetric> {
+    checkErase(this.metric(id, true), typedName);
+    if (!this.eraseRequests.some((r) => r.target_id === id && isWaiting(r)))
+      this.eraseRequests.push(makeRows(this.profileId, this.stamp()).eraseRequest('metric', id));
+    return this.deletedOf(id);
+  }
+
+  async cancelErase(id: string): Promise<DeletedMetric> {
+    this.metric(id, true);
+    this.cancel(id, this.stamp());
+    return this.deletedOf(id);
+  }
+
+  async eraseDue(now = new Date()): Promise<string[]> {
+    const stamp = this.stamp();
+    const erased: string[] = [];
+    for (const r of this.eraseRequests.filter((x) => isDue(x, now))) {
+      const id = r.target_id ?? '';
+      if (this.definitions.metrics.some((m) => m.id === id && m.deleted_at === null)) {
+        Object.assign(r, { cancelled_at: stamp, updated_at: stamp }); // brought back since
+        continue;
+      }
+      if (!erased.includes(id)) {
+        erased.push(id);
+        const d = this.definitions;
+        const keep = <T extends { metric_id: string }>(list: T[]) => {
+          const left = list.filter((x) => x.metric_id !== id);
+          list.splice(0, list.length, ...left);
+        };
+        for (const list of [d.versions, d.goals, d.levels, d.pauses, this.changes, this.values, this.increments])
+          keep(list as { metric_id: string }[]);
+        d.metrics.splice(0, d.metrics.length, ...d.metrics.filter((m) => m.id !== id));
+        this.skipped = this.skipped.filter((x) => x.metric !== id);
+      }
+      Object.assign(r, { done_at: stamp, updated_at: stamp });
+    }
+    return erased;
+  }
+
+  /** Cancel what the metric's erase waits for. */
+  private cancel(id: string, now: string) {
+    for (const r of this.eraseRequests)
+      if (r.target_id === id && isWaiting(r)) Object.assign(r, { cancelled_at: now, updated_at: now });
+  }
+
+  private deletedOf(id: string): DeletedMetric {
+    const found = definitionsOf({
+      ...structuredClone(this.definitions),
+      eraseRequests: this.eraseRequests,
+    }).deleted.find((d) => d.def.metric.id === id);
+    if (!found) throw new Error('no such deleted metric');
+    return found;
   }
 
   /** A live metric, archived or not (or a deleted one too), with every row it ever had (a copy); else "no such metric". */
@@ -316,6 +386,7 @@ export class MemoryRepository implements Repository {
       user_settings: d.settings,
       metric_values: this.values,
       metric_increments: this.increments,
+      erase_requests: this.eraseRequests,
     };
     return new Map(TABLE_NAMES.map((t) => [t, structuredClone((held[t] ?? []) as Row[])]));
   }

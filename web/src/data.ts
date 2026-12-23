@@ -13,7 +13,7 @@ import { judgeSlips, type Slips } from './metrics/slips';
 import { dayOf } from './model/day';
 import type { Day } from './model/types';
 import { categoryKey } from './repository/rules';
-import type { Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
+import type { DeletedMetric, Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
 import { asWeekStart, type WeekStart } from './util';
 
 /** A category as the page draws it: its key (built-in, or its id), its name, and its colour. */
@@ -110,6 +110,14 @@ export function putMetric(def: MetricDef) {
   START = undefined;
   if (dataStartDay() !== startBefore) KEPT.clear();
   else KEPT.delete(def.metric.id);
+  changed();
+}
+
+/** A deleted metric as the repository just gave it, with when its erase is due (or none). */
+export function putDeleted(gone: DeletedMetric) {
+  putMetric(gone.def);
+  if (!DEFS) return;
+  DEFS = { ...DEFS, deleted: DEFS.deleted.map((d) => (d.def.metric.id === gone.def.metric.id ? gone : d)) };
   changed();
 }
 

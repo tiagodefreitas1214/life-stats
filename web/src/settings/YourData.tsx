@@ -19,6 +19,17 @@ async function fileText(kind: FileKind): Promise<string> {
   return timelineCsv(await repo.listEvents(), tagLabel);
 }
 
+/** Make one of the files now and download it; says how it went, in words. */
+export async function exportNow(kind: FileKind): Promise<string> {
+  try {
+    const name = fileName(kind, today());
+    download(kind, name, await fileText(kind));
+    return t('backup.export.done', { file: name });
+  } catch (e) {
+    return t('backup.export.failed', { message: messageOf(e) });
+  }
+}
+
 export function YourData({
   onStatus,
   reload = () => location.reload(),
@@ -30,13 +41,7 @@ export function YourData({
   const [busy, setBusy] = useState(false);
 
   async function exportFile(kind: FileKind) {
-    try {
-      const name = fileName(kind, today());
-      download(kind, name, await fileText(kind));
-      onStatus(t('backup.export.done', { file: name }));
-    } catch (e) {
-      onStatus(t('backup.export.failed', { message: messageOf(e) }));
-    }
+    onStatus(await exportNow(kind));
   }
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {

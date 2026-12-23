@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { versionOn, type MetricDef } from '../metrics/defs';
 import { goalLine } from '../editor/preview';
 import { useStore } from '../useStore';
-import { localDayOf, shortDate } from '../util';
+import { DeletedMetrics } from './DeletedMetrics';
 
 /** How a metric is answered, in words: "Yes / no", "Amount (min)", "Rating 0 to 10", "Levels". */
 export function answerText(def: MetricDef, day: string): string {
@@ -44,7 +44,6 @@ export function Metrics() {
   const day = today();
   const groups = DEFS ? activeGroups() : [];
   const archived = DEFS ? DEFS.metrics.filter(isArchived) : [];
-  const deleted = DEFS?.deleted ?? [];
   const [failed, setFailed] = useState('');
   const moveOr = (list: readonly MetricDef[], i: number, by: -1 | 1) => {
     setFailed('');
@@ -172,29 +171,7 @@ export function Metrics() {
           </div>
         </div>
       ) : null}
-      {deleted.length ? (
-        <div className="setting" id="setting-deleted">
-          <div className="sethead">
-            <b>{t('lifecycle.deletedGroup')}</b>
-            <span className="hint">{t('lifecycle.deletedHelp')}</span>
-          </div>
-          <div className="metriclist">
-            <ul>
-              {deleted.map(({ def: d, deletedAt }) => (
-                <li key={d.metric.id} id={'set-metric-' + d.metric.id}>
-                  <div className="grow">
-                    <b data-user-text>{d.metric.name}</b>
-                    <span className="hint">{t('lifecycle.deletedOn', { day: shortDate(localDayOf(deletedAt)) })}</span>
-                  </div>
-                  <span className="metricbtns">
-                    <StateButton def={d} action="restore" />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ) : null}
+      <DeletedMetrics />
     </section>
   );
 }
@@ -203,7 +180,7 @@ export function Metrics() {
  * Unarchive, Delete or Restore, done at once: the row moves to another list, so the focus goes to the message's
  * Undo, and Undo puts it back on this row's button.
  */
-function StateButton({ def, action }: { def: MetricDef; action: Exclude<Lifecycle, 'archive'> }) {
+export function StateButton({ def, action }: { def: MetricDef; action: Exclude<Lifecycle, 'archive'> }) {
   const { id, name } = def.metric;
   const back = () =>
     document.querySelector<HTMLElement>(`#set-metric-${CSS.escape(id)} [data-state="${action}"]`)?.focus();

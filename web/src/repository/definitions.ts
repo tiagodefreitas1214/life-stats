@@ -6,6 +6,8 @@ import type { MetricDef } from '../metrics/defs';
 import { inOrder } from '../model/positions';
 import type {
   CategoryRow,
+  EraseRequestRow,
+  Instant,
   MetricGoalRow,
   MetricLevelRow,
   MetricPauseRow,
@@ -14,6 +16,7 @@ import type {
   TagRow,
   UserSettingRow,
 } from '../model/types';
+import { dueAt, isWaiting } from './erase';
 import type { Definitions } from './types';
 
 const byMetric = <T extends { metric_id: string }>(rows: readonly T[]) => {
@@ -22,7 +25,10 @@ const byMetric = <T extends { metric_id: string }>(rows: readonly T[]) => {
   return out;
 };
 
-/** Definitions from rows already read: the live categories, tags and metrics that aren't archived, in their order. */
+/**
+ * Definitions from rows already read: the live categories, tags and metrics (archived ones too), in their order; and
+ * the deleted metrics apart, newest first, each with when its erase is due once one was asked for.
+ */
 export function definitionsOf(rows: {
   categories: readonly CategoryRow[];
   tags: readonly TagRow[];
@@ -32,6 +38,7 @@ export function definitionsOf(rows: {
   levels: readonly MetricLevelRow[];
   pauses: readonly MetricPauseRow[];
   settings: readonly UserSettingRow[];
+  eraseRequests?: readonly EraseRequestRow[];
 }): Definitions {
   const live = <T extends { deleted_at: string | null }>(list: readonly T[]) =>
     list.filter((r) => r.deleted_at === null);
@@ -46,10 +53,15 @@ export function definitionsOf(rows: {
     levels: inOrder(levels.get(metric.id) ?? []),
     pauses: pauses.get(metric.id) ?? [],
   });
+  const waiting = new Map<string, Instant>();
+  for (const r of [...(rows.eraseRequests ?? [])]
+    .filter(isWaiting)
+    .sort((a, b) => (a.requested_at < b.requested_at ? 1 : -1)))
+    if (r.target_id) waiting.set(r.target_id, dueAt(r.requested_at)); // the earliest wins
   const deleted = rows.metrics
     .filter((m) => m.deleted_at !== null)
     .sort((a, b) => (a.deleted_at! > b.deleted_at! ? -1 : a.deleted_at! < b.deleted_at! ? 1 : a.id < b.id ? -1 : 1))
-    .map((m) => ({ def: defOf(m), deletedAt: m.deleted_at!, eraseDueAt: null }));
+    .map((m) => ({ def: defOf(m), deletedAt: m.deleted_at!, eraseDueAt: waiting.get(m.id) ?? null }));
   return {
     categories: inOrder(live(rows.categories)),
     tags: inOrder(live(rows.tags)),
@@ -62,7 +74,7 @@ export function definitionsOf(rows: {
 /** Everything that describes the metrics, in a handful of small queries. */
 export async function readDefinitions(db: SqlDriver): Promise<Definitions> {
   const all = async <T>(table: string) => (await db.query(`SELECT * FROM ${table}`)) as unknown as T[];
-  const [categories, tags, metrics, versions, goals, levels, pauses, settings] = await Promise.all([
+  const [categories, tags, metrics, versions, goals, levels, pauses, settings, eraseRequests] = await Promise.all([
     all<CategoryRow>('categories'),
     all<TagRow>('tags'),
     all<MetricRow>('metrics'),
@@ -71,8 +83,9 @@ export async function readDefinitions(db: SqlDriver): Promise<Definitions> {
     all<MetricLevelRow>('metric_levels'),
     all<MetricPauseRow>('metric_pauses'),
     all<UserSettingRow>('user_settings'),
+    all<EraseRequestRow>('erase_requests'),
   ]);
-  return definitionsOf({ categories, tags, metrics, versions, goals, levels, pauses, settings });
+  return definitionsOf({ categories, tags, metrics, versions, goals, levels, pauses, settings, eraseRequests });
 }
 
 /** One live metric with every row it ever had, archived or not; null when there is none. */

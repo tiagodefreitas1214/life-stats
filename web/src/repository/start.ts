@@ -27,5 +27,7 @@ export async function openLocal(db: SqlDriver, demoDays = DEMO_DAYS, now = new D
   if (!info) await fillDemo(db, demo);
   else if (info.schema_version !== SCHEMA_VERSION && info.origin === 'demo') await replaceDemo(db, demo);
   // The user's database of another version is refused here, before anything is read or written (OtherSchema).
-  return LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
+  const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
+  await repo.eraseDue(now); // what has waited long enough goes, before anything reads it
+  return repo;
 }

@@ -5,7 +5,8 @@
 // - SQL enforces no link or uniqueness under PowerSync's client rules, so this class writes each row under the id
 //   the model gives it (a derived id for a day's value, a mark, a setting, an event's tag) and reads before it
 //   writes: an existing row is updated, never inserted twice. No upserts: PowerSync's views don't take them.
-// - Deleting hides a row (deleted_at) and keeps it: nothing here ever erases data.
+// - Deleting hides a row (deleted_at) and keeps it. Only an erase the user asked for, once its wait is over
+//   (eraseDue, erase.ts), removes rows for good.
 // - A value is checked against, and stored under, the version of its metric in force on its day (save.ts, the plan
 //   the fake carries out too).
 import type { SqlDriver, Statement } from '../db/driver';
@@ -18,6 +19,7 @@ import { settingRow } from '../model/settings';
 import type {
   DatabaseInfoRow,
   DeviceSettingRow,
+  EraseRequestRow,
   MetricChangeRow,
   MetricRow,
   EventRow,
@@ -34,6 +36,7 @@ import { versionOn, type MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import { metricToSave, readDefinitions, readMetric } from './definitions';
 import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
+import { checkErase, ERASED, isDue, isWaiting, UNLINKED } from './erase';
 import { historyOf } from './history';
 import type { RowWrite } from './rowset';
 import { planLifecycle } from './lifecycle';
@@ -42,7 +45,9 @@ import { checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEven
 import { planAnswer, tidy, type Held, type RowChange } from './save';
 import type {
   Answer,
+  DeletedMetric,
   EditChoices,
+  EraseSummary,
   EventDraft,
   LoggedDay,
   MetricDraft,
@@ -375,7 +380,98 @@ export class LocalRepository implements Repository {
   async setDeleted(id: string, deleted: boolean) {
     const def = await this.metric(id, true);
     const plan = planLifecycle(def, deleted ? 'delete' : 'restore', await this.context(id));
-    return this.carryOut(id, plan, true);
+    // Restoring cancels an erase it was waiting for, in the same transaction.
+    const cancel = !deleted && plan.writes.length ? await this.cancelling(id, this.stamp()) : [];
+    return this.carryOut(id, plan, true, cancel);
+  }
+
+  // ------------------------------------------------------------------ erase (step 5.6b)
+
+  async eraseSummary(id: string): Promise<EraseSummary> {
+    await this.metric(id, true);
+    const live = 'WHERE metric_id = ? AND deleted_at IS NULL';
+    const [row] = await this.db.query<{ days: number; logged: number; taps: number }>(
+      `SELECT (SELECT COUNT(*) FROM metric_values ${live}) AS logged,
+              (SELECT COUNT(*) FROM metric_increments ${live}) AS taps,
+              (SELECT COUNT(*) FROM (SELECT day FROM metric_values ${live}
+                                     UNION SELECT day FROM metric_increments ${live})) AS days`,
+      [id, id, id, id],
+    );
+    return { days: Number(row?.days ?? 0), values: Number(row?.logged ?? 0), taps: Number(row?.taps ?? 0) };
+  }
+
+  async requestErase(id: string, typedName: string): Promise<DeletedMetric> {
+    checkErase(await this.metric(id, true), typedName);
+    if (!(await this.requests(id)).some(isWaiting)) {
+      await this.db.batch([insert('erase_requests', this.rows(this.stamp()).eraseRequest('metric', id))]);
+    }
+    return this.deletedOf(id);
+  }
+
+  async cancelErase(id: string): Promise<DeletedMetric> {
+    await this.metric(id, true);
+    const cancel = await this.cancelling(id, this.stamp());
+    if (cancel.length) await this.db.batch(cancel);
+    return this.deletedOf(id);
+  }
+
+  async eraseDue(now = new Date()): Promise<string[]> {
+    const due = (await this.requests(null)).filter((r) => isDue(r, now));
+    if (!due.length) return [];
+    const stamp = this.stamp();
+    const statements: Statement[] = [];
+    const erased: string[] = [];
+    for (const r of due) {
+      const id = r.target_id ?? '';
+      const [metric] = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics WHERE id = ?', [
+        id,
+      ]);
+      if (metric?.deleted_at === null) {
+        // Brought back since (on another device, once synced): the request is cancelled, nothing goes.
+        statements.push(update('erase_requests', r.id, { cancelled_at: stamp, updated_at: stamp }));
+        continue;
+      }
+      if (!erased.includes(id)) {
+        erased.push(id);
+        statements.push(
+          ...ERASED.map((l) => ({ sql: `DELETE FROM ${l.table} WHERE ${l.column} = ?`, params: [id] })),
+          ...UNLINKED.map((c) => {
+            const [table, column] = c.split('.') as [string, string];
+            return {
+              sql: `UPDATE ${table} SET ${column} = NULL, updated_at = ? WHERE ${column} = ?`,
+              params: [stamp, id],
+            };
+          }),
+          { sql: 'DELETE FROM metrics WHERE id = ?', params: [id] },
+        );
+      }
+      statements.push(update('erase_requests', r.id, { done_at: stamp, updated_at: stamp }));
+    }
+    await this.db.batch(statements);
+    return erased;
+  }
+
+  /** The metric's erase requests, every one ever made (null: every metric's). */
+  private async requests(id: string | null): Promise<EraseRequestRow[]> {
+    const rows = await this.db.query<EraseRequestRow & Record<string, string>>(
+      "SELECT * FROM erase_requests WHERE target = 'metric'" + (id === null ? '' : ' AND target_id = ?'),
+      id === null ? [] : [id],
+    );
+    return rows;
+  }
+
+  /** The statements that cancel what the metric's erase waits for. */
+  private async cancelling(id: string, now: Instant): Promise<Statement[]> {
+    return (await this.requests(id))
+      .filter(isWaiting)
+      .map((r) => update('erase_requests', r.id, { cancelled_at: now, updated_at: now }));
+  }
+
+  /** A deleted metric as the definitions list it, with when its erase is due. */
+  private async deletedOf(id: string): Promise<DeletedMetric> {
+    const found = (await this.getDefinitions()).deleted.find((d) => d.def.metric.id === id);
+    if (!found) throw new Error('no such deleted metric');
+    return found;
   }
 
   /** A live metric, archived or not (or a deleted one too), with every row it ever had; else "no such metric". */
@@ -414,8 +510,8 @@ export class LocalRepository implements Repository {
   }
 
   /** A plan's rows written in one batch, so one transaction; then the metric as stored. */
-  private async carryOut(id: string, plan: Plan, deleted = false) {
-    if (plan.writes.length) await this.db.batch(plan.writes.map(writeOf));
+  private async carryOut(id: string, plan: Plan, deleted = false, more: Statement[] = []) {
+    if (plan.writes.length) await this.db.batch([...plan.writes.map(writeOf), ...more]);
     return this.metric(id, deleted);
   }
 

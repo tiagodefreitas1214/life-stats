@@ -1,7 +1,7 @@
 // A metric's History (step 5.4d): one <dialog>, opened from a Log card's menu or Settings → Metrics, with every entry
 // newest first and each field it changed, before and after. Undo first says what the undo will do, from the
 // repository's own planner, or why it can't; confirmed, it is written as a new entry, and the list is read again.
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { metricLog, putMetric, repository, today as todayOf } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
@@ -12,7 +12,10 @@ import { canUndo, labelOf, linesOf, previewUndo, titleOf, whenOf, type Piece } f
 import { closeEditor, getEditorState, refreshHistory, type HistoryOpen } from './open';
 import { categoryName, categoryOf, issueText, say } from './say';
 
-/** Pieces of words, the user's own marked so they are never translated. */
+/**
+ * Pieces of words, the user's own marked so they are never translated. The page's own words are plain text, so the
+ * spaces around a name stay in what a screen reader says ("Erase Coffee for good?").
+ */
 export function Words({ pieces }: { pieces: readonly Piece[] }) {
   return (
     <>
@@ -22,7 +25,7 @@ export function Words({ pieces }: { pieces: readonly Piece[] }) {
             {p.text}
           </span>
         ) : (
-          <span key={i}>{p.text}</span>
+          <Fragment key={i}>{p.text}</Fragment>
         ),
       )}
     </>
