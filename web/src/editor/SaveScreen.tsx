@@ -384,11 +384,12 @@ export function PreviewCard({
 const NEW = 'new-category';
 
 /**
- * The category: each live one in its order, "Other" where it was put (a metric in it has none), then "New category…",
+ * The category: each live one in use in its order, "Other" where it was put (a metric in it has none), then "New category…",
  * which shows a name box and a colour. That category is saved with the metric, so cancelling leaves none behind.
  */
 function CategoryField({ form, change, problems }: Pick<ScreenProps, 'form' | 'change' | 'problems'>) {
-  const categories = DEFS?.categories ?? [];
+  // An archived category only for the metric already in it (an archived one, being edited).
+  const categories = DEFS?.categories.filter((c) => c.archived_at === null || c.id === form.categoryId) ?? [];
   const made = form.newCategory && form.categoryId === form.newCategory.id ? form.newCategory : null;
   const pick = (value: string) => {
     if (value !== NEW) return change({ categoryId: value || null });

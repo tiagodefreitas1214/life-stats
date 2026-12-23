@@ -736,11 +736,7 @@
       "otherHint": "Holds every metric with no category. It can be renamed and moved, never deleted.",
       "otherNameHint": "Left empty, it is called “Other” in the page’s language.",
       "empty": "No metrics in it.",
-      "undoLabel": "Undo: bring back the category {{name}}",
-      "did": {
-        "delete": "Deleted the category {{name}}.",
-        "restore": "The category {{name}} is back."
-      }
+      "archiveLabel": "Archive the category {{name}}"
     }
   },
   "backup": {
@@ -1048,7 +1044,8 @@
       "color": "Colour",
       "priority": "Priority",
       "in_records": "In Records",
-      "state": "State"
+      "state": "State",
+      "with": "With its category"
     },
     "timeFormat": {
       "hm": "hours and minutes (3:45)",
@@ -1092,8 +1089,6 @@
     "categoryId": "This category can’t be made: reload the page (F5) and try again.",
     "categoryGone": "This category was deleted. Restore it first.",
     "otherDelete": "“Other” can’t be deleted.",
-    "categoryHolds_one": "It still holds {{count}} metric: move it to another category first.",
-    "categoryHolds_other": "It still holds {{count}} metrics: move them to another category first.",
     "limit": "At most {{max}} metrics can be active at once: archive one to add another.",
     "unitLength": "A unit has at most {{max}} characters.",
     "decimals": "Decimals go from 0 to {{max}}.",
@@ -1151,10 +1146,11 @@
     "firstDayPastVersion": "The first day must be before {{day}}, when it started being measured another way.",
     "undoCreate": "Creating a metric can't be undone: delete it instead.",
     "undoTwice": "This change was already undone.",
-    "eraseLive": "Only a deleted metric can be erased: delete it first.",
-    "eraseName": "Type the metric's name exactly as it is written to erase it.",
     "undoState": "Archiving, deleting or bringing a metric back is undone by its opposite: unarchive, restore, archive or delete it.",
-    "undoLater": "A later change ({{day}}) changed this metric again: undo that one first."
+    "undoLater": "A later change ({{day}}) changed this metric again: undo that one first.",
+    "deleteName": "Something is logged for it: type its name as shown to delete it.",
+    "otherArchive": "“Other” can’t be archived.",
+    "categoryArchived": "That category is archived: unarchive it first, or choose another."
   },
   "effect": {
     "name": "The new name shows everywhere, past days too.",
@@ -1220,7 +1216,7 @@
     "did": {
       "archive": "Archived {{name}}: no longer asked for on the Log, still in Stats, Records and the Timeline.",
       "unarchive": "{{name}} is back on the Log.",
-      "delete": "Deleted {{name}}. Every value is kept: restore it from Settings → Metrics.",
+      "delete": "Deleted {{name}}: erased for good on {{day}}, unless you restore it in Settings → Metrics.",
       "restore": "{{name}} is back, with every value."
     },
     "undo": "Undo",
@@ -1229,36 +1225,32 @@
     "notChanged": "Not changed: {{message}}",
     "archivedGroup": "Archived",
     "archivedHelp": "No longer asked for on the Log; still in Stats, Records, the Timeline and the exports.",
-    "deletedGroup": "Deleted metrics",
-    "deletedHelp": "Shown only here and in the exports, with every value kept. Restore brings one back as it was.",
-    "deletedOn": "Deleted {{day}}"
-  },
-  "erase": {
-    "open": "Erase…",
-    "openLabel": "Erase {{name}} for good",
-    "title": "Erase {{name}} for good?",
-    "what": "It removes everything logged for it, {{days}}: {{logged}}, with its history, goals and levels. Timeline events that mention it keep their words.",
-    "nothing": "Nothing was logged for it. It removes its history, goals and levels.",
-    "counting": "Counting what it would remove…",
-    "days_one": "1 day",
-    "days_other": "{{count}} days",
-    "values_one": "1 value",
-    "values_other": "{{count}} values",
-    "taps_one": "1 +1 tap",
-    "taps_other": "{{count}} +1 taps",
-    "wait_one": "It happens in 1 day. Until then you can cancel it, or restore the metric.",
-    "wait_other": "It happens in {{count}} days. Until then you can cancel it, or restore the metric.",
-    "exportFirst": "Keep a copy of everything first:",
-    "export": "Export everything (JSON)",
-    "type": "Type {{name}} to confirm",
-    "confirm_one": "Erase in 1 day",
-    "confirm_other": "Erase in {{count}} days",
-    "due": "Erased on {{day}}, unless you cancel it",
-    "cancel": "Cancel the erase",
-    "cancelLabel": "Cancel the erase of {{name}}",
-    "requested": "{{name}} will be erased on {{day}}. You can cancel it until then.",
-    "cancelled": "The erase of {{name}} is cancelled: it stays deleted, with every value.",
-    "failed": "Not done: {{message}}"
+    "deletedGroup": "Deleted",
+    "deletedHelp": "Kept with every value until the day each one is erased for good. Restore brings one back as it was.",
+    "deletedOn": "Deleted {{day}}",
+    "erasedOn": "Erased for good on {{day}}",
+    "categoryMetrics_zero": "no metrics",
+    "categoryMetrics_one": "1 metric",
+    "categoryMetrics_other": "{{count}} metrics",
+    "restoreAlone": "A metric restored on its own comes back in “Other”; the rest still goes.",
+    "category": {
+      "archive_zero": "Archived the category {{name}}.",
+      "archive_one": "Archived the category {{name}} with its metric: no longer asked for on the Log.",
+      "archive_other": "Archived the category {{name}} with its {{count}} metrics: no longer asked for on the Log.",
+      "unarchive_zero": "The category {{name}} is back.",
+      "unarchive_one": "The category {{name}} is back, with its metric.",
+      "unarchive_other": "The category {{name}} is back, with its {{count}} metrics.",
+      "delete_zero": "The category {{name}} will be erased for good on {{day}}.",
+      "delete_one": "The category {{name}} and its metric will be erased for good on {{day}}.",
+      "delete_other": "The category {{name}} and its {{count}} metrics will be erased for good on {{day}}.",
+      "restore_zero": "The category {{name}} is back.",
+      "restore_one": "The category {{name}} is back, with its metric.",
+      "restore_other": "The category {{name}} is back, with its {{count}} metrics.",
+      "undoLabel": "Undo: the category {{name}} as it was",
+      "unarchiveLabel": "Unarchive the category {{name}}",
+      "deleteLabel": "Delete the category {{name}}",
+      "restoreLabel": "Restore the category {{name}}"
+    }
   },
   "icons": {
     "moon": {
@@ -1531,5 +1523,39 @@
     "teal": "Teal",
     "red": "Red",
     "gold": "Gold"
+  },
+  "deleting": {
+    "step": "Question {{step}} of 2",
+    "title": "Delete {{name}}?",
+    "titleForGood": "Delete {{name}} for good?",
+    "goes": "This goes, and is erased for good on {{day}}:",
+    "item": "{{name}}: {{what}}",
+    "metrics_one": "1 metric",
+    "metrics_other": "{{count}} metrics",
+    "values_one": "1 value",
+    "values_other": "{{count}} values",
+    "taps_one": "1 +1 tap",
+    "taps_other": "{{count}} +1 taps",
+    "days_one": "1 day",
+    "days_other": "{{count}} days",
+    "on": "{{logged}} on {{days}}",
+    "itsRows": "its goals and its History",
+    "theirRows": "their goals and their History",
+    "lists_one": "its place in 1 list (the list stays)",
+    "lists_other": "its places in {{count}} lists (the lists stay)",
+    "chains_one": "1 chain with another metric",
+    "chains_other": "{{count}} chains with other metrics",
+    "moveFirst": "To keep a metric, move it to another category first.",
+    "restoreUntil": "Until {{day}} you can restore it in Settings → Metrics → Deleted.",
+    "export": "Export everything first",
+    "archiveHint": "Not using it for now? Archive keeps every value, and takes it off the Log.",
+    "archiveCategoryHint": "Not using them for now? Archive keeps every value, and takes them off the Log.",
+    "archiveInstead": "Archive instead",
+    "continue": "Continue to delete…",
+    "typeMetric": "Type the metric’s name to delete it.",
+    "typeCategory_one": "Type the category’s name to delete it and its metric.",
+    "typeCategory_other": "Type the category’s name to delete it and its {{count}} metrics.",
+    "erasedOn": "Erased for good on {{day}}. Until then: Settings → Metrics → Deleted → Restore.",
+    "back": "← Back"
   }
 }

@@ -100,18 +100,23 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     on `notice.ts`: one message after an action done at once, with Undo), and `nav.ts` (tab switching for views).
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
     (`types.ts`: `getDefinitions`, every live metric, active or archived, with every version, goal, level and pause it
-    ever had, and apart the deleted ones (`deleted`); `getLog`, the logged days as stored, deleted metrics' values
+    ever had, and apart the deleted ones (`deleted`) and the deleted categories with the metrics that went with them
+    (`deletedCategories`); `getLog`, the logged days as stored, deleted metrics' values
     included; `deleteDay`, the values of the metrics the Log shows; `saveValues(day, answers)`, only the metrics named, under the version
     in force that day; `tap` and `undoTap`, a +1 metric's one row per tap and the take-back of the newest since the
     last hand correction (`LoggedTap.plusOnes`); settings, events and skips; `createMetric`, `editMetric(id, draft, choices)` (a goal from
     the edit's day or since the start, `goalFrom`; a `newCategory` in the draft is made in the same transaction),
-    `moveMetric`, `setArchived`, `setDeleted` (restore is
-    `setDeleted(id, false)`, which also cancels a waiting erase; the opposite is the undo, `lifecycle.ts`),
-    `eraseSummary`, `requestErase` (a deleted metric, its name typed), `cancelErase` and `eraseDue` (after 7 days,
-    every row naming the metric goes but the events, which lose the link, and the request, marked done; the tables
-    from the model's links, `erase.ts`; run by `openLocal` as the database opens; an empty category deleted waits the
-    same 7 days), `createCategory`, `editCategory`, `moveCategory`, `deleteCategory` (only an empty one, never
-    "Other") and `restoreCategory`, planned as rows in `categories.ts` (not history), `getHistory` and `undoChange`: the editor sends
+    `moveMetric`, `setArchived`, `deleteSummary` (what a delete takes, counted: metrics, values, taps, days, lists,
+    chains, and whether anything was logged), `deleteMetric(id, typedName?)` and `deleteCategory(id, typedName?)`
+    (ADR 0019: the name typed as shown is required when anything was logged; each writes the erase requests in the
+    same transaction; a category takes its live metrics, each marked `deleted_with`), `restoreMetric` (alone from a
+    deleted category it comes back in "Other"), `restoreCategory` (with exactly the metrics deleted with it; each
+    restore cancels its erase), `setCategoryArchived` (its active metrics with it, `archived_with`; unarchived, exactly
+    those; a metric unarchived alone wakes its category), all planned as rows in `lifecycle.ts`, each metric's with a
+    History entry, "Other" never archived or deleted; `eraseDue` (after 7 days, every row naming the metric or the
+    category goes but the events, which lose the link, and the request, marked done; the tables from the model's
+    links, `erase.ts`; run by `openLocal` as the database opens), `createCategory`, `editCategory` and
+    `moveCategory`, planned as rows in `categories.ts` (not history), `getHistory` and `undoChange`: the editor sends
     the whole metric as it should be, a `MetricDraft`, and each change is one transaction and one `metric_changes`
     row, ADR 0016; `getEditContext`, what the editor needs to run
     the same planner before saving), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
@@ -135,7 +140,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     Stats, Records, the Timeline; `catOf`, `colorOf` (its own colour, else its category's), `metricVars`,
     `shortName`; a metric whose category is null or unknown is in "Other"; `categoryLabel`, a category's name, or the
     page's word for "Other" when it has none, `own` saying whether the user wrote it; `categoryList()`, every live
-    category in its order; `putCategories`, after a category changes, redraws without working anything out again)
+    category in its order but the archived ones, `archivedCategories()`; `putCategories`, after a category changes, redraws without working anything out again)
     or `activeGroups()` (the Log; Missing data skips
     `isArchived`), and `marksEvents` says whose charts show timeline events.
     `backup/`: the export (the whole database as JSON, with the schema version, origin and profile; CSVs of the days
@@ -161,8 +166,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
-    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Archive and Delete, the last
-    two done at once with Undo in the message, `editor/lifecycle.ts`; a +1 metric's card has "+1" and Undo +1, and
+    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Archive and Delete, Archive
+    done at once with Undo in the message, `editor/lifecycle.ts`, and Delete through `editor/DeleteDialog.tsx`: the two
+    questions of ADR 0019 (what goes, the export and "Archive instead"; then the name typed), or at once with Undo when
+    nothing was ever logged; a +1 metric's card has "+1" and Undo +1, and
     `session.ts` writes its taps, undos and typed totals on one queue, in order, never beside a save of the draft,
     which it never enters), `editor/` (the creator,
     the editor and History: one `<dialog>`, `Creator.tsx`, with four screens over one form, `form.ts`: its defaults
@@ -177,10 +184,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
     metric" and each card's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a
     metric up or down in its category (`settings/moves.ts`: one move at a time, each reading the order as it is
-    then), makes, renames, recolours and moves categories, "Other" too, and deletes an empty one at once with Undo
-    (`settings/CategoryRow.tsx`, `settings/categories.ts`; screen 4's "New category…" makes one with the metric),
-    and lists the archived (Unarchive) and deleted ones (Restore, and Erase in
-    `settings/DeletedMetrics.tsx`: the export first, the counts, the name typed, then Cancel); screen 1 offers
+    then), makes, renames, recolours and moves categories, "Other" too, archives one with its metrics and deletes one
+    through the same questions (`settings/CategoryRow.tsx`, `settings/categories.ts`; screen 4's "New category…"
+    makes one with the metric), and lists the archived categories and metrics (Unarchive, Delete) and the deleted ones,
+    each with the day it is erased for good and Restore, a deleted category with its metrics under it, each with its
+    own Restore (`settings/DeletedMetrics.tsx`); screen 1 offers
     Restore for an archived or deleted one), `stats/` (a deleted metric leaves the charted place and the address,
     `forgetChartMetric`), `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once

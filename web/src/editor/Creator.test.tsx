@@ -6,7 +6,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { DEFS, putMetric } from '../data';
+import { DEFS, putDeleted, putMetric } from '../data';
 import { LogView } from '../log/LogView';
 import { loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
@@ -347,7 +347,7 @@ test('a metric that already has the word in its name can be opened in the editor
 
 test('one archived or deleted with that word is offered back: Restore brings it into use and opens its editor', async () => {
   putMetric(await repo.setArchived(metricId('coffee'), true));
-  putMetric(await repo.setDeleted(metricId('gym'), true));
+  putDeleted(await repo.deleteMetric(metricId('gym'), 'Gym'));
   await open();
   type('Name', 'coffee');
   const match = screen.getByText('Coffee', { selector: '[data-user-text]' }).closest('li')!;

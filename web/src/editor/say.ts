@@ -1,6 +1,6 @@
 // The editor's sentences in the page's language: a key and its values, the numbers and days written the page's way.
 // A count stays a number, so the sentence takes its plural. Shared by the creator, the editor and History.
-import { categoryOfId } from '../data';
+import { categoryOfId, DEFS } from '../data';
 import { t } from '../i18n';
 import type { Issue } from '../metrics/validate';
 import { fmt, shortDate } from '../util';
@@ -25,6 +25,9 @@ export const issueText = (issue: Pick<Issue, 'code' | 'values'>): string => say(
  * "Other" for none, or one no longer there.
  */
 export function categoryOf(id: string | null): { text: string; user?: true } {
+  // A deleted category is named as it was (History speaks of it), not as "Other".
+  const gone = id ? DEFS?.deletedCategories.find((d) => d.category.id === id)?.category : undefined;
+  if (gone?.name) return { text: gone.name, user: true };
   const c = categoryOfId(id);
   return c.own ? { text: c.label, user: true } : { text: c.label };
 }

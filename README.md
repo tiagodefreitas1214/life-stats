@@ -152,10 +152,10 @@ value you logged.
   - **Levels** can be renamed, reordered, added and retired. Once something is logged, a new order asks whether
     only the order on screen changes, or the ranking too (goals follow their level).
 - **Order:** Move up and Move down in Settings → Metrics, within a category. The order is not part of History.
-- **Categories,** in Settings → Metrics: "+ New category", then Edit (its name and colour, in place), ↑ ↓, and
-  Delete for one that holds no metric, at once, with Undo in the message. Each new category gets a colour no other
+- **Categories,** in Settings → Metrics: "+ New category", then Edit (its name and colour, in place), ↑ ↓, Archive
+  and Delete, each with its metrics (below). Each new category gets a colour no other
   category shows yet, or "By its place". "Other" holds every metric with no category: it can be renamed, recoloured
-  and moved, never deleted, and with no name of yours it is called "Other" in the app's language. Two categories
+  and moved, never archived or deleted, and with no name of yours it is called "Other" in the app's language. Two categories
   can't share a name (capitals aside). The Log, Stats, Records and the Timeline follow their order.
 - **History,** in each card's ⋯ menu and in Settings → Metrics: every change, newest first, each field before and
   after.
@@ -164,21 +164,33 @@ value you logged.
   - An undo is a change of its own, so it can be undone too.
   - An undo that would no longer fit (a later change built on it) says which change to undo first, and writes
     nothing.
-- **Archive and Delete,** in each card's ⋯ menu, happen at once, with no question first: a message says what
-  happened, with **Undo**. Neither touches a value.
-  - **Archived:** no longer asked for on the Log or in Missing data; still in Stats, Records and the Timeline (marked
-    "Archived") and in the exports. Settings → Metrics lists it apart, with Unarchive.
-  - **Deleted:** shown only in Settings → Metrics → Deleted metrics and in the exports (the days CSV has a column
-    "Name (deleted)"), with Restore. A chart, a comparison, a correlation pair or an address that named it moves on
-    without it.
+- **Archive,** in each card's ⋯ menu and in Settings → Metrics, happens at once: a message says what happened, with
+  **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in Missing data; it stays in
+  Stats, Records and the Timeline (marked "Archived") and in the exports. Settings → Metrics → Archived lists it, with
+  Unarchive.
+  - **A category** is archived with its metrics, and Unarchive brings back exactly those, not one archived on its own
+    before. Unarchiving one of its metrics alone brings the category back with only that one.
+- **Delete,** in each card's ⋯ menu and in Settings → Metrics, for a metric or a category, asks twice when anything
+  was logged:
+  1. What goes, counted ("Mood: 5 metrics, 640 values on 134 days", the names, the goals and History), the day it is
+     erased for good (7 days later), and where to restore it until then. It offers the export of everything first,
+     and "Archive instead" (not for something already archived).
+  2. The name, typed as it is shown. Delete stays off until it matches.
+
+  Neither question alone deletes anything. A metric with nothing ever logged, or a category whose metrics have
+  nothing logged, goes at once, with Undo in the message. Either way it waits its 7 days in Settings → Metrics →
+  Deleted, with the day it is erased for good and **Restore**, which brings back every value, tap, goal and History
+  entry. A category comes back with exactly the metrics deleted with it; one of them restored on its own comes back
+  in "Other", and the rest still goes.
+  - A deleted metric shows only there and in the exports (the days CSV has a column "Name (deleted)"). A chart, a
+    comparison, a correlation pair or an address that named it moves on without it.
   - "Delete this day" on the Log removes only what the Log shows: an archived or deleted metric's value that day
     stays, so restoring brings back every value.
-  - Each is an entry in the metric's History; its opposite (Unarchive, Restore) is its undo.
-- **Erase,** only from Settings → Metrics → Deleted metrics, removes a metric for good: every value and +1 tap, its
-  history, goals and levels. It first offers the export of everything, says how many days, values and taps will go,
-  and asks for the metric's name, typed as written. It then waits 7 days, done as the app opens once they have
-  passed; until then "Cancel the erase", or Restore, keeps everything. Timeline events that mention the metric keep
-  their words. Erasing and deleting a value or a day are the only ways a logged value goes.
+  - Once the 7 days have passed, the app erases it as it opens: every value and +1 tap, its history, goals and levels.
+    Timeline events that mention it keep their words. Erasing and deleting a value or a day are the only ways a
+    logged value goes.
+  - Archive, Unarchive, Delete and Restore are each an entry in the metric's History ("with its category Mood" when
+    the category took it).
 
 ## How the numbers work
 

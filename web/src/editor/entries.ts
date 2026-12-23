@@ -65,6 +65,7 @@ const LABELS: Readonly<Record<string, string>> = {
   priority: 'history.field.priority',
   in_records: 'history.field.in_records',
   state: 'history.field.state',
+  with: 'history.field.with',
 };
 
 /** A field's name in the page's language; one this version doesn't know (from a later one) as it is stored. */
@@ -169,6 +170,9 @@ function valueOf(
       return said(isIcon(value) ? iconLabel(value) : value);
     case 'category_id':
       return [categoryOf(typeof value === 'string' ? value : null)];
+    case 'with':
+      // The category a metric was archived or deleted with (step 5.9b); none: on its own.
+      return typeof value === 'string' ? [categoryOf(value)] : none();
     case 'better':
       return said(t('editor.save.better.' + String(value)));
     case 'summary':

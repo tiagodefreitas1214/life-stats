@@ -360,6 +360,35 @@ test('archived_with only while archived and in that category; deleted_with only 
   ]);
 });
 
+test('a live metric is never in a deleted category, nor one in use in an archived one; deleted_with is its own', async () => {
+  const gone = m.rows.category({ name: 'Gone', position: 1, deleted_at: NOW });
+  const shelf = m.rows.category({ name: 'Shelf', position: 2, archived_at: NOW });
+  const inIt = (p: Partial<MetricRow>): [['metrics', MetricRow], ['metric_versions', MetricVersionRow]] => {
+    const row = m.rows.metric({ name: 'M', ...p });
+    return [
+      ['metrics', row],
+      ['metric_versions', m.rows.version(row.id, '2026-01-01')],
+    ];
+  };
+  await m.write(
+    ['categories', gone],
+    ['categories', shelf],
+    ...inIt({ category_id: gone.id, deleted_at: NOW, deleted_with: gone.id }),
+    ...inIt({ category_id: shelf.id, state: 'archived', archived_at: NOW, archived_with: shelf.id }),
+  );
+  expect(await problems()).toEqual([]);
+  await m.write(
+    ...inIt({ category_id: gone.id }),
+    ...inIt({ category_id: shelf.id }),
+    ...inIt({ category_id: shelf.id, deleted_at: NOW, deleted_with: gone.id }),
+  );
+  expect(await problems()).toEqual([
+    'metrics: it is live in a deleted category',
+    'metrics: it is in use in an archived category',
+    'metrics: deleted_with is not its own category',
+  ]);
+});
+
 test('a metric’s live pauses never overlap; a deleted one is no overlap', async () => {
   await m.write(
     ['metric_pauses', m.rows.pause(metric.id, '2026-02-01', { to_day: '2026-02-10' })],

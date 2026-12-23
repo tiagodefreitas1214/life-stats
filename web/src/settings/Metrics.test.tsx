@@ -27,7 +27,7 @@ afterEach(() => act(() => closeEditor()));
 
 const row = (key: string) => document.getElementById('set-metric-' + metricId(key))!;
 /** The category rows' names, in their order. */
-const categoryNames = () => [...document.querySelectorAll('.cathead-set b')].map((b) => b.textContent);
+const categoryNames = () => [...document.querySelectorAll('#setting-metrics .cathead-set b')].map((b) => b.textContent);
 const body = () => DEFS!.metrics.filter((d) => d.metric.category_id === categoryId('body')).map((d) => d.metric.name);
 
 test('each metric says how it is answered and its goal', () => {
@@ -97,9 +97,10 @@ test('History opens that metric’s history', async () => {
   expect(dialog.getByText('Coffee', { selector: '.ed-where [data-user-text]' })).toBeTruthy();
 });
 
-test('an archived metric is listed apart, with Unarchive; a deleted one under "Deleted metrics", with Restore', async () => {
+test('an archived metric is listed apart, with Unarchive; a deleted one under "Deleted", with Restore', async () => {
   putMetric(await repo.setArchived(metricId('coffee'), true));
-  putMetric(await repo.setDeleted(metricId('gym'), true));
+  await repo.deleteMetric(metricId('gym'), 'Gym');
+  setDefinitions(await repo.getDefinitions());
   render(
     <>
       <Metrics />
@@ -113,8 +114,8 @@ test('an archived metric is listed apart, with Unarchive; a deleted one under "D
   expect(archived.getByText('Archived')).toBeTruthy();
   expect(row('coffee').textContent).toContain('Amount');
   const deleted = within(document.getElementById('setting-deleted')!);
-  expect(deleted.getByText('Deleted metrics')).toBeTruthy();
-  expect(row('gym').textContent).toContain('Deleted 8 Dec');
+  expect(deleted.getByText('Deleted')).toBeTruthy();
+  expect(row('gym').textContent).toContain('Erased for good on 15 Dec');
 
   await act(async () => fireEvent.click(deleted.getByRole('button', { name: 'Restore Gym' })));
   expect(document.getElementById('setting-deleted')).toBeNull();
@@ -131,13 +132,13 @@ test('an archived metric is listed apart, with Unarchive; a deleted one under "D
 const cat = (key: string) => document.getElementById('set-cat-' + key)!;
 const otherKey = 'other';
 
-test('each category is a row, "Other" where it was put; Delete only for an empty one, never for "Other"', () => {
+test('each category is a row, "Other" where it was put; Archive and Delete for each but "Other"', () => {
   render(<Metrics />);
   expect(categoryNames()).toEqual(['Body', 'Mood', 'Other']);
-  expect(within(cat(otherKey)).queryByRole('button', { name: /Delete/ })).toBeNull();
+  expect(within(cat(otherKey)).queryByRole('button', { name: /Delete|Archive/ })).toBeNull();
   expect(cat(otherKey).textContent).toContain('never deleted');
-  // Body holds metrics: no Delete either.
-  expect(within(cat(categoryId('body'))).queryByRole('button', { name: 'Delete the category Body' })).toBeNull();
+  expect(within(cat(categoryId('body'))).getByRole('button', { name: 'Delete the category Body' })).toBeTruthy();
+  expect(within(cat(categoryId('body'))).getByRole('button', { name: 'Archive the category Body' })).toBeTruthy();
   // The names the user wrote are marked as theirs; "Other" is the page's word.
   expect(
     within(cat(categoryId('body')))
@@ -221,11 +222,37 @@ test('an empty category is deleted at once; the message’s Undo brings it back 
   expect(categoryNames()).toEqual(['Body', 'Work', 'Mood', 'Other']);
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete the category Work' })));
   expect(categoryNames()).toEqual(['Body', 'Mood', 'Other']);
-  const undo = screen.getByRole('button', { name: 'Undo: bring back the category Work' });
+  const undo = screen.getByRole('button', { name: 'Undo: the category Work as it was' });
   expect(document.activeElement).toBe(undo);
-  expect(document.querySelector('.noticebar .grow')!.textContent).toBe('Deleted the category Work.');
+  expect(document.querySelector('.noticebar .grow')!.textContent).toBe(
+    'The category Work will be erased for good on 15 Dec.',
+  );
   await act(async () => fireEvent.click(undo));
   expect(categoryNames()).toEqual(['Body', 'Work', 'Mood', 'Other']);
   expect(document.querySelector('.noticebar .grow')!.textContent).toBe('The category Work is back.');
+  act(() => closeNotice());
+});
+
+test('a category archived with its metrics is listed apart with them; Unarchive brings back exactly those', async () => {
+  putMetric(await repo.setArchived(metricId('anger'), true)); // archived on its own first
+  render(
+    <>
+      <Metrics />
+      <NoticeBar />
+    </>,
+  );
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Archive the category Mood' })));
+  expect(categoryNames()).toEqual(['Body', 'Other']);
+  expect(document.querySelector('.noticebar .grow')!.textContent).toBe(
+    'Archived the category Mood with its 3 metrics: no longer asked for on the Log.',
+  );
+  const archived = within(document.getElementById('setting-archived')!);
+  const mood = within(document.getElementById('set-archcat-' + categoryId('mood'))!);
+  expect(mood.getByText('3 metrics')).toBeTruthy();
+  expect(archived.getAllByRole('button', { name: /^Unarchive (Happiness|Energy|Anger|Reading)$/ })).toHaveLength(4);
+  await act(async () => fireEvent.click(mood.getByRole('button', { name: 'Unarchive the category Mood' })));
+  expect(categoryNames()).toEqual(['Body', 'Mood', 'Other']);
+  expect(DEFS!.metrics.find((d) => d.metric.id === metricId('anger'))?.metric.state).toBe('archived');
+  expect(DEFS!.metrics.find((d) => d.metric.id === metricId('happy'))?.metric.state).toBe('active');
   act(() => closeNotice());
 });

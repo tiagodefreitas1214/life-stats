@@ -2,7 +2,8 @@
 // what the built page never does: React's StrictMode runs each effect twice, so a dialog is opened, closed and opened
 // again, and the close event of the first close arrives late; and React can draw after the next frame. From the Log and
 // from Settings, the creator, the editor and History open and stay open, and one edit saves, with no error in the
-// page; +1 taps count once each; a category's form gives the focus back to its row's button, and quick moves all count.
+// page; +1 taps count once each; a category's form gives the focus back to its row's button, and quick moves all count;
+// the delete questions stay open, each with the focus where a person would type, and Undo brings the metric back.
 import type { Locator, Page } from '@playwright/test';
 import { expect, openView, test } from './fixtures';
 
@@ -107,4 +108,28 @@ test('categories under the dev server: the focus comes back to the row after a s
     'Mood',
     'Other',
   ]);
+});
+
+test('the delete questions under the dev server: they stay open, the focus is where it should be, Undo restores', async ({
+  page,
+}) => {
+  test.slow();
+  await openView(page, 'today');
+  const water = card(page, 'Water');
+  await water.getByLabel('Options for Water').click();
+  await water.getByRole('button', { name: 'Delete', exact: true }).click();
+  await staysOpen(page);
+  await expect(dialog(page).getByRole('heading', { name: 'Delete Water?' })).toBeFocused();
+  await dialog(page).getByRole('button', { name: 'Continue to delete…' }).click();
+  await expect(dialog(page).getByRole('textbox')).toBeFocused();
+  await page.keyboard.type('Water');
+  await page.keyboard.press('Enter');
+  await expect(dialog(page)).toBeHidden();
+  await expect(water).toHaveCount(0);
+  const undo = page.getByRole('button', { name: 'Undo: Water as it was' });
+  await expect(undo).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.noticebar')).toContainText('Water is back, with every value.');
+  await expect(card(page, 'Water')).toBeVisible();
+  await expect(page.locator('[data-boundary]')).toHaveCount(0);
 });

@@ -165,13 +165,21 @@ function checkCategories(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add)
  * words only when it came from a template; and its live pauses never overlap.
  */
 function checkMetricRows(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add) {
+  const categories = new Map(rows.get('categories')!.map((c) => [String(c.id), c]));
   for (const m of rows.get('metrics')!) {
     if (m.archived_with !== null) {
       if (m.state !== 'archived') add('metrics', m, 'archived_with is set on a metric that is not archived');
       else if (m.archived_with !== m.category_id) add('metrics', m, 'archived_with is not its own category');
     }
-    if (m.deleted_with !== null && !m.deleted_at)
-      add('metrics', m, 'deleted_with is set on a metric that is not deleted');
+    if (m.deleted_with !== null) {
+      if (!m.deleted_at) add('metrics', m, 'deleted_with is set on a metric that is not deleted');
+      else if (m.deleted_with !== m.category_id) add('metrics', m, 'deleted_with is not its own category');
+    }
+    // A category takes its metrics when it is archived or deleted (step 5.9b), and brings them back with it.
+    const category = m.category_id === null ? undefined : categories.get(String(m.category_id));
+    if (!m.deleted_at && category?.deleted_at) add('metrics', m, 'it is live in a deleted category');
+    if (!m.deleted_at && m.state !== 'archived' && category?.archived_at)
+      add('metrics', m, 'it is in use in an archived category');
     if ((m.name_from_template || m.hint_from_template) && m.template_key === null)
       add('metrics', m, 'it follows a template’s words but came from no template');
   }

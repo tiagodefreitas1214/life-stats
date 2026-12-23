@@ -74,14 +74,14 @@ test('"New category…" on screen 4 makes one with the metric; an empty one is d
 
   await openView(page, 'settings');
   await settingsOrder(page).toHaveText(['Mind & learning', 'Body & health', 'Home', 'Mood', 'Music', 'Other']);
-  // Music holds Piano: no Delete. A new empty one can go.
-  await expect(page.getByRole('button', { name: 'Delete the category Music' })).toHaveCount(0);
+  // A new empty one goes at once, as one whose metrics have nothing logged would (Music and Piano).
   await page.getByRole('button', { name: '+ New category' }).click();
   await page.getByRole('form', { name: 'New category' }).getByLabel('Name').fill('Spare');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Delete the category Spare' }).click();
   await expect(page.locator('#setting-metrics .cathead-set b', { hasText: 'Spare' })).toHaveCount(0);
-  const undo = page.getByRole('button', { name: 'Undo: bring back the category Spare' });
+  await expect(page.locator('.noticebar')).toContainText(/The category Spare will be erased for good on \d+ \w+\./);
+  const undo = page.getByRole('button', { name: 'Undo: the category Spare as it was' });
   await expect(undo).toBeFocused();
   await undo.click();
   await expect(page.locator('.noticebar')).toContainText('The category Spare is back.');

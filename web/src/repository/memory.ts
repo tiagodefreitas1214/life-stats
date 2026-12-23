@@ -18,28 +18,39 @@ import type {
 } from '../model/types';
 import {
   planCreateCategory,
-  planDeleteCategory,
   planEditCategory,
   planMoveCategory,
   planNewCategory,
-  planRestoreCategory,
   type CategoryDraft,
   type CategoryWrite,
 } from './categories';
 import { definitionsOf, metricToSave } from './definitions';
 import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
-import { CATEGORY_LINKS, checkErase, isDue, isWaiting } from './erase';
+import { CATEGORY_LINKS, isDue } from './erase';
 import { historyOf } from './history';
 import type { RowWrite } from './rowset';
-import { planLifecycle } from './lifecycle';
+import {
+  checkMetricCategory,
+  EMPTY_SUMMARY,
+  goingWith,
+  planArchive,
+  planArchiveCategory,
+  planDeleteCategory,
+  planDeleteMetric,
+  planRestoreCategory,
+  planRestoreMetric,
+  type LifeWrite,
+  type World,
+} from './lifecycle';
 import { planUndo } from './undo';
 import { bySkip, checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp } from './rules';
 import { planAnswer, planTap, planUndoTap, plusOnesOf, tidy, type Held, type RowChange } from './save';
 import type {
   Answer,
+  DeleteSummary,
+  DeletedCategory,
   DeletedMetric,
   EditChoices,
-  EraseSummary,
   EventDraft,
   LoggedDay,
   MetricDraft,
@@ -272,6 +283,7 @@ export class MemoryRepository implements Repository {
     const ctx = this.context(null);
     const made = planNewCategory(draft, this.definitions.categories, makeRows(this.profileId, ctx.now));
     const plan = planCreate(draft, ctx);
+    this.checkCategory(plan, draft);
     this.applyCategories(made);
     return this.carryOut(plan.next.metric.id, plan);
   }
@@ -280,6 +292,7 @@ export class MemoryRepository implements Repository {
     const ctx = this.context(id);
     const made = planNewCategory(draft, this.definitions.categories, makeRows(this.profileId, ctx.now));
     const plan = planEdit(this.metric(id), draft, choices, ctx);
+    this.checkCategory(plan, draft);
     if (plan.writes.length) this.applyCategories(made);
     return this.carryOut(id, plan);
   }
@@ -305,20 +318,28 @@ export class MemoryRepository implements Repository {
     this.applyCategories(planMoveCategory(this.definitions.categories, id, before, this.stamp()));
   }
 
-  async deleteCategory(id: string) {
-    const rows = makeRows(this.profileId, this.stamp());
-    this.applyCategories(planDeleteCategory(this.category(id, true), this.definitions.metrics, rows));
+  async setCategoryArchived(id: string, archived: boolean) {
+    this.applyLife(planArchiveCategory(this.world(), id, archived));
+    return this.category(id);
+  }
+
+  async deleteCategory(id: string, typedName?: string): Promise<DeletedCategory> {
+    this.applyLife(planDeleteCategory(this.world(), id, typedName));
+    const found = (await this.getDefinitions()).deletedCategories.find((c) => c.category.id === id);
+    if (!found) throw new Error('no such deleted category');
+    return found;
   }
 
   async restoreCategory(id: string) {
-    const writes = planRestoreCategory(
-      this.category(id, true),
-      this.definitions.categories,
-      this.eraseRequests,
-      this.stamp(),
-    );
-    this.applyCategories(writes);
+    this.applyLife(planRestoreCategory(this.world(), id));
     return this.category(id);
+  }
+
+  /** The category a create or an edit puts the metric in: live, and not archived for one in use. */
+  private checkCategory(plan: Plan, draft: MetricDraft) {
+    const m = plan.next.metric;
+    const made = draft.newCategory?.id ?? null;
+    checkMetricCategory(m.id, m.category_id, m.state === 'active', this.definitions.categories, made);
   }
 
   /** A live category (or a deleted one too), a copy; else "no such category". */
@@ -360,38 +381,41 @@ export class MemoryRepository implements Repository {
   }
 
   async setArchived(id: string, archived: boolean) {
-    return this.carryOut(id, planLifecycle(this.metric(id), archived ? 'archive' : 'unarchive', this.context(id)));
+    this.applyLife(planArchive(this.world(), id, archived));
+    return this.metric(id);
   }
 
-  async setDeleted(id: string, deleted: boolean) {
-    const plan = planLifecycle(this.metric(id, true), deleted ? 'delete' : 'restore', this.context(id));
-    const def = this.carryOut(id, plan, true);
-    if (!deleted && plan.writes.length) this.cancel(id, plan.change?.created_at ?? this.stamp());
-    return def;
+  async deleteSummary(target: { metric: string } | { category: string }): Promise<DeleteSummary> {
+    const w = this.world();
+    const going = goingWith(w, target);
+    if (!going.length) return { ...EMPTY_SUMMARY, names: [] };
+    const ids = new Set(going.map((d) => d.metric.id));
+    const live = (r: { metric_id: string; deleted_at: string | null }) => ids.has(r.metric_id) && r.deleted_at === null;
+    const values = this.values.filter(live);
+    const taps = this.increments.filter(live);
+    return {
+      metrics: ids.size,
+      names: going.map((d) => d.metric.name),
+      values: values.length,
+      taps: taps.length,
+      days: new Set([...values, ...taps].map((r) => r.day)).size,
+      lists: 0, // this fake keeps no lists or chains yet (steps 5.9c, 5.12)
+      chains: 0,
+      nothingLogged: ![...ids].some((id) => w.logged.has(id)),
+    };
+  }
+
+  async deleteMetric(id: string, typedName?: string): Promise<DeletedMetric> {
+    this.applyLife(planDeleteMetric(this.world(), id, typedName));
+    return this.deletedOf(id);
+  }
+
+  async restoreMetric(id: string) {
+    this.applyLife(planRestoreMetric(this.world(), id));
+    return this.metric(id);
   }
 
   // ------------------------------------------------------------------ erase (step 5.6b)
-
-  async eraseSummary(id: string): Promise<EraseSummary> {
-    this.metric(id, true);
-    const live = (r: { metric_id: string; deleted_at: string | null }) => r.metric_id === id && r.deleted_at === null;
-    const values = this.values.filter(live);
-    const taps = this.increments.filter(live);
-    return { days: new Set([...values, ...taps].map((r) => r.day)).size, values: values.length, taps: taps.length };
-  }
-
-  async requestErase(id: string, typedName: string): Promise<DeletedMetric> {
-    checkErase(this.metric(id, true), typedName);
-    if (!this.eraseRequests.some((r) => r.target_id === id && isWaiting(r)))
-      this.eraseRequests.push(makeRows(this.profileId, this.stamp()).eraseRequest('metric', id));
-    return this.deletedOf(id);
-  }
-
-  async cancelErase(id: string): Promise<DeletedMetric> {
-    this.metric(id, true);
-    this.cancel(id, this.stamp());
-    return this.deletedOf(id);
-  }
 
   async eraseDue(now = new Date()): Promise<string[]> {
     const stamp = this.stamp();
@@ -444,10 +468,23 @@ export class MemoryRepository implements Repository {
     return true;
   }
 
-  /** Cancel what the metric's erase waits for. */
-  private cancel(id: string, now: string) {
-    for (const r of this.eraseRequests)
-      if (r.target_id === id && isWaiting(r)) Object.assign(r, { cancelled_at: now, updated_at: now });
+  /** What the lifecycle planners read: every metric, category and erase request, and which metrics were ever logged. */
+  private world(): World {
+    const d = this.definitions;
+    return {
+      defs: d.metrics.map((m) => this.metric(m.id, true)),
+      categories: structuredClone(d.categories),
+      requests: structuredClone(this.eraseRequests),
+      logged: new Set([...this.values, ...this.increments].map((r) => r.metric_id)),
+      ctx: this.context(null),
+    };
+  }
+
+  /** A lifecycle plan's rows written, each to its table. */
+  private applyLife(writes: readonly LifeWrite[]) {
+    const isCategory = (w: LifeWrite): w is CategoryWrite => w.table === 'categories' || w.table === 'erase_requests';
+    this.apply(writes.filter((w): w is RowWrite => !isCategory(w)));
+    this.applyCategories(writes.filter(isCategory));
   }
 
   private deletedOf(id: string): DeletedMetric {

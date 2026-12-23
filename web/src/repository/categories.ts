@@ -1,14 +1,13 @@
-// Categories (step 5.9a, ADR 0018): what both repositories write to create, change, move, delete and restore one, and
-// the checks before. No I/O. "Other" is a row: it can be renamed (an empty name gives back the page's word for it),
+// Categories (step 5.9a, ADR 0018): what both repositories write to create, change and move one, and the checks
+// before. No I/O. "Other" is a row: it can be renamed (an empty name gives back the page's word for it),
 // recoloured and moved, never deleted. A category of the user's own needs a name no other live category has, case
-// and spaces aside. Deleting one asks for its erase in ERASE_WAIT_DAYS, and is refused while it holds a metric
-// (step 5.9b deletes those with it); restoring it cancels that erase. The order is not history.
+// and spaces aside. Archiving, deleting and restoring one, with its metrics, is in lifecycle.ts. The order is not
+// history.
 import { MAX_NAME, tokenName, type Issue } from '../metrics/validate';
 import { inOrder, place } from '../model/positions';
 import type { RowMaker } from '../model/rows';
 import { OTHER_KEY } from '../model/schema';
-import type { CategoryRow, EraseRequestRow, Instant, MetricRow } from '../model/types';
-import { isWaiting } from './erase';
+import type { CategoryRow, EraseRequestRow, Instant } from '../model/types';
 import { MetricRefused } from './edit';
 
 /** What the page sends to create or change a category. */
@@ -140,52 +139,6 @@ export function planMoveCategory(
       ? [{ table: 'categories' as const, id: rowId, set: { position, updated_at: now } }]
       : [];
   });
-}
-
-/**
- * Delete a category with no metric in it (active, archived or paused; deleted ones don't count, and come back in
- * "Other"): hidden at once, and its erase asked for. "Other" is never deleted.
- */
-export function planDeleteCategory(row: CategoryRow, metrics: readonly MetricRow[], rows: RowMaker): CategoryWrite[] {
-  if (!live(row)) return [];
-  if (isOtherRow(row)) refuse(row.id, 'delete', 'issue.otherDelete', '"Other" can\'t be deleted');
-  const held = metrics.filter((m) => m.deleted_at === null && m.category_id === row.id).length;
-  if (held) {
-    refuse(row.id, 'delete', 'issue.categoryHolds', `it still holds ${held} metric(s): move them to another first`, {
-      count: held,
-    });
-  }
-  const request = rows.eraseRequest('category', row.id);
-  const now = request.requested_at;
-  return [
-    { table: 'categories', id: row.id, set: { deleted_at: now, updated_at: now } },
-    { table: 'erase_requests', insert: request },
-  ];
-}
-
-/**
- * Restore a deleted category where it was, and cancel the erase it waits for. Refused when a live category took its
- * name since.
- */
-export function planRestoreCategory(
-  row: CategoryRow,
-  categories: readonly CategoryRow[],
-  requests: readonly EraseRequestRow[],
-  now: Instant,
-): CategoryWrite[] {
-  if (live(row)) return [];
-  const twin = categories.find((c) => live(c) && c.id !== row.id && row.name.trim() && sameName(c.name, row.name));
-  if (twin) {
-    refuse(row.id, 'name', 'issue.categorySameName', `another category is called "${twin.name}"`, {
-      name: twin.name,
-    });
-  }
-  return [
-    { table: 'categories', id: row.id, set: { deleted_at: null, updated_at: now } },
-    ...requests
-      .filter((r) => r.target === 'category' && r.target_id === row.id && isWaiting(r))
-      .map((r): CategoryWrite => ({ table: 'erase_requests', id: r.id, set: { cancelled_at: now, updated_at: now } })),
-  ];
 }
 
 function refuse(id: string, field: string, code: string, reason: string, values?: Issue['values']): never {

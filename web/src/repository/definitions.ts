@@ -27,7 +27,8 @@ const byMetric = <T extends { metric_id: string }>(rows: readonly T[]) => {
 
 /**
  * Definitions from rows already read: the live categories, tags and metrics (archived ones too), in their order; and
- * the deleted metrics apart, newest first, each with when its erase is due once one was asked for.
+ * the deleted metrics and categories apart, newest first, each with when its erase is due, a category with the
+ * metrics deleted with it.
  */
 export function definitionsOf(rows: {
   categories: readonly CategoryRow[];
@@ -58,15 +59,27 @@ export function definitionsOf(rows: {
     .filter(isWaiting)
     .sort((a, b) => (a.requested_at < b.requested_at ? 1 : -1)))
     if (r.target_id) waiting.set(r.target_id, dueAt(r.requested_at)); // the earliest wins
-  const deleted = rows.metrics
-    .filter((m) => m.deleted_at !== null)
-    .sort((a, b) => (a.deleted_at! > b.deleted_at! ? -1 : a.deleted_at! < b.deleted_at! ? 1 : a.id < b.id ? -1 : 1))
-    .map((m) => ({ def: defOf(m), deletedAt: m.deleted_at!, eraseDueAt: waiting.get(m.id) ?? null }));
+  const newest = <T extends { id: string; deleted_at: string | null }>(list: readonly T[]) =>
+    list
+      .filter((r) => r.deleted_at !== null)
+      .sort((a, b) => (a.deleted_at! > b.deleted_at! ? -1 : a.deleted_at! < b.deleted_at! ? 1 : a.id < b.id ? -1 : 1));
+  const deleted = newest(rows.metrics).map((m) => ({
+    def: defOf(m),
+    deletedAt: m.deleted_at!,
+    eraseDueAt: waiting.get(m.id) ?? null,
+  }));
+  const deletedCategories = newest(rows.categories).map((c) => ({
+    category: c,
+    deletedAt: c.deleted_at!,
+    eraseDueAt: waiting.get(c.id) ?? null,
+    metrics: inOrder(rows.metrics.filter((m) => m.deleted_at !== null && m.deleted_with === c.id)).map((m) => m.id),
+  }));
   return {
     categories: inOrder(live(rows.categories)),
     tags: inOrder(live(rows.tags)),
     metrics: inOrder(live(rows.metrics)).map(defOf),
     deleted,
+    deletedCategories,
     settings: Object.fromEntries(live(rows.settings).map((s) => [s.key, JSON.parse(s.value) as unknown])),
   };
 }

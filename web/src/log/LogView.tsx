@@ -9,7 +9,7 @@ import { CatHead } from '../components/CatHead';
 import { activeGroups, catVars, DEFS, loggedDay, today } from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
-import { changeNow } from '../editor/lifecycle';
+import { askDelete, changeNow } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory } from '../editor/open';
 import type { MetricDef } from '../metrics/defs';
 import { addDays, longDate, scrollToView } from '../util';
@@ -269,7 +269,7 @@ function CardMenu({ def }: { def: MetricDef }) {
           className="danger"
           onClick={(e) => {
             close(e);
-            void changeNow(def, 'delete', { focus: true, focusAfterUndo: () => focusMenu(def.metric.id) });
+            void askDelete({ metric: def.metric.id }, { focusAfterUndo: () => focusMenu(def.metric.id) });
           }}
         >
           {t('common.delete')}

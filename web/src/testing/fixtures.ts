@@ -101,7 +101,14 @@ export interface Seed {
  */
 export function seedMetrics(metrics: readonly TestMetric[], log: LoggedDay[] = [], skipped: Skip[] = []) {
   setRepository(memoryRepository());
-  setDefinitions({ categories: [], tags: [], metrics: metrics.map((m) => m.def), deleted: [], settings: {} });
+  setDefinitions({
+    categories: [],
+    tags: [],
+    metrics: metrics.map((m) => m.def),
+    deleted: [],
+    deletedCategories: [],
+    settings: {},
+  });
   setSkipped(skipped);
   setLog(log);
   setEvents([]);
