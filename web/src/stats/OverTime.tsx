@@ -1,10 +1,10 @@
 // The Over time panel: the metric and compare selects, Day / Week / Month, the chart(s) with their summary, the
 // legend, and the same numbers as a table. The chart is drawn at its real pixel width, so it is measured each time
 // it is drawn and again when the window changes size.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
 import { CardBoundary } from '../components/CardBoundary';
-import { activeGroups, catVars, groupedDefs, isArchived } from '../data';
+import { activeGroups, groupedDefs, isArchived } from '../data';
 import { t } from '../i18n';
 import { TimeSeries, type TimeSeriesProps } from '../charts/TimeSeries';
 import { MIN_PAIR_DAYS, pairValues, pearson } from '../correlations/maths';
@@ -86,7 +86,7 @@ export function OverTime(p: {
     body = chart.list.map((s, k) => {
       const props = data.charts[k]!;
       return (
-        <div key={s.s.key + k} className="series" style={catVars(s.s.cat)}>
+        <div key={s.s.key + k} className="series" style={{ '--cat': s.s.color } as CSSProperties}>
           <div className="serieshead">
             <CatDot />
             <Icon name={s.s.def.metric.icon} />

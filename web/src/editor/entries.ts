@@ -9,6 +9,7 @@ import { hasWords, type Issue } from '../metrics/validate';
 import { makeRows } from '../model/rows';
 import type { Day, MetricVersionRow } from '../model/types';
 import { t } from '../i18n';
+import { colorLabel, isColor } from '../colors';
 import { iconLabel, isIcon } from '../icons/icons';
 import { draftOf, fieldsChanged, goalColumns, MetricRefused } from '../repository/edit';
 import type { EditChoices, EditContext, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
@@ -158,8 +159,10 @@ function valueOf(
     case 'no_label':
     case 'min_label':
     case 'max_label':
-    case 'color':
       return theirs(value);
+    case 'color':
+      if (typeof value !== 'string' || !value) return said(t('editor.save.categoryColor'));
+      return said(isColor(value) ? colorLabel(value) : value);
     case 'icon':
       // Its name in the page's language; one from a later version, as it is stored.
       if (typeof value !== 'string' || !value) return none();

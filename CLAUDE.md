@@ -90,6 +90,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   lockfile, each listed in ADR 0010. TypeScript is strict; Prettier formats every file. In `src/`:
   - `style.css`: every colour and font is a token; styles, modes, palettes, accents and fonts are token sets picked by
     attributes on `<html>`; every font size is `calc(Npx * var(--text-scale))`, `textPx()` in TypeScript.
+  - `colors.ts`: the 8 colours a metric or a category can have, stored by name (`teal`), one shade per mode in
+    `style.css` (`--color-<name>`; `--cat-1..5`, a category's colour by its place, are the first five). They draw
+    icons, edges and chart lines, never text: `e2e/colors.spec.ts` checks 3:1 against `--bg`, `--surface` and
+    `--raised` in all 21 looks, and 4.5:1 for the one text on a colour (Stats' weekday heat map).
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
     settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, tabs, the address,
     loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/` (with the message bar, `NoticeBar.tsx`
@@ -125,7 +129,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     everything; readings are found by
     their day (`readingsIn`, `readingOn`), never by place alone. Where the data starts is derived (the earliest first
     day or logged day), never a setting. Views list the metrics with `groupedDefs()` (by category, archived ones too:
-    Stats, Records, the Timeline; `catOf`, `colorOf`, `shortName`) or `activeGroups()` (the Log; Missing data skips
+    Stats, Records, the Timeline; `catOf`, `colorOf` (its own colour, else its category's), `metricVars`,
+    `shortName`) or `activeGroups()` (the Log; Missing data skips
     `isArchived`), and `marksEvents` says whose charts show timeline events.
     `backup/`: the export (the whole database as JSON, with the schema version, origin and profile; CSVs of the days
     and the timeline, formula-escaped) and the import (an empty database, or the demo replaced after a yes; a 'user'

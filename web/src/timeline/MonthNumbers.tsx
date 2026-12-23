@@ -1,6 +1,6 @@
 // A month's numbers next to the month before, per metric (the same numbers as Stats), under "The month in numbers".
 import { CatDot } from '../components/CatDot';
-import { catVars, dataStartDay, groupedDefs, loggedDay, today } from '../data';
+import { catVars, dataStartDay, groupedDefs, loggedDay, metricVars, today } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { shownOf, statOf } from '../stats';
@@ -37,7 +37,7 @@ export function MonthNumbers({ month }: { month: string }) {
             </tr>,
             ...g.metrics.map((def) => (
               <tr key={def.metric.id}>
-                <th scope="row">
+                <th scope="row" style={metricVars(def)}>
                   <Icon name={def.metric.icon} />
                   <span data-user-text>{def.metric.name}</span>
                   <ArchivedMark def={def} />

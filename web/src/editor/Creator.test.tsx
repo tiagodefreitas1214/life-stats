@@ -216,6 +216,34 @@ test('screen 4: an icon found by a word in either language, shown on the preview
   expect((await repo.getDefinitions()).metrics.find((d) => d.metric.id === saved.metric.id)!.metric.icon).toBeNull();
 });
 
+test('screen 4: a colour, each named for a screen reader, drawn on the preview’s edge and saved as its name', async () => {
+  await open();
+  type('Name', 'Walks');
+  next();
+  pick(/^Yes \/ no/);
+  next();
+  next();
+  const colors = within(screen.getByRole('group', { name: 'Colour' }));
+  expect(colors.getAllByRole('radio').map((r) => r.parentElement!.textContent)).toEqual([
+    'The category’s colour',
+    'Blue',
+    'Orange',
+    'Green',
+    'Violet',
+    'Pink',
+    'Teal',
+    'Red',
+    'Gold',
+  ]);
+  expect((colors.getByRole('radio', { name: 'The category’s colour' }) as HTMLInputElement).checked).toBe(true);
+  const card = () => screen.getByRole('region', { name: 'Preview' }).querySelector<HTMLElement>('.metric')!;
+  expect(card().style.getPropertyValue('--cat')).toBe('var(--muted)'); // "Other", the category picked
+  fireEvent.click(colors.getByRole('radio', { name: 'Teal' }));
+  expect(card().style.getPropertyValue('--cat')).toBe('var(--color-teal)');
+  await act(async () => press('Save'));
+  expect((await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Walks')!.metric.color).toBe('teal');
+});
+
 test('closing with something typed asks first; nothing is stored', async () => {
   await open();
   expect(editorUnsaved()).toBe(false);

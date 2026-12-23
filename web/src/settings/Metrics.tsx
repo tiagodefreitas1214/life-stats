@@ -3,7 +3,7 @@
 // moving back is the undo. Below them the archived metrics (Unarchive, History, Delete) and the deleted ones
 // (Restore), each done at once and said in a message with Undo.
 import { useState } from 'react';
-import { activeGroups, catOf, DEFS, isArchived, repository, setDefinitions, today } from '../data';
+import { activeGroups, catOf, DEFS, isArchived, metricVars, repository, setDefinitions, today } from '../data';
 import { changeNow, type Lifecycle } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory } from '../editor/open';
 import { t } from '../i18n';
@@ -71,7 +71,7 @@ export function Metrics() {
               {g.metrics.map((d, i) => {
                 const name = d.metric.name;
                 return (
-                  <li key={d.metric.id} id={'set-metric-' + d.metric.id}>
+                  <li key={d.metric.id} id={'set-metric-' + d.metric.id} style={metricVars(d)}>
                     <div className="grow">
                       <b data-user-text>
                         <Icon name={d.metric.icon} />
@@ -149,7 +149,7 @@ export function Metrics() {
               {archived.map((d) => {
                 const name = d.metric.name;
                 return (
-                  <li key={d.metric.id} id={'set-metric-' + d.metric.id}>
+                  <li key={d.metric.id} id={'set-metric-' + d.metric.id} style={metricVars(d)}>
                     <div className="grow">
                       <b data-user-text>
                         <Icon name={d.metric.icon} />

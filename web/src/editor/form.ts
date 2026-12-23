@@ -2,7 +2,7 @@
 // typed on the way to "7,5"), the defaults of each answer (the spec's table), the goals each answer offers, and the
 // draft it sends to the Repository. Each answer keeps its own fields, so going back to another answer and returning
 // loses nothing. Editing, the form starts from the metric as it is (formOfDraft) and keeps it as `base`: what the
-// screens don't show (colour, a time format) goes back as it was, and a rating's new range proposes the same
+// screens don't show (a time format) goes back as it was, and a rating's new range proposes the same
 // goal on it. Problems that need no planner (a number that isn't one, a goal without its number) are found here; the
 // rest come from the validator, through the planner the repository runs (preview.ts), each at its field.
 import { t } from '../i18n';
@@ -96,6 +96,8 @@ export interface Form {
   categoryId: string | null;
   /** The icon's name (icons/icons.ts), or none. */
   icon: string | null;
+  /** The colour's name (colors.ts), or none: the category's colour. */
+  color: string | null;
   better: Better;
   /** True while "which way is good" holds what a goal filled in, or nothing chosen: a goal may fill it in again. */
   betterAuto: boolean;
@@ -164,6 +166,7 @@ export function newForm(name: string, today: Day): Form {
     whenBlank: 'default',
     categoryId: null,
     icon: null,
+    color: null,
     better: 'neither',
     betterAuto: true,
     betterKept: null,
@@ -248,6 +251,7 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     whenBlank: a.when_blank,
     categoryId: d.metric.category_id,
     icon: d.metric.icon,
+    color: d.metric.color,
     better: d.metric.better,
     // What the metric says is the user's: a goal fills in "which way is good" only where it says "neither".
     betterAuto: d.metric.better === 'neither',
@@ -457,7 +461,7 @@ export interface Drafted {
   problems: Problem[];
 }
 
-/** What a new metric has that the screens don't ask yet: colour and priority come with steps 5.8b and 5.10. */
+/** What a new metric has that the screens don't ask yet: its priority comes with step 5.10. */
 const NEW_METRIC = { icon: null, color: null, priority: 'normal', in_records: 1 } as const;
 
 /** The metric the form describes: for the Repository's createMetric, or editMetric when it has a base. */
@@ -490,6 +494,7 @@ export function draftOfForm(f: Form): Drafted {
         hint: text(f.hint, base?.metric.hint),
         category_id: f.categoryId,
         icon: f.icon,
+        color: f.color,
         better: f.better,
         // Only an amount offers the choice (another answer keeps what was stored); a stored amount with no choice is
         // averaged, and stays so while the form says "average".

@@ -74,6 +74,19 @@
   --neg: #c0562f; /* correlation: move together / move opposite */
   --logo-dot: #f5b041; /* today's dot in the logo */
   --tip-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --color-blue: #3d78c2;
+  --color-orange: #b3621e;
+  --color-green: #178950;
+  --color-violet: #826ac0;
+  --color-pink: #b55988;
+  --color-teal: #01858a;
+  --color-red: #bd5858;
+  --color-gold: #95740a;
+  --cat-1: var(--color-blue);
+  --cat-2: var(--color-orange);
+  --cat-3: var(--color-green);
+  --cat-4: var(--color-violet);
+  --cat-5: var(--color-pink);
   color-scheme: light;
 }
 [data-mode='dark'] {
@@ -94,12 +107,26 @@
   --neg: #d27a4f;
   --logo-dot: #f5b041;
   --tip-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --color-blue: #73a1dc;
+  --color-orange: #cf8d60;
+  --color-green: #69b183;
+  --color-violet: #a392d6;
+  --color-pink: #ce84a7;
+  --color-teal: #40b1b7;
+  --color-red: #d68582;
+  --color-gold: #b89b51;
+  --cat-1: var(--color-blue);
+  --cat-2: var(--color-orange);
+  --cat-3: var(--color-green);
+  --cat-4: var(--color-violet);
+  --cat-5: var(--color-pink);
   color-scheme: dark;
 }
 
 /* ---------------------------------------------------------------- styles: neutrals, category colours, type, shape, texture */
-/* Category colours keep the same families in every style (blue, orange, green, violet, magenta) and were checked
-   for colour-blind separation against each style's own surfaces. They always appear next to the category name.
+/* The colours of metrics and categories (--color-<name>, colors.ts) are set once per mode in the blocks above, soft,
+   each 3:1 or more against every look's page, cards and boxes (e2e/colors.spec.ts): they draw icons, edges and chart
+   lines, never text, and always sit next to a name. --cat-1..5, a category's colour by its place, are the first five.
    --paper is drawn on the page itself and scrolls with it (in tiles of --paper-size, or --paper-size-sm in the Settings
    previews). --texture is a fixed picture under the page, shown when --texture-display is block. */
 
@@ -115,11 +142,6 @@
   --muted: #5c5c61;
   --chip: #ebebe8;
   --empty: #e7e7e4;
-  --cat-1: #3d6fd1;
-  --cat-2: #e06a34;
-  --cat-3: #16a077;
-  --cat-4: #6b5bd6;
-  --cat-5: #d6638f;
   --shadow: none;
   /* one hairline through each tile, corner to corner; the tiles join into diagonal lines 8.5 px apart */
   --hatch: color-mix(in oklab, var(--line) 60%, transparent);
@@ -166,11 +188,6 @@
   --muted: #a3a3ab;
   --chip: #26262a;
   --empty: #28282d;
-  --cat-1: #4f86e8;
-  --cat-2: #d86a33;
-  --cat-3: #22ad80;
-  --cat-4: #8577e2;
-  --cat-5: #d6668f;
 }
 
 /* Field Notes: a researcher's notebook. Graph paper, sharp corners, serif figures, small capital labels. */
@@ -184,11 +201,6 @@
   --muted: #525d4f;
   --chip: #e0e7db;
   --empty: #dfe6da;
-  --cat-1: #2f6cc0;
-  --cat-2: #d85a26;
-  --cat-3: #12a07c;
-  --cat-4: #7655c4;
-  --cat-5: #c9548a;
   --shadow: none;
   --paper:
     linear-gradient(color-mix(in oklab, var(--line) 55%, transparent) 1px, transparent 1px),
@@ -228,11 +240,6 @@
   --muted: #a2ad9f;
   --chip: #242c24;
   --empty: #252e25;
-  --cat-1: #4a86d6;
-  --cat-2: #d8723a;
-  --cat-3: #1fa87e;
-  --cat-4: #8f78df;
-  --cat-5: #d4679a;
 }
 
 /* Daylight: bright and friendly. White cards with clear edges, rounded shapes, over faint map contours. */
@@ -246,11 +253,6 @@
   --muted: #424e62;
   --chip: #e5eaf2;
   --empty: #e0e6ef;
-  --cat-1: #1a7fcc;
-  --cat-2: #e05a22;
-  --cat-3: #0a9469;
-  --cat-4: #7254f5;
-  --cat-5: #da4c82;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 16px rgba(15, 23, 42, 0.07);
   --paper: none;
   --paper-size: auto;
@@ -288,11 +290,6 @@
   --muted: #a8b2c2;
   --chip: #232935;
   --empty: #262d3a;
-  --cat-1: #3b93e6;
-  --cat-2: #dd6a33;
-  --cat-3: #14a679;
-  --cat-4: #8c76f5;
-  --cat-5: #d95c8e;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.02);
 }
 
@@ -969,8 +966,10 @@ textarea {
   border-radius: 3px;
   background: var(--cat);
 }
-/* A metric's icon (icons/Icon.tsx): a line drawing in the text's colour, the size of the text beside it. */
+/* A metric's icon (icons/Icon.tsx): a line drawing in the metric's colour (--cat, set on its card or row), else the
+   text's, the size of the text beside it. */
 .icon {
+  color: var(--cat, currentColor);
   display: inline-block;
   flex: none;
   width: 1.15em;
@@ -1005,7 +1004,8 @@ textarea {
   background: var(--ok-soft);
   border-color: transparent;
 }
-.cat .metric {
+.cat .metric,
+.ed-preview .metric {
   border-top: 3px solid var(--cat);
 }
 /* The category bar sticks to the top. The page and its texture show through it until it is stuck over the cards. */
@@ -3391,6 +3391,7 @@ input.text.ed-num {
   cursor: pointer;
 }
 .ed-icon .icon {
+  color: var(--fg);
   width: 22px;
   height: 22px;
   margin: 0;
@@ -3400,6 +3401,51 @@ input.text.ed-num {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 .ed-icon:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Screen 4's colours: native radio buttons shown as swatches, as the icons are. */
+.ed-colors {
+  align-self: stretch;
+}
+.ed-colorgrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ed-color {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  cursor: pointer;
+}
+.ed-color i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+.ed-body .ed-color input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ed-color:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.ed-color:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -3462,6 +3508,8 @@ input.text.ed-num {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
+  border-left: 3px solid var(--cat, transparent);
+  padding-left: 8px;
 }
 /* Editing: what the edit will do, under the field that causes it and above Save; the questions it asks. */
 .ed-note {

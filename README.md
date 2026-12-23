@@ -125,11 +125,16 @@ value you logged.
   3. **A goal, or none:** reach, stay under, stay between, a total, an average, a number of days, or "none at all".
      Each has its period and an optional ideal, and shows an example in your own unit.
   4. **Preview and save:** the card as the Log will draw it and a line of Stats. Then whether it is required, what a
-     day with nothing logged shows, its category, an icon (about 60, found by a word in English or Spanish), and
-     under "More" its short name, hint, which way is good, how it sums up and its first day.
+     day with nothing logged shows, its category, an icon (about 60, found by a word in English or Spanish), a
+     colour (one of 8, or its category's), and under "More" its short name, hint, which way is good, how it sums up
+     and its first day.
 - **Icons** show beside the metric's name on its Log card, its Stats card and chart, the Timeline's month in numbers
   and Settings → Metrics. A level's name can be an emoji ("😀"); one with no letter or digit needs a description,
   which a screen reader reads.
+- **Colours** draw the metric's icon, its card's edge, its chart line and its row in Settings, always beside its
+  name. A metric without one takes its category's: the category's own, else one of the first five by its place;
+  "Other" is grey. The 8 colours have one shade in light mode and one in dark, each at least 3:1 against the page,
+  the cards and the boxes in every style and palette (a test checks all 21 looks); they never colour text.
 - **Change one** with Edit, in each Log card's ⋯ menu or in Settings → Metrics.
   - The editor opens on the last screen, and the step bar reaches every screen.
   - Before you save, it says what will change, with counts from your log ("22 days from 1 Dec were logged on 0 to

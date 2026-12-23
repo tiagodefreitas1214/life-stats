@@ -4,6 +4,7 @@
    through useStore.ts. Each metric's readings (metrics/reading.ts) and its goal judged on them (metrics/goals.ts
    and slips.ts) are worked out when first asked for and kept: a save, a skip or a metric created or changed drops
    only that metric, a new week start only the judgements, a new day or a new start everything. */
+import { colorVar, isColor } from './colors';
 import { t } from './i18n';
 import { addDays, daysFrom } from './metrics/calendar';
 import type { MetricDef } from './metrics/defs';
@@ -20,8 +21,10 @@ import { asWeekStart, type WeekStart } from './util';
 export interface CategoryWithSlot {
   key: string;
   label: string;
-  /** 1–5: which category colour it uses; 0 for "Other". */
+  /** 1–5: which category colour it uses by its place; 0 for "Other". */
   slot: number;
+  /** Its own colour (colors.ts), which wins over its place; null when it has none. */
+  color: string | null;
 }
 
 /** What describes the metrics; null until loaded (setDefinitions). */
@@ -87,7 +90,7 @@ function regroup() {
   ACTIVE = GROUPS.map((g) => ({ cat: g.cat, metrics: g.metrics.filter((d) => !isArchived(d)) })).filter(
     (g) => g.metrics.length,
   );
-  CAT_OF = new Map(GROUPS.flatMap((g) => g.metrics.map((d) => [d.metric.id, g.cat] as const)));
+  CAT_BY_ID = DEFS ? categoriesById(DEFS) : new Map();
 }
 
 /**
@@ -333,23 +336,31 @@ export function today(): string {
 // Built once per set of definitions instead of on every lookup: catOf() runs for every metric on every render.
 let GROUPS: { cat: CategoryWithSlot; metrics: MetricDef[] }[] = [];
 let ACTIVE: { cat: CategoryWithSlot; metrics: MetricDef[] }[] = [];
-let CAT_OF = new Map<string, CategoryWithSlot>();
+let CAT_BY_ID = new Map<string, CategoryWithSlot>();
 // Its name is read each time, so it follows the page's language.
 const OTHER: CategoryWithSlot = {
   key: 'other',
   slot: 0,
+  color: null,
   get label() {
     return t('common.other');
   },
 };
 
+/** Every category by its id, with its colour's place in the list (1 to 5, again from the sixth). */
+function categoriesById(defs: Definitions): Map<string, CategoryWithSlot> {
+  return new Map(
+    defs.categories.map((c, i) => [
+      c.id,
+      { key: categoryKey(c), label: c.name || categoryKey(c), slot: (i % 5) + 1, color: c.color },
+    ]),
+  );
+}
+
 /** The metrics by category, in the categories' order; unknown or missing ones land in "Other". */
 function buildGroups(defs: Definitions) {
-  const groups = defs.categories.map((c, i) => ({
-    id: c.id,
-    cat: { key: categoryKey(c), label: c.name || categoryKey(c), slot: (i % 5) + 1 },
-    metrics: [] as MetricDef[],
-  }));
+  const byId = categoriesById(defs);
+  const groups = defs.categories.map((c) => ({ id: c.id, cat: byId.get(c.id)!, metrics: [] as MetricDef[] }));
   const other = { id: '', cat: OTHER, metrics: [] as MetricDef[] };
   for (const def of defs.metrics) (groups.find((g) => g.id === def.metric.category_id) ?? other).metrics.push(def);
   return [...groups, other].filter((g) => g.metrics.length).map(({ cat, metrics }) => ({ cat, metrics }));
@@ -362,12 +373,26 @@ export const activeGroups = (): { cat: CategoryWithSlot; metrics: MetricDef[] }[
 /** True for an archived metric: kept, shown in Stats, Records and the Timeline, but no longer asked for. */
 export const isArchived = (def: MetricDef) => def.metric.state === 'archived';
 
-const catColor = (c: CategoryWithSlot) => (c.slot ? 'var(--cat-' + c.slot + ')' : 'var(--muted)');
+/**
+ * A category's colour: its own, else the colour of its place in the list; "Other" is muted unless given one. A name
+ * this version doesn't know (from a later one) counts as none.
+ */
+const catColor = (c: CategoryWithSlot) =>
+  isColor(c.color) ? colorVar(c.color) : c.slot ? 'var(--cat-' + c.slot + ')' : 'var(--muted)';
 /** A category's colour as a React style: { '--cat': … }. */
 export const catVars = (c: CategoryWithSlot) => ({ '--cat': catColor(c) });
-/** The category a metric belongs to (with its colour slot). */
-export const catOf = (def: MetricDef) => CAT_OF.get(def.metric.id) ?? OTHER;
-export const colorOf = (def: MetricDef) => catColor(catOf(def));
+/**
+ * The category a metric belongs to (with its colour slot), by its `category_id`: so a metric not saved yet (the
+ * creator's preview) has its category's colour too. An unknown or missing one is "Other".
+ */
+export const catOf = (def: MetricDef) => CAT_BY_ID.get(def.metric.category_id ?? '') ?? OTHER;
+/** The colour of the category with this id ("Other" for none or an unknown one), as CSS. */
+export const categoryColor = (id: string | null) => catColor(CAT_BY_ID.get(id ?? '') ?? OTHER);
+/** A metric's colour: its own, else its category's. */
+export const colorOf = (def: MetricDef) =>
+  isColor(def.metric.color) ? colorVar(def.metric.color) : catColor(catOf(def));
+/** A metric's colour as a React style, for its card's edge and its icon: { '--cat': … }. */
+export const metricVars = (def: MetricDef) => ({ '--cat': colorOf(def) });
 /** A metric's short name, or its name: what tight places show. */
 export const shortName = (def: MetricDef) => def.metric.short_name || def.metric.name;
 

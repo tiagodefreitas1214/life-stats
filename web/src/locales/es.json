@@ -928,6 +928,8 @@
       "iconSearchPlaceholder": "sueño, gimnasio, dinero…",
       "noIcon": "Sin icono",
       "iconNone": "Ningún icono para «{{q}}». Prueba otra palabra.",
+      "color": "Color",
+      "categoryColor": "El color de la categoría",
       "more": "Más",
       "betterLabel": "Qué es mejor",
       "better": {
@@ -1080,6 +1082,7 @@
     "levelTwin": "Ya hay otro nivel llamado «{{name}}».",
     "levelHint": "«{{name}}» no tiene palabras: añade una descripción, que es lo que leen los lectores de pantalla.",
     "iconFormat": "No se puede leer el nombre de este icono.",
+    "colorFormat": "No se puede leer el nombre de este color.",
     "levelScore": "Dos niveles tienen el mismo puesto.",
     "goalStrictValue": "«Estricto» está activado o desactivado.",
     "weekdays": "Elige al menos un día de la semana.",
@@ -1487,5 +1490,15 @@
       "label": "Caramelo",
       "words": "dulces, azúcar, chucherías, reducir"
     }
+  },
+  "color": {
+    "blue": "Azul",
+    "orange": "Naranja",
+    "green": "Verde",
+    "violet": "Violeta",
+    "pink": "Rosa",
+    "teal": "Turquesa",
+    "red": "Rojo",
+    "gold": "Dorado"
   }
 }
