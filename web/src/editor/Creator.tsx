@@ -79,7 +79,8 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
   const [failed, setFailed] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const first = useRef(true);
+  /** The screen whose heading had the focus last; the one it opens on needs none (its first control has it). */
+  const focused = useRef(screen);
 
   const drafted = draftOfForm(form);
   // A change that applies to every day has no "from": the planner gets today.
@@ -123,9 +124,11 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
   }, []);
   useEffect(() => setEditorUnsaved(touched), [touched]);
   useEffect(() => {
-    // Each new screen says where it is: its heading takes the focus (the first one's name box has it already).
-    if (first.current) first.current = false;
-    else heading.current?.focus();
+    // Each new screen says where it is: its heading takes the focus (the first one's name box has it already). The
+    // screen last focused is kept, not whether this ran before: StrictMode (npm run dev) runs it twice on opening.
+    if (focused.current === screen) return;
+    focused.current = screen;
+    heading.current?.focus();
   }, [screen]);
 
   const change = (patch: Partial<Form>) => {

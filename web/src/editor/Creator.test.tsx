@@ -4,6 +4,7 @@
 // the metric on the Log with its "created" entry; closing with something typed asks first; "none at all" turns
 // "required" on; a metric that already has the word can be opened in the editor instead.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { DEFS, putMetric } from '../data';
 import { LogView } from '../log/LogView';
@@ -47,6 +48,21 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 const pick = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
 const next = () => press(/^(Next|Create)/);
 const back = () => press('Back');
+
+test('under StrictMode, as npm run dev draws it, the name box keeps the focus, and a new screen gives it to its heading', async () => {
+  // StrictMode runs each effect twice: the second run must not take screen 1 for a new screen.
+  render(
+    <StrictMode>
+      <EditorHost />
+    </StrictMode>,
+  );
+  await act(() => openCreator());
+  expect(document.activeElement).toBe(box('Name'));
+  type('Name', 'Stretched');
+  next();
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
+  expect(heading()).toBe('How will you answer each day?');
+});
 
 test('Back, Next and the step bar keep what was typed on every screen', async () => {
   await open();
