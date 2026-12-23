@@ -764,6 +764,18 @@ was built.
   them Missing data doesn't ask for. A Stats card with a goal says "3 skipped" beside the goal's words when the
   range has skipped days, with no judgement.
 - "Next: Journal", when the list filter hides Journal, switches to "All" first.
+- Built (5.12): the cue is the draft's `after` and one `metric_chains` row per metric (its id derived from the
+  metric), written by the edit planner like any field, so History shows "Comes after: none → Coffee" and its Undo
+  takes it back; an edit that doesn't send `after` keeps the cue. Refused, with nothing written: the metric itself
+  ("A metric can't come after itself."), a cue that isn't a live metric when it is new, and a circle through every
+  other live chain row, whatever their ends' state, with the metrics on it named ("Journal already comes after
+  Coffee, so Coffee can't come after Journal", or "…, through Tea, …" for a longer one). Screen 4's "Comes after",
+  under More, offers every other metric in use in the Log's order, and keeps offering the cue in force while it is
+  archived or deleted, marked so. On the Log the line shows once X has a Yes (a yes/no) or any value (the rest),
+  for each metric after it that is in use that day and not answered, skipped or paused; pressed, it focuses Y's
+  control. Deleting or archiving either end changes no row: the chain is hidden, worked out from both metrics, and
+  a restore brings it back; the delete's first question counts the chains and names each ("Gym after Sleep"). The
+  erase of either end removes the row (from the model's links).
 
 **Templates and the welcome** (step 5.13)
 

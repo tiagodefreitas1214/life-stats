@@ -1,7 +1,8 @@
 // One metric's card on the Log: its name and hint, its menu (on the Log), its control, a mark on a value logged
 // another way or kept from an earlier day, how the week stands, and, on a paused day, that it is paused, with Resume
 // while the pause covers today (step 5.11a): greyed, and still answered as any day; on a skipped day, that it is
-// skipped, with Ask again for its own skip (step 5.11b). It draws what it is given, so the
+// skipped, with Ask again for its own skip (step 5.11b); once answered, "Next: Journal" for each metric that comes
+// after it and is still to answer (step 5.12). It draws what it is given, so the
 // Log (from the store and the open day's draft) and the creator's preview (from a definition not saved yet) show the
 // same card.
 import type { ReactNode } from 'react';
@@ -14,6 +15,8 @@ import { isImportant } from '../metrics/defs';
 import type { ReadingMark } from '../metrics/reading';
 import type { Answer } from '../repository/types';
 import { shortDate } from '../util';
+import { Words } from '../editor/History';
+import { named } from '../shell/notice';
 import { Control } from './controls';
 import type { Card, Shown, TapControl } from './model';
 import type { WeekLine } from './week';
@@ -37,6 +40,8 @@ export interface MetricCardProps {
   paused?: { text: string; resume?: () => void };
   /** On a skipped day with nothing logged: what to say, and Ask again for its own skip (step 5.11b). */
   skipped?: { text: string; askAgain?: () => void };
+  /** The metrics that come after this one, still to answer: each a "Next: Journal" that goes to its card. */
+  next?: readonly { id: string; name: string; go: () => void }[];
 }
 
 export function MetricCard({
@@ -51,6 +56,7 @@ export function MetricCard({
   color,
   paused,
   skipped,
+  next,
 }: MetricCardProps) {
   const m = card.def.metric;
   const mark = markKey(touched ? [] : card.reading.marks);
@@ -114,6 +120,21 @@ export function MetricCard({
         {mark ? <div className="hint mark">{t(mark)}</div> : null}
         {keptFrom ? <div className="hint mark">{t('log.keptFrom', { date: shortDate(keptFrom) })}</div> : null}
       </div>
+      {next?.length ? (
+        <div className="nextline">
+          {next.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              className="textbtn"
+              title={t('log.nextHint', { name: n.name })}
+              onClick={n.go}
+            >
+              <Words pieces={named('log.next', n.name)} />
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="weekline" id={id ? 'week-' + m.id : undefined}>
         <span>{week.text}</span>
         {week.meter ? <ProgressBar meter={week.meter} /> : null}

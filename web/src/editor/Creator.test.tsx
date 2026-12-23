@@ -12,10 +12,12 @@ import { loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
-import { logged, memoryRepository, seedStore, type EditableRows } from '../testing/fixtures';
+import { logged, memoryRepository, seedStore, TEST_PROFILE, type EditableRows } from '../testing/fixtures';
 import { TEST_DEFS } from '../testing/definitions';
 import { metricId } from '../testing/local';
-import { versionOn } from '../metrics/defs';
+import { cueOf, versionOn } from '../metrics/defs';
+import { makeRows } from '../model/rows';
+import { NOW } from '../testing/model';
 import { EditorHost } from './Creator';
 import { closeEditor, editorUnsaved, openCreator, openEditor } from './open';
 
@@ -656,5 +658,42 @@ describe('editing, screen 4 ends with "Archive this metric" and "Delete this met
     expect(heading()).toBe('Preview and save');
     expect(screen.queryByRole('button', { name: 'Delete this metric' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Archive this metric' })).toBeNull();
+  });
+});
+
+describe('screen 4: "Comes after" (step 5.12)', () => {
+  /** Gym comes after Sleep. */
+  const chained = (rows: EditableRows) => {
+    rows.chains.push(makeRows(TEST_PROFILE, NOW).chain(metricId('gym'), metricId('sleep')));
+  };
+  beforeEach(() => {
+    repo = memoryRepository(TEST_DEFS, [], chained);
+    seedStore({ repository: repo, define: chained });
+  });
+  const after = () => screen.getByRole('combobox', { name: 'Comes after' }) as HTMLSelectElement;
+
+  test('it offers every other metric in use, says what it does, and is saved with a History entry', async () => {
+    await openEdit('coffee');
+    expect(after().value).toBe('');
+    const offered = [...after().options].map((o) => o.textContent);
+    expect(offered[0]).toBe('Nothing: no cue');
+    expect(offered).not.toContain('Coffee');
+    expect(offered).toContain('Gym');
+    fireEvent.change(after(), { target: { value: metricId('gym') } });
+    const changes = within(screen.getByRole('region', { name: 'What changes' }));
+    expect(changes.getAllByRole('listitem').map((li) => li.textContent)).toContain('Comes after: none → Gym');
+    await save();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(cueOf(await stored('coffee'))).toBe(metricId('gym'));
+  });
+
+  test('a circle is said at the field, with both names, and Save waits', async () => {
+    await openEdit('sleep');
+    fireEvent.change(after(), { target: { value: metricId('gym') } });
+    const sentence = 'Gym already comes after Sleep, so Sleep can’t come after Gym.';
+    expect(screen.getAllByText(sentence).length).toBeGreaterThan(0);
+    await save();
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+    expect(cueOf(await stored('sleep'))).toBeNull();
   });
 });

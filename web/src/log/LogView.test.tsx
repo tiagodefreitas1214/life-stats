@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The Log tab as the user meets it, on the fake repository: the day bar, every kind of control (a default only a hint
 // until pressed), saving only what was touched, Retry, deleting a day, the mark on a value logged another way, the
-// missing-data reminder, the lists' chips, pausing (step 5.11a), and skipping a card's day or the whole day (5.11b).
+// missing-data reminder, the lists' chips, pausing (step 5.11a), skipping a card's day or the whole day (5.11b), and
+// "Next: Gym" once the metric it comes after is answered (5.12).
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { loggedDay, putLists, putMetric, readingOn, setDefinitions, setSkipped } from '../data';
@@ -781,4 +782,64 @@ test('with a list open, "Skip the whole day" says it is the whole day, and skips
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Skip the whole day' })));
   expect(await repo.listSkipped()).toEqual([{ day: '2026-12-08', metric: null }]);
   expect(readingOn(defOf('happy'), '2026-12-08').kind).toBe('skipped');
+});
+
+/** Gym comes after Sleep (step 5.12). */
+const chained: Seed['define'] = (rows) => {
+  rows.chains.push(makeRows(TEST_PROFILE, NOW).chain(metricId('gym'), metricId('sleep')));
+};
+/** Press a button whose effect waits a frame (the focus moving), and let it land. */
+const pressAndWait = (target: HTMLElement) =>
+  act(async () => {
+    fireEvent.click(target);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+  });
+
+test('Next: once Sleep is answered, its card offers Gym, which comes after it; pressing it focuses Gym’s control', async () => {
+  repo = memoryRepository(TEST_DEFS, [], chained);
+  seedStore({ repository: repo, define: chained });
+  loadDay('2026-12-08');
+  render(<LogView />);
+  const next = () => within(card('Sleep')).queryByRole('button', { name: 'Next: Gym' });
+  // Nothing before Sleep is answered, and nothing moves by itself.
+  expect(next()).toBeNull();
+  fireEvent.change(box('Sleep'), { target: { value: '7' } });
+  expect(next()).not.toBeNull();
+  expect(next()!.querySelector('[data-user-text]')!.textContent).toBe('Gym');
+  await pressAndWait(next()!);
+  expect(card('Gym').querySelector('.answer')!.contains(document.activeElement)).toBe(true);
+  // Gym answered: the line goes.
+  await settle(() => fireEvent.click(within(card('Gym')).getByRole('button', { name: 'Done' })));
+  expect(next()).toBeNull();
+});
+
+test('Next is not offered for Gym skipped, paused or archived; a list that hides Gym gives way to All', async () => {
+  repo = memoryRepository(TEST_DEFS, [], chained);
+  seedStore({ repository: repo, define: chained });
+  await repo.createList({ name: 'Morning', metrics: [metricId('sleep')] });
+  putLists((await repo.getDefinitions()).lists);
+  loadDay('2026-12-08');
+  render(<LogView />);
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Morning' })));
+  fireEvent.change(box('Sleep'), { target: { value: '7' } });
+  const next = () => within(card('Sleep')).queryByRole('button', { name: 'Next: Gym' });
+  expect(screen.queryByText('Gym', { selector: '.name' })).toBeNull();
+  await pressAndWait(next()!);
+  expect(within(chips()!).getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
+  expect(card('Gym').querySelector('.answer')!.contains(document.activeElement)).toBe(true);
+
+  await act(async () => setSkipped(await repo.skip('2026-12-08', [metricId('gym')])));
+  expect(next()).toBeNull();
+  await act(async () => setSkipped(await repo.unskip('2026-12-08', metricId('gym'))));
+  expect(next()).not.toBeNull();
+  await act(async () => {
+    await repo.pause({ metric: metricId('gym') }, '2026-12-08', null);
+    setDefinitions(await repo.getDefinitions());
+  });
+  expect(next()).toBeNull();
+  await act(async () => {
+    await repo.resume({ metric: metricId('gym') });
+    putMetric(await repo.setArchived(metricId('gym'), true));
+  });
+  expect(next()).toBeNull();
 });

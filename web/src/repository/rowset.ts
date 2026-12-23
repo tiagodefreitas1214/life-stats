@@ -4,6 +4,7 @@
 import type { MetricDef } from '../metrics/defs';
 import type {
   Instant,
+  MetricChainRow,
   MetricGoalRow,
   MetricLevelRow,
   MetricPauseRow,
@@ -12,8 +13,9 @@ import type {
   Rows,
 } from '../model/types';
 
-/** The tables a metric's definition is written in, its pauses included (step 5.11a). */
-export type DefTable = 'metrics' | 'metric_versions' | 'metric_goals' | 'metric_levels' | 'metric_pauses';
+/** The tables a metric's definition is written in, its pauses (step 5.11a) and its cue (step 5.12) included. */
+export type DefTable =
+  'metrics' | 'metric_versions' | 'metric_goals' | 'metric_levels' | 'metric_pauses' | 'metric_chains';
 
 /** One row to write: a new row whole, or some columns of a row already there. */
 export type RowWrite =
@@ -23,7 +25,7 @@ export type RowWrite =
 /** Columns before and after, by "table/id": null before for a row the change inserted. */
 export type RowDiff = Record<string, Record<string, unknown> | null>;
 
-type AnyRow = MetricRow | MetricVersionRow | MetricGoalRow | MetricLevelRow | MetricPauseRow;
+type AnyRow = MetricRow | MetricVersionRow | MetricGoalRow | MetricLevelRow | MetricPauseRow | MetricChainRow;
 
 /** Columns that are not part of what a row says: written on every change, never recorded or taken back. */
 const BOOKKEEPING = new Set(['updated_at']);
@@ -46,6 +48,7 @@ export class RowSet {
   readonly goals: MetricGoalRow[];
   readonly levels: MetricLevelRow[];
   readonly pauses: MetricPauseRow[];
+  readonly chains: MetricChainRow[];
   /** Each touched row's columns as they were, by key: only rows that were there before. */
   private readonly originals = new Map<string, Record<string, unknown>>();
   /** Keys of the rows this set inserted, in order. */
@@ -53,16 +56,21 @@ export class RowSet {
   /** Keys in the order they were first touched, so the writes keep it. */
   private readonly order: string[] = [];
 
+  /** The metric as it was when the set was made. */
+  readonly start: MetricDef;
+
   constructor(
     def: MetricDef,
     private readonly now: Instant,
   ) {
+    this.start = def;
     const copy = structuredClone(def);
     this.metric = copy.metric;
     this.versions = [...copy.versions];
     this.goals = [...copy.goals];
     this.levels = [...copy.levels];
     this.pauses = [...copy.pauses];
+    this.chains = [...copy.chains];
   }
 
   /** The metric as it now stands. */
@@ -73,6 +81,7 @@ export class RowSet {
       goals: this.goals,
       levels: [...this.levels].sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1)),
       pauses: this.pauses,
+      chains: this.chains,
     });
   }
 
@@ -148,6 +157,7 @@ export class RowSet {
     if (table === 'metric_versions') return this.versions;
     if (table === 'metric_goals') return this.goals;
     if (table === 'metric_pauses') return this.pauses;
+    if (table === 'metric_chains') return this.chains;
     return this.levels;
   }
 }

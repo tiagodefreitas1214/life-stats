@@ -460,7 +460,9 @@ export class MemoryRepository implements Repository {
           .map((p) => p.list_id)
           .filter((l) => this.definitions.lists.some((x) => x.id === l && x.deleted_at === null)),
       ).size,
-      chains: 0, // this fake keeps no chains yet (step 5.12)
+      chains: this.definitions.chains.filter(
+        (c) => c.deleted_at === null && (ids.has(c.metric_id) || ids.has(c.after_metric_id)),
+      ).length,
       nothingLogged: ![...ids].some((id) => w.logged.has(id)),
     };
   }
@@ -574,6 +576,8 @@ export class MemoryRepository implements Repository {
           this.increments,
         ])
           keep(list as { metric_id: string }[]);
+        // A chain names a metric at either end: erased with either.
+        d.chains.splice(0, d.chains.length, ...d.chains.filter((c) => c.metric_id !== id && c.after_metric_id !== id));
         d.metrics.splice(0, d.metrics.length, ...d.metrics.filter((m) => m.id !== id));
         this.skipped = this.skipped.filter((x) => x.metric !== id);
       }
@@ -640,6 +644,7 @@ export class MemoryRepository implements Repository {
       goals: of(d.goals),
       levels: inOrder(of(d.levels)),
       pauses: of(d.pauses),
+      chains: of(d.chains),
     });
   }
 
@@ -651,6 +656,7 @@ export class MemoryRepository implements Repository {
       profileId: this.profileId,
       deviceId: this.deviceId,
       metrics: structuredClone(this.definitions.metrics),
+      chains: structuredClone(this.definitions.chains.filter((c) => c.deleted_at === null)),
       history: structuredClone(this.changes.filter((c) => c.metric_id === id)),
       hasValues: this.values.some(logged) || this.increments.some(logged),
     };
@@ -670,6 +676,7 @@ export class MemoryRepository implements Repository {
       metric_goals: d.goals,
       metric_levels: d.levels,
       metric_pauses: d.pauses,
+      metric_chains: d.chains,
       metric_changes: this.changes,
     };
     for (const w of structuredClone(writes)) {
@@ -690,6 +697,7 @@ export class MemoryRepository implements Repository {
       metric_goals: d.goals,
       metric_levels: d.levels,
       metric_pauses: d.pauses,
+      metric_chains: d.chains,
       metric_changes: this.changes,
       user_settings: d.settings,
       lists: d.lists,

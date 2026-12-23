@@ -593,7 +593,9 @@
     "unskippedOne": "{{name}} is asked for again on {{date}}.",
     "undoSkip": "Undo the skip",
     "undoAskAgain": "Skip it again",
-    "skipHint": "No or 0 means you didn’t do it. Skip means it wasn’t due, or you couldn’t: it counts neither way."
+    "skipHint": "No or 0 means you didn’t do it. Skip means it wasn’t due, or you couldn’t: it counts neither way.",
+    "next": "Next: {{name}}",
+    "nextHint": "Go to {{name}}"
   },
   "timeline": {
     "heading": "Timeline Events",
@@ -1039,7 +1041,12 @@
       "archiveThis": "Archive this metric",
       "deleteThis": "Delete this metric",
       "archiveUnsaved": "Your changes to {{name}} are not saved. Archive it without them?",
-      "deleteUnsaved": "Your changes to {{name}} are not saved. Go on to delete it without them?"
+      "deleteUnsaved": "Your changes to {{name}} are not saved. Go on to delete it without them?",
+      "after": "Comes after",
+      "afterHint": "Once that one is answered on the Log, its card says \"Next\" with this one, which takes you here.",
+      "afterNone": "Nothing: no cue",
+      "afterArchived": "archived, so hidden",
+      "afterDeleted": "deleted, so hidden"
     },
     "stats": {
       "example": "Example: {{text}}",
@@ -1236,7 +1243,11 @@
     "listName": "A list needs a name.",
     "listSameName": "Another list is already called “{{name}}”.",
     "listTwice": "A metric is in a list only once.",
-    "listMetricGone": "A metric in the list was deleted meanwhile. Cancel, and open the list again."
+    "listMetricGone": "A metric in the list was deleted meanwhile. Cancel, and open the list again.",
+    "afterSelf": "A metric can’t come after itself.",
+    "afterGone": "The metric it comes after is no longer there: choose another.",
+    "afterCircle": "{{cue}} already comes after {{name}}, so {{name}} can’t come after {{cue}}.",
+    "afterCircleVia": "{{cue}} already comes after {{name}}, through {{via}}, so {{name}} can’t come after {{cue}}."
   },
   "effect": {
     "name": "The new name shows everywhere, past days too.",
@@ -1630,8 +1641,8 @@
     "theirRows": "their goals and their History",
     "lists_one": "its place in 1 list (the list stays)",
     "lists_other": "its places in {{count}} lists (the lists stay)",
-    "chains_one": "1 chain with another metric",
-    "chains_other": "{{count}} chains with other metrics",
+    "chains_one": "1 chain with another metric, hidden until it is restored:",
+    "chains_other": "{{count}} chains with other metrics, hidden until they are restored:",
     "moveFirst": "To keep a metric, move it to another category first.",
     "restoreUntil": "Until {{day}} you can restore it in Settings → Metrics → Deleted.",
     "export": "Export everything first",
@@ -1643,7 +1654,8 @@
     "typeCategory_one": "Type the category’s name to delete it and its metric.",
     "typeCategory_other": "Type the category’s name to delete it and its {{count}} metrics.",
     "erasedOn": "Erased for good on {{day}}. Until then: Settings → Metrics → Deleted → Restore.",
-    "back": "← Back"
+    "back": "← Back",
+    "chainItem": "{{name}} after {{cue}}"
   },
   "pause": {
     "span": {

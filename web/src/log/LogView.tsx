@@ -3,7 +3,8 @@
 // up to today), the lists' chips (once there is a list), the category jump bar, a card per metric as measured that
 // day with its control and its "This week" line (MetricCard.tsx), "+ New metric", and the save status. A card, a
 // category and the whole Log can be paused or resumed (step 5.11a, editor/pause.ts); the day, or one card's day, can be
-// skipped and asked for again (step 5.11b, skipping.ts).
+// skipped and asked for again (step 5.11b, skipping.ts). An answered card offers "Next: Journal" for what comes after
+// it (step 5.12, next.ts).
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { CatDot } from '../components/CatDot';
@@ -29,7 +30,17 @@ import type { MetricDef } from '../metrics/defs';
 import type { ReadingKind } from '../metrics/reading';
 import { addDays, longDate, scrollToView, shortDate } from '../util';
 import { MetricCard } from './MetricCard';
-import { cardOf, dayEyebrow, doneCount, isTapped, saveStateText, shownOf, tappingOf, type Card } from './model';
+import {
+  cardOf,
+  dayEyebrow,
+  doneCount,
+  isTapped,
+  saveStateText,
+  shownOf,
+  tappingOf,
+  type Card,
+  type Shown,
+} from './model';
 import { weekLine } from './week';
 import { Words } from '../editor/History';
 import { named } from '../shell/notice';
@@ -37,6 +48,7 @@ import { ALL_LISTS } from '../repository/rules';
 import { Reminder } from './Reminder';
 import { chooseList, filterGroups, loggedNotShown, stillToAnswer } from './lists';
 import { askDayAgain, askMetricAgain, skipDayNow, skipMetricNow } from './skipping';
+import { cues, nextAfter } from './next';
 import {
   deleteDay,
   flushSave,
@@ -272,23 +284,50 @@ function LogCard({ card, day, s }: { card: Card; day: string; s: DayState }) {
         menu={<CardMenu card={card} day={day} />}
         paused={pausedOf(card.def, day)}
         skipped={touched ? undefined : skippedOf(card, day)}
+        next={nextOf(card, shown, day, s)}
       />
     );
   }
   const draft = s.draft;
   const touched = id in draft;
+  const shown = shownOf(card, draft);
   return (
     <MetricCard
       id={'card-' + id}
       card={card}
-      shown={shownOf(card, draft)}
+      shown={shown}
       touched={touched}
       week={weekLine(card.def, day, touched ? (draft[id] ?? null) : undefined)}
       onChange={(answer) => setValue(id, answer)}
       menu={<CardMenu card={card} day={day} />}
       paused={pausedOf(card.def, day)}
       skipped={touched ? undefined : skippedOf(card, day)}
+      next={nextOf(card, shown, day, s)}
     />
+  );
+}
+
+/** "Next: Journal" for each metric that comes after an answered card and is still to answer. */
+function nextOf(card: Card, shown: Shown, day: string, s: DayState) {
+  if (!cues(card, shown)) return undefined;
+  return nextAfter(card.def, day, s.draft).map((d) => ({
+    id: d.metric.id,
+    name: d.metric.name,
+    go: () => goToCard(d.metric.id),
+  }));
+}
+
+/**
+ * Go to a metric's card and put the focus on its control, as "Next" does when pressed. A list that hides it gives way
+ * to "All" first.
+ */
+function goToCard(id: string) {
+  const list = shownList();
+  if (list && !list.metrics.includes(id)) chooseList(ALL_LISTS);
+  requestAnimationFrame(() =>
+    document
+      .querySelector<HTMLElement>('#card-' + CSS.escape(id) + ' .answer :is(input, button, select, textarea)')
+      ?.focus(),
   );
 }
 

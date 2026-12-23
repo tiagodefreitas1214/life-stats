@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 // The two questions before a delete (step 5.9b): the first says what goes, in numbers, with the export and "Archive
 // instead"; the second asks for the name typed as shown. Neither alone deletes anything. With nothing logged, the
-// delete is done at once, with Undo.
+// delete is done at once, with Undo. The chains a delete hides are named.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { DEFS, setDefinitions } from '../data';
+import { draftOf } from '../repository/edit';
 import type { MemoryRepository } from '../repository/memory';
 import type { DeleteSummary } from '../repository/types';
 import { closeNotice } from '../shell/notice';
@@ -145,4 +146,17 @@ test('what goes, in words: each count only when there is some', () => {
   expect(whatGoes(s({ metrics: 5, values: 640, days: 134 }), true)).toBe('5 metrics, 640 values on 134 days');
   expect(whatGoes(s({ values: 2, taps: 5, days: 3 }), false)).toBe('2 values and 5 +1 taps on 3 days');
   expect(whatGoes(s({ taps: 1, days: 1 }), false)).toBe('1 +1 tap on 1 day');
+});
+
+test('the first question names the chains it hides (step 5.12), each name the user’s own', async () => {
+  await repo.editMetric(
+    metricId('gym'),
+    { ...draftOf(DEFS!.metrics.find((d) => d.metric.id === metricId('gym'))!), after: metricId('sleep') },
+    { from: '2026-12-08' },
+  );
+  setDefinitions(await repo.getDefinitions());
+  await act(() => askDelete({ metric: metricId('sleep') }));
+  const item = [...document.querySelectorAll('.del-list li')].find((li) => li.textContent!.startsWith('1 chain'))!;
+  expect(item.textContent).toBe('1 chain with another metric, hidden until it is restored:Gym after Sleep');
+  expect([...item.querySelectorAll('[data-user-text]')].map((n) => n.textContent)).toEqual(['Gym', 'Sleep']);
 });

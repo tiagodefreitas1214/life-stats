@@ -593,7 +593,9 @@
     "unskippedOne": "{{name}} se vuelve a pedir el {{date}}.",
     "undoSkip": "Deshacer la omisión",
     "undoAskAgain": "Volver a omitir",
-    "skipHint": "No o 0 significa que no lo hiciste. Omitir significa que no tocaba o no pudiste: no cuenta ni a favor ni en contra."
+    "skipHint": "No o 0 significa que no lo hiciste. Omitir significa que no tocaba o no pudiste: no cuenta ni a favor ni en contra.",
+    "next": "Siguiente: {{name}}",
+    "nextHint": "Ir a {{name}}"
   },
   "timeline": {
     "heading": "Eventos de la cronología",
@@ -1039,7 +1041,12 @@
       "archiveThis": "Archivar esta métrica",
       "deleteThis": "Eliminar esta métrica",
       "archiveUnsaved": "Tus cambios en {{name}} no están guardados. ¿Archivarla sin ellos?",
-      "deleteUnsaved": "Tus cambios en {{name}} no están guardados. ¿Seguir para eliminarla sin ellos?"
+      "deleteUnsaved": "Tus cambios en {{name}} no están guardados. ¿Seguir para eliminarla sin ellos?",
+      "after": "Va después de",
+      "afterHint": "Cuando esa se responde en el Registro, su tarjeta dice \"Siguiente\" con esta, que te trae aquí.",
+      "afterNone": "Nada: sin señal",
+      "afterArchived": "archivada, así que oculta",
+      "afterDeleted": "eliminada, así que oculta"
     },
     "stats": {
       "example": "Ejemplo: {{text}}",
@@ -1236,7 +1243,11 @@
     "listName": "Una lista necesita un nombre.",
     "listSameName": "Ya hay otra lista llamada «{{name}}».",
     "listTwice": "Una métrica está en una lista una sola vez.",
-    "listMetricGone": "Una métrica de la lista se eliminó mientras tanto. Cancela y vuelve a abrir la lista."
+    "listMetricGone": "Una métrica de la lista se eliminó mientras tanto. Cancela y vuelve a abrir la lista.",
+    "afterSelf": "Una métrica no puede ir después de sí misma.",
+    "afterGone": "La métrica de la que va después ya no está: elige otra.",
+    "afterCircle": "{{cue}} ya va después de {{name}}, así que {{name}} no puede ir después de {{cue}}.",
+    "afterCircleVia": "{{cue}} ya va después de {{name}}, a través de {{via}}, así que {{name}} no puede ir después de {{cue}}."
   },
   "effect": {
     "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",
@@ -1630,8 +1641,8 @@
     "theirRows": "sus objetivos y su Historial",
     "lists_one": "su lugar en 1 lista (la lista se queda)",
     "lists_other": "sus lugares en {{count}} listas (las listas se quedan)",
-    "chains_one": "1 cadena con otra métrica",
-    "chains_other": "{{count}} cadenas con otras métricas",
+    "chains_one": "1 cadena con otra métrica, oculta hasta que se restaure:",
+    "chains_other": "{{count}} cadenas con otras métricas, ocultas hasta que se restauren:",
     "moveFirst": "Para conservar una métrica, muévela antes a otra categoría.",
     "restoreUntil": "Hasta el {{day}} puedes restaurarla en Ajustes → Métricas → Eliminadas.",
     "export": "Exportarlo todo antes",
@@ -1643,7 +1654,8 @@
     "typeCategory_one": "Escribe el nombre de la categoría para eliminarla junto con su métrica.",
     "typeCategory_other": "Escribe el nombre de la categoría para eliminarla junto con sus {{count}} métricas.",
     "erasedOn": "Se borra para siempre el {{day}}. Hasta entonces: Ajustes → Métricas → Eliminadas → Restaurar.",
-    "back": "← Atrás"
+    "back": "← Atrás",
+    "chainItem": "{{name}} después de {{cue}}"
   },
   "pause": {
     "span": {

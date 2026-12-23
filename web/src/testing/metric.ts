@@ -16,6 +16,7 @@ export class TestMetric {
   readonly goals: T.MetricGoalRow[] = [];
   readonly levels: T.MetricLevelRow[] = [];
   readonly pauses: T.MetricPauseRow[] = [];
+  readonly chains: T.MetricChainRow[] = [];
 
   constructor(metric: Partial<T.MetricRow> = {}) {
     this.metric = rows.metric({ name: 'Test', ...metric });
@@ -56,6 +57,7 @@ export class TestMetric {
       goals: this.goals,
       levels: this.levels,
       pauses: this.pauses,
+      chains: this.chains,
     };
   }
 }

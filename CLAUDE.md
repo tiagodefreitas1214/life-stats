@@ -118,7 +118,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     History entry, "Other" never archived or deleted; `pause(scope, from, to)`, `resume(scope)` and
     `undoPause(result)` (step 5.11a: a metric, a category's active metrics or every active one; a metric already
     paused then, or not paused today, is left as it is; a History entry each, kind 'pause' or 'resume', planned as
-    rows in `pauses.ts`; `RowSet` holds `metric_pauses` too); `eraseDue` (after 7 days, every row naming the metric or the
+    rows in `pauses.ts`; `RowSet` holds `metric_pauses` too, and `metric_chains`: a metric's cue, step 5.12,
+    `MetricDraft.after`, one row per metric written by the edit planner, never itself and never a circle,
+    `chains.ts`, its ends deleted or archived leaving it hidden, `MetricDef.chains` and `cueOf`); `eraseDue` (after 7 days, every row naming the metric or the
     category goes but the events, which lose the link, and the request, marked done; the tables from the model's
     links, `erase.ts`; run by `openLocal` as the database opens), `createCategory`, `editCategory` and
     `moveCategory`, planned as rows in `categories.ts` (not history), `createList`, `editList` (the name and every
@@ -187,7 +189,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4, but for
     the skip and the pause); Skip, while nothing is logged that day, and "Skip this day" in the Log's foot ("Skip the
     whole day" with a list open), each at once with Undo (`skipping.ts`), and a skipped card says so, with Ask again
-    for its own skip; a paused card is greyed, says "Paused until …" and has Resume while the pause covers today, and each
+    for its own skip; once a card is answered (a Yes, or any value), "Next: Journal" for each metric that comes after
+    it and is still to answer (not skipped, paused or archived), which takes the focus to its control, a list that
+    hides it giving way to "All" (`next.ts`); a paused card is greyed, says "Paused until …" and has Resume while the pause covers today, and each
     category's head and the Log's foot have Pause… or Resume (`editor/PauseButtons.tsx`, "Pause everything…" in
     Settings too), through `editor/pause.ts` and its questions, `editor/PauseDialog.tsx`, said with Undo; Archive
     done at once with Undo in the message, `editor/lifecycle.ts`, and Delete through `editor/DeleteDialog.tsx`: the two

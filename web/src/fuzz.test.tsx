@@ -347,6 +347,7 @@ beforeEach(() => {
       goals: metrics.flatMap((m) => m.goals),
       levels: metrics.flatMap((m) => m.levels),
       pauses: metrics.flatMap((m) => m.pauses),
+      chains: [],
       settings: [make.userSetting('eventMarkersOn', [CATEGORIES[0]!.id, CATEGORIES[3]!.id])],
       lists: [],
       listMetrics: [],

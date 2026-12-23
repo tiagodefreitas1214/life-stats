@@ -1,5 +1,5 @@
 // LocalRepository's reading of what describes the metrics (ADR 0013, 0015): the categories, tags and lists, and each
-// metric with every version, goal, level and pause it ever had. Deleted versions and goals are loaded too: a version replaced
+// metric with every version, goal, level, pause and chain it ever had. Deleted versions and goals are loaded too: a version replaced
 // on its own day is soft-deleted, and the values logged under it still point to it.
 import type { SqlDriver } from '../db/driver';
 import type { MetricDef } from '../metrics/defs';
@@ -10,6 +10,7 @@ import type {
   Instant,
   ListMetricRow,
   ListRow,
+  MetricChainRow,
   MetricGoalRow,
   MetricLevelRow,
   MetricPauseRow,
@@ -41,6 +42,7 @@ export function definitionsOf(rows: {
   goals: readonly MetricGoalRow[];
   levels: readonly MetricLevelRow[];
   pauses: readonly MetricPauseRow[];
+  chains: readonly MetricChainRow[];
   settings: readonly UserSettingRow[];
   lists: readonly ListRow[];
   listMetrics: readonly ListMetricRow[];
@@ -52,12 +54,14 @@ export function definitionsOf(rows: {
   const goals = byMetric(rows.goals);
   const levels = byMetric(rows.levels);
   const pauses = byMetric(rows.pauses);
+  const chains = byMetric(rows.chains);
   const defOf = (metric: MetricRow): MetricDef => ({
     metric,
     versions: versions.get(metric.id) ?? [],
     goals: goals.get(metric.id) ?? [],
     levels: inOrder(levels.get(metric.id) ?? []),
     pauses: pauses.get(metric.id) ?? [],
+    chains: chains.get(metric.id) ?? [],
   });
   const waiting = new Map<string, Instant>();
   for (const r of [...(rows.eraseRequests ?? [])]
@@ -93,20 +97,33 @@ export function definitionsOf(rows: {
 /** Everything that describes the metrics, in a handful of small queries. */
 export async function readDefinitions(db: SqlDriver): Promise<Definitions> {
   const all = async <T>(table: string) => (await db.query(`SELECT * FROM ${table}`)) as unknown as T[];
-  const [categories, tags, metrics, versions, goals, levels, pauses, settings, lists, listMetrics, eraseRequests] =
-    await Promise.all([
-      all<CategoryRow>('categories'),
-      all<TagRow>('tags'),
-      all<MetricRow>('metrics'),
-      all<MetricVersionRow>('metric_versions'),
-      all<MetricGoalRow>('metric_goals'),
-      all<MetricLevelRow>('metric_levels'),
-      all<MetricPauseRow>('metric_pauses'),
-      all<UserSettingRow>('user_settings'),
-      all<ListRow>('lists'),
-      all<ListMetricRow>('list_metrics'),
-      all<EraseRequestRow>('erase_requests'),
-    ]);
+  const [
+    categories,
+    tags,
+    metrics,
+    versions,
+    goals,
+    levels,
+    pauses,
+    chains,
+    settings,
+    lists,
+    listMetrics,
+    eraseRequests,
+  ] = await Promise.all([
+    all<CategoryRow>('categories'),
+    all<TagRow>('tags'),
+    all<MetricRow>('metrics'),
+    all<MetricVersionRow>('metric_versions'),
+    all<MetricGoalRow>('metric_goals'),
+    all<MetricLevelRow>('metric_levels'),
+    all<MetricPauseRow>('metric_pauses'),
+    all<MetricChainRow>('metric_chains'),
+    all<UserSettingRow>('user_settings'),
+    all<ListRow>('lists'),
+    all<ListMetricRow>('list_metrics'),
+    all<EraseRequestRow>('erase_requests'),
+  ]);
   return definitionsOf({
     categories,
     tags,
@@ -115,6 +132,7 @@ export async function readDefinitions(db: SqlDriver): Promise<Definitions> {
     goals,
     levels,
     pauses,
+    chains,
     settings,
     lists,
     listMetrics,
@@ -129,13 +147,14 @@ export async function readMetric(db: SqlDriver, id: string, deleted = false): Pr
   if (!metric) return null;
   const of = async <T>(table: string) =>
     (await db.query(`SELECT * FROM ${table} WHERE metric_id = ?`, [id])) as unknown as T[];
-  const [versions, goals, levels, pauses] = await Promise.all([
+  const [versions, goals, levels, pauses, chains] = await Promise.all([
     of<MetricVersionRow>('metric_versions'),
     of<MetricGoalRow>('metric_goals'),
     of<MetricLevelRow>('metric_levels'),
     of<MetricPauseRow>('metric_pauses'),
+    of<MetricChainRow>('metric_chains'),
   ]);
-  return { metric, versions, goals, levels: inOrder(levels), pauses };
+  return { metric, versions, goals, levels: inOrder(levels), pauses, chains };
 }
 
 /** A metric the page can save: live and not archived. A page loaded before it was removed is told to reload. */

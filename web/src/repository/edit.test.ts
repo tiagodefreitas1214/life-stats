@@ -21,6 +21,7 @@ const context = (history: MetricChangeRow[] = [], now = '2026-12-20T10:00:00.000
   profileId: TEST_PROFILE,
   deviceId: DEVICE,
   metrics: defs.metrics.map((m) => m.metric),
+  chains: [],
   history,
   hasValues: false,
 });
