@@ -1,14 +1,21 @@
 // Shared setup for the end-to-end tests: every test fails on an error in the page or its console, so a broken view
-// can't pass just because the element a test looks for happens to be there.
+// can't pass just because the element a test looks for happens to be there. Each test's new database is filled with
+// the demo's 150 days first, as the address asks (an empty one opens on the welcome screen, step 5.13b); a spec that
+// starts elsewhere says `test.use({ demoDays: null })`.
 import { test as base, expect, type Page } from '@playwright/test';
 
-export const test = base.extend<{ page: Page }>({
-  page: async ({ page }, use) => {
+export const test = base.extend<{ demoDays: number | null; page: Page }>({
+  demoDays: [150, { option: true }],
+  page: async ({ page, demoDays }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    if (demoDays) {
+      await page.goto('/?demo-days=' + demoDays);
+      await expect(page.locator('#tab-today')).toBeVisible({ timeout: 60_000 });
+    }
     await use(page);
     expect(errors, 'errors in the page').toEqual([]);
   },

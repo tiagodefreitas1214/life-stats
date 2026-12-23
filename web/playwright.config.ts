@@ -1,6 +1,7 @@
 // End-to-end tests (plan step 3.3, ADR 0010): the built page (web/dist/), served by `vite preview`. The page keeps its
 // data in its own database in the browser (ADR 0012), and each test has a browser context of its own, so each starts
-// on a new database, which the page fills with the demo's made-up days. Nothing here can reach a real log.
+// on a new database, which the page fills with the demo's made-up days when the address asks (e2e/fixtures.ts opens
+// /?demo-days=150 first; a new database without it opens on the welcome screen). Nothing here can reach a real log.
 //
 //   npm run e2e                    build the page, then run every test: on the built page, and dev.spec.ts on the
 //                                  Vite dev server too (React's StrictMode runs each effect twice there)

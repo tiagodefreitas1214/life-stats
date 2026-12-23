@@ -19,7 +19,7 @@ import {
 import { language, t } from '../i18n';
 import { groupCategory } from '../templates/choose';
 import { asShown } from '../templates/names';
-import type { Template } from '../templates/templates';
+import { templateOf, type Template } from '../templates/templates';
 import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
@@ -74,7 +74,14 @@ export function EditorHost() {
   const def =
     s.editing && DEFS?.metrics.some((d) => d.metric.id === s.editing!.id) ? rawDefOf(s.editing.id) : undefined;
   if (s.editing && !def) return null;
-  return <Creator key={s.opens} name={s.name} editing={s.editing && def ? { ...s.editing, def } : null} />;
+  return (
+    <Creator
+      key={s.opens}
+      name={s.name}
+      template={s.editing ? null : (templateOf(s.template) ?? null)}
+      editing={s.editing && def ? { ...s.editing, def } : null}
+    />
+  );
 }
 
 /** The sentences of what an edit will do, at their fields. */
@@ -97,16 +104,31 @@ function problemsOf(form: Form, problems: readonly Problem[], issues: readonly I
   return out;
 }
 
-function Creator({ name, editing }: { name: string; editing: (Editing & { def: MetricDef }) | null }) {
+function Creator({
+  name,
+  template,
+  editing,
+}: {
+  name: string;
+  /** Opened filled in from a template (the welcome screen's), on its last screen. */
+  template: Template | null;
+  editing: (Editing & { def: MetricDef }) | null;
+}) {
   useStore(); // the categories and the other metrics can change while it is open
   const today = todayOf();
   // Editing: the metric as it was when the editor opened, which the edit is planned against.
   const [before] = useState(() => editing?.def ?? null);
-  const [form, setForm] = useState(() => (before ? formOfDraft(draftOf(before), today) : newForm(name, today)));
+  const [form, setForm] = useState(() =>
+    before
+      ? formOfDraft(draftOf(before), today)
+      : template
+        ? formOfTemplate(template, today, groupCategory(template.group, DEFS?.categories ?? []))
+        : newForm(name, today),
+  );
   const [choices, setChoices] = useState<EditChoices>({ from: today });
-  const [touched, setTouched] = useState(false);
-  const [screen, setScreen] = useState<Screen>(before ? 4 : 1);
-  const [reached, setReached] = useState<Screen>(before ? 4 : 1);
+  const [touched, setTouched] = useState(!!template);
+  const [screen, setScreen] = useState<Screen>(before || template ? 4 : 1);
+  const [reached, setReached] = useState<Screen>(before || template ? 4 : 1);
   const [checked, setChecked] = useState<ReadonlySet<Screen>>(new Set(before ? SCREENS : []));
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState('');

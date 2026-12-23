@@ -13,7 +13,7 @@ import { readDays, type DayLog, type Reading } from './metrics/reading';
 import { judgeSlips, type Slips } from './metrics/slips';
 import { dayOf } from './model/day';
 import { OTHER_KEY } from './model/schema';
-import type { CategoryRow, Day } from './model/types';
+import type { CategoryRow, Day, Origin } from './model/types';
 import type { ListDef } from './repository/lists';
 import { ALL_LISTS, categoryKey } from './repository/rules';
 import type { DeletedMetric, Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
@@ -134,6 +134,18 @@ function listenToLanguage() {
   });
 }
 
+/**
+ * Whose data the page shows (step 5.13b): 'new' draws the welcome screen in place of the tabs, 'demo' a line on every
+ * tab saying so. The first metric put in a 'new' one makes it the user's, as the repository did in the same
+ * transaction.
+ */
+let ORIGIN: Origin = 'user';
+export const origin = (): Origin => ORIGIN;
+export function setOrigin(value: Origin) {
+  ORIGIN = value;
+  changed();
+}
+
 /** What describes the metrics, as loaded. */
 export function setDefinitions(defs: Definitions) {
   listenToLanguage();
@@ -175,6 +187,7 @@ function regroup() {
  */
 export function putMetric(def: MetricDef) {
   if (!RAW) return;
+  if (ORIGIN === 'new') ORIGIN = 'user';
   const id = def.metric.id;
   const startBefore = dataStartDay();
   const others = RAW.metrics.filter((d) => d.metric.id !== id);

@@ -18,6 +18,8 @@ export interface EditorState {
   opens: number;
   /** The name typed on the first screen when it opened (empty: none). */
   name: string;
+  /** The template it opens filled in from, on its last screen (the welcome screen's, step 5.13b); none: screen 1. */
+  template?: string | null;
   /** The metric being changed; null for a new one. */
   editing: Editing | null;
   /** The metric whose History is open, instead of the creator. */
@@ -68,10 +70,10 @@ function update(next: EditorState) {
 }
 
 /** Open the creator on its first screen, the Log's day saved first. */
-export async function openCreator(name = '') {
+export async function openCreator(name = '', template: string | null = null) {
   await flushSave();
   unsaved = false;
-  update({ open: true, opens: state.opens + 1, name, editing: null, history: null });
+  update({ open: true, opens: state.opens + 1, name, template, editing: null, history: null });
 }
 
 /** Open the editor of a metric on its last screen, the Log's day saved first, with what its planner needs. */

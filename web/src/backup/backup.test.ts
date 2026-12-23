@@ -210,6 +210,19 @@ describe('where an import may go', () => {
     }
   });
 
+  test('a new database (the welcome screen’s "Import a copy") is filled as an empty one is, without a question', async () => {
+    for (const file of [demoFile, userFile]) {
+      const db = await memoryDriver();
+      await openDatabase(db, 'new');
+      const before = (await readInfo(db))!;
+      expect(await importTarget(db)).toBe('new');
+      await importBackup(db, file, { replaceDemo: false });
+      expect(timeless(await exportBackup(db))).toBe(timeless(file));
+      expect(await readInfo(db)).toMatchObject({ origin: file.origin, device_id: before.device_id });
+      expect(await checkModel(db)).toEqual([]);
+    }
+  });
+
   test('the demo is replaced only after a yes, in one go, keeping the device', async () => {
     const db = await demoDatabase();
     const before = (await readInfo(db))!;

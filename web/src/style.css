@@ -4024,3 +4024,48 @@ form.ed-body .del-actions {
   flex-wrap: wrap;
   gap: 4px 10px;
 }
+
+/* ---------------------------------------------------------------- the welcome screen and the demo line (shell/) */
+/* Step 5.13b, built from the parts there are: the Redesign gives them their look. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+}
+.welcome h1 {
+  margin: 0;
+}
+.welcome-way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.welcome-way h2,
+.welcome-way p {
+  margin: 0;
+}
+.welcome-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 4px;
+}
+.welcome-chips .chip {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.demoline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+}

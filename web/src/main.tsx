@@ -7,12 +7,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { DataFiles, setDataFiles } from './backup/files';
-import { setRepository } from './data';
+import { setOrigin, setRepository } from './data';
 import { browserDriver } from './db/browser';
 import { DatabaseTaken } from './db/driver';
 import { nativeDriver } from './db/native';
 import { setLanguage, t } from './i18n';
-import { demoDaysIn, openLocal } from './repository/start';
+import { demoIn, openLocal } from './repository/start';
 import { applySettings } from './settings/look';
 import { StartProblem } from './shell/StartProblem';
 
@@ -24,9 +24,10 @@ setLanguage(document.documentElement.getAttribute('data-language') || 'system');
 void (async () => {
   try {
     const driver = isTauri() ? await nativeDriver() : await browserDriver();
-    const repo = await openLocal(driver, demoDaysIn(location.search));
+    const repo = await openLocal(driver, demoIn(location.search));
     applySettings(await repo.getSettings());
     setRepository(repo);
+    setOrigin(await repo.getOrigin());
     setDataFiles(new DataFiles(driver));
     createRoot(root).render(
       <StrictMode>

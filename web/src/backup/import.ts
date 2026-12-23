@@ -15,7 +15,10 @@ import { EXPORTED, FORMAT, type Backup } from './export';
 /** The import was refused, and nothing was written. */
 export class ImportRefused extends Error {}
 
-/** What an import would do here: fill an empty database, replace the demo (after a yes), or refuse ('user'). */
+/**
+ * What an import would do here: fill an empty database or a new one (the welcome screen's), replace the demo (after a
+ * yes), or refuse ('user').
+ */
 export type ImportTarget = 'empty' | Origin;
 
 const damaged = (why: string) => new ImportRefused(`This file is a damaged Life Stats export: ${why}.`);

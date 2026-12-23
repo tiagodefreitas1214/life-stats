@@ -1,19 +1,34 @@
-// The page's database at start: an empty one comes up filled with the demo and marked as the demo's; one already
-// made, the user's or the demo's, is opened as it is and never filled (again). One made for another schema version is
-// rebuilt as the new demo when it is the demo, and refused, untouched, when it is the user's (ADR 0015).
+// The page's database at start (step 5.13b): an empty one comes up empty and marked 'new' (the welcome screen), and
+// filled with the demo only when the address asks; one already made is opened as it is and never filled (again). One
+// made for another schema version is rebuilt when it is the demo or new, and refused, untouched, when it is the
+// user's (ADR 0015). "Open the demo" works only on a new database and "Start my own" only on the demo; each keeps
+// this device's look and the language.
 import { expect, test } from 'vitest';
 import { memoryDriver } from '../db/memory';
 import type { SqlDriver } from '../db/driver';
 import { checkModel } from '../model/check';
 import { OtherSchema, openDatabase, readInfo } from '../model/database';
 import { SCHEMA_VERSION } from '../model/schema';
-import { demoDaysIn, openLocal } from './start';
+import { demoIn, openLocal, startDemo, StartRefused, startOwn } from './start';
 
 const NOON = new Date(2026, 11, 15, 12);
 
-test('an empty database comes up filled with the demo, marked as the demo’s', async () => {
+const DEMO = { days: 20 };
+
+test('an empty database comes up empty and new: the welcome screen', async () => {
   const db = await memoryDriver();
-  const repo = await openLocal(db, 20, NOON);
+  const repo = await openLocal(db, null, NOON);
+  expect((await readInfo(db))?.origin).toBe('new');
+  expect(await repo.getOrigin()).toBe('new');
+  const defs = await repo.getDefinitions();
+  expect(defs.metrics).toEqual([]);
+  expect(await repo.getLog()).toEqual([]);
+  expect(await checkModel(db)).toEqual([]);
+});
+
+test('an empty database comes up filled with the demo when the address asks, marked as the demo’s', async () => {
+  const db = await memoryDriver();
+  const repo = await openLocal(db, DEMO, NOON);
   expect((await readInfo(db))?.origin).toBe('demo');
   const days = await repo.getLog();
   expect(days.at(-1)?.day).toBe('2026-12-14');
@@ -23,30 +38,123 @@ test('an empty database comes up filled with the demo, marked as the demo’s', 
 test('a database already in use is never filled', async () => {
   const db = await memoryDriver();
   await openDatabase(db, 'user');
-  const repo = await openLocal(db, 20, NOON);
+  const repo = await openLocal(db, DEMO, NOON);
   expect((await readInfo(db))?.origin).toBe('user');
   expect(await repo.getLog()).toEqual([]);
 });
 
 test('the demo is filled once: opening it again adds nothing', async () => {
   const db = await memoryDriver();
-  await openLocal(db, 20, NOON);
+  await openLocal(db, DEMO, NOON);
   const count = async () => (await db.query<{ n: number }>('SELECT COUNT(*) AS n FROM metric_values'))[0]?.n;
   const before = await count();
-  await openLocal(db, 20, new Date(2026, 11, 20, 12));
+  await openLocal(db, DEMO, new Date(2026, 11, 20, 12));
   expect(await count()).toBe(before);
 });
 
-test('the address can ask for a longer demo, within reason', () => {
-  expect(demoDaysIn('?demo-days=1825')).toBe(1825);
-  expect(demoDaysIn('')).toBe(150);
+test('the address asks for the demo, and for a longer one or more metrics, within reason', () => {
+  expect(demoIn('')).toBeNull();
+  expect(demoIn('?tab=stats')).toBeNull();
+  expect(demoIn('?demo-days=1825')).toEqual({ days: 1825 });
+  expect(demoIn('?demo-days=365&demo-metrics=200')).toEqual({ days: 365, metrics: 200 });
   for (const wrong of ['?demo-days=', '?demo-days=0', '?demo-days=2.5', '?demo-days=lots', '?demo-days=99999']) {
-    expect(demoDaysIn(wrong), wrong).toBe(150);
+    expect(demoIn(wrong), wrong).toEqual({ days: 150 });
+  }
+  expect(demoIn('?demo-days=30&demo-metrics=201')).toEqual({ days: 30 });
+});
+
+test('a demo with more metrics repeats the demo’s under numbered names', async () => {
+  const db = await memoryDriver();
+  const repo = await openLocal(db, { days: 10, metrics: 60 }, NOON);
+  const names = (await repo.getDefinitions()).metrics.map((d) => d.metric.name);
+  expect(names).toHaveLength(60);
+  expect(new Set(names).size).toBe(60);
+  expect(await checkModel(db)).toEqual([]);
+});
+
+test('an older new database is made new again; the welcome screen', async () => {
+  const db = await olderDatabase('new');
+  const repo = await openLocal(db, null, NOON);
+  expect(await readInfo(db)).toMatchObject({ origin: 'new', schema_version: SCHEMA_VERSION });
+  expect((await repo.getDefinitions()).metrics).toEqual([]);
+});
+
+/** The settings rows as a start keeps them: without ids or times, which are the new database's. */
+const settings = async (db: SqlDriver) => ({
+  device: (await db.query<{ key: string; value: string }>('SELECT key, value FROM device_settings ORDER BY key')).map(
+    (r) => [r.key, r.value],
+  ),
+  language: (await db.query<{ value: string }>("SELECT value FROM user_settings WHERE key = 'language'")).map(
+    (r) => r.value,
+  ),
+});
+
+test('"Open the demo" fills a new database, keeping the look and the language', async () => {
+  const db = await memoryDriver();
+  const repo = await openLocal(db, null, NOON);
+  await repo.saveSettings({ language: 'es', mode: 'dark', accent: 'teal' });
+  const before = await settings(db);
+  await startDemo(db, NOON);
+  expect((await readInfo(db))?.origin).toBe('demo');
+  expect(await settings(db)).toEqual(before);
+  const reopened = await openLocal(db, null, NOON);
+  expect((await reopened.getDefinitions()).metrics.length).toBeGreaterThan(20);
+  expect((await reopened.getSettings()).language).toBe('es');
+  expect(await checkModel(db)).toEqual([]);
+});
+
+test('"Open the demo" is refused on the demo and on the user’s log, which stay as they were', async () => {
+  for (const origin of ['demo', 'user'] as const) {
+    const db = await memoryDriver();
+    await openDatabase(db, origin);
+    const before = await everything(db);
+    await expect(startDemo(db, NOON)).rejects.toBeInstanceOf(StartRefused);
+    expect(await everything(db)).toEqual(before);
   }
 });
 
+test('"Start my own" makes the demo, and every change made in it, an empty new log under a new profile', async () => {
+  const db = await memoryDriver();
+  const repo = await openLocal(db, DEMO, NOON);
+  await repo.saveSettings({ language: 'es', textSize: 'large' });
+  await repo.createEvent({ day: '2026-12-10', title: 'Mine', text: '', tags: [] });
+  const profile = (await readInfo(db))?.profile_id;
+  const before = await settings(db);
+  await startOwn(db, NOON);
+  const info = await readInfo(db);
+  expect(info?.origin).toBe('new');
+  expect(info?.profile_id).not.toBe(profile);
+  expect(await settings(db)).toEqual(before);
+  const reopened = await openLocal(db, null, NOON);
+  expect((await reopened.getDefinitions()).metrics).toEqual([]);
+  expect(await reopened.getLog()).toEqual([]);
+  expect(await reopened.listEvents()).toEqual([]);
+  expect((await reopened.getSettings()).language).toBe('es');
+  expect(await checkModel(db)).toEqual([]);
+});
+
+test('"Start my own" is refused on the user’s log and on a new database, which stay exactly as they were', async () => {
+  for (const origin of ['user', 'new'] as const) {
+    const db = await memoryDriver();
+    await openDatabase(db, origin);
+    const before = await everything(db);
+    await expect(startOwn(db, NOON)).rejects.toThrow(StartRefused);
+    expect(await everything(db)).toEqual(before);
+  }
+});
+
+test('the Log’s list is not kept: it named a list of the demo', async () => {
+  const db = await memoryDriver();
+  const repo = await openLocal(db, DEMO, NOON);
+  const list = await repo.createList({ name: 'Morning', metrics: [] });
+  await repo.saveSettings({ logList: list.list.id });
+  await startOwn(db, NOON);
+  const reopened = await openLocal(db, null, NOON);
+  expect((await reopened.getSettings()).logList).toBe('all');
+});
+
 /** A database as an older schema version left it: one old-style table with a row, and its info saying version 1. */
-async function olderDatabase(origin: 'demo' | 'user'): Promise<SqlDriver> {
+async function olderDatabase(origin: 'demo' | 'user' | 'new'): Promise<SqlDriver> {
   const db = await memoryDriver();
   await db.batch([
     { sql: 'CREATE TABLE metrics (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL)' },
@@ -72,7 +180,7 @@ const everything = async (db: SqlDriver) => [
 
 test('an older demo database is rebuilt as the new demo, in one go', async () => {
   const db = await olderDatabase('demo');
-  const repo = await openLocal(db, 20, NOON);
+  const repo = await openLocal(db, DEMO, NOON);
   const info = await readInfo(db);
   expect(info).toMatchObject({ origin: 'demo', schema_version: SCHEMA_VERSION });
   expect(await db.query("SELECT id FROM metrics WHERE id = 'old'")).toEqual([]);
@@ -82,7 +190,7 @@ test('an older demo database is rebuilt as the new demo, in one go', async () =>
 test('an older database of the user’s is refused and left exactly as it was', async () => {
   const db = await olderDatabase('user');
   const before = await everything(db);
-  const opened = openLocal(db, 20, NOON);
+  const opened = openLocal(db, DEMO, NOON);
   await expect(opened).rejects.toBeInstanceOf(OtherSchema);
   await expect(opened).rejects.toThrow('It holds your own data, so nothing was changed');
   expect(await everything(db)).toEqual(before);
@@ -90,13 +198,13 @@ test('an older database of the user’s is refused and left exactly as it was', 
 
 test('opened once an erase is due, the database carries it out before anything reads it; not before', async () => {
   const db = await memoryDriver();
-  const repo = await openLocal(db, 20, NOON);
+  const repo = await openLocal(db, DEMO, NOON);
   const energy = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Energy')!.metric.id;
   await repo.deleteMetric(energy, 'Energy');
   const later = (days: number) => new Date(Date.now() + days * 86_400_000);
-  await openLocal(db, 20, later(6));
+  await openLocal(db, DEMO, later(6));
   expect((await repo.getDefinitions()).deleted.map((d) => d.def.metric.id)).toEqual([energy]);
-  const reopened = await openLocal(db, 20, later(8));
+  const reopened = await openLocal(db, DEMO, later(8));
   expect((await reopened.getDefinitions()).deleted).toEqual([]);
   expect((await db.query('SELECT 1 FROM metric_values WHERE metric_id = ?', [energy])).length).toBe(0);
   expect(await checkModel(db)).toEqual([]);

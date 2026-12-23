@@ -1844,5 +1844,29 @@
       "words": "cafeína, expreso, tazas",
       "unit": "tazas"
     }
+  },
+  "welcome": {
+    "title": "Bienvenida",
+    "lead": "Un registro privado de tus días, guardado en este dispositivo.",
+    "track": "Elige qué registrar",
+    "trackHint": "Con una o dos cosas basta para empezar. Puedes cambiarlo todo después.",
+    "own": "+ Crear la tuya",
+    "demo": "Echa un vistazo con la demo",
+    "demoHint": "150 días inventados en todas las pestañas. No hay nada tuyo en ella.",
+    "openDemo": "Abrir la demo",
+    "opening": "Abriendo la demo…",
+    "failed": "No se hizo: {{message}}",
+    "import": "Importar una copia",
+    "importHint": "Una exportación de Life Stats (.json), de este dispositivo o de otro."
+  },
+  "demo": {
+    "line": "Esto es la demo: días inventados.",
+    "start": "Empezar el mío",
+    "question": "¿Empezar tu propio registro?",
+    "questionText": "Esto borra la demo, y todo lo que cambiaste en ella, y abre un registro vacío.",
+    "exportFirst": "Exportar todo antes",
+    "exportHint": "Si registraste algo tuyo en la demo, expórtalo antes: el archivo lo guarda y puedes importarlo después.",
+    "confirm": "Empezar el mío",
+    "failed": "No se hizo: {{message}}"
   }
 }
