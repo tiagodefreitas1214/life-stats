@@ -25,7 +25,8 @@ export const preview = (port: number) => ({
   stderr: 'pipe' as const,
 });
 const executablePath = env?.env.PLAYWRIGHT_CHROMIUM_PATH;
-const browser = {
+/** The browser every project runs in: this config's and the speed check's. */
+export const browser = {
   ...devices['Desktop Chrome'],
   viewport: { width: 1280, height: 900 },
   ...(windows && !executablePath ? { channel: 'msedge' } : {}),
