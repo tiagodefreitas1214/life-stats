@@ -31,7 +31,7 @@ test('Stats charts a metric and shows every metric of the range', async ({ page 
   await page.getByRole('button', { name: 'All time' }).click();
   await expect(page).toHaveURL(/range=all/);
   await page.getByRole('combobox', { name: 'Metric to chart' }).selectOption({ label: 'Sleep' });
-  await expect(page.locator('#chart svg').first()).toBeVisible();
+  await expect(page.locator('#chart svg:not(.icon)').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Every metric in this range' })).toBeVisible();
   for (const name of ['Focused study', 'Sleep', 'Anger', 'Sadness']) {
     await expect(page.locator('#stat-cards').getByText(name, { exact: true }).first()).toBeVisible();

@@ -69,13 +69,13 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
   }
   await tab(page, 'Stats');
   await expect(statCard(page, 'Energy')).toHaveCount(0);
-  await expect(page.locator('#chart svg').first()).toBeVisible();
+  await expect(page.locator('#chart svg:not(.icon)').first()).toBeVisible();
   expect(page.url()).not.toContain(energy);
 
   // The old address, as a bookmark would open it: Energy is left out.
   await page.goto('/' + address);
   await page.reload();
-  await expect(page.locator('#chart svg').first()).toBeVisible();
+  await expect(page.locator('#chart svg:not(.icon)').first()).toBeVisible();
   await expect(failed(page)).toHaveCount(0);
   expect(page.url()).not.toContain(energy);
 
