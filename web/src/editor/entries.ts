@@ -13,7 +13,7 @@ import { draftOf, fieldsChanged, goalColumns, MetricRefused } from '../repositor
 import type { EditChoices, EditContext, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
 import { planUndo } from '../repository/undo';
 import { goalWords, shownOf } from '../stats';
-import { fmt, fmtTime, shortDate } from '../util';
+import { fmt, fmtTime, localDayOf, shortDate } from '../util';
 import { effectsOf, type Effect } from './effects';
 import { contextOf } from './preview';
 
@@ -62,6 +62,7 @@ const LABELS: Readonly<Record<string, string>> = {
   color: 'history.field.color',
   priority: 'history.field.priority',
   in_records: 'history.field.in_records',
+  state: 'history.field.state',
 };
 
 /** A field's name in the page's language; one this version doesn't know (from a later one) as it is stored. */
@@ -72,28 +73,36 @@ export function labelOf(field: string): string {
 
 /** When an entry was made, in the page's language: "22 Dec, 14:03". */
 export function whenOf(at: string): string {
-  return t('history.when', { day: shortDate(at.slice(0, 10)), time: fmtTime(at) });
+  return t('history.when', { day: shortDate(localDayOf(at)), time: fmtTime(at) });
 }
 
 /** An entry's title: created, changed (from a day, when that isn't the day it was made), or undid an earlier one. */
 export function titleOf(change: MetricChange, all: readonly MetricChange[]): string {
+  if (LIFECYCLE.has(change.kind)) return t('history.kind.' + change.kind);
   if (change.kind === 'create')
     return change.from ? t('history.created', { day: shortDate(change.from) }) : t('history.createdAny');
   if (change.kind === 'undo') {
     const undone = all.find((c) => c.id === change.undoes);
     return undone ? t('history.undid', { when: whenOf(undone.at) }) : t('history.undidAny');
   }
-  return change.from && change.from !== change.at.slice(0, 10)
+  return change.from && change.from !== localDayOf(change.at)
     ? t('history.changedFrom', { day: shortDate(change.from) })
     : t('history.changed');
 }
 
-/** True for an entry its Undo can be offered on: not the creation (that is Delete), and not undone already. */
-export const canUndo = (change: MetricChange): boolean => change.kind !== 'create' && !change.undoneBy;
+/** Archiving, deleting and bringing back: each is undone by its opposite (Unarchive, Restore), not by Undo. */
+const LIFECYCLE: ReadonlySet<string> = new Set(['archive', 'unarchive', 'delete', 'restore']);
+
+/**
+ * True for an entry its Undo can be offered on: not the creation (that is Delete), not an archive, delete or restore
+ * (their opposite is the undo), and not undone already.
+ */
+export const canUndo = (change: MetricChange): boolean =>
+  change.kind !== 'create' && !LIFECYCLE.has(change.kind) && !change.undoneBy;
 
 /** What each field of an entry said before and after, in words. */
 export function linesOf(change: MetricChange, def: MetricDef, categoryOf: (id: string | null) => Piece): FieldLine[] {
-  const from = change.from ?? change.at.slice(0, 10);
+  const from = change.from ?? localDayOf(change.at);
   return change.fields.map((f) => ({
     field: f.field,
     label: labelOf(f.field),
@@ -177,6 +186,8 @@ function valueOf(
       return said(t(value ? 'history.yes' : 'history.no'));
     case 'when_blank':
       return said(t('history.whenBlank.' + String(value)));
+    case 'state':
+      return said(t('history.state.' + String(value)));
     case 'priority':
       return said(t('history.priority.' + String(value)));
     case 'levels':

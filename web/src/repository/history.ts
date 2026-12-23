@@ -32,7 +32,7 @@ export interface ParsedChange {
   after: After;
 }
 
-const KINDS: readonly ChangeKind[] = ['create', 'edit', 'undo'];
+const KINDS: readonly ChangeKind[] = ['create', 'edit', 'undo', 'archive', 'unarchive', 'delete', 'restore'];
 
 /** A change row read back. A row this version can't read (made by a later one) is kept, and reads as no change. */
 export function parseChange(row: MetricChangeRow): ParsedChange {

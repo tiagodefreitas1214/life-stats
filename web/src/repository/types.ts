@@ -17,10 +17,20 @@ import type {
 export interface Definitions {
   categories: CategoryRow[];
   tags: TagRow[];
-  /** The metrics the page shows: live and not archived, in their order, each with every row it ever had. */
+  /** Every live metric, active and archived (its `metric.state`), in their order, each with every row it ever had. */
   metrics: MetricDef[];
+  /** The deleted metrics, the latest first: kept, with every value, until restored or erased. */
+  deleted: DeletedMetric[];
   /** The user's settings as stored, JSON parsed (the day start, the event markers…). */
   settings: Record<string, unknown>;
+}
+
+/** A deleted metric: restorable with every value until it is erased. */
+export interface DeletedMetric {
+  def: MetricDef;
+  deletedAt: Instant;
+  /** When its erase is due, once one was asked for (step 5.6b); null while none is. */
+  eraseDueAt: Instant | null;
 }
 
 /** What one day holds, as stored: live rows only. The times are local, to the second ('2026-12-07T10:15:00'). */
@@ -168,7 +178,7 @@ export interface FieldChange {
   after: unknown;
 }
 
-export type ChangeKind = 'create' | 'edit' | 'undo';
+export type ChangeKind = 'create' | 'edit' | 'undo' | 'archive' | 'unarchive' | 'delete' | 'restore';
 
 /** One entry of a metric's history. */
 export interface MetricChange {
@@ -209,6 +219,10 @@ export interface Repository {
    * the version in force on its day. Answers with the day as stored, or null when it holds nothing.
    */
   saveValues(day: string, answers: Record<string, Answer>): Promise<LoggedDay | null>;
+  /**
+   * Delete a day as the Log shows it: the values and +1 taps of the metrics still in use. An archived or deleted
+   * metric's values that day stay, so restoring it brings every one of them back.
+   */
   deleteDay(day: string): Promise<void>;
 
   /** Timeline events, by day, then in the order they were added. */
@@ -239,4 +253,14 @@ export interface Repository {
   getEditContext(id: string): Promise<EditContext>;
   /** Take a change back, as a new change: refused, with the reason, when the result wouldn't fit. */
   undoChange(changeId: string): Promise<MetricDef>;
+  /**
+   * Archive a metric, or bring it back among the active ones: one change in its History, no value touched.
+   * Bringing it back is refused past MAX_METRICS active metrics.
+   */
+  setArchived(id: string, archived: boolean): Promise<MetricDef>;
+  /**
+   * Delete a metric, or restore it with every value: one change in its History, no value touched. Restoring an
+   * active one is refused past MAX_METRICS active metrics.
+   */
+  setDeleted(id: string, deleted: boolean): Promise<MetricDef>;
 }

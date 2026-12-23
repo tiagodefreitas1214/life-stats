@@ -29,21 +29,23 @@ export const csvText = (rows: readonly (readonly Cell[])[]): string =>
   '\uFEFF' + rows.map((row) => row.map(csvCell).join(',') + '\r\n').join('');
 
 /**
- * The days: the date, then a column per metric (named as the user named it), then when the day was first saved and
- * last changed. Each cell is what was logged, read with its own version: a yes or a no, a level's name, or the day's
- * number (typed plus +1 taps). Defaults aren't logged, so they stay empty. Values of a metric no longer shown (archived
- * or deleted) are in the JSON export.
+ * The days: the date, then a column per metric (named as the user named it: the archived ones among the others, then
+ * each deleted one, "Name (deleted)"), then when the day was first saved and last changed. Each cell is what was
+ * logged, read with its own version: a yes or a no, a level's name, or the day's number (typed plus +1 taps). Defaults
+ * aren't logged, so they stay empty.
  */
 export function daysCsv(defs: Definitions, days: readonly LoggedDay[]): string {
+  const all = [...defs.metrics, ...defs.deleted.map((d) => d.def)];
   const head = [
     t('backup.csv.day'),
     ...defs.metrics.map((m) => m.metric.name),
+    ...defs.deleted.map((d) => t('backup.csv.deleted', { name: d.def.metric.name })),
     t('backup.csv.created'),
     t('backup.csv.updated'),
   ];
   const rows = days.map((d) => [
     d.day,
-    ...defs.metrics.map((def): Cell => {
+    ...all.map((def): Cell => {
       const id = def.metric.id;
       if (!d.values[id] && !d.taps[id]) return null;
       const r = readDay(def, d.day, { value: d.values[id], taps: d.taps[id] }, d.day);

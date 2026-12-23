@@ -92,12 +92,15 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     attributes on `<html>`; every font size is `calc(Npx * var(--text-scale))`, `textPx()` in TypeScript.
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
     settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, tabs, the address,
-    loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/`, and `nav.ts` (tab switching for views).
+    loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/` (with the message bar, `NoticeBar.tsx`
+    on `notice.ts`: one message after an action done at once, with Undo), and `nav.ts` (tab switching for views).
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
-    (`types.ts`: `getDefinitions`, every metric with every version, goal, level and pause it ever had, deleted ones
-    included; `getLog`, the logged days as stored; `saveValues(day, answers)`, only the metrics named, under the version
+    (`types.ts`: `getDefinitions`, every live metric, active or archived, with every version, goal, level and pause it
+    ever had, and apart the deleted ones (`deleted`); `getLog`, the logged days as stored, deleted metrics' values
+    included; `deleteDay`, the values of the metrics the Log shows; `saveValues(day, answers)`, only the metrics named, under the version
     in force that day; settings, events and skips; `createMetric`, `editMetric(id, draft, choices)` (a goal from
-    the edit's day or since the start, `goalFrom`), `moveMetric`, `getHistory` and `undoChange`: the editor sends
+    the edit's day or since the start, `goalFrom`), `moveMetric`, `setArchived`, `setDeleted` (restore is
+    `setDeleted(id, false)`; the opposite is the undo, `lifecycle.ts`), `getHistory` and `undoChange`: the editor sends
     the whole metric as it should be, a `MetricDraft`, and each change is one transaction and one `metric_changes`
     row, ADR 0016; `getEditContext`, what the editor needs to run
     the same planner before saving), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
@@ -116,8 +119,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     changed (`putMetric`) drops only that metric, a new week start only the judgements, a new day or a moved start
     everything; readings are found by
     their day (`readingsIn`, `readingOn`), never by place alone. Where the data starts is derived (the earliest first
-    day or logged day), never a setting. Views list the metrics with `groupedDefs()` (by category; `catOf`, `colorOf`,
-    `shortName`), and `marksEvents` says whose charts show timeline events.
+    day or logged day), never a setting. Views list the metrics with `groupedDefs()` (by category, archived ones too:
+    Stats, Records, the Timeline; `catOf`, `colorOf`, `shortName`) or `activeGroups()` (the Log; Missing data skips
+    `isArchived`), and `marksEvents` says whose charts show timeline events.
     `backup/`: the export (the whole database as JSON, with the schema version, origin and profile; CSVs of the days
     and the timeline, formula-escaped) and the import (an empty database, or the demo replaced after a yes; a 'user'
     one refused; the whole file checked with `checkRows` first, then one transaction), on the driver that `main.tsx`
@@ -141,7 +145,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
-    from the store or from a log of its own; each card's menu, ⋯, holds Edit and History), `editor/` (the creator,
+    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Archive and Delete, the last
+    two done at once with Undo in the message, `editor/lifecycle.ts`), `editor/` (the creator,
     the editor and History: one `<dialog>`, `Creator.tsx`, with four screens over one form, `form.ts`: its defaults
     per answer, the goals each answer offers, a metric's draft as a form and back, keeping what the form doesn't
     show, the draft it sends; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its
@@ -153,13 +158,16 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
     metric" and each card's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a
-    metric up or down in its category), `stats/`, `correlations/` (inside Stats:
+    metric up or down in its category and lists the archived (Unarchive) and deleted ones (Restore); screen 1 offers
+    Restore for an archived or deleted one), `stats/` (a deleted metric leaves the charted place and the address,
+    `forgetChartMetric`), `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the
     readings), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
     goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
-    says so in its place, and tries again once the data changes). `model/`: the data model, schema version 2 (ADR
+    says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
+    name). `model/`: the data model, schema version 2 (ADR
     0013, 0015), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,

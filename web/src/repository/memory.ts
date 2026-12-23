@@ -13,6 +13,7 @@ import { definitionsOf, metricToSave } from './definitions';
 import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
 import { historyOf } from './history';
 import type { RowWrite } from './rowset';
+import { planLifecycle } from './lifecycle';
 import { planUndo } from './undo';
 import { bySkip, checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp } from './rules';
 import { planAnswer, tidy, type RowChange } from './save';
@@ -155,8 +156,13 @@ export class MemoryRepository implements Repository {
   async deleteDay(day: string) {
     checkDay(day);
     const now = this.stamp();
+    // As the Log shows it: an archived or deleted metric's values stay.
+    const inUse = new Set(
+      this.definitions.metrics.filter((m) => m.deleted_at === null && m.state !== 'archived').map((m) => m.id),
+    );
     for (const r of [...this.values, ...this.increments]) {
-      if (r.day === day && r.deleted_at === null) Object.assign(r, { deleted_at: now, updated_at: now });
+      if (r.day === day && r.deleted_at === null && inUse.has(r.metric_id))
+        Object.assign(r, { deleted_at: now, updated_at: now });
     }
   }
 
@@ -236,17 +242,19 @@ export class MemoryRepository implements Repository {
     return this.carryOut(id, planUndo(this.metric(id), changeId, this.context(id)));
   }
 
-  /** For tests, until the Repository archives a metric (step 5.6): archived as the editor will. */
-  archive(metricId: string) {
-    const now = this.stamp();
-    const m = this.definitions.metrics.find((r) => r.id === metricId);
-    if (m) Object.assign(m, { state: 'archived', archived_at: now, updated_at: now });
+  async setArchived(id: string, archived: boolean) {
+    return this.carryOut(id, planLifecycle(this.metric(id), archived ? 'archive' : 'unarchive', this.context(id)));
   }
 
-  /** A live metric, archived or not, with every row it ever had (a copy); "no such metric" when there is none. */
-  private metric(id: string): MetricDef {
+  async setDeleted(id: string, deleted: boolean) {
+    const plan = planLifecycle(this.metric(id, true), deleted ? 'delete' : 'restore', this.context(id));
+    return this.carryOut(id, plan, true);
+  }
+
+  /** A live metric, archived or not (or a deleted one too), with every row it ever had (a copy); else "no such metric". */
+  private metric(id: string, deleted = false): MetricDef {
     const d = this.definitions;
-    const metric = d.metrics.find((m) => m.id === id && m.deleted_at === null);
+    const metric = d.metrics.find((m) => m.id === id && (deleted || m.deleted_at === null));
     if (!metric) throw new Error('no such metric');
     const of = <T extends { metric_id: string }>(rows: readonly T[]) => rows.filter((r) => r.metric_id === id);
     return structuredClone({
@@ -271,9 +279,9 @@ export class MemoryRepository implements Repository {
     };
   }
 
-  private carryOut(id: string, plan: Plan): MetricDef {
+  private carryOut(id: string, plan: Plan, deleted = false): MetricDef {
     this.apply(plan.writes);
-    return this.metric(id);
+    return this.metric(id, deleted);
   }
 
   /** A plan's rows written: new rows added, changed ones changed in place. */

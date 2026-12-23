@@ -1,6 +1,7 @@
 /* Shared helpers with no app state: dates, number formatting, motion. Dates and numbers are written the way the
    page's language writes them (en-GB or es-ES, from i18n.ts). */
 import { locale, t } from './i18n';
+import { dayOf } from './model/day';
 import type { MetricVersionRow } from './model/types';
 
 /** What writing an amount needs from the version it is measured with: its unit and its time format. */
@@ -63,6 +64,9 @@ export const weekdayShort = (s: string): string => fmtDate(s, { weekday: 'short'
 export const monthName = (m: string): string => fmtDate(m + '-01', { month: 'long', year: 'numeric' });
 /** A font size of `px` at the normal text size, scaled by the text size setting (--text-scale in style.css). */
 export const textPx = (px: number): string => `calc(${px}px * var(--text-scale))`;
+/** The calendar day, on this device's clock, of an instant stored in UTC (a change's or a deletion's time). */
+export const localDayOf = (iso: string): string => dayOf(new Date(iso), 0);
+
 export const fmtTime = (iso: string): string =>
   new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 

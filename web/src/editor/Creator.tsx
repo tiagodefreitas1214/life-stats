@@ -27,6 +27,7 @@ import { SaveScreen, type Blocker, type Said } from './SaveScreen';
 import { categoryName, categoryOf, issueText, say } from './say';
 import { changedLines } from './entries';
 import { goalPreview } from './goalPreview';
+import { bringBack } from './lifecycle';
 
 type Screen = 1 | 2 | 3 | 4;
 const NO_LOG: MetricLog = new Map();
@@ -178,9 +179,14 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
       );
     }
   };
+  /** Open a metric already yours in the editor; one archived or deleted is brought back first, with its values. */
   const openExisting = (def: MetricDef) => {
     if (touched && !window.confirm(t('editor.discard'))) return;
-    void openEditor(def.metric.id);
+    bringBack(def)
+      .then(() => openEditor(def.metric.id))
+      .catch((e: unknown) =>
+        setFailed(t('lifecycle.notChanged', { message: e instanceof Error ? e.message : String(e) })),
+      );
   };
 
   const blockers: Blocker[] = SCREENS.flatMap((n) =>

@@ -710,7 +710,7 @@
     "metrics": {
       "group": "Metrics",
       "label": "Your metrics",
-      "help": "Every metric, by category. Create one here, or at the end of the Log.",
+      "help": "Every metric in use, by category. Create one here, or at the end of the Log.",
       "amountIn": "Amount ({{unit}})",
       "rating": "Rating {{low}} to {{high}}",
       "up": "Move {{name}} up",
@@ -748,7 +748,8 @@
       "tags": "Tags",
       "description": "Description",
       "yes": "yes",
-      "no": "no"
+      "no": "no",
+      "deleted": "{{name}} (deleted)"
     }
   },
   "editor": {
@@ -881,11 +882,17 @@
       "strict": "Strict",
       "strictHint": "The first slip breaks the streak. Off, it takes a second slip within 7 days, or a third within 30.",
       "noneExample": "no smoking, no alcohol",
-      "way": { "higher": "higher", "lower": "lower" },
+      "way": {
+        "higher": "higher",
+        "lower": "lower"
+      },
       "betterQuestion": "This metric says {{better}} is better, but this goal aims {{goal}}. Which way is good?",
       "betterChange": "Change to {{goal}}",
       "betterKeep": "Keep {{better}}",
-      "sum": { "total": "a total", "average": "an average" },
+      "sum": {
+        "total": "a total",
+        "average": "an average"
+      },
       "summaryQuestion": "Stats sums this metric up as {{summary}}, but this goal is {{goal}}. How should Stats sum it up?",
       "summaryChange": "Change to {{goal}}",
       "summaryKeep": "Keep {{summary}}"
@@ -1003,7 +1010,8 @@
       "icon": "Icon",
       "color": "Colour",
       "priority": "Priority",
-      "in_records": "In Records"
+      "in_records": "In Records",
+      "state": "State"
     },
     "timeFormat": {
       "hm": "hours and minutes (3:45)",
@@ -1025,7 +1033,18 @@
     "undoQuestion": "Each field this change set goes back to what it was before it.",
     "undoConfirm": "Undo this change",
     "kept": "A later change set these again, so they stay as they are: {{fields}}.",
-    "undoneStatus": "Undone. The undo is in the history too, and can be undone."
+    "undoneStatus": "Undone. The undo is in the history too, and can be undone.",
+    "kind": {
+      "archive": "Archived",
+      "unarchive": "Back in use",
+      "delete": "Deleted",
+      "restore": "Restored"
+    },
+    "state": {
+      "active": "in use",
+      "archived": "archived",
+      "deleted": "deleted"
+    }
   },
   "issue": {
     "nameLength": "A name has 1 to {{max}} characters, not only spaces.",
@@ -1085,6 +1104,7 @@
     "firstDayPastVersion": "The first day must be before {{day}}, when it started being measured another way.",
     "undoCreate": "Creating a metric can't be undone: delete it instead.",
     "undoTwice": "This change was already undone.",
+    "undoState": "Archiving, deleting or bringing a metric back is undone by its opposite: unarchive, restore, archive or delete it.",
     "undoLater": "A later change ({{day}}) changed this metric again: undo that one first."
   },
   "effect": {
@@ -1138,5 +1158,30 @@
     "retired_other": "“{{name}}” is no longer offered. {{count}} days used it: they keep it, as a retired level.",
     "levelBack": "“{{name}}” is offered again.",
     "laterKeeps": "From {{day}}, {{field}} stays as a later change set it."
+  },
+  "lifecycle": {
+    "archived": "Archived",
+    "deleted": "Deleted",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "restore": "Restore",
+    "unarchiveLabel": "Unarchive {{name}}",
+    "deleteLabel": "Delete {{name}}",
+    "restoreLabel": "Restore {{name}}",
+    "did": {
+      "archive": "Archived {{name}}: no longer asked for on the Log, still in Stats, Records and the Timeline.",
+      "unarchive": "{{name}} is back on the Log.",
+      "delete": "Deleted {{name}}. Every value is kept: restore it from Settings → Metrics.",
+      "restore": "{{name}} is back, with every value."
+    },
+    "undo": "Undo",
+    "undoLabel": "Undo: {{name}} as it was",
+    "close": "Close the message",
+    "notChanged": "Not changed: {{message}}",
+    "archivedGroup": "Archived",
+    "archivedHelp": "No longer asked for on the Log; still in Stats, Records, the Timeline and the exports.",
+    "deletedGroup": "Deleted metrics",
+    "deletedHelp": "Shown only here and in the exports, with every value kept. Restore brings one back as it was.",
+    "deletedOn": "Deleted {{day}}"
   }
 }

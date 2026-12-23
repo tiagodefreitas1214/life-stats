@@ -76,25 +76,37 @@ function changed() {
 /** What describes the metrics, as loaded. */
 export function setDefinitions(defs: Definitions) {
   DEFS = defs;
-  GROUPS = buildGroups(defs);
-  CAT_OF = new Map(GROUPS.flatMap((g) => g.metrics.map((d) => [d.metric.id, g.cat] as const)));
+  regroup();
   forgetAll();
   changed();
 }
 
+/** The groups, all and active, and each metric's category, from DEFS. */
+function regroup() {
+  GROUPS = DEFS ? buildGroups(DEFS) : [];
+  ACTIVE = GROUPS.map((g) => ({ cat: g.cat, metrics: g.metrics.filter((d) => !isArchived(d)) })).filter(
+    (g) => g.metrics.length,
+  );
+  CAT_OF = new Map(GROUPS.flatMap((g) => g.metrics.map((d) => [d.metric.id, g.cat] as const)));
+}
+
 /**
- * One metric as just created or changed: it takes its place among the others (by position), and only its readings
- * are read again, unless it moves where the data starts.
+ * One metric as just created, changed, archived, deleted or restored: a live one takes its place among the others
+ * (by position), a deleted one goes to the deleted list, and only its readings are read again, unless it moves
+ * where the data starts.
  */
 export function putMetric(def: MetricDef) {
   if (!DEFS) return;
+  const id = def.metric.id;
   const startBefore = dataStartDay();
-  const others = DEFS.metrics.filter((d) => d.metric.id !== def.metric.id);
+  const others = DEFS.metrics.filter((d) => d.metric.id !== id);
+  const gone = DEFS.deleted.filter((d) => d.def.metric.id !== id);
   const at = others.findIndex((d) => d.metric.position > def.metric.position);
-  const metrics = at < 0 ? [...others, def] : [...others.slice(0, at), def, ...others.slice(at)];
-  DEFS = { ...DEFS, metrics };
-  GROUPS = buildGroups(DEFS);
-  CAT_OF = new Map(GROUPS.flatMap((g) => g.metrics.map((d) => [d.metric.id, g.cat] as const)));
+  const live = def.metric.deleted_at === null;
+  const metrics = !live ? others : at < 0 ? [...others, def] : [...others.slice(0, at), def, ...others.slice(at)];
+  const deleted = live ? gone : [{ def, deletedAt: def.metric.deleted_at!, eraseDueAt: null }, ...gone];
+  DEFS = { ...DEFS, metrics, deleted };
+  regroup();
   START = undefined;
   if (dataStartDay() !== startBefore) KEPT.clear();
   else KEPT.delete(def.metric.id);
@@ -312,6 +324,7 @@ export function today(): string {
 // ------------------------------------------------------------ the metrics, grouped
 // Built once per set of definitions instead of on every lookup: catOf() runs for every metric on every render.
 let GROUPS: { cat: CategoryWithSlot; metrics: MetricDef[] }[] = [];
+let ACTIVE: { cat: CategoryWithSlot; metrics: MetricDef[] }[] = [];
 let CAT_OF = new Map<string, CategoryWithSlot>();
 // Its name is read each time, so it follows the page's language.
 const OTHER: CategoryWithSlot = {
@@ -334,8 +347,12 @@ function buildGroups(defs: Definitions) {
   return [...groups, other].filter((g) => g.metrics.length).map(({ cat, metrics }) => ({ cat, metrics }));
 }
 
-/** Every metric, grouped by category in its order: what the Log, Stats and Records list. */
+/** Every live metric, archived ones too, grouped by category in its order: what Stats, Records and the Timeline list. */
 export const groupedDefs = (): { cat: CategoryWithSlot; metrics: MetricDef[] }[] => GROUPS;
+/** The metrics still in use, grouped the same way: what the Log asks for. */
+export const activeGroups = (): { cat: CategoryWithSlot; metrics: MetricDef[] }[] => ACTIVE;
+/** True for an archived metric: kept, shown in Stats, Records and the Timeline, but no longer asked for. */
+export const isArchived = (def: MetricDef) => def.metric.state === 'archived';
 
 const catColor = (c: CategoryWithSlot) => (c.slot ? 'var(--cat-' + c.slot + ')' : 'var(--muted)');
 /** A category's colour as a React style: { '--cat': … }. */

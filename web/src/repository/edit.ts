@@ -41,7 +41,16 @@ import {
 import { changeRow, inHistoryOrder, type ParsedChange } from './history';
 import { checkDay } from './rules';
 import { RowSet, rowKey, same, type RowWrite } from './rowset';
-import type { AnswerFields, EditChoices, FieldChange, GoalDraft, GoalFields, MetricDraft, MetricFields } from './types';
+import type {
+  AnswerFields,
+  ChangeKind,
+  EditChoices,
+  FieldChange,
+  GoalDraft,
+  GoalFields,
+  MetricDraft,
+  MetricFields,
+} from './types';
 import {
   ANSWER_COLUMNS,
   answerOf,
@@ -227,7 +236,7 @@ export function finish(
   set: RowSet,
   ctx: PlanContext,
   rows: RowMaker,
-  change: { id: string; kind: 'edit' | 'undo'; from: Day | null; undoes: string | null; fields: FieldChange[] },
+  change: { id: string; kind: ChangeKind; from: Day | null; undoes: string | null; fields: FieldChange[] },
   own: { before: Record<string, Own | null>; after: Record<string, Own> },
 ): Plan {
   const next = set.def();

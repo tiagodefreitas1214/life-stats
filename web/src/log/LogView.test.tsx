@@ -15,6 +15,8 @@ import { NOW } from '../testing/model';
 import { longDate } from '../util';
 import { EditorHost } from '../editor/Creator';
 import { closeEditor } from '../editor/open';
+import { closeNotice } from '../shell/notice';
+import { NoticeBar } from '../shell/NoticeBar';
 import { LogView } from './LogView';
 import { flushSave, loadDay, setDayUi } from './session';
 
@@ -419,4 +421,50 @@ test('each card’s menu opens its metric’s History', async () => {
   expect(dialog.getByRole('heading', { level: 2 }).textContent).toBe('History');
   expect((card.querySelector('details.cardmenu') as HTMLDetailsElement).open).toBe(false);
   act(() => closeEditor());
+});
+
+test('Archive and Delete in a card’s menu happen at once, say so with Undo, and Undo brings the card back', async () => {
+  render(
+    <>
+      <LogView />
+      <NoticeBar />
+    </>,
+  );
+  const bar = () => document.querySelector('.noticebar') as HTMLElement;
+  const choose = async (key: string, name: string, action: string) => {
+    const card = document.getElementById('card-' + metricId(key))!;
+    fireEvent.click(within(card).getByLabelText('Options for ' + name));
+    await act(async () => fireEvent.click(within(card).getByRole('button', { name: action })));
+  };
+
+  await choose('coffee', 'Coffee', 'Archive');
+  expect(confirm).not.toHaveBeenCalled();
+  expect(document.getElementById('card-' + metricId('coffee'))).toBeNull();
+  expect(bar().textContent).toContain('Archived Coffee: no longer asked for on the Log');
+  const undo = within(bar()).getByRole('button', { name: 'Undo: Coffee as it was' });
+  expect(document.activeElement).toBe(undo); // the card that had the focus is gone
+  expect((await repo.getDefinitions()).metrics.find((d) => d.metric.id === metricId('coffee'))?.metric.state).toBe(
+    'archived',
+  );
+  await act(async () => fireEvent.click(undo));
+  expect(document.getElementById('card-' + metricId('coffee'))).not.toBeNull();
+  expect(bar().textContent).toContain('Coffee is back on the Log.');
+
+  await choose('gym', 'Gym', 'Delete');
+  expect(document.getElementById('card-' + metricId('gym'))).toBeNull();
+  expect(bar().textContent).toContain('Deleted Gym. Every value is kept');
+  expect(loggedDay('2026-12-07')?.values[metricId('gym')]?.value).toBe(1);
+  await act(async () => fireEvent.click(within(bar()).getByRole('button', { name: 'Undo: Gym as it was' })));
+  expect(document.getElementById('card-' + metricId('gym'))).not.toBeNull();
+  expect((await repo.getHistory(metricId('gym'))).map((c) => c.kind)).toEqual(['restore', 'delete']);
+  act(() => closeNotice());
+});
+
+test('a day with values only of archived metrics has no "Delete this day"', async () => {
+  await repo.saveValues('2026-12-08', { [metricId('coffee')]: { value: 2 } });
+  seedStore({ log: await repo.getLog(), repository: repo });
+  putMetric(await repo.setArchived(metricId('coffee'), true));
+  loadDay('2026-12-08');
+  render(<LogView />);
+  expect(button('Delete this day').hidden).toBe(true);
 });

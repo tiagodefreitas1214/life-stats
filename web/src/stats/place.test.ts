@@ -1,7 +1,9 @@
 // Where the Stats tab is: read from the address, changed by the controls, and written back to the address.
 import { beforeEach, expect, test } from 'vitest';
 import { fakeToday } from '../testing/clock';
+import { putMetric } from '../data';
 import { defOf, seedStore } from '../testing/fixtures';
+import { NOW } from '../testing/model';
 import { metricId } from '../testing/local';
 import { statsLog } from './fixtures';
 import {
@@ -13,6 +15,7 @@ import {
   choosePreset,
   comparedMetric,
   currentRange,
+  forgetChartMetric,
   getPlace,
   startStatsPlace,
   statsHashParts,
@@ -83,4 +86,21 @@ test('comparing a metric with itself compares with nothing', () => {
   chooseMetric(id('happy'));
   startStatsPlace({ view: 'stats', metric: id('happy'), compare: id('happy') });
   expect(comparedMetric()).toBeNull();
+});
+
+test('a metric deleted while Stats is open is charted, compared and written in the address no more', () => {
+  startStatsPlace({ view: 'stats', metric: id('happy'), compare: id('coffee') });
+  const gone = (key: string) => putMetric({ ...defOf(key), metric: { ...defOf(key).metric, deleted_at: NOW } });
+  gone('coffee'); // the store has it apart, with the deleted ones
+  expect(comparedMetric()).toBeNull();
+  expect(statsHashParts()).toEqual(['range=week', 'metric=' + id('happy')]);
+  forgetChartMetric(id('coffee'));
+  expect(getPlace()).toMatchObject({ metric: id('happy'), compare: '' });
+  gone('happy');
+  forgetChartMetric(id('happy'));
+  expect(chartedMetric()?.metric.id).toBe(id('sleep'));
+  expect(getPlace().metric).toBe('');
+  // At start, an address naming a deleted metric is read as if it named none.
+  startStatsPlace({ view: 'stats', metric: id('happy'), compare: id('coffee') });
+  expect(getPlace()).toMatchObject({ metric: '', compare: '' });
 });

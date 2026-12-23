@@ -1,13 +1,16 @@
-// "Metrics" on the Settings tab: every metric, grouped by category in its order, with how it is answered and its
-// goal in words; Move up, Move down, Edit and History for each; and "+ New metric". The order is
-// not history: moving back is the undo.
+// "Metrics" on the Settings tab: every metric in use, grouped by category in its order, with how it is answered and
+// its goal in words; Move up, Move down, Edit and History for each; and "+ New metric". The order is not history:
+// moving back is the undo. Below them the archived metrics (Unarchive, History, Delete) and the deleted ones
+// (Restore), each done at once and said in a message with Undo.
 import { useState } from 'react';
-import { DEFS, groupedDefs, repository, setDefinitions, today } from '../data';
+import { activeGroups, catOf, DEFS, isArchived, repository, setDefinitions, today } from '../data';
+import { changeNow, type Lifecycle } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory } from '../editor/open';
 import { t } from '../i18n';
 import { versionOn, type MetricDef } from '../metrics/defs';
 import { goalLine } from '../editor/preview';
 import { useStore } from '../useStore';
+import { localDayOf, shortDate } from '../util';
 
 /** How a metric is answered, in words: "Yes / no", "Amount (min)", "Rating 0 to 10", "Levels". */
 export function answerText(def: MetricDef, day: string): string {
@@ -39,7 +42,9 @@ async function move(list: readonly MetricDef[], i: number, by: -1 | 1) {
 export function Metrics() {
   useStore();
   const day = today();
-  const groups = DEFS ? groupedDefs() : [];
+  const groups = DEFS ? activeGroups() : [];
+  const archived = DEFS ? DEFS.metrics.filter(isArchived) : [];
+  const deleted = DEFS?.deleted ?? [];
   const [failed, setFailed] = useState('');
   const moveOr = (list: readonly MetricDef[], i: number, by: -1 | 1) => {
     setFailed('');
@@ -130,6 +135,87 @@ export function Metrics() {
           </button>
         </div>
       </div>
+      {archived.length ? (
+        <div className="setting" id="setting-archived">
+          <div className="sethead">
+            <b>{t('lifecycle.archivedGroup')}</b>
+            <span className="hint">{t('lifecycle.archivedHelp')}</span>
+          </div>
+          <div className="metriclist">
+            <ul>
+              {archived.map((d) => {
+                const name = d.metric.name;
+                return (
+                  <li key={d.metric.id} id={'set-metric-' + d.metric.id}>
+                    <div className="grow">
+                      <b data-user-text>{name}</b>
+                      <span className="hint" data-user-text>
+                        {catOf(d).label} · {answerText(d, day)}
+                      </span>
+                    </div>
+                    <span className="metricbtns">
+                      <StateButton def={d} action="unarchive" />
+                      <button
+                        className="textbtn"
+                        type="button"
+                        aria-label={t('history.openLabel', { name })}
+                        onClick={() => void openHistory(d.metric.id)}
+                      >
+                        {t('history.open')}
+                      </button>
+                      <StateButton def={d} action="delete" />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      ) : null}
+      {deleted.length ? (
+        <div className="setting" id="setting-deleted">
+          <div className="sethead">
+            <b>{t('lifecycle.deletedGroup')}</b>
+            <span className="hint">{t('lifecycle.deletedHelp')}</span>
+          </div>
+          <div className="metriclist">
+            <ul>
+              {deleted.map(({ def: d, deletedAt }) => (
+                <li key={d.metric.id} id={'set-metric-' + d.metric.id}>
+                  <div className="grow">
+                    <b data-user-text>{d.metric.name}</b>
+                    <span className="hint">{t('lifecycle.deletedOn', { day: shortDate(localDayOf(deletedAt)) })}</span>
+                  </div>
+                  <span className="metricbtns">
+                    <StateButton def={d} action="restore" />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+/**
+ * Unarchive, Delete or Restore, done at once: the row moves to another list, so the focus goes to the message's
+ * Undo, and Undo puts it back on this row's button.
+ */
+function StateButton({ def, action }: { def: MetricDef; action: Exclude<Lifecycle, 'archive'> }) {
+  const { id, name } = def.metric;
+  const back = () =>
+    document.querySelector<HTMLElement>(`#set-metric-${CSS.escape(id)} [data-state="${action}"]`)?.focus();
+  return (
+    <button
+      className={'textbtn' + (action === 'delete' ? ' danger' : '')}
+      type="button"
+      data-state={action}
+      aria-label={t('lifecycle.' + action + 'Label', { name })}
+      onClick={() => void changeNow(def, action, { focus: true, focusAfterUndo: back })}
+    >
+      {t(action === 'delete' ? 'common.delete' : 'lifecycle.' + action)}
+    </button>
   );
 }

@@ -9,6 +9,7 @@ import { catVars, dataStartDay, DEFS, groupedDefs, today } from '../data';
 import { t } from '../i18n';
 import { firstDay, type MetricDef } from '../metrics/defs';
 import { useStore } from '../useStore';
+import { ArchivedMark } from '../components/ArchivedMark';
 import {
   loggingRow,
   metricRows,
@@ -100,6 +101,7 @@ function MetricCard({ def, range, scope }: { def: MetricDef; range: Range; scope
         <span className="rec-name">
           <CatDot />
           <span data-user-text>{def.metric.name}</span>
+          <ArchivedMark def={def} />
         </span>
         {first ? <span className="hint">{t('records.since', { span: spanText(first, first) })}</span> : null}
       </div>

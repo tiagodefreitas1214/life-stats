@@ -559,3 +559,20 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
   changes, so a goal from today, which judges no past day differently, shows none.
 - Levels ranked again for all days get the same preview, as the goals follow their level and the days score anew.
 - When the goal in force counts in another unit (days instead of weeks), the preview says its streak starts again.
+
+**Archive, delete, restore** (step 5.6a)
+
+- Archive and Delete, in each Log card's ⋯ menu, happen at once. A message at the bottom of the page says what
+  happened, with Undo, and takes the focus, as the card is gone; it goes on its own after 12 seconds unless the
+  pointer or the focus is on it. Undo is the opposite action (unarchive, restore), not History's Undo: archiving,
+  deleting and bringing back are each an entry in History, which offers no Undo on them, and the repository refuses
+  one.
+- Settings → Metrics lists the metrics in use, then "Archived" (Unarchive, History, Delete), then "Deleted metrics"
+  (Restore). A deleted metric that was archived comes back archived.
+- Screen 1 offers Restore for an archived or deleted metric with that name: it comes back into use, restored and
+  unarchived, and its editor opens.
+- "Delete this day" on the Log removes only the values of the metrics the Log shows; an archived or deleted metric's
+  value that day stays, so restoring brings every value back. The button shows only when the Log shows a value.
+- A metric deleted while the page is open stops being charted, compared or explained in a pair, and the address stops
+  naming it; an address that names a deleted metric is read as if it named none.
+- The days CSV lists the archived metrics among the others, then a column per deleted one, "Name (deleted)".

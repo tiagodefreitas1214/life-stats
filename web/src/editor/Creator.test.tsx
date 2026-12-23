@@ -5,7 +5,7 @@
 // "required" on; a metric that already has the word can be opened in the editor instead.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { DEFS } from '../data';
+import { DEFS, putMetric } from '../data';
 import { LogView } from '../log/LogView';
 import { loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
@@ -216,6 +216,27 @@ test('a metric that already has the word in its name can be opened in the editor
   press('1 Name');
   expect(box('Name').value).toBe('Sleep');
   expect(screen.queryByText('Already yours')).toBeNull(); // its own name isn't offered
+});
+
+test('one archived or deleted with that word is offered back: Restore brings it into use and opens its editor', async () => {
+  putMetric(await repo.setArchived(metricId('coffee'), true));
+  putMetric(await repo.setDeleted(metricId('gym'), true));
+  await open();
+  type('Name', 'coffee');
+  const match = screen.getByText('Coffee', { selector: '[data-user-text]' }).closest('li')!;
+  expect(match.textContent).toContain('Archived');
+  await act(async () => press('Restore Coffee'));
+  expect(heading()).toBe('Preview and save');
+  expect((await stored('coffee')).metric.state).toBe('active');
+
+  act(() => closeEditor());
+  await act(() => openCreator());
+  type('Name', 'gym');
+  expect(screen.getByText('Gym', { selector: '[data-user-text]' }).closest('li')!.textContent).toContain('Deleted');
+  await act(async () => press('Restore Gym'));
+  expect(heading()).toBe('Preview and save');
+  expect((await stored('gym')).metric.deleted_at).toBeNull();
+  expect((await repo.getHistory(metricId('gym'))).map((c) => c.kind)).toEqual(['restore', 'delete']);
 });
 
 // ------------------------------------------------------------ editing

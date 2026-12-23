@@ -3,7 +3,7 @@
 // brought back. Opening a day on the Log tab is only recorded here (LogView.test.tsx covers the tab).
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { putLogDay, setLog } from '../data';
+import { putLogDay, putMetric, setLog } from '../data';
 import { getDayState, loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
@@ -59,6 +59,12 @@ test('blank days newest first, with their blank required metrics; Skip all only 
     { day: longDate('2026-12-04'), neverSaved: true, skipAll: false, chips: ['Sleep'] },
   ]);
   expect(screen.queryByText('Skipped')).toBeNull();
+});
+
+test('an archived metric is no longer asked for: its blank days are not missing', async () => {
+  putMetric(await repo.setArchived(metricId('sleep'), true));
+  render(<MissingView />);
+  expect(rows()).toEqual([{ day: longDate('2026-12-06'), neverSaved: true, skipAll: false, chips: ['Gym'] }]);
 });
 
 test('a skipped value leaves the list, is saved, and can be brought back from Skipped', async () => {

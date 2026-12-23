@@ -158,7 +158,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
       const reload =
         'this page was loaded with a different list of metrics; reload it (F5) and make the change again. Nothing was saved';
       await expect(repo.saveValues(day(2), { [id('sleep')]: n(7), 'no-such-metric': n(1) })).rejects.toThrow(reload);
-      await subject.archive(id('coffee'));
+      await repo.setArchived(id('coffee'), true);
       await expect(repo.saveValues(day(2), { [id('sleep')]: n(7), [id('coffee')]: n(1) })).rejects.toThrow(reload);
       expect(await repo.getLog()).toEqual([]);
     });

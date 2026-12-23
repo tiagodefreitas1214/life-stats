@@ -2,7 +2,7 @@
 // (metrics/reading.ts). Each version's `required` is the only rule: the "Required from" setting is gone, and a day
 // before a metric's first day, or paused, is never asked for. No DOM: the Missing data tab and the Log tab's
 // reminder both draw from here.
-import { DEFS, readingsOf, today } from '../data';
+import { DEFS, isArchived, readingsOf, today } from '../data';
 
 /** A metric as Missing data names it. */
 export interface BlankMetric {
@@ -23,6 +23,7 @@ function blankDays(kind: 'unanswered' | 'skipped'): BlankDay[] {
   const now = today();
   const byDay = new Map<string, BlankMetric[]>();
   for (const def of DEFS.metrics) {
+    if (isArchived(def)) continue; // no longer asked for: its blank days aren't missing
     for (const r of readingsOf(def)) {
       if (r.day >= now) break;
       if (r.kind !== kind || !r.version?.required) continue;

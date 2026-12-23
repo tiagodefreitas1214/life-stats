@@ -107,6 +107,18 @@ describe('entries', () => {
     ]);
   });
 
+  test('archived, deleted, back: each titled, its state before and after, none with an Undo', async () => {
+    await repo.setArchived(metricId('coffee'), true);
+    await repo.setArchived(metricId('coffee'), false);
+    await repo.setDeleted(metricId('coffee'), true);
+    await repo.setDeleted(metricId('coffee'), false);
+    const all = await history('coffee');
+    expect(all.map((c) => titleOf(c, all))).toEqual(['Restored', 'Deleted', 'Back in use', 'Archived']);
+    expect(all.map(canUndo)).toEqual([false, false, false, false]);
+    const lines = linesOf(all[3]!, await def('coffee'), categoryOf);
+    expect(lines.map((l) => [l.label, text(l.before), text(l.after)])).toEqual([['State', 'in use', 'archived']]);
+  });
+
   test('an undo says which change it undid, and the undone one has no Undo any more', async () => {
     await edit('sleep', (d) => {
       d.metric.name = 'Night sleep';

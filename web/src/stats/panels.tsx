@@ -11,6 +11,7 @@ import { bucketsOf, dayValues, shownOf, startIn, unitShort, type Shown } from '.
 import { listDays, longDate, monthShort, shortDate, weekdayAbbr, weekdayShort } from '../util';
 import { loggedCell, monthCell } from './tables';
 import { weekdays } from './weekdays';
+import { ArchivedMark } from '../components/ArchivedMark';
 
 /** Each metric month by month; a click opens that month of that metric in the chart. */
 export function MonthsPanel(p: {
@@ -60,9 +61,12 @@ export function MonthsPanel(p: {
                   .filter((row) => row !== null)
                   .map(({ s, dv }) => (
                     <tr key={g.cat.key + '|' + s.key}>
-                      <th scope="row" data-user-text>
-                        {s.short}
-                        <span className="unit">{unitShort(s)}</span>
+                      <th scope="row">
+                        <span data-user-text>{s.short}</span>
+                        <span className="unit" data-user-text>
+                          {unitShort(s)}
+                        </span>
+                        <ArchivedMark def={s.def} />
                       </th>
                       {months.map((b) => {
                         const c = monthCell(s, b, dv);
@@ -157,6 +161,7 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: Metr
                       >
                         {r.s.short}
                       </button>
+                      <ArchivedMark def={r.s.def} />
                     </th>
                     {w.order
                       .map((i) => [i, r.cells[i]!] as const)
@@ -234,8 +239,9 @@ export const LoggedPanel = memo(function LoggedPanel({
             <tr>
               <th className="daycol">{t('logged.day')}</th>
               {ms.map((s) => (
-                <th key={s.key} data-user-text>
-                  {shortName(s.def)}
+                <th key={s.key}>
+                  <span data-user-text>{shortName(s.def)}</span>
+                  <ArchivedMark def={s.def} />
                 </th>
               ))}
             </tr>

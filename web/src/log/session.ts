@@ -153,7 +153,9 @@ export async function deleteDay(): Promise<void> {
   while (saving) await saving;
   try {
     await repository().deleteDay(day);
-    putLogDay(day, null);
+    // An archived or deleted metric's values that day stay: the store keeps them as the repository does.
+    const [left] = await repository().getLog({ from: day, to: day });
+    putLogDay(day, left ?? null);
     loadDay(day);
     update({ status: { kind: 'deleted' } });
   } catch (e) {
