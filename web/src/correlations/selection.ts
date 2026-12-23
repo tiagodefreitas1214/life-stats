@@ -44,6 +44,11 @@ export function openPair(a: string, b: string) {
   if (detail) scrollToView(detail);
 }
 
-/** The pair and the lag for the address. */
+/** A metric deleted while the page is open: a pair it was in is no longer picked. */
+export function forgetPairMetric(id: string) {
+  if (selection.pair?.includes(id)) update({ ...selection, pair: null });
+}
+
+/** The pair and the lag for the address; a pair whose metric is gone is left out. */
 export const corrHashParts = (): string[] =>
-  (selection.pair ? ['pair=' + selection.pair.join(',')] : []).concat(selection.lag ? ['lag=1'] : []);
+  (selection.pair?.every(isMetric) ? ['pair=' + selection.pair.join(',')] : []).concat(selection.lag ? ['lag=1'] : []);

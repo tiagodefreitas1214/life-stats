@@ -16,6 +16,7 @@ import type { Repository } from './repository/types';
 import { RecordsView } from './records/RecordsView';
 import { SettingsView } from './settings/SettingsView';
 import { BrandLogo } from './shell/BrandLogo';
+import { NoticeBar } from './shell/NoticeBar';
 import { hashFor, readHash } from './shell/hash';
 import { Panel } from './shell/Panel';
 import { Tabs } from './shell/Tabs';
@@ -127,6 +128,7 @@ export function App({ repo }: { repo: Repository }) {
       })}
       <TipLayer />
       <EditorHost />
+      <NoticeBar />
     </>
   );
 }

@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
 import { CardBoundary } from '../components/CardBoundary';
-import { catVars, groupedDefs } from '../data';
+import { activeGroups, catVars, groupedDefs, isArchived } from '../data';
 import { t } from '../i18n';
 import { TimeSeries, type TimeSeriesProps } from '../charts/TimeSeries';
 import { MIN_PAIR_DAYS, pairValues, pearson } from '../correlations/maths';
@@ -16,6 +16,7 @@ import { isAverage, levelNameOf, measuredBefore, shownOf, yLabelFor, type Gran, 
 import { fmt, fmt1, fmtClock, isHM, listDays, plural, shortDate } from '../util';
 import { chooseCompare, chooseDates, chooseGran, chooseMetric, type StatsPlace } from './place';
 import { UNIT_WORD, chartGran, legendItems, overTime, seriesSummary, type Series } from './series';
+import { ArchivedMark } from '../components/ArchivedMark';
 
 const GRANS: Gran[] = ['day', 'week', 'month'];
 /** "Day", "Week", "Month": a grouping's button, and the table's first column. */
@@ -88,6 +89,7 @@ export function OverTime(p: {
           <div className="serieshead">
             <CatDot />
             <b data-user-text>{s.s.name}</b>
+            <ArchivedMark def={s.s.def} />
             <span>{seriesSummary(s, chart.gran)}</span>
           </div>
           {s.withData.length ? (
@@ -178,17 +180,26 @@ export function OverTime(p: {
   );
 }
 
-/** The metrics by category, for both selects. */
+/** The metrics in use by category, then the archived ones, for both selects. */
 function MetricOptions() {
-  return groupedDefs().map((g) => (
-    <optgroup key={g.cat.key} label={g.cat.label}>
-      {g.metrics.map((x) => (
-        <option key={x.metric.id} value={x.metric.id} data-user-text>
-          {x.metric.name}
-        </option>
-      ))}
-    </optgroup>
-  ));
+  const archived = groupedDefs().flatMap((g) => g.metrics.filter(isArchived));
+  const option = (x: MetricDef) => (
+    <option key={x.metric.id} value={x.metric.id} data-user-text>
+      {x.metric.name}
+    </option>
+  );
+  return [
+    ...activeGroups().map((g) => (
+      <optgroup key={g.cat.key} label={g.cat.label}>
+        {g.metrics.map(option)}
+      </optgroup>
+    )),
+    archived.length ? (
+      <optgroup key="archived" label={t('lifecycle.archivedGroup')}>
+        {archived.map(option)}
+      </optgroup>
+    ) : null,
+  ];
 }
 
 /** What each chart draws, made once per draw so moving the crosshair doesn't plan the charts again. */

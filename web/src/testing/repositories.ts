@@ -12,8 +12,6 @@ export interface Subject {
   repo: Repository;
   /** What is wrong with the rows underneath. */
   problems: () => Promise<Problem[]>;
-  /** The metric archived, as the Repository will from step 5.6. */
-  archive: (metric: string) => Promise<void>;
   /** Every value and +1 row as stored, deleted ones too: what no change of a metric may touch. */
   logged: () => Promise<Row[]>;
 }
@@ -28,7 +26,6 @@ export const REPOSITORIES: [string, () => Promise<Subject>][] = [
       return {
         repo,
         problems: async () => checkRows(repo.rows()),
-        archive: async (metric) => repo.archive(metric),
         logged: async () => {
           const rows = repo.rows();
           return [...rows.get('metric_values')!, ...rows.get('metric_increments')!].sort(byId);
@@ -43,15 +40,6 @@ export const REPOSITORIES: [string, () => Promise<Subject>][] = [
       return {
         repo,
         problems: () => checkModel(db),
-        archive: async (metric) => {
-          const now = new Date().toISOString();
-          await db.batch([
-            {
-              sql: `UPDATE metrics SET state = 'archived', archived_at = ?, updated_at = ? WHERE id = ?`,
-              params: [now, now, metric],
-            },
-          ]);
-        },
         logged: async () =>
           [
             ...(await db.query('SELECT * FROM metric_values')),

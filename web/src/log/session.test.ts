@@ -1,7 +1,7 @@
 // The open day's saving: a short wait after the last change, one save at a time, only what was touched sent, failures
 // kept for Retry, the guard against an old list of metrics, deleting, and moving between days.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { loggedDay } from '../data';
+import { loggedDay, setDefinitions } from '../data';
 import type { MemoryRepository } from '../repository/memory';
 import type { Answer, LoggedDay, Repository } from '../repository/types';
 import { logged, memoryRepository, seedStore } from '../testing/fixtures';
@@ -103,7 +103,7 @@ test('a failed save keeps the changes, says why, and Retry saves them', async ()
 });
 
 test('a metric archived since the page loaded is refused, and nothing is saved', async () => {
-  repo.archive(id('coffee'));
+  await repo.setArchived(id('coffee'), true);
   setValue(id('sleep'), n(8));
   setValue(id('coffee'), n(2));
   expect(await flushSave()).toBe(false);
@@ -124,6 +124,17 @@ test('deleting a day asks first, cancels its pending save and empties it', async
   expect(await repo.getLog()).toEqual([]);
   expect(loggedDay('2026-12-07')).toBeUndefined();
   expect(getDayState()).toMatchObject({ day: '2026-12-07', dirty: false, draft: {}, status: { kind: 'deleted' } });
+});
+
+test('deleting a day keeps, in the store too, the value of a metric the Log no longer shows', async () => {
+  await repo.saveValues('2026-12-07', { [id('coffee')]: n(2) });
+  await repo.setArchived(id('coffee'), true);
+  seedStore({ log: await repo.getLog(), repository: repo });
+  setDefinitions(await repo.getDefinitions());
+  loadDay('2026-12-07');
+  await deleteDay();
+  expect(held('2026-12-07', 'sleep')).toBeUndefined();
+  expect(held('2026-12-07', 'coffee')).toBe(2);
 });
 
 test('saying no to deleting changes nothing; a delete that fails keeps the changes', async () => {

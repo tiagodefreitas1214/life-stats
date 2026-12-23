@@ -6,6 +6,7 @@ import type { MetricDef } from '../metrics/defs';
 import { shownOf, statOf } from '../stats';
 import { listDays, monthShort, numText } from '../util';
 import { monthBefore, monthSpan } from './events';
+import { ArchivedMark } from '../components/ArchivedMark';
 
 export function MonthNumbers({ month }: { month: string }) {
   const now = today();
@@ -35,8 +36,9 @@ export function MonthNumbers({ month }: { month: string }) {
             </tr>,
             ...g.metrics.map((def) => (
               <tr key={def.metric.id}>
-                <th scope="row" data-user-text>
-                  {def.metric.name}
+                <th scope="row">
+                  <span data-user-text>{def.metric.name}</span>
+                  <ArchivedMark def={def} />
                 </th>
                 <Cell def={def} from={from} to={to} />
                 <Cell def={def} from={pf} to={pt} />

@@ -710,7 +710,7 @@
     "metrics": {
       "group": "Métricas",
       "label": "Tus métricas",
-      "help": "Todas las métricas, por categoría. Crea una aquí o al final del Registro.",
+      "help": "Todas las métricas en uso, por categoría. Crea una aquí o al final del Registro.",
       "amountIn": "Cantidad ({{unit}})",
       "rating": "Valoración de {{low}} a {{high}}",
       "up": "Subir {{name}}",
@@ -748,7 +748,8 @@
       "tags": "Etiquetas",
       "description": "Descripción",
       "yes": "sí",
-      "no": "no"
+      "no": "no",
+      "deleted": "{{name}} (eliminada)"
     }
   },
   "editor": {
@@ -881,11 +882,17 @@
       "strict": "Estricto",
       "strictHint": "La primera recaída rompe la racha. Si no, hace falta una segunda en 7 días, o una tercera en 30.",
       "noneExample": "nada de tabaco, nada de alcohol",
-      "way": { "higher": "más", "lower": "menos" },
+      "way": {
+        "higher": "más",
+        "lower": "menos"
+      },
       "betterQuestion": "Esta métrica dice que {{better}} es mejor, pero este objetivo apunta a {{goal}}. ¿Qué es mejor?",
       "betterChange": "Cambiar a {{goal}}",
       "betterKeep": "Mantener {{better}}",
-      "sum": { "total": "un total", "average": "una media" },
+      "sum": {
+        "total": "un total",
+        "average": "una media"
+      },
       "summaryQuestion": "Estadísticas resume esta métrica como {{summary}}, pero este objetivo es {{goal}}. ¿Cómo debe resumirla?",
       "summaryChange": "Cambiar a {{goal}}",
       "summaryKeep": "Mantener {{summary}}"
@@ -1003,7 +1010,8 @@
       "icon": "Icono",
       "color": "Color",
       "priority": "Prioridad",
-      "in_records": "En Récords"
+      "in_records": "En Récords",
+      "state": "Estado"
     },
     "timeFormat": {
       "hm": "horas y minutos (3:45)",
@@ -1025,7 +1033,18 @@
     "undoQuestion": "Cada campo que fijó este cambio vuelve a lo que era antes de él.",
     "undoConfirm": "Deshacer este cambio",
     "kept": "Un cambio posterior volvió a fijar estos, así que se quedan como están: {{fields}}.",
-    "undoneStatus": "Deshecho. Lo deshecho también queda en el historial, y se puede deshacer."
+    "undoneStatus": "Deshecho. Lo deshecho también queda en el historial, y se puede deshacer.",
+    "kind": {
+      "archive": "Archivada",
+      "unarchive": "De nuevo en uso",
+      "delete": "Eliminada",
+      "restore": "Restaurada"
+    },
+    "state": {
+      "active": "en uso",
+      "archived": "archivada",
+      "deleted": "eliminada"
+    }
   },
   "issue": {
     "nameLength": "Un nombre tiene de 1 a {{max}} caracteres, y no solo espacios.",
@@ -1085,6 +1104,7 @@
     "firstDayPastVersion": "El primer día debe ser antes del {{day}}, cuando se empezó a medir de otra forma.",
     "undoCreate": "Crear una métrica no se puede deshacer: elimínala.",
     "undoTwice": "Este cambio ya se deshizo.",
+    "undoState": "Archivar, eliminar o recuperar una métrica se deshace con lo contrario: desarchívala, restáurala, archívala o elimínala.",
     "undoLater": "Un cambio posterior ({{day}}) volvió a cambiar esta métrica: deshaz ese primero."
   },
   "effect": {
@@ -1138,5 +1158,30 @@
     "retired_other": "«{{name}}» ya no se ofrece. {{count}} días lo usaron: lo conservan, como nivel retirado.",
     "levelBack": "«{{name}}» se ofrece de nuevo.",
     "laterKeeps": "Desde el {{day}}, {{field}} se queda como lo puso un cambio posterior."
+  },
+  "lifecycle": {
+    "archived": "Archivada",
+    "deleted": "Eliminada",
+    "archive": "Archivar",
+    "unarchive": "Desarchivar",
+    "restore": "Restaurar",
+    "unarchiveLabel": "Desarchivar {{name}}",
+    "deleteLabel": "Eliminar {{name}}",
+    "restoreLabel": "Restaurar {{name}}",
+    "did": {
+      "archive": "{{name}} archivada: ya no se pide en el Registro, sigue en Estadísticas, Récords y la Cronología.",
+      "unarchive": "{{name}} vuelve al Registro.",
+      "delete": "{{name}} eliminada. Se guardan todos sus valores: restáurala desde Ajustes → Métricas.",
+      "restore": "{{name}} ha vuelto, con todos sus valores."
+    },
+    "undo": "Deshacer",
+    "undoLabel": "Deshacer: {{name}} como estaba",
+    "close": "Cerrar el mensaje",
+    "notChanged": "Sin cambios: {{message}}",
+    "archivedGroup": "Archivadas",
+    "archivedHelp": "Ya no se piden en el Registro; siguen en Estadísticas, Récords, la Cronología y las exportaciones.",
+    "deletedGroup": "Métricas eliminadas",
+    "deletedHelp": "Solo aparecen aquí y en las exportaciones, con todos sus valores. Restaurar devuelve una tal como estaba.",
+    "deletedOn": "Eliminada el {{day}}"
   }
 }

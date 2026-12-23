@@ -751,6 +751,90 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await refusedAt(repo.undoChange(renamed!.id))).toEqual(['history']);
     });
 
+    // ------------------------------------------------------------ archive, delete, restore (step 5.6a)
+
+    test('archived and back: it stays listed with its state, one History entry each, no value touched', async () => {
+      const archived = await repo.setArchived(id('coffee'), true);
+      expect(archived.metric).toMatchObject({ state: 'archived' });
+      expect(archived.metric.archived_at).not.toBeNull();
+      const defs = await repo.getDefinitions();
+      expect(defs.metrics.find((m) => m.metric.id === id('coffee'))?.metric.state).toBe('archived');
+      expect((await repo.setArchived(id('coffee'), false)).metric).toMatchObject({
+        state: 'active',
+        archived_at: null,
+      });
+      const kinds = (await history('coffee')).map((c) => [c.kind, c.fields]);
+      expect(kinds).toEqual([
+        ['unarchive', [{ field: 'state', before: 'archived', after: 'active' }]],
+        ['archive', [{ field: 'state', before: 'active', after: 'archived' }]],
+      ]);
+      // Archiving what is archived writes nothing.
+      await repo.setArchived(id('coffee'), true);
+      await repo.setArchived(id('coffee'), true);
+      expect(await history('coffee')).toHaveLength(3);
+      // Their opposite is the undo: History's Undo is refused, and nothing is written.
+      const [archivedAgain] = await history('coffee');
+      expect(await refusedAt(repo.undoChange(archivedAgain!.id))).toEqual(['history']);
+      expect(await history('coffee')).toHaveLength(3);
+    });
+
+    test('deleted, it is listed apart with every row; restored, every value is back as it was', async () => {
+      const log = await repo.getLog();
+      const deleted = await repo.setDeleted(id('sleep'), true);
+      expect(deleted.metric.deleted_at).not.toBeNull();
+      const defs = await repo.getDefinitions();
+      expect(defs.metrics.map((m) => m.metric.id)).not.toContain(id('sleep'));
+      expect(defs.deleted.map((d) => [d.def.metric.id, d.deletedAt, d.eraseDueAt])).toEqual([
+        [id('sleep'), deleted.metric.deleted_at, null],
+      ]);
+      expect(defs.deleted[0]!.def.versions.length).toBeGreaterThan(0);
+      await expect(repo.getHistory(id('sleep'))).rejects.toThrow('no such metric');
+      const restored = await repo.setDeleted(id('sleep'), false);
+      expect(restored.metric.deleted_at).toBeNull();
+      expect(await repo.getLog()).toEqual(log);
+      expect((await history('sleep')).map((c) => c.kind)).toEqual(['restore', 'delete']);
+      expect((await repo.getDefinitions()).deleted).toEqual([]);
+    });
+
+    test('an archived metric deleted and restored comes back archived', async () => {
+      await repo.setArchived(id('coffee'), true);
+      await repo.setDeleted(id('coffee'), true);
+      expect((await repo.setDeleted(id('coffee'), false)).metric.state).toBe('archived');
+    });
+
+    test('back among the active ones is refused past 200 of them, at its state; nothing is written', async () => {
+      await repo.setArchived(id('coffee'), true);
+      await repo.setDeleted(id('sleep'), true);
+      const active = (await repo.getDefinitions()).metrics.filter((m) => m.metric.state !== 'archived').length;
+      for (let i = active; i < 200; i++) {
+        await repo.createMetric(
+          newDraft({ type: 'bool' }, { metric: { ...newDraft({ type: 'bool' }).metric, name: 'M' + i } }),
+        );
+      }
+      const before = await history('coffee');
+      expect(await refusedAt(repo.setArchived(id('coffee'), false))).toEqual(['state']);
+      expect(await refusedAt(repo.setDeleted(id('sleep'), false))).toEqual(['state']);
+      expect(await history('coffee')).toEqual(before);
+      expect((await repo.getDefinitions()).deleted.map((d) => d.def.metric.id)).toEqual([id('sleep')]);
+      // Archived, it can come back: it doesn't count.
+      await repo.setArchived(id('gym'), true);
+      expect((await repo.setDeleted(id('sleep'), false)).metric.deleted_at).toBeNull();
+    });
+
+    test('deleting a day keeps an archived or deleted metric’s values that day, so they come back with it', async () => {
+      await repo.setArchived(id('coffee'), true);
+      await repo.setDeleted(id('gym'), true);
+      await repo.deleteDay('2026-11-20');
+      logged = await subject.logged(); // the day's other values are gone, as asked
+      const [day] = await repo.getLog({ from: '2026-11-20', to: '2026-11-20' });
+      expect(Object.keys(day?.values ?? {}).sort()).toEqual([id('coffee'), id('gym')].sort());
+      await repo.setDeleted(id('gym'), false);
+      await repo.setArchived(id('coffee'), false);
+      const [back] = await repo.getLog({ from: '2026-11-20', to: '2026-11-20' });
+      expect(back?.values[id('gym')]?.value).toBe(1);
+      expect(back?.values[id('coffee')]?.value).toBe(2);
+    });
+
     test('a metric changed to another type on the day it was created keeps the value logged that day', async () => {
       const made = await repo.createMetric(
         newDraft({ type: 'number', unit: 'min', min: 0 }, { firstDay: '2026-12-01' }),

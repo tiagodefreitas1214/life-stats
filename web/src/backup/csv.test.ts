@@ -2,7 +2,8 @@
 // writes stays a number, and the days and the timeline come out as the page names them.
 import { describe, expect, test } from 'vitest';
 import { definitionsOf } from '../repository/definitions';
-import { logged, testRows, versionOf } from '../testing/fixtures';
+import { logged, testRows, versionOf, type EditableRows } from '../testing/fixtures';
+import { metricId } from '../testing/local';
 import type { TestDefs } from '../testing/definitions';
 import { csvCell, csvText, daysCsv, timelineCsv } from './csv';
 
@@ -88,6 +89,22 @@ test('the days: a column per metric, its name escaped, yes or no, a level by nam
     '\uFEFFDay,Sleep,\'=Gym,"Mood, overall",Anger,Coffee,Created,Updated',
     '2026-12-01,-1.5,yes,,Low,3,2026-12-01T22:00:00,2026-12-02T08:00:00',
     '2026-12-02,,no,,,,,',
+    '',
+  ]);
+});
+
+test('the days: an archived metric among the others, and a column for each deleted one, named so', () => {
+  const metric = (rows: EditableRows, key: string) => rows.metrics.find((m) => m.id === metricId(key))!;
+  const defs = definitionsOf(
+    testRows(DEFS, (rows) => {
+      Object.assign(metric(rows, 'anger'), { state: 'archived', archived_at: '2026-12-03T10:00:00.000Z' });
+      Object.assign(metric(rows, 'sleep'), { deleted_at: '2026-12-04T10:00:00.000Z' });
+    }),
+  );
+  const text = daysCsv(defs, [logged('2026-12-01', { sleep: 7, gym: 1, anger: 'Low' })]);
+  expect(text.split('\r\n')).toEqual([
+    '\uFEFFDay,\'=Gym,"Mood, overall",Anger,Coffee,Sleep (deleted),Created,Updated',
+    '2026-12-01,yes,,Low,,7,,',
     '',
   ]);
 });

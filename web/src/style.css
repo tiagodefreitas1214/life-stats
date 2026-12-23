@@ -3557,6 +3557,55 @@ input.text.ed-num {
   text-decoration: underline dotted;
 }
 
+/* A menu's action that removes something: in the warning colour. */
+.cardmenu-items button.danger {
+  color: var(--low);
+}
+/* "Archived" or "Deleted" beside a metric's name. */
+.statemark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: calc(11px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+/* The message after an action done at once, with its Undo: at the bottom, over the page, never over a dialog. */
+.noticebar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 30;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.noticebar-box {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  font-size: calc(14px * var(--text-scale));
+}
+.noticebar-box .grow {
+  flex: 1;
+}
+.noticebar-box .textbtn {
+  font-weight: 600;
+}
+
 /* ---------------------------------------------------------------- responsive */
 @media (min-width: 780px) {
   /* The range stays reachable while you scroll through the charts. */

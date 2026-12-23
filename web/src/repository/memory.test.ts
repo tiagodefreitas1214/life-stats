@@ -10,11 +10,11 @@ const coffee = metricId('coffee');
 test('values of an archived metric stay with their day, untouched by saving it', async () => {
   const repo = memoryRepository();
   await repo.saveValues('2026-01-02', { [sleep]: { value: 7 }, [coffee]: { value: 2 } });
-  repo.archive(coffee);
+  await repo.setArchived(coffee, true);
   const saved = await repo.saveValues('2026-01-02', { [sleep]: { value: 8 } });
   expect(saved?.values[coffee]?.value).toBe(2);
   expect(saved?.values[sleep]?.value).toBe(8);
-  expect((await repo.getDefinitions()).metrics.map((m) => m.metric.id)).not.toContain(coffee);
+  expect((await repo.getDefinitions()).metrics.find((m) => m.metric.id === coffee)?.metric.state).toBe('archived');
   expect(checkRows(repo.rows())).toEqual([]);
 });
 

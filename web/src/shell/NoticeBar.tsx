@@ -1,0 +1,71 @@
+// The message bar at the bottom of the page (notice.ts): drawn once by App, always there and empty when there is no
+// message, so a screen reader hears each new one (a polite live region; each view's own status is its "status"). Undo runs what the message offers; ✕ closes it. It goes on its own
+// after a while, but never while the pointer or the focus is on it.
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Words } from '../editor/History';
+import { t } from '../i18n';
+import { closeNotice, getNotice, NOTICE_MS, subscribeNotice } from './notice';
+
+export function NoticeBar() {
+  const n = useSyncExternalStore(subscribeNotice, getNotice);
+  const [held, setHeld] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const undo = useRef<HTMLButtonElement>(null);
+  const id = n?.id;
+  const focus = n?.focus ?? false;
+
+  useEffect(() => {
+    if (id !== undefined && focus) undo.current?.focus();
+  }, [id, focus]);
+  useEffect(() => {
+    if (id === undefined || held || busy) return;
+    const timer = setTimeout(() => closeNotice(id), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [id, held, busy]);
+
+  return (
+    <div
+      className="noticebar"
+      aria-live="polite"
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(false);
+      }}
+    >
+      {n ? (
+        <div className="noticebar-box" key={n.id}>
+          <span className="grow">
+            <Words pieces={n.words} />
+          </span>
+          {n.undo ? (
+            <button
+              ref={undo}
+              className="textbtn"
+              type="button"
+              aria-label={n.undo.label}
+              disabled={busy}
+              onClick={() => {
+                const run = n.undo!.run;
+                setBusy(true);
+                void run().finally(() => setBusy(false));
+              }}
+            >
+              {t('lifecycle.undo')}
+            </button>
+          ) : null}
+          <button
+            className="iconbtn"
+            type="button"
+            aria-label={t('lifecycle.close')}
+            title={t('lifecycle.close')}
+            onClick={() => closeNotice(n.id)}
+          >
+            ✕
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -39,17 +39,22 @@ export function definitionsOf(rows: {
   const goals = byMetric(rows.goals);
   const levels = byMetric(rows.levels);
   const pauses = byMetric(rows.pauses);
-  const metrics: MetricDef[] = inOrder(live(rows.metrics).filter((m) => m.state !== 'archived')).map((metric) => ({
+  const defOf = (metric: MetricRow): MetricDef => ({
     metric,
     versions: versions.get(metric.id) ?? [],
     goals: goals.get(metric.id) ?? [],
     levels: inOrder(levels.get(metric.id) ?? []),
     pauses: pauses.get(metric.id) ?? [],
-  }));
+  });
+  const deleted = rows.metrics
+    .filter((m) => m.deleted_at !== null)
+    .sort((a, b) => (a.deleted_at! > b.deleted_at! ? -1 : a.deleted_at! < b.deleted_at! ? 1 : a.id < b.id ? -1 : 1))
+    .map((m) => ({ def: defOf(m), deletedAt: m.deleted_at!, eraseDueAt: null }));
   return {
     categories: inOrder(live(rows.categories)),
     tags: inOrder(live(rows.tags)),
-    metrics,
+    metrics: inOrder(live(rows.metrics)).map(defOf),
+    deleted,
     settings: Object.fromEntries(live(rows.settings).map((s) => [s.key, JSON.parse(s.value) as unknown])),
   };
 }
@@ -71,9 +76,9 @@ export async function readDefinitions(db: SqlDriver): Promise<Definitions> {
 }
 
 /** One live metric with every row it ever had, archived or not; null when there is none. */
-export async function readMetric(db: SqlDriver, id: string): Promise<MetricDef | null> {
-  const [metric] = (await db.query('SELECT * FROM metrics WHERE id = ? AND deleted_at IS NULL', [id])) as unknown as
-    MetricRow[] | [];
+export async function readMetric(db: SqlDriver, id: string, deleted = false): Promise<MetricDef | null> {
+  const live = deleted ? '' : ' AND deleted_at IS NULL';
+  const [metric] = (await db.query('SELECT * FROM metrics WHERE id = ?' + live, [id])) as unknown as MetricRow[] | [];
   if (!metric) return null;
   const of = async <T>(table: string) =>
     (await db.query(`SELECT * FROM ${table} WHERE metric_id = ?`, [id])) as unknown as T[];
@@ -88,7 +93,7 @@ export async function readMetric(db: SqlDriver, id: string): Promise<MetricDef |
 
 /** A metric the page can save: live and not archived. A page loaded before it was removed is told to reload. */
 export function metricToSave(defs: Definitions, id: string): MetricDef {
-  const def = defs.metrics.find((m) => m.metric.id === id);
+  const def = defs.metrics.find((m) => m.metric.id === id && m.metric.state !== 'archived');
   if (!def) {
     throw new Error(
       'this page was loaded with a different list of metrics; reload it (F5) and make the change again. Nothing was saved',

@@ -6,9 +6,10 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
-import { catVars, DEFS, groupedDefs, loggedDay, today } from '../data';
+import { activeGroups, catVars, DEFS, loggedDay, today } from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
+import { changeNow } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory } from '../editor/open';
 import type { MetricDef } from '../metrics/defs';
 import { addDays, longDate, scrollToView } from '../util';
@@ -25,7 +26,7 @@ export function LogView() {
   const day = DEFS ? s.day : null;
   const now = day ? today() : null;
   const groups = day
-    ? groupedDefs().map((g) => ({ cat: g.cat, cards: g.metrics.map((m) => cardOf(m, day)).filter((c) => c !== null) }))
+    ? activeGroups().map((g) => ({ cat: g.cat, cards: g.metrics.map((m) => cardOf(m, day)).filter((c) => c !== null) }))
     : [];
 
   return (
@@ -148,13 +149,22 @@ export function LogView() {
           className="textbtn danger"
           id="clear"
           type="button"
-          hidden={!day || !loggedDay(day)}
+          hidden={!day || !shownLogged(day)}
           onClick={() => void deleteDay()}
         >
           {t('log.deleteDay')}
         </button>
       </div>
     </>
+  );
+}
+
+/** True when a metric the Log shows has something logged on `day`: what "Delete this day" would delete. */
+function shownLogged(day: string): boolean {
+  const logged = loggedDay(day);
+  return (
+    !!logged &&
+    activeGroups().some((g) => g.metrics.some((m) => m.metric.id in logged.values || m.metric.id in logged.taps))
   );
 }
 
@@ -176,8 +186,9 @@ function LogCard({ card, day, draft }: { card: Card; day: string; draft: Draft }
 }
 
 /**
- * A card's menu, as a disclosure: Edit opens the editor, History the metric's history with its Undo (Archive and
- * Delete come in step 5.6). It closes once a choice is made, and with Escape.
+ * A card's menu, as a disclosure: Edit opens the editor, History the metric's history with its Undo; Archive and
+ * Delete happen at once, with no question first, and the message that says so offers Undo (the card is gone, so the
+ * focus goes there; Undo brings it back to this menu). It closes once a choice is made, and with Escape.
  */
 function CardMenu({ def }: { def: MetricDef }) {
   const name = def.metric.name;
@@ -214,10 +225,33 @@ function CardMenu({ def }: { def: MetricDef }) {
         >
           {t('history.open')}
         </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            close(e);
+            void changeNow(def, 'archive', { focus: true, focusAfterUndo: () => focusMenu(def.metric.id) });
+          }}
+        >
+          {t('lifecycle.archive')}
+        </button>
+        <button
+          type="button"
+          className="danger"
+          onClick={(e) => {
+            close(e);
+            void changeNow(def, 'delete', { focus: true, focusAfterUndo: () => focusMenu(def.metric.id) });
+          }}
+        >
+          {t('common.delete')}
+        </button>
       </div>
     </details>
   );
 }
+
+/** The focus back on a card's menu, once Undo has brought the card back. */
+const focusMenu = (id: string) =>
+  document.querySelector<HTMLElement>('#card-' + CSS.escape(id) + ' .cardmenu summary')?.focus();
 
 /**
  * The date picker. It listens to the native change event, not React's onChange (which follows every input event); if

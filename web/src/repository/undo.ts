@@ -19,10 +19,14 @@ import { intentsOf, writeGoals } from './goals';
 import { inHistoryOrder, undoneBy, type ParsedChange } from './history';
 import { parseKey, rowKey, same, RowSet } from './rowset';
 import { ANSWER_COLUMNS, answerOf, normalize, ownFields, replaceVersion, versionAt, type Own } from './versions';
+import { dayOf } from '../model/day';
 
 function refuse(def: MetricDef, field: string, code: string, reason: string): never {
   throw new MetricRefused([{ field, code, reason, table: 'metrics', id: def.metric.id }]);
 }
+
+/** Entries with no Undo of their own: the creation (Delete), and archiving, deleting, bringing back (their opposite). */
+const UNDONE_ELSEWHERE: ReadonlySet<string> = new Set(['create', 'archive', 'unarchive', 'delete', 'restore']);
 
 /** The undo of change `changeId` of `def`: its rows, checked whole, and its own history entry. */
 export function planUndo(def: MetricDef, changeId: string, ctx: PlanContext): Plan {
@@ -31,6 +35,13 @@ export function planUndo(def: MetricDef, changeId: string, ctx: PlanContext): Pl
   if (!target) throw new Error('no such change');
   if (target.kind === 'create')
     refuse(def, 'history', 'issue.undoCreate', "a metric's creation can't be undone: delete the metric instead");
+  if (UNDONE_ELSEWHERE.has(target.kind))
+    refuse(
+      def,
+      'history',
+      'issue.undoState',
+      'archiving, deleting or bringing a metric back is undone by its opposite: unarchive, restore, archive or delete it',
+    );
   if (undoneBy(history).get(changeId)) refuse(def, 'history', 'issue.undoTwice', 'this change was already undone');
 
   const cid = target.row.id;
@@ -189,10 +200,10 @@ function laterChange(history: readonly ParsedChange[], target: ParsedChange): Is
   const undone = undoneBy(history);
   const last = history
     .slice(history.indexOf(target) + 1)
-    .filter((c) => c.kind !== 'create' && !undone.get(c.row.id))
+    .filter((c) => !UNDONE_ELSEWHERE.has(c.kind) && !undone.get(c.row.id))
     .at(-1);
   if (!last) return [];
-  const day = last.row.created_at.slice(0, 10);
+  const day = dayOf(new Date(last.row.created_at), 0); // on this device's calendar, as History shows it
   return [
     {
       field: 'history',

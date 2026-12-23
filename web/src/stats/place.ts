@@ -78,6 +78,12 @@ export const chooseGran = (gran: Gran) => update({ gran });
 export const chooseMetric = (key: string) => update({ metric: key });
 export const chooseCompare = (key: string) => update({ compare: key });
 
+/** A metric deleted while the page is open: no longer charted or compared, nor in the address. */
+export function forgetChartMetric(id: string) {
+  if (place.metric === id || place.compare === id)
+    update({ metric: place.metric === id ? '' : place.metric, compare: place.compare === id ? '' : place.compare });
+}
+
 const byId = (id: string) => DEFS?.metrics.find((d) => d.metric.id === id);
 
 /** The charted metric: the one picked, or the first in the list; undefined with no metric at all. */
@@ -99,7 +105,8 @@ export function statsHashParts(): string[] {
   else if (lastShown) parts.push('from=' + lastShown[0], 'to=' + lastShown[1]);
   const m = chartedMetric();
   if (m) parts.push('metric=' + m.metric.id);
-  if (place.compare) parts.push('compare=' + place.compare);
+  const x = comparedMetric();
+  if (x) parts.push('compare=' + x.metric.id);
   if (place.gran) parts.push('gran=' + place.gran);
   return parts;
 }

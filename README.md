@@ -112,7 +112,8 @@ Every metric is made and changed in the app: the demo's 23 are only examples. No
 value you logged.
 
 - **Make one** with "+ New metric", at the end of the Log or in Settings → Metrics, in four screens:
-  1. **Name.** If you already have a metric by that name, it offers to open it instead.
+  1. **Name.** If you already have a metric by that name, it offers to open it instead; one archived or deleted, to
+     restore it, with every value.
   2. **How you answer:**
      - yes / no, with your own word for each;
      - an amount, with its unit, decimals and limits, typed or tapped +1;
@@ -146,7 +147,17 @@ value you logged.
   - An undo is a change of its own, so it can be undone too.
   - An undo that would no longer fit (a later change built on it) says which change to undo first, and writes
     nothing.
-- Coming next: goal history (step 5.5), then archive, delete and restore (5.6).
+- **Archive and Delete,** in each card's ⋯ menu, happen at once, with no question first: a message says what
+  happened, with **Undo**. Neither touches a value.
+  - **Archived:** no longer asked for on the Log or in Missing data; still in Stats, Records and the Timeline (marked
+    "Archived") and in the exports. Settings → Metrics lists it apart, with Unarchive.
+  - **Deleted:** shown only in Settings → Metrics → Deleted metrics and in the exports (the days CSV has a column
+    "Name (deleted)"), with Restore. A chart, a comparison, a correlation pair or an address that named it moves on
+    without it.
+  - "Delete this day" on the Log removes only what the Log shows: an archived or deleted metric's value that day
+    stays, so restoring brings back every value.
+  - Each is an entry in the metric's History; its opposite (Unarchive, Restore) is its undo.
+- Coming next: erase a deleted metric for good (step 5.6b), and several +1 taps a day (5.7).
 
 ## How the numbers work
 

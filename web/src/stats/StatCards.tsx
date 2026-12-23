@@ -11,6 +11,7 @@ import type { MetricDef } from '../metrics/defs';
 import { goalText, granFor, shownOf, statOf, statusWord, type Gran } from '../stats';
 import { deltaOf, sparkOf, splitMain } from './cards';
 import type { Previous } from './range';
+import { ArchivedMark } from '../components/ArchivedMark';
 
 export function StatCards(p: {
   from: string;
@@ -76,6 +77,7 @@ function StatCard(p: {
       <div className="sc-name">
         <CatDot />
         <span data-user-text>{shown.name}</span>
+        <ArchivedMark def={p.def} />
       </div>
       <span className={'sc-status pill s-' + (inProgress ? 'neutral' : s.status)}>
         {statusWord(s.status, inProgress)}

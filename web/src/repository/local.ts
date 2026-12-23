@@ -36,6 +36,7 @@ import { metricToSave, readDefinitions, readMetric } from './definitions';
 import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
 import { historyOf } from './history';
 import type { RowWrite } from './rowset';
+import { planLifecycle } from './lifecycle';
 import { planUndo } from './undo';
 import { checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp, tagKey } from './rules';
 import { planAnswer, tidy, type Held, type RowChange } from './save';
@@ -210,7 +211,8 @@ export class LocalRepository implements Repository {
     const now = this.stamp();
     await this.db.batch(
       ['metric_values', 'metric_increments'].map((table) => ({
-        sql: `UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE day = ? AND deleted_at IS NULL`,
+        sql: `UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE day = ? AND deleted_at IS NULL
+                AND metric_id IN (SELECT id FROM metrics WHERE deleted_at IS NULL AND state != 'archived')`,
         params: [now, now, day],
       })),
     );
@@ -365,9 +367,20 @@ export class LocalRepository implements Repository {
     return this.carryOut(found.metric_id, plan);
   }
 
-  /** A live metric, archived or not, with every row it ever had; "no such metric" when there is none. */
-  private async metric(id: string): Promise<MetricDef> {
-    const def = await readMetric(this.db, id);
+  async setArchived(id: string, archived: boolean) {
+    const plan = planLifecycle(await this.metric(id), archived ? 'archive' : 'unarchive', await this.context(id));
+    return this.carryOut(id, plan);
+  }
+
+  async setDeleted(id: string, deleted: boolean) {
+    const def = await this.metric(id, true);
+    const plan = planLifecycle(def, deleted ? 'delete' : 'restore', await this.context(id));
+    return this.carryOut(id, plan, true);
+  }
+
+  /** A live metric, archived or not (or a deleted one too), with every row it ever had; else "no such metric". */
+  private async metric(id: string, deleted = false): Promise<MetricDef> {
+    const def = await readMetric(this.db, id, deleted);
     if (!def) throw new Error('no such metric');
     return def;
   }
@@ -401,9 +414,9 @@ export class LocalRepository implements Repository {
   }
 
   /** A plan's rows written in one batch, so one transaction; then the metric as stored. */
-  private async carryOut(id: string, plan: Plan) {
+  private async carryOut(id: string, plan: Plan, deleted = false) {
     if (plan.writes.length) await this.db.batch(plan.writes.map(writeOf));
-    return this.metric(id);
+    return this.metric(id, deleted);
   }
 
   // ------------------------------------------------------------------ helpers
