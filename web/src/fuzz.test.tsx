@@ -380,7 +380,8 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     }
   });
 
-  test('Stats in short and long ranges, one from before the data starts, and pairs opened, same day and next', () => {
+  // Two tests, not one: together they took 20 s in a full run, with every other file competing for the processor.
+  const drawStats = () => {
     startStatsPlace({ view: 'stats' });
     render(
       <>
@@ -388,7 +389,17 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
         <TipLayer />
       </>,
     );
+  };
+
+  test('Stats in short and long ranges, and one from before the data starts', () => {
+    drawStats();
     for (const preset of ['lastweek', 'month', '3m', 'all'] as const) act(() => choosePreset(preset));
+    act(() => chooseDates(addDays(FIRST, -30), TODAY));
+    expect(document.querySelectorAll('.statcard').length).toBeGreaterThan(0);
+  });
+
+  test('pairs opened, same day and next, over a range from before the data starts', () => {
+    drawStats();
     act(() => chooseDates(addDays(FIRST, -30), TODAY));
     const ids = metrics.map((m) => m.metric.id);
     for (let i = 0; i < 12; i++) {

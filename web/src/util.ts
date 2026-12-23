@@ -23,7 +23,7 @@ function formatter<F extends Intl.NumberFormat | Intl.DateTimeFormat>(key: strin
   if (kept === undefined) FORMATTERS.set(id, (kept = make(locale())));
   return kept;
 }
-const numberFormat = (key: string, o?: Intl.NumberFormatOptions): Intl.NumberFormat =>
+export const numberFormat = (key: string, o?: Intl.NumberFormatOptions): Intl.NumberFormat =>
   formatter(key, (l) => new Intl.NumberFormat(l, o));
 
 // ------------------------------------------------------------ dates

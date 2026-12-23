@@ -1,15 +1,16 @@
 // How two metrics move together, in words, with no DOM: r and its strength, the confidence, one pair's headline,
 // direction, how big and how sure it is, a yes/no habit's two groups, and a square of the grid. The numbers come from
 // maths.ts.
-import { locale, t } from '../i18n';
+import { t } from '../i18n';
 import type { Shown } from '../stats';
-import { mean, numText, plural } from '../util';
+import { mean, numberFormat, numText, plural } from '../util';
 import { MIN_PAIR_DAYS, medianSplit, spearman, strength, type Confidence } from './maths';
 import type { Cell, PairFacts } from './pairs';
 
+/** "+0.42", "−0.08": a correlation with its sign, on a formatter kept per language (the grid writes hundreds). */
 export const fmtR = (r: number): string =>
   (r < 0 ? '−' : r > 0 ? '+' : '') +
-  Math.abs(r).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  numberFormat('correlation', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(r));
 /** "moderate", "very strong": a strength in words. */
 export const strengthText = (r: number): string => t('corr.strength.' + strength(r));
 /**
