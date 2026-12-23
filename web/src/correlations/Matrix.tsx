@@ -1,4 +1,5 @@
 // The All pairs grid: every pair as a square, coloured by direction and strength, with a legend.
+import { memo } from 'react';
 import { CatDot } from '../components/CatDot';
 import { catVars } from '../data';
 import { t } from '../i18n';
@@ -7,8 +8,59 @@ import { MIN_PAIR_DAYS, strength } from './maths';
 import { catSpans, cellKey, corrFill, type Cell, type Pick } from './pairs';
 import { cellTitle, fmtR, strengthText } from './words';
 
+/**
+ * One square. Kept between drawings: picking a pair draws again only the two squares whose `pressed` changes, not
+ * the hundreds of a long list of metrics (each writes its words). `pick` must stay the same function for that.
+ */
+const PairCell = memo(function PairCell({
+  c,
+  lag,
+  pressed,
+  pick,
+  titleOf,
+}: {
+  c: Cell;
+  lag: number;
+  pressed: boolean;
+  pick: Pick;
+  titleOf: typeof cellTitle;
+}) {
+  const title = titleOf(c, lag);
+  const unsure = c.ok && c.conf === 'chance';
+  return (
+    <td>
+      <button
+        type="button"
+        className={'corrcell' + (c.ok ? '' : ' thin') + (unsure ? ' unsure' : '')}
+        title={title}
+        aria-label={title}
+        style={c.ok && c.r !== null ? { background: corrFill(c.r, unsure) } : undefined}
+        aria-pressed={pressed}
+        onClick={() => pick(c, false)}
+      >
+        {c.ok && c.r !== null ? (
+          <>
+            <span className="r">{fmtR(c.r)}</span>
+            <span className="w">{strength(c.r) === 'no' ? t('corr.none') : strengthText(c.r)}</span>
+          </>
+        ) : (
+          '·'
+        )}
+      </button>
+    </td>
+  );
+});
+
 /** Every pair as a square: columns are one day, rows the same day or the day after. */
-export function PairMatrix(p: { ms: Shown[]; cells: Map<string, Cell>; lag: number; sel: Cell | null; pick: Pick }) {
+export function PairMatrix(p: {
+  ms: Shown[];
+  cells: Map<string, Cell>;
+  lag: number;
+  sel: Cell | null;
+  pick: Pick;
+  /** A square's words: `cellTitle`, unless a test counts the squares drawn. */
+  titleOf?: typeof cellTitle;
+}) {
   const { ms, lag } = p;
   const cols = lag ? ms : ms.slice(0, -1);
   const rows = lag ? ms : ms.slice(1);
@@ -43,29 +95,15 @@ export function PairMatrix(p: { ms: Shown[]; cells: Map<string, Cell>; lag: numb
               {cols.map((ma) => {
                 const c = p.cells.get(cellKey(ma, mb));
                 if (!c) return <td key={ma.key} />; // on the same day, the upper triangle would repeat the same pairs
-                const title = cellTitle(c, lag);
-                const unsure = c.ok && c.conf === 'chance';
                 return (
-                  <td key={ma.key}>
-                    <button
-                      type="button"
-                      className={'corrcell' + (c.ok ? '' : ' thin') + (unsure ? ' unsure' : '')}
-                      title={title}
-                      aria-label={title}
-                      style={c.ok && c.r !== null ? { background: corrFill(c.r, unsure) } : undefined}
-                      aria-pressed={c === p.sel}
-                      onClick={() => p.pick(c, false)}
-                    >
-                      {c.ok && c.r !== null ? (
-                        <>
-                          <span className="r">{fmtR(c.r)}</span>
-                          <span className="w">{strength(c.r) === 'no' ? t('corr.none') : strengthText(c.r)}</span>
-                        </>
-                      ) : (
-                        '·'
-                      )}
-                    </button>
-                  </td>
+                  <PairCell
+                    key={ma.key}
+                    c={c}
+                    lag={lag}
+                    pressed={c === p.sel}
+                    pick={p.pick}
+                    titleOf={p.titleOf ?? cellTitle}
+                  />
                 );
               })}
             </tr>

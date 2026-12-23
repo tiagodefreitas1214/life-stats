@@ -110,6 +110,15 @@ describe('the goal judged again', () => {
     expect(p.after!.judged).toBe(p.before!.judged);
   });
 
+  test('a first goal whose weeks are all still open: nothing judged yet, so nothing to show', async () => {
+    const goal = draftOf(await gym()).goal!;
+    await edited((d) => (d.goal = null), { goalFrom: 'start' });
+    const { before, after } = await edited((d) => (d.goal = { ...goal }));
+    expect(draftOf(before).goal).toBeNull();
+    expect(judgedAgain(before, after)).toBe(true);
+    expect(preview(before, after)).toBeNull();
+  });
+
   test('nothing when no day is judged differently, or nothing is logged', async () => {
     const def = await gym();
     expect(judgedAgain(def, def)).toBe(false);

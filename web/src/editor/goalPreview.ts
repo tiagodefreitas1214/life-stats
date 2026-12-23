@@ -112,8 +112,10 @@ export function goalPreview(
   const a = sideOf(after, will.judgements, now);
   const restarts = !!b && !!a && b.unit !== a.unit && unitChanges(after, now);
   const records = changedRecords(before, after, was, will, now);
-  // A goal from today judges no past day differently: nothing to show.
-  const same = JSON.stringify(b) === JSON.stringify(a) && !records.length && !restarts;
+  // A goal from today judges no past day differently: nothing to show. Nor does a first goal that has judged nothing
+  // yet (its weeks all still open): "none → 0 weeks" would say nothing.
+  const unjudged = !b && !!a && !a.current && !a.best && !a.judged && !records.length;
+  const same = (JSON.stringify(b) === JSON.stringify(a) && !records.length && !restarts) || unjudged;
   const value: GoalPreview | null = same ? null : { before: b, after: a, restarts, records };
   last = { key, log, now, start, value };
   return value;

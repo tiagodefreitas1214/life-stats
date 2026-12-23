@@ -18,6 +18,13 @@ const LAGS = [
   { lag: 1, label: 'corr.nextDay' },
 ] as const;
 
+/** What picking a pair does. One function for every drawing, so the grid's squares are kept (Matrix.tsx). */
+const pick = (c: Cell, scroll: boolean) => {
+  pickPair(c.a.key, c.b.key);
+  const detail = document.getElementById('corr-detail');
+  if (scroll && detail) scrollToView(detail, 'nearest');
+};
+
 export function CorrelationsPanel({ from, to, version }: { from: string; to: string; version: number }) {
   const { pair, lag } = useSyncExternalStore(subscribeCorr, getCorr);
   const language = useLanguage();
@@ -39,12 +46,6 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
   useEffect(() => {
     saveHash();
   }, [pair, lag]);
-
-  const pick = (c: Cell, scroll: boolean) => {
-    pickPair(c.a.key, c.b.key);
-    const detail = document.getElementById('corr-detail');
-    if (scroll && detail) scrollToView(detail, 'nearest');
-  };
 
   return (
     <div className="panel" id="corr-panel">
