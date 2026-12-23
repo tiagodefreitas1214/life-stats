@@ -1,6 +1,7 @@
-// A category's row in Settings → Metrics (step 5.9a): its name in its colour's edge, ↑ ↓, Edit (its name and colour,
-// in place), and Delete while it holds no metric; "Other" has no Delete. Also the form "+ New category" opens. A move
-// keeps the focus on the button that moved it; a delete puts it on the message's Undo.
+// A category's row in Settings → Metrics (steps 5.9a, 5.9b): its name in its colour's edge, ↑ ↓, Edit (its name and
+// colour, in place), Archive (with its metrics, at once, with Undo) and Delete (with its metrics; the two questions
+// first when something is logged in it); "Other" has neither. Also the form "+ New category" opens. A move keeps the
+// focus on the button that moved it; an archive or a delete puts it on the message's Undo.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ColorChoice } from '../components/ColorChoice';
 import { catVars, DEFS, isOther, nextCategoryColor, nextSlotColor, type CategoryWithSlot } from '../data';
@@ -9,7 +10,8 @@ import { t } from '../i18n';
 import { MAX_NAME } from '../metrics/validate';
 import { MetricRefused } from '../repository/edit';
 import type { CategoryDraft } from '../repository/categories';
-import { deleteCategoryNow, saveCategory } from './categories';
+import { askDelete, changeCategoryNow } from '../editor/lifecycle';
+import { saveCategory } from './categories';
 import { moveCategoryBy } from './moves';
 
 const rowId = (cat: CategoryWithSlot) => 'set-cat-' + cat.key;
@@ -46,12 +48,10 @@ function applyFocus() {
 interface RowProps {
   list: readonly CategoryWithSlot[];
   index: number;
-  /** How many live metrics, active or archived, it holds: one that holds any can't be deleted. */
-  held: number;
   onFailed: (message: string) => void;
 }
 
-export function CategoryRow({ list, index, held, onFailed }: RowProps) {
+export function CategoryRow({ list, index, onFailed }: RowProps) {
   const cat = list[index]!;
   const [editing, setEditing] = useState(false);
   const name = cat.label;
@@ -119,16 +119,32 @@ export function CategoryRow({ list, index, held, onFailed }: RowProps) {
         >
           {t('common.edit')}
         </button>
-        {row && !other && !held ? (
-          <button
-            className="textbtn danger"
-            type="button"
-            data-cat="delete"
-            aria-label={t('settings.categories.deleteLabel', { name })}
-            onClick={() => void deleteCategoryNow(cat, () => focusOn(cat.key, 'edit'))}
-          >
-            {t('common.delete')}
-          </button>
+        {row && !other ? (
+          <>
+            <button
+              className="textbtn"
+              type="button"
+              data-cat="archive"
+              aria-label={t('settings.categories.archiveLabel', { name })}
+              onClick={() =>
+                void changeCategoryNow(row.id, 'archive', {
+                  focus: true,
+                  focusAfterUndo: () => focusOn(cat.key, 'archive'),
+                })
+              }
+            >
+              {t('lifecycle.archive')}
+            </button>
+            <button
+              className="textbtn danger"
+              type="button"
+              data-cat="delete"
+              aria-label={t('settings.categories.deleteLabel', { name })}
+              onClick={() => void askDelete({ category: row.id }, { focusAfterUndo: () => focusOn(cat.key, 'edit') })}
+            >
+              {t('common.delete')}
+            </button>
+          </>
         ) : null}
       </span>
     </div>

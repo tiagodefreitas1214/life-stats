@@ -679,6 +679,17 @@ was built.
   where it was. Category changes are not History; a metric's change of category stays one. "New category…" on screen
   4 makes the category in the same transaction as the metric, so closing the creator leaves none behind. The demo's
   categories have their colours stored, so moving one doesn't change its colour.
+- Built (5.9b): every delete writes `deleted_at` and an erase request per metric, and one for a category, in one
+  transaction; Restore cancels them in the same way. A category takes every live metric in it, archived ones too,
+  each marked `deleted_with`; restored, the category comes back as it was (archived if it was) with exactly those. A
+  metric restored on its own goes into "Other", or into its category if that is live again; restoring or unarchiving
+  one into an archived category brings the category back with only that metric. Each metric's entry in History says
+  "with its category Mood" when the category took it, and names a deleted category by its name. Archiving a category
+  asks nothing: nothing is lost. An archived category leaves the main list in Settings, the moves and screen 4's
+  category choice (but the metric's own), and no metric is moved into an archived or a deleted one. The first
+  question counts values and +1 taps apart ("640 values and 12 +1 taps on 134 days"), and lists and chains once they
+  exist. Undo after a Restore deletes it again, as the typed name had allowed. The message after a delete gives the
+  erase day: "Deleted Energy: erased for good on 30 Dec, unless you restore it in Settings → Metrics."
 
 **Pause, skip and chains** (steps 5.11 and 5.12)
 

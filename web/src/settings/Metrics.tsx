@@ -1,13 +1,28 @@
-// "Metrics" on the Settings tab: every live category in its order ("Other" where it was put, empty ones too), each a
-// row with ↑ ↓, Edit and Delete while empty (CategoryRow.tsx), and under it its metrics in use, with how each is
+// "Metrics" on the Settings tab: every live category in use in its order ("Other" where it was put, empty ones too),
+// each a row with ↑ ↓, Edit, Archive and Delete (CategoryRow.tsx), and under it its metrics in use, with how each is
 // answered and its goal in words; Move up, Move down, Edit and History for each; then "+ New metric" and
-// "+ New category". The order is not history: moving back is the undo. Below them the archived metrics (Unarchive,
-// History, Delete) and the deleted ones (Restore), each done at once and said in a message with Undo.
+// "+ New category". The order is not history: moving back is the undo. Below them the archived categories, each with
+// its archived metrics, then the other archived metrics (Unarchive, History, Delete), and the deleted ones (Restore,
+// DeletedMetrics.tsx). Archive, Unarchive and Restore are done at once and said in a message with Undo; Delete asks
+// twice first when something is logged (editor/DeleteDialog.tsx).
 import { useState } from 'react';
-import { activeGroups, categoryList, catOf, DEFS, isArchived, metricVars, today, type CategoryWithSlot } from '../data';
+import {
+  activeGroups,
+  archivedCategories,
+  categoryList,
+  categoryOfId,
+  catOf,
+  catVars,
+  DEFS,
+  isArchived,
+  metricVars,
+  today,
+  type CategoryWithSlot,
+} from '../data';
+import type { CategoryRow as CategoryRowData } from '../model/types';
 import { CategoryRow, NewCategory } from './CategoryRow';
 import { moveMetricBy } from './moves';
-import { changeNow, type Lifecycle } from '../editor/lifecycle';
+import { askDelete, changeCategoryNow, changeNow, type Lifecycle } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory } from '../editor/open';
 import { t } from '../i18n';
 import { versionOn, type MetricDef } from '../metrics/defs';
@@ -46,8 +61,10 @@ export function Metrics() {
   const listed = DEFS ? categoryList() : [];
   const cats: CategoryWithSlot[] = [...listed, ...active.map((g) => g.cat).filter((c) => !listed.includes(c))];
   const groups = cats.map((cat) => ({ cat, metrics: active.find((g) => g.cat === cat)?.metrics ?? [] }));
-  const held = (cat: CategoryWithSlot) => DEFS?.metrics.filter((d) => d.metric.category_id === cat.id).length ?? 0;
   const archived = DEFS ? DEFS.metrics.filter(isArchived) : [];
+  // The archived categories, each with its archived metrics under it; then the archived metrics elsewhere.
+  const shelved = archivedCategories();
+  const loose = archived.filter((d) => !shelved.some((c) => c.id === d.metric.category_id));
   const [failed, setFailed] = useState('');
   const moveOr = (id: string, by: -1 | 1) => {
     setFailed('');
@@ -67,7 +84,7 @@ export function Metrics() {
         </div>
         {groups.map((g, gi) => (
           <div key={g.cat.key} className="metriclist">
-            <CategoryRow list={cats} index={gi} held={held(g.cat)} onFailed={setFailed} />
+            <CategoryRow list={cats} index={gi} onFailed={setFailed} />
             {g.metrics.length ? null : <div className="hint">{t('settings.categories.empty')}</div>}
             <ul>
               {g.metrics.map((d, i) => {
@@ -141,44 +158,33 @@ export function Metrics() {
           <NewCategory />
         </div>
       </div>
-      {archived.length ? (
+      {archived.length || shelved.length ? (
         <div className="setting" id="setting-archived">
           <div className="sethead">
             <b>{t('lifecycle.archivedGroup')}</b>
             <span className="hint">{t('lifecycle.archivedHelp')}</span>
           </div>
-          <div className="metriclist">
-            <ul>
-              {archived.map((d) => {
-                const name = d.metric.name;
-                return (
-                  <li key={d.metric.id} id={'set-metric-' + d.metric.id} style={metricVars(d)}>
-                    <div className="grow">
-                      <b data-user-text>
-                        <Icon name={d.metric.icon} />
-                        {name}
-                      </b>
-                      <span className="hint" data-user-text>
-                        {catOf(d).label} · {answerText(d, day)}
-                      </span>
-                    </div>
-                    <span className="metricbtns">
-                      <StateButton def={d} action="unarchive" />
-                      <button
-                        className="textbtn"
-                        type="button"
-                        aria-label={t('history.openLabel', { name })}
-                        onClick={() => void openHistory(d.metric.id)}
-                      >
-                        {t('history.open')}
-                      </button>
-                      <StateButton def={d} action="delete" />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          {shelved.map((c) => (
+            <div key={c.id} className="metriclist">
+              <ArchivedCategory row={c} />
+              <ul>
+                {archived
+                  .filter((d) => d.metric.category_id === c.id)
+                  .map((d) => (
+                    <ArchivedRow key={d.metric.id} def={d} day={day} />
+                  ))}
+              </ul>
+            </div>
+          ))}
+          {loose.length ? (
+            <div className="metriclist">
+              <ul>
+                {loose.map((d) => (
+                  <ArchivedRow key={d.metric.id} def={d} day={day} />
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       ) : null}
       <DeletedMetrics />
@@ -186,9 +192,75 @@ export function Metrics() {
   );
 }
 
+/** An archived metric's row: Unarchive, History, and Delete (the two questions first when something is logged). */
+function ArchivedRow({ def, day }: { def: MetricDef; day: string }) {
+  const { id, name } = def.metric;
+  return (
+    <li id={'set-metric-' + id} style={metricVars(def)}>
+      <div className="grow">
+        <b data-user-text>
+          <Icon name={def.metric.icon} />
+          {name}
+        </b>
+        <span className="hint" data-user-text>
+          {catOf(def).label} · {answerText(def, day)}
+        </span>
+      </div>
+      <span className="metricbtns">
+        <StateButton def={def} action="unarchive" />
+        <button
+          className="textbtn"
+          type="button"
+          aria-label={t('history.openLabel', { name })}
+          onClick={() => void openHistory(id)}
+        >
+          {t('history.open')}
+        </button>
+        <StateButton def={def} action="delete" />
+      </span>
+    </li>
+  );
+}
+
+/** An archived category's row: how many metrics went with it, Unarchive (exactly those come back) and Delete. */
+function ArchivedCategory({ row }: { row: CategoryRowData }) {
+  const { id, name } = row;
+  const count = DEFS?.metrics.filter((d) => d.metric.archived_with === id).length ?? 0;
+  const back = (which: string) => () =>
+    document.querySelector<HTMLElement>(`#set-archcat-${CSS.escape(id)} [data-state="${which}"]`)?.focus();
+  return (
+    <div className="cathead-set" id={'set-archcat-' + id} style={catVars(categoryOfId(id))}>
+      <div className="grow">
+        <b data-user-text>{name}</b>
+        <span className="hint">{t('lifecycle.categoryMetrics', { count })}</span>
+      </div>
+      <span className="metricbtns">
+        <button
+          className="textbtn"
+          type="button"
+          data-state="unarchive"
+          aria-label={t('lifecycle.category.unarchiveLabel', { name })}
+          onClick={() => void changeCategoryNow(id, 'unarchive', { focus: true, focusAfterUndo: back('unarchive') })}
+        >
+          {t('lifecycle.unarchive')}
+        </button>
+        <button
+          className="textbtn danger"
+          type="button"
+          data-state="delete"
+          aria-label={t('lifecycle.category.deleteLabel', { name })}
+          onClick={() => void askDelete({ category: id }, { focusAfterUndo: back('delete') })}
+        >
+          {t('common.delete')}
+        </button>
+      </span>
+    </div>
+  );
+}
+
 /**
- * Unarchive, Delete or Restore, done at once: the row moves to another list, so the focus goes to the message's
- * Undo, and Undo puts it back on this row's button.
+ * Unarchive or Restore, done at once, or Delete, which asks first when something is logged: the row moves to
+ * another list, so the focus goes to the message's Undo, and Undo puts it back on this row's button.
  */
 export function StateButton({ def, action }: { def: MetricDef; action: Exclude<Lifecycle, 'archive'> }) {
   const { id, name } = def.metric;
@@ -200,7 +272,11 @@ export function StateButton({ def, action }: { def: MetricDef; action: Exclude<L
       type="button"
       data-state={action}
       aria-label={t('lifecycle.' + action + 'Label', { name })}
-      onClick={() => void changeNow(def, action, { focus: true, focusAfterUndo: back })}
+      onClick={() =>
+        void (action === 'delete'
+          ? askDelete({ metric: id }, { focusAfterUndo: back })
+          : changeNow(def, action, { focus: true, focusAfterUndo: back }))
+      }
     >
       {t(action === 'delete' ? 'common.delete' : 'lifecycle.' + action)}
     </button>

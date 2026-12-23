@@ -1,12 +1,11 @@
-// Erasing a deleted metric (step 5.6b), the rules both repositories share. Erasing is asked for apart from deleting,
-// with the metric's name typed; it waits ERASE_WAIT_DAYS and can be cancelled (restoring cancels it too). Once due,
-// every row that names the metric goes for good: the tables are read from the model's own links, so a table added
-// later can't be forgotten. Events that mention it keep their text and lose the link; the request stays, marked done.
+// Erasing a deleted metric or category (steps 5.6b and 5.9b, ADR 0019), the rules both repositories share. Deleting
+// asks for the erase in the same transaction (lifecycle.ts); it waits ERASE_WAIT_DAYS, and restoring cancels it. Once
+// due, every row that names the metric goes for good: the tables are read from the model's own links, so a table
+// added later can't be forgotten. Events that mention it keep their text and lose the link; the request stays, marked
+// done. An erased category only takes its own row: whatever still names it loses the link (a metric lands in "Other").
 // No I/O.
-import type { MetricDef } from '../metrics/defs';
 import { LINKS, type Link } from '../model/schema';
 import type { EraseRequestRow, Instant } from '../model/types';
-import { MetricRefused } from './edit';
 
 export const ERASE_WAIT_DAYS = 7;
 const WAIT_MS = ERASE_WAIT_DAYS * 86_400_000;
@@ -35,13 +34,3 @@ export const dueAt = (requestedAt: Instant): Instant => new Date(Date.parse(requ
 /** A waiting request whose wait is over by `now`. */
 export const isDue = (r: EraseRequestRow, now: Date): boolean =>
   isWaiting(r) && Date.parse(r.requested_at) + WAIT_MS <= now.getTime();
-
-/** Only a deleted metric can be erased, and only with its name typed as written (spaces around it aside). */
-export function checkErase(def: MetricDef, typedName: string) {
-  const refuse = (code: string, reason: string) => {
-    throw new MetricRefused([{ field: 'erase', code, reason, table: 'metrics', id: def.metric.id }]);
-  };
-  if (def.metric.deleted_at === null) refuse('issue.eraseLive', 'only a deleted metric can be erased: delete it first');
-  if (typedName.trim() !== def.metric.name.trim())
-    refuse('issue.eraseName', "type the metric's name exactly as it is written to erase it");
-}

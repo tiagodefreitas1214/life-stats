@@ -28,6 +28,7 @@ import { SaveScreen, type Blocker, type Said } from './SaveScreen';
 import { categoryOf, issueText, say } from './say';
 import { changedLines } from './entries';
 import { goalPreview } from './goalPreview';
+import { DeleteDialog } from './DeleteDialog';
 import { bringBack } from './lifecycle';
 
 type Screen = 1 | 2 | 3 | 4;
@@ -37,6 +38,7 @@ const SCREENS: readonly Screen[] = [1, 2, 3, 4];
 /** Draws the creator, the editor or a metric's History while it is open; each opening starts a new form. */
 export function EditorHost() {
   const s = useSyncExternalStore(subscribeEditor, getEditorState);
+  if (s.deleting) return <DeleteDialog key={s.opens} open={s.deleting} />;
   const shown = s.history ? DEFS?.metrics.find((d) => d.metric.id === s.history!.id) : undefined;
   if (s.history && shown) return <History key={s.opens} open={s.history} def={shown} />;
   if (!s.open) return null;

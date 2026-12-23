@@ -132,8 +132,8 @@ describe('entries', () => {
   test('archived, deleted, back: each titled, its state before and after, none with an Undo', async () => {
     await repo.setArchived(metricId('coffee'), true);
     await repo.setArchived(metricId('coffee'), false);
-    await repo.setDeleted(metricId('coffee'), true);
-    await repo.setDeleted(metricId('coffee'), false);
+    await repo.deleteMetric(metricId('coffee'), 'Coffee');
+    await repo.restoreMetric(metricId('coffee'));
     const all = await history('coffee');
     expect(all.map((c) => titleOf(c, all))).toEqual(['Restored', 'Deleted', 'Back in use', 'Archived']);
     expect(all.map(canUndo)).toEqual([false, false, false, false]);

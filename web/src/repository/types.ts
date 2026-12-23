@@ -16,23 +16,51 @@ import type {
 
 /** What describes the metrics, read at once. */
 export interface Definitions {
-  /** The live categories in their order, "Other" among them where it was put. */
+  /** The live categories in their order, archived ones too (`archived_at`), "Other" among them where it was put. */
   categories: CategoryRow[];
   tags: TagRow[];
   /** Every live metric, active and archived (its `metric.state`), in their order, each with every row it ever had. */
   metrics: MetricDef[];
   /** The deleted metrics, the latest first: kept, with every value, until restored or erased. */
   deleted: DeletedMetric[];
+  /** The deleted categories, the latest first, each with the metrics deleted with it (among `deleted`). */
+  deletedCategories: DeletedCategory[];
   /** The user's settings as stored, JSON parsed (the day start, the event markers…). */
   settings: Record<string, unknown>;
 }
 
-/** A deleted metric: restorable with every value until it is erased. */
+/** A deleted metric: restorable with every value until it is erased. Deleted with its category: `def.metric.deleted_with`. */
 export interface DeletedMetric {
   def: MetricDef;
   deletedAt: Instant;
-  /** When its erase is due, once one was asked for (step 5.6b); null while none is. */
+  /** When its erase is due: deleting asks for it (ADR 0019); null only for a row from elsewhere that never did. */
   eraseDueAt: Instant | null;
+}
+
+/** A deleted category: restorable, with exactly the metrics deleted with it, until it is erased. */
+export interface DeletedCategory {
+  category: CategoryRow;
+  deletedAt: Instant;
+  eraseDueAt: Instant | null;
+  /** The ids of the metrics deleted with it and not restored since, in their order. */
+  metrics: string[];
+}
+
+/** What deleting a metric or a category takes with it (step 5.9b), for the first question. */
+export interface DeleteSummary {
+  /** The metrics that go: 1 for a metric; every live one in a category, archived ones too. */
+  metrics: number;
+  /** Their names, in their order. */
+  names: string[];
+  /** Their live values, +1 taps, and the days those are on. */
+  values: number;
+  taps: number;
+  days: number;
+  /** The live lists that name one of them, and the live chains with one of them at either end. */
+  lists: number;
+  chains: number;
+  /** Nothing ever logged for any of them, deleted values and taps included: deleted at once, with Undo, no name typed. */
+  nothingLogged: boolean;
 }
 
 /** What one day holds, as stored: live rows only. The times are local, to the second ('2026-12-07T10:15:00'). */
@@ -273,46 +301,44 @@ export interface Repository {
   undoChange(changeId: string): Promise<MetricDef>;
   /**
    * Archive a metric, or bring it back among the active ones: one change in its History, no value touched.
-   * Bringing it back is refused past MAX_METRICS active metrics.
+   * Bringing it back is refused past MAX_METRICS active metrics; from an archived category it brings the category
+   * back too, with only itself (lifecycle.ts).
    */
   setArchived(id: string, archived: boolean): Promise<MetricDef>;
+  /** What deleting a metric or a category takes with it, in numbers. */
+  deleteSummary(target: { metric: string } | { category: string }): Promise<DeleteSummary>;
   /**
-   * Delete a metric, or restore it with every value: one change in its History, no value touched. Restoring an
-   * active one is refused past MAX_METRICS active metrics, and cancels an erase it was waiting for, in the same
-   * transaction.
+   * Delete a metric and ask for its erase in ERASE_WAIT_DAYS, in one transaction: one change in its History, no
+   * value touched. With anything ever logged for it, `typedName` must be its name as shown (MetricRefused otherwise);
+   * with nothing logged, none is needed. Nothing when it is deleted already.
    */
-  setDeleted(id: string, deleted: boolean): Promise<MetricDef>;
+  deleteMetric(id: string, typedName?: string): Promise<DeletedMetric>;
+  /**
+   * Restore a deleted metric with every value, and cancel its erase, in one transaction. One deleted with its
+   * category, or whose category is gone, comes back in "Other". Refused past MAX_METRICS active metrics.
+   */
+  restoreMetric(id: string): Promise<MetricDef>;
 
   /**
-   * Categories (step 5.9a). Each change is one transaction; none is history. A category of the user's own needs a
-   * name no other live category has (CategoryRefused); "Other" may be renamed, and with an empty name shows the
-   * page's word for it again. A new one goes at the end, before "Other" when "Other" is last.
+   * Categories (steps 5.9a, 5.9b). Each change is one transaction; only what it does to metrics is History. A
+   * category of the user's own needs a name no other live category has (CategoryRefused); "Other" may be renamed,
+   * and with an empty name shows the page's word for it again. A new one goes at the end, before "Other" when
+   * "Other" is last. "Other" is never archived or deleted.
    */
   createCategory(draft: CategoryDraft): Promise<CategoryRow>;
   editCategory(id: string, draft: CategoryDraft): Promise<CategoryRow>;
   /** Put a category just before another (null: at the end). */
   moveCategory(id: string, before: string | null): Promise<void>;
+  /** Archive a category with every active metric in it, or bring it back with exactly those. */
+  setCategoryArchived(id: string, archived: boolean): Promise<CategoryRow>;
   /**
-   * Delete a category that holds no metric (its deleted metrics come back in "Other"): hidden at once, and erased for
-   * good after ERASE_WAIT_DAYS unless restored. "Other" is never deleted.
+   * Delete a category with every live metric in it, archived ones included, and ask for each one's erase. With
+   * anything ever logged for one of them, `typedName` must be the category's name as shown.
    */
-  deleteCategory(id: string): Promise<void>;
-  /** Bring a deleted category back where it was, cancelling its erase. */
+  deleteCategory(id: string, typedName?: string): Promise<DeletedCategory>;
+  /** Bring a deleted category back where it was, with exactly the metrics deleted with it, cancelling their erases. */
   restoreCategory(id: string): Promise<CategoryRow>;
 
-  /**
-   * Erase (step 5.6b): the only way, with deleting a value or a day, that logged values go. What erasing a deleted
-   * metric would remove: the days it has values or +1 taps on, its values, its taps.
-   */
-  eraseSummary(id: string): Promise<EraseSummary>;
-  /**
-   * Ask to erase a deleted metric, its name typed exactly (spaces around it aside): it is erased once ERASE_WAIT_DAYS
-   * have passed, unless cancelled or restored first. Refused, with MetricRefused, for a metric not deleted or a name
-   * typed otherwise. Asking again while one waits changes nothing.
-   */
-  requestErase(id: string, typedName: string): Promise<DeletedMetric>;
-  /** Cancel the erase a deleted metric is waiting for; nothing when none is. */
-  cancelErase(id: string): Promise<DeletedMetric>;
   /**
    * Carry out every erase that has waited long enough by `now`, all in one transaction: every row that names the
    * metric goes for good, except the events that mention it (they keep their text and lose the link) and the request
@@ -320,11 +346,4 @@ export interface Repository {
    * the database opens. Answers the ids erased.
    */
   eraseDue(now?: Date): Promise<string[]>;
-}
-
-/** What erasing a metric would remove. */
-export interface EraseSummary {
-  days: number;
-  values: number;
-  taps: number;
 }

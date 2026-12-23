@@ -113,7 +113,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
       await expect(repo.moveCategory('no-such-category', null)).rejects.toThrow('no such category');
     });
 
-    test('an empty one is deleted at once and restored where it was; one holding a metric, or "Other", is not', async () => {
+    test('an empty one is deleted at once and restored where it was; "Other" never is', async () => {
       const work = await write(() => repo.createCategory({ name: 'Work', color: 'teal' }));
       await write(() => repo.deleteCategory(work.id));
       expect(await names()).toEqual(['Body', 'Mood', '']);
@@ -126,30 +126,27 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await write(() => repo.restoreCategory(work.id))).toMatchObject({ name: 'Work', deleted_at: null });
       expect(await names()).toEqual(['Body', 'Mood', 'Work', '']);
 
-      expect(await refused(() => repo.deleteCategory(categoryId('mood')))).toEqual(['issue.categoryHolds']);
       const otherId = (await other()).id;
       expect(await refused(() => repo.deleteCategory(otherId))).toEqual(['issue.otherDelete']);
-      // An archived metric still holds its category.
-      const kept = await write(() => repo.createCategory({ name: 'Kept', color: null }));
-      await write(async () => repo.editMetric(id('coffee'), await movedTo('coffee', kept.id), { from: '2026-12-01' }));
-      await write(() => repo.setArchived(id('coffee'), true));
-      expect(await refused(() => repo.deleteCategory(kept.id))).toEqual(['issue.categoryHolds']);
+      expect(await refused(() => repo.deleteCategory(otherId, 'Other'))).toEqual(['issue.otherDelete']);
     });
 
-    test('restored before its 7 days, nothing is erased; after them it goes, and a metric that named it is in "Other"', async () => {
+    test('restored before its 7 days, nothing is erased, and a metric deleted on its own before stays deleted; after them it goes', async () => {
       const work = await write(() => repo.createCategory({ name: 'Work', color: null }));
       await write(async () => repo.editMetric(id('gym'), await movedTo('gym', work.id), { from: '2026-12-01' }));
-      await write(() => repo.setDeleted(id('gym'), true));
-      await write(() => repo.deleteCategory(work.id));
+      await write(() => repo.deleteMetric(id('gym'), 'Gym'));
+      await write(() => repo.deleteCategory(work.id)); // nothing live in it now
       expect(await write(() => repo.eraseDue(inDays(6)))).toEqual([]);
       await write(() => repo.restoreCategory(work.id));
-      expect(await write(() => repo.eraseDue(inDays(8)))).toEqual([]); // cancelled by the restore
+      expect((await repo.getDefinitions()).deleted.map((d) => d.def.metric.id)).toEqual([id('gym')]);
+      // Restored on its own while its category is live again, it comes back in it.
+      const gym = await write(() => repo.restoreMetric(id('gym')));
+      expect(gym.metric.category_id).toBe(work.id);
+      await write(async () => repo.editMetric(id('gym'), await movedTo('gym', null), { from: '2026-12-01' }));
       await write(() => repo.deleteCategory(work.id));
+      // The first request was cancelled by the restore, and so was gym's: only the second one is carried out.
       expect(await write(() => repo.eraseDue(inDays(8)))).toEqual([work.id]);
       expect(await subject.naming(work.id)).toEqual(['erase_requests']);
-      // The deleted metric lost its link: restored, it lands in "Other".
-      const gym = await write(() => repo.setDeleted(id('gym'), false));
-      expect(gym.metric.category_id).toBeNull();
       expect(await write(() => repo.eraseDue(inDays(9)))).toEqual([]); // done once
     });
 

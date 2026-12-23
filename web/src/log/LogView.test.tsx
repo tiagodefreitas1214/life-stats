@@ -446,11 +446,12 @@ test('each card’s menu opens its metric’s History', async () => {
   act(() => closeEditor());
 });
 
-test('Archive and Delete in a card’s menu happen at once, say so with Undo, and Undo brings the card back', async () => {
+test('Archive in a card’s menu happens at once, with Undo; Delete asks first when something is logged', async () => {
   render(
     <>
       <LogView />
       <NoticeBar />
+      <EditorHost />
     </>,
   );
   const bar = () => document.querySelector('.noticebar') as HTMLElement;
@@ -473,14 +474,13 @@ test('Archive and Delete in a card’s menu happen at once, say so with Undo, an
   expect(document.getElementById('card-' + metricId('coffee'))).not.toBeNull();
   expect(bar().textContent).toContain('Coffee is back on the Log.');
 
-  await choose('gym', 'Gym', 'Delete');
-  expect(document.getElementById('card-' + metricId('gym'))).toBeNull();
-  expect(bar().textContent).toContain('Deleted Gym. Every value is kept');
-  expect(loggedDay('2026-12-07')?.values[metricId('gym')]?.value).toBe(1);
-  await act(async () => fireEvent.click(within(bar()).getByRole('button', { name: 'Undo: Gym as it was' })));
-  expect(document.getElementById('card-' + metricId('gym'))).not.toBeNull();
-  expect((await repo.getHistory(metricId('gym'))).map((c) => c.kind)).toEqual(['restore', 'delete']);
+  // Gym has a value: the two questions open (DeleteDialog.test.tsx), and nothing is deleted yet.
   act(() => closeNotice());
+  await choose('gym', 'Gym', 'Delete');
+  expect(screen.getByRole('dialog', { name: 'Delete Gym?' })).toBeTruthy();
+  expect(document.getElementById('card-' + metricId('gym'))).not.toBeNull();
+  expect((await repo.getDefinitions()).deleted).toEqual([]);
+  act(() => closeEditor());
 });
 
 test('a day with values only of archived metrics has no "Delete this day"', async () => {

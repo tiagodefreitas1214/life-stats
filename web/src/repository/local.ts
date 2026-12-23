@@ -37,28 +37,39 @@ import { versionOn, type MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import { metricToSave, readDefinitions, readMetric } from './definitions';
 import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
-import { CATEGORY_LINKS, checkErase, ERASABLE, ERASED, isDue, isWaiting, UNLINKED } from './erase';
+import { CATEGORY_LINKS, ERASABLE, ERASED, isDue, UNLINKED } from './erase';
 import {
   planCreateCategory,
-  planDeleteCategory,
   planEditCategory,
   planMoveCategory,
   planNewCategory,
-  planRestoreCategory,
   type CategoryDraft,
   type CategoryWrite,
 } from './categories';
 import { historyOf } from './history';
 import type { RowWrite } from './rowset';
-import { planLifecycle } from './lifecycle';
+import {
+  checkMetricCategory,
+  EMPTY_SUMMARY,
+  goingWith,
+  planArchive,
+  planArchiveCategory,
+  planDeleteCategory,
+  planDeleteMetric,
+  planRestoreCategory,
+  planRestoreMetric,
+  type LifeWrite,
+  type World,
+} from './lifecycle';
 import { planUndo } from './undo';
 import { checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp, tagKey } from './rules';
 import { planAnswer, planTap, planUndoTap, tidy, type Held, type RowChange } from './save';
 import type {
   Answer,
+  DeleteSummary,
+  DeletedCategory,
   DeletedMetric,
   EditChoices,
-  EraseSummary,
   EventDraft,
   LoggedDay,
   MetricDraft,
@@ -383,6 +394,7 @@ export class LocalRepository implements Repository {
     const ctx = await this.context(null);
     const made = await this.newCategory(draft, ctx.now);
     const plan = planCreate(draft, ctx);
+    await this.checkCategory(plan, draft);
     await this.db.batch([...made, ...plan.writes.map(writeOf)]);
     return this.metric(plan.next.metric.id);
   }
@@ -391,6 +403,7 @@ export class LocalRepository implements Repository {
     const ctx = await this.context(id);
     const made = await this.newCategory(draft, ctx.now);
     const plan = planEdit(await this.metric(id), draft, choices, ctx);
+    await this.checkCategory(plan, draft);
     return this.carryOut(id, plan, false, [], made);
   }
 
@@ -398,35 +411,35 @@ export class LocalRepository implements Repository {
 
   async createCategory(draft: CategoryDraft) {
     const { row, writes } = planCreateCategory(draft, await this.categories(), this.rows(this.stamp()));
-    await this.db.batch(writes.map(categoryStatement));
+    await this.db.batch(writes.map(writeOf));
     return this.category(row.id);
   }
 
   async editCategory(id: string, draft: CategoryDraft) {
     const writes = planEditCategory(await this.category(id, true), draft, await this.categories(), this.stamp());
-    if (writes.length) await this.db.batch(writes.map(categoryStatement));
+    if (writes.length) await this.db.batch(writes.map(writeOf));
     return this.category(id);
   }
 
   async moveCategory(id: string, before: string | null) {
     const writes = planMoveCategory(await this.categories(), id, before, this.stamp());
-    if (writes.length) await this.db.batch(writes.map(categoryStatement));
+    if (writes.length) await this.db.batch(writes.map(writeOf));
   }
 
-  async deleteCategory(id: string) {
-    const metrics = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics');
-    const writes = planDeleteCategory(await this.category(id, true), metrics, this.rows(this.stamp()));
-    if (writes.length) await this.db.batch(writes.map(categoryStatement));
+  async setCategoryArchived(id: string, archived: boolean) {
+    await this.carryOutLife(planArchiveCategory(await this.world(), id, archived));
+    return this.category(id);
+  }
+
+  async deleteCategory(id: string, typedName?: string): Promise<DeletedCategory> {
+    await this.carryOutLife(planDeleteCategory(await this.world(), id, typedName));
+    const found = (await this.getDefinitions()).deletedCategories.find((c) => c.category.id === id);
+    if (!found) throw new Error('no such deleted category');
+    return found;
   }
 
   async restoreCategory(id: string) {
-    const writes = planRestoreCategory(
-      await this.category(id, true),
-      await this.categories(),
-      await this.requests(null),
-      this.stamp(),
-    );
-    if (writes.length) await this.db.batch(writes.map(categoryStatement));
+    await this.carryOutLife(planRestoreCategory(await this.world(), id));
     return this.category(id);
   }
 
@@ -442,9 +455,21 @@ export class LocalRepository implements Repository {
     return found;
   }
 
+  /** The category a create or an edit puts the metric in: live, and not archived for one in use. */
+  private async checkCategory(plan: Plan, draft: MetricDraft) {
+    const m = plan.next.metric;
+    checkMetricCategory(
+      m.id,
+      m.category_id,
+      m.state === 'active',
+      await this.categories(),
+      draft.newCategory?.id ?? null,
+    );
+  }
+
   /** The statements of the category a metric's draft makes on screen 4, if any. */
   private async newCategory(draft: MetricDraft, now: Instant): Promise<Statement[]> {
-    return planNewCategory(draft, await this.categories(), this.rows(now)).map(categoryStatement);
+    return planNewCategory(draft, await this.categories(), this.rows(now)).map(writeOf);
   }
 
   async moveMetric(id: string, before: string | null) {
@@ -474,47 +499,52 @@ export class LocalRepository implements Repository {
   }
 
   async setArchived(id: string, archived: boolean) {
-    const plan = planLifecycle(await this.metric(id), archived ? 'archive' : 'unarchive', await this.context(id));
-    return this.carryOut(id, plan);
+    await this.carryOutLife(planArchive(await this.world(), id, archived));
+    return this.metric(id);
   }
 
-  async setDeleted(id: string, deleted: boolean) {
-    const def = await this.metric(id, true);
-    const plan = planLifecycle(def, deleted ? 'delete' : 'restore', await this.context(id));
-    // Restoring cancels an erase it was waiting for, in the same transaction.
-    const cancel = !deleted && plan.writes.length ? await this.cancelling(id, this.stamp()) : [];
-    return this.carryOut(id, plan, true, cancel);
-  }
-
-  // ------------------------------------------------------------------ erase (step 5.6b)
-
-  async eraseSummary(id: string): Promise<EraseSummary> {
-    await this.metric(id, true);
-    const live = 'WHERE metric_id = ? AND deleted_at IS NULL';
-    const [row] = await this.db.query<{ days: number; logged: number; taps: number }>(
+  async deleteSummary(target: { metric: string } | { category: string }): Promise<DeleteSummary> {
+    const w = await this.world();
+    const going = goingWith(w, target);
+    const ids = going.map((d) => d.metric.id);
+    if (!ids.length) return { ...EMPTY_SUMMARY, names: [] };
+    const marks = ids.map(() => '?').join(', ');
+    const live = `WHERE metric_id IN (${marks}) AND deleted_at IS NULL`;
+    const [row] = await this.db.query<Record<string, number>>(
       `SELECT (SELECT COUNT(*) FROM metric_values ${live}) AS logged,
               (SELECT COUNT(*) FROM metric_increments ${live}) AS taps,
               (SELECT COUNT(*) FROM (SELECT day FROM metric_values ${live}
-                                     UNION SELECT day FROM metric_increments ${live})) AS days`,
-      [id, id, id, id],
+                                     UNION SELECT day FROM metric_increments ${live})) AS days,
+              (SELECT COUNT(DISTINCT m.list_id) FROM list_metrics m JOIN lists l ON l.id = m.list_id
+                 WHERE m.metric_id IN (${marks}) AND m.deleted_at IS NULL AND l.deleted_at IS NULL) AS lists,
+              (SELECT COUNT(*) FROM metric_chains WHERE deleted_at IS NULL
+                 AND (metric_id IN (${marks}) OR after_metric_id IN (${marks}))) AS chains`,
+      [...ids, ...ids, ...ids, ...ids, ...ids, ...ids, ...ids],
     );
-    return { days: Number(row?.days ?? 0), values: Number(row?.logged ?? 0), taps: Number(row?.taps ?? 0) };
+    const n = (key: string) => Number(row?.[key] ?? 0);
+    return {
+      metrics: ids.length,
+      names: going.map((d) => d.metric.name),
+      values: n('logged'),
+      taps: n('taps'),
+      days: n('days'),
+      lists: n('lists'),
+      chains: n('chains'),
+      nothingLogged: !ids.some((id) => w.logged.has(id)),
+    };
   }
 
-  async requestErase(id: string, typedName: string): Promise<DeletedMetric> {
-    checkErase(await this.metric(id, true), typedName);
-    if (!(await this.requests(id)).some(isWaiting)) {
-      await this.db.batch([insert('erase_requests', this.rows(this.stamp()).eraseRequest('metric', id))]);
-    }
+  async deleteMetric(id: string, typedName?: string): Promise<DeletedMetric> {
+    await this.carryOutLife(planDeleteMetric(await this.world(), id, typedName));
     return this.deletedOf(id);
   }
 
-  async cancelErase(id: string): Promise<DeletedMetric> {
-    await this.metric(id, true);
-    const cancel = await this.cancelling(id, this.stamp());
-    if (cancel.length) await this.db.batch(cancel);
-    return this.deletedOf(id);
+  async restoreMetric(id: string) {
+    await this.carryOutLife(planRestoreMetric(await this.world(), id));
+    return this.metric(id);
   }
+
+  // ------------------------------------------------------------------ erase (step 5.6b)
 
   async eraseDue(now = new Date()): Promise<string[]> {
     const due = (await this.requests(null)).filter((r) => isDue(r, now));
@@ -600,11 +630,24 @@ export class LocalRepository implements Repository {
     return rows;
   }
 
-  /** The statements that cancel what the metric's erase waits for. */
-  private async cancelling(id: string, now: Instant): Promise<Statement[]> {
-    return (await this.requests(id))
-      .filter(isWaiting)
-      .map((r) => update('erase_requests', r.id, { cancelled_at: now, updated_at: now }));
+  /** What the lifecycle planners read: every metric, category and erase request, and which metrics were ever logged. */
+  private async world(): Promise<World> {
+    const defs = await this.getDefinitions();
+    const logged = await this.db.query<{ metric_id: string }>(
+      'SELECT metric_id FROM metric_values UNION SELECT metric_id FROM metric_increments',
+    );
+    return {
+      defs: [...defs.metrics, ...defs.deleted.map((d) => d.def)],
+      categories: await this.categories(),
+      requests: await this.requests(null),
+      logged: new Set(logged.map((r) => r.metric_id)),
+      ctx: await this.context(null),
+    };
+  }
+
+  /** A lifecycle plan's rows, in one batch: one transaction. */
+  private async carryOutLife(writes: readonly LifeWrite[]) {
+    if (writes.length) await this.db.batch(writes.map(writeOf));
   }
 
   /** A deleted metric as the definitions list it, with when its erase is due. */
@@ -704,13 +747,8 @@ export class LocalRepository implements Repository {
   }
 }
 
-/** One planned row of a category's change as SQL. */
-function categoryStatement(w: CategoryWrite): Statement {
-  return 'insert' in w ? insert(w.table, w.insert as never) : update(w.table, w.id, w.set as never);
-}
-
-/** One planned row of a metric's change as SQL. */
-function writeOf(w: RowWrite): Statement {
+/** One planned row of a metric's, a category's or a lifecycle change as SQL. */
+function writeOf(w: RowWrite | CategoryWrite): Statement {
   return 'insert' in w ? insert(w.table, w.insert as never) : update(w.table, w.id, w.set as never);
 }
 

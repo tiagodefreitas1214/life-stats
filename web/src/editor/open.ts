@@ -1,9 +1,9 @@
-// Whether the creator, the editor or a metric's History is open, and with what: the Log and Settings open them, App
-// draws them (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them;
+// Whether the creator, the editor, a metric's History or the questions before a delete are open, and with what: the
+// Log and Settings open them, App draws them (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them;
 // leaving the page asks first while the creator or the editor holds work not saved yet.
 import { repository } from '../data';
 import { flushSave } from '../log/session';
-import type { EditContext, MetricChange } from '../repository/types';
+import type { DeleteSummary, EditContext, MetricChange } from '../repository/types';
 
 /** The metric the editor changes, and what its planner needs besides the store (the history rows). */
 export interface Editing {
@@ -21,6 +21,19 @@ export interface EditorState {
   editing: Editing | null;
   /** The metric whose History is open, instead of the creator. */
   history: HistoryOpen | null;
+  /** The metric or category the two questions before a delete are about, instead of either. */
+  deleting?: DeleteOpen | null;
+}
+
+/** The two questions before a delete (step 5.9b): what goes, in numbers, and what to do once it is done. */
+export interface DeleteOpen {
+  target: { metric: string } | { category: string };
+  /** Its name as shown, which the second question asks for. */
+  name: string;
+  /** Archived already: "Archive instead" isn't offered. */
+  archived: boolean;
+  summary: DeleteSummary;
+  options: { focus?: boolean; focusAfterUndo?: () => void };
 }
 
 /** A metric's History as it opened, or as the last undo left it: its entries, newest first, and its planner's needs. */
@@ -66,6 +79,12 @@ async function historyOf(id: string): Promise<HistoryOpen> {
   return { id, changes, context };
 }
 
+/** Open the two questions before deleting a metric or a category. */
+export function openDelete(deleting: DeleteOpen) {
+  unsaved = false;
+  update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, deleting });
+}
+
 /** Open a metric's History, the Log's day saved first: an undo changes the metric the Log draws. */
 export async function openHistory(id: string) {
   await flushSave();
@@ -84,7 +103,7 @@ export async function refreshHistory() {
 /** Close it, whatever it holds: the creator asks first when something was typed. */
 export function closeEditor() {
   unsaved = false;
-  if (state.open || state.history) update({ ...state, open: false, history: null });
+  if (state.open || state.history || state.deleting) update({ ...state, open: false, history: null, deleting: null });
 }
 
 /** Said by the creator as its form changes: true while it holds something not saved. */

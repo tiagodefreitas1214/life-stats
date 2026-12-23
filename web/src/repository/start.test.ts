@@ -92,8 +92,7 @@ test('opened once an erase is due, the database carries it out before anything r
   const db = await memoryDriver();
   const repo = await openLocal(db, 20, NOON);
   const energy = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Energy')!.metric.id;
-  await repo.setDeleted(energy, true);
-  await repo.requestErase(energy, 'Energy');
+  await repo.deleteMetric(energy, 'Energy');
   const later = (days: number) => new Date(Date.now() + days * 86_400_000);
   await openLocal(db, 20, later(6));
   expect((await repo.getDefinitions()).deleted.map((d) => d.def.metric.id)).toEqual([energy]);

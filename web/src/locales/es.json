@@ -736,11 +736,7 @@
       "otherHint": "Reúne las métricas sin categoría. Se puede renombrar y mover, nunca eliminar.",
       "otherNameHint": "Si lo dejas vacío, se llama «Otros» en el idioma de la página.",
       "empty": "No tiene métricas.",
-      "undoLabel": "Deshacer: recuperar la categoría {{name}}",
-      "did": {
-        "delete": "Se eliminó la categoría {{name}}.",
-        "restore": "La categoría {{name}} ha vuelto."
-      }
+      "archiveLabel": "Archivar la categoría {{name}}"
     }
   },
   "backup": {
@@ -1048,7 +1044,8 @@
       "color": "Color",
       "priority": "Prioridad",
       "in_records": "En Récords",
-      "state": "Estado"
+      "state": "Estado",
+      "with": "Con su categoría"
     },
     "timeFormat": {
       "hm": "horas y minutos (3:45)",
@@ -1092,8 +1089,6 @@
     "categoryId": "No se puede crear esta categoría: recarga la página (F5) y vuelve a intentarlo.",
     "categoryGone": "Esta categoría se eliminó. Restáurala primero.",
     "otherDelete": "«Otros» no se puede eliminar.",
-    "categoryHolds_one": "Todavía tiene {{count}} métrica: muévela antes a otra categoría.",
-    "categoryHolds_other": "Todavía tiene {{count}} métricas: muévelas antes a otra categoría.",
     "limit": "Puede haber como mucho {{max}} métricas activas a la vez: archiva una para añadir otra.",
     "unitLength": "Una unidad tiene como mucho {{max}} caracteres.",
     "decimals": "Los decimales van de 0 a {{max}}.",
@@ -1151,10 +1146,11 @@
     "firstDayPastVersion": "El primer día debe ser antes del {{day}}, cuando se empezó a medir de otra forma.",
     "undoCreate": "Crear una métrica no se puede deshacer: elimínala.",
     "undoTwice": "Este cambio ya se deshizo.",
-    "eraseLive": "Solo se puede borrar una métrica eliminada: elimínala antes.",
-    "eraseName": "Escribe el nombre de la métrica tal como está escrito para borrarla.",
     "undoState": "Archivar, eliminar o recuperar una métrica se deshace con lo contrario: desarchívala, restáurala, archívala o elimínala.",
-    "undoLater": "Un cambio posterior ({{day}}) volvió a cambiar esta métrica: deshaz ese primero."
+    "undoLater": "Un cambio posterior ({{day}}) volvió a cambiar esta métrica: deshaz ese primero.",
+    "deleteName": "Hay algo registrado: escribe su nombre tal como se muestra para eliminarlo.",
+    "otherArchive": "«Otros» no se puede archivar.",
+    "categoryArchived": "Esa categoría está archivada: desarchívala antes, o elige otra."
   },
   "effect": {
     "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",
@@ -1220,7 +1216,7 @@
     "did": {
       "archive": "{{name}} archivada: ya no se pide en el Registro, sigue en Estadísticas, Récords y la Cronología.",
       "unarchive": "{{name}} vuelve al Registro.",
-      "delete": "{{name}} eliminada. Se guardan todos sus valores: restáurala desde Ajustes → Métricas.",
+      "delete": "{{name}} eliminada: se borra para siempre el {{day}}, salvo que la restaures en Ajustes → Métricas.",
       "restore": "{{name}} ha vuelto, con todos sus valores."
     },
     "undo": "Deshacer",
@@ -1229,36 +1225,32 @@
     "notChanged": "Sin cambios: {{message}}",
     "archivedGroup": "Archivadas",
     "archivedHelp": "Ya no se piden en el Registro; siguen en Estadísticas, Récords, la Cronología y las exportaciones.",
-    "deletedGroup": "Métricas eliminadas",
-    "deletedHelp": "Solo aparecen aquí y en las exportaciones, con todos sus valores. Restaurar devuelve una tal como estaba.",
-    "deletedOn": "Eliminada el {{day}}"
-  },
-  "erase": {
-    "open": "Borrar…",
-    "openLabel": "Borrar {{name}} para siempre",
-    "title": "¿Borrar {{name}} para siempre?",
-    "what": "Se borra todo lo registrado en ella, {{days}}: {{logged}}, con su historial, sus metas y sus niveles. Los eventos de la Cronología que la mencionan conservan su texto.",
-    "nothing": "No hay nada registrado en ella. Se borran su historial, sus metas y sus niveles.",
-    "counting": "Contando lo que se borraría…",
-    "days_one": "1 día",
-    "days_other": "{{count}} días",
-    "values_one": "1 valor",
-    "values_other": "{{count}} valores",
-    "taps_one": "1 toque de +1",
-    "taps_other": "{{count}} toques de +1",
-    "wait_one": "Se hace dentro de 1 día. Hasta entonces puedes cancelarlo o restaurar la métrica.",
-    "wait_other": "Se hace dentro de {{count}} días. Hasta entonces puedes cancelarlo o restaurar la métrica.",
-    "exportFirst": "Guarda antes una copia de todo:",
-    "export": "Exportar todo (JSON)",
-    "type": "Escribe {{name}} para confirmar",
-    "confirm_one": "Borrar dentro de 1 día",
-    "confirm_other": "Borrar dentro de {{count}} días",
-    "due": "Se borrará el {{day}}, salvo que lo canceles",
-    "cancel": "Cancelar el borrado",
-    "cancelLabel": "Cancelar el borrado de {{name}}",
-    "requested": "{{name}} se borrará el {{day}}. Puedes cancelarlo hasta entonces.",
-    "cancelled": "El borrado de {{name}} se ha cancelado: sigue eliminada, con todos sus valores.",
-    "failed": "No se hizo: {{message}}"
+    "deletedGroup": "Eliminadas",
+    "deletedHelp": "Se guardan con cada valor hasta el día en que cada una se borra para siempre. Restaurar devuelve una tal como estaba.",
+    "deletedOn": "Eliminada el {{day}}",
+    "erasedOn": "Se borra para siempre el {{day}}",
+    "categoryMetrics_zero": "ninguna métrica",
+    "categoryMetrics_one": "1 métrica",
+    "categoryMetrics_other": "{{count}} métricas",
+    "restoreAlone": "Una métrica restaurada sola vuelve en «Otros»; el resto se borra igualmente.",
+    "category": {
+      "archive_zero": "Categoría {{name}} archivada.",
+      "archive_one": "Categoría {{name}} archivada con su métrica: ya no se pregunta en el Registro.",
+      "archive_other": "Categoría {{name}} archivada con sus {{count}} métricas: ya no se preguntan en el Registro.",
+      "unarchive_zero": "La categoría {{name}} ha vuelto.",
+      "unarchive_one": "La categoría {{name}} ha vuelto, con su métrica.",
+      "unarchive_other": "La categoría {{name}} ha vuelto, con sus {{count}} métricas.",
+      "delete_zero": "La categoría {{name}} se borrará para siempre el {{day}}.",
+      "delete_one": "La categoría {{name}} y su métrica se borrarán para siempre el {{day}}.",
+      "delete_other": "La categoría {{name}} y sus {{count}} métricas se borrarán para siempre el {{day}}.",
+      "restore_zero": "La categoría {{name}} ha vuelto.",
+      "restore_one": "La categoría {{name}} ha vuelto, con su métrica.",
+      "restore_other": "La categoría {{name}} ha vuelto, con sus {{count}} métricas.",
+      "undoLabel": "Deshacer: la categoría {{name}} como estaba",
+      "unarchiveLabel": "Desarchivar la categoría {{name}}",
+      "deleteLabel": "Eliminar la categoría {{name}}",
+      "restoreLabel": "Restaurar la categoría {{name}}"
+    }
   },
   "icons": {
     "moon": {
@@ -1531,5 +1523,39 @@
     "teal": "Turquesa",
     "red": "Rojo",
     "gold": "Dorado"
+  },
+  "deleting": {
+    "step": "Pregunta {{step}} de 2",
+    "title": "¿Eliminar {{name}}?",
+    "titleForGood": "¿Eliminar {{name}} para siempre?",
+    "goes": "Esto se va, y se borra para siempre el {{day}}:",
+    "item": "{{name}}: {{what}}",
+    "metrics_one": "1 métrica",
+    "metrics_other": "{{count}} métricas",
+    "values_one": "1 valor",
+    "values_other": "{{count}} valores",
+    "taps_one": "1 toque de +1",
+    "taps_other": "{{count}} toques de +1",
+    "days_one": "1 día",
+    "days_other": "{{count}} días",
+    "on": "{{logged}} en {{days}}",
+    "itsRows": "sus objetivos y su Historial",
+    "theirRows": "sus objetivos y su Historial",
+    "lists_one": "su lugar en 1 lista (la lista se queda)",
+    "lists_other": "sus lugares en {{count}} listas (las listas se quedan)",
+    "chains_one": "1 cadena con otra métrica",
+    "chains_other": "{{count}} cadenas con otras métricas",
+    "moveFirst": "Para conservar una métrica, muévela antes a otra categoría.",
+    "restoreUntil": "Hasta el {{day}} puedes restaurarla en Ajustes → Métricas → Eliminadas.",
+    "export": "Exportarlo todo antes",
+    "archiveHint": "¿No la usas por ahora? Archivar guarda cada valor y la quita del Registro.",
+    "archiveCategoryHint": "¿No las usas por ahora? Archivar guarda cada valor y las quita del Registro.",
+    "archiveInstead": "Archivar en su lugar",
+    "continue": "Seguir para eliminar…",
+    "typeMetric": "Escribe el nombre de la métrica para eliminarla.",
+    "typeCategory_one": "Escribe el nombre de la categoría para eliminarla junto con su métrica.",
+    "typeCategory_other": "Escribe el nombre de la categoría para eliminarla junto con sus {{count}} métricas.",
+    "erasedOn": "Se borra para siempre el {{day}}. Hasta entonces: Ajustes → Métricas → Eliminadas → Restaurar.",
+    "back": "← Atrás"
   }
 }

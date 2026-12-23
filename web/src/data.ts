@@ -414,9 +414,19 @@ function buildGroups(defs: Definitions, byId: Map<string, CategoryWithSlot>) {
   return groups.filter((g) => g.metrics.length).map(({ cat, metrics }) => ({ cat, metrics }));
 }
 
-/** Every live category as the page draws it, "Other" included, in their order: what Settings lists. */
+/**
+ * Every live category in use as the page draws it, "Other" included, in their order: what Settings lists, and screen 4
+ * offers. An archived one (step 5.9b) is left out: it is listed apart, with its archived metrics.
+ */
 export const categoryList = (): CategoryWithSlot[] =>
-  DEFS ? DEFS.categories.map((c) => CAT_BY_ID.get(c.id)!).filter(Boolean) : [];
+  DEFS
+    ? DEFS.categories
+        .filter((c) => c.archived_at === null)
+        .map((c) => CAT_BY_ID.get(c.id)!)
+        .filter(Boolean)
+    : [];
+/** The archived categories, in their order. */
+export const archivedCategories = (): CategoryRow[] => DEFS?.categories.filter((c) => c.archived_at !== null) ?? [];
 
 /** Every live metric, archived ones too, grouped by category in its order: what Stats, Records and the Timeline list. */
 export const groupedDefs = (): { cat: CategoryWithSlot; metrics: MetricDef[] }[] => GROUPS;

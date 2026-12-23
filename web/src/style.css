@@ -3757,34 +3757,32 @@ input.text.ed-num {
   text-decoration: underline dotted;
 }
 
-/* Erasing a deleted metric: the question opens under its row, the whole width. */
-.eraseask {
-  flex: 1 1 100%;
+/* The two questions before a delete (step 5.9b): what goes, as a list, then the actions stacked the whole width, so
+   none wraps beside another at 390 px; the second question's Back and Delete side by side. */
+.deleting .ed-body > p,
+.deleting .ed-body .ed-field {
+  margin: 0 0 12px;
+}
+.del-list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.del-list li + li {
+  margin-top: 4px;
+}
+.del-actions {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 8px;
-  margin: 4px 0 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--low);
-  border-radius: var(--radius-sm);
-  background: var(--raised);
+  margin-top: 4px;
+  max-width: 360px;
 }
-.eraseask p {
-  margin: 0;
+form.ed-body .del-actions {
+  flex-direction: row;
+  justify-content: space-between;
 }
-.eraseexport {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-.erasename {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.primary.erasebtn {
+.primary.danger {
   background: var(--low);
   color: var(--on-accent);
 }

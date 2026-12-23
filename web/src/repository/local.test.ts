@@ -14,7 +14,7 @@ import { SETTING_SCOPES } from '../model/settings';
 import { SETTING_OPTIONS } from '../settings/options';
 import { readDay } from '../metrics/reading';
 import { TEST_DEFS, TEST_METRICS, TEST_START } from '../testing/definitions';
-import { localRepository, metricId, type LocalTest } from '../testing/local';
+import { categoryId, localRepository, metricId, type LocalTest } from '../testing/local';
 import { NOW } from '../testing/model';
 import { draftOf } from './edit';
 import { LocalRepository } from './local';
@@ -97,8 +97,7 @@ test('every save and every change of a metric is one transaction: a failure at a
   const [renamed] = await repo.getHistory(id('gym'));
   const happy = draft('happy');
   const anger = draft('anger');
-  await repo.setDeleted(id('energy'), true);
-  await repo.requestErase(id('energy'), 'Energy');
+  await repo.deleteMetric(id('energy'), 'Energy');
   const later8 = new Date(Date.now() + 8 * 86_400_000);
   const saves: [string, () => Promise<unknown>][] = [
     ['createMetric', () => repo.createMetric({ ...draft('read'), metric: { ...draft('read').metric, name: 'Walk' } })],
@@ -133,9 +132,12 @@ test('every save and every change of a metric is one transaction: a failure at a
     ['skip', () => repo.skip('2026-01-08', [id('sleep'), id('gym')])],
     ['unskip', () => repo.unskip('2026-01-04', id('sleep'))],
     ['setArchived', () => repo.setArchived(id('read'), true)],
-    ['setDeleted', () => repo.setDeleted(id('screen'), true)],
-    ['requestErase', () => repo.requestErase(id('screen'), 'Screen time')],
-    ['setDeleted, restored with its erase cancelled', () => repo.setDeleted(id('screen'), false)],
+    ['deleteMetric, its erase asked for', () => repo.deleteMetric(id('screen'), 'Screen time')],
+    ['restoreMetric, its erase cancelled', () => repo.restoreMetric(id('screen'))],
+    ['setCategoryArchived, with its metrics', () => repo.setCategoryArchived(categoryId('mood'), true)],
+    ['setCategoryArchived, back with them', () => repo.setCategoryArchived(categoryId('mood'), false)],
+    ['deleteCategory, with its metrics and their erases', () => repo.deleteCategory(categoryId('mood'), 'Mood')],
+    ['restoreCategory, with them', () => repo.restoreCategory(categoryId('mood'))],
     ['eraseDue', () => repo.eraseDue(later8)],
   ];
   for (const [name, save] of saves) {
@@ -267,8 +269,7 @@ test('an erase keeps the events that mention the metric, their text whole, witho
   await repo.saveValues('2026-01-02', await answers({ coffee: 3, sleep: 7 }));
   const event = await repo.createEvent({ day: '2026-01-02', title: 'Quit coffee', text: 'Day one', tags: [] });
   await db.batch([update('events', event.id, { kind: 'milestone', metric_id: id('coffee') })]);
-  await repo.setDeleted(id('coffee'), true);
-  await repo.requestErase(id('coffee'), 'Coffee');
+  await repo.deleteMetric(id('coffee'), 'Coffee');
   expect(await repo.eraseDue(new Date(Date.now() + 8 * 86_400_000))).toEqual([id('coffee')]);
   const [row] = await db.query('SELECT * FROM events WHERE id = ?', [event.id]);
   expect(row).toMatchObject({ title: 'Quit coffee', text: 'Day one', kind: 'milestone', metric_id: null });
