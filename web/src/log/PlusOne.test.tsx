@@ -101,5 +101,6 @@ test('taps still being written show beside the total, never in it', async () => 
     await flushSave();
   });
   expect(box('Coffee').value).toBe('2');
-  expect(within(card('Coffee')).queryByText(/…$/)).toBeNull();
+  // No count still being written (the menu's "Pause…" ends with an ellipsis too: only the count's is looked for).
+  expect(within(card('Coffee')).queryByText(/^[+−-]\d+…$/)).toBeNull();
 });

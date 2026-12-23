@@ -1088,7 +1088,8 @@
       "priority": "Importante",
       "in_records": "En Récords",
       "state": "Estado",
-      "with": "Con su categoría"
+      "with": "Con su categoría",
+      "pause": "Pausa"
     },
     "timeFormat": {
       "hm": "horas y minutos (3:45)",
@@ -1115,12 +1116,19 @@
       "archive": "Archivada",
       "unarchive": "De nuevo en uso",
       "delete": "Eliminada",
-      "restore": "Restaurada"
+      "restore": "Restaurada",
+      "pause": "En pausa",
+      "resume": "Reanudada"
     },
     "state": {
       "active": "en uso",
       "archived": "archivada",
       "deleted": "eliminada"
+    },
+    "pause": {
+      "none": "sin pausa",
+      "open": "desde el {{from}}, hasta reanudarla",
+      "until": "del {{from}} al {{to}}"
     }
   },
   "issue": {
@@ -1189,7 +1197,7 @@
     "firstDayPastVersion": "El primer día debe ser antes del {{day}}, cuando se empezó a medir de otra forma.",
     "undoCreate": "Crear una métrica no se puede deshacer: elimínala.",
     "undoTwice": "Este cambio ya se deshizo.",
-    "undoState": "Archivar, eliminar o recuperar una métrica se deshace con lo contrario: desarchívala, restáurala, archívala o elimínala.",
+    "undoState": "Archivar, eliminar, recuperar, pausar o reanudar una métrica se deshace con lo contrario: desarchívala, restáurala, archívala, elimínala, reanúdala o páusala.",
     "undoLater": "Un cambio posterior ({{day}}) volvió a cambiar esta métrica: deshaz ese primero.",
     "deleteName": "Hay algo registrado: escribe su nombre tal como se muestra para eliminarlo.",
     "otherArchive": "«Otros» no se puede archivar.",
@@ -1605,5 +1613,80 @@
     "typeCategory_other": "Escribe el nombre de la categoría para eliminarla junto con sus {{count}} métricas.",
     "erasedOn": "Se borra para siempre el {{day}}. Hasta entonces: Ajustes → Métricas → Eliminadas → Restaurar.",
     "back": "← Atrás"
+  },
+  "pause": {
+    "span": {
+      "open": "hasta reanudar",
+      "fromOpen": "desde el {{from}}, hasta reanudar",
+      "fromTo": "del {{from}} al {{to}}",
+      "until": "hasta el {{to}}"
+    },
+    "did": {
+      "pause": {
+        "metric": "{{name}} queda en pausa {{span}}.",
+        "category_one": "1 métrica de {{name}} queda en pausa {{span}}.",
+        "category_other": "{{count}} métricas de {{name}} quedan en pausa {{span}}.",
+        "everything_one": "1 métrica queda en pausa {{span}}.",
+        "everything_other": "{{count}} métricas quedan en pausa {{span}}."
+      },
+      "resume": {
+        "metric": "{{name}} se reanuda: desde hoy se vuelve a pedir.",
+        "category_one": "Se reanuda 1 métrica de {{name}} desde hoy.",
+        "category_other": "Se reanudan {{count}} métricas de {{name}} desde hoy.",
+        "everything_one": "Se reanuda 1 métrica desde hoy.",
+        "everything_other": "Se reanudan {{count}} métricas desde hoy."
+      }
+    },
+    "already": {
+      "pause_one": "1 ya estaba en pausa alguno de esos días y sigue igual.",
+      "pause_other": "{{count}} ya estaban en pausa alguno de esos días y siguen igual.",
+      "resume_one": "1 no estaba en pausa hoy.",
+      "resume_other": "{{count}} no estaban en pausa hoy."
+    },
+    "nothing": {
+      "pause": {
+        "metric": "No ha cambiado nada: {{name}} ya está en pausa alguno de esos días.",
+        "category": "No ha cambiado nada: todas las métricas de {{name}} ya están en pausa alguno de esos días.",
+        "everything": "No ha cambiado nada: todas las métricas ya están en pausa alguno de esos días."
+      },
+      "resume": {
+        "metric": "Nada que reanudar: {{name}} no está en pausa hoy.",
+        "category": "Nada que reanudar: ninguna métrica de {{name}} está en pausa hoy.",
+        "everything": "Nada que reanudar: ninguna métrica está en pausa hoy."
+      }
+    },
+    "undo": {
+      "pause": "Deshacer la pausa",
+      "resume": "Deshacer la reanudación"
+    },
+    "undone": {
+      "pause": "Pausa deshecha.",
+      "resume": "La pausa vuelve a estar como estaba."
+    },
+    "title": {
+      "metric": "Pausar {{name}}",
+      "category": "Pausar la categoría {{name}}",
+      "everything": "Pausarlo todo"
+    },
+    "which_one": "Esto pausa 1 métrica en uso.",
+    "which_other": "Esto pausa {{count}} métricas en uso.",
+    "what": "Un día en pausa nunca se pide, y no suma ni rompe objetivos ni rachas. Aun así puedes anotar un valor ese día: cuenta en las medias y los gráficos.",
+    "slips": "En un objetivo «Nada en absoluto», un desliz anotado en un día en pausa sigue contando como desliz.",
+    "from": "Desde",
+    "fromHint": "Hoy o un día pasado.",
+    "to": "Hasta (opcional)",
+    "toHint": "El último día en pausa. Déjalo vacío para pausar hasta reanudar.",
+    "confirm": "Pausar",
+    "badFrom": "Elige hoy o un día pasado.",
+    "badTo": "El último día en pausa no puede ser anterior al primero.",
+    "menu": "Pausar…",
+    "paused": "En pausa",
+    "pausedUntil": "En pausa hasta el {{date}}",
+    "resume": "Reanudar",
+    "resumeLabel": "Reanudar {{name}}",
+    "categoryLabel": "Pausar la categoría {{name}}…",
+    "resumeCategoryLabel": "Reanudar la categoría {{name}}",
+    "everything": "Pausarlo todo…",
+    "resumeEverything": "Reanudarlo todo"
   }
 }

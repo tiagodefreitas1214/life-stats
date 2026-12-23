@@ -80,7 +80,7 @@ function spy(inner: SqlDriver) {
   return { driver, batches, failNextAt: (at: number) => (failAt = at) };
 }
 
-test('every save and every change of a metric is one transaction: a failure at any statement leaves the database as it was', async () => {
+test('every save, every change of a metric and every pause is one transaction: a failure at any statement leaves the database as it was', async () => {
   const s = spy(await memoryDriver());
   const { repo, id, answers } = await setUp(s.driver);
   await repo.saveValues('2026-01-02', await answers({ sleep: 7, gym: 1, anger: 'Moderate' }));
@@ -145,6 +145,8 @@ test('every save and every change of a metric is one transaction: a failure at a
     ['moveList', () => repo.moveList(morning.list.id, null)],
     ['setListDeleted', () => repo.setListDeleted(morning.list.id, true)],
     ['setListDeleted, back', () => repo.setListDeleted(morning.list.id, false)],
+    ['pause, everything from a past day', () => repo.pause({ everything: true }, '2026-01-03', null)],
+    ['resume a category', () => repo.resume({ category: categoryId('body') })],
     ['eraseDue', () => repo.eraseDue(later8)],
   ];
   for (const [name, save] of saves) {

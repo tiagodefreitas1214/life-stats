@@ -1,9 +1,10 @@
-// Whether the creator, the editor, a metric's History or the questions before a delete are open, and with what: the
+// Whether the creator, the editor, a metric's History, the questions before a delete or a pause are open, and with what: the
 // Log and Settings open them, App draws them (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them;
 // leaving the page asks first while the creator or the editor holds work not saved yet.
 import { repository } from '../data';
 import { flushSave } from '../log/session';
 import type { DeleteSummary, EditContext, MetricChange } from '../repository/types';
+import type { PauseFor } from './pause';
 
 /** The metric the editor changes, and what its planner needs besides the store (the history rows). */
 export interface Editing {
@@ -23,6 +24,14 @@ export interface EditorState {
   history: HistoryOpen | null;
   /** The metric or category the two questions before a delete are about, instead of either. */
   deleting?: DeleteOpen | null;
+  /** What the pause's questions are for (step 5.11a), instead of any of them. */
+  pausing?: PauseOpen | null;
+}
+
+/** The pause's questions: what it is for, and where the focus goes once its Undo is pressed. */
+export interface PauseOpen {
+  for: PauseFor;
+  options: { focusAfterUndo?: () => void };
 }
 
 /** The two questions before a delete (step 5.9b): what goes, in numbers, and what to do once it is done. */
@@ -85,6 +94,12 @@ export function openDelete(deleting: DeleteOpen) {
   update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, deleting });
 }
 
+/** Open the pause's questions: from which day, and until which. */
+export function openPause(pausing: PauseOpen) {
+  unsaved = false;
+  update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, pausing });
+}
+
 /** Open a metric's History, the Log's day saved first: an undo changes the metric the Log draws. */
 export async function openHistory(id: string) {
   await flushSave();
@@ -103,7 +118,8 @@ export async function refreshHistory() {
 /** Close it, whatever it holds: the creator asks first when something was typed. */
 export function closeEditor() {
   unsaved = false;
-  if (state.open || state.history || state.deleting) update({ ...state, open: false, history: null, deleting: null });
+  if (state.open || state.history || state.deleting || state.pausing)
+    update({ ...state, open: false, history: null, deleting: null, pausing: null });
 }
 
 /** Said by the creator as its form changes: true while it holds something not saved. */

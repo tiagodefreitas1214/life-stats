@@ -102,7 +102,8 @@ CREATE TABLE metrics (
 );
 CREATE INDEX metrics_category ON metrics (category_id);
 
--- When a metric was paused: its paused days count neither as missed nor in its stats.
+-- When a metric was paused: its paused days are never asked for, and goals and streaks neither add nor break on them;
+-- a value logged on one stays, and counts in averages and totals (step 5.11a).
 CREATE TABLE metric_pauses (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,

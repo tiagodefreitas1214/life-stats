@@ -170,6 +170,8 @@ function judgeOneDay(
     partial: false,
   });
   if (r.kind === 'later') return null;
+  // A paused day neither adds nor breaks, even with a value logged on it (step 5.11a).
+  if (r.paused) return at('none');
   if (r.kind === 'unanswered') return at(r.day < today ? 'undecided' : 'open');
   if (r.kind === 'default' && !r.counts) return at('open');
   const ref = versionOn(def, r.day);
@@ -181,7 +183,7 @@ function judgeOneDay(
 /**
  * A week, month or year of a total, an average or a number of days. Only the days measured like the one it is
  * judged on count; with other days in it (the first period, a pause, a change of type or unit) it counts only if
- * met. A required day left unanswered makes it undecided only when that day could still change the result
+ * met. A value logged on a paused day counts toward it, and the period still counts only if met. A required day left unanswered makes it undecided only when that day could still change the result
  * (reading 4).
  */
 function judgePeriod(
@@ -211,6 +213,8 @@ function judgePeriod(
       partial = true;
       continue;
     }
+    // A value logged on a paused day still counts toward its period, which then counts only if met (step 5.11a).
+    if (r.paused) partial = true;
     if (r.kind === 'unanswered' || (r.kind === 'default' && !r.counts)) {
       open++;
       continue;
@@ -264,7 +268,7 @@ function judgePeriod(
 
 /**
  * "Every N days" (reading 5): the next one is due on the Nth day after the last time it was done, paused and skipped
- * days not counted. Done by then is met, one result per time; a due day that passes without it is missed, or
+ * days not counted (a paused day's value neither). Done by then is met, one result per time; a due day that passes without it is missed, or
  * undecided while a required day before it is unanswered; the time still running is open. The first time counts,
  * like any first period, only once it is done.
  */
@@ -291,8 +295,9 @@ export function judgeEveryDays(def: MetricDef, readings: readonly Reading[], tod
     }
     const ref = versionOn(def, r.day);
     const n = ref && goalValue(r, ref);
-    const done = n !== null && meets(g, n);
-    const countable = r.kind !== 'paused' && r.kind !== 'skipped';
+    // A paused day is left out, even with a value logged on it: it neither counts toward the due day nor resets it.
+    const done = !r.paused && n !== null && meets(g, n);
+    const countable = !r.paused && r.kind !== 'skipped';
     if (countable) counted++;
     if (r.kind === 'unanswered' && r.day < today) unanswered++;
     if (done) {

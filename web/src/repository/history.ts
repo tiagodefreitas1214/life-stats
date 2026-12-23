@@ -1,4 +1,5 @@
-// A metric's history (ADR 0016): one metric_changes row per create, edit or undo, never deleted. Its JSON holds every
+// A metric's history (ADR 0016): one metric_changes row per create, edit, undo, archive, delete, restore, pause or
+// resume, never deleted. Its JSON holds every
 // row the change touched, column by column, before and after, so an undo can take exactly that back; which fields
 // each new version owns (see versions.ts); and the fields in words for History. No I/O here.
 import type { RowMaker } from '../model/rows';
@@ -32,7 +33,17 @@ export interface ParsedChange {
   after: After;
 }
 
-const KINDS: readonly ChangeKind[] = ['create', 'edit', 'undo', 'archive', 'unarchive', 'delete', 'restore'];
+const KINDS: readonly ChangeKind[] = [
+  'create',
+  'edit',
+  'undo',
+  'archive',
+  'unarchive',
+  'delete',
+  'restore',
+  'pause',
+  'resume',
+];
 
 /** A change row read back. A row this version can't read (made by a later one) is kept, and reads as no change. */
 export function parseChange(row: MetricChangeRow): ParsedChange {

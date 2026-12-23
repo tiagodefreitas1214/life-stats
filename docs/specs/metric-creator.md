@@ -732,6 +732,20 @@ was built.
 - "Pause everything" pauses every active metric at that moment; those already paused then are left as they are, and
   the message says how many. The message's Undo after Pause takes the pause back; after Resume it puts the end back.
   Pause and Resume are each a History entry, with no Undo in History (as Archive).
+- Built (5.11a): a pause starts today or on a past day and ends on a chosen day (it may be a later one) or when
+  resumed; one that would start after today, end before it starts, or pause an archived metric is refused. A value
+  logged on a paused day counts toward its week, month or year, which then counts only if met; a daily goal, a
+  yes/no's days in a row, "every N days" (a time done on a paused day neither resets the clock nor counts toward the
+  due day) and Records' runs of days leave the day out. A metric already paused on any of the days asked for is left
+  as it is: for one metric the message says nothing changed, for a category or everything it says how many. Resume
+  makes yesterday the last paused day, or takes a pause begun today back whole. The message's Undo puts the pause
+  rows back as they were, unless a pause made since covers the same days. History titles them "Paused" and
+  "Resumed", with the pause's days before and after ("Pause: no pause → 8 Dec to 20 Dec"), and offers no Undo. On the
+  Log a paused card takes the muted colour and a dashed edge (its words keep their contrast), says "Paused until 5
+  Jan" or "Paused", and has Resume while the pause covers today; its menu has "Pause…" or "Resume"; each category's
+  head has "Pause…" (or "Resume" once all of its metrics in use are paused today); under the cards and in Settings →
+  Metrics, "Pause everything…" or "Resume everything". A paused card counts in its category's "x / y done" only
+  once answered, and a list never counts it as still to answer. checkModel: a pause ends on or after its first day.
 - A logged value always wins over a skip, whole-day skips included, as `readDay` does today.
 - "Next: Journal", when the list filter hides Journal, switches to "All" first.
 

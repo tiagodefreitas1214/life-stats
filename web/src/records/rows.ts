@@ -116,7 +116,10 @@ interface Card {
    * level's score), undefined when it doesn't count (blank, skipped, paused, a kept last value, another measurement).
    */
   series: Series<number>;
-  /** The days a run of days walks: blank, skipped, paused and kept-last days left out, as they neither add nor break. */
+  /**
+   * The days a run of days walks: blank, skipped, paused (a value logged on one too) and kept-last days left out, as
+   * they neither add nor break.
+   */
   runDays: Series<number>;
   weekStart: WeekStart;
   /** A value in the metric's own unit: "7.5 h", "3 h 45 min", "4,500"; a rating as a number. */
@@ -150,7 +153,7 @@ export function metricRows(def: MetricDef, { from, to, now }: Range, src: Record
     range: { from: start, to, now },
     readings,
     series: readings.map((r) => ({ day: r.day, v: value(r) })),
-    runDays: readings.filter((r) => !QUIET.has(r.kind)).map((r) => ({ day: r.day, v: value(r) })),
+    runDays: readings.filter((r) => !QUIET.has(r.kind) && !r.paused).map((r) => ({ day: r.day, v: value(r) })),
     weekStart: weekStart(),
     val: (v) => (ref.type === 'number' ? numText(ref, v) : fmt(v)),
     add: (label, value, when, named) =>

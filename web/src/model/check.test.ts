@@ -415,3 +415,10 @@ test('an open pause before another overlaps it', async () => {
   );
   expect(await problems()).toEqual(['metric_pauses: it overlaps another pause of the same metric']);
 });
+
+test('a pause ends on or after the day it starts', async () => {
+  await m.write(['metric_pauses', m.rows.pause(metric.id, '2026-02-10', { to_day: '2026-02-10' })]);
+  expect(await problems()).toEqual([]);
+  await m.write(['metric_pauses', m.rows.pause(metric.id, '2026-03-10', { to_day: '2026-03-09' })]);
+  expect(await problems()).toEqual(['metric_pauses: it ends before it starts']);
+});

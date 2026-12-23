@@ -187,7 +187,10 @@ export function dayEyebrow(day: string, todayDay: string): string {
  */
 export function doneCount(cards: readonly Card[], draft: Draft): { done: number; total: number } {
   const counted = cards.filter(
-    (c) => !(c.def.metric.better === 'lower' && (c.version.type === 'bool' || c.version.type === 'level')),
+    (c) =>
+      !(c.def.metric.better === 'lower' && (c.version.type === 'bool' || c.version.type === 'level')) &&
+      // A paused day isn't asked for: it counts only once something is answered on it (step 5.11a).
+      !(c.reading.paused && !isAnswered(shownOf(c, draft))),
   );
   const done = counted.filter((c) => {
     const shown = shownOf(c, draft);

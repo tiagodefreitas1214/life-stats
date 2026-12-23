@@ -1,7 +1,8 @@
 // The Log tab: one day's values, edited in place and saved automatically. The day and its draft live in session.ts;
 // the rules in model.ts, week.ts and lists.ts; this draws them: the missing-data reminder, the day bar (any past day,
 // up to today), the lists' chips (once there is a list), the category jump bar, a card per metric as measured that
-// day with its control and its "This week" line (MetricCard.tsx), "+ New metric", and the save status.
+// day with its control and its "This week" line (MetricCard.tsx), "+ New metric", and the save status. A card, a
+// category and the whole Log can be paused or resumed (step 5.11a, editor/pause.ts).
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { CatDot } from '../components/CatDot';
@@ -10,9 +11,11 @@ import { activeGroups, catVars, DEFS, listsOf, loggedDay, shownList, today } fro
 import { t } from '../i18n';
 import { useStore } from '../useStore';
 import { askDelete, changeNow } from '../editor/lifecycle';
-import { openCreator, openEditor, openHistory } from '../editor/open';
+import { openCreator, openEditor, openHistory, openPause } from '../editor/open';
+import { pauseOn, pausedToday, resumeNow, type PauseFor } from '../editor/pause';
+import { CategoryPause, PauseEverything } from '../editor/PauseButtons';
 import type { MetricDef } from '../metrics/defs';
-import { addDays, longDate, scrollToView } from '../util';
+import { addDays, longDate, scrollToView, shortDate } from '../util';
 import { MetricCard } from './MetricCard';
 import { cardOf, dayEyebrow, doneCount, isTapped, saveStateText, shownOf, tappingOf, type Card } from './model';
 import { weekLine } from './week';
@@ -152,6 +155,7 @@ export function LogView() {
                     >
                       {t('log.doneCount', count)}
                     </span>
+                    <CategoryPause cat={g.cat} />
                   </CatHead>
                   <div className="grid">
                     {g.cards.map((card) => (
@@ -180,6 +184,7 @@ export function LogView() {
           {day ? saveStateText(s.status) : ''}
         </span>
         <span className="spacer" />
+        {day ? <PauseEverything /> : null}
         <button
           className="textbtn danger"
           id="clear"
@@ -251,6 +256,7 @@ function LogCard({ card, day, s }: { card: Card; day: string; s: DayState }) {
         onChange={(total) => setTotal(id, total)}
         tapping={{ ...tapping, onTap: () => tapMetric(id), onUndo: () => undoTapMetric(id) }}
         menu={<CardMenu def={card.def} />}
+        paused={pausedOf(card.def, day)}
       />
     );
   }
@@ -265,12 +271,32 @@ function LogCard({ card, day, s }: { card: Card; day: string; s: DayState }) {
       week={weekLine(card.def, day, touched ? (draft[id] ?? null) : undefined)}
       onChange={(answer) => setValue(id, answer)}
       menu={<CardMenu def={card.def} />}
+      paused={pausedOf(card.def, day)}
     />
   );
 }
 
+/** A metric's pause: one metric, named. */
+const forMetric = (def: MetricDef): PauseFor => ({ scope: { metric: def.metric.id }, name: def.metric.name });
+
 /**
- * A card's menu, as a disclosure: Edit opens the editor, History the metric's history with its Undo; Archive and
+ * What a card says on a paused day: "Paused until 5 Jan", or "Paused" for a pause until resumed; with Resume while the
+ * pause covers today. Undefined on a day not paused.
+ */
+function pausedOf(def: MetricDef, day: string): { text: string; resume?: () => void } | undefined {
+  const pause = pauseOn(def, day);
+  if (!pause) return undefined;
+  return {
+    text: pause.to_day ? t('pause.pausedUntil', { date: shortDate(pause.to_day) }) : t('pause.paused'),
+    resume: pausedToday(def)
+      ? () => void resumeNow(forMetric(def), { focusAfterUndo: () => focusMenu(def.metric.id) })
+      : undefined,
+  };
+}
+
+/**
+ * A card's menu, as a disclosure: Edit opens the editor, History the metric's history with its Undo; Pause… its
+ * questions (Resume, at once, while it is paused today); Archive and
  * Delete happen at once, with no question first, and the message that says so offers Undo (the card is gone, so the
  * focus goes there; Undo brings it back to this menu). It closes once a choice is made, and with Escape.
  */
@@ -309,6 +335,27 @@ function CardMenu({ def }: { def: MetricDef }) {
         >
           {t('history.open')}
         </button>
+        {pausedToday(def) ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              close(e);
+              void resumeNow(forMetric(def), { focusAfterUndo: () => focusMenu(def.metric.id) });
+            }}
+          >
+            {t('pause.resume')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              close(e);
+              openPause({ for: forMetric(def), options: { focusAfterUndo: () => focusMenu(def.metric.id) } });
+            }}
+          >
+            {t('pause.menu')}
+          </button>
+        )}
         <button
           type="button"
           onClick={(e) => {

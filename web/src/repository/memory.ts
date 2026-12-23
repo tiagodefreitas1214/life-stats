@@ -10,6 +10,7 @@ import { makeRows } from '../model/rows';
 import { TABLE_NAMES } from '../model/schema';
 import type {
   CategoryRow,
+  Day,
   EraseRequestRow,
   MetricChangeRow,
   MetricIncrementRow,
@@ -76,11 +77,14 @@ import type {
   EventDraft,
   LoggedDay,
   MetricDraft,
+  PauseResult,
+  PauseScope,
   Repository,
   Settings,
   Skip,
   TimelineEvent,
 } from './types';
+import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
 
 /** The rows that describe the metrics: what definitionsOf reads. */
 export type DefinitionRows = Omit<Parameters<typeof definitionsOf>[0], 'eraseRequests'>;
@@ -455,6 +459,26 @@ export class MemoryRepository implements Repository {
     return this.metric(id);
   }
 
+  // ------------------------------------------------------------------ pauses (step 5.11a)
+
+  async pause(scope: PauseScope, from: Day, to: Day | null) {
+    return this.applyPause(planPause(this.world(), scope, from, to));
+  }
+
+  async resume(scope: PauseScope) {
+    return this.applyPause(planResume(this.world(), scope));
+  }
+
+  async undoPause(done: PauseResult) {
+    return this.applyPause(planUndoPause(this.world(), done));
+  }
+
+  /** A pause plan's rows written, all at once. */
+  private applyPause({ writes, result }: PausePlan): PauseResult {
+    this.apply(writes);
+    return structuredClone(result);
+  }
+
   // ------------------------------------------------------------------ lists (step 5.9c)
 
   async createList(draft: ListDraft) {
@@ -629,6 +653,7 @@ export class MemoryRepository implements Repository {
       metric_versions: d.versions,
       metric_goals: d.goals,
       metric_levels: d.levels,
+      metric_pauses: d.pauses,
       metric_changes: this.changes,
     };
     for (const w of structuredClone(writes)) {

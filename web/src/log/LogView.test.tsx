@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // The Log tab as the user meets it, on the fake repository: the day bar, every kind of control (a default only a hint
 // until pressed), saving only what was touched, Retry, deleting a day, the mark on a value logged another way, the
-// missing-data reminder, and the lists' chips.
+// missing-data reminder, the lists' chips, and pausing (step 5.11a).
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { loggedDay, putLists, putMetric, setSkipped } from '../data';
+import { loggedDay, putLists, putMetric, readingOn, setDefinitions, setSkipped } from '../data';
 import { makeRows } from '../model/rows';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
@@ -601,4 +601,104 @@ test('the line counts only the required metrics a list hides: none hidden, no li
   await settle(() => fireEvent.click(within(card('Gym')).getByRole('button', { name: 'Done' })));
   await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Evening' })));
   expect(screen.queryByText(/still to answer/)).toBeNull();
+});
+
+test('Pause… from a card’s menu: its questions, then the card greyed with "Paused until", Resume, and Undo', async () => {
+  render(
+    <>
+      <LogView />
+      <NoticeBar />
+      <EditorHost />
+    </>,
+  );
+  const bar = () => document.querySelector('.noticebar') as HTMLElement;
+  const sleep = () => document.getElementById('card-' + metricId('sleep'))!;
+  const pausesOf = async () =>
+    (await repo.getDefinitions()).metrics
+      .find((d) => d.metric.id === metricId('sleep'))!
+      .pauses.filter((p) => p.deleted_at === null)
+      .map((p) => [p.from_day, p.to_day]);
+  fireEvent.click(within(sleep()).getByLabelText('Options for Sleep'));
+  fireEvent.click(within(sleep()).getByRole('button', { name: 'Pause…' }));
+  const dialog = screen.getByRole('dialog', { name: 'Pause Sleep' });
+  expect(within(dialog).getByLabelText('From')).toHaveProperty('value', '2026-12-08');
+  fireEvent.change(within(dialog).getByLabelText('Until (optional)'), { target: { value: '2026-12-07' } });
+  expect(within(dialog).getByRole('button', { name: 'Pause' })).toHaveProperty('disabled', true);
+  expect(dialog.textContent).toContain('The last paused day can’t be before the first.');
+  fireEvent.change(within(dialog).getByLabelText('Until (optional)'), { target: { value: '2026-12-10' } });
+  await settle(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Pause' })));
+
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(sleep().classList.contains('is-paused')).toBe(true);
+  expect(sleep().textContent).toContain('Paused until 10 Dec');
+  expect(bar().textContent).toContain('Sleep is paused until 10 Dec.');
+  expect(await pausesOf()).toEqual([['2026-12-08', '2026-12-10']]);
+  // The card can still be answered.
+  fireEvent.change(box('Sleep'), { target: { value: '6' } });
+  await save();
+  expect(held('2026-12-08', 'sleep')).toBe(6);
+
+  // Undo takes it back; paused again, Resume ends it at once (begun today, it goes whole).
+  await act(async () => fireEvent.click(within(bar()).getByRole('button', { name: 'Undo the pause' })));
+  expect(sleep().classList.contains('is-paused')).toBe(false);
+  expect(await pausesOf()).toEqual([]);
+  await repo.pause({ metric: metricId('sleep') }, '2026-12-08', null);
+  await act(async () => setDefinitions(await repo.getDefinitions()));
+  expect(sleep().textContent).toContain('Paused');
+  await act(async () => fireEvent.click(within(sleep()).getByRole('button', { name: 'Resume Sleep' })));
+  expect(sleep().classList.contains('is-paused')).toBe(false);
+  expect(bar().textContent).toContain('Sleep is resumed: from today it is asked for again.');
+  expect(await pausesOf()).toEqual([]);
+});
+
+test('the day after a pause’s last day is not greyed, and is asked for', async () => {
+  fakeToday('2026-12-07');
+  await repo.pause({ metric: metricId('sleep') }, '2026-12-01', '2026-12-07');
+  setDefinitions(await repo.getDefinitions());
+  loadDay('2026-12-07');
+  const { unmount } = render(<LogView />);
+  const sleep = () => document.getElementById('card-' + metricId('sleep'))!;
+  expect(sleep().classList.contains('is-paused')).toBe(true);
+  // Paused until today: Resume is offered, and the day's count leaves it out until answered.
+  expect(within(sleep()).getByRole('button', { name: 'Resume Sleep' })).toBeTruthy();
+  unmount();
+
+  fakeToday('2026-12-08');
+  setDefinitions(await repo.getDefinitions());
+  loadDay('2026-12-08');
+  render(<LogView />);
+  expect(sleep().classList.contains('is-paused')).toBe(false);
+  expect(within(sleep()).queryByRole('button', { name: 'Resume Sleep' })).toBeNull();
+  expect(readingOn(defOf('sleep'), '2026-12-08').kind).toBe('unanswered');
+});
+
+test('a category’s Pause… pauses its metrics in use; once all are paused today it offers Resume; Pause everything too', async () => {
+  render(
+    <>
+      <LogView />
+      <NoticeBar />
+      <EditorHost />
+    </>,
+  );
+  const bar = () => document.querySelector('.noticebar') as HTMLElement;
+  fireEvent.click(screen.getByRole('button', { name: 'Pause the category Mood…' }));
+  const dialog = screen.getByRole('dialog', { name: 'Pause the category Mood' });
+  expect(dialog.textContent).toContain('This pauses 4 metrics in use.');
+  await settle(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Pause' })));
+  expect(bar().textContent).toContain('4 metrics of Mood are paused until resumed.');
+  expect(screen.getByRole('button', { name: 'Resume the category Mood' })).toBeTruthy();
+  expect(document.querySelectorAll('.metric.is-paused')).toHaveLength(4);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Pause everything…' }));
+  await settle(() =>
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Pause everything' })).getByRole('button', { name: 'Pause' }),
+    ),
+  );
+  expect(bar().textContent).toContain(
+    '4 metrics are paused until resumed. 4 were already paused on some of those days',
+  );
+  await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Resume everything' })));
+  expect(bar().textContent).toContain('8 metrics are resumed from today.');
+  expect(document.querySelectorAll('.metric.is-paused')).toHaveLength(0);
 });

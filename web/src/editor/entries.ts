@@ -66,6 +66,7 @@ const LABELS: Readonly<Record<string, string>> = {
   in_records: 'history.field.in_records',
   state: 'history.field.state',
   with: 'history.field.with',
+  pause: 'history.field.pause',
 };
 
 /** A field's name in the page's language; one this version doesn't know (from a later one) as it is stored. */
@@ -93,8 +94,11 @@ export function titleOf(change: MetricChange, all: readonly MetricChange[]): str
     : t('history.changed');
 }
 
-/** Archiving, deleting and bringing back: each is undone by its opposite (Unarchive, Restore), not by Undo. */
-const LIFECYCLE: ReadonlySet<string> = new Set(['archive', 'unarchive', 'delete', 'restore']);
+/**
+ * Archiving, deleting, bringing back, pausing and resuming: each is undone by its opposite (Unarchive, Restore,
+ * Resume, Pause), not by Undo.
+ */
+const LIFECYCLE: ReadonlySet<string> = new Set(['archive', 'unarchive', 'delete', 'restore', 'pause', 'resume']);
 
 /**
  * True for an entry its Undo can be offered on: not the creation (that is Delete), not an archive, delete or restore
@@ -102,6 +106,14 @@ const LIFECYCLE: ReadonlySet<string> = new Set(['archive', 'unarchive', 'delete'
  */
 export const canUndo = (change: MetricChange): boolean =>
   change.kind !== 'create' && !LIFECYCLE.has(change.kind) && !change.undoneBy;
+
+/** A pause's days in words (step 5.11a): "1 Dec to 5 Dec", "from 1 Dec, until resumed", or no pause. */
+function pauseWords(value: unknown): string {
+  const span = value as { from?: unknown; to?: unknown } | null;
+  if (!span || typeof span.from !== 'string') return t('history.pause.none');
+  if (typeof span.to !== 'string') return t('history.pause.open', { from: shortDate(span.from) });
+  return t('history.pause.until', { from: shortDate(span.from), to: shortDate(span.to) });
+}
 
 /** What each field of an entry said before and after, in words. */
 export function linesOf(change: MetricChange, def: MetricDef, categoryOf: (id: string | null) => Piece): FieldLine[] {
@@ -173,6 +185,8 @@ function valueOf(
     case 'with':
       // The category a metric was archived or deleted with (step 5.9b); none: on its own.
       return typeof value === 'string' ? [categoryOf(value)] : none();
+    case 'pause':
+      return said(pauseWords(value));
     case 'better':
       return said(t('editor.save.better.' + String(value)));
     case 'summary':

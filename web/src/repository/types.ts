@@ -10,6 +10,7 @@ import type {
   Instant,
   MetricChangeRow,
   MetricGoalRow,
+  MetricPauseRow,
   MetricRow,
   MetricVersionRow,
   TagRow,
@@ -216,7 +217,37 @@ export interface FieldChange {
   after: unknown;
 }
 
-export type ChangeKind = 'create' | 'edit' | 'undo' | 'archive' | 'unarchive' | 'delete' | 'restore';
+export type ChangeKind =
+  | 'create'
+  | 'edit'
+  | 'undo'
+  | 'archive'
+  | 'unarchive'
+  | 'delete'
+  | 'restore'
+  /** A pause added, or one made longer (step 5.11a). */
+  | 'pause'
+  /** A pause ended or taken back. */
+  | 'resume';
+
+/** Which metrics a pause or a resume is for: one, the active ones of a category, or every active one. */
+export type PauseScope = { metric: string } | { category: string } | { everything: true };
+
+/** One pause row a pause, a resume or its undo wrote, as it was before: null when it inserted it. */
+export interface PauseRowBefore {
+  id: string;
+  metric: string;
+  before: Pick<MetricPauseRow, 'to_day' | 'deleted_at'> | null;
+}
+
+/** What a pause, a resume or its undo did: the message says it, and its Undo hands it back. */
+export interface PauseResult {
+  /** The metrics it changed, each with a History entry. */
+  changed: string[];
+  /** The metrics in scope it left as they were: already paused then (a pause), or not paused today (a resume). */
+  already: string[];
+  rows: PauseRowBefore[];
+}
 
 /** One entry of a metric's history. */
 export interface MetricChange {
@@ -317,6 +348,20 @@ export interface Repository {
    * back too, with only itself (lifecycle.ts).
    */
   setArchived(id: string, archived: boolean): Promise<MetricDef>;
+  /**
+   * Pause metrics from `from` (today or a past day) to `to` (included; null: until resumed; may be a later day), in
+   * one transaction, each with a History entry. No value changes: a value logged on a paused day stays and counts in
+   * averages, while goals and streaks neither add nor break on it. A metric already paused on one of those days is
+   * left as it is (`already`). Refused for an archived or deleted metric, and for a day that isn't real.
+   */
+  pause(scope: PauseScope, from: Day, to: Day | null): Promise<PauseResult>;
+  /**
+   * End the pause of each metric in scope that is paused today: today is no longer paused (a pause that began today
+   * is taken back whole). A metric not paused today is left as it is (`already`).
+   */
+  resume(scope: PauseScope): Promise<PauseResult>;
+  /** Put back the pause rows a pause or a resume wrote, as they were: the message's Undo. */
+  undoPause(result: PauseResult): Promise<PauseResult>;
   /** What deleting a metric or a category takes with it, in numbers. */
   deleteSummary(target: { metric: string } | { category: string }): Promise<DeleteSummary>;
   /**

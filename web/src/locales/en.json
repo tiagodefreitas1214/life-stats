@@ -1088,7 +1088,8 @@
       "priority": "Important",
       "in_records": "In Records",
       "state": "State",
-      "with": "With its category"
+      "with": "With its category",
+      "pause": "Pause"
     },
     "timeFormat": {
       "hm": "hours and minutes (3:45)",
@@ -1115,12 +1116,19 @@
       "archive": "Archived",
       "unarchive": "Back in use",
       "delete": "Deleted",
-      "restore": "Restored"
+      "restore": "Restored",
+      "pause": "Paused",
+      "resume": "Resumed"
     },
     "state": {
       "active": "in use",
       "archived": "archived",
       "deleted": "deleted"
+    },
+    "pause": {
+      "none": "no pause",
+      "open": "from {{from}}, until resumed",
+      "until": "{{from}} to {{to}}"
     }
   },
   "issue": {
@@ -1189,7 +1197,7 @@
     "firstDayPastVersion": "The first day must be before {{day}}, when it started being measured another way.",
     "undoCreate": "Creating a metric can't be undone: delete it instead.",
     "undoTwice": "This change was already undone.",
-    "undoState": "Archiving, deleting or bringing a metric back is undone by its opposite: unarchive, restore, archive or delete it.",
+    "undoState": "Archiving, deleting, bringing a metric back, pausing or resuming is undone by its opposite: unarchive, restore, archive, delete, resume or pause it.",
     "undoLater": "A later change ({{day}}) changed this metric again: undo that one first.",
     "deleteName": "Something is logged for it: type its name as shown to delete it.",
     "otherArchive": "“Other” can’t be archived.",
@@ -1605,5 +1613,80 @@
     "typeCategory_other": "Type the category’s name to delete it and its {{count}} metrics.",
     "erasedOn": "Erased for good on {{day}}. Until then: Settings → Metrics → Deleted → Restore.",
     "back": "← Back"
+  },
+  "pause": {
+    "span": {
+      "open": "until resumed",
+      "fromOpen": "from {{from}}, until resumed",
+      "fromTo": "from {{from}} to {{to}}",
+      "until": "until {{to}}"
+    },
+    "did": {
+      "pause": {
+        "metric": "{{name}} is paused {{span}}.",
+        "category_one": "1 metric of {{name}} is paused {{span}}.",
+        "category_other": "{{count}} metrics of {{name}} are paused {{span}}.",
+        "everything_one": "1 metric is paused {{span}}.",
+        "everything_other": "{{count}} metrics are paused {{span}}."
+      },
+      "resume": {
+        "metric": "{{name}} is resumed: from today it is asked for again.",
+        "category_one": "1 metric of {{name}} is resumed from today.",
+        "category_other": "{{count}} metrics of {{name}} are resumed from today.",
+        "everything_one": "1 metric is resumed from today.",
+        "everything_other": "{{count}} metrics are resumed from today."
+      }
+    },
+    "already": {
+      "pause_one": "1 was already paused on some of those days, and stays as it was.",
+      "pause_other": "{{count}} were already paused on some of those days, and stay as they were.",
+      "resume_one": "1 was not paused today.",
+      "resume_other": "{{count}} were not paused today."
+    },
+    "nothing": {
+      "pause": {
+        "metric": "Nothing changed: {{name}} is already paused on some of those days.",
+        "category": "Nothing changed: every metric of {{name}} is already paused on some of those days.",
+        "everything": "Nothing changed: every metric is already paused on some of those days."
+      },
+      "resume": {
+        "metric": "Nothing to resume: {{name}} is not paused today.",
+        "category": "Nothing to resume: no metric of {{name}} is paused today.",
+        "everything": "Nothing to resume: no metric is paused today."
+      }
+    },
+    "undo": {
+      "pause": "Undo the pause",
+      "resume": "Undo the resume"
+    },
+    "undone": {
+      "pause": "The pause is taken back.",
+      "resume": "The pause is back as it was."
+    },
+    "title": {
+      "metric": "Pause {{name}}",
+      "category": "Pause the category {{name}}",
+      "everything": "Pause everything"
+    },
+    "which_one": "This pauses 1 metric in use.",
+    "which_other": "This pauses {{count}} metrics in use.",
+    "what": "A paused day is never asked for, and goals and streaks neither add nor break on it. You can still log a value on it: it counts in averages and charts.",
+    "slips": "For a “None at all” goal, a slip logged on a paused day still counts as a slip.",
+    "from": "From",
+    "fromHint": "Today, or a past day.",
+    "to": "Until (optional)",
+    "toHint": "The last paused day. Leave it empty to pause until you resume.",
+    "confirm": "Pause",
+    "badFrom": "Choose today or a past day.",
+    "badTo": "The last paused day can’t be before the first.",
+    "menu": "Pause…",
+    "paused": "Paused",
+    "pausedUntil": "Paused until {{date}}",
+    "resume": "Resume",
+    "resumeLabel": "Resume {{name}}",
+    "categoryLabel": "Pause the category {{name}}…",
+    "resumeCategoryLabel": "Resume the category {{name}}",
+    "everything": "Pause everything…",
+    "resumeEverything": "Resume everything"
   }
 }

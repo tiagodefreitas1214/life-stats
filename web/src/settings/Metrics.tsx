@@ -6,6 +6,7 @@
 // the lists (ListsSetting.tsx). Below them the archived categories, each with its archived metrics, then the other
 // archived metrics (Unarchive, History, Delete), and the deleted ones (Restore, DeletedMetrics.tsx). Archive, Unarchive and Restore are done at once and said in a message with Undo; Delete asks
 // twice first when something is logged (editor/DeleteDialog.tsx).
+import { PauseEverything } from '../editor/PauseButtons';
 import { useState } from 'react';
 import {
   activeGroups,
@@ -97,6 +98,9 @@ export function Metrics() {
           <b>{t('settings.metrics.label')}</b>
           <span className="hint">{t('settings.metrics.help')}</span>
         </div>
+        <p className="setactions">
+          <PauseEverything />
+        </p>
         {groups.map((g, gi) => (
           <div
             key={g.cat.key}
