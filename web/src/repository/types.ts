@@ -153,6 +153,12 @@ export interface EditChoices {
    * ranking too, for all days. With nothing logged the ranking follows the screen.
    */
   levelOrder?: 'screen' | 'ranking';
+  /**
+   * Where the goal applies from: `from` (the default), or since the start of the measurement in force on `from`
+   * (the first day, unless the type or the unit's size changed since). Since the start, the draft's goal replaces
+   * every goal row of that stretch; a rating's is written again on each of its ranges.
+   */
+  goalFrom?: 'from' | 'start';
 }
 
 /** What one entry of a metric's history says changed, field by field ('name', 'unit', 'goal', 'levels'…). */

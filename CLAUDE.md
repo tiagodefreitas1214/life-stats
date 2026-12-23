@@ -96,9 +96,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
     (`types.ts`: `getDefinitions`, every metric with every version, goal, level and pause it ever had, deleted ones
     included; `getLog`, the logged days as stored; `saveValues(day, answers)`, only the metrics named, under the version
-    in force that day; settings, events and skips; `createMetric`, `editMetric(id, draft, choices)`, `moveMetric`,
-    `getHistory` and `undoChange`: the editor sends the whole metric as it should be, a `MetricDraft`, and each
-    change is one transaction and one `metric_changes` row, ADR 0016; `getEditContext`, what the editor needs to run
+    in force that day; settings, events and skips; `createMetric`, `editMetric(id, draft, choices)` (a goal from
+    the edit's day or since the start, `goalFrom`), `moveMetric`, `getHistory` and `undoChange`: the editor sends
+    the whole metric as it should be, a `MetricDraft`, and each change is one transaction and one `metric_changes`
+    row, ADR 0016; `getEditContext`, what the editor needs to run
     the same planner before saving), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
     driver, each save one transaction; `start.ts` fills an empty database with the demo, marked 'demo', until step
     5.13, rebuilds an older schema's demo and refuses an older schema's database of the user's), `MemoryRepository` (the
@@ -146,7 +147,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     show, the draft it sends; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its
     field, and gives the preview's Stats line and each goal's example; editing opens on screen 4, and `effects.ts`
     says before saving what the edit changes, with counts from the log, each sentence under its field and again
-    above Save; `History.tsx` lists a metric's changes, each field before and after in words (`entries.ts`, the
+    above Save, and `goalPreview.ts` judges the past again with a goal set since the start or levels ranked again
+    (the streaks, the periods met and the Records rows that change, through `metricRows`' own source of days);
+    `History.tsx` lists a metric's changes, each field before and after in words (`entries.ts`, the
     user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
     metric" and each card's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a

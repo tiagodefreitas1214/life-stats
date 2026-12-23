@@ -2,7 +2,17 @@
 // judged (the store keeps both, data.ts), and the tab's own pieces (the years to pick from, the days that count as
 // fully logged, the range a choice covers, the logging streak and the note). The numbers of a series come from
 // calc.ts; the goal's streaks from metrics/streaks.ts and slips.ts.
-import { DEFS, judgedOf, loggedDay, loggedDays, readingOn, readingsIn, today, weekStart } from '../data';
+import {
+  DEFS,
+  judgedOf,
+  loggedDay,
+  loggedDays,
+  readingOn,
+  readingsIn,
+  today,
+  weekStart,
+  type Judgements,
+} from '../data';
 import { t } from '../i18n';
 import { daysFrom } from '../metrics/calendar';
 import { firstDay, goalOn, levelsOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
@@ -82,9 +92,19 @@ export interface RecordRow {
 
 // ------------------------------------------------------------ one metric's records
 
+/** Where a metric's records read its days: the store's, or a log of its own (the editor's preview of a goal). */
+export interface RecordSource {
+  readingsIn(def: MetricDef, from: Day, to: Day): Reading[];
+  readingOn(def: MetricDef, day: Day): Reading;
+  judged(def: MetricDef): Judgements;
+}
+
+const STORE: RecordSource = { readingsIn: (def, from, to) => readingsIn(def, from, to), readingOn, judged: judgedOf };
+
 /** One metric over the range, and what its rows are made with; `add` puts a row in its card. */
 interface Card {
   def: MetricDef;
+  src: RecordSource;
   /** Today's version: what the values are measured and shown with. Days measured another way don't count. */
   ref: MetricVersionRow;
   /** Today's goal, or null. */
@@ -111,19 +131,20 @@ const QUIET = new Set<Reading['kind']>(['blank', 'skipped', 'paused', 'last']);
  * A metric's record rows over the range: [{ label, value, when }], from its first day within the range; none when
  * nothing was logged in it. A rating is read on today's range, and only days measured as today count.
  */
-export function metricRows(def: MetricDef, { from, to, now }: Range): RecordRow[] {
+export function metricRows(def: MetricDef, { from, to, now }: Range, src: RecordSource = STORE): RecordRow[] {
   const first = firstDay(def);
   const day = today();
   const ref = versionOn(def, day);
   if (from === undefined || first === null || !ref) return [];
   const start = first > from ? first : from;
   if (start > to) return [];
-  const readings = readingsIn(def, start, to);
+  const readings = src.readingsIn(def, start, to);
   const value = (r: Reading) => goalValue(r, ref) ?? undefined;
   if (!readings.some((r) => r.kind === 'logged' && value(r) !== undefined)) return [];
   const rows: RecordRow[] = [];
   const c: Card = {
     def,
+    src,
     ref,
     goal: goalOn(def, to < day ? to : day),
     range: { from: start, to, now },
@@ -204,7 +225,7 @@ function byLevel(c: Card) {
 /** The last day whose value `is` holds; a level's name with it. */
 function lastTime(c: Card, is: (v: number, day: Day) => boolean) {
   const last = [...c.series].reverse().find((x) => x.v !== undefined && is(x.v, x.day));
-  const level = last && c.ref.type === 'level' ? (readingOn(c.def, last.day).level?.name ?? '') : '';
+  const level = last && c.ref.type === 'level' ? (c.src.readingOn(c.def, last.day).level?.name ?? '') : '';
   c.add(t('records.lastTime'), last ? dayText(last.day) : t('records.notYet'), level, !!level);
 }
 
@@ -236,7 +257,7 @@ function goalRecords(c: Card) {
   const { goal, range } = c;
   if (!goal) return;
   const now = today();
-  const inRange = judgedOf(c.def).results.filter((j) => j.end >= range.from && j.start <= range.to);
+  const inRange = c.src.judged(c.def).results.filter((j) => j.end >= range.from && j.start <= range.to);
   const results = inGoalUnit(c.def, inRange, range.to < now ? range.to : now);
   const unit: Counted = goal.every_days !== null ? 'time' : judgedOver(goal);
   const label = goal.every_days !== null ? t('records.onTime') : t('records.atGoal.' + unit);
@@ -274,7 +295,7 @@ function conditionRecord(c: Card, goal: MetricGoalRow) {
  * slips and how many broke a streak, and the most days with one in a week and a month; a level's days by level.
  */
 function quitRecords(c: Card) {
-  const slips = judgedOf(c.def).slips;
+  const slips = c.src.judged(c.def).slips;
   const { from, to, now } = c.range;
   if (!slips) return;
   const inRange = (d: Day) => d >= from && d <= to;
@@ -285,7 +306,7 @@ function quitRecords(c: Card) {
   }
   const days = slips.slips.filter(inRange);
   const last = days.at(-1);
-  const level = last && c.ref.type === 'level' ? readingOn(c.def, last).level?.name : undefined;
+  const level = last && c.ref.type === 'level' ? c.src.readingOn(c.def, last).level?.name : undefined;
   const ago = last && now ? t('records.daysAgo', { count: daysFrom(last, today()) }) : undefined;
   c.add(t('records.lastSlip'), last ? dayText(last) : t('records.notYet'), [level, ago].filter(Boolean).join(' · '));
   c.add(t('records.slips'), fmt(days.length), t('records.broke', { count: slips.breaks.filter(inRange).length }));

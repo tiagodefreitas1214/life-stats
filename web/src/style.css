@@ -3397,6 +3397,10 @@ input.text.ed-num {
   padding-left: 0;
   gap: 4px;
 }
+/* The past judged again with the new goal, under what the edit changes. */
+.ed-judged {
+  margin-top: 10px;
+}
 /* The picked answer's details, inside its own card under the control to try. */
 .ed-answer > .ed-details {
   padding-top: 10px;

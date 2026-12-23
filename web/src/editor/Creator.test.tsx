@@ -372,3 +372,27 @@ test('editing, a goal half filled in never reads as "nothing has changed"', asyn
   expect(screen.queryByText('Nothing has changed yet.')).toBeNull();
   expect(screen.getByText('Before saving')).toBeTruthy();
 });
+
+test('a goal since the start: the past judged again shows before saving, and the change applies from the first day', async () => {
+  const days = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-16', '2026-11-18'];
+  seedStore({ repository: repo, log: days.map((day) => logged(day, { gym: 1 })) });
+  await openEdit('gym');
+  press('3 Goal');
+  type('Number of days', '3');
+  type('Ideal number of days', '4');
+  press('4 Save');
+  expect(screen.queryByRole('region', { name: 'The past, judged again' })).toBeNull(); // from today: the past stays
+  fireEvent.click(screen.getByRole('radio', { name: 'Since the start' }));
+  expect(screen.getByText(/Only the goal goes back to the first day/)).toBeTruthy();
+  const judged = screen.getByRole('region', { name: 'The past, judged again' });
+  const lines = within(judged)
+    .getAllByRole('listitem')
+    .map((li) => li.textContent);
+  expect(lines).toContain('Best streak: 2 weeks → 1 week');
+  expect(lines).toContain('Met: 2 of 5 weeks → 1 of 5 weeks');
+  expect(screen.getByText(/^Since 1 Nov, the first day measured this way, the goal is/)).toBeTruthy();
+  await save();
+  const [change] = await repo.getHistory(metricId('gym'));
+  expect(change!.from).toBe('2026-11-01');
+  expect((await stored('gym')).goals.filter((g) => g.deleted_at === null)).toHaveLength(1);
+});

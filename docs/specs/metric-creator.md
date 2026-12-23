@@ -547,3 +547,15 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 - Undoing a type or unit change says that the measurement from before runs on, the break goes, and how many days
   count again and how many stop counting.
 - History marks each entry as the last undo in a chain left it: undo, undo that undo, undo it again, to any length.
+
+**Goal history** (step 5.5)
+
+- A changed goal applies from the edit's day (today, or a day picked), or "since the start". Since the start means
+  since the first day measured as it is now: the first day, unless the type or the unit's size changed since, as a
+  goal can't judge days measured another way. Its goal replaces every goal row of that stretch, a rating's written
+  again on each range; the History entry is dated from that day when nothing else in the edit is dated.
+- Before saving, screen 4 judges the past again, the goal as it is and as it would be, over the same logged days:
+  the streak now, the best streak, the periods met and the Records rows that change. It shows only when a number
+  changes, so a goal from today, which judges no past day differently, shows none.
+- Levels ranked again for all days get the same preview, as the goals follow their level and the days score anew.
+- When the goal in force counts in another unit (days instead of weeks), the preview says its streak starts again.

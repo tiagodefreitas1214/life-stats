@@ -242,6 +242,92 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(after.goals.filter((g) => !g.deleted_at)).toHaveLength(2);
     });
 
+    // ------------------------------------------------------------ goal history (step 5.5)
+
+    /** The live goal rows: their first day and target, in order. */
+    const goals = (d: MetricDef) =>
+      d.goals
+        .filter((g) => !g.deleted_at)
+        .sort((a, b) => (a.valid_from < b.valid_from ? -1 : 1))
+        .map((g) => [g.valid_from, g.target]);
+
+    test('a goal from a day before a later goal replaces it; the undo brings both back', async () => {
+      await edit('coffee', (d) => (d.goal!.target = 10), { from: '2026-12-07' });
+      const after = await edit('coffee', (d) => (d.goal!.target = 12), { from: '2026-12-01' });
+      expect(goals(after)).toEqual([
+        [START, 14],
+        ['2026-12-01', 12],
+      ]);
+      const [change] = await history('coffee');
+      expect(change!.from).toBe('2026-12-01');
+      expect(goals(await repo.undoChange(change!.id))).toEqual([
+        [START, 14],
+        ['2026-12-07', 10],
+      ]);
+    });
+
+    test('a goal since the start replaces every goal row, from the first day; the undo brings them all back', async () => {
+      await edit('coffee', (d) => (d.goal!.target = 10), { from: '2026-12-07' });
+      const after = await edit('coffee', (d) => (d.goal!.target = 12), { goalFrom: 'start' });
+      expect(goals(after)).toEqual([[START, 12]]);
+      const [change] = await history('coffee');
+      expect(change!.from).toBe(START); // nothing else was dated
+      expect(goals(await repo.undoChange(change!.id))).toEqual([
+        [START, 14],
+        ['2026-12-07', 10],
+      ]);
+      // Today's goal, unchanged, since the start: the earlier one gives way.
+      expect(goals(await edit('coffee', () => {}, { goalFrom: 'start' }))).toEqual([[START, 10]]);
+    });
+
+    test('a rating’s goal since the start is written again on each of its ranges', async () => {
+      await edit(
+        'happy',
+        (d) => (d.goal = goal({ measure: 'average', direction: 'at_least', target: 6, period: 'week' })),
+        { from: START },
+      );
+      await edit(
+        'happy',
+        (d) => {
+          Object.assign(d.answer, { min: 0, max: 5 });
+          d.goal!.target = 3;
+        },
+        { from: '2026-12-01' },
+      );
+      const after = await edit('happy', (d) => (d.goal!.target = 4), { goalFrom: 'start' });
+      expect(goals(after)).toEqual([
+        [START, 8],
+        ['2026-12-01', 4],
+      ]);
+      const [change] = await history('happy');
+      expect(goals(await repo.undoChange(change!.id))).toEqual([
+        [START, 6],
+        ['2026-12-01', 3],
+      ]);
+    });
+
+    test('since the start means since the measurement in force began: days measured another way keep theirs', async () => {
+      await edit(
+        'sleep',
+        (d) => {
+          Object.assign(d.answer, { unit: 'min', max: 1440 });
+          d.goal = goal({ measure: 'average', direction: 'at_least', target: 420, period: 'week' });
+        },
+        { from: '2026-12-01', unit: 'size' },
+      );
+      const after = await edit('sleep', (d) => (d.goal!.target = 450), { goalFrom: 'start' });
+      expect(goals(after)).toEqual([
+        [START, 8],
+        ['2026-12-01', 450],
+      ]);
+      const [change] = await history('sleep');
+      expect(change!.from).toBe('2026-12-01');
+      expect(goals(await repo.undoChange(change!.id))).toEqual([
+        [START, 8],
+        ['2026-12-01', 420],
+      ]);
+    });
+
     test('required starts a version from a day; the days before keep their rule', async () => {
       const after = await edit('happy', (d) => (d.answer.required = 1), { from: '2026-12-01' });
       expect(versionOn(after, '2026-11-30')?.required).toBe(0);

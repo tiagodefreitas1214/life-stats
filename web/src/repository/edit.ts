@@ -393,7 +393,9 @@ export function planEdit(def: MetricDef, draft: MetricDraft, choices: EditChoice
   const goalChanged = measureChanged || !sameGoalDraft(base.goal, draft.goal, curMeasure, draftMeasure);
   let intents = intentsOf(set.goals, before, def.goals);
   intents = firstDayIntents(intents, firstDay(def) ?? draft.firstDay, draft.firstDay);
-  if (goalChanged) intents = goalFrom(set, intents, from, draft, scoreOf);
+  const sinceStart = choices.goalFrom === 'start';
+  const goalDay = sinceStart ? runStartAt(set.versions, from) : from;
+  if (goalChanged || sinceStart) intents = goalFrom(set, intents, goalDay, draft, scoreOf);
   const days = [
     ...new Set([
       ...before.filter((v) => v.deleted_at === null).map((v) => v.valid_from),
@@ -407,7 +409,14 @@ export function planEdit(def: MetricDef, draft: MetricDraft, choices: EditChoice
     set,
     ctx,
     rows,
-    { id: changeId, kind: 'edit', from, undoes: null, fields: fieldsChanged(base, draft) },
+    // A goal since the start, with nothing else dated: the change applies from that start.
+    {
+      id: changeId,
+      kind: 'edit',
+      from: sinceStart && !dated.length ? goalDay : from,
+      undoes: null,
+      fields: fieldsChanged(base, draft),
+    },
     { before: Object.fromEntries(Object.keys(recorded).map((k) => [k, null])), after: recorded },
   );
 }
@@ -485,6 +494,15 @@ function startVersion(
   const next = set.insert('metric_versions', rows.version(set.metric.id, from, { ...fields }));
   own.set(next.id, o);
   recorded[rowKey('metric_versions', next.id)] = o;
+}
+
+/** The first day of the measurement in force on `day`: back through the versions that measure the same way. */
+function runStartAt(versions: readonly MetricVersionRow[], day: Day): Day {
+  const live = versions.filter((v) => v.deleted_at === null).sort((a, b) => (a.valid_from < b.valid_from ? -1 : 1));
+  let at = live.filter((v) => v.valid_from <= day).length - 1;
+  if (at < 0) return day;
+  while (at > 0 && sameMeasurement(live[at - 1]!, live[at]!)) at--;
+  return live[at]!.valid_from;
 }
 
 /**

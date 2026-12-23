@@ -79,6 +79,14 @@
     "empty": "No data",
     "open": "In progress"
   },
+  "goalPreview": {
+    "title": "The past, judged again",
+    "current": "Streak now",
+    "best": "Best streak",
+    "met": "Met",
+    "of": "{{met}} of {{of}}",
+    "restarts": "The goal counts in other periods now, so its streak starts again."
+  },
   "goal": {
     "none": "No goal set",
     "label": "Goal: {{text}}",
@@ -953,6 +961,8 @@
       "from": "Applies from",
       "fromToday": "Today",
       "fromDay": "A day",
+      "fromStart": "Since the start",
+      "fromStartHint": "Only the goal goes back to the first day measured this way; anything else applies from today.",
       "fromDate": "The day it applies from",
       "changes": "What changes",
       "nothing": "Nothing has changed yet.",
@@ -1104,6 +1114,7 @@
     "rangeLogged_other": "{{count}} days from {{day}} were logged on {{min}} to {{max}}. They keep their value and their range, shown with a mark, and are compared by percentage.",
     "goal": "From {{day}} the goal is {{goal}}. Days before keep the goal they had.",
     "goalReplaces": "It replaces the goal set from {{day}}: {{goal}}.",
+    "goalSinceStart": "Since {{day}}, the first day measured this way, the goal is {{goal}}: every day is judged by it again.",
     "goalEnds": "From {{day}} there is no goal. Days before keep the goal they had.",
     "goalConverted": "The goal “{{was}}” becomes “{{now}}”: the same goal on the new range.",
     "required_zero": "From {{day}}, a day without an answer is missing.",

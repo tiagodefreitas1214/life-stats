@@ -5,12 +5,12 @@
 // above Save what the edit will do (effects.ts), and asks from when a change that starts from a day applies. Closing
 // with something typed asks first. EditorHost, drawn once by App, opens it.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { DEFS, metricLog, putMetric, repository, today as todayOf } from '../data';
+import { DEFS, metricLog, putMetric, repository, today as todayOf, weekStart } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
-import { draftOf, MetricRefused } from '../repository/edit';
+import { draftOf, fieldsChanged, MetricRefused } from '../repository/edit';
 import type { EditChoices } from '../repository/types';
 import { useStore } from '../useStore';
 import { scrollToView } from '../util';
@@ -26,6 +26,7 @@ import { previewEdit, previewOf } from './preview';
 import { SaveScreen, type Blocker, type Said } from './SaveScreen';
 import { categoryName, categoryOf, issueText, say } from './say';
 import { changedLines } from './entries';
+import { goalPreview } from './goalPreview';
 
 type Screen = 1 | 2 | 3 | 4;
 const NO_LOG: MetricLog = new Map();
@@ -190,6 +191,12 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
   const title = form.name.trim() || t('editor.newMetric');
   const said: Said[] = effects.map((e) => ({ text: say(e.key, e.values), startToday: e.startToday }));
   const lines = before && preview?.def && preview.changed ? changedLines(before, preview.def, today, categoryOf) : [];
+  const judged = before && preview?.def ? goalPreview(before, preview.def, log, today, weekStart()) : null;
+  const goalEdited = !!(
+    form.base &&
+    drafted.draft &&
+    fieldsChanged(form.base, drafted.draft).some((f) => f.field === 'goal')
+  );
   const notes = notesOf(effects);
 
   return (
@@ -262,6 +269,8 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
               // Without a draft (a goal half filled in) something was typed: not "nothing has changed".
               changed={!before || !drafted.draft || !!preview?.changed}
               dated={dated}
+              goal={judged}
+              goalEdited={goalEdited}
             />
           ) : null}
         </div>

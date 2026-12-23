@@ -3,7 +3,7 @@
 // field that causes it. No DOM. The metric as it will be is the planner's (preview.ts), so what is said here is what
 // the repository writes; no sentence ever says a logged value changes, because none does.
 import { t } from '../i18n';
-import { liveVersions, sameMeasurement, versionOn, type MetricDef } from '../metrics/defs';
+import { liveVersions, sameMeasurement, segmentOf, versionOn, type MetricDef } from '../metrics/defs';
 import { readDay, readDays, type MetricLog, type Reading } from '../metrics/reading';
 import type { Day, MetricVersionRow } from '../model/types';
 import { onMeasure, sameGoal } from '../repository/goals';
@@ -191,12 +191,17 @@ export function effectsOf(i: EditInput): Effect[] {
   }
   if (d.type === 'level' && b.type === 'level') levelEffects(add, i, logged);
 
-  // Screen 3: the goal.
-  if (fresh || !goalKept(base, draft)) {
+  // Screen 3: the goal; since the start, from the first day measured as it is on `from`.
+  const sinceStart = choices.goalFrom === 'start';
+  const run = inForce ? segmentOf(after, inForce) : null;
+  const goalDay = sinceStart && run ? run.from : from;
+  if (fresh || sinceStart || !goalKept(base, draft)) {
     if (draft.goal) {
-      add({ field: 'goal', key: 'effect.goal', values: { day: from, goal: goalSaid(after, from) ?? '' } });
+      const goal = goalSaid(after, goalDay) ?? '';
+      if (sinceStart) add({ field: 'goal', key: 'effect.goalSinceStart', values: { day: goalDay, goal } });
+      else add({ field: 'goal', key: 'effect.goal', values: { day: from, goal } });
       for (const g of before.goals) {
-        if (g.deleted_at !== null || g.valid_from <= from) continue;
+        if (g.deleted_at !== null || (sinceStart ? g.valid_from < goalDay : g.valid_from <= from)) continue;
         if (after.goals.some((a) => a.id === g.id && a.deleted_at === null)) continue;
         const said = goalSaid(before, g.valid_from);
         if (said) add({ field: 'goal', key: 'effect.goalReplaces', values: { day: g.valid_from, goal: said } });

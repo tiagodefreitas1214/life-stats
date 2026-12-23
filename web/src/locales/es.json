@@ -79,6 +79,14 @@
     "empty": "Sin datos",
     "open": "En curso"
   },
+  "goalPreview": {
+    "title": "El pasado, juzgado de nuevo",
+    "current": "Racha actual",
+    "best": "Mejor racha",
+    "met": "Cumplido",
+    "of": "{{met}} de {{of}}",
+    "restarts": "El objetivo cuenta ahora en otros periodos, así que su racha vuelve a empezar."
+  },
   "goal": {
     "none": "Sin objetivo",
     "label": "Objetivo: {{text}}",
@@ -953,6 +961,8 @@
       "from": "Se aplica desde",
       "fromToday": "Hoy",
       "fromDay": "Un día",
+      "fromStart": "Desde el principio",
+      "fromStartHint": "Solo el objetivo vuelve al primer día medido así; lo demás se aplica desde hoy.",
       "fromDate": "El día desde el que se aplica",
       "changes": "Qué cambia",
       "nothing": "Todavía no ha cambiado nada.",
@@ -1104,6 +1114,7 @@
     "rangeLogged_other": "{{count}} días desde el {{day}} se registraron de {{min}} a {{max}}. Conservan su valor y su escala, con una marca, y se comparan por porcentaje.",
     "goal": "Desde el {{day}} el objetivo es {{goal}}. Los días anteriores conservan el objetivo que tenían.",
     "goalReplaces": "Sustituye al objetivo puesto desde el {{day}}: {{goal}}.",
+    "goalSinceStart": "Desde el {{day}}, el primer día medido así, el objetivo es {{goal}}: cada día se juzga de nuevo con él.",
     "goalEnds": "Desde el {{day}} no hay objetivo. Los días anteriores conservan el objetivo que tenían.",
     "goalConverted": "El objetivo «{{was}}» pasa a ser «{{now}}»: el mismo objetivo en la nueva escala.",
     "required_zero": "Desde el {{day}}, un día sin respuesta falta.",

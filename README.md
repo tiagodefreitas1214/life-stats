@@ -133,6 +133,9 @@ value you logged.
     - The days logged before keep their own measurement, shown with a mark.
     - A new range is compared by percentage, and proposes the same goal on it (3 of 5 becomes 6 of 10).
     - A new type, or a unit of another size, starts again, so the editor offers "Start today instead".
+  - **A goal since the start:** a new goal can also replace every goal since the first day measured the same way.
+    Before you save, the past is judged again with it: the streak now, the best streak, the weeks (or days, months)
+    met, and the records that change. The same shows when levels are ranked again, since goals follow their level.
   - **Levels** can be renamed, reordered, added and retired. Once something is logged, a new order asks whether
     only the order on screen changes, or the ranking too (goals follow their level).
 - **Order:** Move up and Move down in Settings → Metrics, within a category. The order is not part of History.
