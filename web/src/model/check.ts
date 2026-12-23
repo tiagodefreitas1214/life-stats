@@ -112,6 +112,7 @@ export function checkRows(rows: ReadonlyMap<TableName, readonly Row[]>): Problem
   checkValues(rows, byId, add);
   checkMetrics(rows, problems);
   checkCategories(rows, add);
+  checkLists(rows, add);
   checkMetricRows(rows, add);
 
   const versioned = new Set(live('metric_versions').map((v) => v.metric_id));
@@ -156,6 +157,16 @@ function checkCategories(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add)
   const [info] = rows.get('database_info') ?? [];
   if (info && !others.has(String(info.profile_id))) {
     add('database_info', info, 'its profile has no live "Other" category');
+  }
+}
+
+/** A list (step 5.9c) has a name of the user's, of a name's length, and a colour only by name. */
+function checkLists(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add) {
+  for (const l of rows.get('lists')!) {
+    const name = String(l.name ?? '').trim();
+    if (!name) add('lists', l, 'a list has no name');
+    if (name.length > MAX_NAME) add('lists', l, `its name is longer than ${MAX_NAME} characters`);
+    if (l.color !== null && !tokenName(String(l.color))) add('lists', l, `its colour can't be ${String(l.color)}`);
   }
 }
 

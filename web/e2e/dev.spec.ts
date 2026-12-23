@@ -3,7 +3,8 @@
 // again, and the close event of the first close arrives late; and React can draw after the next frame. From the Log and
 // from Settings, the creator, the editor and History open and stay open, and one edit saves, with no error in the
 // page; +1 taps count once each; a category's form gives the focus back to its row's button, and quick moves all count;
-// the delete questions stay open, each with the focus where a person would type, and Undo brings the metric back.
+// the delete questions stay open, each with the focus where a person would type, and Undo brings the metric back; a
+// list's form keeps the focus on ↑ ↓ as its metrics move, and gives it back to the row's Edit once saved.
 import type { Locator, Page } from '@playwright/test';
 import { expect, openView, test } from './fixtures';
 
@@ -132,4 +133,25 @@ test('the delete questions under the dev server: they stay open, the focus is wh
   await expect(page.locator('.noticebar')).toContainText('Water is back, with every value.');
   await expect(card(page, 'Water')).toBeVisible();
   await expect(page.locator('[data-boundary]')).toHaveCount(0);
+});
+
+test('a list under the dev server: the focus stays on ↑ as a metric moves, and goes to Edit once saved', async ({
+  page,
+}) => {
+  test.slow();
+  await openView(page, 'settings');
+  await page.getByRole('button', { name: '+ New list' }).click();
+  const form = page.getByRole('form', { name: 'New list' });
+  await expect(form.getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await page.keyboard.type('Morning');
+  for (const name of ['Weight', 'Water', 'Sleep']) await form.getByRole('checkbox', { name, exact: true }).check();
+  const up = form.getByRole('button', { name: 'Move Sleep up in the list' });
+  await up.focus();
+  await page.keyboard.press('Enter');
+  await expect(up).toBeFocused();
+  await page.keyboard.press('Enter'); // now first: the focus moves to its ↓
+  await expect(form.getByRole('button', { name: 'Move Sleep down in the list' })).toBeFocused();
+  await expect(form.locator('.listorder li')).toHaveText(['Sleep', 'Weight', 'Water'].map((n) => new RegExp('^' + n)));
+  await form.getByRole('textbox', { name: 'Name' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Edit the list Morning' })).toBeFocused();
 });

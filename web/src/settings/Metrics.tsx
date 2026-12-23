@@ -1,7 +1,8 @@
 // "Metrics" on the Settings tab: every live category in use in its order ("Other" where it was put, empty ones too),
 // each a row with ↑ ↓, Edit, Archive and Delete (CategoryRow.tsx), and under it its metrics in use, with how each is
 // answered and its goal in words; Move up, Move down, Edit and History for each; then "+ New metric" and
-// "+ New category". The order is not history: moving back is the undo. Below them the archived categories, each with
+// "+ New category". The order is not history: moving back is the undo. Then the lists (ListsSetting.tsx). Below them the
+// archived categories, each with
 // its archived metrics, then the other archived metrics (Unarchive, History, Delete), and the deleted ones (Restore,
 // DeletedMetrics.tsx). Archive, Unarchive and Restore are done at once and said in a message with Undo; Delete asks
 // twice first when something is logged (editor/DeleteDialog.tsx).
@@ -29,6 +30,7 @@ import { versionOn, type MetricDef } from '../metrics/defs';
 import { goalLine } from '../editor/preview';
 import { useStore } from '../useStore';
 import { DeletedMetrics } from './DeletedMetrics';
+import { ListsSetting } from './ListsSetting';
 import { Icon } from '../icons/Icon';
 
 /** How a metric is answered, in words: "Yes / no", "Amount (min)", "Rating 0 to 10", "Levels". */
@@ -158,6 +160,7 @@ export function Metrics() {
           <NewCategory />
         </div>
       </div>
+      <ListsSetting />
       {archived.length || shelved.length ? (
         <div className="setting" id="setting-archived">
           <div className="sethead">

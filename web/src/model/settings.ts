@@ -15,6 +15,8 @@ export const SETTING_SCOPES: Record<string, SettingScope> = {
   // How this screen shows it: a phone and a desktop may differ.
   textSize: 'device',
   metricView: 'device',
+  // The list the Log shows (step 5.9c): 'all' or a live list's id, checked by the repository, not in Settings.
+  logList: 'device',
   mode: 'device',
   // The theme: device-wide in version 1 (a dark desktop and a light phone, say). Moving it to 'user' later only
   // changes this list, not the schema.

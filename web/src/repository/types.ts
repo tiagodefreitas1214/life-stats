@@ -3,6 +3,7 @@
 import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import type { CategoryDraft } from './categories';
+import type { ListDef, ListDraft } from './lists';
 import type {
   CategoryRow,
   Day,
@@ -25,6 +26,8 @@ export interface Definitions {
   deleted: DeletedMetric[];
   /** The deleted categories, the latest first, each with the metrics deleted with it (among `deleted`). */
   deletedCategories: DeletedCategory[];
+  /** The live lists in their order, each with its live metrics (archived ones too) in their order (step 5.9c). */
+  lists: ListDef[];
   /** The user's settings as stored, JSON parsed (the day start, the event markers…). */
   settings: Record<string, unknown>;
 }
@@ -242,8 +245,12 @@ export interface EditContext {
 export interface Repository {
   getDefinitions(): Promise<Definitions>;
 
+  /**
+   * Every setting, at its default when none is stored. `logList`, the Log's list (step 5.9c), is 'all' or a live
+   * list's id: one stored for a list since deleted reads as 'all'.
+   */
   getSettings(): Promise<Settings>;
-  /** Change some settings; answers with all of them as saved. */
+  /** Change some settings; answers with all of them as saved. `logList` takes 'all' or a live list's id. */
   saveSettings(changes: Settings): Promise<Settings>;
 
   /** Logged days, oldest first, optionally only from/to (inclusive, 'YYYY-MM-DD'). */
@@ -338,6 +345,18 @@ export interface Repository {
   deleteCategory(id: string, typedName?: string): Promise<DeletedCategory>;
   /** Bring a deleted category back where it was, with exactly the metrics deleted with it, cancelling their erases. */
   restoreCategory(id: string): Promise<CategoryRow>;
+
+  /**
+   * Lists (step 5.9c): the user's own selections of metrics, which filter the Log. Each change is one transaction,
+   * and none touches a metric. A list needs a name no other live list has (ListRefused); its metrics are sent whole,
+   * in their order, each a live metric. A new one goes at the end.
+   */
+  createList(draft: ListDraft): Promise<ListDef>;
+  editList(id: string, draft: ListDraft): Promise<ListDef>;
+  /** Put a list just before another (null: at the end). */
+  moveList(id: string, before: string | null): Promise<void>;
+  /** Delete a list (its metrics untouched), or bring it back where it was, with the same metrics: the Undo. */
+  setListDeleted(id: string, deleted: boolean): Promise<void>;
 
   /**
    * Carry out every erase that has waited long enough by `now`, all in one transaction: every row that names the

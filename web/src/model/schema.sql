@@ -438,8 +438,9 @@ CREATE TABLE user_settings (
   deleted_at  TEXT                           -- set: back to the default
 );
 
--- The only way data is erased: an explicit request by the user, separate from deleting. Each device carries it out
--- (removing the rows for good) once any undo window from requested_at has passed, unless it was cancelled.
+-- The only way data is erased: an explicit request by the user, made by the delete itself once its questions were
+-- answered (ADR 0019). Each device carries it out (removing the rows for good) once the wait from requested_at has
+-- passed, unless it was cancelled (a restore).
 CREATE TABLE erase_requests (
   id           TEXT NOT NULL PRIMARY KEY,
   user_id      TEXT NOT NULL,

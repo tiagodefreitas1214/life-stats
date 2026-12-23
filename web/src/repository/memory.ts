@@ -28,6 +28,16 @@ import { definitionsOf, metricToSave } from './definitions';
 import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
 import { CATEGORY_LINKS, isDue } from './erase';
 import { historyOf } from './history';
+import {
+  listDefsOf,
+  planCreateList,
+  planEditList,
+  planListDeleted,
+  planMoveList,
+  type ListDraft,
+  type ListWorld,
+  type ListWrite,
+} from './lists';
 import type { RowWrite } from './rowset';
 import {
   checkMetricCategory,
@@ -43,7 +53,18 @@ import {
   type World,
 } from './lifecycle';
 import { planUndo } from './undo';
-import { bySkip, checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp } from './rules';
+import {
+  bySkip,
+  checkAnswers,
+  checkDay,
+  checkRange,
+  checkSettings,
+  checkSkip,
+  cleanEvent,
+  localStamp,
+  LOG_LIST,
+  logListOf,
+} from './rules';
 import { planAnswer, planTap, planUndoTap, plusOnesOf, tidy, type Held, type RowChange } from './save';
 import type {
   Answer,
@@ -112,14 +133,19 @@ export class MemoryRepository implements Repository {
     return definitionsOf({ ...structuredClone(this.definitions), eraseRequests: structuredClone(this.eraseRequests) });
   }
 
-  async getSettings() {
-    return { ...this.settings };
+  async getSettings(): Promise<Settings> {
+    return { ...this.settings, [LOG_LIST]: logListOf(this.settings[LOG_LIST], this.liveLists()) };
   }
 
   async saveSettings(changes: Settings) {
-    checkSettings(changes, this.options);
+    checkSettings(changes, this.options, this.liveLists());
     this.settings = { ...this.settings, ...changes };
-    return { ...this.settings };
+    return this.getSettings();
+  }
+
+  /** The live lists' ids: what `logList` may name. */
+  private liveLists(): Set<string> {
+    return new Set(this.definitions.lists.filter((l) => l.deleted_at === null).map((l) => l.id));
   }
 
   async getLog(range: { from?: string; to?: string } = {}) {
@@ -399,8 +425,13 @@ export class MemoryRepository implements Repository {
       values: values.length,
       taps: taps.length,
       days: new Set([...values, ...taps].map((r) => r.day)).size,
-      lists: 0, // this fake keeps no lists or chains yet (steps 5.9c, 5.12)
-      chains: 0,
+      lists: new Set(
+        this.definitions.listMetrics
+          .filter((p) => ids.has(p.metric_id) && p.deleted_at === null)
+          .map((p) => p.list_id)
+          .filter((l) => this.definitions.lists.some((x) => x.id === l && x.deleted_at === null)),
+      ).size,
+      chains: 0, // this fake keeps no chains yet (step 5.12)
       nothingLogged: ![...ids].some((id) => w.logged.has(id)),
     };
   }
@@ -413,6 +444,49 @@ export class MemoryRepository implements Repository {
   async restoreMetric(id: string) {
     this.applyLife(planRestoreMetric(this.world(), id));
     return this.metric(id);
+  }
+
+  // ------------------------------------------------------------------ lists (step 5.9c)
+
+  async createList(draft: ListDraft) {
+    const { row, writes } = planCreateList(draft, this.listWorld(), makeRows(this.profileId, this.stamp()));
+    this.applyLists(writes);
+    return this.listDef(row.id);
+  }
+
+  async editList(id: string, draft: ListDraft) {
+    const now = this.stamp();
+    this.applyLists(planEditList(id, draft, this.listWorld(), makeRows(this.profileId, now), now));
+    return this.listDef(id);
+  }
+
+  async moveList(id: string, before: string | null) {
+    this.applyLists(planMoveList(this.listWorld(), id, before, this.stamp()));
+  }
+
+  async setListDeleted(id: string, deleted: boolean) {
+    this.applyLists(planListDeleted(this.listWorld(), id, deleted, this.stamp()));
+  }
+
+  /** What a list's plan reads (copies). */
+  private listWorld(): ListWorld {
+    const d = this.definitions;
+    return { lists: structuredClone(d.lists), places: structuredClone(d.listMetrics), metrics: d.metrics };
+  }
+
+  private listDef(id: string) {
+    const found = listDefsOf(this.listWorld()).find((l) => l.list.id === id);
+    if (!found) throw new Error('no such list');
+    return found;
+  }
+
+  /** A list plan's rows written: new rows added, changed ones changed in place. */
+  private applyLists(writes: readonly ListWrite[]) {
+    for (const w of structuredClone(writes)) {
+      const list: { id: string }[] = w.table === 'lists' ? this.definitions.lists : this.definitions.listMetrics;
+      if ('insert' in w) list.push(w.insert);
+      else Object.assign(list.find((r) => r.id === w.id) ?? {}, w.set);
+    }
   }
 
   // ------------------------------------------------------------------ erase (step 5.6b)
@@ -440,7 +514,16 @@ export class MemoryRepository implements Repository {
           const left = list.filter((x) => x.metric_id !== id);
           list.splice(0, list.length, ...left);
         };
-        for (const list of [d.versions, d.goals, d.levels, d.pauses, this.changes, this.values, this.increments])
+        for (const list of [
+          d.versions,
+          d.goals,
+          d.levels,
+          d.pauses,
+          d.listMetrics,
+          this.changes,
+          this.values,
+          this.increments,
+        ])
           keep(list as { metric_id: string }[]);
         d.metrics.splice(0, d.metrics.length, ...d.metrics.filter((m) => m.id !== id));
         this.skipped = this.skipped.filter((x) => x.metric !== id);
@@ -559,6 +642,8 @@ export class MemoryRepository implements Repository {
       metric_pauses: d.pauses,
       metric_changes: this.changes,
       user_settings: d.settings,
+      lists: d.lists,
+      list_metrics: d.listMetrics,
       metric_values: this.values,
       metric_increments: this.increments,
       erase_requests: this.eraseRequests,

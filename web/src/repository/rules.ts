@@ -75,11 +75,29 @@ export function cleanEvent(draft: EventDraft): EventDraft {
   return { day, title: t, text: x, tags: [...new Set(tags)] };
 }
 
-/** Settings to change: each one that exists, with a value it accepts. */
-export function checkSettings(changes: Settings, options: Record<string, readonly string[]>) {
+/** The Log's list (step 5.9c): the one setting whose values are not a fixed set, but 'all' or a live list's id. */
+export const LOG_LIST = 'logList';
+export const ALL_LISTS = 'all';
+
+/** What `logList` reads as: the stored value while it is 'all' or names a live list; else 'all'. */
+export function logListOf(stored: unknown, lists: ReadonlySet<string>): string {
+  return typeof stored === 'string' && lists.has(stored) ? stored : ALL_LISTS;
+}
+
+/** Settings to change: each one that exists, with a value it accepts; `lists`, the live lists' ids. */
+export function checkSettings(
+  changes: Settings,
+  options: Record<string, readonly string[]>,
+  lists: ReadonlySet<string> = new Set(),
+) {
   const keys = Object.keys(changes);
   if (!keys.length) throw new Error('send the settings to change as an object');
   for (const key of keys) {
+    if (key === LOG_LIST) {
+      if (changes[key] !== ALL_LISTS && !lists.has(changes[key] ?? ''))
+        throw new Error('logList must be "all" or a list that is there');
+      continue;
+    }
     const allowed = options[key];
     if (!allowed) throw new Error('unknown setting: ' + key);
     if (!allowed.includes(changes[key] ?? '')) throw new Error(key + ' must be one of: ' + allowed.join(', '));

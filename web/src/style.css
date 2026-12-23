@@ -3747,6 +3747,76 @@ input.text.ed-num {
   align-items: center;
   gap: 8px;
 }
+/* Lists (step 5.9c): the Log's chips, pressed in the accent, as the range presets; the line that says what the list
+   hides; in Settings, a box per metric under its category, then the ticked ones in their order. */
+.listchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.listchips .chip[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+.listhides {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: calc(13.5px * var(--text-scale));
+}
+.listpick {
+  gap: 8px;
+}
+.listpick-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.listpick-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-weight: 400;
+}
+.catform .ed-field .listpick-item {
+  font-weight: 400;
+}
+.listpick-item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.listorder {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding-left: 22px;
+}
+.listorder li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.listorder .grow {
+  flex: 1;
+}
+.metriclist li.listform-row {
+  display: block;
+  border-left: 0;
+  padding-left: 0;
+}
+.metriclist .listorder li {
+  border-left: 0;
+  padding-left: 0;
+}
+
 /* A rating logged on another range: its value beside the buttons, marked. */
 .scale .offscale {
   align-self: center;

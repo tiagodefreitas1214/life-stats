@@ -136,7 +136,7 @@ test('each category is a row, "Other" where it was put; Archive and Delete for e
   render(<Metrics />);
   expect(categoryNames()).toEqual(['Body', 'Mood', 'Other']);
   expect(within(cat(otherKey)).queryByRole('button', { name: /Delete|Archive/ })).toBeNull();
-  expect(cat(otherKey).textContent).toContain('never deleted');
+  expect(cat(otherKey).textContent).toContain('never archived or deleted');
   expect(within(cat(categoryId('body'))).getByRole('button', { name: 'Delete the category Body' })).toBeTruthy();
   expect(within(cat(categoryId('body'))).getByRole('button', { name: 'Archive the category Body' })).toBeTruthy();
   // The names the user wrote are marked as theirs; "Other" is the page's word.

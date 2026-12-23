@@ -1,5 +1,5 @@
-// LocalRepository's reading of what describes the metrics (ADR 0013, 0015): the categories and tags, and each metric
-// with every version, goal, level and pause it ever had. Deleted versions and goals are loaded too: a version replaced
+// LocalRepository's reading of what describes the metrics (ADR 0013, 0015): the categories, tags and lists, and each
+// metric with every version, goal, level and pause it ever had. Deleted versions and goals are loaded too: a version replaced
 // on its own day is soft-deleted, and the values logged under it still point to it.
 import type { SqlDriver } from '../db/driver';
 import type { MetricDef } from '../metrics/defs';
@@ -8,6 +8,8 @@ import type {
   CategoryRow,
   EraseRequestRow,
   Instant,
+  ListMetricRow,
+  ListRow,
   MetricGoalRow,
   MetricLevelRow,
   MetricPauseRow,
@@ -17,6 +19,7 @@ import type {
   UserSettingRow,
 } from '../model/types';
 import { dueAt, isWaiting } from './erase';
+import { listDefsOf } from './lists';
 import type { Definitions } from './types';
 
 const byMetric = <T extends { metric_id: string }>(rows: readonly T[]) => {
@@ -39,6 +42,8 @@ export function definitionsOf(rows: {
   levels: readonly MetricLevelRow[];
   pauses: readonly MetricPauseRow[];
   settings: readonly UserSettingRow[];
+  lists: readonly ListRow[];
+  listMetrics: readonly ListMetricRow[];
   eraseRequests?: readonly EraseRequestRow[];
 }): Definitions {
   const live = <T extends { deleted_at: string | null }>(list: readonly T[]) =>
@@ -80,6 +85,7 @@ export function definitionsOf(rows: {
     metrics: inOrder(live(rows.metrics)).map(defOf),
     deleted,
     deletedCategories,
+    lists: listDefsOf({ lists: rows.lists, places: rows.listMetrics, metrics: rows.metrics }),
     settings: Object.fromEntries(live(rows.settings).map((s) => [s.key, JSON.parse(s.value) as unknown])),
   };
 }
@@ -87,18 +93,33 @@ export function definitionsOf(rows: {
 /** Everything that describes the metrics, in a handful of small queries. */
 export async function readDefinitions(db: SqlDriver): Promise<Definitions> {
   const all = async <T>(table: string) => (await db.query(`SELECT * FROM ${table}`)) as unknown as T[];
-  const [categories, tags, metrics, versions, goals, levels, pauses, settings, eraseRequests] = await Promise.all([
-    all<CategoryRow>('categories'),
-    all<TagRow>('tags'),
-    all<MetricRow>('metrics'),
-    all<MetricVersionRow>('metric_versions'),
-    all<MetricGoalRow>('metric_goals'),
-    all<MetricLevelRow>('metric_levels'),
-    all<MetricPauseRow>('metric_pauses'),
-    all<UserSettingRow>('user_settings'),
-    all<EraseRequestRow>('erase_requests'),
-  ]);
-  return definitionsOf({ categories, tags, metrics, versions, goals, levels, pauses, settings, eraseRequests });
+  const [categories, tags, metrics, versions, goals, levels, pauses, settings, lists, listMetrics, eraseRequests] =
+    await Promise.all([
+      all<CategoryRow>('categories'),
+      all<TagRow>('tags'),
+      all<MetricRow>('metrics'),
+      all<MetricVersionRow>('metric_versions'),
+      all<MetricGoalRow>('metric_goals'),
+      all<MetricLevelRow>('metric_levels'),
+      all<MetricPauseRow>('metric_pauses'),
+      all<UserSettingRow>('user_settings'),
+      all<ListRow>('lists'),
+      all<ListMetricRow>('list_metrics'),
+      all<EraseRequestRow>('erase_requests'),
+    ]);
+  return definitionsOf({
+    categories,
+    tags,
+    metrics,
+    versions,
+    goals,
+    levels,
+    pauses,
+    settings,
+    lists,
+    listMetrics,
+    eraseRequests,
+  });
 }
 
 /** One live metric with every row it ever had, archived or not; null when there is none. */

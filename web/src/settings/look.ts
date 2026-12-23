@@ -2,7 +2,7 @@
 // start. The database holds the settings and is what counts; a copy of the look is kept in this browser's storage so
 // index.html can put it on <html> before the first frame (a page that waited for the database would flash in the
 // default look first). The copy is written whenever the settings are applied or saved.
-import { setWeekStart } from '../data';
+import { setLogList, setWeekStart } from '../data';
 import { setLanguage } from '../i18n';
 import { ALL_SETTINGS, type Setting } from './options';
 
@@ -20,12 +20,13 @@ export function applySetting(item: Setting, value: string) {
   if (item.key === 'weekStart') setWeekStart(value);
 }
 
-/** Put every saved setting on the page, and keep the copy for the next start. */
+/** Put every saved setting on the page, and keep the copy for the next start; the Log's list too (no attribute). */
 export function applySettings(settings: Record<string, string>) {
   for (const item of ALL_SETTINGS) {
     const value = settings[item.key];
     if (value !== undefined) applySetting(item, value);
   }
+  setLogList(settings.logList);
   rememberLook();
 }
 

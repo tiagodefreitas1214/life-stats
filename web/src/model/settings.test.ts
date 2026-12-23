@@ -12,7 +12,8 @@ test('every setting the page has today has a scope, and the list names nothing e
   const page = SETTINGS.flatMap((g) => g.items.map((s) => s.key));
   for (const key of page) expect(SETTING_SCOPES[key], key).toBeDefined();
   const configFields = ['dayStartsAtHour', 'eventMarkersOn'];
-  expect(Object.keys(SETTING_SCOPES).sort()).toEqual([...page, ...configFields].sort());
+  const elsewhere = ['logList']; // the Log's chips, not Settings
+  expect(Object.keys(SETTING_SCOPES).sort()).toEqual([...page, ...configFields, ...elsewhere].sort());
 });
 
 test('each setting sits in the table of its scope', async () => {
@@ -30,6 +31,7 @@ test('each setting sits in the table of its scope', async () => {
     'darkPalette',
     'font',
     'lightPalette',
+    'logList',
     'metricView',
     'mode',
     'style',

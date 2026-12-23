@@ -1,6 +1,6 @@
 // What the page's tests share: the default settings, a new fake repository, and the store filled in one call.
 // No vitest import here: see repository/contract.test.ts.
-import { DEFS, setDefinitions, setEvents, setLog, setRepository, setSkipped, setWeekStart } from '../data';
+import { DEFS, setDefinitions, setEvents, setLog, setLogList, setRepository, setSkipped, setWeekStart } from '../data';
 import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
 import type { Day } from '../model/types';
@@ -19,10 +19,11 @@ export type EditableRows = { -readonly [K in keyof DefinitionRows]: DefinitionRo
 /** The profile the fake's rows are stamped with. */
 export const TEST_PROFILE = '00000000-0000-4000-8000-0000000000aa';
 
-/** The default of every setting. */
-export const DEFAULT_SETTINGS: Record<string, string> = Object.fromEntries(
-  Object.entries(SETTING_OPTIONS).map(([key, values]) => [key, values[0] ?? '']),
-);
+/** The default of every setting: the first value each offers, and the Log on all its metrics. */
+export const DEFAULT_SETTINGS: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(SETTING_OPTIONS).map(([key, values]) => [key, values[0] ?? ''])),
+  logList: 'all',
+};
 
 /**
  * `defs` as the data model's rows (each metric's ids derived from its key: testing/local.ts), then changed by
@@ -107,12 +108,14 @@ export function seedMetrics(metrics: readonly TestMetric[], log: LoggedDay[] = [
     metrics: metrics.map((m) => m.def),
     deleted: [],
     deletedCategories: [],
+    lists: [],
     settings: {},
   });
   setSkipped(skipped);
   setLog(log);
   setEvents([]);
   setWeekStart('monday');
+  setLogList('all');
 }
 
 /**
@@ -134,4 +137,5 @@ export function seedStore({ defs = TEST_DEFS, define, log = [], events = [], ski
   setLog(log);
   setEvents(events);
   setWeekStart('monday');
+  setLogList('all');
 }

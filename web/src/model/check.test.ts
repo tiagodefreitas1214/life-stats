@@ -328,6 +328,14 @@ test('a category of the user’s own has a name, and its colour is a name', asyn
   ]);
 });
 
+test('a list has a name, and its colour is a name', async () => {
+  await m.write(
+    ['lists', m.rows.list({ name: ' ', position: 1 })],
+    ['lists', m.rows.list({ name: 'Morning', color: 'red!', position: 2 })],
+  );
+  expect(await problems()).toEqual(['lists: a list has no name', "lists: its colour can't be red!"]);
+});
+
 test('archived_with only while archived and in that category; deleted_with only while deleted; a template’s words only from a template', async () => {
   const work = m.rows.category({ name: 'Work', position: 1 });
   const home = m.rows.category({ name: 'Home', position: 2 });

@@ -1,12 +1,12 @@
 // The Log tab: one day's values, edited in place and saved automatically. The day and its draft live in session.ts;
-// the rules in model.ts and week.ts; this draws them: the missing-data reminder, the day bar (any past day, up to
-// today), the category jump bar, a card per metric as measured that day with its control and its "This week" line
-// (MetricCard.tsx), "+ New metric", and the save status.
+// the rules in model.ts, week.ts and lists.ts; this draws them: the missing-data reminder, the day bar (any past day,
+// up to today), the lists' chips (once there is a list), the category jump bar, a card per metric as measured that
+// day with its control and its "This week" line (MetricCard.tsx), "+ New metric", and the save status.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
-import { activeGroups, catVars, DEFS, loggedDay, today } from '../data';
+import { activeGroups, catVars, DEFS, listsOf, loggedDay, shownList, today } from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
 import { askDelete, changeNow } from '../editor/lifecycle';
@@ -16,7 +16,11 @@ import { addDays, longDate, scrollToView } from '../util';
 import { MetricCard } from './MetricCard';
 import { cardOf, dayEyebrow, doneCount, isTapped, saveStateText, shownOf, tappingOf, type Card } from './model';
 import { weekLine } from './week';
+import { Words } from '../editor/History';
+import { named } from '../shell/notice';
+import { ALL_LISTS } from '../repository/rules';
 import { Reminder } from './Reminder';
+import { chooseList, filterGroups, loggedNotShown, stillToAnswer } from './lists';
 import {
   deleteDay,
   flushSave,
@@ -36,9 +40,17 @@ export function LogView() {
   const sections = useRef(new Map<string, HTMLElement>());
   const day = DEFS ? s.day : null;
   const now = day ? today() : null;
-  const groups = day
-    ? activeGroups().map((g) => ({ cat: g.cat, cards: g.metrics.map((m) => cardOf(m, day)).filter((c) => c !== null) }))
-    : [];
+  const list = shownList();
+  const { shown: groups, hidden } = filterGroups(
+    day
+      ? activeGroups().map((g) => ({
+          cat: g.cat,
+          cards: g.metrics.map((m) => cardOf(m, day)).filter((c) => c !== null),
+        }))
+      : [],
+    list,
+  );
+  const hides = list ? stillToAnswer(hidden, s.draft) : 0;
 
   return (
     <>
@@ -85,6 +97,18 @@ export function LogView() {
         </button>
       </div>
 
+      <ListChips />
+      {list && hides ? (
+        <p className="listhides" id="list-hides">
+          <span>
+            <Words pieces={named('log.listHides', list.list.name, { count: hides })} />
+          </span>
+          <button className="textbtn" type="button" onClick={() => chooseList(ALL_LISTS)}>
+            {t('log.showAll')}
+          </button>
+        </p>
+      ) : null}
+
       {/* The nav sticks; the box inside gets a background only while it is stuck (style.css). */}
       <nav className="catnav" id="catnav" aria-label={t('log.jump')}>
         <div className="catnav-chips">
@@ -109,7 +133,7 @@ export function LogView() {
       <div className="cats" id="metrics" key={s.loads}>
         {day
           ? groups.map((g) => {
-              const count = doneCount(g.cards, s.draft);
+              const count = doneCount(g.all, s.draft);
               return (
                 <section
                   key={g.cat.key}
@@ -161,16 +185,46 @@ export function LogView() {
           id="clear"
           type="button"
           hidden={!day || !shownLogged(day)}
-          onClick={() => void deleteDay()}
+          onClick={() =>
+            void deleteDay(day && list ? { count: loggedNotShown(day, list), list: list.list.name } : undefined)
+          }
         >
-          {t('log.deleteDay')}
+          {t(list ? 'log.deleteWholeDay' : 'log.deleteDay')}
         </button>
       </div>
     </>
   );
 }
 
-/** True when a metric the Log shows has something logged on `day`: what "Delete this day" would delete. */
+/**
+ * "All", then each list: which metrics the Log shows. Not there while there is no list. Pressed, a chip shows its
+ * list at once and is kept as this device's choice.
+ */
+function ListChips() {
+  const lists = listsOf();
+  const open = shownList()?.list.id ?? ALL_LISTS;
+  if (!lists.length) return null;
+  const chip = (id: string, label: string, own: boolean) => (
+    <button
+      key={id}
+      type="button"
+      className="chip"
+      aria-pressed={open === id}
+      data-list={id}
+      onClick={() => chooseList(id)}
+    >
+      <span data-user-text={own || undefined}>{label}</span>
+    </button>
+  );
+  return (
+    <div className="listchips" id="listchips" role="group" aria-label={t('log.lists')}>
+      {chip(ALL_LISTS, t('log.allLists'), false)}
+      {lists.map((l) => chip(l.list.id, l.list.name, true))}
+    </div>
+  );
+}
+
+/** True when a metric the Log asks for has something logged on `day`: what "Delete this day" would delete. */
 function shownLogged(day: string): boolean {
   const logged = loggedDay(day);
   return (

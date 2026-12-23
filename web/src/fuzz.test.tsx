@@ -348,6 +348,8 @@ beforeEach(() => {
       levels: metrics.flatMap((m) => m.levels),
       pauses: metrics.flatMap((m) => m.pauses),
       settings: [make.userSetting('eventMarkersOn', [CATEGORIES[0]!.id, CATEGORIES[3]!.id])],
+      lists: [],
+      listMetrics: [],
     }),
   );
   setSkipped(skipped);
