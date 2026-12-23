@@ -1,5 +1,5 @@
--- The Life Stats data model, schema version 2 (ADR 0015, which extends 0013 and 0011): the tables of every device's
--- SQLite database (ADR 0012). Until 0.7.0 it may change freely: the demo is rebuilt, nothing is migrated.
+-- The Life Stats data model, schema version 3 (ADR 0018, which extends 0015, 0013 and 0011): the tables of every
+-- device's SQLite database (ADR 0012). Until 0.7.0 it may change freely: the demo is rebuilt, nothing is migrated.
 --
 -- PowerSync's client rules hold from day one (ADR 0012), so Phase 10 syncs these same tables:
 --   - every id is text: a random UUID, or a UUID derived from stable parts (model/ids.ts), so two devices that write
@@ -25,13 +25,19 @@
 -- ── Groups and order ──────────────────────────────────────────────────────────────────────────────────────────────
 
 -- The groups metrics are shown in. Only metrics: year goals and the timeline are classified by tags.
+-- "Other" is a row too (key 'other', id derivedId('category', user_id, 'other')): exactly one live per profile, never
+-- deleted or archived. Metrics in it have no category_id (null), and so does one whose category is gone; the row holds
+-- only Other's name, colour and place.
 CREATE TABLE categories (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
-  key         TEXT,                          -- a built-in category ('other'), whose name is translated; null: the user's
-  name        TEXT NOT NULL DEFAULT '',      -- the user's own words; unused when key is set
-  color       TEXT,
+  key         TEXT,                          -- a built-in category ('other', a template's group): its identity; null:
+                                             -- the user's own
+  name        TEXT NOT NULL DEFAULT '',      -- the user's own words; empty with a key: the key's words in the page's
+                                             -- language
+  color       TEXT,                          -- a colour's name (web/src/colors.ts); null: by its place in the list
   position    REAL NOT NULL,                 -- the order on the page
+  archived_at TEXT,                          -- archived with its metrics (they name it in archived_with)
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
@@ -79,12 +85,17 @@ CREATE TABLE metrics (
   position      REAL NOT NULL,               -- the order within its category
   priority      TEXT NOT NULL DEFAULT 'normal',   -- 'high', 'normal' or 'low'
   template_key  TEXT,                        -- the built-in template it was made from ('sleep'), if any
+  name_from_template INTEGER NOT NULL DEFAULT 0, -- 1: the name shows the template's words in the page's language, until
+                                             -- the user changes it; `name` keeps the words of the day it was made
+  hint_from_template INTEGER NOT NULL DEFAULT 0, -- the same for the hint
   better        TEXT NOT NULL DEFAULT 'neither',  -- which way is good: 'higher', 'lower' or 'neither'
   summary       TEXT,                        -- for amounts: 'total' or 'average' over a range; null for other types
                                              -- (ratings always average; yes/no and levels count days)
   in_records    INTEGER NOT NULL DEFAULT 1,  -- 1: shown in Records
-  state         TEXT NOT NULL DEFAULT 'active',   -- 'active', 'paused' (see metric_pauses) or 'archived'
+  state         TEXT NOT NULL DEFAULT 'active',   -- 'active' or 'archived'; paused is worked out from metric_pauses
   archived_at   TEXT,
+  archived_with TEXT,                        -- the category it was archived with, while archived
+  deleted_with  TEXT,                        -- the category it was deleted with, while deleted
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL,
   deleted_at    TEXT
@@ -150,6 +161,8 @@ CREATE TABLE metric_levels (
   position     REAL NOT NULL,                -- the order shown
   score        REAL NOT NULL,                -- the number it counts as in stats, kept when the order changes; the
                                              -- live levels of a metric have different scores
+  key          TEXT,                         -- a template's level ('low'): its name and hint follow the page's
+                                             -- language until the user changes either
   name         TEXT NOT NULL,
   hint         TEXT,
   color        TEXT,
@@ -430,7 +443,7 @@ CREATE TABLE user_settings (
 CREATE TABLE erase_requests (
   id           TEXT NOT NULL PRIMARY KEY,
   user_id      TEXT NOT NULL,
-  target       TEXT NOT NULL,                -- 'metric', 'year_goal', 'event' or 'everything'
+  target       TEXT NOT NULL,                -- 'metric', 'category', 'year_goal', 'event' or 'everything'
   target_id    TEXT,                         -- null for 'everything'
   requested_at TEXT NOT NULL,
   cancelled_at TEXT,
@@ -452,8 +465,9 @@ CREATE TABLE device_settings (
 CREATE TABLE database_info (
   id             TEXT NOT NULL PRIMARY KEY,
   schema_version INTEGER NOT NULL,
-  origin         TEXT NOT NULL,              -- 'demo' (filled by the demo) or 'user' (real data): import, export and
-                                             -- sync tell them apart by this, never by guessing
+  origin         TEXT NOT NULL,              -- 'new' (nothing in it yet), 'demo' (filled by the demo) or 'user' (real
+                                             -- data): import, export and sync tell them apart by this, never by
+                                             -- guessing
   profile_id     TEXT NOT NULL,              -- the local profile: every synced row's user_id
   device_id      TEXT NOT NULL,              -- this device, for the change log
   created_at     TEXT NOT NULL,

@@ -2,6 +2,7 @@
 // gives a complete row of table x, its id new or derived as the model requires. The tests build their samples with
 // them, and so will the demo (step 4.2) and the Repository.
 import { derivedId, newId } from './ids';
+import { OTHER_KEY, otherCategoryId } from './schema';
 import type * as T from './types';
 
 type Parts<R> = Partial<R>;
@@ -16,6 +17,18 @@ export function makeRows(profileId: string, now: T.Instant) {
       name: '',
       color: null,
       position: 0,
+      archived_at: null,
+      ...p,
+    }),
+    /** The profile's "Other": its derived id, its key, and no name of its own (the page's word for it). */
+    otherCategory: (p: Parts<T.CategoryRow> = {}): T.CategoryRow => ({
+      ...base(),
+      id: otherCategoryId(profileId),
+      key: OTHER_KEY,
+      name: '',
+      color: null,
+      position: 0,
+      archived_at: null,
       ...p,
     }),
     list: (p: Parts<T.ListRow> = {}): T.ListRow => ({ ...base(), name: '', color: null, position: 0, ...p }),
@@ -38,11 +51,15 @@ export function makeRows(profileId: string, now: T.Instant) {
       position: 0,
       priority: 'normal',
       template_key: null,
+      name_from_template: 0,
+      hint_from_template: 0,
       better: 'neither',
       summary: null,
       in_records: 1,
       state: 'active',
       archived_at: null,
+      archived_with: null,
+      deleted_with: null,
       ...p,
     }),
     pause: (metricId: string, fromDay: T.Day, p: Parts<T.MetricPauseRow> = {}): T.MetricPauseRow => ({
@@ -80,6 +97,7 @@ export function makeRows(profileId: string, now: T.Instant) {
       metric_id: metricId,
       position,
       score: position,
+      key: null,
       name,
       hint: null,
       color: null,

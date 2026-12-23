@@ -71,7 +71,13 @@ export function PairMatrix(p: {
           <tr className="catrow">
             <th />
             {catSpans(cols).map((sp, k) => (
-              <th key={k} scope="colgroup" colSpan={sp.n} style={catVars(sp.cat)} data-user-text>
+              <th
+                key={k}
+                scope="colgroup"
+                colSpan={sp.n}
+                style={catVars(sp.cat)}
+                data-user-text={sp.cat.own || undefined}
+              >
                 <CatDot />
                 {sp.cat.label}
               </th>

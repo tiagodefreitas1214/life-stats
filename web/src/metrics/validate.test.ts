@@ -214,24 +214,23 @@ describe('a second active metric with the same name is a warning, never a refusa
     expect(validateMetric(m.def)).toEqual([]);
   });
 
-  test('an archived, paused or deleted one with that name is no warning', () => {
+  test('an archived or deleted one with that name is no warning', () => {
     const m = metric({}, undefined, { name: 'Sleep' });
     const others = [
       rows.metric({ name: 'Sleep', state: 'archived' }),
-      rows.metric({ name: 'Sleep', state: 'paused' }),
       rows.metric({ name: 'Sleep', deleted_at: '2026-01-02T00:00:00.000Z' }),
     ];
     expect(metricWarnings(m.def, [m.metric, ...others])).toEqual([]);
   });
 });
 
-describe(`at most ${MAX_METRICS} metrics: active and paused ones count, archived and deleted ones don't`, () => {
+describe(`at most ${MAX_METRICS} metrics: active ones count (paused too), archived and deleted ones don't`, () => {
   const rows = makeRows('profile', '2026-01-01T00:00:00.000Z');
   const many = (n: number, p: Partial<MetricRow> = {}, from = 0) =>
     Array.from({ length: n }, (_, i) => rows.metric({ name: `M${from + i}`, position: from + i, ...p }));
 
-  test(`${MAX_METRICS} active and paused metrics: fine; one more: the last one in order is refused`, () => {
-    const at = [...many(150), ...many(50, { state: 'paused' }, 150)];
+  test(`${MAX_METRICS} active metrics: fine; one more: the last one in order is refused`, () => {
+    const at = many(200);
     expect(limitIssue(at)).toBeNull();
     const over = many(1, {}, 200);
     expect(limitIssue([...over, ...at])).toMatchObject({ field: 'state', table: 'metrics', id: over[0]!.id });

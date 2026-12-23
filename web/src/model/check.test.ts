@@ -6,6 +6,8 @@ import { testModel, type TestModel } from '../testing/model';
 import { MAX_METRICS } from '../metrics/validate';
 import { checkModel } from './check';
 import { newId } from './ids';
+import { makeRows } from './rows';
+import { otherCategoryId } from './schema';
 import { NOW } from '../testing/model';
 import type { MetricGoalRow, MetricRow, MetricVersionRow } from './types';
 
@@ -288,4 +290,91 @@ test('a goal belongs to its measurement: a later version it doesn’t fit is a p
   // The change of type ends the old goal on its day.
   await m.write(['metric_goals', m.rows.goal(metric.id, '2026-06-01')]);
   expect(await problems()).toEqual([]);
+});
+
+// ── Schema version 3's rules (ADR 0018) ──────────────────────────────────────────────────────────────────────────
+
+test('every profile has one live "Other", never archived; the database’s own profile has it', async () => {
+  const other = (await m.db.query<{ id: string }>("SELECT id FROM categories WHERE key = 'other'"))[0]!;
+  expect(other.id).toBe(otherCategoryId(m.info.profile_id));
+  await m.write(['categories', { ...m.rows.otherCategory(), id: newId() }]);
+  expect(await problems()).toEqual(
+    expect.arrayContaining(['categories: its id is not derived from its parts', 'categories: a second live "Other"']),
+  );
+  await m.db.batch([
+    { sql: "DELETE FROM categories WHERE key = 'other' AND id <> ?", params: [other.id] },
+    { sql: 'UPDATE categories SET archived_at = ? WHERE id = ?', params: [NOW, other.id] },
+  ]);
+  expect(await problems()).toEqual(['categories: "Other" is never archived']);
+  await m.db.batch([
+    { sql: 'UPDATE categories SET archived_at = NULL, deleted_at = ? WHERE id = ?', params: [NOW, other.id] },
+  ]);
+  expect(await problems()).toEqual(['database_info: its profile has no live "Other" category']);
+  // Another profile's "Other" is that profile's: one each.
+  await m.db.batch([{ sql: 'UPDATE categories SET deleted_at = NULL WHERE id = ?', params: [other.id] }]);
+  const theirs = makeRows(newId(), NOW).otherCategory();
+  await m.write(['categories', theirs]);
+  expect(await problems()).toEqual([]);
+});
+
+test('a category of the user’s own has a name, and its colour is a name', async () => {
+  await m.write(
+    ['categories', m.rows.category({ name: '  ', position: 1 })],
+    ['categories', m.rows.category({ name: 'Work', color: '#336699', position: 2 })],
+  );
+  expect(await problems()).toEqual([
+    'categories: a category of your own has no name',
+    "categories: its colour can't be #336699",
+  ]);
+});
+
+test('archived_with only while archived and in that category; deleted_with only while deleted; a template’s words only from a template', async () => {
+  const work = m.rows.category({ name: 'Work', position: 1 });
+  const home = m.rows.category({ name: 'Home', position: 2 });
+  const sleeping = (p: Partial<MetricRow>): [['metrics', MetricRow], ['metric_versions', MetricVersionRow]] => {
+    const row = m.rows.metric({ name: 'M', category_id: work.id, ...p });
+    return [
+      ['metrics', row],
+      ['metric_versions', m.rows.version(row.id, '2026-01-01')],
+    ];
+  };
+  await m.write(
+    ['categories', work],
+    ['categories', home],
+    ...sleeping({ state: 'archived', archived_at: NOW, archived_with: work.id }),
+    ...sleeping({ deleted_at: NOW, deleted_with: work.id }),
+    ...sleeping({ template_key: 'sleep', name_from_template: 1, hint_from_template: 1 }),
+  );
+  expect(await problems()).toEqual([]);
+  await m.write(
+    ...sleeping({ archived_with: work.id }),
+    ...sleeping({ state: 'archived', archived_at: NOW, archived_with: home.id }),
+    ...sleeping({ deleted_with: work.id }),
+    ...sleeping({ name_from_template: 1 }),
+  );
+  expect(await problems()).toEqual([
+    'metrics: archived_with is set on a metric that is not archived',
+    'metrics: archived_with is not its own category',
+    'metrics: deleted_with is set on a metric that is not deleted',
+    'metrics: it follows a template’s words but came from no template',
+  ]);
+});
+
+test('a metric’s live pauses never overlap; a deleted one is no overlap', async () => {
+  await m.write(
+    ['metric_pauses', m.rows.pause(metric.id, '2026-02-01', { to_day: '2026-02-10' })],
+    ['metric_pauses', m.rows.pause(metric.id, '2026-02-11', { to_day: '2026-02-20' })],
+    ['metric_pauses', m.rows.pause(metric.id, '2026-02-15', { deleted_at: NOW })],
+  );
+  expect(await problems()).toEqual([]);
+  await m.write(['metric_pauses', m.rows.pause(metric.id, '2026-02-20')]);
+  expect(await problems()).toEqual(['metric_pauses: it overlaps another pause of the same metric']);
+});
+
+test('an open pause before another overlaps it', async () => {
+  await m.write(
+    ['metric_pauses', m.rows.pause(metric.id, '2026-02-01')],
+    ['metric_pauses', m.rows.pause(metric.id, '2026-03-01', { to_day: '2026-03-05' })],
+  );
+  expect(await problems()).toEqual(['metric_pauses: it overlaps another pause of the same metric']);
 });

@@ -51,7 +51,7 @@ export function MonthsPanel(p: {
             <tbody>
               {groupedDefs().flatMap((g) => [
                 <tr key={g.cat.key} className="catrow" style={catVars(g.cat)}>
-                  <th colSpan={months.length + 1} scope="colgroup" data-user-text>
+                  <th colSpan={months.length + 1} scope="colgroup" data-user-text={g.cat.own || undefined}>
                     <CatDot />
                     {g.cat.label}
                   </th>
@@ -144,7 +144,7 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: Metr
             {w.groups.map((g) => (
               <tbody key={g.cat.key} style={catVars(g.cat)}>
                 <tr className="catrow">
-                  <th colSpan={8} scope="colgroup" data-user-text>
+                  <th colSpan={8} scope="colgroup" data-user-text={g.cat.own || undefined}>
                     <CatDot />
                     {g.cat.label}
                   </th>
@@ -232,7 +232,13 @@ export const LoggedPanel = memo(function LoggedPanel({
             <tr className="catrow">
               <th className="daycol" />
               {groups.map((g) => (
-                <th key={g.cat.key} scope="colgroup" colSpan={g.metrics.length} style={catVars(g.cat)} data-user-text>
+                <th
+                  key={g.cat.key}
+                  scope="colgroup"
+                  colSpan={g.metrics.length}
+                  style={catVars(g.cat)}
+                  data-user-text={g.cat.own || undefined}
+                >
                   <CatDot />
                   {g.cat.label}
                 </th>

@@ -5,11 +5,12 @@
 // above Save what the edit will do (effects.ts), and asks from when a change that starts from a day applies. Closing
 // with something typed asks first. EditorHost, drawn once by App, opens it.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { DEFS, metricLog, putMetric, repository, today as todayOf, weekStart } from '../data';
+import { DEFS, metricLog, putCategories, putMetric, repository, today as todayOf, weekStart } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
+import { newCategoryIssues } from '../repository/categories';
 import { draftOf, fieldsChanged, MetricRefused } from '../repository/edit';
 import type { EditChoices } from '../repository/types';
 import { useStore } from '../useStore';
@@ -24,7 +25,7 @@ import { NameScreen } from './NameScreen';
 import { closeEditor, getEditorState, openEditor, setEditorUnsaved, subscribeEditor, type Editing } from './open';
 import { previewEdit, previewOf } from './preview';
 import { SaveScreen, type Blocker, type Said } from './SaveScreen';
-import { categoryName, categoryOf, issueText, say } from './say';
+import { categoryOf, issueText, say } from './say';
 import { changedLines } from './entries';
 import { goalPreview } from './goalPreview';
 import { bringBack } from './lifecycle';
@@ -91,7 +92,16 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
   const preview = drafted.draft ? plan(drafted.draft) : null;
   // While the goal is half filled in, the answer is still checked: the metric without its goal.
   const plain = drafted.draft ? null : draftOfForm({ ...form, goal: null }).draft;
-  const issues = preview ? preview.issues : plain ? plan(plain).issues : [];
+  // A category made here is named by what was typed, before it is saved.
+  const made = form.newCategory;
+  const namedCategory = (id: string | null) =>
+    made && id === made.id ? { text: made.name.trim(), user: true as const } : categoryOf(id);
+  const categoryName = (id: string | null) => namedCategory(id).text;
+  const issues = [
+    ...(preview ? preview.issues : plain ? plan(plain).issues : []),
+    // A category made on screen 4 is checked as the repository will before writing it with the metric.
+    ...(drafted.draft ? newCategoryIssues(drafted.draft, DEFS?.categories ?? []) : []),
+  ];
   const log = before ? metricLog(before.metric.id) : NO_LOG;
   const effects =
     before && editing && form.base && drafted.draft && preview?.def
@@ -170,6 +180,8 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
       const def = before
         ? await repository().editMetric(before.metric.id, drafted.draft, applied)
         : await repository().createMetric(drafted.draft);
+      // A category made with it is in the store too, before the metric lands in it.
+      if (drafted.draft.newCategory) putCategories((await repository().getDefinitions()).categories);
       putMetric(def);
       closeEditor();
       showCard(def);
@@ -199,7 +211,8 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
   const props = { form, change, problems: shown, today, onNext: next, edit };
   const title = form.name.trim() || t('editor.newMetric');
   const said: Said[] = effects.map((e) => ({ text: say(e.key, e.values), startToday: e.startToday }));
-  const lines = before && preview?.def && preview.changed ? changedLines(before, preview.def, today, categoryOf) : [];
+  const lines =
+    before && preview?.def && preview.changed ? changedLines(before, preview.def, today, namedCategory) : [];
   const judged = before && preview?.def ? goalPreview(before, preview.def, log, today, weekStart()) : null;
   const goalEdited = !!(
     form.base &&

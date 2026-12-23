@@ -721,6 +721,26 @@
       "up": "Move {{name}} up",
       "down": "Move {{name}} down",
       "edit": "Edit {{name}}"
+    },
+    "categories": {
+      "new": "+ New category",
+      "newTitle": "New category",
+      "editTitle": "Edit the category {{name}}",
+      "editLabel": "Edit the category {{name}}",
+      "up": "Move the category {{name}} up",
+      "down": "Move the category {{name}} down",
+      "deleteLabel": "Delete the category {{name}}",
+      "name": "Name",
+      "color": "Colour",
+      "autoColor": "By its place",
+      "otherHint": "Holds every metric with no category. It can be renamed and moved, never deleted.",
+      "otherNameHint": "Left empty, it is called “Other” in the page’s language.",
+      "empty": "No metrics in it.",
+      "undoLabel": "Undo: bring back the category {{name}}",
+      "did": {
+        "delete": "Deleted the category {{name}}.",
+        "restore": "The category {{name}} is back."
+      }
     }
   },
   "backup": {
@@ -922,6 +942,10 @@
         "level_blank": "Blank"
       },
       "category": "Category",
+      "newCategory": "New category…",
+      "newCategoryName": "Name of the new category",
+      "newCategoryHint": "It is made when you save the metric.",
+      "newCategoryColor": "Colour of the new category",
       "icon": "Icon",
       "iconHint": "Shown beside its name. Search in English or Spanish.",
       "iconSearch": "Search icons",
@@ -1063,6 +1087,13 @@
     "nameLength": "A name has 1 to {{max}} characters, not only spaces.",
     "summaryNotAmount": "Only an amount can be summed up as a total or an average.",
     "sameName": "Another metric is already called “{{name}}”. You can still save.",
+    "categoryName": "A category needs a name.",
+    "categorySameName": "Another category is already called “{{name}}”.",
+    "categoryId": "This category can’t be made: reload the page (F5) and try again.",
+    "categoryGone": "This category was deleted. Restore it first.",
+    "otherDelete": "“Other” can’t be deleted.",
+    "categoryHolds_one": "It still holds {{count}} metric: move it to another category first.",
+    "categoryHolds_other": "It still holds {{count}} metrics: move them to another category first.",
     "limit": "At most {{max}} metrics can be active at once: archive one to add another.",
     "unitLength": "A unit has at most {{max}} characters.",
     "decimals": "Decimals go from 0 to {{max}}.",

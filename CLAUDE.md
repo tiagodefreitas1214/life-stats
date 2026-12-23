@@ -104,11 +104,14 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     included; `deleteDay`, the values of the metrics the Log shows; `saveValues(day, answers)`, only the metrics named, under the version
     in force that day; `tap` and `undoTap`, a +1 metric's one row per tap and the take-back of the newest since the
     last hand correction (`LoggedTap.plusOnes`); settings, events and skips; `createMetric`, `editMetric(id, draft, choices)` (a goal from
-    the edit's day or since the start, `goalFrom`), `moveMetric`, `setArchived`, `setDeleted` (restore is
+    the edit's day or since the start, `goalFrom`; a `newCategory` in the draft is made in the same transaction),
+    `moveMetric`, `setArchived`, `setDeleted` (restore is
     `setDeleted(id, false)`, which also cancels a waiting erase; the opposite is the undo, `lifecycle.ts`),
     `eraseSummary`, `requestErase` (a deleted metric, its name typed), `cancelErase` and `eraseDue` (after 7 days,
     every row naming the metric goes but the events, which lose the link, and the request, marked done; the tables
-    from the model's links, `erase.ts`; run by `openLocal` as the database opens), `getHistory` and `undoChange`: the editor sends
+    from the model's links, `erase.ts`; run by `openLocal` as the database opens; an empty category deleted waits the
+    same 7 days), `createCategory`, `editCategory`, `moveCategory`, `deleteCategory` (only an empty one, never
+    "Other") and `restoreCategory`, planned as rows in `categories.ts` (not history), `getHistory` and `undoChange`: the editor sends
     the whole metric as it should be, a `MetricDraft`, and each change is one transaction and one `metric_changes`
     row, ADR 0016; `getEditContext`, what the editor needs to run
     the same planner before saving), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
@@ -130,7 +133,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     their day (`readingsIn`, `readingOn`), never by place alone. Where the data starts is derived (the earliest first
     day or logged day), never a setting. Views list the metrics with `groupedDefs()` (by category, archived ones too:
     Stats, Records, the Timeline; `catOf`, `colorOf` (its own colour, else its category's), `metricVars`,
-    `shortName`) or `activeGroups()` (the Log; Missing data skips
+    `shortName`; a metric whose category is null or unknown is in "Other"; `categoryLabel`, a category's name, or the
+    page's word for "Other" when it has none, `own` saying whether the user wrote it; `categoryList()`, every live
+    category in its order; `putCategories`, after a category changes, redraws without working anything out again)
+    or `activeGroups()` (the Log; Missing data skips
     `isArchived`), and `marksEvents` says whose charts show timeline events.
     `backup/`: the export (the whole database as JSON, with the schema version, origin and profile; CSVs of the days
     and the timeline, formula-escaped) and the import (an empty database, or the demo replaced after a yes; a 'user'
@@ -170,7 +176,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
     metric" and each card's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a
-    metric up or down in its category and lists the archived (Unarchive) and deleted ones (Restore, and Erase in
+    metric up or down in its category (`settings/moves.ts`: one move at a time, each reading the order as it is
+    then), makes, renames, recolours and moves categories, "Other" too, and deletes an empty one at once with Undo
+    (`settings/CategoryRow.tsx`, `settings/categories.ts`; screen 4's "New category…" makes one with the metric),
+    and lists the archived (Unarchive) and deleted ones (Restore, and Erase in
     `settings/DeletedMetrics.tsx`: the export first, the counts, the name typed, then Cancel); screen 1 offers
     Restore for an archived or deleted one), `stats/` (a deleted metric leaves the charted place and the address,
     `forgetChartMetric`), `correlations/` (inside Stats:
@@ -180,17 +189,18 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     readings), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
     goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
-    name). `icons/`: a metric's icon (ADR 0017): Lucide's SVG files copied unchanged into `icons/lucide/` with its
+    name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category). `icons/`: a metric's icon (ADR 0017): Lucide's SVG files copied unchanged into `icons/lucide/` with its
     `LICENSE` (also in `web/public/third-party-notices.txt`, which ships in `web/dist`; `icons.test.ts` checks both),
     `icons.ts` (the offered list in screen 4's order, each file read once, the search in both languages) and
     `Icon.tsx` (drawn inline in `currentColor`, hidden from screen readers beside the name; a name it doesn't offer
-    draws nothing); screen 4's field is `editor/IconField.tsx`. `model/`: the data model, schema version 2 (ADR
-    0013, 0015), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
+    draws nothing); screen 4's field is `editor/IconField.tsx`. `model/`: the data model, schema version 3 (ADR
+    0013, 0015, 0018: "Other" is a row, key 'other', with a derived id, one live per profile; a metric in it keeps
+    `category_id` null; every new database gets it), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,
     `aria-label`, `title` and `placeholder` included, goes through `t()`, plurals with `count`. Names the user wrote
-    are never translated and carry `data-user-text`; a default event tag and the "Other" category are translated by
-    key. The repository's messages (`repository/rules.ts`) are in English only.
+    are never translated and carry `data-user-text`; a default event tag and the "Other" category with no name of
+    the user's are translated by key, and carry no `data-user-text`. The repository's messages (`repository/rules.ts`) are in English only.
 - **Adding a setting value**: `web/src/settings/options.ts`, its words in both `locales/*.json`
   (`settings.<key>.<value>`), and for a palette or accent its block in `style.css`; a new setting also needs its scope
   in `web/src/model/settings.ts`.

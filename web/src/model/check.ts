@@ -4,8 +4,8 @@
 // the import runs checkRows on a file's rows before it writes any (backup/import.ts).
 import type { Row, SqlDriver } from '../db/driver';
 import { isUuid } from './ids';
-import { ALLOWED, DERIVED, LINKS, TABLES, TABLE_NAMES } from './schema';
-import { limitIssue, validateMetric, type Issue } from '../metrics/validate';
+import { ALLOWED, DERIVED, LINKS, OTHER_KEY, TABLES, TABLE_NAMES } from './schema';
+import { limitIssue, MAX_NAME, tokenName, validateMetric, type Issue } from '../metrics/validate';
 import type {
   MetricGoalRow,
   MetricLevelRow,
@@ -111,6 +111,8 @@ export function checkRows(rows: ReadonlyMap<TableName, readonly Row[]>): Problem
 
   checkValues(rows, byId, add);
   checkMetrics(rows, problems);
+  checkCategories(rows, add);
+  checkMetricRows(rows, add);
 
   const versioned = new Set(live('metric_versions').map((v) => v.metric_id));
   for (const metric of rows.get('metrics')!) {
@@ -133,6 +135,55 @@ export function checkRows(rows: ReadonlyMap<TableName, readonly Row[]>): Problem
 }
 
 type Add = (table: TableName, row: Row, problem: string) => void;
+
+/**
+ * Categories (ADR 0018): each profile has one live "Other", never archived, and the database's own profile has it; a
+ * category of the user's own has a name; a colour is a name in the token format.
+ */
+function checkCategories(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add) {
+  const others = new Map<string, Row[]>();
+  for (const c of rows.get('categories')!) {
+    const name = String(c.name ?? '').trim();
+    if (c.key === OTHER_KEY) {
+      if (!c.deleted_at) others.set(String(c.user_id), [...(others.get(String(c.user_id)) ?? []), c]);
+      if (c.archived_at) add('categories', c, '"Other" is never archived');
+    } else if (c.key === null && !name) add('categories', c, 'a category of your own has no name');
+    if (name.length > MAX_NAME) add('categories', c, `its name is longer than ${MAX_NAME} characters`);
+    if (c.color !== null && !tokenName(String(c.color))) add('categories', c, `its colour can't be ${String(c.color)}`);
+  }
+  for (const list of others.values())
+    for (const extra of list.slice(1)) add('categories', extra, 'a second live "Other"');
+  const [info] = rows.get('database_info') ?? [];
+  if (info && !others.has(String(info.profile_id))) {
+    add('database_info', info, 'its profile has no live "Other" category');
+  }
+}
+
+/**
+ * What a metric row says beyond its definition (ADR 0018): it names the category it was archived with only while
+ * archived, and that is its own category; the one it was deleted with only while deleted; it follows a template's
+ * words only when it came from a template; and its live pauses never overlap.
+ */
+function checkMetricRows(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add) {
+  for (const m of rows.get('metrics')!) {
+    if (m.archived_with !== null) {
+      if (m.state !== 'archived') add('metrics', m, 'archived_with is set on a metric that is not archived');
+      else if (m.archived_with !== m.category_id) add('metrics', m, 'archived_with is not its own category');
+    }
+    if (m.deleted_with !== null && !m.deleted_at)
+      add('metrics', m, 'deleted_with is set on a metric that is not deleted');
+    if ((m.name_from_template || m.hint_from_template) && m.template_key === null)
+      add('metrics', m, 'it follows a template’s words but came from no template');
+  }
+  for (const [, pauses] of byMetric<MetricPauseRow>(rows.get('metric_pauses')!.filter((p) => !p.deleted_at))) {
+    const sorted = [...pauses].sort((a, b) => (a.from_day < b.from_day ? -1 : a.from_day > b.from_day ? 1 : 0));
+    sorted.slice(1).forEach((p, i) => {
+      const before = sorted[i]!;
+      if (before.to_day === null || before.to_day >= p.from_day)
+        add('metric_pauses', p as unknown as Row, 'it overlaps another pause of the same metric');
+    });
+  }
+}
 
 /** Rows of one table grouped by their metric. */
 function byMetric<T>(rows: readonly Row[]): Map<string, T[]> {

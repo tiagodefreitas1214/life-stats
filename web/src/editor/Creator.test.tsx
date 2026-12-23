@@ -244,6 +244,52 @@ test('screen 4: a colour, each named for a screen reader, drawn on the preview�
   expect((await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Walks')!.metric.color).toBe('teal');
 });
 
+test('screen 4: "New category…" makes one with the metric, named and coloured; closing first makes none', async () => {
+  await open();
+  type('Name', 'Lessons');
+  next();
+  pick(/^Yes \/ no/);
+  next();
+  next();
+  const select = screen.getByRole('combobox', { name: 'Category' }) as HTMLSelectElement;
+  expect([...select.options].map((o) => o.textContent)).toEqual(['Body', 'Mood', 'Other', 'New category…']);
+  fireEvent.change(select, { target: { value: 'new-category' } });
+  const card = () => screen.getByRole('region', { name: 'Preview' }).querySelector<HTMLElement>('.metric')!;
+  // The first colour no category shows (Body and Mood show Blue and Orange) is chosen, and on the preview.
+  const its = within(screen.getByRole('group', { name: 'Colour of the new category' }));
+  expect((its.getByRole('radio', { name: 'Green' }) as HTMLInputElement).checked).toBe(true);
+  expect(card().style.getPropertyValue('--cat')).toBe('var(--color-green)');
+  fireEvent.click(its.getByRole('radio', { name: 'Gold' }));
+  expect(card().style.getPropertyValue('--cat')).toBe('var(--color-gold)');
+  // A name another category has is said at its box once Save is pressed, and nothing is saved.
+  type('Name of the new category', ' body ');
+  await act(async () => press('Save'));
+  expect(screen.getByText('Another category is already called “Body”.')).toBeTruthy();
+  expect(box('Name of the new category').getAttribute('aria-invalid')).toBe('true');
+  type('Name of the new category', 'Study');
+  await act(async () => press('Save'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  const defs = await repo.getDefinitions();
+  const study = defs.categories.find((c) => c.name === 'Study')!;
+  expect(study).toMatchObject({ color: 'gold' });
+  expect(defs.categories.map((c) => c.name)).toEqual(['Body', 'Mood', 'Study', '']);
+  expect(defs.metrics.find((d) => d.metric.name === 'Lessons')!.metric.category_id).toBe(study.id);
+  expect(DEFS!.categories.some((c) => c.id === study.id)).toBe(true);
+
+  // Closed before saving: no category is left behind.
+  await act(() => openCreator());
+  type('Name', 'Piano');
+  next();
+  pick(/^Yes \/ no/);
+  next();
+  next();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'new-category' } });
+  type('Name of the new category', 'Music');
+  confirm.mockReturnValue(true);
+  press('Close');
+  expect((await repo.getDefinitions()).categories.some((c) => c.name === 'Music')).toBe(false);
+});
+
 test('closing with something typed asks first; nothing is stored', async () => {
   await open();
   expect(editorUnsaved()).toBe(false);

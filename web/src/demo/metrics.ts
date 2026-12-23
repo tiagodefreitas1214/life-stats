@@ -1,7 +1,8 @@
 // What the demo tracks: its groups, metrics and tags, and the life events its days follow. Written as the model's rows
-// (schema version 2, ADR 0015), so the demo needs no config file. Between them its metrics show every kind of goal,
+// (schema version 3, ADR 0015, 0018), so the demo needs no config file. Between them its metrics show every kind of goal,
 // every "which days" rule and every rule for a day with nothing logged; coffee is a +1 metric, each cup its own row.
 // Halfway through its days Energy's range goes from 0–5 to 0–10 and Water's goal goes up.
+import type { ColorName } from '../colors';
 import type { MetricGoalRow, MetricRow, MetricVersionRow } from '../model/types';
 
 /** The demo's own names for its metrics: how days.ts gives a day's values. They are never stored. */
@@ -32,11 +33,12 @@ export type DemoKey =
 
 export type DemoCategory = 'mind' | 'body' | 'home' | 'mood';
 
-export const CATEGORIES: [DemoCategory, string][] = [
-  ['mind', 'Mind & learning'],
-  ['body', 'Body & health'],
-  ['home', 'Home'],
-  ['mood', 'Mood'],
+/** The demo's categories in their order, each with its own colour; "Other" comes after them. */
+export const CATEGORIES: [DemoCategory, string, ColorName][] = [
+  ['mind', 'Mind & learning', 'blue'],
+  ['body', 'Body & health', 'orange'],
+  ['home', 'Home', 'green'],
+  ['mood', 'Mood', 'violet'],
 ];
 
 /** Built-in tags (with a key): the page translates them, and Phase 8's badges count per them. */

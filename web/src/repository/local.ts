@@ -1,4 +1,4 @@
-// The Repository on the page's own SQLite database (ADR 0012), in the data model of schema version 2 (ADR 0013, 0015).
+// The Repository on the page's own SQLite database (ADR 0012), in the data model of schema version 3 (ADR 0013, 0015, 0018).
 // It never knows which driver it has. Its rules are the fake's (rules.ts), held to by contract.test.ts.
 //
 // - Every save is one driver batch, so one transaction: it lands whole or not at all.
@@ -17,6 +17,7 @@ import { makeRows, type RowMaker } from '../model/rows';
 import { insert, update } from '../model/schema';
 import { settingRow } from '../model/settings';
 import type {
+  CategoryRow,
   DatabaseInfoRow,
   DeviceSettingRow,
   EraseRequestRow,
@@ -36,7 +37,17 @@ import { versionOn, type MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import { metricToSave, readDefinitions, readMetric } from './definitions';
 import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
-import { checkErase, ERASED, isDue, isWaiting, UNLINKED } from './erase';
+import { CATEGORY_LINKS, checkErase, ERASABLE, ERASED, isDue, isWaiting, UNLINKED } from './erase';
+import {
+  planCreateCategory,
+  planDeleteCategory,
+  planEditCategory,
+  planMoveCategory,
+  planNewCategory,
+  planRestoreCategory,
+  type CategoryDraft,
+  type CategoryWrite,
+} from './categories';
 import { historyOf } from './history';
 import type { RowWrite } from './rowset';
 import { planLifecycle } from './lifecycle';
@@ -369,14 +380,71 @@ export class LocalRepository implements Repository {
   // ------------------------------------------------------------------ metrics
 
   async createMetric(draft: MetricDraft) {
-    const plan = planCreate(draft, await this.context(null));
-    await this.db.batch(plan.writes.map(writeOf));
+    const ctx = await this.context(null);
+    const made = await this.newCategory(draft, ctx.now);
+    const plan = planCreate(draft, ctx);
+    await this.db.batch([...made, ...plan.writes.map(writeOf)]);
     return this.metric(plan.next.metric.id);
   }
 
   async editMetric(id: string, draft: MetricDraft, choices: EditChoices) {
-    const plan = planEdit(await this.metric(id), draft, choices, await this.context(id));
-    return this.carryOut(id, plan);
+    const ctx = await this.context(id);
+    const made = await this.newCategory(draft, ctx.now);
+    const plan = planEdit(await this.metric(id), draft, choices, ctx);
+    return this.carryOut(id, plan, false, [], made);
+  }
+
+  // ------------------------------------------------------------------ categories (step 5.9a)
+
+  async createCategory(draft: CategoryDraft) {
+    const { row, writes } = planCreateCategory(draft, await this.categories(), this.rows(this.stamp()));
+    await this.db.batch(writes.map(categoryStatement));
+    return this.category(row.id);
+  }
+
+  async editCategory(id: string, draft: CategoryDraft) {
+    const writes = planEditCategory(await this.category(id, true), draft, await this.categories(), this.stamp());
+    if (writes.length) await this.db.batch(writes.map(categoryStatement));
+    return this.category(id);
+  }
+
+  async moveCategory(id: string, before: string | null) {
+    const writes = planMoveCategory(await this.categories(), id, before, this.stamp());
+    if (writes.length) await this.db.batch(writes.map(categoryStatement));
+  }
+
+  async deleteCategory(id: string) {
+    const metrics = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics');
+    const writes = planDeleteCategory(await this.category(id, true), metrics, this.rows(this.stamp()));
+    if (writes.length) await this.db.batch(writes.map(categoryStatement));
+  }
+
+  async restoreCategory(id: string) {
+    const writes = planRestoreCategory(
+      await this.category(id, true),
+      await this.categories(),
+      await this.requests(null),
+      this.stamp(),
+    );
+    if (writes.length) await this.db.batch(writes.map(categoryStatement));
+    return this.category(id);
+  }
+
+  /** Every category row, deleted ones too. */
+  private async categories(): Promise<CategoryRow[]> {
+    return this.db.query<CategoryRow & Record<string, string>>('SELECT * FROM categories');
+  }
+
+  /** A live category (or a deleted one too); else "no such category". */
+  private async category(id: string, deleted = false): Promise<CategoryRow> {
+    const found = (await this.categories()).find((c) => c.id === id && (deleted || c.deleted_at === null));
+    if (!found) throw new Error('no such category');
+    return found;
+  }
+
+  /** The statements of the category a metric's draft makes on screen 4, if any. */
+  private async newCategory(draft: MetricDraft, now: Instant): Promise<Statement[]> {
+    return planNewCategory(draft, await this.categories(), this.rows(now)).map(categoryStatement);
   }
 
   async moveMetric(id: string, before: string | null) {
@@ -456,6 +524,12 @@ export class LocalRepository implements Repository {
     const erased: string[] = [];
     for (const r of due) {
       const id = r.target_id ?? '';
+      if (r.target === 'category') {
+        const erasing = await this.erasingCategory(r, id, stamp);
+        statements.push(...erasing.statements);
+        if (erasing.erased && !erased.includes(id)) erased.push(id);
+        continue;
+      }
       const [metric] = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics WHERE id = ?', [
         id,
       ]);
@@ -484,11 +558,44 @@ export class LocalRepository implements Repository {
     return erased;
   }
 
-  /** The metric's erase requests, every one ever made (null: every metric's). */
+  /**
+   * A due category erase: cancelled when the category is live again; else the request is marked done, every link to
+   * the category is cleared (a metric that named it comes back in "Other") and its row goes.
+   */
+  private async erasingCategory(
+    r: EraseRequestRow,
+    id: string,
+    stamp: Instant,
+  ): Promise<{ statements: Statement[]; erased: boolean }> {
+    const [row] = await this.db.query<CategoryRow & Record<string, string>>('SELECT * FROM categories WHERE id = ?', [
+      id,
+    ]);
+    if (row?.deleted_at === null) {
+      return {
+        statements: [update('erase_requests', r.id, { cancelled_at: stamp, updated_at: stamp })],
+        erased: false,
+      };
+    }
+    return {
+      erased: true,
+      statements: [
+        update('erase_requests', r.id, { done_at: stamp, updated_at: stamp }),
+        ...CATEGORY_LINKS.map((l) => ({
+          sql: `UPDATE ${l.table} SET ${l.column} = NULL, updated_at = ? WHERE ${l.column} = ?`,
+          params: [stamp, id],
+        })),
+        { sql: 'DELETE FROM categories WHERE id = ?', params: [id] },
+      ],
+    };
+  }
+
+  /** A metric's erase requests, every one ever made (null: every request this version carries out). */
   private async requests(id: string | null): Promise<EraseRequestRow[]> {
     const rows = await this.db.query<EraseRequestRow & Record<string, string>>(
-      "SELECT * FROM erase_requests WHERE target = 'metric'" + (id === null ? '' : ' AND target_id = ?'),
-      id === null ? [] : [id],
+      id === null
+        ? `SELECT * FROM erase_requests WHERE target IN (${ERASABLE.map(() => '?').join(', ')})`
+        : "SELECT * FROM erase_requests WHERE target = 'metric' AND target_id = ?",
+      id === null ? [...ERASABLE] : [id],
     );
     return rows;
   }
@@ -542,9 +649,9 @@ export class LocalRepository implements Repository {
     };
   }
 
-  /** A plan's rows written in one batch, so one transaction; then the metric as stored. */
-  private async carryOut(id: string, plan: Plan, deleted = false, more: Statement[] = []) {
-    if (plan.writes.length) await this.db.batch([...plan.writes.map(writeOf), ...more]);
+  /** A plan's rows written in one batch, so one transaction (with `first` before them); then the metric as stored. */
+  private async carryOut(id: string, plan: Plan, deleted = false, more: Statement[] = [], first: Statement[] = []) {
+    if (plan.writes.length) await this.db.batch([...first, ...plan.writes.map(writeOf), ...more]);
     return this.metric(id, deleted);
   }
 
@@ -595,6 +702,11 @@ export class LocalRepository implements Repository {
     if (!event) throw new Error('no such event');
     return event;
   }
+}
+
+/** One planned row of a category's change as SQL. */
+function categoryStatement(w: CategoryWrite): Statement {
+  return 'insert' in w ? insert(w.table, w.insert as never) : update(w.table, w.id, w.set as never);
 }
 
 /** One planned row of a metric's change as SQL. */

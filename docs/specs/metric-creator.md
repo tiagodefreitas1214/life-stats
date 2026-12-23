@@ -671,6 +671,14 @@ was built.
 - With a list open, "Delete this day" and "Skip this day" still mean the whole day. Their words say so, and the
   delete's confirmation says how many of the values are not on screen.
 - Dragging near the top or the bottom scrolls the page, and Esc puts the row back where it was.
+- Built (5.9a): a metric in "Other" keeps no category (`category_id` null); the "Other" row holds only its name,
+  colour and place, and every new database gets it. With no name of the user's, it is called "Other" in the page's
+  language. Two live categories can't share a name, capitals and spaces at the ends aside. A new category goes at the
+  end, before "Other" when "Other" is last, and starts with a colour no category shows yet (or "By its place").
+  Deleting an empty category is done at once with Undo, and it waits 7 days in Deleted like a metric; Undo restores it
+  where it was. Category changes are not History; a metric's change of category stays one. "New category…" on screen
+  4 makes the category in the same transaction as the metric, so closing the creator leaves none behind. The demo's
+  categories have their colours stored, so moving one doesn't change its colour.
 
 **Pause, skip and chains** (steps 5.11 and 5.12)
 

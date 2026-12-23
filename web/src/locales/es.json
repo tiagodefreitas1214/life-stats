@@ -721,6 +721,26 @@
       "up": "Subir {{name}}",
       "down": "Bajar {{name}}",
       "edit": "Editar {{name}}"
+    },
+    "categories": {
+      "new": "+ Nueva categoría",
+      "newTitle": "Nueva categoría",
+      "editTitle": "Editar la categoría {{name}}",
+      "editLabel": "Editar la categoría {{name}}",
+      "up": "Subir la categoría {{name}}",
+      "down": "Bajar la categoría {{name}}",
+      "deleteLabel": "Eliminar la categoría {{name}}",
+      "name": "Nombre",
+      "color": "Color",
+      "autoColor": "Según su lugar",
+      "otherHint": "Reúne las métricas sin categoría. Se puede renombrar y mover, nunca eliminar.",
+      "otherNameHint": "Si lo dejas vacío, se llama «Otros» en el idioma de la página.",
+      "empty": "No tiene métricas.",
+      "undoLabel": "Deshacer: recuperar la categoría {{name}}",
+      "did": {
+        "delete": "Se eliminó la categoría {{name}}.",
+        "restore": "La categoría {{name}} ha vuelto."
+      }
     }
   },
   "backup": {
@@ -922,6 +942,10 @@
         "level_blank": "En blanco"
       },
       "category": "Categoría",
+      "newCategory": "Nueva categoría…",
+      "newCategoryName": "Nombre de la nueva categoría",
+      "newCategoryHint": "Se crea al guardar la métrica.",
+      "newCategoryColor": "Color de la nueva categoría",
       "icon": "Icono",
       "iconHint": "Se muestra junto a su nombre. Busca en español o en inglés.",
       "iconSearch": "Buscar iconos",
@@ -1063,6 +1087,13 @@
     "nameLength": "Un nombre tiene de 1 a {{max}} caracteres, y no solo espacios.",
     "summaryNotAmount": "Solo una cantidad se resume como total o como media.",
     "sameName": "Ya hay otra métrica llamada «{{name}}». Puedes guardar igualmente.",
+    "categoryName": "Una categoría necesita un nombre.",
+    "categorySameName": "Ya hay otra categoría llamada «{{name}}».",
+    "categoryId": "No se puede crear esta categoría: recarga la página (F5) y vuelve a intentarlo.",
+    "categoryGone": "Esta categoría se eliminó. Restáurala primero.",
+    "otherDelete": "«Otros» no se puede eliminar.",
+    "categoryHolds_one": "Todavía tiene {{count}} métrica: muévela antes a otra categoría.",
+    "categoryHolds_other": "Todavía tiene {{count}} métricas: muévelas antes a otra categoría.",
     "limit": "Puede haber como mucho {{max}} métricas activas a la vez: archiva una para añadir otra.",
     "unitLength": "Una unidad tiene como mucho {{max}} caracteres.",
     "decimals": "Los decimales van de 0 a {{max}}.",

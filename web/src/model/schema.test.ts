@@ -1,4 +1,4 @@
-// Schema version 2 (ADR 0015): it runs on the app's SQLite, matches its TypeScript types column for column, gives
+// Schema version 3 (ADR 0015, 0018): it runs on the app's SQLite, matches its TypeScript types column for column, gives
 // every table the columns its rows need, keeps PowerSync's client rules (ADR 0012), and every link it relies on is
 // declared and points at a table that exists.
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -63,14 +63,14 @@ function samples(): { [K in TableName]: Rows[K] } {
   };
 }
 
-test('schema.sql makes exactly the declared tables, at version 2', async () => {
+test('schema.sql makes exactly the declared tables, at version 3', async () => {
   const tables = await m.db.query<{ name: string }>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
   );
   expect(tables.map((t) => t.name)).toEqual([...TABLE_NAMES].sort());
   expect(schemaStatements().filter((s) => s.sql.startsWith('CREATE TABLE'))).toHaveLength(TABLE_NAMES.length);
   expect(m.info.schema_version).toBe(SCHEMA_VERSION);
-  expect(SCHEMA_VERSION).toBe(2);
+  expect(SCHEMA_VERSION).toBe(3);
 });
 
 test('each table has the columns of its TypeScript row type, no more and no fewer', () => {

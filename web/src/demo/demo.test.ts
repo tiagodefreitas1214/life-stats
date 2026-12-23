@@ -63,7 +63,14 @@ test('its days end yesterday and go back as far as asked, now and then one left 
 test('its metrics, categories, tags and events, as the page reads them', async () => {
   const { defs, repo } = await demo();
   expect(defs.metrics.map((m) => m.metric.name)).toEqual(METRICS.map((d) => d.metric.name));
-  expect(defs.categories.map((c) => c.name)).toEqual(['Mind & learning', 'Body & health', 'Home', 'Mood']);
+  // Each with its own colour, and "Other" last, with no name of its own: the page's word for it.
+  expect(defs.categories.map((c) => [c.name, c.color, c.key])).toEqual([
+    ['Mind & learning', 'blue', null],
+    ['Body & health', 'orange', null],
+    ['Home', 'green', null],
+    ['Mood', 'violet', null],
+    ['', null, 'other'],
+  ]);
   expect(defs.settings.eventMarkersOn).toEqual([defs.categories[3]?.id]);
   expect(defs.settings.dayStartsAtHour).toBe(4);
   expect(defs.settings).not.toHaveProperty('startDate'); // the first day is each metric's own (ADR 0015)

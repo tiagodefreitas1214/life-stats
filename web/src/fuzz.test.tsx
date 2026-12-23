@@ -57,8 +57,10 @@ const make = makeRows('fuzz', NOW);
 
 // ------------------------------------------------------------ definitions
 
+// "Other" between them, renamed, with a colour this version doesn't know; one metric in three lands in it (no category).
 const CATEGORIES = [
   make.category({ key: 'body', name: 'Body', color: 'teal' }),
+  make.otherCategory({ name: 'Misc', color: 'a-colour-from-a-later-version', position: 0.5 }),
   make.category({ key: 'mood', name: 'Mood', position: 1 }),
   make.category({ name: 'A category name of some length 🌱', position: 2 }),
 ];
@@ -184,12 +186,11 @@ function randomMetric(position: number): TestMetric {
     // An offered icon, one from a later version (drawn as nothing), or none.
     icon: chance(0.6) ? r.pick(ICONS) : chance(0.2) ? 'an-icon-from-a-later-version' : null,
     color: chance(0.5) ? r.pick(COLORS) : chance(0.2) ? 'a-colour-from-a-later-version' : null,
-    category_id: r.pick([null, ...CATEGORIES.map((c) => c.id)]),
+    category_id: r.pick([null, ...CATEGORIES.filter((c) => c.key !== 'other').map((c) => c.id)]),
     position,
     better: r.pick(['higher', 'lower', 'neither'] as const),
     summary: r.pick([null, 'total', 'average'] as const),
     in_records: chance(0.85) ? 1 : 0,
-    state: chance(0.1) ? 'paused' : 'active',
   } satisfies Partial<MetricRow>);
   let from = r.pick(DAYS.slice(0, 60));
   let previous: Partial<MetricVersionRow> | undefined;
@@ -346,7 +347,7 @@ beforeEach(() => {
       goals: metrics.flatMap((m) => m.goals),
       levels: metrics.flatMap((m) => m.levels),
       pauses: metrics.flatMap((m) => m.pauses),
-      settings: [make.userSetting('eventMarkersOn', [CATEGORIES[0]!.id, CATEGORIES[2]!.id])],
+      settings: [make.userSetting('eventMarkersOn', [CATEGORIES[0]!.id, CATEGORIES[3]!.id])],
     }),
   );
   setSkipped(skipped);
@@ -378,7 +379,6 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     expect(goals.some((g) => g.days_count !== null) && goals.some((g) => g.every_days !== null)).toBe(true);
     expect(metrics.some((m) => m.levels.some((l) => l.retired_from !== null))).toBe(true);
     expect(metrics.some((m) => m.versions.length > 1) && metrics.some((m) => m.pauses.length > 0)).toBe(true);
-    expect(metrics.some((m) => m.metric.state === 'paused')).toBe(true);
     expect(
       metrics.some((m) => isIcon(m.metric.icon)) && metrics.some((m) => m.metric.icon && !isIcon(m.metric.icon)),
     ).toBe(true);

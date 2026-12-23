@@ -30,7 +30,7 @@ export function MonthNumbers({ month }: { month: string }) {
         <tbody>
           {groupedDefs().flatMap((g) => [
             <tr key={'cat-' + g.cat.key} className="catrow" style={catVars(g.cat)}>
-              <th colSpan={3} scope="colgroup" data-user-text>
+              <th colSpan={3} scope="colgroup" data-user-text={g.cat.own || undefined}>
                 <CatDot />
                 {g.cat.label}
               </th>

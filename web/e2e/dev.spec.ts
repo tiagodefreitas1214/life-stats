@@ -1,7 +1,8 @@
 // The page under the Vite dev server, as `npm run dev` serves it and the user checks it by hand. Development mode does
 // what the built page never does: React's StrictMode runs each effect twice, so a dialog is opened, closed and opened
-// again, and the close event of the first close arrives late. From the Log and from Settings, the creator, the editor
-// and History open and stay open, and one edit saves, with no error in the page; +1 taps count once each.
+// again, and the close event of the first close arrives late; and React can draw after the next frame. From the Log and
+// from Settings, the creator, the editor and History open and stay open, and one edit saves, with no error in the
+// page; +1 taps count once each; a category's form gives the focus back to its row's button, and quick moves all count.
 import type { Locator, Page } from '@playwright/test';
 import { expect, openView, test } from './fixtures';
 
@@ -76,4 +77,34 @@ test('+1 under the dev server: quick taps all count once, and Undo +1 takes one 
   await expect(box).toHaveValue('4');
   await page.reload();
   await expect(box).toHaveValue('4');
+});
+
+test('categories under the dev server: the focus comes back to the row after a save or a cancel, and quick moves count', async ({
+  page,
+}) => {
+  test.slow();
+  await openView(page, 'settings');
+  await page.getByRole('button', { name: '+ New category' }).click();
+  await page.getByRole('form', { name: 'New category' }).getByLabel('Name').fill('Work');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Edit the category Work' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.getByRole('form', { name: 'Edit the category Work' }).getByLabel('Name').fill('Job');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Edit the category Job' })).toBeFocused();
+  await page.getByRole('button', { name: '+ New category' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: '+ New category' })).toBeFocused();
+  // Two presses in a row, the second before the first is saved: Job moves two places.
+  await page.getByRole('button', { name: 'Move the category Job up' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#setting-metrics .cathead-set b')).toHaveText([
+    'Mind & learning',
+    'Body & health',
+    'Job',
+    'Home',
+    'Mood',
+    'Other',
+  ]);
 });
