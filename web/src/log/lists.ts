@@ -1,7 +1,7 @@
 // The Log's lists (step 5.9c), with no DOM: which cards a list shows, what it hides, and choosing one.
 // - With a list open the Log keeps its categories, in their order, and shows in each only the list's metrics, in the
 //   list's order; a category with none of them is left out. Each category's "x / y done" still counts every metric in
-//   it, and one line says how many the list hides that are still to answer.
+//   it, and one line says how many required metrics the list hides that are still to answer (none: no line).
 // - "Delete this day" still means the whole day: its confirmation says how many of the day's values are not on screen.
 // - The choice is the device setting `logList`, kept as soon as a chip is pressed.
 // - Shown or not through a list, the important metrics (step 5.10) come first in each category, each part in the
@@ -40,9 +40,13 @@ export function filterGroups(
   return { shown, hidden };
 }
 
-/** How many of `hidden` have nothing logged yet that day, the draft included. */
+/**
+ * How many of `hidden` are required that day and have nothing logged yet, the draft included, nor a skip. Optional
+ * ones are left out: counted, the line would show every day, and nobody would read it.
+ */
 export const stillToAnswer = (hidden: readonly Card[], draft: Draft): number =>
-  hidden.filter((c) => !isAnswered(shownOf(c, draft))).length;
+  hidden.filter((c) => c.version.required === 1 && c.reading.kind !== 'skipped' && !isAnswered(shownOf(c, draft)))
+    .length;
 
 /** How many metrics the Log asks for have something logged on `day` that `list` doesn't show. */
 export function loggedNotShown(day: string, list: ListDef | null): number {

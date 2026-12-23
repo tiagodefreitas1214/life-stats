@@ -512,9 +512,9 @@ test('lists: no chips until there is one; a list shows its metrics in its order,
   expect(shownCards()).toEqual([['Coffee', 'Sleep'], ['Happiness']]);
   // Body's count is still of its 4 metrics, Gym (required) and Screen time included, though they are not shown.
   expect(document.querySelector('section.cat .catcount')!.textContent).toBe('0 / 4 done');
-  // Gym, Screen time, Energy and Reading are hidden with nothing logged today (Anger counts as not done either).
+  // Of the hidden ones only Gym is required: the optional ones with nothing logged are not counted.
   expect(screen.getByText(/hides \d+ still to answer/).closest('p')!.textContent).toBe(
-    'Morning hides 5 still to answer' + 'Show all',
+    'Morning hides 1 still to answer' + 'Show all',
   );
   // The reminder still asks for Gym's days: a list hides cards, never what is missing.
   expect(document.querySelector('.reminder')).not.toBeNull();
@@ -582,4 +582,23 @@ test('important metrics come first in their category, in the order given, marked
   await act(async () => putLists((await repo.getDefinitions()).lists));
   await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Evening' })));
   expect(shownCards()).toEqual([['Screen time', 'Coffee', 'Sleep'], ['Happiness']]);
+});
+
+test('the line counts only the required metrics a list hides: none hidden, no line; answered, it goes', async () => {
+  render(<LogView />);
+  // Sleep is required and in the list; Gym, the other required one, is hidden.
+  await repo.createList({ name: 'Evening', metrics: [metricId('sleep'), metricId('happy')] });
+  await repo.createList({ name: 'Body', metrics: [metricId('sleep'), metricId('gym')] });
+  await act(async () => putLists((await repo.getDefinitions()).lists));
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Body' })));
+  // Only optional metrics are hidden, with nothing logged: no line.
+  expect(shownCards()).toEqual([['Sleep', 'Gym']]);
+  expect(screen.queryByText(/still to answer/)).toBeNull();
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Evening' })));
+  expect(screen.getByText(/still to answer/).textContent).toBe('Evening hides 1 still to answer');
+  // Gym answered (from the All view), the line goes.
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'All' })));
+  await settle(() => fireEvent.click(within(card('Gym')).getByRole('button', { name: 'Done' })));
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Evening' })));
+  expect(screen.queryByText(/still to answer/)).toBeNull();
 });

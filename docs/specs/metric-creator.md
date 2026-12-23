@@ -692,7 +692,8 @@ was built.
   erase day: "Deleted Energy: erased for good on 30 Dec, unless you restore it in Settings → Metrics."
 - Built (5.9c): with a list open, the Log keeps its categories in their order and shows in each only the list's
   metrics, in the list's order; a category with none of them is left out, and the jump bar with it. "Still to
-  answer" is a card with nothing logged that day, whatever its goal. The chosen list is the device setting
+  answer" is a required card with nothing logged that day and no skip (changed after Stop 1: optional ones made the
+  line show every day); with no required one hidden, there is no line. The chosen list is the device setting
   `logList` ('all' or a live list's id, checked by the repository); one stored for a list deleted since reads as
   "All", and comes back with the list's Undo. A list's name follows the rules of a category's (needed, unique among
   live lists, capitals and spaces aside). `createList` takes the name and the metrics together, so a new list is one
