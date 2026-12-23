@@ -3696,6 +3696,7 @@ input.text.ed-num {
 }
 .metricbtns {
   display: flex;
+  flex-wrap: wrap; /* a metric's six buttons wrap at 390 px rather than push the page sideways */
   align-items: center;
   gap: 4px;
 }
@@ -3911,6 +3912,15 @@ form.ed-body .del-actions {
   vertical-align: middle;
   white-space: nowrap;
 }
+/* Screen 4's last row when editing (step 5.14a): Archive and Delete, apart from Save, after a rule. */
+.ed-lifecycle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
 /* An important metric's mark (step 5.10): the star and the word, outlined in the accent, so it reads apart from
    "Archived"; on a card it sits beside the name, and goes under it when the name is long. */
 .importantmark {

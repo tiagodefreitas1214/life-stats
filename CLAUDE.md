@@ -175,7 +175,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     marked "★ Important" in words (`components/ImportantMark.tsx`), each part in the user's order; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
-    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Archive and Delete, Archive
+    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Archive and Delete (so do each
+    metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4), Archive
     done at once with Undo in the message, `editor/lifecycle.ts`, and Delete through `editor/DeleteDialog.tsx`: the two
     questions of ADR 0019 (what goes, the export and "Archive instead"; then the name typed), or at once with Undo when
     nothing was ever logged; the lists' chips, "All" then each list, once there is one (`lists.ts`: a list shows its

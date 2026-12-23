@@ -29,7 +29,7 @@ import { categoryOf, issueText, say } from './say';
 import { changedLines } from './entries';
 import { goalPreview } from './goalPreview';
 import { DeleteDialog } from './DeleteDialog';
-import { bringBack } from './lifecycle';
+import { askDelete, bringBack, changeNow } from './lifecycle';
 
 type Screen = 1 | 2 | 3 | 4;
 const NO_LOG: MetricLog = new Map();
@@ -196,6 +196,18 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
       );
     }
   };
+  /**
+   * Archive or delete the metric being edited (step 5.14a), as its card's menu and its Settings row do: with changes
+   * not saved, it asks first whether to leave them. The editor closes; Delete then asks its own questions.
+   */
+  const lifecycle = (action: 'archive' | 'delete') => {
+    if (!before) return;
+    const name = before.metric.name;
+    if (touched && !window.confirm(t('editor.save.' + action + 'Unsaved', { name }))) return;
+    closeEditor();
+    if (action === 'archive') void changeNow(before, 'archive', { focus: true });
+    else void askDelete({ metric: before.metric.id });
+  };
   /** Open a metric already yours in the editor; one archived or deleted is brought back first, with its values. */
   const openExisting = (def: MetricDef) => {
     if (touched && !window.confirm(t('editor.discard'))) return;
@@ -285,6 +297,7 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
               {...props}
               def={preview?.def ?? null}
               self={before?.metric.id ?? null}
+              onLifecycle={before && before.metric.state === 'active' ? lifecycle : null}
               warnings={(preview?.warnings ?? []).map(issueText)}
               blockers={blockers}
               onGo={go}

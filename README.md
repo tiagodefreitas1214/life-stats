@@ -138,7 +138,8 @@ value you logged.
   name. A metric without one takes its category's: the category's own, else one of the first five by its place;
   "Other" is grey. The 8 colours have one shade in light mode and one in dark, each at least 3:1 against the page,
   the cards and the boxes in every style and palette (a test checks all 21 looks); they never colour text.
-- **Change one** with Edit, in each Log card's ⋯ menu or in Settings → Metrics.
+- **Change one** with Edit, in each Log card's ⋯ menu or in Settings → Metrics. From the editor, a metric can also be
+  archived or deleted; with changes not saved, it asks about those first.
   - The editor opens on the last screen, and the step bar reaches every screen.
   - Before you save, it says what will change, with counts from your log ("22 days from 1 Dec were logged on 0 to
     5…"). An edit that changes nothing writes nothing.
@@ -176,14 +177,15 @@ value you logged.
   - An undo is a change of its own, so it can be undone too.
   - An undo that would no longer fit (a later change built on it) says which change to undo first, and writes
     nothing.
-- **Archive,** in each card's ⋯ menu and in Settings → Metrics, happens at once: a message says what happened, with
+- **Archive,** in each card's ⋯ menu, in each metric's and category's row in Settings → Metrics and at the end of
+  the editor ("Archive this metric"), happens at once: a message says what happened, with
   **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in Missing data; it stays in
   Stats, Records and the Timeline (marked "Archived") and in the exports. Settings → Metrics → Archived lists it, with
   Unarchive.
   - **A category** is archived with its metrics, and Unarchive brings back exactly those, not one archived on its own
     before. Unarchiving one of its metrics alone brings the category back with only that one.
-- **Delete,** in each card's ⋯ menu and in Settings → Metrics, for a metric or a category, asks twice when anything
-  was logged:
+- **Delete,** in the same places (the editor's is "Delete this metric"), for a metric or a category, asks twice when
+  anything was logged:
   1. What goes, counted ("Mood: 5 metrics, 640 values on 134 days", the names, the goals and History), the day it is
      erased for good (7 days later), and where to restore it until then. It offers the export of everything first,
      and "Archive instead" (not for something already archived).

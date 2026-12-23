@@ -70,3 +70,31 @@ for (const style of STYLES) {
     });
   });
 }
+
+/** What sticks out past the window's right edge: the page's own width, and the widest elements that cause it. */
+function sideways(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth <= width) return [];
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+      const box = el.getBoundingClientRect();
+      if (box.width && box.right > width + 1 && !el.closest('[data-scroll-x]')) {
+        const name = (el.getAttribute('aria-label') || el.id || el.className || el.tagName).toString();
+        out.push(`${el.tagName.toLowerCase()} ${name.slice(0, 50)}: right edge at ${Math.round(box.right)}`);
+      }
+    }
+    return [`page ${document.documentElement.scrollWidth} px wide in ${width}`, ...out.slice(0, 5)];
+  });
+}
+
+test('at 390 px no view scrolls sideways, in light and dark', async ({ page }) => {
+  test.slow(); // 7 views twice
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const mode of ['light', 'dark']) {
+    await useLook(page, 'fieldnotes', mode);
+    await forEachView(page, 'fieldnotes', async (view) => {
+      expect(await sideways(page), `${view} in ${mode}`).toEqual([]);
+    });
+  }
+});

@@ -3,7 +3,7 @@
 // category, the icon and the colour; under
 // "More", which way is good, average or total, the first day, a short name and a description. Editing, it asks from
 // when a change that starts from a day applies, and lists what the edit will do. Then what is still in the way, and
-// Save (in the dialog's footer).
+// Save (in the dialog's footer); editing a metric in use, "Archive this metric" and "Delete this metric" last.
 import { useState } from 'react';
 import { colorVar, isColor } from '../colors';
 import { ColorChoice } from '../components/ColorChoice';
@@ -71,6 +71,8 @@ interface SaveProps extends ScreenProps {
   goal: GoalPreview | null;
   /** Editing: the draft's goal differs from the one in force, so it may apply since the start. */
   goalEdited: boolean;
+  /** Editing a metric in use (step 5.14a): archive or delete it, from the end of the screen; null otherwise. */
+  onLifecycle: ((action: 'archive' | 'delete') => void) | null;
 }
 
 export function SaveScreen(props: SaveProps) {
@@ -228,6 +230,16 @@ export function SaveScreen(props: SaveProps) {
         </section>
       ) : null}
       <FieldProblems field="save" problems={problems} />
+      {props.onLifecycle ? (
+        <div className="ed-field ed-lifecycle">
+          <button className="textbtn" type="button" onClick={() => props.onLifecycle!('archive')}>
+            {t('editor.save.archiveThis')}
+          </button>
+          <button className="textbtn danger" type="button" onClick={() => props.onLifecycle!('delete')}>
+            {t('editor.save.deleteThis')}
+          </button>
+        </div>
+      ) : null}
     </>
   );
 }

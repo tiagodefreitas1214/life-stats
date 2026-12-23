@@ -1004,7 +1004,11 @@
       "important": "Importante",
       "importantHint": "Va primero en su categoría en el Registro, y primero en Datos pendientes.",
       "tooImportant_one": "Ya tienes {{count}} métrica importante. Si todo es importante, nada lo es.",
-      "tooImportant_other": "Ya tienes {{count}} métricas importantes. Si todo es importante, nada lo es."
+      "tooImportant_other": "Ya tienes {{count}} métricas importantes. Si todo es importante, nada lo es.",
+      "archiveThis": "Archivar esta métrica",
+      "deleteThis": "Eliminar esta métrica",
+      "archiveUnsaved": "Tus cambios en {{name}} no están guardados. ¿Archivarla sin ellos?",
+      "deleteUnsaved": "Tus cambios en {{name}} no están guardados. ¿Seguir para eliminarla sin ellos?"
     },
     "stats": {
       "example": "Ejemplo: {{text}}",
@@ -1293,7 +1297,8 @@
       "unarchiveLabel": "Desarchivar la categoría {{name}}",
       "deleteLabel": "Eliminar la categoría {{name}}",
       "restoreLabel": "Restaurar la categoría {{name}}"
-    }
+    },
+    "archiveLabel": "Archivar {{name}}"
   },
   "icons": {
     "moon": {
