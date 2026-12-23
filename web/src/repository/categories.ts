@@ -35,6 +35,10 @@ const live = (c: CategoryRow) => c.deleted_at === null;
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
 export const isOtherRow = (c: Pick<CategoryRow, 'key'>) => c.key === OTHER_KEY;
 
+/** The `category_id` of a metric put in category `id`: null for "Other" (or none), as every metric in it keeps. */
+export const categoryColumnOf = (categories: readonly CategoryRow[], id: string | null): string | null =>
+  id === null || categories.some((c) => c.id === id && isOtherRow(c)) ? null : id;
+
 /** A draft cleaned: the name without spaces around it. */
 const clean = (draft: CategoryDraft): CategoryDraft => ({ name: draft.name.trim(), color: draft.color });
 

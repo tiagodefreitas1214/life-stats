@@ -698,6 +698,14 @@ was built.
   live lists, capitals and spaces aside). `createList` takes the name and the metrics together, so a new list is one
   transaction. A deleted metric keeps its place in its lists: an edit of the list leaves it, Restore brings it back
   there, and its erase removes it. "Skip this day" (step 5.11b) follows the same rule as "Delete the whole day".
+- Built (5.9d): in Settings → Metrics each metric and each category has a handle (⠿). A drag starts once the pointer
+  has moved 6 px, so a tap is nothing, and works the same by mouse and by touch (Pointer Events; the handle is in
+  `touch-action: none`, so a finger on it drags instead of scrolling; no library). The handle is hidden from screen
+  readers: the ↑ ↓ buttons stay, for the keyboard. A metric dropped in its own category only moves, with no History,
+  like ↑ ↓; dropped in another, it goes there at the drop's place, as one History entry (its change of category, as
+  on screen 4). Dropped on a category's head it goes first; on an empty category, into it. A drop that changes
+  nothing writes nothing. Esc, leaving the window or a touch taken over puts the row back. The lists' order is set
+  with ↑ ↓ only.
 
 **Pause, skip and chains** (steps 5.11 and 5.12)
 

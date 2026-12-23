@@ -298,8 +298,13 @@ export interface Repository {
    */
   createMetric(draft: MetricDraft): Promise<MetricDef>;
   editMetric(id: string, draft: MetricDraft, choices: EditChoices): Promise<MetricDef>;
-  /** Put a metric just before another of its category (null: at its end). The order is not history. */
-  moveMetric(id: string, before: string | null): Promise<void>;
+  /**
+   * Put a metric just before another of its category (null: at its end). The order is not history.
+   * With `toCategory` (step 5.9d, a drag: a category's id, "Other"'s too, or null for "Other"), it lands in that
+   * category; a change of category is an edit like screen 4's, with its History entry, and refused into an archived
+   * or deleted category.
+   */
+  moveMetric(id: string, before: string | null, toCategory?: string | null): Promise<void>;
   /** The metric's history, newest first. */
   getHistory(id: string): Promise<MetricChange[]>;
   /** What the editor needs to check an edit or an undo of the metric before saving. */

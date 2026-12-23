@@ -106,7 +106,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     in force that day; `tap` and `undoTap`, a +1 metric's one row per tap and the take-back of the newest since the
     last hand correction (`LoggedTap.plusOnes`); settings, events and skips; `createMetric`, `editMetric(id, draft, choices)` (a goal from
     the edit's day or since the start, `goalFrom`; a `newCategory` in the draft is made in the same transaction),
-    `moveMetric`, `setArchived`, `deleteSummary` (what a delete takes, counted: metrics, values, taps, days, lists,
+    `moveMetric` (with a `toCategory`, step 5.9d: into another category at the drop's place, a History entry,
+    `planDrop`), `setArchived`, `deleteSummary` (what a delete takes, counted: metrics, values, taps, days, lists,
     chains, and whether anything was logged), `deleteMetric(id, typedName?)` and `deleteCategory(id, typedName?)`
     (ADR 0019: the name typed as shown is required when anything was logged; each writes the erase requests in the
     same transaction; a category takes its live metrics, each marked `deleted_with`), `restoreMetric` (alone from a
@@ -193,7 +194,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
     metric" and each card's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a
     metric up or down in its category (`settings/moves.ts`: one move at a time, each reading the order as it is
-    then), makes, renames, recolours and moves categories, "Other" too, archives one with its metrics and deletes one
+    then) or by dragging its handle, by mouse or touch, within it or into another, and a category the same way
+    (`settings/DragHandle.tsx`, on `components/useDragOrder.ts`), makes, renames, recolours and moves categories, "Other" too, archives one with its metrics and deletes one
     through the same questions (`settings/CategoryRow.tsx`, `settings/categories.ts`; screen 4's "New category…"
     makes one with the metric), and lists the archived categories and metrics (Unarchive, Delete) and the deleted ones,
     each with the day it is erased for good and Restore, a deleted category with its metrics under it, each with its
@@ -207,7 +209,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     readings), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
     goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
-    name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category). `icons/`: a metric's icon (ADR 0017): Lucide's SVG files copied unchanged into `icons/lucide/` with its
+    name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `dragOrder.ts`, where a dragged
+    row lands and how fast the page scrolls at an edge, with no DOM, run by `useDragOrder.ts` on Pointer Events with
+    no library: a handle in `touch-action: none`, a drag only past 6 px, Esc puts it back). `icons/`: a metric's icon (ADR 0017): Lucide's SVG files copied unchanged into `icons/lucide/` with its
     `LICENSE` (also in `web/public/third-party-notices.txt`, which ships in `web/dist`; `icons.test.ts` checks both),
     `icons.ts` (the offered list in screen 4's order, each file read once, the search in both languages) and
     `Icon.tsx` (drawn inline in `currentColor`, hidden from screen readers beside the name; a name it doesn't offer

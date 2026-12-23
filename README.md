@@ -151,7 +151,10 @@ value you logged.
     met, and the records that change. The same shows when levels are ranked again, since goals follow their level.
   - **Levels** can be renamed, reordered, added and retired. Once something is logged, a new order asks whether
     only the order on screen changes, or the ranking too (goals follow their level).
-- **Order:** Move up and Move down in Settings → Metrics, within a category. The order is not part of History.
+- **Order:** in Settings → Metrics, drag a metric or a category by its handle (⠿), with the mouse or a finger, or
+  use Move up and Move down. A metric dropped in another category moves there, where it was dropped, and that change
+  of category is in History; the order itself is not. Near the top or the bottom of the window the page scrolls; Esc
+  puts the row back.
 - **Categories,** in Settings → Metrics: "+ New category", then Edit (its name and colour, in place), ↑ ↓, Archive
   and Delete, each with its metrics (below). Each new category gets a colour no other
   category shows yet, or "By its place". "Other" holds every metric with no category: it can be renamed, recoloured

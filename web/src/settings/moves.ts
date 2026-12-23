@@ -1,6 +1,7 @@
-// The ↑ ↓ buttons of Settings → Metrics, for a category, a metric in its category and a list. Moves go one at a time: a
-// second press made before the first move is saved waits for it, then reads the order as it is by then, so two quick
-// presses move a row two places (a press that read the list it was drawn with would move it to where it already is).
+// The ↑ ↓ buttons of Settings → Metrics, for a category, a metric in its category and a list, and the drops of a drag
+// (step 5.9d). Moves go one at a time: a second press made before the first move is saved waits for it, then reads
+// the order as it is by then, so two quick presses move a row two places (a press that read the list it was drawn
+// with would move it to where it already is).
 import { activeGroups, categoryList, listsOf, putCategories, putLists, repository, setDefinitions } from '../data';
 
 let last: Promise<unknown> = Promise.resolve();
@@ -60,4 +61,20 @@ export const moveListBy = (id: string, by: -1 | 1): Promise<boolean> =>
     await r.moveList(id, before);
     putLists((await r.getDefinitions()).lists);
     return true;
+  });
+
+/** A metric dropped by a drag: before `before` (null: at the end) of `category`, its own or another (step 5.9d). */
+export const dropMetric = (id: string, before: string | null, category: string) =>
+  inTurn(async () => {
+    const r = repository();
+    await r.moveMetric(id, before, category);
+    setDefinitions(await r.getDefinitions());
+  });
+
+/** A category dropped by a drag before `before` (null: at the end). */
+export const dropCategory = (id: string, before: string | null) =>
+  inTurn(async () => {
+    const r = repository();
+    await r.moveCategory(id, before);
+    putCategories((await r.getDefinitions()).categories);
   });
