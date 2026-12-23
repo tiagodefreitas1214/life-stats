@@ -29,7 +29,7 @@ const body = () =>
 
 test('each metric says how it is answered and its goal', () => {
   render(<Metrics />);
-  expect(row('sleep').textContent).toContain('Amount (h) · Goal: average 8 h or more a week');
+  expect(row('sleep').textContent).toContain('Amount (h) · Goal: 8 h or more a day on average, each week');
   expect(row('happy').textContent).toContain('Rating 0 to 10 · No goal set');
 });
 

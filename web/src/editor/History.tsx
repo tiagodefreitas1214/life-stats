@@ -13,7 +13,7 @@ import { closeEditor, getEditorState, refreshHistory, type HistoryOpen } from '.
 import { categoryName, categoryOf, issueText, say } from './say';
 
 /** Pieces of words, the user's own marked so they are never translated. */
-function Words({ pieces }: { pieces: readonly Piece[] }) {
+export function Words({ pieces }: { pieces: readonly Piece[] }) {
   return (
     <>
       {pieces.map((p, i) =>

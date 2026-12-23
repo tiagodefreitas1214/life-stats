@@ -435,8 +435,11 @@ export function goalWords(s: Shown, goal: MetricGoalRow, goalVersion: MetricVers
   let text: string;
   if (kind === 'none') text = t('goal.noneAtAll');
   else if (kind === 'total') text = condition() + ' ' + per(goal.period);
-  else if (kind === 'average') text = t('goal.average', { text: condition() }) + ' ' + per(goal.period);
-  else if (kind === 'days') {
+  else if (kind === 'average') {
+    // The amount is for one day, the average over the period: "at most 4 h a day on average, each week".
+    const words = s.version.type === 'number' ? 'goal.averageAmount' : 'goal.averageRating';
+    text = t(words, { text: condition(), each: t('goal.each.' + goal.period) });
+  } else if (kind === 'days') {
     const days = { days: plural(goal.days_count ?? 0, 'day'), per: per(goal.period) };
     text = t(goal.days_limit === 'at_most' ? 'goal.onAtMost' : 'goal.onDays', days);
     if (!bool) text += ' (' + condition() + ')';

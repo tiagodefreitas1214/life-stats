@@ -9,7 +9,7 @@ import type { Issue } from '../metrics/validate';
 import { makeRows } from '../model/rows';
 import type { Day, MetricVersionRow } from '../model/types';
 import { t } from '../i18n';
-import { draftOf, goalColumns, MetricRefused } from '../repository/edit';
+import { draftOf, fieldsChanged, goalColumns, MetricRefused } from '../repository/edit';
 import type { EditChoices, EditContext, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
 import { planUndo } from '../repository/undo';
 import { goalWords, shownOf } from '../stats';
@@ -99,6 +99,24 @@ export function linesOf(change: MetricChange, def: MetricDef, categoryOf: (id: s
     label: labelOf(f.field),
     before: valueOf(f.field, f.before, def, dayBefore(def, from), categoryOf),
     after: valueOf(f.field, f.after, def, from, categoryOf),
+  }));
+}
+
+/**
+ * Every field that differs between the metric as it is and as the planner would leave it, before and after, in
+ * words: what the editor's "What changes" names, as History will record it. Each side reads on its own metric.
+ */
+export function changedLines(
+  before: MetricDef,
+  after: MetricDef,
+  today: Day,
+  categoryOf: (id: string | null) => Piece,
+): FieldLine[] {
+  return fieldsChanged(draftOf(before), draftOf(after)).map((f) => ({
+    field: f.field,
+    label: labelOf(f.field),
+    before: valueOf(f.field, f.before, before, today, categoryOf),
+    after: valueOf(f.field, f.after, after, today, categoryOf),
   }));
 }
 
@@ -236,6 +254,7 @@ export function previewUndo(
     hasValues: context.hasValues,
     today,
     categoryName,
+    undo: true,
   });
   return { effects, kept: keptFields(plan.kept ?? []), issues: [] };
 }

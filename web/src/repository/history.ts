@@ -58,16 +58,23 @@ export function inHistoryOrder(rows: readonly MetricChangeRow[]): ParsedChange[]
     .map(parseChange);
 }
 
-/** Which change undoes each one, while it stands: undoing an undo puts the first change back. */
+/**
+ * Which change undoes each one, while it stands. An undo takes back the change it names; if that was an undo, the
+ * change it had taken back stands again, and if that was an undo too, the one before is taken back again by it: down
+ * the chain, to any length.
+ */
 export function undoneBy(changes: readonly ParsedChange[]): Map<string, string | null> {
   const out = new Map<string, string | null>();
+  const undoes = new Map(changes.map((c) => [c.row.id, c.kind === 'undo' ? c.after.undoes : null]));
   for (const c of changes) {
     out.set(c.row.id, out.get(c.row.id) ?? null);
-    const undone = c.after.undoes;
-    if (c.kind !== 'undo' || !undone) continue;
-    out.set(undone, c.row.id);
-    const first = changes.find((x) => x.row.id === undone)?.after.undoes;
-    if (first) out.set(first, null);
+    let by = c.row.id;
+    let target = undoes.get(by) ?? null;
+    for (let taken = true; target; taken = !taken) {
+      out.set(target, taken ? by : null);
+      by = target;
+      target = undoes.get(by) ?? null;
+    }
   }
   return out;
 }

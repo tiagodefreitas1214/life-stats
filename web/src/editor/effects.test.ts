@@ -126,7 +126,7 @@ describe('limits and the way it is answered', () => {
     expect(said('happy', { high: '20' }, { from: '2026-12-01' })).toEqual([
       'From 1 Dec: a new version, 0 to 20.',
       '2 days from 1 Dec were logged on 0 to 10. They keep their value and their range, shown with a mark, and are compared by percentage.',
-      'The goal 6 or more a day becomes 12 or more a day: the same goal on the new range.',
+      'The goal “6 or more a day” becomes “12 or more a day”: the same goal on the new range.',
     ]);
   });
 
@@ -178,7 +178,7 @@ describe('levels', () => {
 describe('goals', () => {
   test('a new goal from a day: days before keep theirs', () => {
     expect(said('sleep', { target: '7.5' })).toEqual([
-      'From 8 Dec the goal is average 7.5 h or more a week. Days before keep the goal they had.',
+      'From 8 Dec the goal is 7.5 h or more a day on average, each week. Days before keep the goal they had.',
     ]);
   });
 
@@ -192,8 +192,8 @@ describe('goals', () => {
       rows.goals.push({ ...first, id: 'later-goal', valid_from: '2026-12-01', target: 9 });
     });
     expect(said('sleep', { target: '7' }, { from: '2026-11-25' })).toEqual([
-      'From 25 Nov the goal is average 7 h or more a week. Days before keep the goal they had.',
-      'It replaces the goal set from 1 Dec: average 9 h or more a week.',
+      'From 25 Nov the goal is 7 h or more a day on average, each week. Days before keep the goal they had.',
+      'It replaces the goal set from 1 Dec: 9 h or more a day on average, each week.',
     ]);
   });
 });

@@ -95,7 +95,17 @@ export interface Form {
   whenBlank: WhenBlank;
   categoryId: string | null;
   better: Better;
+  /** True while "which way is good" holds what a goal filled in, or nothing chosen: a goal may fill it in again. */
+  betterAuto: boolean;
+  /** The way a goal implies that the user chose to keep "which way is good" against (screen 3's question). */
+  betterKept: Better | null;
   summary: 'total' | 'average';
+  /** True for a new metric whose summary the user hasn't chosen: a goal may fill it in. */
+  summaryAuto: boolean;
+  /** The summary a goal suggests that the user chose not to take (screen 3's question). */
+  summaryKept: 'total' | 'average' | null;
+  /** What the goal's numbers (target, upper target, ideal) mean, as they stand: another meaning clears them. */
+  numbersMean: string | null;
   firstDay: Day;
   shortName: string;
   hint: string;
@@ -152,7 +162,12 @@ export function newForm(name: string, today: Day): Form {
     whenBlank: 'default',
     categoryId: null,
     better: 'neither',
+    betterAuto: true,
+    betterKept: null,
     summary: 'average',
+    summaryAuto: true,
+    summaryKept: null,
+    numbersMean: null,
     firstDay: today,
     shortName: '',
     hint: '',
@@ -230,12 +245,40 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     whenBlank: a.when_blank,
     categoryId: d.metric.category_id,
     better: d.metric.better,
+    // What the metric says is the user's: a goal fills in "which way is good" only where it says "neither".
+    betterAuto: d.metric.better === 'neither',
     summary: d.metric.summary === 'total' ? 'total' : 'average',
+    summaryAuto: false,
     firstDay: d.firstDay,
     shortName: d.metric.short_name ?? '',
     hint: d.metric.hint ?? '',
   };
-  return form;
+  return { ...form, numbersMean: meaningOf(form) };
+}
+
+/**
+ * What a goal's numbers mean: the answer they are in, and what the target and the ideal count. A value per day for
+ * the daily goals and the averages; an amount per period for a total; and for a number of days, the days per period
+ * as the ideal. A change of meaning clears them (8 h a week is not 8 h a day); a change that keeps it keeps them.
+ */
+export function meaningOf(f: Pick<Form, 'answer' | 'goal' | 'period'>): string | null {
+  if (f.goal === null || f.goal === 'none') return null;
+  const target = f.goal === 'total' ? 'total-' + f.period : 'day';
+  const ideal = f.goal === 'days' ? 'days-' + f.period : target;
+  return [f.answer, target, ideal].join('|');
+}
+
+/** The way a goal says is good, where the user's choice says otherwise and wasn't kept: screen 3 asks. */
+export function betterConflict(f: Form): Better | null {
+  if (f.goal === null || f.betterAuto || f.better === 'neither') return null;
+  const implied = betterOf(f);
+  return implied !== 'neither' && implied !== f.better && implied !== f.betterKept ? implied : null;
+}
+
+/** The summary a total or an average goal suggests, where the metric sums up the other way: screen 3 asks. */
+export function summaryConflict(f: Form): 'total' | 'average' | null {
+  if (f.answer !== 'number' || f.summaryAuto || (f.goal !== 'total' && f.goal !== 'average')) return null;
+  return f.goal !== f.summary && f.goal !== f.summaryKept ? f.goal : null;
 }
 
 /** The levels a goal or a day can pick: the ones not retired. */
@@ -291,16 +334,47 @@ export function withChange(f: Form, patch: Partial<Form>): Form {
   if (next.answer === 'level' && !live.some((l) => l.id === next.level)) next.level = live[1]?.id ?? null;
   if (!live.some((l) => l.id === next.idealLevel)) next.idealLevel = null;
   proposeOnRange(f, next);
+  // A new kind starts at the limit "which way is good" says: where less is better, at most.
+  if (next.goal !== f.goal) startLimits(next, told);
+  clearNumbers(next, told);
   const goalMoved = kindMoved || next.limit !== f.limit || next.condition !== f.condition;
-  if (goalMoved && !told('better')) next.better = betterOf(next);
+  if (told('better')) next.betterAuto = false;
+  // A goal fills in "which way is good" only while nothing the user chose is there; else screen 3 asks.
+  else if (goalMoved && (next.betterAuto || next.better === 'neither')) {
+    next.better = betterOf(next);
+    next.betterAuto = true;
+  }
   if (next.goal === 'none' && f.goal !== 'none' && !told('required')) next.required = true;
-  if ((next.goal !== f.goal || next.plusOne !== f.plusOne) && !told('summary')) {
+  if (told('summary')) next.summaryAuto = false;
+  else if ((next.goal !== f.goal || next.plusOne !== f.plusOne) && next.summaryAuto) {
     next.summary = next.goal === 'total' || next.goal === 'average' ? next.goal : next.plusOne ? 'total' : 'average';
   }
   // Each answer starts with what the spec's "When nothing is logged" gives it; the user can pick another.
   if ((next.answer !== f.answer || next.plusOne !== f.plusOne) && !told('whenBlank')) next.whenBlank = blankStart(next);
   if (!blankChoices(next).includes(next.whenBlank)) next.whenBlank = blankStart(next);
   return next;
+}
+
+/** The limits a goal of a new kind starts at, from "which way is good", unless the change names them. */
+function startLimits(next: Form, told: (key: keyof Form) => boolean) {
+  const at = next.better === 'lower' ? 'at_most' : 'at_least';
+  if (next.goal === 'total' || next.goal === 'average') {
+    if (!told('limit')) next.limit = at;
+  } else if (next.goal === 'days') {
+    // A yes/no counts its yes days: at most where less is better. Otherwise each day meets a value, at least N days.
+    if (next.answer === 'bool' && !told('limit')) next.limit = at;
+    if (next.answer !== 'bool' && !told('condition')) next.condition = at;
+  }
+}
+
+/** Clears the goal's numbers when what they mean changes, unless the change sets them itself. */
+function clearNumbers(next: Form, told: (key: keyof Form) => boolean) {
+  const mean = meaningOf(next);
+  if (mean === null) return; // no goal, or none at all: the numbers wait, unchanged, for a goal that uses them
+  if (next.numbersMean !== null && mean !== next.numbersMean) {
+    for (const key of ['target', 'targetHigh', 'ideal'] as const) if (!told(key)) next[key] = '';
+  }
+  next.numbersMean = mean;
 }
 
 /** A rating's range as the form holds it; undefined while its ends aren't numbers. */

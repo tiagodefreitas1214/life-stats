@@ -24,7 +24,8 @@ import { NameScreen } from './NameScreen';
 import { closeEditor, getEditorState, openEditor, setEditorUnsaved, subscribeEditor, type Editing } from './open';
 import { previewEdit, previewOf } from './preview';
 import { SaveScreen, type Blocker, type Said } from './SaveScreen';
-import { categoryName, issueText, say } from './say';
+import { categoryName, categoryOf, issueText, say } from './say';
+import { changedLines } from './entries';
 
 type Screen = 1 | 2 | 3 | 4;
 const NO_LOG: MetricLog = new Map();
@@ -188,6 +189,7 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
   const props = { form, change, problems: shown, today, onNext: next, edit };
   const title = form.name.trim() || t('editor.newMetric');
   const said: Said[] = effects.map((e) => ({ text: say(e.key, e.values), startToday: e.startToday }));
+  const lines = before && preview?.def && preview.changed ? changedLines(before, preview.def, today, categoryOf) : [];
   const notes = notesOf(effects);
 
   return (
@@ -255,8 +257,10 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
               blockers={blockers}
               onGo={go}
               log={log}
+              lines={lines}
               effects={said}
-              changed={!before || !!preview?.changed}
+              // Without a draft (a goal half filled in) something was typed: not "nothing has changed".
+              changed={!before || !drafted.draft || !!preview?.changed}
               dated={dated}
             />
           ) : null}
