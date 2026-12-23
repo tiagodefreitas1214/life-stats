@@ -226,3 +226,28 @@ test('the page’s tools are pinned, the lockfile agrees, and an ADR lists each'
     expect(adrs, `${name} ${version} needs its line in an ADR`).toContain(`\`${name}\` | ${version}`);
   }
 });
+
+/** Whether Playwright would run `file` in a project: its own testMatch and testIgnore replace the config's. */
+function runs(config: PlaywrightConfig, project: PlaywrightProject, file: string): boolean {
+  const list = (x: unknown): string[] => (x === undefined ? [] : Array.isArray(x) ? x.map(String) : [String(x)]);
+  const named = (patterns: string[]) => patterns.some((p) => p === file || p === '**/' + file);
+  const match = list(project.testMatch ?? config.testMatch);
+  const ignore = list(project.testIgnore ?? config.testIgnore);
+  const matched = match.length === 0 ? /\.(spec|test)\.ts$/.test(file) : named(match);
+  return matched && !named(ignore);
+}
+type PlaywrightConfig = { testMatch?: unknown; testIgnore?: unknown; projects?: PlaywrightProject[] };
+type PlaywrightProject = { name?: string; testMatch?: unknown; testIgnore?: unknown };
+
+test('npm run perf runs the speed test and nothing else; npm run e2e never runs it', async () => {
+  const perf = (await import('../playwright.perf.config')).default as PlaywrightConfig;
+  const e2e = (await import('../playwright.config')).default as PlaywrightConfig;
+  const projects = (c: PlaywrightConfig) => c.projects ?? [{}];
+  for (const p of projects(perf)) {
+    expect(runs(perf, p, 'perf.spec.ts'), `perf config, project ${p.name}`).toBe(true);
+    for (const other of ['log.spec.ts', 'dev.spec.ts']) {
+      expect(runs(perf, p, other), `perf config, project ${p.name}, ${other}`).toBe(false);
+    }
+  }
+  for (const p of projects(e2e)) expect(runs(e2e, p, 'perf.spec.ts'), `e2e config, project ${p.name}`).toBe(false);
+});

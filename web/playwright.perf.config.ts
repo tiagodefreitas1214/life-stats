@@ -6,7 +6,7 @@
 // Never in CI, whose machines vary too much to compare: run it on this computer before and after a change meant to be
 // faster, with the CPU at full speed before and after each run (how to check: docs/dev-setup.md).
 import { defineConfig } from '@playwright/test';
-import base, { preview } from './playwright.config';
+import base, { browser, preview } from './playwright.config';
 
 const PORT = 8791; // not the e2e tests' 8790 or the dev server's 5173
 
@@ -14,6 +14,9 @@ export default defineConfig({
   ...base,
   testMatch: 'perf.spec.ts',
   testIgnore: [],
+  // A project of its own: the e2e config's projects bring their own testMatch and testIgnore, which would replace
+  // these (the e2e tests' project ignores perf.spec.ts, and the dev server's runs dev.spec.ts on a port not served).
+  projects: [{ name: 'perf', use: browser }],
   outputDir: 'test-results/perf',
   timeout: 600_000,
   // Five years take longer than the e2e tests' 150 days to come up, more so on a slow CPU: what is slow shows in the
