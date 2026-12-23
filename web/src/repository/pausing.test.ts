@@ -2,12 +2,15 @@
 // LocalRepository: one transaction, one History entry per metric it changes, no value touched, and checkRows /
 // checkModel clean after every write. Today is 20 Dec 2026. The suite is in this test file, not in a helper module:
 // see contract.test.ts.
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Row } from '../db/driver';
+import { pausedOn } from '../metrics/defs';
 import { readDays } from '../metrics/reading';
 import type { MetricPauseRow } from '../model/types';
 import { fakeToday } from '../testing/clock';
-import { categoryId, metricId } from '../testing/local';
+import { TEST_DEFS } from '../testing/definitions';
+import { memoryRepository } from '../testing/fixtures';
+import { categoryId, localRepository, metricId } from '../testing/local';
 import { REPOSITORIES, type Subject } from '../testing/repositories';
 import { MetricRefused } from './edit';
 import type { PauseResult, Repository } from './types';
@@ -15,6 +18,8 @@ import type { PauseResult, Repository } from './types';
 const id = metricId;
 const TODAY = '2026-12-20';
 const span = (p: MetricPauseRow) => [p.from_day, p.to_day];
+/** The test metrics with days that start at 4 a.m., as the demo's do. */
+const EARLY = { ...TEST_DEFS, dayStartsAtHour: 4 };
 
 for (const [name, makeRepository] of REPOSITORIES) {
   describe(name + ' keeps the contract of pausing', () => {
@@ -163,6 +168,29 @@ for (const [name, makeRepository] of REPOSITORIES) {
       const back = await write(() => repo.undoPause(resumed));
       expect(back).toMatchObject({ changed: [], already: [id('sleep')] });
       expect(await pauses('sleep')).toEqual([[TODAY, '2026-12-25']]);
+    });
+  });
+}
+
+// Between midnight and the hour the user's day starts, today is still the day before, on the page and in the
+// repository alike: a Resume then ends the pause before the page's today, not on it, and a pause from the page's
+// today is not a day ahead of it. Found at 00:40 on 24 Dec, with the demo's day starting at 4.
+for (const [name, start] of [
+  ['MemoryRepository', async () => ({ repo: memoryRepository(EARLY) })],
+  ['LocalRepository', async () => ({ repo: (await localRepository(EARLY)).repo })],
+] as const) {
+  describe(name + ' counts today from the hour the day starts', () => {
+    test('at 1 a.m. with days starting at 4, a pause from today and a Resume leave today not paused', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 21, 1)); // 21 Dec, 01:00: the user's day is still the 20th
+      const { repo } = await start();
+      await repo.pause({ metric: id('sleep') }, '2026-12-20', null);
+      const paused = (await repo.getDefinitions()).metrics.find((d) => d.metric.id === id('sleep'))!;
+      expect(pausedOn(paused, '2026-12-20')).toBe(true);
+      await repo.resume({ metric: id('sleep') });
+      const resumed = (await repo.getDefinitions()).metrics.find((d) => d.metric.id === id('sleep'))!;
+      expect(pausedOn(resumed, '2026-12-20'), 'Resume ends the pause before the user’s today').toBe(false);
+      expect(resumed.pauses.filter((p) => p.deleted_at === null)).toEqual([]); // begun today: taken back whole
     });
   });
 }
