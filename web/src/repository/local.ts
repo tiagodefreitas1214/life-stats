@@ -350,6 +350,12 @@ export class LocalRepository implements Repository {
     return historyOf(await this.changes(id));
   }
 
+  async getEditContext(id: string) {
+    await this.metric(id);
+    const { history, hasValues } = await this.context(id);
+    return { history: [...history], hasValues };
+  }
+
   async undoChange(changeId: string) {
     const [found] = await this.db.query<{ metric_id: string }>('SELECT metric_id FROM metric_changes WHERE id = ?', [
       changeId,

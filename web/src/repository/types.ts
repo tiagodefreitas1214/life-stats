@@ -2,7 +2,16 @@
 // (ADR 0012, 0013, 0015); MemoryRepository is the fake for tests, and contract.test.ts holds the tests both pass.
 import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
-import type { CategoryRow, Day, Instant, MetricGoalRow, MetricRow, MetricVersionRow, TagRow } from '../model/types';
+import type {
+  CategoryRow,
+  Day,
+  Instant,
+  MetricChangeRow,
+  MetricGoalRow,
+  MetricRow,
+  MetricVersionRow,
+  TagRow,
+} from '../model/types';
 
 /** What describes the metrics, read at once. */
 export interface Definitions {
@@ -169,6 +178,16 @@ export interface MetricChange {
   undoneBy: string | null;
 }
 
+/**
+ * What the editor needs, besides the definitions, to plan an edit or an undo of a metric as the repository will
+ * (repository/edit.ts, undo.ts): its history rows, which say which change set each field, and whether anything is
+ * logged for it.
+ */
+export interface EditContext {
+  history: MetricChangeRow[];
+  hasValues: boolean;
+}
+
 export interface Repository {
   getDefinitions(): Promise<Definitions>;
 
@@ -210,6 +229,8 @@ export interface Repository {
   moveMetric(id: string, before: string | null): Promise<void>;
   /** The metric's history, newest first. */
   getHistory(id: string): Promise<MetricChange[]>;
+  /** What the editor needs to check an edit or an undo of the metric before saving. */
+  getEditContext(id: string): Promise<EditContext>;
   /** Take a change back, as a new change: refused, with the reason, when the result wouldn't fit. */
   undoChange(changeId: string): Promise<MetricDef>;
 }

@@ -1,5 +1,5 @@
 // Screen 1: what do you want to track? One word, and the metrics already yours with that word in their name, to open
-// instead of making a second one. Templates come in step 5.13.
+// in the editor instead of making a second one (editing, the metric's own name is left out). Templates come in 5.13.
 import { DEFS } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
@@ -20,8 +20,12 @@ export function NameScreen({
   problems,
   onNext,
   onOpen,
-}: ScreenProps & { onOpen: (def: MetricDef) => void }) {
-  const matches = matchesOf(form.name, DEFS?.metrics ?? []);
+  self,
+}: ScreenProps & { onOpen: (def: MetricDef) => void; self?: string }) {
+  const matches = matchesOf(
+    form.name,
+    (DEFS?.metrics ?? []).filter((d) => d.metric.id !== self),
+  );
   return (
     <>
       <Field field="name" label={t('editor.name.label')} problems={problems}>

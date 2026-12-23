@@ -1,10 +1,16 @@
 // The creator's form controls: a labelled field with its problems under it, a text or number box, a choice of a few
 // values, and a switch. Native inputs, so the keyboard and screen readers work as everywhere; a field with a problem
-// is marked invalid and points at the words that say why.
-import type { ReactNode } from 'react';
+// is marked invalid and points at the words that say why. Editing, what the edit will do shows under the field that
+// causes it too (NotesContext), so every field says its own without each screen passing it on.
+import { createContext, useContext, type ReactNode } from 'react';
 
 /** The problems shown at each field of the form, in words. */
 export type Problems = ReadonlyMap<string, readonly string[]>;
+
+const NONE: Problems = new Map();
+
+/** What an edit will do, in words, at each field (effects.ts). Empty for a new metric. */
+export const NotesContext = createContext<Problems>(NONE);
 
 /** The id of a field's input, from its name on the form. */
 export const inputId = (field: string) => 'ed-' + field.replace(/[^a-zA-Z0-9-]/g, '-');
@@ -15,16 +21,27 @@ export function invalid(field: string, problems: Problems) {
   return said?.length ? { 'aria-invalid': true, 'aria-describedby': inputId(field) + '-problem' } : {};
 }
 
-/** A field's problems, under it. */
-export function FieldProblems({ field, problems }: { field: string; problems: Problems }) {
+/** A field's problems, under it, then what the edit will do there. */
+export function FieldProblems({ field, problems = NONE }: { field: string; problems?: Problems }) {
   const said = problems.get(field);
-  if (!said?.length) return null;
+  const notes = useContext(NotesContext).get(field);
   return (
-    <div className="ed-problem" id={inputId(field) + '-problem'}>
-      {said.map((p) => (
-        <div key={p}>{p}</div>
-      ))}
-    </div>
+    <>
+      {said?.length ? (
+        <div className="ed-problem" id={inputId(field) + '-problem'}>
+          {said.map((p) => (
+            <div key={p}>{p}</div>
+          ))}
+        </div>
+      ) : null}
+      {notes?.length ? (
+        <div className="ed-note">
+          {notes.map((n) => (
+            <div key={n}>{n}</div>
+          ))}
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -137,6 +154,7 @@ export function Switch(p: {
         <span>{p.label}</span>
       </label>
       {p.hint ? <div className="hint">{p.hint}</div> : null}
+      <FieldProblems field={p.field} />
     </div>
   );
 }

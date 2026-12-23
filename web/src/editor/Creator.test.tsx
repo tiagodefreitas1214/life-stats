@@ -2,7 +2,7 @@
 // The creator as the user meets it, on the fake repository: Back, Next and the step bar keep what was typed; each
 // problem shows at its field; the preview draws the Log's own control; nothing is stored until Save, and Save puts
 // the metric on the Log with its "created" entry; closing with something typed asks first; "none at all" turns
-// "required" on; a metric that already has the word can be opened instead.
+// "required" on; a metric that already has the word can be opened in the editor instead.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { DEFS } from '../data';
@@ -11,9 +11,11 @@ import { loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
-import { memoryRepository, seedStore } from '../testing/fixtures';
+import { logged, memoryRepository, seedStore } from '../testing/fixtures';
+import { metricId } from '../testing/local';
+import { versionOn } from '../metrics/defs';
 import { EditorHost } from './Creator';
-import { closeEditor, editorUnsaved, openCreator } from './open';
+import { closeEditor, editorUnsaved, openCreator, openEditor } from './open';
 
 const TODAY = '2026-12-08';
 let repo: MemoryRepository;
@@ -204,11 +206,83 @@ test('a required metric started on an earlier day says how many past days it ask
   expect(screen.getByText(/that asks for 7 past days too/)).toBeTruthy();
 });
 
-test('a metric that already has the word in its name can be opened instead', async () => {
+test('a metric that already has the word in its name can be opened in the editor instead', async () => {
   await open();
   type('Name', 'slee');
   expect(screen.getByText('Already yours')).toBeTruthy();
   await act(async () => press('Open Sleep'));
+  expect(confirm.mock.calls[0]?.[0]).toBe('Close without saving what you typed?');
+  expect(heading()).toBe('Preview and save');
+  press('1 Name');
+  expect(box('Name').value).toBe('Sleep');
+  expect(screen.queryByText('Already yours')).toBeNull(); // its own name isn't offered
+});
+
+// ------------------------------------------------------------ editing
+
+/** Open the editor of a test metric, as its card's menu does. */
+const openEdit = async (key: string) => {
+  render(<EditorHost />);
+  await act(() => openEditor(metricId(key)));
+};
+const save = async () => act(async () => press('Save'));
+const stored = async (key: string) => (await repo.getDefinitions()).metrics.find((d) => d.metric.id === metricId(key))!;
+
+test('the editor opens on screen 4 with every screen reachable; Save with nothing changed writes nothing', async () => {
+  await openEdit('sleep');
+  expect(heading()).toBe('Preview and save');
+  for (const n of ['1 Name', '2 Answer', '3 Goal'])
+    expect((screen.getByRole('button', { name: n }) as HTMLButtonElement).disabled).toBe(false);
+  expect(screen.getByText('Nothing has changed yet.')).toBeTruthy();
+  expect(screen.queryByText('Applies from')).toBeNull();
+  await save();
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(showView.mock.calls[0]?.[0]).toBe('today');
+  expect(await repo.getHistory(metricId('sleep'))).toEqual([]);
+});
+
+test('a new unit asks whether it is the same unit written differently, and Save waits for the answer', async () => {
+  await openEdit('sleep');
+  press('2 Answer');
+  type('Unit', 'hours');
+  expect(screen.getByText('The unit was “h” and is now “hours”. Is it:')).toBeTruthy();
+  press('4 Save');
+  await save();
+  expect(heading()).toBe('How will you answer each day?');
+  expect(box('Unit').getAttribute('aria-invalid')).toBe('true');
+  fireEvent.click(screen.getByRole('radio', { name: /^The same unit, written differently/ }));
+  press('4 Save');
+  expect(screen.getByText('The new words show on every day, past days too.')).toBeTruthy();
+  await save();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(versionOn(await stored('sleep'), TODAY)?.unit).toBe('hours');
+  expect((await repo.getHistory(metricId('sleep'))).map((c) => c.kind)).toEqual(['edit']);
+  expect(DEFS!.metrics.find((d) => d.metric.id === metricId('sleep'))?.versions.at(-1)?.unit).toBe('hours');
+});
+
+test('a rating’s new range says what it does under its field and above Save, from today or from a day', async () => {
+  seedStore({
+    repository: repo,
+    log: [logged('2026-12-02', { happy: 6 }), logged('2026-12-05', { happy: 4 })],
+  });
+  await openEdit('happy');
+  press('2 Answer');
+  type('Highest', '20');
+  expect(screen.getByText('From 8 Dec: a new version, 0 to 20.')).toBeTruthy(); // under the range
+  press('4 Save');
+  const today = screen.getByRole('radio', { name: 'Today' }) as HTMLInputElement;
+  expect(today.checked).toBe(true);
+  expect(screen.queryByText(/were logged on 0 to 10/)).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: 'A day' }));
+  fireEvent.change(screen.getByLabelText('The day it applies from'), { target: { value: '2026-12-01' } });
+  expect(
+    screen.getByText(
+      '2 days from 1 Dec were logged on 0 to 10. They keep their value and their range, shown with a mark, and are compared by percentage.',
+    ),
+  ).toBeTruthy();
+  await save();
+  const versions = (await stored('happy')).versions.filter((v) => v.deleted_at === null);
+  expect(versions.map((v) => [v.valid_from, v.max])).toEqual([
+    ['2026-11-01', 10],
+    ['2026-12-01', 20],
+  ]);
 });

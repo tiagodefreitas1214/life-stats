@@ -9,7 +9,8 @@ import { CatHead } from '../components/CatHead';
 import { catVars, DEFS, groupedDefs, loggedDay, today } from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
-import { openCreator } from '../editor/open';
+import { openCreator, openEditor } from '../editor/open';
+import type { MetricDef } from '../metrics/defs';
 import { addDays, longDate, scrollToView } from '../util';
 import { MetricCard } from './MetricCard';
 import { cardOf, dayEyebrow, doneCount, saveStateText, shownOf, type Card, type Draft } from './model';
@@ -169,7 +170,43 @@ function LogCard({ card, day, draft }: { card: Card; day: string; draft: Draft }
       touched={touched}
       week={weekLine(card.def, day, touched ? (draft[id] ?? null) : undefined)}
       onChange={(answer) => setValue(id, answer)}
+      menu={<CardMenu def={card.def} />}
     />
+  );
+}
+
+/**
+ * A card's menu, as a disclosure: Edit opens the editor (History comes in step 5.4d, Archive and Delete in 5.6). It
+ * closes once a choice is made, and with Escape.
+ */
+function CardMenu({ def }: { def: MetricDef }) {
+  const name = def.metric.name;
+  const close = (e: { currentTarget: HTMLElement }) => e.currentTarget.closest('details')?.removeAttribute('open');
+  return (
+    <details
+      className="cardmenu"
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !e.currentTarget.open) return;
+        e.preventDefault();
+        e.currentTarget.open = false;
+        e.currentTarget.querySelector('summary')?.focus();
+      }}
+    >
+      <summary aria-label={t('log.menu', { name })} title={t('log.menu', { name })}>
+        ⋯
+      </summary>
+      <div className="cardmenu-items">
+        <button
+          type="button"
+          onClick={(e) => {
+            close(e);
+            void openEditor(def.metric.id);
+          }}
+        >
+          {t('log.edit')}
+        </button>
+      </div>
+    </details>
   );
 }
 

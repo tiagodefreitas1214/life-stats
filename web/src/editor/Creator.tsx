@@ -1,41 +1,58 @@
-// The creator: one modal dialog with four screens (name, answer, goal, preview and save) over one form, so "Back"
-// and the step bar never lose what was typed. A screen's problems show once Next or Save was pressed on it; Save
-// sends the draft through the Repository (the planner it runs is the one that checked the preview) and puts the new
-// metric in the store. Closing with something typed asks first. EditorHost, drawn once by App, opens it.
+// The creator and the editor: one modal dialog with four screens (name, answer, goal, preview and save) over one
+// form, so "Back" and the step bar never lose what was typed. A screen's problems show once Next or Save was pressed
+// on it; Save sends the draft through the Repository (the planner it runs is the one that checked the preview) and
+// puts the metric in the store. Editing opens on screen 4 with every screen reachable, says under each field and
+// above Save what the edit will do (effects.ts), and asks from when a change that starts from a day applies. Closing
+// with something typed asks first. EditorHost, drawn once by App, opens it.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { putMetric, repository, today as todayOf } from '../data';
+import { DEFS, metricLog, putMetric, repository, today as todayOf } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
+import type { MetricLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
-import { showView } from '../nav';
-import { MetricRefused } from '../repository/edit';
+import { draftOf, MetricRefused } from '../repository/edit';
+import { categoryKey } from '../repository/rules';
+import type { EditChoices } from '../repository/types';
 import { useStore } from '../useStore';
-import { fmt, scrollToView, shortDate } from '../util';
+import { scrollToView } from '../util';
 import { AnswerScreen } from './AnswerScreen';
-import { inputId, type Problems } from './fields';
-import { draftOfForm, fieldOfIssue, newForm, screenOf, withChange, type Form, type Problem } from './form';
+import { effectsOf, isDated, type Effect } from './effects';
+import { inputId, NotesContext, type Problems } from './fields';
+import { draftOfForm, fieldOfIssue, formOfDraft, newForm, screenOf, withChange, type Form, type Problem } from './form';
 import { GoalScreen } from './GoalScreen';
 import { NameScreen } from './NameScreen';
-import { closeEditor, getEditorState, setEditorUnsaved, subscribeEditor } from './open';
-import { previewOf } from './preview';
-import { SaveScreen, type Blocker } from './SaveScreen';
+import { closeEditor, getEditorState, openEditor, setEditorUnsaved, subscribeEditor, type Editing } from './open';
+import { previewEdit, previewOf } from './preview';
+import { SaveScreen, type Blocker, type Said } from './SaveScreen';
+import { say } from './say';
 
 type Screen = 1 | 2 | 3 | 4;
+const NO_LOG: MetricLog = new Map();
 const SCREENS: readonly Screen[] = [1, 2, 3, 4];
 
-/** Draws the creator while it is open; each opening starts a new form. */
+/** Draws the creator or the editor while it is open; each opening starts a new form. */
 export function EditorHost() {
   const s = useSyncExternalStore(subscribeEditor, getEditorState);
-  return s.open ? <Creator key={s.opens} name={s.name} /> : null;
+  if (!s.open) return null;
+  const def = s.editing ? DEFS?.metrics.find((d) => d.metric.id === s.editing!.id) : undefined;
+  if (s.editing && !def) return null;
+  return <Creator key={s.opens} name={s.name} editing={s.editing && def ? { ...s.editing, def } : null} />;
 }
 
 /** A problem's words in the page's language: its numbers and days written the page's way. */
-export function issueText(issue: Pick<Issue, 'code' | 'values'>): string {
-  const values: Record<string, string> = {};
-  for (const [k, v] of Object.entries(issue.values ?? {})) {
-    values[k] = typeof v === 'number' ? fmt(v) : /^\d{4}-\d\d-\d\d$/.test(v) ? shortDate(v) : v;
-  }
-  return t(issue.code, values);
+export const issueText = (issue: Pick<Issue, 'code' | 'values'>): string => say(issue.code, issue.values);
+
+/** A category's name as the page shows it, "Other" for none. */
+function categoryName(id: string | null): string {
+  const c = id ? DEFS?.categories.find((x) => x.id === id) : undefined;
+  return c ? c.name || categoryKey(c) : t('common.other');
+}
+
+/** The sentences of what an edit will do, at their fields. */
+function notesOf(effects: readonly Effect[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const e of effects) out.set(e.field, [...(out.get(e.field) ?? []), say(e.key, e.values)]);
+  return out;
 }
 
 /** Every problem of the form, in words, at its field. */
@@ -51,14 +68,17 @@ function problemsOf(form: Form, problems: readonly Problem[], issues: readonly I
   return out;
 }
 
-function Creator({ name }: { name: string }) {
+function Creator({ name, editing }: { name: string; editing: (Editing & { def: MetricDef }) | null }) {
   useStore(); // the categories and the other metrics can change while it is open
   const today = todayOf();
-  const [form, setForm] = useState(() => newForm(name, today));
+  // Editing: the metric as it was when the editor opened, which the edit is planned against.
+  const [before] = useState(() => editing?.def ?? null);
+  const [form, setForm] = useState(() => (before ? formOfDraft(draftOf(before), today) : newForm(name, today)));
+  const [choices, setChoices] = useState<EditChoices>({ from: today });
   const [touched, setTouched] = useState(false);
-  const [screen, setScreen] = useState<Screen>(1);
-  const [reached, setReached] = useState<Screen>(1);
-  const [checked, setChecked] = useState<ReadonlySet<Screen>>(new Set());
+  const [screen, setScreen] = useState<Screen>(before ? 4 : 1);
+  const [reached, setReached] = useState<Screen>(before ? 4 : 1);
+  const [checked, setChecked] = useState<ReadonlySet<Screen>>(new Set(before ? SCREENS : []));
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -66,10 +86,30 @@ function Creator({ name }: { name: string }) {
   const first = useRef(true);
 
   const drafted = draftOfForm(form);
-  const preview = drafted.draft ? previewOf(drafted.draft, today) : null;
+  // A change that applies to every day has no "from": the planner gets today.
+  const dated = !!(form.base && drafted.draft && isDated(form.base, drafted.draft, choices));
+  const applied: EditChoices = dated ? choices : { ...choices, from: today };
+  const plan = (draft: NonNullable<typeof drafted.draft>) =>
+    before && editing ? previewEdit(before, draft, applied, editing.context, today) : previewOf(draft, today);
+  const preview = drafted.draft ? plan(drafted.draft) : null;
   // While the goal is half filled in, the answer is still checked: the metric without its goal.
   const plain = drafted.draft ? null : draftOfForm({ ...form, goal: null }).draft;
-  const issues = preview ? preview.issues : plain ? previewOf(plain, today).issues : [];
+  const issues = preview ? preview.issues : plain ? plan(plain).issues : [];
+  const log = before ? metricLog(before.metric.id) : NO_LOG;
+  const effects =
+    before && editing && form.base && drafted.draft && preview?.def
+      ? effectsOf({
+          before,
+          after: preview.def,
+          base: form.base,
+          draft: drafted.draft,
+          choices: applied,
+          log,
+          hasValues: editing.context.hasValues,
+          today,
+          categoryName,
+        })
+      : [];
   const all = problemsOf(form, drafted.problems, issues);
   const onScreen = (n: Screen) => [...all.keys()].filter((field) => screenOf(field) === n);
   const shown: Problems = new Map([...all].filter(([field]) => checked.has(screenOf(field))));
@@ -97,6 +137,10 @@ function Creator({ name }: { name: string }) {
     setTouched(true);
     setFailed('');
   };
+  const choose = (patch: Partial<EditChoices>) => {
+    setChoices((c) => ({ ...c, ...patch }));
+    setFailed('');
+  };
   const go = (n: Screen) => {
     setScreen(n);
     setReached((r) => (n > r ? n : r));
@@ -121,9 +165,12 @@ function Creator({ name }: { name: string }) {
     const firstBad = SCREENS.find((n) => onScreen(n).length);
     if (firstBad !== undefined && firstBad !== 4) return go(firstBad);
     if (firstBad === 4 || !drafted.draft) return void check(4);
+    if (before && !preview?.changed) return void closeEditor();
     setSaving(true);
     try {
-      const def = await repository().createMetric(drafted.draft);
+      const def = before
+        ? await repository().editMetric(before.metric.id, drafted.draft, applied)
+        : await repository().createMetric(drafted.draft);
       putMetric(def);
       closeEditor();
       showCard(def);
@@ -137,15 +184,18 @@ function Creator({ name }: { name: string }) {
     }
   };
   const openExisting = (def: MetricDef) => {
-    closeEditor();
-    void showCardOnLog(def);
+    if (touched && !window.confirm(t('editor.discard'))) return;
+    void openEditor(def.metric.id);
   };
 
   const blockers: Blocker[] = SCREENS.flatMap((n) =>
     n === 4 ? [] : onScreen(n).flatMap((field) => (all.get(field) ?? []).map((text) => ({ screen: n, text }))),
   );
-  const props = { form, change, problems: shown, today, onNext: next };
+  const edit = editing ? { choices, choose, hasValues: editing.context.hasValues } : null;
+  const props = { form, change, problems: shown, today, onNext: next, edit };
   const title = form.name.trim() || t('editor.newMetric');
+  const said: Said[] = effects.map((e) => ({ text: say(e.key, e.values), startToday: e.startToday }));
+  const notes = notesOf(effects);
 
   return (
     <dialog
@@ -192,23 +242,29 @@ function Creator({ name }: { name: string }) {
           ))}
         </ol>
       </nav>
-      <div className="ed-body">
-        <h2 id="ed-heading" tabIndex={-1} ref={heading}>
-          {t('editor.title.' + screen)}
-        </h2>
-        {screen === 1 ? <NameScreen {...props} onOpen={openExisting} /> : null}
-        {screen === 2 ? <AnswerScreen {...props} /> : null}
-        {screen === 3 ? <GoalScreen {...props} /> : null}
-        {screen === 4 ? (
-          <SaveScreen
-            {...props}
-            def={preview?.def ?? null}
-            warnings={(preview?.warnings ?? []).map(issueText)}
-            blockers={blockers}
-            onGo={go}
-          />
-        ) : null}
-      </div>
+      <NotesContext.Provider value={notes}>
+        <div className="ed-body">
+          <h2 id="ed-heading" tabIndex={-1} ref={heading}>
+            {t('editor.title.' + screen)}
+          </h2>
+          {screen === 1 ? <NameScreen {...props} onOpen={openExisting} self={before?.metric.id} /> : null}
+          {screen === 2 ? <AnswerScreen {...props} /> : null}
+          {screen === 3 ? <GoalScreen {...props} /> : null}
+          {screen === 4 ? (
+            <SaveScreen
+              {...props}
+              def={preview?.def ?? null}
+              warnings={(preview?.warnings ?? []).map(issueText)}
+              blockers={blockers}
+              onGo={go}
+              log={log}
+              effects={said}
+              changed={!before || !!preview?.changed}
+              dated={dated}
+            />
+          ) : null}
+        </div>
+      </NotesContext.Provider>
       <div className="ed-foot">
         {failed ? (
           <div className="ed-problem" role="alert">
@@ -218,7 +274,9 @@ function Creator({ name }: { name: string }) {
         <span className="spacer" />
         {screen < 4 ? (
           <button className="primary" type="button" onClick={next}>
-            {screen === 1 && form.name.trim() ? t('editor.create', { name: form.name.trim() }) : t('editor.next')}
+            {screen === 1 && form.name.trim() && !before
+              ? t('editor.create', { name: form.name.trim() })
+              : t('editor.next')}
           </button>
         ) : (
           <button className="primary" type="button" disabled={saving} onClick={() => void save()}>
@@ -238,10 +296,4 @@ function showCard(def: MetricDef) {
     scrollToView(node, 'center');
     node.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true });
   });
-}
-
-/** A metric that already exists, opened from screen 1: its card on the Log (its editor, from step 5.4c). */
-async function showCardOnLog(def: MetricDef) {
-  await showView('today');
-  showCard(def);
 }

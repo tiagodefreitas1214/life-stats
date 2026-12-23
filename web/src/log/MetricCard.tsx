@@ -1,6 +1,7 @@
-// One metric's card on the Log: its name and hint, its control, a mark on a value logged another way or kept from an
-// earlier day, and how the week stands. It draws what it is given, so the Log (from the store and the open day's
-// draft) and the creator's preview (from a definition not saved yet) show the same card.
+// One metric's card on the Log: its name and hint, its menu (on the Log), its control, a mark on a value logged
+// another way or kept from an earlier day, and how the week stands. It draws what it is given, so the Log (from the
+// store and the open day's draft) and the creator's preview (from a definition not saved yet) show the same card.
+import type { ReactNode } from 'react';
 import { ProgressBar } from '../components/ProgressBar';
 import { t } from '../i18n';
 import type { ReadingMark } from '../metrics/reading';
@@ -19,9 +20,11 @@ export interface MetricCardProps {
   onChange: (answer: Answer) => void;
   /** The card's id on the page; the Log's is 'card-' and the metric's id. */
   id?: string;
+  /** The metric's menu, at the top right: the Log's has Edit; the preview has none. */
+  menu?: ReactNode;
 }
 
-export function MetricCard({ card, shown, touched, week, onChange, id }: MetricCardProps) {
+export function MetricCard({ card, shown, touched, week, onChange, id, menu }: MetricCardProps) {
   const m = card.def.metric;
   const mark = markKey(touched ? [] : card.reading.marks);
   const keptFrom = !touched && card.reading.kind === 'last' ? card.reading.from : null;
@@ -38,6 +41,7 @@ export function MetricCard({ card, shown, touched, week, onChange, id }: MetricC
             </div>
           ) : null}
         </div>
+        {menu}
       </div>
       {/* The control and what is said about its value stay together: one cell in compact rows. */}
       <div className="answer">

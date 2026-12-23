@@ -1,6 +1,8 @@
 // Screen 2: how will you answer each day? Four answers, each with the Log's own control to try, then only the details
 // of the one picked: its two words, a unit with its decimals and +1 step and limits, a rating's range and step, or
-// the levels in order.
+// the levels in order. Editing, a new unit asks whether it is the same unit written differently or one of another
+// size; a stored level is retired rather than removed; levels in another order, once something is logged, ask
+// whether only their order on screen changes or their ranking too.
 import { useState } from 'react';
 import { t } from '../i18n';
 import { Control } from '../log/controls';
@@ -12,14 +14,15 @@ import { newId } from '../model/ids';
 import type { Day } from '../model/types';
 import type { Answer } from '../repository/types';
 import { Choice, Field, FieldProblems, inputId, TextBox, type Problems } from './fields';
-import { ANSWERS, draftOfForm, newForm, type AnswerKind, type Form, type LevelForm } from './form';
+import { ANSWERS, draftOfForm, liveLevels, newForm, type AnswerKind, type Form, type LevelForm } from './form';
 import { previewOf } from './preview';
-import type { ScreenProps } from './screen';
+import type { EditProps, ScreenProps } from './screen';
 
 /** The metric an answer would make, to try its control: the form's details of it, or its defaults if they don't fit. */
 export function sampleDef(form: Form, kind: AnswerKind, today: Day): MetricDef | null {
   const name = t('editor.answer.try', { answer: t('editor.answer.' + kind) });
-  const as = (f: Form) => draftOfForm({ ...f, name, answer: kind, answerPicked: true, goal: null, required: false });
+  const as = (f: Form) =>
+    draftOfForm({ ...f, base: null, name, answer: kind, answerPicked: true, goal: null, required: false });
   const own = as(form).draft;
   const def = own ? previewOf(own, today).def : null;
   if (def) return def;
@@ -27,7 +30,8 @@ export function sampleDef(form: Form, kind: AnswerKind, today: Day): MetricDef |
   return fallback ? previewOf(fallback, today).def : null;
 }
 
-export function AnswerScreen({ form, change, problems, today }: ScreenProps) {
+export function AnswerScreen({ form, change, problems, today, edit }: ScreenProps) {
+  const details = { form, change, problems, edit };
   return (
     <>
       <div className="ed-answers" role="radiogroup" aria-labelledby="ed-heading">
@@ -44,13 +48,26 @@ export function AnswerScreen({ form, change, problems, today }: ScreenProps) {
       <FieldProblems field="answer" problems={problems} />
       {form.answerPicked ? (
         <section className="ed-details" aria-label={t('editor.answer.details')}>
-          {form.answer === 'bool' ? <YesNoDetails form={form} change={change} problems={problems} /> : null}
-          {form.answer === 'number' ? <AmountDetails form={form} change={change} problems={problems} /> : null}
-          {form.answer === 'scale' ? <RatingDetails form={form} change={change} problems={problems} /> : null}
-          {form.answer === 'level' ? <LevelDetails form={form} change={change} problems={problems} /> : null}
+          {form.answer === 'bool' ? <YesNoDetails {...details} /> : null}
+          {form.answer === 'number' ? <AmountDetails {...details} /> : null}
+          {form.answer === 'scale' ? <RatingDetails {...details} /> : null}
+          {form.answer === 'level' ? <LevelDetails {...details} /> : null}
         </section>
       ) : null}
     </>
+  );
+}
+
+/** True when the stored levels are in another order on screen than in the metric. */
+function reordered(form: Form): boolean {
+  const base = form.base?.levels ?? [];
+  const ids = new Set(base.map((l) => l.id));
+  return (
+    base.map((l) => l.id).join() !==
+    form.levels
+      .filter((l) => ids.has(l.id))
+      .map((l) => l.id)
+      .join()
   );
 }
 
@@ -89,6 +106,34 @@ interface DetailsProps {
   form: Form;
   change: (patch: Partial<Form>) => void;
   problems: Problems;
+  edit: EditProps | null;
+}
+
+/**
+ * Editing an amount whose unit's text changed: the same unit written differently (shown so on every day), or a unit
+ * of another size (a new measurement from a day). The planner refuses the edit until it is answered.
+ */
+function UnitQuestion({ form, edit }: DetailsProps) {
+  const was = form.base?.answer;
+  if (!edit || !was || was.type !== 'number' || (was.unit ?? '').trim() === form.unit.trim()) return null;
+  return (
+    <fieldset className="ed-field ed-question">
+      <legend>
+        {t('editor.edit.unitQuestion', { was: (was.unit ?? '').trim() || '–', now: form.unit.trim() || '–' })}
+      </legend>
+      {(['spelling', 'size'] as const).map((unit) => (
+        <label key={unit} className="ed-radio">
+          <input
+            type="radio"
+            name="ed-unit-question"
+            checked={edit.choices.unit === unit}
+            onChange={() => edit.choose({ unit })}
+          />
+          <span>{t('editor.edit.unit.' + unit)}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
 }
 
 function YesNoDetails({ form, change, problems }: DetailsProps) {
@@ -120,11 +165,17 @@ function YesNoDetails({ form, change, problems }: DetailsProps) {
   );
 }
 
-function AmountDetails({ form, change, problems }: DetailsProps) {
-  const decimals = Array.from({ length: MAX_DECIMALS + 1 }, (_, i) => ({
-    value: String(i),
-    label: t('editor.answer.decimalsN', { count: i }),
-  }));
+function AmountDetails(props: DetailsProps) {
+  const { form, change, problems } = props;
+  // "As typed" only for a metric stored so: a new one picks how many.
+  const asTyped = form.decimals === null || form.base?.answer.decimals === null;
+  const decimals = [
+    ...(asTyped ? [{ value: '', label: t('editor.answer.decimalsAny') }] : []),
+    ...Array.from({ length: MAX_DECIMALS + 1 }, (_, i) => ({
+      value: String(i),
+      label: t('editor.answer.decimalsN', { count: i }),
+    })),
+  ];
   return (
     <>
       <div className="formrow">
@@ -142,12 +193,13 @@ function AmountDetails({ form, change, problems }: DetailsProps) {
         <Field field="decimals" label={t('editor.answer.decimals')} problems={problems}>
           <Choice
             field="decimals"
-            value={String(form.decimals)}
+            value={form.decimals === null ? '' : String(form.decimals)}
             options={decimals}
-            onChange={(v) => change({ decimals: Number(v) })}
+            onChange={(v) => change({ decimals: v === '' ? null : Number(v) })}
           />
         </Field>
       </div>
+      <UnitQuestion {...props} />
       <fieldset className="ed-field">
         <legend>{t('editor.answer.input')}</legend>
         <div className="ed-inline">
@@ -160,6 +212,7 @@ function AmountDetails({ form, change, problems }: DetailsProps) {
             <span>{t('editor.answer.plusOne')}</span>
           </label>
         </div>
+        <FieldProblems field="plusOne" />
       </fieldset>
       {form.plusOne ? (
         <Field field="increment" label={t('editor.answer.increment')} problems={problems}>
@@ -248,9 +301,14 @@ function RatingDetails({ form, change, problems }: DetailsProps) {
   );
 }
 
-/** The levels in order: each with a name and an optional description, moved up or down, removed, or added. */
-function LevelDetails({ form, change, problems }: DetailsProps) {
+/**
+ * The levels in order: each with a name and an optional description, moved up or down, removed, or added. Editing, a
+ * stored level is retired instead (the days that used it keep it) and can be offered again.
+ */
+function LevelDetails({ form, change, problems, edit: editing }: DetailsProps) {
   const levels = form.levels;
+  const stored = new Set(form.base?.levels.map((l) => l.id) ?? []);
+  const offered = liveLevels(form).length;
   const set = (next: LevelForm[]) => change({ levels: next });
   const edit = (i: number, patch: Partial<LevelForm>) => set(levels.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const move = (i: number, by: -1 | 1) => {
@@ -269,7 +327,8 @@ function LevelDetails({ form, change, problems }: DetailsProps) {
           const field = 'level:' + l.id;
           const n = i + 1;
           return (
-            <li key={l.id}>
+            <li key={l.id} className={l.retired ? 'retired' : undefined}>
+              {l.retired ? <div className="hint">{t('editor.answer.levelRetired')}</div> : null}
               <div className="ed-levelrow">
                 <TextBox
                   field={field}
@@ -308,15 +367,36 @@ function LevelDetails({ form, change, problems }: DetailsProps) {
                 >
                   ↓
                 </button>
-                <button
-                  className="iconbtn"
-                  type="button"
-                  aria-label={t('editor.answer.levelRemove', { n })}
-                  disabled={levels.length <= LEVELS.min}
-                  onClick={() => set(levels.filter((_, j) => j !== i))}
-                >
-                  ×
-                </button>
+                {!stored.has(l.id) ? (
+                  <button
+                    className="iconbtn"
+                    type="button"
+                    aria-label={t('editor.answer.levelRemove', { n })}
+                    disabled={offered <= LEVELS.min}
+                    onClick={() => set(levels.filter((_, j) => j !== i))}
+                  >
+                    ×
+                  </button>
+                ) : l.retired ? (
+                  <button
+                    className="textbtn"
+                    type="button"
+                    aria-label={t('editor.answer.levelBackN', { n })}
+                    onClick={() => edit(i, { retired: false })}
+                  >
+                    {t('editor.answer.levelBack')}
+                  </button>
+                ) : (
+                  <button
+                    className="textbtn"
+                    type="button"
+                    aria-label={t('editor.answer.levelRetireN', { n })}
+                    disabled={offered <= LEVELS.min}
+                    onClick={() => edit(i, { retired: true })}
+                  >
+                    {t('editor.answer.levelRetire')}
+                  </button>
+                )}
               </div>
               <FieldProblems field={field} problems={problems} />
             </li>
@@ -328,11 +408,27 @@ function LevelDetails({ form, change, problems }: DetailsProps) {
         className="textbtn"
         type="button"
         id={inputId('levels')}
-        disabled={levels.length >= LEVELS.max}
-        onClick={() => set([...levels, { id: newId(), name: '', hint: '' }])}
+        disabled={offered >= LEVELS.max}
+        onClick={() => set([...levels, { id: newId(), name: '', hint: '', retired: false }])}
       >
         {t('editor.answer.addLevel')}
       </button>
+      {editing?.hasValues && reordered(form) ? (
+        <fieldset className="ed-field ed-question">
+          <legend>{t('editor.edit.orderQuestion')}</legend>
+          {(['screen', 'ranking'] as const).map((levelOrder) => (
+            <label key={levelOrder} className="ed-radio">
+              <input
+                type="radio"
+                name="ed-order-question"
+                checked={(editing.choices.levelOrder ?? 'screen') === levelOrder}
+                onChange={() => editing.choose({ levelOrder })}
+              />
+              <span>{t('editor.edit.order.' + levelOrder)}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
     </div>
   );
 }
