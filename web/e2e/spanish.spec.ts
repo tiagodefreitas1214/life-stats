@@ -122,3 +122,22 @@ test('in Spanish no English is left on any tab, and the choice stays after a rel
   await expect(page.getByRole('tab', { name: 'Settings' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
+
+test('in Spanish, "gimnasio" finds Exercise: made as "Ejercicio", it reads "Exercise" in English', async ({ page }) => {
+  await openView(page, 'settings');
+  await choose(page, 'Language', 'Español');
+  await page.locator('#setting-metrics').getByRole('button', { name: '+ Nueva métrica' }).click();
+  const d = page.getByRole('dialog');
+  await d.getByRole('textbox', { name: 'Nombre' }).fill('gimnasio');
+  await d.getByRole('button', { name: 'Elegir la plantilla Ejercicio' }).click();
+  await d.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(d).toBeHidden();
+  const named = (name: string) => page.locator('#setting-metrics').getByText(name, { exact: true });
+  await expect(named('Ejercicio')).toHaveCount(1);
+  // The template's name follows the language: the demo's own Exercise and the new one, in English.
+  await choose(page, 'Idioma', 'English');
+  await expect(named('Ejercicio')).toHaveCount(0);
+  await expect(named('Exercise')).toHaveCount(2);
+  await choose(page, 'Language', 'System');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});

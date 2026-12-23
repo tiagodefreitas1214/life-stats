@@ -173,8 +173,8 @@ function checkLists(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add) {
 
 /**
  * What a metric row says beyond its definition (ADR 0018): it names the category it was archived with only while
- * archived, and that is its own category; the one it was deleted with only while deleted; it follows a template's
- * words only when it came from a template; and its live pauses never overlap, each ending on or after its first day.
+ * archived, and that is its own category; the one it was deleted with only while deleted (that it follows a template's
+ * words only when it came from one is its definition's rule, metrics/validate.ts); and its live pauses never overlap, each ending on or after its first day.
  */
 function checkMetricRows(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add) {
   const categories = new Map(rows.get('categories')!.map((c) => [String(c.id), c]));
@@ -192,8 +192,6 @@ function checkMetricRows(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add)
     if (!m.deleted_at && category?.deleted_at) add('metrics', m, 'it is live in a deleted category');
     if (!m.deleted_at && m.state !== 'archived' && category?.archived_at)
       add('metrics', m, 'it is in use in an archived category');
-    if ((m.name_from_template || m.hint_from_template) && m.template_key === null)
-      add('metrics', m, 'it follows a template’s words but came from no template');
   }
   for (const p of rows.get('metric_pauses')!)
     if (p.to_day !== null && String(p.to_day) < String(p.from_day)) add('metric_pauses', p, 'it ends before it starts');

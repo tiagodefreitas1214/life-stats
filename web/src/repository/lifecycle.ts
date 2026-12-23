@@ -21,6 +21,7 @@ import { finish, MetricRefused, type Plan, type PlanContext } from './edit';
 import { isWaiting } from './erase';
 import { RowSet, type RowWrite } from './rowset';
 import type { DeleteSummary, FieldChange } from './types';
+import { groupText, namesOf, TEMPLATE_LANGUAGES } from '../templates/names';
 
 export type Lifecycle = 'archive' | 'unarchive' | 'delete' | 'restore';
 
@@ -43,7 +44,17 @@ export interface World {
 /** A metric's state in words for History: active, archived or deleted. */
 const stateOf = (m: MetricRow) => (m.deleted_at !== null ? 'deleted' : m.state === 'archived' ? 'archived' : 'active');
 const isLive = (c: CategoryRow | undefined): boolean => !!c && c.deleted_at === null;
-const sameName = (typed: string | undefined, name: string) => typed !== undefined && typed.trim() === name.trim();
+/**
+ * True when the typed name is one of the names shown: the row's own, or while it follows a template, the template's
+ * in either language (Decision 8), as the page may speak either.
+ */
+const sameName = (typed: string | undefined, names: readonly string[]) =>
+  typed !== undefined && names.some((name) => name.trim() !== '' && typed.trim() === name.trim());
+/** A category's names as shown: its own, or with none, its group's words in either language (a template's group). */
+const categoryNames = (row: CategoryRow): string[] =>
+  row.name.trim() || !row.key
+    ? [row.name]
+    : TEMPLATE_LANGUAGES.map((lng) => groupText(lng, row.key!) ?? '').filter(Boolean);
 
 function refuseMetric(id: string, field: string, code: string, reason: string): never {
   throw new MetricRefused([{ field, code, reason, table: 'metrics', id }]);
@@ -157,7 +168,7 @@ export function planArchive(w: World, id: string, archived: boolean): LifeWrite[
 export function planDeleteMetric(w: World, id: string, typedName?: string): LifeWrite[] {
   const def = defIn(w, id, true);
   if (def.metric.deleted_at !== null) return [];
-  if (w.logged.has(id) && !sameName(typedName, def.metric.name))
+  if (w.logged.has(id) && !sameName(typedName, namesOf(def.metric)))
     refuseMetric(id, 'delete', 'issue.deleteName', 'something is logged for it: type its name as shown to delete it');
   const rows = makeRows(w.ctx.profileId, w.ctx.now);
   // Deleted on its own: no longer one of those archived with its category.
@@ -222,7 +233,7 @@ export function planDeleteCategory(w: World, id: string, typedName?: string): Li
   if (!isLive(row)) return [];
   if (isOtherRow(row)) refuseCategory(id, 'delete', 'issue.otherDelete', '"Other" can\'t be deleted');
   const held = heldBy(w, id);
-  if (held.some((d) => w.logged.has(d.metric.id)) && !sameName(typedName, row.name))
+  if (held.some((d) => w.logged.has(d.metric.id)) && !sameName(typedName, categoryNames(row)))
     refuseCategory(id, 'delete', 'issue.deleteName', 'something is logged in it: type its name as shown to delete it');
   const rows = makeRows(w.ctx.profileId, w.ctx.now);
   const now = w.ctx.now;

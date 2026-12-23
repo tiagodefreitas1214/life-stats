@@ -8,7 +8,7 @@ Design of step 5.1, 22 Dec 2026. Anyone can create a metric in four short screen
 
 | Screen | What it asks | What the app does |
 |---|---|---|
-| 1. What do you want to track? | One word in a search box | Shows templates (from step 5.13), then "Create" with that word as the name. If the metric already exists, is archived or is deleted, it offers to open or restore it |
+| 1. What do you want to track? | One word in a search box | Shows templates (step 5.13a), then "Create" with that word as the name. If the metric already exists, is archived or is deleted, it offers to open or restore it |
 | 2. How will you answer each day? | One of four answers, each a real control to try | Asks only the details of that answer |
 | 3. Do you have a goal? | "No, just observe" is selected; or one sentence to fill in | Offers only the goals that fit the answer |
 | 4. Preview and save | Nothing: every field is already filled in | Shows the Log card and one line of Stats in plain words, such as "average 7.2 h a day" |
@@ -785,3 +785,19 @@ was built.
   demo go with it when the user starts their own. "Start my own" makes a new profile id, and its question also offers
   the export, in case the demo was used as a real log.
 - The 200-metric speed run is for `npm run perf` only; it never reaches the demo you open.
+- Built (5.13a): sixteen templates in four groups (Body: Sleep, Exercise, Steps, Water, Weight; Mind: Mood, Energy,
+  Stress, Meditation; Habits: Reading, Study, Time outdoors, Screen time; Cut down: Alcohol, Smoking, Coffee), each
+  with an icon, no goal and not required, in `web/src/templates/`. Screen 1 shows them by group, all with nothing
+  typed, and narrows them by any word typed, in either language, case and accents aside ("gym" and "gimnasio" find
+  Exercise); the foot's "Create" still makes one of the user's own. A template already the user's (by its key: live,
+  archived or deleted) offers Open or Restore instead of Choose. Choose fills every screen and opens screen 4. The
+  metric keeps `template_key`; its name and description follow the language while `name_from_template` and
+  `hint_from_template` say so, and each level while it keeps its `key`: the form follows while the box reads as the
+  template's words in the page's language, and saving it so in the other language changes nothing (the row keeps the
+  words of the day it was made). The page shows the template's words in its language through the store
+  (`templates/names.ts` `asShown`), on every tab and in the days CSV; History names the two flags ("Name in the
+  app's language: yes → no") and never the key. A group becomes the category it goes in: a live one in use with
+  the group's key, else one the user named as the group in either language, else a new one with the key and no
+  name of its own, which shows the group's words in the page's language until the user names it (made with the
+  metric, in the same transaction). Deleting it, or a metric that follows its template, accepts the name shown in
+  either language.

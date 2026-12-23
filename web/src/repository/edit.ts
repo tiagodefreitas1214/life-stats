@@ -78,6 +78,9 @@ export const METRIC_COLUMNS = [
   'better',
   'summary',
   'in_records',
+  'template_key',
+  'name_from_template',
+  'hint_from_template',
 ] as const satisfies readonly (keyof MetricFields)[];
 
 /** A definition the validator refuses, with every problem at its field: nothing was written. */
@@ -154,6 +157,7 @@ export function draftOf(def: MetricDef): MetricDraft {
       hint: l.hint,
       color: l.color,
       retired: l.retired_from !== null,
+      key: l.key,
     })),
     goal: g && isGoal(g) ? goalDraftOf(g, v.type, levels) : null,
     after: cueOf(def),
@@ -298,6 +302,7 @@ export function planCreate(draft: MetricDraft, ctx: PlanContext): Plan {
             hint: l.hint,
             color: l.color,
             retired_from: l.retired ? draft.firstDay : null,
+            key: l.key ?? null,
           }),
         )
       : [];
@@ -359,6 +364,22 @@ export function planEdit(def: MetricDef, draft: MetricDraft, choices: EditChoice
   const base = draftOf(def);
   // A draft that doesn't say its cue keeps the one it has.
   if (draft.after === undefined) draft = { ...draft, after: base.after ?? null };
+  // A draft that doesn't say which template it came from keeps what the metric has.
+  const stored = base.metric;
+  draft = {
+    ...draft,
+    metric: {
+      template_key: stored.template_key ?? null,
+      name_from_template: stored.name_from_template ?? 0,
+      hint_from_template: stored.hint_from_template ?? 0,
+      ...draft.metric,
+    },
+  };
+  // A level the draft lists without its key (a draft made before step 5.13a) keeps the one it has.
+  if (draft.levels.some((l) => l.key === undefined)) {
+    const keyOf = (id: string) => base.levels.find((l) => l.id === id)?.key ?? null;
+    draft = { ...draft, levels: draft.levels.map((l) => (l.key === undefined ? { ...l, key: keyOf(l.id) } : l)) };
+  }
   const rows = makeRows(ctx.profileId, ctx.now);
   const changeId = newId();
   const set = new RowSet(def, ctx.now);
@@ -598,7 +619,7 @@ function editLevels(
     ...draft.levels,
     ...live
       .filter((l) => !listed.has(l.id))
-      .map((l) => ({ id: l.id, name: l.name, hint: l.hint, color: l.color, retired: true })),
+      .map((l) => ({ id: l.id, name: l.name, hint: l.hint, color: l.color, retired: true, key: l.key })),
   ];
   const reordered =
     live.map((l) => l.id).join() !==
@@ -652,6 +673,8 @@ function editLevels(
     if (row.name !== l.name) columns.name = l.name;
     if (!same(row.hint, l.hint)) columns.hint = l.hint;
     if (!same(row.color, l.color)) columns.color = l.color;
+    // A level left without its key (the draft's undefined) keeps the one it has.
+    if (l.key !== undefined && (row.key ?? null) !== (l.key ?? null)) columns.key = l.key ?? null;
     if (row.position !== position) columns.position = position;
     if (row.score !== score) {
       if (row.deleted_at === null) remap.set(row.score, score);
@@ -699,7 +722,7 @@ function newLevel(
   ctx: PlanContext,
   metricId: string,
   position: number,
-  l: { id: string; name: string; hint: string | null; color: string | null },
+  l: { id: string; name: string; hint: string | null; color: string | null; key?: string | null },
   score: number,
   fromDay: Day | null,
   retiredFrom: Day | null,
@@ -708,6 +731,7 @@ function newLevel(
     id: l.id,
     hint: l.hint,
     color: l.color,
+    key: l.key ?? null,
     score,
     from_day: fromDay,
     retired_from: retiredFrom,

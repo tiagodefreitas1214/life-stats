@@ -442,7 +442,7 @@ function LevelDetails({ form, change, problems, edit: editing }: DetailsProps) {
         type="button"
         id={inputId('levels')}
         disabled={offered >= LEVELS.max}
-        onClick={() => set([...levels, { id: newId(), name: '', hint: '', retired: false }])}
+        onClick={() => set([...levels, { id: newId(), name: '', hint: '', retired: false, key: null }])}
       >
         {t('editor.answer.addLevel')}
       </button>

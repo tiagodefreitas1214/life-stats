@@ -61,6 +61,10 @@ export function validateMetric(def: MetricDef): Issue[] {
   if (m.color !== null && !tokenName(m.color)) {
     onMetric(said('color', 'issue.colorFormat', 'a colour is named in lower-case letters, digits and dashes'));
   }
+  // A name or a description follows a template's words only on a metric made from one (step 5.13a).
+  if ((m.name_from_template || m.hint_from_template) && !m.template_key) {
+    onMetric(said('name', 'issue.templateKey', 'it follows a template’s words but came from no template'));
+  }
   const versions = def.versions.filter((v) => v.deleted_at === null).sort(byStart);
   if (m.summary !== null && !versions.some((v) => v.type === 'number')) {
     onMetric(said('summary', 'issue.summaryNotAmount', 'only an amount is summed or averaged'));

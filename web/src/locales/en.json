@@ -867,7 +867,13 @@
       "placeholder": "Sleep, water, reading…",
       "yours": "Already yours",
       "open": "Open",
-      "openOne": "Open {{name}}"
+      "openOne": "Open {{name}}",
+      "templates": "Templates",
+      "choose": "Choose",
+      "chooseOne": "Choose the template {{name}}",
+      "noTemplate": "No template has that word: create your own.",
+      "already": "already yours",
+      "plusOne": "+1"
     },
     "answer": {
       "bool": "Yes / no",
@@ -1127,7 +1133,9 @@
       "in_records": "In Records",
       "state": "State",
       "with": "With its category",
-      "pause": "Pause"
+      "pause": "Pause",
+      "name_from_template": "Name in the app’s language",
+      "hint_from_template": "Description in the app’s language"
     },
     "timeFormat": {
       "hm": "hours and minutes (3:45)",
@@ -1247,7 +1255,8 @@
     "afterSelf": "A metric can’t come after itself.",
     "afterGone": "The metric it comes after is no longer there: choose another.",
     "afterCircle": "{{cue}} already comes after {{name}}, so {{name}} can’t come after {{cue}}.",
-    "afterCircleVia": "{{cue}} already comes after {{name}}, through {{via}}, so {{name}} can’t come after {{cue}}."
+    "afterCircleVia": "{{cue}} already comes after {{name}}, through {{via}}, so {{name}} can’t come after {{cue}}.",
+    "templateKey": "It follows a template’s words but came from no template."
   },
   "effect": {
     "name": "The new name shows everywhere, past days too.",
@@ -1731,5 +1740,109 @@
     "resumeCategoryLabel": "Resume the category {{name}}",
     "everything": "Pause everything…",
     "resumeEverything": "Resume everything"
+  },
+  "templates": {
+    "group": {
+      "body": "Body",
+      "mind": "Mind",
+      "habits": "Habits",
+      "cutDown": "Cut down"
+    },
+    "sleep": {
+      "name": "Sleep",
+      "hint": "Hours slept last night",
+      "words": "sleep, rest, bed, night, hours, nap",
+      "unit": "h"
+    },
+    "exercise": {
+      "name": "Exercise",
+      "hint": "Any exercise today, of any kind",
+      "words": "gym, workout, sport, training, fitness, run, exercise"
+    },
+    "steps": {
+      "name": "Steps",
+      "hint": "From your phone or watch",
+      "words": "walk, walking, pedometer",
+      "unit": "steps"
+    },
+    "water": {
+      "name": "Water",
+      "hint": "Litres today",
+      "words": "drink, hydration, glasses",
+      "unit": "L"
+    },
+    "weight": {
+      "name": "Weight",
+      "hint": "Weighed now and then",
+      "words": "body weight, scale, kilos",
+      "unit": "kg"
+    },
+    "mood": {
+      "name": "Mood",
+      "hint": "How did you feel today?",
+      "words": "happy, feeling, emotions, humour"
+    },
+    "energy": {
+      "name": "Energy",
+      "hint": "How much energy did you have today?",
+      "words": "tired, fatigue, vitality"
+    },
+    "stress": {
+      "name": "Stress",
+      "hint": "How stressed did you feel today?",
+      "words": "anxiety, pressure, calm, worry"
+    },
+    "meditation": {
+      "name": "Meditation",
+      "hint": "Minutes today",
+      "words": "mindfulness, breathing, calm, meditate",
+      "unit": "min"
+    },
+    "reading": {
+      "name": "Reading",
+      "hint": "Any reading today, of any length",
+      "words": "book, books, read"
+    },
+    "study": {
+      "name": "Study",
+      "hint": "Hours of study today",
+      "words": "learning, homework, course, exam, revision",
+      "unit": "h"
+    },
+    "outdoors": {
+      "name": "Time outdoors",
+      "hint": "Type 1:30 or 1.5",
+      "words": "outside, nature, walk, sun, fresh air",
+      "unit": "h"
+    },
+    "screenTime": {
+      "name": "Screen time",
+      "hint": "From your phone's screen-time page · type 3:45 or 3.75",
+      "words": "phone, mobile, social media, tv, screens",
+      "unit": "h"
+    },
+    "alcohol": {
+      "name": "Alcohol",
+      "hint": "Low: a drink or two · Moderate: a few · High: more than that",
+      "words": "drinks, beer, wine, drinking",
+      "levels": {
+        "none": "None",
+        "low": "Low",
+        "moderate": "Moderate",
+        "high": "High"
+      }
+    },
+    "smoking": {
+      "name": "Smoking",
+      "hint": "Cigarettes today",
+      "words": "cigarettes, tobacco, smoke, vape",
+      "unit": "cigarettes"
+    },
+    "coffee": {
+      "name": "Coffee",
+      "hint": "Cups today",
+      "words": "caffeine, espresso, cups",
+      "unit": "cups"
+    }
   }
 }

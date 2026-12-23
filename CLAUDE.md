@@ -142,7 +142,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `testing/repositories.ts`). In a browser the database is SQLite WASM on OPFS in a worker
     (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused; in the app it is the native file
     (`db/native.ts`, through the two commands), picked in `main.tsx`.
-    `data.ts` is the store, read by views through `useStore.ts`: the definitions, the log, and each metric's readings
+    `data.ts` is the store, read by views through `useStore.ts`: the definitions (`DEFS` as the page shows them, a
+    template's words in the page's language where a metric follows them, drawn again when the language changes; the
+    editor starts from the rows as stored, `rawDefOf`), the log, and each metric's readings
     and goal judgements (`judgedOf`), worked out when first asked for and kept: a save, a skip or a metric created or
     changed (`putMetric`) drops only that metric, a new week start only the judgements, a new day or a moved start
     everything; readings are found by
@@ -221,7 +223,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     each with the day it is erased for good and Restore, a deleted category with its metrics under it, each with its
     own Restore (`settings/DeletedMetrics.tsx`), and the lists, made, renamed, filled and ordered in place, moved,
     and deleted at once with Undo (`settings/ListsSetting.tsx`, `settings/lists.ts`); screen 1 offers
-    Restore for an archived or deleted one), `stats/` (a deleted metric leaves the charted place and the address,
+    Restore for an archived or deleted one, and the templates by group, `NameScreen.tsx`: Choose fills the form,
+    `formOfTemplate`, and opens screen 4; the form follows a template's words while each box reads as them in the
+    page's language, `followsTemplate`), `stats/` (a deleted metric leaves the charted place and the address,
     `forgetChartMetric`), `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
@@ -232,7 +236,13 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
     name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `dragOrder.ts`, where a dragged
     row lands and how fast the page scrolls at an edge, with no DOM, run by `useDragOrder.ts` on Pointer Events with
-    no library: a handle in `touch-action: none`, a drag only past 6 px, Esc puts it back). `icons/`: a metric's icon (ADR 0017): Lucide's SVG files copied unchanged into `icons/lucide/` with its
+    no library: a handle in `touch-action: none`, a drag only past 6 px, Esc puts it back). `templates/` (step
+    5.13a, no DOM): the 16 templates in four groups, `templates.ts` (each one's answer, icon and which way is good;
+    their words in the locales, `templates.<key>.*`, `templates.group.*`), `names.ts` (their words in either
+    language read from the locales themselves, so the repository accepts a delete's typed name in both, `namesOf`;
+    `asShown`, a metric with its template's words where it follows them) and `choose.ts` (the search in both
+    languages, accents aside; the user's metric from a template; a group's category: by its key, else named as the
+    group in either language, else a new one with the key and no name, made with the metric). `icons/`: a metric's icon (ADR 0017): Lucide's SVG files copied unchanged into `icons/lucide/` with its
     `LICENSE` (also in `web/public/third-party-notices.txt`, which ships in `web/dist`; `icons.test.ts` checks both),
     `icons.ts` (the offered list in screen 4's order, each file read once, the search in both languages) and
     `Icon.tsx` (drawn inline in `currentColor`, hidden from screen readers beside the name; a name it doesn't offer
@@ -242,8 +252,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,
     `aria-label`, `title` and `placeholder` included, goes through `t()`, plurals with `count`. Names the user wrote
-    are never translated and carry `data-user-text`; a default event tag and the "Other" category with no name of
-    the user's are translated by key, and carry no `data-user-text`. The repository's messages (`repository/rules.ts`) are in English only.
+    are never translated and carry `data-user-text`; a default event tag and the "Other" category or a template's group with no
+    name of the user's are translated by key, and carry no `data-user-text`. A metric's name, description and levels that
+    follow its template show in the page's language too (`templates/names.ts`), drawn like any metric's name. The repository's messages (`repository/rules.ts`) are in English only.
 - **Adding a setting value**: `web/src/settings/options.ts`, its words in both `locales/*.json`
   (`settings.<key>.<value>`), and for a palette or accent its block in `style.css`; a new setting also needs its scope
   in `web/src/model/settings.ts`.

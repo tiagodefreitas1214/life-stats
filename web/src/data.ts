@@ -5,7 +5,7 @@
    and slips.ts) are worked out when first asked for and kept: a save, a skip or a metric created or changed drops
    only that metric, a new week start only the judgements, a new day or a new start everything. */
 import { COLORS, colorVar, isColor, type ColorName } from './colors';
-import { t } from './i18n';
+import { language, onLanguageChanged, t } from './i18n';
 import { addDays, daysFrom } from './metrics/calendar';
 import type { MetricDef } from './metrics/defs';
 import { judgeGoal, type Judged } from './metrics/goals';
@@ -17,6 +17,8 @@ import type { CategoryRow, Day } from './model/types';
 import type { ListDef } from './repository/lists';
 import { ALL_LISTS, categoryKey } from './repository/rules';
 import type { DeletedMetric, Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
+import { asShown } from './templates/names';
+import { isTemplateGroup } from './templates/templates';
 import { asWeekStart, type WeekStart } from './util';
 
 /** A category as the page draws it: its key (built-in, or its id), its name, and its colour. */
@@ -36,10 +38,15 @@ export interface CategoryWithSlot {
 /** Built-in categories' words, by key: shown while the row has no name of its own. */
 const BUILT_IN: Record<string, string> = { [OTHER_KEY]: 'common.other' };
 
-/** A category's name as the page shows it: the user's own words, else its key's words in the page's language. */
+/**
+ * A category's name as the page shows it: the user's own words, else its key's words in the page's language ("Other",
+ * or a template's group, step 5.13a).
+ */
 export function categoryLabel(c: Pick<CategoryRow, 'key' | 'name' | 'id'>): string {
   if (c.name.trim()) return c.name;
-  const words = c.key ? BUILT_IN[c.key] : undefined;
+  const words = c.key
+    ? (BUILT_IN[c.key] ?? (isTemplateGroup(c.key) ? 'templates.group.' + c.key : undefined))
+    : undefined;
   return words ? t(words) : categoryKey(c as CategoryRow);
 }
 /** True when the category's name is the user's own words. */
@@ -47,8 +54,13 @@ export const ownLabel = (c: Pick<CategoryRow, 'name'>) => c.name.trim() !== '';
 /** True for the built-in "Other": never deleted or archived, and the home of a metric with no category. */
 export const isOther = (c: Pick<CategoryRow, 'key'>) => c.key === OTHER_KEY;
 
-/** What describes the metrics; null until loaded (setDefinitions). */
+/**
+ * What describes the metrics as the page shows them; null until loaded (setDefinitions). A metric made from a template
+ * shows its template's words in the page's language where it still follows them (templates/names.ts): RAW holds the
+ * rows as stored, which the editor starts from, and DEFS is drawn from it again when the language changes.
+ */
 export let DEFS: Definitions | null = null;
+let RAW: Definitions | null = null;
 /** Every logged day, as stored, by day. */
 let LOG = new Map<Day, LoggedDay>();
 /** Metric id → what was logged for it, by day, skips included: what its readings are read from. */
@@ -97,18 +109,51 @@ function changed() {
 
 // ------------------------------------------------------------ definitions and the log
 
+/** The definitions as stored, and DEFS from them, in the page's language. */
+function setRaw(raw: Definitions) {
+  RAW = raw;
+  const lng = language();
+  DEFS = {
+    ...raw,
+    metrics: raw.metrics.map((d) => asShown(d, lng)),
+    deleted: raw.deleted.map((d) => (asShown(d.def, lng) === d.def ? d : { ...d, def: asShown(d.def, lng) })),
+  };
+}
+
+let listening = false;
+/** A template's words follow the language: every metric reads again in the new one (its levels' names too). */
+function listenToLanguage() {
+  if (listening) return;
+  listening = true;
+  onLanguageChanged(() => {
+    if (!RAW) return;
+    setRaw(RAW);
+    regroup();
+    forgetAll();
+    changed();
+  });
+}
+
 /** What describes the metrics, as loaded. */
 export function setDefinitions(defs: Definitions) {
-  DEFS = defs;
+  listenToLanguage();
+  setRaw(defs);
   regroup();
   forgetAll();
   changed();
 }
 
+/** A metric as stored, live or deleted, by id: what the editor starts from (a template's words as the row has them). */
+export function rawDefOf(id: string): MetricDef | undefined {
+  return (
+    RAW?.metrics.find((d) => d.metric.id === id) ?? RAW?.deleted.find((d) => d.def.metric.id === id)?.def ?? undefined
+  );
+}
+
 /** The live categories as just read: no reading changes, only the groups, their names, colours and order. */
 export function putCategories(categories: Definitions['categories']) {
-  if (!DEFS) return;
-  DEFS = { ...DEFS, categories };
+  if (!RAW) return;
+  setRaw({ ...RAW, categories });
   regroup();
   changed();
 }
@@ -129,16 +174,16 @@ function regroup() {
  * where the data starts.
  */
 export function putMetric(def: MetricDef) {
-  if (!DEFS) return;
+  if (!RAW) return;
   const id = def.metric.id;
   const startBefore = dataStartDay();
-  const others = DEFS.metrics.filter((d) => d.metric.id !== id);
-  const gone = DEFS.deleted.filter((d) => d.def.metric.id !== id);
+  const others = RAW.metrics.filter((d) => d.metric.id !== id);
+  const gone = RAW.deleted.filter((d) => d.def.metric.id !== id);
   const at = others.findIndex((d) => d.metric.position > def.metric.position);
   const live = def.metric.deleted_at === null;
   const metrics = !live ? others : at < 0 ? [...others, def] : [...others.slice(0, at), def, ...others.slice(at)];
   const deleted = live ? gone : [{ def, deletedAt: def.metric.deleted_at!, eraseDueAt: null }, ...gone];
-  DEFS = { ...DEFS, metrics, deleted };
+  setRaw({ ...RAW, metrics, deleted });
   regroup();
   START = undefined;
   if (dataStartDay() !== startBefore) KEPT.clear();
@@ -149,8 +194,8 @@ export function putMetric(def: MetricDef) {
 /** A deleted metric as the repository just gave it, with when its erase is due (or none). */
 export function putDeleted(gone: DeletedMetric) {
   putMetric(gone.def);
-  if (!DEFS) return;
-  DEFS = { ...DEFS, deleted: DEFS.deleted.map((d) => (d.def.metric.id === gone.def.metric.id ? gone : d)) };
+  if (!RAW) return;
+  setRaw({ ...RAW, deleted: RAW.deleted.map((d) => (d.def.metric.id === gone.def.metric.id ? gone : d)) });
   changed();
 }
 
@@ -338,8 +383,8 @@ export function setLogList(value: string | null | undefined) {
 }
 /** The lists as just read: no reading changes. */
 export function putLists(lists: ListDef[]) {
-  if (!DEFS) return;
-  DEFS = { ...DEFS, lists };
+  if (!RAW) return;
+  setRaw({ ...RAW, lists });
   changed();
 }
 

@@ -2,9 +2,10 @@
 // for people, built from what the Repository reads; the JSON export is the copy the import reads back (export.ts).
 // RFC 4180: comma-separated, cells quoted when they must be, CRLF line ends, UTF-8 with a byte order mark so Excel
 // reads accents.
-import { t } from '../i18n';
+import { language, t } from '../i18n';
 import { readDay } from '../metrics/reading';
 import type { Definitions, LoggedDay, TimelineEvent } from '../repository/types';
+import { asShown } from '../templates/names';
 
 /** A cell: text, a number, or nothing. */
 export type Cell = string | number | null;
@@ -29,17 +30,21 @@ export const csvText = (rows: readonly (readonly Cell[])[]): string =>
   '\uFEFF' + rows.map((row) => row.map(csvCell).join(',') + '\r\n').join('');
 
 /**
- * The days: the date, then a column per metric (named as the user named it: the archived ones among the others, then
- * each deleted one, "Name (deleted)"), then when the day was first saved and last changed. Each cell is what was
+ * The days: the date, then a column per metric (named as the page shows it, a template's words in the page's language
+ * while it follows them: the archived ones among the others, then each deleted one, "Name (deleted)"), then when the
+ * day was first saved and last changed. Each cell is what was
  * logged, read with its own version: a yes or a no, a level's name, or the day's number (typed plus +1 taps). Defaults
  * aren't logged, so they stay empty.
  */
 export function daysCsv(defs: Definitions, days: readonly LoggedDay[]): string {
-  const all = [...defs.metrics, ...defs.deleted.map((d) => d.def)];
+  const lng = language();
+  const live = defs.metrics.map((d) => asShown(d, lng));
+  const deleted = defs.deleted.map((d) => asShown(d.def, lng));
+  const all = [...live, ...deleted];
   const head = [
     t('backup.csv.day'),
-    ...defs.metrics.map((m) => m.metric.name),
-    ...defs.deleted.map((d) => t('backup.csv.deleted', { name: d.def.metric.name })),
+    ...live.map((m) => m.metric.name),
+    ...deleted.map((d) => t('backup.csv.deleted', { name: d.metric.name })),
     t('backup.csv.created'),
     t('backup.csv.updated'),
   ];

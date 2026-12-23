@@ -867,7 +867,13 @@
       "placeholder": "Sueño, agua, lectura…",
       "yours": "Ya la tienes",
       "open": "Abrir",
-      "openOne": "Abrir {{name}}"
+      "openOne": "Abrir {{name}}",
+      "templates": "Plantillas",
+      "choose": "Elegir",
+      "chooseOne": "Elegir la plantilla {{name}}",
+      "noTemplate": "Ninguna plantilla tiene esa palabra: crea la tuya.",
+      "already": "ya es tuyo",
+      "plusOne": "+1"
     },
     "answer": {
       "bool": "Sí / no",
@@ -1127,7 +1133,9 @@
       "in_records": "En Récords",
       "state": "Estado",
       "with": "Con su categoría",
-      "pause": "Pausa"
+      "pause": "Pausa",
+      "name_from_template": "Nombre en el idioma de la app",
+      "hint_from_template": "Descripción en el idioma de la app"
     },
     "timeFormat": {
       "hm": "horas y minutos (3:45)",
@@ -1247,7 +1255,8 @@
     "afterSelf": "Una métrica no puede ir después de sí misma.",
     "afterGone": "La métrica de la que va después ya no está: elige otra.",
     "afterCircle": "{{cue}} ya va después de {{name}}, así que {{name}} no puede ir después de {{cue}}.",
-    "afterCircleVia": "{{cue}} ya va después de {{name}}, a través de {{via}}, así que {{name}} no puede ir después de {{cue}}."
+    "afterCircleVia": "{{cue}} ya va después de {{name}}, a través de {{via}}, así que {{name}} no puede ir después de {{cue}}.",
+    "templateKey": "Sigue las palabras de una plantilla, pero no viene de ninguna."
   },
   "effect": {
     "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",
@@ -1731,5 +1740,109 @@
     "resumeCategoryLabel": "Reanudar la categoría {{name}}",
     "everything": "Pausarlo todo…",
     "resumeEverything": "Reanudarlo todo"
+  },
+  "templates": {
+    "group": {
+      "body": "Cuerpo",
+      "mind": "Mente",
+      "habits": "Hábitos",
+      "cutDown": "Reducir"
+    },
+    "sleep": {
+      "name": "Sueño",
+      "hint": "Horas dormidas anoche",
+      "words": "sueño, dormir, descanso, cama, noche, horas, siesta",
+      "unit": "h"
+    },
+    "exercise": {
+      "name": "Ejercicio",
+      "hint": "Cualquier ejercicio hoy, del tipo que sea",
+      "words": "gimnasio, gym, deporte, entrenamiento, entrenar, correr, ejercicio"
+    },
+    "steps": {
+      "name": "Pasos",
+      "hint": "De tu móvil o tu reloj",
+      "words": "caminar, andar, podómetro",
+      "unit": "pasos"
+    },
+    "water": {
+      "name": "Agua",
+      "hint": "Litros hoy",
+      "words": "beber, hidratación, vasos",
+      "unit": "L"
+    },
+    "weight": {
+      "name": "Peso",
+      "hint": "Pesado de vez en cuando",
+      "words": "báscula, kilos, peso corporal",
+      "unit": "kg"
+    },
+    "mood": {
+      "name": "Ánimo",
+      "hint": "¿Cómo te sentiste hoy?",
+      "words": "humor, feliz, sentimientos, emociones, estado de ánimo"
+    },
+    "energy": {
+      "name": "Energía",
+      "hint": "¿Cuánta energía tuviste hoy?",
+      "words": "cansancio, fatiga, vitalidad"
+    },
+    "stress": {
+      "name": "Estrés",
+      "hint": "¿Cuánto estrés sentiste hoy?",
+      "words": "ansiedad, presión, calma, preocupación"
+    },
+    "meditation": {
+      "name": "Meditación",
+      "hint": "Minutos hoy",
+      "words": "atención plena, respiración, calma, meditar",
+      "unit": "min"
+    },
+    "reading": {
+      "name": "Lectura",
+      "hint": "Cualquier lectura hoy, sea cual sea su duración",
+      "words": "libro, libros, leer"
+    },
+    "study": {
+      "name": "Estudio",
+      "hint": "Horas de estudio hoy",
+      "words": "aprender, deberes, curso, examen, estudiar",
+      "unit": "h"
+    },
+    "outdoors": {
+      "name": "Tiempo al aire libre",
+      "hint": "Escribe 1:30 o 1,5",
+      "words": "fuera, naturaleza, paseo, sol, aire libre",
+      "unit": "h"
+    },
+    "screenTime": {
+      "name": "Tiempo de pantalla",
+      "hint": "De la página de tiempo de uso de tu móvil · escribe 3:45 o 3,75",
+      "words": "móvil, teléfono, redes sociales, tele, pantallas",
+      "unit": "h"
+    },
+    "alcohol": {
+      "name": "Alcohol",
+      "hint": "Bajo: una o dos copas · Moderado: unas cuantas · Alto: más que eso",
+      "words": "bebidas, cerveza, vino, copas, beber",
+      "levels": {
+        "none": "Nada",
+        "low": "Bajo",
+        "moderate": "Moderado",
+        "high": "Alto"
+      }
+    },
+    "smoking": {
+      "name": "Tabaco",
+      "hint": "Cigarrillos hoy",
+      "words": "fumar, cigarrillos, tabaco, vapear",
+      "unit": "cigarrillos"
+    },
+    "coffee": {
+      "name": "Café",
+      "hint": "Tazas hoy",
+      "words": "cafeína, expreso, tazas",
+      "unit": "tazas"
+    }
   }
 }

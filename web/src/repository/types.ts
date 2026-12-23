@@ -2,7 +2,7 @@
 // (ADR 0012, 0013, 0015); MemoryRepository is the fake for tests, and contract.test.ts holds the tests both pass.
 import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
-import type { CategoryDraft } from './categories';
+import type { CategoryDraft, NewCategory } from './categories';
 import type { ListDef, ListDraft } from './lists';
 import type {
   CategoryRow,
@@ -119,7 +119,12 @@ export type Settings = Record<string, string>;
 export type MetricFields = Pick<
   MetricRow,
   'name' | 'short_name' | 'icon' | 'color' | 'hint' | 'category_id' | 'priority' | 'better' | 'summary' | 'in_records'
->;
+> &
+  /**
+   * The template it came from, and whether its name and description still show the template's words in the page's
+   * language (step 5.13a, ADR 0018). Left out of an edit, they stay as they are; of a create, none.
+   */
+  Partial<Pick<MetricRow, 'template_key' | 'name_from_template' | 'hint_from_template'>>;
 
 /** How a metric is answered: a version's own columns. */
 export type AnswerFields = Pick<
@@ -176,6 +181,11 @@ export interface LevelDraft {
   color: string | null;
   /** Not offered any more: days that used it keep it. */
   retired: boolean;
+  /**
+   * A template's level ('none', 'low'…, step 5.13a): its name shows the template's words in the page's language. Left
+   * out of an edit, the level keeps the key it has.
+   */
+  key?: string | null;
 }
 
 /** A metric as it should be: the editor sends the whole of it, and the planner works out the rows that change. */
@@ -191,7 +201,7 @@ export interface MetricDraft {
    * A category made on screen 4 with this metric (its id is the draft's `category_id`): written in the same
    * transaction, so cancelling leaves no empty category behind.
    */
-  newCategory?: CategoryDraft & { id: string };
+  newCategory?: NewCategory;
   /**
    * The metric it comes after ("After Coffee: Journal", step 5.12), or null for none. Left out of an edit, the cue
    * stays as it is.

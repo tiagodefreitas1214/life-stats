@@ -69,7 +69,12 @@ const LABELS: Readonly<Record<string, string>> = {
   with: 'history.field.with',
   pause: 'history.field.pause',
   after: 'editor.save.after',
+  name_from_template: 'history.field.name_from_template',
+  hint_from_template: 'history.field.hint_from_template',
 };
+
+/** Fields History never shows: which template a metric came from is not something the user changes. */
+const shownField = (f: { field: string }) => f.field !== 'template_key';
 
 /** A metric's name, live or deleted; null for one erased since. */
 const metricName = (id: string): string | null =>
@@ -126,7 +131,7 @@ function pauseWords(value: unknown): string {
 /** What each field of an entry said before and after, in words. */
 export function linesOf(change: MetricChange, def: MetricDef, categoryOf: (id: string | null) => Piece): FieldLine[] {
   const from = change.from ?? localDayOf(change.at);
-  return change.fields.map((f) => ({
+  return change.fields.filter(shownField).map((f) => ({
     field: f.field,
     label: labelOf(f.field),
     before: valueOf(f.field, f.before, def, dayBefore(def, from), categoryOf),
@@ -144,12 +149,14 @@ export function changedLines(
   today: Day,
   categoryOf: (id: string | null) => Piece,
 ): FieldLine[] {
-  return fieldsChanged(draftOf(before), draftOf(after)).map((f) => ({
-    field: f.field,
-    label: labelOf(f.field),
-    before: valueOf(f.field, f.before, before, today, categoryOf),
-    after: valueOf(f.field, f.after, after, today, categoryOf),
-  }));
+  return fieldsChanged(draftOf(before), draftOf(after))
+    .filter(shownField)
+    .map((f) => ({
+      field: f.field,
+      label: labelOf(f.field),
+      before: valueOf(f.field, f.before, before, today, categoryOf),
+      after: valueOf(f.field, f.after, after, today, categoryOf),
+    }));
 }
 
 /** The day before `day`, unless that is before the metric's first day: a goal's words read on a version of then. */
@@ -219,6 +226,8 @@ function valueOf(
       return said(t(value === 'hm' ? 'history.timeFormat.hm' : 'history.timeFormat.decimal'));
     case 'required':
     case 'in_records':
+    case 'name_from_template':
+    case 'hint_from_template':
       return said(t(value ? 'history.yes' : 'history.no'));
     case 'when_blank':
       return said(t('history.whenBlank.' + String(value)));
