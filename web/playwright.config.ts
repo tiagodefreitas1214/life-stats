@@ -2,7 +2,8 @@
 // data in its own database in the browser (ADR 0012), and each test has a browser context of its own, so each starts
 // on a new database, which the page fills with the demo's made-up days. Nothing here can reach a real log.
 //
-//   npm run e2e                    build the page, then run every test
+//   npm run e2e                    build the page, then run every test: on the built page, and dev.spec.ts on the
+//                                  Vite dev server too (React's StrictMode runs each effect twice there)
 //   npx playwright test --ui       the same, step by step in Playwright's window
 //   npm run perf                   how fast it is on five years of made-up days (playwright.perf.config.ts)
 //
@@ -13,6 +14,7 @@ import { defineConfig, devices } from '@playwright/test';
 const env = (globalThis as { process?: { env: Record<string, string | undefined>; platform: string } }).process;
 const windows = env?.platform === 'win32';
 const PORT = 8790; // not the dev server's 5173, so a page you are working on keeps running
+const DEV_PORT = 8792; // the dev server of dev.spec.ts, not yours either
 /** Serve the built page on a port, for this config and the speed check's. */
 export const preview = (port: number) => ({
   command: `npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
@@ -23,11 +25,15 @@ export const preview = (port: number) => ({
   stderr: 'pipe' as const,
 });
 const executablePath = env?.env.PLAYWRIGHT_CHROMIUM_PATH;
+const browser = {
+  ...devices['Desktop Chrome'],
+  viewport: { width: 1280, height: 900 },
+  ...(windows && !executablePath ? { channel: 'msedge' } : {}),
+  ...(executablePath ? { launchOptions: { executablePath } } : {}),
+};
 
 export default defineConfig({
   testDir: 'e2e',
-  // On this computer only: the speed (playwright.perf.config.ts).
-  testIgnore: ['perf.spec.ts'],
   outputDir: 'test-results',
   // One after another: some tests time what the page does, and a busy machine would slow them.
   workers: 1,
@@ -48,13 +54,28 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 900 },
-        ...(windows && !executablePath ? { channel: 'msedge' } : {}),
-        ...(executablePath ? { launchOptions: { executablePath } } : {}),
-      },
+      // A project's testIgnore replaces the config's, so both are here: the speed runs on this computer only
+      // (playwright.perf.config.ts), and dev.spec.ts in the project below.
+      testIgnore: ['perf.spec.ts', 'dev.spec.ts'],
+      use: browser,
+    },
+    {
+      // The page as `npm run dev` serves it, where the user checks by hand: what only development mode does (StrictMode
+      // runs each effect twice) must not break it.
+      name: 'dev',
+      testMatch: ['dev.spec.ts'],
+      use: { ...browser, baseURL: `http://127.0.0.1:${DEV_PORT}` },
     },
   ],
-  webServer: preview(PORT),
+  webServer: [
+    preview(PORT),
+    {
+      command: `npx vite --host 127.0.0.1 --port ${DEV_PORT} --strictPort`,
+      url: `http://127.0.0.1:${DEV_PORT}/`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+  ],
 });

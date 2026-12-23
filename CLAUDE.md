@@ -50,7 +50,8 @@ npm run build                      # web/dist/, the built page
 npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
 npm run e2e                        # build, then end-to-end tests (Playwright) on `vite preview` (port 8790), each on
                                    # a new database filled with the demo; Edge on Windows, Chromium elsewhere;
-                                   # screenshots in test-results/screenshots/
+                                   # screenshots in test-results/screenshots/; and e2e/dev.spec.ts on the Vite dev
+                                   # server (port 8792), where StrictMode runs each effect twice
 npm run perf                       # speed on 5 years of made-up days (port 8791): a table and test-results/perf.json
 
 cd desktop; npm ci                 # once: the pinned Tauri CLI
