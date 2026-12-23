@@ -2,6 +2,7 @@
 // and after, named as the editor names it, the user's own text kept apart so it is never translated. What an undo
 // would do comes from the repository's own planner (planUndo), in the sentences an edit uses (effects.ts), with the
 // fields that stay because a later change set them again. No DOM.
+import { DEFS } from '../data';
 import { addDays } from '../metrics/calendar';
 import { liveVersions, versionOn, type MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
@@ -67,7 +68,14 @@ const LABELS: Readonly<Record<string, string>> = {
   state: 'history.field.state',
   with: 'history.field.with',
   pause: 'history.field.pause',
+  after: 'editor.save.after',
 };
+
+/** A metric's name, live or deleted; null for one erased since. */
+const metricName = (id: string): string | null =>
+  DEFS?.metrics.find((d) => d.metric.id === id)?.metric.name ??
+  DEFS?.deleted.find((d) => d.def.metric.id === id)?.def.metric.name ??
+  null;
 
 /** A field's name in the page's language; one this version doesn't know (from a later one) as it is stored. */
 export function labelOf(field: string): string {
@@ -187,6 +195,9 @@ function valueOf(
       return typeof value === 'string' ? [categoryOf(value)] : none();
     case 'pause':
       return said(pauseWords(value));
+    case 'after':
+      // The metric it comes after (step 5.12), by its name now, a deleted one's too.
+      return typeof value === 'string' && metricName(value) ? [{ text: metricName(value)!, user: true }] : none();
     case 'better':
       return said(t('editor.save.better.' + String(value)));
     case 'summary':

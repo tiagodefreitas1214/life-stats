@@ -1,8 +1,16 @@
-// A metric's definition as the readings use it: its row with every version, goal, level and pause it ever had,
+// A metric's definition as the readings use it: its row with every version, goal, level, pause and chain it ever had,
 // deleted ones included, since a value may still point to a version replaced on the same day (ADR 0015). Everything
 // "in force" on a day reads live rows only, through the same rule as model/read.ts.
 import { inForceOn, isGoal } from '../model/read';
-import type { Day, MetricGoalRow, MetricLevelRow, MetricPauseRow, MetricRow, MetricVersionRow } from '../model/types';
+import type {
+  Day,
+  MetricChainRow,
+  MetricGoalRow,
+  MetricLevelRow,
+  MetricPauseRow,
+  MetricRow,
+  MetricVersionRow,
+} from '../model/types';
 import { addDays } from './calendar';
 
 export interface MetricDef {
@@ -14,6 +22,8 @@ export interface MetricDef {
   /** Every level, retired and deleted ones included. */
   levels: readonly MetricLevelRow[];
   pauses: readonly MetricPauseRow[];
+  /** Its cue (step 5.12): the row naming the metric it comes after, deleted or not; at most one (a derived id). */
+  chains: readonly MetricChainRow[];
 }
 
 const byStart = <T extends { valid_from: Day }>(a: T, b: T) =>
@@ -51,6 +61,10 @@ export function goalOn(def: MetricDef, day: Day): MetricGoalRow | null {
   const goal = inForceOn(def.goals, day);
   return goal && isGoal(goal) ? goal : null;
 }
+
+/** The metric it comes after ("After Coffee: Journal"), or null: its live chain row's cue. */
+export const cueOf = (def: MetricDef): string | null =>
+  def.chains.find((c) => c.deleted_at === null)?.after_metric_id ?? null;
 
 /** True when a live pause covers `day`; an open pause covers every day from its start. */
 export const pausedOn = (def: MetricDef, day: Day): boolean =>

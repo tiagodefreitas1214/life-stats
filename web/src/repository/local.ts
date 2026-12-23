@@ -23,6 +23,7 @@ import type {
   Day,
   EraseRequestRow,
   MetricChangeRow,
+  MetricChainRow,
   MetricRow,
   EventRow,
   EventTagRow,
@@ -804,6 +805,9 @@ export class LocalRepository implements Repository {
   /** What a plan needs to know besides the metric: one time for every row it writes. */
   private async context(id: string | null): Promise<PlanContext> {
     const metrics = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics');
+    const chains = await this.db.query<MetricChainRow & Record<string, string>>(
+      'SELECT * FROM metric_chains WHERE deleted_at IS NULL',
+    );
     const history = id ? await this.changes(id) : [];
     const logged = id
       ? await this.db.query(
@@ -818,6 +822,7 @@ export class LocalRepository implements Repository {
       profileId: this.info.profile_id,
       deviceId: this.info.device_id,
       metrics,
+      chains,
       history,
       hasValues: logged.length > 0,
     };

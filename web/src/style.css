@@ -4017,3 +4017,10 @@ form.ed-body .del-actions {
 .setactions {
   margin: 0 0 10px;
 }
+
+/* "Next: Journal" on an answered card (step 5.12). */
+.nextline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}

@@ -192,6 +192,11 @@ export interface MetricDraft {
    * transaction, so cancelling leaves no empty category behind.
    */
   newCategory?: CategoryDraft & { id: string };
+  /**
+   * The metric it comes after ("After Coffee: Journal", step 5.12), or null for none. Left out of an edit, the cue
+   * stays as it is.
+   */
+  after?: string | null;
 }
 
 /** What an edit of a metric needs to know besides the draft. */

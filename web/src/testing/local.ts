@@ -39,6 +39,7 @@ export function definitionRows(defs: TestDefs, rows: RowMaker): DefinitionRows {
     goals: [] as unknown[],
     levels: [] as unknown[],
     pauses: [] as unknown[],
+    chains: [] as unknown[],
     settings: [] as unknown[],
     lists: [] as unknown[],
     listMetrics: [] as unknown[],

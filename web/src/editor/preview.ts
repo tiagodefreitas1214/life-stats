@@ -29,6 +29,9 @@ export interface Preview {
   changed: boolean;
 }
 
+/** Every metric the store holds, deleted ones too: a deleted one keeps its chains, and its name. */
+const allDefs = () => [...(DEFS?.metrics ?? []), ...(DEFS?.deleted.map((d) => d.def) ?? [])];
+
 /** What the planner needs, as on `today`, among the metrics the store holds. */
 export function contextOf(today: Day, context: EditContext): PlanContext {
   return {
@@ -36,7 +39,8 @@ export function contextOf(today: Day, context: EditContext): PlanContext {
     now: localStamp(),
     profileId: '',
     deviceId: '',
-    metrics: DEFS?.metrics.map((d) => d.metric) ?? [],
+    metrics: allDefs().map((d) => d.metric),
+    chains: allDefs().flatMap((d) => d.chains.filter((c) => c.deleted_at === null)),
     ...context,
   };
 }

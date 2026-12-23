@@ -10,8 +10,10 @@
 // - A goal set from a day replaces the later goal rows up to the next change of measurement; a rating's goal is
 //   written again on each new range, converted by percentage (goals.ts). A change of type or of the unit's size gives
 //   the goal the draft says from that day, or ends it.
+// - The cue ("After Coffee: Journal", step 5.12) is one row, changed in place; never the metric itself, never a
+//   circle (chains.ts).
 // - Every create and edit is one change row (history.ts, ADR 0016).
-import { firstDay, liveVersions, sameMeasurement, segmentOf, type MetricDef } from '../metrics/defs';
+import { cueOf, firstDay, liveVersions, sameMeasurement, segmentOf, type MetricDef } from '../metrics/defs';
 import { limitIssue, metricWarnings, validateMetric, type Issue, type IssueValues } from '../metrics/validate';
 import { newId } from '../model/ids';
 import { inOrder, place } from '../model/positions';
@@ -20,6 +22,7 @@ import { makeRows, type RowMaker } from '../model/rows';
 import type {
   Day,
   Instant,
+  MetricChainRow,
   MetricChangeRow,
   MetricGoalRow,
   MetricLevelRow,
@@ -38,6 +41,7 @@ import {
   type Intent,
   type Measure,
 } from './goals';
+import { chainIssues, writeCue } from './chains';
 import { changeRow, inHistoryOrder, type ParsedChange } from './history';
 import { checkDay } from './rules';
 import { RowSet, rowKey, same, type RowWrite } from './rowset';
@@ -92,6 +96,8 @@ export interface PlanContext {
   deviceId: string;
   /** Every metric row, deleted and archived ones included: for the order and the limit of active metrics. */
   metrics: readonly MetricRow[];
+  /** Every live chain row, whatever its ends: what a cue may not close a circle with. */
+  chains: readonly MetricChainRow[];
   /** The metric's history rows, in any order. */
   history: readonly MetricChangeRow[];
   /** True when anything is logged for the metric: levels put in another order then keep their ranking. */
@@ -150,6 +156,7 @@ export function draftOf(def: MetricDef): MetricDraft {
       retired: l.retired_from !== null,
     })),
     goal: g && isGoal(g) ? goalDraftOf(g, v.type, levels) : null,
+    after: cueOf(def),
   };
 }
 
@@ -172,6 +179,8 @@ export function fieldsChanged(a: MetricDraft, b: MetricDraft): FieldChange[] {
     out.push({ field: 'levels', before: a.levels, after: b.levels });
   }
   if (JSON.stringify(a.goal) !== JSON.stringify(b.goal)) out.push({ field: 'goal', before: a.goal, after: b.goal });
+  if ((a.after ?? null) !== (b.after ?? null))
+    out.push({ field: 'after', before: a.after ?? null, after: b.after ?? null });
   return out;
 }
 
@@ -240,7 +249,8 @@ export function finish(
   own: { before: Record<string, Own | null>; after: Record<string, Own> },
 ): Plan {
   const next = set.def();
-  const issues = [...validateMetric(next), ...slotIssues(next)];
+  const cueChanged = cueOf(next) !== cueOf(set.start);
+  const issues = [...validateMetric(next), ...slotIssues(next), ...chainIssues(next, ctx, cueChanged)];
   if (issues.length) throw new MetricRefused(issues);
   const { writes, before, after } = set.result();
   if (!writes.length) return { writes: [], change: null, next, warnings: [] };
@@ -295,9 +305,14 @@ export function planCreate(draft: MetricDraft, ctx: PlanContext): Plan {
   const goals = draft.goal
     ? [rows.goal(metric.id, draft.firstDay, goalColumns(draft.goal, draft.answer.type, scoreOf))]
     : [];
-  const next: MetricDef = { metric, versions: [version], goals, levels, pauses: [] };
+  const chains = draft.after ? [rows.chain(metric.id, draft.after)] : [];
+  const next: MetricDef = { metric, versions: [version], goals, levels, pauses: [], chains };
   const limit = limitIssue([...ctx.metrics, metric]);
-  const issues = [...validateMetric(next), ...(limit?.id === metric.id ? [limit] : [])];
+  const issues = [
+    ...validateMetric(next),
+    ...(limit?.id === metric.id ? [limit] : []),
+    ...chainIssues(next, ctx, true),
+  ];
   if (issues.length) throw new MetricRefused(issues);
 
   const inserted: RowWrite[] = [
@@ -305,6 +320,7 @@ export function planCreate(draft: MetricDraft, ctx: PlanContext): Plan {
     { table: 'metric_versions', insert: version },
     ...levels.map((l): RowWrite => ({ table: 'metric_levels', insert: l })),
     ...goals.map((g): RowWrite => ({ table: 'metric_goals', insert: g })),
+    ...chains.map((c): RowWrite => ({ table: 'metric_chains', insert: c })),
   ];
   const keyOf = (w: RowWrite) => rowKey(w.table as 'metrics', 'insert' in w ? w.insert.id : w.id);
   const change = changeRow(
@@ -341,6 +357,8 @@ export function planEdit(def: MetricDef, draft: MetricDraft, choices: EditChoice
   if (from < draft.firstDay) refuse(id, 'from', 'issue.fromBeforeFirst', 'must be on or after the first day');
 
   const base = draftOf(def);
+  // A draft that doesn't say its cue keeps the one it has.
+  if (draft.after === undefined) draft = { ...draft, after: base.after ?? null };
   const rows = makeRows(ctx.profileId, ctx.now);
   const changeId = newId();
   const set = new RowSet(def, ctx.now);
@@ -350,6 +368,7 @@ export function planEdit(def: MetricDef, draft: MetricDraft, choices: EditChoice
   const recorded: Record<string, Own> = {};
 
   editMetricRow(set, def, draft, ctx);
+  writeCue(set, draft.after ?? null, rows);
   moveFirstDay(set, def, draft.firstDay);
 
   // The answer.

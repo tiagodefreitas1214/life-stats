@@ -655,6 +655,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
         profileId: 'p',
         deviceId: 'd',
         metrics,
+        chains: [],
       };
       const planned = planEdit(before, draft, choices, ctx).next;
       const saved = await repo.editMetric(before.metric.id, draft, choices);

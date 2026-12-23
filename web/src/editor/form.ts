@@ -105,6 +105,8 @@ export interface Form {
   color: string | null;
   /** "Important" (step 5.10): first in its category on the Log and in Missing data; its priority 'high'. */
   important: boolean;
+  /** The metric it comes after ("After Coffee: Journal", step 5.12), or none. */
+  after: string | null;
   better: Better;
   /** True while "which way is good" holds what a goal filled in, or nothing chosen: a goal may fill it in again. */
   betterAuto: boolean;
@@ -176,6 +178,7 @@ export function newForm(name: string, today: Day): Form {
     icon: null,
     color: null,
     important: false,
+    after: null,
     better: 'neither',
     betterAuto: true,
     betterKept: null,
@@ -263,6 +266,7 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     icon: d.metric.icon,
     color: d.metric.color,
     important: d.metric.priority === 'high',
+    after: d.after ?? null,
     better: d.metric.better,
     // What the metric says is the user's: a goal fills in "which way is good" only where it says "neither".
     betterAuto: d.metric.better === 'neither',
@@ -539,6 +543,7 @@ export function draftOfForm(f: Form): Drafted {
             }))
           : (base?.levels ?? []),
       goal: base && sameGoalForm(f, base) ? base.goal : goal,
+      after: f.after,
       ...(f.newCategory && f.categoryId === f.newCategory.id
         ? { newCategory: { ...f.newCategory, name: f.newCategory.name.trim() } }
         : {}),

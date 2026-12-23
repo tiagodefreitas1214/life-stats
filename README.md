@@ -193,6 +193,11 @@ value you logged.
   paused day still counts as a slip. Metrics already paused on those days are left as they are, and the message says
   how many. Resume makes yesterday the last paused day. The message offers **Undo**; Pause and Resume are each an
   entry in History. Pausing past days never touches a value.
+- **After…** (screen 4, under More, "Comes after"): one metric this one follows, such as Journal after Coffee. Once
+  Coffee has a value or a Yes on the Log, its card says **Next: Journal**, which takes you to Journal's card. It
+  never moves the page or opens anything by itself, and doesn't show when Journal is answered, skipped, paused or
+  archived. A metric can't come after itself, and a circle is refused with the metrics on it named. Deleting either
+  hides the chain until it is restored; erasing either removes it.
 - **Delete,** in the same places (the editor's is "Delete this metric"), for a metric or a category, asks twice when
   anything was logged:
   1. What goes, counted ("Mood: 5 metrics, 640 values on 134 days", the names, the goals and History), the day it is

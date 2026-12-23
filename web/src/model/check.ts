@@ -9,6 +9,7 @@ import { limitIssue, MAX_NAME, tokenName, validateMetric, type Issue } from '../
 import type {
   MetricGoalRow,
   MetricLevelRow,
+  MetricChainRow,
   MetricPauseRow,
   MetricRow,
   MetricVersionRow,
@@ -244,6 +245,7 @@ function checkMetrics(rows: ReadonlyMap<TableName, readonly Row[]>, problems: Pr
   const goals = byMetric<MetricGoalRow>(rows.get('metric_goals')!);
   const levels = byMetric<MetricLevelRow>(rows.get('metric_levels')!);
   const pauses = byMetric<MetricPauseRow>(rows.get('metric_pauses')!);
+  const chains = byMetric<MetricChainRow>(rows.get('metric_chains')!);
   const metrics = (rows.get('metrics')! as unknown as MetricRow[]).filter((m) => !m.deleted_at);
   const issues: Issue[] = [];
   for (const metric of metrics) {
@@ -255,6 +257,7 @@ function checkMetrics(rows: ReadonlyMap<TableName, readonly Row[]>, problems: Pr
         goals: goals.get(id) ?? [],
         levels: [...(levels.get(id) ?? [])].sort((a, b) => a.position - b.position),
         pauses: pauses.get(id) ?? [],
+        chains: chains.get(id) ?? [],
       }),
     );
   }

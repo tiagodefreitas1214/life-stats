@@ -64,6 +64,7 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     profileId: info.profile_id,
     deviceId: info.device_id,
     metrics: metricRows,
+    chains: [],
     history,
     hasValues: false,
   });

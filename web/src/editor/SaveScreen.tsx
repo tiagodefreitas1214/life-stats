@@ -1,13 +1,15 @@
 // Screen 4: the preview and the last fields. The Log's own card for the metric as it would be saved, its line of
 // Stats in words, and what is already filled in: required, what a day with nothing logged shows, "Important", the
 // category, the icon and the colour; under
-// "More", which way is good, average or total, the first day, a short name and a description. Editing, it asks from
+// "More", which way is good, average or total, the first day, a short name, a description and the metric it comes
+// after ("After…", step 5.12). Editing, it asks from
 // when a change that starts from a day applies, and lists what the edit will do. Then what is still in the way, and
 // Save (in the dialog's footer); editing a metric in use, "Archive this metric" and "Delete this metric" last.
 import { useState } from 'react';
 import { colorVar, isColor } from '../colors';
 import { ColorChoice } from '../components/ColorChoice';
 import {
+  activeGroups,
   categoryColor,
   categoryLabel,
   DEFS,
@@ -205,6 +207,7 @@ export function SaveScreen(props: SaveProps) {
             />
           </Field>
         </div>
+        <AfterField form={form} change={change} problems={problems} self={props.self} />
       </details>
 
       {blockers.length || warnings.length ? (
@@ -485,6 +488,45 @@ function CategoryField({ form, change, problems }: Pick<ScreenProps, 'form' | 'c
         </div>
       ) : null}
     </>
+  );
+}
+
+/**
+ * "After…": the metric this one comes after, so once that one is answered on the Log its card says "Next: this one".
+ * Any other metric in use, in the Log's order; the one it comes after now stays offered while archived or deleted
+ * (its chain is only hidden then), marked so.
+ */
+function AfterField({
+  form,
+  change,
+  problems,
+  self,
+}: Pick<ScreenProps, 'form' | 'change' | 'problems'> & { self: string | null }) {
+  const offered = activeGroups().flatMap((g) => g.metrics.filter((d) => d.metric.id !== self));
+  const current = form.after;
+  const hidden =
+    current && !offered.some((d) => d.metric.id === current)
+      ? (DEFS?.metrics.find((d) => d.metric.id === current) ??
+        DEFS?.deleted.find((d) => d.def.metric.id === current)?.def)
+      : undefined;
+  const mark = (d: MetricDef) =>
+    d.metric.deleted_at !== null ? t('editor.save.afterDeleted') : isArchived(d) ? t('editor.save.afterArchived') : '';
+  return (
+    <Field field="after" label={t('editor.save.after')} problems={problems} hint={t('editor.save.afterHint')}>
+      <select
+        id={inputId('after')}
+        value={current ?? ''}
+        onChange={(e) => change({ after: e.currentTarget.value || null })}
+      >
+        <option value="">{t('editor.save.afterNone')}</option>
+        {offered.map((d) => (
+          <option key={d.metric.id} value={d.metric.id} data-user-text>
+            {d.metric.name}
+          </option>
+        ))}
+        {hidden ? <option value={hidden.metric.id}>{hidden.metric.name + ' · ' + mark(hidden)}</option> : null}
+      </select>
+    </Field>
   );
 }
 

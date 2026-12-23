@@ -2,7 +2,9 @@
 // <dialog>. The first says what goes, in numbers, the day it is erased and where to restore it until then; it offers
 // the export, and "Archive instead" as the button that stands out (not for what is archived already). The second
 // asks for the name typed as shown: only then does Delete work. Neither alone deletes anything; the repository
-// refuses a delete without the name too. Once deleted, a message gives the erase day, with Undo (restore).
+// refuses a delete without the name too. Once deleted, a message gives the erase day, with Undo (restore). The chains
+// it hides are named ("Journal after Coffee", step 5.12): they come back with a restore.
+import type { Piece } from './entries';
 import { useEffect, useId, useRef, useState } from 'react';
 import { t } from '../i18n';
 import type { DeleteSummary } from '../repository/types';
@@ -27,6 +29,41 @@ export function whatGoes(s: DeleteSummary, category: boolean): string {
     days: t('deleting.days', { count: s.days }),
   });
   return category ? t('deleting.metrics', { count: s.metrics }) + ', ' + amounts : amounts;
+}
+
+/** The live chains with one of `ids` at either end, in words: "Journal after Coffee, Tea after Journal". */
+function chainsOf(ids: readonly string[]): Piece[] {
+  const defs = [...(DEFS?.metrics ?? []), ...(DEFS?.deleted.map((d) => d.def) ?? [])];
+  const nameOf = (id: string) => defs.find((d) => d.metric.id === id)?.metric.name ?? '';
+  const going = new Set(ids);
+  return defs
+    .flatMap((d) => d.chains.filter((c) => c.deleted_at === null))
+    .filter((c) => going.has(c.metric_id) || going.has(c.after_metric_id))
+    .flatMap((c, i): Piece[] => [
+      ...(i ? [{ text: ', ' }] : []),
+      ...chainWords(nameOf(c.metric_id), nameOf(c.after_metric_id)),
+    ]);
+}
+
+/** "Journal after Coffee": both names the user's own, the words between in the page's language. */
+function chainWords(name: string, cue: string): Piece[] {
+  const [A, B] = ['{{name}}', '{{cue}}'];
+  const words = t('deleting.chainItem', { name: A, cue: B });
+  const out: Piece[] = [];
+  let rest = words;
+  while (rest) {
+    const at = [rest.indexOf(A), rest.indexOf(B)].filter((i) => i >= 0);
+    const first = at.length ? Math.min(...at) : -1;
+    if (first < 0) {
+      out.push({ text: rest });
+      break;
+    }
+    if (first > 0) out.push({ text: rest.slice(0, first) });
+    const isName = rest.startsWith(A, first);
+    out.push({ text: isName ? name : cue, user: true });
+    rest = rest.slice(first + (isName ? A : B).length);
+  }
+  return out;
 }
 
 export function DeleteDialog({ open }: { open: DeleteOpen }) {
@@ -72,6 +109,11 @@ export function DeleteDialog({ open }: { open: DeleteOpen }) {
   };
 
   const names = summary.names.slice(0, NAMES_SHOWN).join(', ') + (summary.names.length > NAMES_SHOWN ? ', …' : '');
+  const chains = chainsOf(
+    def
+      ? [def.metric.id]
+      : (DEFS?.metrics.filter((d) => d.metric.category_id === categoryId) ?? []).map((d) => d.metric.id),
+  );
   return (
     <dialog
       ref={dialog}
@@ -112,7 +154,16 @@ export function DeleteDialog({ open }: { open: DeleteOpen }) {
             </li>
             <li>{t(category ? 'deleting.theirRows' : 'deleting.itsRows')}</li>
             {summary.lists ? <li>{t('deleting.lists', { count: summary.lists })}</li> : null}
-            {summary.chains ? <li>{t('deleting.chains', { count: summary.chains })}</li> : null}
+            {summary.chains ? (
+              <li>
+                {t('deleting.chains', { count: summary.chains })}
+                {chains.length ? (
+                  <div className="hint">
+                    <Words pieces={chains} />
+                  </div>
+                ) : null}
+              </li>
+            ) : null}
           </ul>
           {category ? <p>{t('deleting.moveFirst')}</p> : null}
           <p>{t('deleting.restoreUntil', { day })}</p>
