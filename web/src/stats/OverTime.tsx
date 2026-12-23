@@ -17,6 +17,7 @@ import { fmt, fmt1, fmtClock, isHM, listDays, plural, shortDate } from '../util'
 import { chooseCompare, chooseDates, chooseGran, chooseMetric, type StatsPlace } from './place';
 import { UNIT_WORD, chartGran, legendItems, overTime, seriesSummary, type Series } from './series';
 import { ArchivedMark } from '../components/ArchivedMark';
+import { Icon } from '../icons/Icon';
 
 const GRANS: Gran[] = ['day', 'week', 'month'];
 /** "Day", "Week", "Month": a grouping's button, and the table's first column. */
@@ -88,6 +89,7 @@ export function OverTime(p: {
         <div key={s.s.key + k} className="series" style={catVars(s.s.cat)}>
           <div className="serieshead">
             <CatDot />
+            <Icon name={s.s.def.metric.icon} />
             <b data-user-text>{s.s.name}</b>
             <ArchivedMark def={s.s.def} />
             <span>{seriesSummary(s, chart.gran)}</span>

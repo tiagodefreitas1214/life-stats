@@ -9,7 +9,16 @@ import { makeRows } from '../model/rows';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
-import { defOf, logged, memoryRepository, seedStore, TEST_PROFILE, versionOf } from '../testing/fixtures';
+import {
+  ANGER_FACES,
+  defOf,
+  logged,
+  memoryRepository,
+  seedStore,
+  TEST_PROFILE,
+  versionOf,
+  wordlessLevels,
+} from '../testing/fixtures';
 import { levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import { longDate } from '../util';
@@ -247,6 +256,20 @@ test('a rating with more than 7 values (1 to 10 in whole steps) gets the slider,
   render(<LogView />);
   const slider = within(card('Energy')).getByRole('slider', { name: 'Energy' }) as HTMLInputElement;
   expect([slider.min, slider.max, slider.step]).toEqual(['1', '10', '1']);
+});
+
+test('a level named only with an emoji is said, and found, with its description; its tooltip stays', async () => {
+  seedStore({ define: (rows) => wordlessLevels(rows, 'anger', ANGER_FACES) });
+  render(<LogView />);
+  const anger = within(card('Anger')).getByRole('group', { name: 'Anger' });
+  const angry = within(anger).getByRole('button', { name: '😠 A while' });
+  expect(angry.textContent).toBe('😠');
+  expect(angry.title).toBe('A while');
+  fireEvent.click(angry);
+  expect(pressed(anger)).toEqual(['😠']);
+  // A name with words is said alone: its description is the tooltip.
+  seedStore();
+  expect(screen.queryByRole('button', { name: 'Moderate A while' })).toBeNull();
 });
 
 test('levels: none is chosen on a new day, the lowest is the hint; pressing the chosen one again takes it back', async () => {

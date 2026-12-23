@@ -3,7 +3,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { readingOn, setWeekStart } from '../data';
 import { bucketsOf, goalSummary, shownOf, statOf, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
-import { defOf, logged, seedMetrics, seedStore, versionOf } from '../testing/fixtures';
+import { ANGER_FACES, defOf, logged, seedMetrics, seedStore, versionOf, wordlessLevels } from '../testing/fixtures';
 import { loggedOn, TestMetric, typed } from '../testing/metric';
 import { listDays } from '../util';
 import { metricId } from '../testing/local';
@@ -243,6 +243,15 @@ test('a mood metric over five weeks gets a trend line and marks the timeline’s
   expect(moved.mark).toBe(true);
   expect(moved.extra).toContain('◆ Moved house');
   expect(chartSeries(shown('sleep'), buckets, 'day').pts.some((p) => p.mark)).toBe(false); // Body: no markers
+});
+
+test('a level named only with an emoji: the tooltip, the card’s count and the table say it as it is', () => {
+  seedStore({ ...statsLog(), define: (rows) => wordlessLevels(rows, 'anger', ANGER_FACES) });
+  const day = chartSeries(shown('anger'), bucketsOf('2026-12-07', '2026-12-07', 'day'), 'day');
+  expect(day.pts[0]?.valueStr).toBe('😠');
+  expect(loggedCell(shown('anger'), '2026-12-07')).toEqual({ cls: 'yes', text: '😠', name: true });
+  // The Stats card's count of each level: "2 🙂 · 1 😠 · 0 🤬".
+  expect(statOf(shown('anger'), '2026-11-02', '2026-12-07').sub).toMatch(/^\d+ 🙂 · \d+ 😠 · \d+ 🤬$/);
 });
 
 test('a week of yes/no habits: its days, its goal and ideal lines, and the days that count', () => {

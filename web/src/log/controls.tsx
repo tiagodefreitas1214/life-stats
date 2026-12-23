@@ -5,6 +5,8 @@
 // kept last value is only a hint: pressing or typing it stores it as a real answer.
 import { useRef, useState, type CSSProperties } from 'react';
 import { t } from '../i18n';
+import { hasWords } from '../metrics/validate';
+import type { MetricLevelRow } from '../model/types';
 import type { Answer } from '../repository/types';
 import { tidy } from '../repository/save';
 import { fmt, fmtClock, inputNumber, parseNumber } from '../util';
@@ -103,6 +105,14 @@ function ScaleButtons({ card, shown, onChange }: ControlProps) {
 }
 
 /**
+ * What a screen reader says for a level: its name, and for a name with no letter or digit ("😀") its description too,
+ * which the validator requires there. Other names are said alone, the description staying the tooltip.
+ */
+export function spokenLevel(l: Pick<MetricLevelRow, 'name' | 'hint'>): string | undefined {
+  return hasWords(l.name) || !l.hint?.trim() ? undefined : l.name + ' ' + l.hint.trim();
+}
+
+/**
  * One button per level in use that day (None / Low / Moderate / High), sent by its id. The default shows as a hint;
  * pressing the chosen level again takes it back. A retired level the day was logged with stays, marked.
  */
@@ -125,6 +135,7 @@ function Levels({ card, shown, onChange }: ControlProps) {
             aria-pressed={shown.level === l.id}
             className={[hint ? 'suggested' : '', retired ? 'retired' : ''].filter(Boolean).join(' ') || undefined}
             title={(retired ? t('log.retired') : hint ? t('log.defaultHint') : l.hint) || undefined}
+            aria-label={spokenLevel(l)}
             onClick={() => onChange(shown.level === l.id ? null : { level: l.id })}
           >
             {l.name}

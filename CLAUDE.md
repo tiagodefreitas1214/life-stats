@@ -175,7 +175,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     readings), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
     goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
-    name). `model/`: the data model, schema version 2 (ADR
+    name). `icons/`: a metric's icon (ADR 0017): Lucide's SVG files copied unchanged into `icons/lucide/` with its
+    `LICENSE` (also in `web/public/third-party-notices.txt`, which ships in `web/dist`; `icons.test.ts` checks both),
+    `icons.ts` (the offered list in screen 4's order, each file read once, the search in both languages) and
+    `Icon.tsx` (drawn inline in `currentColor`, hidden from screen readers beside the name; a name it doesn't offer
+    draws nothing); screen 4's field is `editor/IconField.tsx`. `model/`: the data model, schema version 2 (ADR
     0013, 0015), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,

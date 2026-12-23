@@ -1,5 +1,6 @@
 // The page in Spanish (plan step 3.7): the language changes from Settings without a reload, stays after one, and no
-// English text from the page's own words is left on any tab. Names the user wrote ([data-user-text]) are skipped:
+// English text from the page's own words is left on any tab, nor on the creator's last screen, where an icon is found
+// by a Spanish word. Names the user wrote ([data-user-text]) are skipped:
 // they are never translated. The test puts the language back at the end, as the other tests expect English.
 import type { Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
@@ -61,6 +62,7 @@ async function englishOn(page: Page): Promise<string[]> {
 }
 
 test('in Spanish no English is left on any tab, and the choice stays after a reload', async ({ page }) => {
+  test.slow(); // every tab, reloaded, then the creator's four screens
   await openView(page, 'settings');
   await page.evaluate(() => Object.assign(window, { notReloaded: true }));
   await choose(page, 'Language', 'Español');
@@ -93,6 +95,24 @@ test('in Spanish no English is left on any tab, and the choice stays after a rel
       await page.locator('#missing-skipped summary').click();
     left.push(...(await englishOn(page)).map((x) => view + ': ' + x));
   }
+
+  // The creator's last screen, in Spanish too; and an icon found by a Spanish word.
+  await page.goto('/#settings');
+  await page.reload();
+  await page.locator('#setting-metrics').getByRole('button', { name: '+ Nueva métrica' }).click();
+  const d = page.getByRole('dialog');
+  await d.getByRole('textbox', { name: 'Nombre' }).fill('Descanso');
+  await d.getByRole('button', { name: 'Crear «Descanso»' }).click();
+  await d.getByRole('radio', { name: /^Sí \/ no/ }).check();
+  await d.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await d.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await d.getByRole('searchbox', { name: 'Buscar iconos' }).fill('sueño');
+  left.push(...(await englishOn(page)).map((x) => 'creator: ' + x));
+  await d.getByRole('radio', { name: 'Luna' }).check();
+  await d.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(d).toBeHidden();
+  const row = page.locator('#setting-metrics li').filter({ hasText: 'Descanso' });
+  await expect(row.locator('svg.icon')).toBeVisible();
   expect(left, 'English on the Spanish page').toEqual([]);
 
   // Back to the default, which is English in this browser.

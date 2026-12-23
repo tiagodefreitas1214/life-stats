@@ -37,6 +37,13 @@ export function t(key: string, options?: Record<string, unknown>): string {
   return i18next.t(key, options as never) as unknown as string;
 }
 
+/** A text in a given language, whatever the page speaks (the page's own when `lng` is left out). */
+export function tIn(lng: Language | undefined, key: string, options?: Record<string, unknown>): string {
+  if (!lng) return t(key, options);
+  start();
+  return i18next.t(key, { ...options, lng } as never) as unknown as string;
+}
+
 /** The language the page speaks now. */
 export function language(): Language {
   start();

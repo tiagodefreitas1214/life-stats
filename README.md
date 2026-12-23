@@ -125,8 +125,11 @@ value you logged.
   3. **A goal, or none:** reach, stay under, stay between, a total, an average, a number of days, or "none at all".
      Each has its period and an optional ideal, and shows an example in your own unit.
   4. **Preview and save:** the card as the Log will draw it and a line of Stats. Then whether it is required, what a
-     day with nothing logged shows, its category, and under "More" its short name, hint, which way is good, how it
-     sums up and its first day.
+     day with nothing logged shows, its category, an icon (about 60, found by a word in English or Spanish), and
+     under "More" its short name, hint, which way is good, how it sums up and its first day.
+- **Icons** show beside the metric's name on its Log card, its Stats card and chart, the Timeline's month in numbers
+  and Settings → Metrics. A level's name can be an emoji ("😀"); one with no letter or digit needs a description,
+  which a screen reader reads.
 - **Change one** with Edit, in each Log card's ⋯ menu or in Settings → Metrics.
   - The editor opens on the last screen, and the step bar reaches every screen.
   - Before you save, it says what will change, with counts from your log ("22 days from 1 Dec were logged on 0 to
@@ -300,3 +303,7 @@ using, copying, modifying or distributing it needs written permission. See [LICE
 
 The typefaces in `web/public/fonts/` (Geist, IBM Plex, Inter, Newsreader, Plus Jakarta Sans) are under the SIL Open
 Font License; their licence texts are next to them.
+
+The metric icons in `web/src/icons/lucide/` are [Lucide](https://lucide.dev)'s, copied unchanged from its release
+1.96.0, under the ISC licence (those derived from Feather also under MIT). Their licence is next to them and in
+`web/public/third-party-notices.txt`, which ships with the page (ADR 0017).

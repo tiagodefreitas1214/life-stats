@@ -22,7 +22,8 @@ import { loadDay, setDayUi } from './log/session';
 import { addDays } from './metrics/calendar';
 import { versionOn } from './metrics/defs';
 import type { LoggedTap, LoggedValue } from './metrics/reading';
-import { validateMetric } from './metrics/validate';
+import { hasWords, validateMetric } from './metrics/validate';
+import { ICONS, isIcon } from './icons/icons';
 import { MissingView } from './missing/MissingView';
 import { makeRows } from './model/rows';
 import type { MetricGoalRow, MetricLevelRow, MetricRow, MetricVersionRow } from './model/types';
@@ -179,6 +180,8 @@ function randomMetric(position: number): TestMetric {
     name: r.pick(NAMES) + (chance(0.5) ? ` ${position}` : ''),
     short_name: chance(0.2) ? r.pick(['S', 'Zz', 'x'.repeat(30)]) : null,
     hint: chance(0.3) ? 'How it went' : null,
+    // An offered icon, one from a later version (drawn as nothing), or none.
+    icon: chance(0.6) ? r.pick(ICONS) : chance(0.2) ? 'an-icon-from-a-later-version' : null,
     category_id: r.pick([null, ...CATEGORIES.map((c) => c.id)]),
     position,
     better: r.pick(['higher', 'lower', 'neither'] as const),
@@ -208,14 +211,18 @@ function randomMetric(position: number): TestMetric {
 /** 1 to 8 levels, some retired, deleted or offered from a later day; now and then two of the same score or name. */
 function addLevels(m: TestMetric) {
   for (let k = int(1, 8); k > 0; k--) {
+    // Now and then a name with no words ("😀"): the validator wants its description, which it mostly has.
+    const wordless = chance(0.25);
     m.level(
-      r.pick(['None', 'Low', 'Some', 'High', 'Very high', '']) + (chance(0.8) ? ` ${k}` : ''),
+      wordless
+        ? r.pick(['😀', '😐', '😞', '★★', '🔥 ']) + '✨'.repeat(k % 3)
+        : r.pick(['None', 'Low', 'Some', 'High', 'Very high', '']) + (chance(0.8) ? ` ${k}` : ''),
       defined<Partial<MetricLevelRow>>({
         score: chance(0.05) ? int(0, 3) : undefined,
         retired_from: chance(0.15) ? r.pick(DAYS) : undefined,
         deleted_at: chance(0.05) ? NOW : undefined,
         from_day: chance(0.1) ? r.pick(DAYS) : undefined,
-        hint: chance(0.2) ? 'What it means' : undefined,
+        hint: chance(wordless ? 0.9 : 0.2) ? 'What it means' : undefined,
       }),
     );
   }
@@ -370,6 +377,11 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     expect(metrics.some((m) => m.levels.some((l) => l.retired_from !== null))).toBe(true);
     expect(metrics.some((m) => m.versions.length > 1) && metrics.some((m) => m.pauses.length > 0)).toBe(true);
     expect(metrics.some((m) => m.metric.state === 'paused')).toBe(true);
+    expect(
+      metrics.some((m) => isIcon(m.metric.icon)) && metrics.some((m) => m.metric.icon && !isIcon(m.metric.icon)),
+    ).toBe(true);
+    const live = metrics.flatMap((m) => (m.versions.at(-1)?.type === 'level' ? m.levels : []));
+    expect(live.some((l) => !hasWords(l.name) && l.retired_from === null && !l.deleted_at)).toBe(true);
   });
 
   test('the Log, on days with values that fit, values that don’t, and nothing', () => {
