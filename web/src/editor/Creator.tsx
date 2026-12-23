@@ -199,7 +199,11 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
         e.preventDefault();
         close();
       }}
-      onClose={() => getEditorState().open && closeEditor()}
+      onClose={(e) => {
+        // Development's StrictMode opens the dialog, closes it and opens it again: the first close's event arrives
+        // once it is open again, and must not close it.
+        if (!e.currentTarget.open && getEditorState().open) closeEditor();
+      }}
     >
       <div className="ed-top">
         <button

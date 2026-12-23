@@ -62,7 +62,10 @@ export function History({ open, def }: { open: HistoryOpen; def: MetricDef }) {
         e.preventDefault();
         closeEditor();
       }}
-      onClose={() => getEditorState().history && closeEditor()}
+      onClose={(e) => {
+        // As the creator's: the late close event of StrictMode's first close must not close it again.
+        if (!e.currentTarget.open && getEditorState().history) closeEditor();
+      }}
     >
       <div className="ed-top">
         <div className="ed-where">
