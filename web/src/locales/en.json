@@ -928,6 +928,8 @@
       "iconSearchPlaceholder": "sleep, gym, money…",
       "noIcon": "No icon",
       "iconNone": "No icon for “{{q}}”. Try another word.",
+      "color": "Colour",
+      "categoryColor": "The category’s colour",
       "more": "More",
       "betterLabel": "Which way is good",
       "better": {
@@ -1080,6 +1082,7 @@
     "levelTwin": "Another level is already called “{{name}}”.",
     "levelHint": "“{{name}}” has no words: give it a description, which screen readers read out.",
     "iconFormat": "This icon’s name can’t be read.",
+    "colorFormat": "This colour’s name can’t be read.",
     "levelScore": "Two levels have the same rank.",
     "goalStrictValue": "“Strict” is on or off.",
     "weekdays": "Pick at least one weekday.",
@@ -1487,5 +1490,15 @@
       "label": "Sweets",
       "words": "sugar, candy, snacks, cut down"
     }
+  },
+  "color": {
+    "blue": "Blue",
+    "orange": "Orange",
+    "green": "Green",
+    "violet": "Violet",
+    "pink": "Pink",
+    "teal": "Teal",
+    "red": "Red",
+    "gold": "Gold"
   }
 }

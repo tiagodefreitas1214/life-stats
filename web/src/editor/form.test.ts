@@ -278,14 +278,14 @@ describe('editing', () => {
   test('what the screens don’t show goes back as it was: a time format, a level’s colour', () => {
     seedStore({
       define: (rows) => {
-        rows.levels.find((l) => l.name === 'High')!.color = '#aa3344';
+        rows.levels.find((l) => l.name === 'High')!.color = 'red';
         rows.metrics.find((m) => m.name === 'Sleep')!.icon = 'moon';
       },
     });
     const screen = draftOf(withChange(opened('screen'), { max: '20' }));
     expect(screen.answer.time_format).toBe('hm');
     expect(draftOf(withChange(opened('anger'), { name: 'Rage' })).levels.find((l) => l.name === 'High')?.color).toBe(
-      '#aa3344',
+      'red',
     );
     expect(draftOf(withChange(opened('sleep'), { name: 'Rest' })).metric.icon).toBe('moon');
   });

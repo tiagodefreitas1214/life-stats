@@ -24,6 +24,7 @@ import { versionOn } from './metrics/defs';
 import type { LoggedTap, LoggedValue } from './metrics/reading';
 import { hasWords, validateMetric } from './metrics/validate';
 import { ICONS, isIcon } from './icons/icons';
+import { COLORS, isColor } from './colors';
 import { MissingView } from './missing/MissingView';
 import { makeRows } from './model/rows';
 import type { MetricGoalRow, MetricLevelRow, MetricRow, MetricVersionRow } from './model/types';
@@ -182,6 +183,7 @@ function randomMetric(position: number): TestMetric {
     hint: chance(0.3) ? 'How it went' : null,
     // An offered icon, one from a later version (drawn as nothing), or none.
     icon: chance(0.6) ? r.pick(ICONS) : chance(0.2) ? 'an-icon-from-a-later-version' : null,
+    color: chance(0.5) ? r.pick(COLORS) : chance(0.2) ? 'a-colour-from-a-later-version' : null,
     category_id: r.pick([null, ...CATEGORIES.map((c) => c.id)]),
     position,
     better: r.pick(['higher', 'lower', 'neither'] as const),
@@ -379,6 +381,9 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     expect(metrics.some((m) => m.metric.state === 'paused')).toBe(true);
     expect(
       metrics.some((m) => isIcon(m.metric.icon)) && metrics.some((m) => m.metric.icon && !isIcon(m.metric.icon)),
+    ).toBe(true);
+    expect(
+      metrics.some((m) => isColor(m.metric.color)) && metrics.some((m) => m.metric.color && !isColor(m.metric.color)),
     ).toBe(true);
     const live = metrics.flatMap((m) => (m.versions.at(-1)?.type === 'level' ? m.levels : []));
     expect(live.some((l) => !hasWords(l.name) && l.retired_from === null && !l.deleted_at)).toBe(true);

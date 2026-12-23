@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { ProgressBar } from '../components/ProgressBar';
 import { t } from '../i18n';
+import { metricVars } from '../data';
 import { Icon } from '../icons/Icon';
 import type { ReadingMark } from '../metrics/reading';
 import type { Answer } from '../repository/types';
@@ -32,7 +33,7 @@ export function MetricCard({ card, shown, touched, week, onChange, id, menu, tap
   const mark = markKey(touched ? [] : card.reading.marks);
   const keptFrom = !touched && card.reading.kind === 'last' ? card.reading.from : null;
   return (
-    <div className="metric" id={id}>
+    <div className="metric" id={id} style={metricVars(card.def)}>
       <div className="top">
         <div>
           <div className="name" data-user-text>

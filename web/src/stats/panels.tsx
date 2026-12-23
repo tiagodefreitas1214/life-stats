@@ -165,6 +165,8 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: Metr
                     </th>
                     {w.order
                       .map((i) => [i, r.cells[i]!] as const)
+                      // A tint of 6% to 44% of the metric's colour under its number: e2e/colors.spec.ts checks
+                      // the number's contrast on the strongest, in every look.
                       .map(([i, c]) => (
                         <td
                           key={i}

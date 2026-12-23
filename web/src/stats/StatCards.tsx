@@ -5,7 +5,7 @@ import { CardBoundary } from '../components/CardBoundary';
 import { CatHead } from '../components/CatHead';
 import { ProgressBar } from '../components/ProgressBar';
 import { Sparkline } from '../charts/Sparkline';
-import { catVars, groupedDefs } from '../data';
+import { catVars, groupedDefs, metricVars } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { goalText, granFor, shownOf, statOf, statusWord, type Gran } from '../stats';
@@ -62,6 +62,7 @@ function StatCard(p: {
   return (
     <div
       className="statcard"
+      style={metricVars(p.def)}
       data-key={shown.key}
       role="button"
       tabIndex={0}

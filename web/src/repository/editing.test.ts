@@ -215,14 +215,14 @@ for (const [name, makeRepository] of REPOSITORIES) {
       const before = await def('sleep');
       const mood = (await repo.getDefinitions()).categories.find((c) => c.name === 'Mood')!.id;
       const after = await edit('sleep', (d) => {
-        Object.assign(d.metric, { name: 'Rest', hint: 'In bed', icon: 'moon', color: '#336699', priority: 'high' });
+        Object.assign(d.metric, { name: 'Rest', hint: 'In bed', icon: 'moon', color: 'teal', priority: 'high' });
         d.metric.category_id = mood;
       });
       expect(after.metric).toMatchObject({
         name: 'Rest',
         hint: 'In bed',
         icon: 'moon',
-        color: '#336699',
+        color: 'teal',
         priority: 'high',
         category_id: mood,
       });

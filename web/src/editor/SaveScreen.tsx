@@ -1,11 +1,11 @@
 // Screen 4: the preview and the last fields. The Log's own card for the metric as it would be saved, its line of
 // Stats in words, and what is already filled in: required, what a day with nothing logged shows, the category, the
-// icon; under
+// icon and the colour; under
 // "More", which way is good, average or total, the first day, a short name and a description. Editing, it asks from
 // when a change that starts from a day applies, and lists what the edit will do. Then what is still in the way, and
 // Save (in the dialog's footer).
 import { useState } from 'react';
-import { DEFS, weekStart } from '../data';
+import { categoryColor, DEFS, weekStart } from '../data';
 import { t } from '../i18n';
 import { MetricCard } from '../log/MetricCard';
 import { cardOf, shownOf } from '../log/model';
@@ -23,6 +23,7 @@ import { blankChoices } from './form';
 import type { FieldLine } from './entries';
 import { sideWords, type GoalPreview } from './goalPreview';
 import { Words } from './History';
+import { ColorField } from './ColorField';
 import { IconField } from './IconField';
 import { goalLine, statsLine } from './preview';
 import type { ScreenProps } from './screen';
@@ -110,6 +111,12 @@ export function SaveScreen(props: SaveProps) {
         </select>
       </Field>
       <IconField value={form.icon} onChange={(icon) => change({ icon })} problems={problems} />
+      <ColorField
+        value={form.color}
+        onChange={(color) => change({ color })}
+        categoryColor={categoryColor(form.categoryId)}
+        problems={problems}
+      />
 
       <details className="ed-more">
         <summary>{t('editor.save.more')}</summary>

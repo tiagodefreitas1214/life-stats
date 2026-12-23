@@ -163,6 +163,14 @@ test('an icon is checked only for its spelling: one this version doesn’t offer
   }
 });
 
+test('a colour is a token name, checked only for its spelling: never a hex value', () => {
+  expect(where(metric({}, undefined, { color: 'teal' }))).toEqual([]);
+  expect(where(metric({}, undefined, { color: 'a-later-colour' }))).toEqual([]);
+  for (const color of ['#336699', 'Teal', 'rgb(0,0,0)', '']) {
+    expect(where(metric({}, undefined, { color })), color).toEqual(['metrics.color']);
+  }
+});
+
 describe('a level named only with an emoji or symbols needs its description, which a screen reader reads', () => {
   test('"😀" alone is refused at its description; with one, or with a word beside it, it passes', () => {
     const bare = levels('😐', '😀');

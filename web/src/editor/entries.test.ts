@@ -115,6 +115,12 @@ describe('entries', () => {
     expect(await linesSaid('sleep', later!)).toEqual(['Icon: Moon → a-later-icon']);
   });
 
+  test('a colour by its name in the page’s language; none is the category’s colour', async () => {
+    await edit('sleep', (d) => (d.metric.color = 'teal'));
+    const [change] = await history('sleep');
+    expect(await linesSaid('sleep', change!)).toEqual(['Colour: The category’s colour → Teal']);
+  });
+
   test('levels named only with an emoji: each said with its description', async () => {
     await edit('anger', (d) => d.levels.forEach((l, i) => (l.name = ANGER_FACES[i]!)));
     const [change] = await history('anger');
@@ -243,7 +249,7 @@ describe('what changes, before saving', () => {
     ['name', 'sleep', (d) => (d.metric.name = 'Rest')],
     ['short_name', 'sleep', (d) => (d.metric.short_name = 'Zz')],
     ['icon', 'sleep', (d) => (d.metric.icon = 'moon')],
-    ['color', 'sleep', (d) => (d.metric.color = '#336699')],
+    ['color', 'sleep', (d) => (d.metric.color = 'teal')],
     ['hint', 'sleep', (d) => (d.metric.hint = 'Hours asleep')],
     ['category_id', 'sleep', (d) => (d.metric.category_id = categoryId('mood'))],
     ['priority', 'sleep', (d) => (d.metric.priority = 'high')],

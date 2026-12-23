@@ -633,6 +633,13 @@ was built.
 - The colours are for icons, edges and chart lines, never for text. Each needs 3:1 against `--bg`, `--surface` and
   `--raised` in every look (WCAG AA for graphics); a place that uses one as text needs 4.5:1. Softer colours are
   preferred, with one shade per mode where that passes: the Redesign will keep one light and one dark look.
+- Built (5.8b): 8 colours (blue, orange, green, violet, pink, teal, red, gold), stored by name, one shade per mode,
+  the same in every style and palette. Light mode has the lightest shade that passes 3:1 in every light look; dark
+  mode has a soft one, about 5.4:1 or more. A category's colour by its place is one of the first five; "Other" is grey
+  until it has a colour of its own. A metric's colour is its own, else its category's; the creator's first choice is
+  "The category's colour". The colour is the card's top edge, the icon, the chart's series and the row's left edge in
+  Settings; the one text on a colour is Stats' weekday heat map, whose numbers keep 4.5:1 on its strongest tint.
+- History says a colour by its name in the page's language ("Teal"), and no colour as "The category's colour".
 - The validator checks only the format of an icon's or a colour's name. A name it doesn't know (one from a later
   version) shows no icon, or the category's colour, and is never refused.
 - A level's name may be or hold an emoji. A level whose name has no letter or digit ("😀") needs its description,

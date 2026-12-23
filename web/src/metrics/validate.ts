@@ -38,9 +38,8 @@ type Said = Omit<Issue, 'table' | 'id'>;
 const said = (field: string, code: string, reason: string, values?: IssueValues): Said =>
   values ? { field, code, values, reason } : { field, code, reason };
 
-/** How an icon's name is spelled: "moon", "gamepad-2" (icons/icons.ts). */
-const ICON_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const MAX_ICON = 40;
+/** How an icon's or a colour's name is spelled: "moon", "gamepad-2", "blue" (icons/icons.ts, colors.ts). */
+const tokenName = (name: string): boolean => name.length <= 40 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
 
 /** Every problem with one metric's definition: its row, its live versions, levels and goals. Empty when it is fine. */
 export function validateMetric(def: MetricDef): Issue[] {
@@ -53,9 +52,13 @@ export function validateMetric(def: MetricDef): Issue[] {
       said('name', 'issue.nameLength', `must be 1 to ${MAX_NAME} characters, not only spaces`, { max: MAX_NAME }),
     );
   }
-  // Only the icon's spelling: a name this version doesn't offer (one from a later version) shows no icon, never refused.
-  if (m.icon !== null && (m.icon.length > MAX_ICON || !ICON_NAME.test(m.icon))) {
+  // Only the spelling of an icon's or a colour's name: one this version doesn't offer (from a later version) shows no
+  // icon, or the category's colour, and is never refused.
+  if (m.icon !== null && !tokenName(m.icon)) {
     onMetric(said('icon', 'issue.iconFormat', 'an icon is named in lower-case letters, digits and dashes'));
+  }
+  if (m.color !== null && !tokenName(m.color)) {
+    onMetric(said('color', 'issue.colorFormat', 'a colour is named in lower-case letters, digits and dashes'));
   }
   const versions = def.versions.filter((v) => v.deleted_at === null).sort(byStart);
   if (m.summary !== null && !versions.some((v) => v.type === 'number')) {
