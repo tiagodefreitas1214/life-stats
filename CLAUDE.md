@@ -98,7 +98,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     (`types.ts`: `getDefinitions`, every live metric, active or archived, with every version, goal, level and pause it
     ever had, and apart the deleted ones (`deleted`); `getLog`, the logged days as stored, deleted metrics' values
     included; `deleteDay`, the values of the metrics the Log shows; `saveValues(day, answers)`, only the metrics named, under the version
-    in force that day; settings, events and skips; `createMetric`, `editMetric(id, draft, choices)` (a goal from
+    in force that day; `tap` and `undoTap`, a +1 metric's one row per tap and the take-back of the newest since the
+    last hand correction (`LoggedTap.plusOnes`); settings, events and skips; `createMetric`, `editMetric(id, draft, choices)` (a goal from
     the edit's day or since the start, `goalFrom`), `moveMetric`, `setArchived`, `setDeleted` (restore is
     `setDeleted(id, false)`, which also cancels a waiting erase; the opposite is the undo, `lifecycle.ts`),
     `eraseSummary`, `requestErase` (a deleted metric, its name typed), `cancelErase` and `eraseDue` (after 7 days,
@@ -150,7 +151,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
     from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Archive and Delete, the last
-    two done at once with Undo in the message, `editor/lifecycle.ts`), `editor/` (the creator,
+    two done at once with Undo in the message, `editor/lifecycle.ts`; a +1 metric's card has "+1" and Undo +1, and
+    `session.ts` writes its taps, undos and typed totals on one queue, in order, never beside a save of the draft,
+    which it never enters), `editor/` (the creator,
     the editor and History: one `<dialog>`, `Creator.tsx`, with four screens over one form, `form.ts`: its defaults
     per answer, the goals each answer offers, a metric's draft as a form and back, keeping what the form doesn't
     show, the draft it sends; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its

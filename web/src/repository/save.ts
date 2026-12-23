@@ -9,6 +9,7 @@
 // - A +1 metric's answer is the day's total: one 'manual' row for the difference, so taps from other devices are
 //   never overwritten. A typed value replaces the day's taps: they are deleted in the same transaction, so going
 //   back to +1 later doesn't add them again.
+// - A tap is one 'plus_one' row of the metric's step; Undo +1 deletes the newest one since the last hand correction.
 import { sameMeasurement, versionOn, type MetricDef } from '../metrics/defs';
 import { readDay } from '../metrics/reading';
 import type { RowMaker } from '../model/rows';
@@ -94,6 +95,50 @@ export function planAnswer(
     });
   }
   return out;
+}
+
+/**
+ * The row of one +1 on `day`: a 'plus_one' row of the metric's step, under the version in force that day. Taps are
+ * added, never summed into one row, so taps made at different moments (and, later, on different devices) can't
+ * overwrite each other. Refused when the metric isn't counted with +1 that day, or when the day's total would go
+ * over its highest value.
+ */
+export function planTap(def: MetricDef, day: Day, held: Held, rows: RowMaker): RowChange[] {
+  const name = def.metric.name;
+  const version = versionOn(def, day);
+  if (!version) throw new Error(`${name} has no version, so its values cannot be saved.`);
+  if (version.input !== 'increment') throw new Error(`${name} isn't counted with +1 on ${day}`);
+  const step = version.increment ?? 1;
+  const liveValue = held.value && held.value.deleted_at === null ? held.value : null;
+  const current = readDay(def, day, { value: liveValue, taps: held.taps }, day);
+  const total =
+    current.kind === 'logged' && current.version && sameMeasurement(current.version, version) ? current.value! : 0;
+  if (version.max !== null && tidy(total + step) > version.max) {
+    throw new Error(`${name} can't go over ${version.max}`);
+  }
+  return [{ table: 'metric_increments', insert: rows.increment(def.metric.id, day, version.id, step) }];
+}
+
+/**
+ * Taking back the day's newest +1 made since its newest hand correction, as a soft delete: a correction says what
+ * the total is, so the taps before it are part of that total and are no longer what Undo +1 takes back. Empty when
+ * there is none.
+ */
+export function planUndoTap(held: Held, now: Instant): RowChange[] {
+  const last = undoable(held.taps).at(-1);
+  return last ? [{ table: 'metric_increments', id: last.id, set: { updated_at: now, deleted_at: now } }] : [];
+}
+
+/** How many of the day's taps Undo +1 can take back: the live +1s made since its newest live hand correction. */
+export const plusOnesOf = (taps: readonly MetricIncrementRow[]): number => undoable(taps).length;
+
+/** The live +1s made since the newest live hand correction, oldest first. */
+function undoable(taps: readonly MetricIncrementRow[]): MetricIncrementRow[] {
+  const live = taps.filter((t) => t.deleted_at === null);
+  const since = live.reduce((at, t) => (t.source === 'manual' && t.created_at > at ? t.created_at : at), '');
+  return live
+    .filter((t) => t.source === 'plus_one' && t.created_at > since)
+    .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : 1));
 }
 
 /**

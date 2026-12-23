@@ -20,6 +20,9 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
   slider. Changes save as you go, with this week's progress against your goal under each metric. A day with
   nothing logged shows what it would count as (a 0, a "Not done", the lowest level) as a dashed suggestion, stored
   only once you press it.
+  - A metric counted with **+1** (cups of coffee, glasses of water) shows the day's total and a **+1** button: each
+    tap is saved on its own, so quick taps all count, and taps still being saved show beside the total ("+2…").
+    Typing a total in the box corrects it, and **Undo +1** takes back the taps made since the last correction.
 - **Stats** — any range, from this week to all time: every metric over time (and two side by side), a card
   per metric with its change against the previous period, months and weekdays at a glance, and
   **how your metrics move together**, with the honest caveats a correlation needs.
@@ -162,7 +165,6 @@ value you logged.
   and asks for the metric's name, typed as written. It then waits 7 days, done as the app opens once they have
   passed; until then "Cancel the erase", or Restore, keeps everything. Timeline events that mention the metric keep
   their words. Erasing and deleting a value or a day are the only ways a logged value goes.
-- Coming next: several +1 taps a day (step 5.7).
 
 ## How the numbers work
 

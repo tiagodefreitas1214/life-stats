@@ -13,9 +13,21 @@ const happinessCard = (page: Page) => page.locator('[id^="card-"]').filter({ has
 const HINT = 'not rated — drag to rate';
 const saved = (page: Page) => page.getByRole('status').filter({ hasText: 'Saved for' });
 
-/** Press + on Coffee `times` times and wait until the day is saved; answers with the value it shows. */
+const plusOne = (page: Page) => page.getByRole('button', { name: 'Add 1 to Coffee' });
+const undoPlusOne = (page: Page) => page.getByRole('button', { name: 'Undo the last +1 of Coffee' });
+
+/** Start the open day with no Coffee: a correction to nothing, when it holds any. */
+async function clearCoffee(page: Page) {
+  if (!(await coffee(page).inputValue())) return;
+  await coffee(page).fill('');
+  await expect(saved(page)).toBeVisible();
+}
+
+/** Press +1 on Coffee `times` times and wait until the day is saved; answers with the value it shows. */
 async function addCoffee(page: Page, times: number) {
-  for (let i = 0; i < times; i++) await page.getByRole('button', { name: 'Increase Coffee' }).click();
+  const before = Number((await coffee(page).inputValue()) || 0);
+  for (let i = 0; i < times; i++) await plusOne(page).click();
+  await expect(coffee(page)).toHaveValue(String(before + times));
   await expect(saved(page)).toBeVisible();
   return coffee(page).inputValue();
 }
@@ -112,7 +124,7 @@ test.describe('compact rows', () => {
       }
 
       const box = coffee(page);
-      const steppers = [box, page.getByRole('button', { name: 'Increase Coffee' })];
+      const steppers = [box, plusOne(page)];
       await box.fill('');
       const blank = await places(steppers);
       for (const value of ['1', '12']) {
@@ -122,6 +134,44 @@ test.describe('compact rows', () => {
       }
     });
   }
+});
+
+test('20 quick taps on +1 make 20, with another value saved in the middle, and are still there after a reload', async ({
+  page,
+}) => {
+  await openView(page, 'today');
+  const box = coffee(page);
+  await clearCoffee(page);
+  for (let i = 0; i < 10; i++) await plusOne(page).click();
+  const outdoors = page.getByRole('textbox', { name: 'Time outdoors', exact: true });
+  await page.getByRole('button', { name: 'Increase Time outdoors' }).click();
+  const outside = await outdoors.inputValue();
+  for (let i = 0; i < 10; i++) await plusOne(page).click();
+  await expect(box).toHaveValue('20');
+  await expect(saved(page)).toBeVisible();
+  await page.reload();
+  await expect(box).toHaveValue('20');
+  await expect(outdoors).toHaveValue(outside);
+});
+
+test('3 taps, a correction to 5 and one more tap make 6; Undo +1 takes back only that tap', async ({ page }) => {
+  await openView(page, 'today');
+  const box = coffee(page);
+  await clearCoffee(page);
+  for (let i = 0; i < 3; i++) await plusOne(page).click();
+  await expect(box).toHaveValue('3');
+  await box.fill('5');
+  await expect(undoPlusOne(page)).toBeHidden(); // the taps before a correction are part of the total it says
+  await box.blur();
+  await expect(saved(page)).toBeVisible();
+  await plusOne(page).click();
+  await expect(box).toHaveValue('6');
+  await undoPlusOne(page).click();
+  await expect(box).toHaveValue('5');
+  await expect(undoPlusOne(page)).toBeHidden();
+  await expect(plusOne(page)).toBeFocused();
+  await page.reload();
+  await expect(box).toHaveValue('5');
 });
 
 test('the category bar lets the page show at the top, and has a background only while stuck over the cards', async ({
