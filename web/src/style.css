@@ -3391,6 +3391,23 @@ input.text.ed-num {
 .ed-changes button {
   margin-left: 8px;
 }
+/* Each field before → after, then the sentences: the fields as History lists them, without bullets. */
+.ed-changes ul.ed-fields {
+  list-style: none;
+  padding-left: 0;
+  gap: 4px;
+}
+/* The picked answer's details, inside its own card under the control to try. */
+.ed-answer > .ed-details {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+/* A question's answers, side by side while they fit. */
+.ed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .ed-levels li.retired input.text {
   color: var(--muted);
   text-decoration: line-through;

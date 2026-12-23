@@ -19,6 +19,8 @@ import { categoryKey } from '../repository/rules';
 import { daysInclusive } from '../util';
 import { Choice, Field, FieldProblems, inputId, Switch, TextBox } from './fields';
 import { blankChoices } from './form';
+import type { FieldLine } from './entries';
+import { Words } from './History';
 import { goalLine, statsLine } from './preview';
 import type { ScreenProps } from './screen';
 
@@ -41,7 +43,9 @@ interface SaveProps extends ScreenProps {
   onGo: (screen: 1 | 2 | 3 | 4) => void;
   /** The metric's days as stored: none for a new metric. */
   log: MetricLog;
-  /** Editing: what the edit will do, whether anything changes at all, and whether it starts from a day. */
+  /** Editing: each field that will differ, before and after; what the edit will do; whether anything changes at all,
+   * and whether it starts from a day. */
+  lines: readonly FieldLine[];
   effects: readonly Said[];
   changed: boolean;
   dated: boolean;
@@ -66,6 +70,7 @@ export function SaveScreen(props: SaveProps) {
           </div>
         ) : null}
       </section>
+      {edit ? <Changes {...props} /> : null}
       {edit && props.dated ? <FromField {...props} /> : null}
 
       <Switch
@@ -169,7 +174,6 @@ export function SaveScreen(props: SaveProps) {
         </div>
       </details>
 
-      {edit ? <Changes {...props} /> : null}
       {blockers.length || warnings.length ? (
         <section className="ed-before" aria-labelledby="ed-before-head">
           <div className="eyebrow" id="ed-before-head">
@@ -241,15 +245,29 @@ function FromField({ form, problems, today, edit }: SaveProps) {
   );
 }
 
-/** Editing, everything the edit will do, in words, with "Start today instead" where that avoids a loss of counting. */
-function Changes({ today, edit, effects, changed }: SaveProps) {
+/**
+ * Editing, right under the preview: each field that will differ, before and after, then everything the edit will
+ * do, in words, with "Start today instead" where that avoids a loss of counting.
+ */
+function Changes({ today, edit, lines, effects, changed }: SaveProps) {
   if (!changed) return <p className="hint ed-changes">{t('editor.edit.nothing')}</p>;
-  if (!effects.length) return null;
+  if (!lines.length && !effects.length) return null;
   return (
     <section className="ed-changes" aria-labelledby="ed-changes-head">
       <div className="eyebrow" id="ed-changes-head">
         {t('editor.edit.changes')}
       </div>
+      {lines.length ? (
+        <ul className="hist-fields ed-fields">
+          {lines.map((l) => (
+            <li key={l.field}>
+              <span className="hist-label">{l.label}:</span> <Words pieces={l.before} />
+              {' → '}
+              <Words pieces={l.after} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <ul>
         {effects.map((e) => (
           <li key={e.text}>

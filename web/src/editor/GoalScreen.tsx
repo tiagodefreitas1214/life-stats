@@ -7,7 +7,17 @@ import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { weekdayAbbr, weekdayOrder } from '../util';
 import { Choice, Field, FieldProblems, inputId, Switch, TextBox, type Problems } from './fields';
-import { draftOfForm, GOALS_OF, unitOf, type Form, type GoalKind, type Limit, type WhichDays } from './form';
+import {
+  betterConflict,
+  draftOfForm,
+  GOALS_OF,
+  summaryConflict,
+  unitOf,
+  type Form,
+  type GoalKind,
+  type Limit,
+  type WhichDays,
+} from './form';
 import { exampleText, previewOf } from './preview';
 import type { ScreenProps } from './screen';
 
@@ -44,7 +54,10 @@ export function GoalScreen({ form, change, problems, today }: ScreenProps) {
               />
               <span>
                 <b>{t('editor.goal.kind.' + kind)}</b>
-                {def ? (
+                {kind === 'none' ? (
+                  // "None at all" in the user's unit would say nothing ("none at all"): a real example instead.
+                  <span className="hint">{t('editor.goal.example', { text: t('editor.goal.noneExample') })}</span>
+                ) : def ? (
                   <span className="hint" data-user-text>
                     {t('editor.goal.example', { text: exampleText(kind, def, today) })}
                   </span>
@@ -60,6 +73,52 @@ export function GoalScreen({ form, change, problems, today }: ScreenProps) {
         ))}
       </div>
       <FieldProblems field="goal" problems={problems} />
+      <Questions form={form} change={change} />
+    </>
+  );
+}
+
+/**
+ * Where the goal says otherwise than a choice the user made: which way is good, or how Stats sums the metric up.
+ * Nothing changes until the user answers; keeping their choice stops the question.
+ */
+function Questions({ form, change }: Pick<ScreenProps, 'form' | 'change'>) {
+  const better = betterConflict(form);
+  const summary = summaryConflict(form);
+  const way = (b: string) => t('editor.goal.way.' + b);
+  const sum = (s: string) => t('editor.goal.sum.' + s);
+  return (
+    <>
+      {better ? (
+        <div className="ed-question" role="group" aria-labelledby="ed-better-question">
+          <p id="ed-better-question">
+            {t('editor.goal.betterQuestion', { better: way(form.better), goal: way(better) })}
+          </p>
+          <div className="ed-actions">
+            <button type="button" onClick={() => change({ better })}>
+              {t('editor.goal.betterChange', { goal: way(better) })}
+            </button>
+            <button type="button" onClick={() => change({ betterKept: better })}>
+              {t('editor.goal.betterKeep', { better: way(form.better) })}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {summary ? (
+        <div className="ed-question" role="group" aria-labelledby="ed-summary-question">
+          <p id="ed-summary-question">
+            {t('editor.goal.summaryQuestion', { summary: sum(form.summary), goal: sum(summary) })}
+          </p>
+          <div className="ed-actions">
+            <button type="button" onClick={() => change({ summary })}>
+              {t('editor.goal.summaryChange', { goal: sum(summary) })}
+            </button>
+            <button type="button" onClick={() => change({ summaryKept: summary })}>
+              {t('editor.goal.summaryKeep', { summary: sum(form.summary) })}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -114,14 +173,14 @@ function Sentence({ kind, form, change, problems, unit }: SentenceProps) {
       ))}
     </select>
   );
-  const period = (withYear: boolean) => (
+  const period = (withYear: boolean, each = false) => (
     <Choice
       field="period"
       label={t('editor.goal.period')}
       value={form.period === 'year' && !withYear ? 'week' : form.period}
       options={(withYear ? (['week', 'month', 'year'] as const) : (['week', 'month'] as const)).map((p) => ({
         value: p,
-        label: t('goal.per.' + p),
+        label: t((each ? 'goal.each.' : 'goal.per.') + p),
       }))}
       onChange={(p) => change({ period: p })}
     />
@@ -181,8 +240,16 @@ function Sentence({ kind, form, change, problems, unit }: SentenceProps) {
               {limits('limit', t('editor.goal.limit'))}
               {number('target', t('editor.goal.target'))}
               {unitText}
-              <span>{t(kind === 'total' ? 'editor.goal.inTotal' : 'editor.goal.onAverage')}</span>
-              {period(true)}
+              <span>
+                {t(
+                  kind === 'total'
+                    ? 'editor.goal.inTotal'
+                    : form.answer === 'number'
+                      ? 'editor.goal.dayOnAverage'
+                      : 'editor.goal.onAverage',
+                )}
+              </span>
+              {period(true, kind === 'average')}
             </>,
           )}
           {problemsOf('target')}

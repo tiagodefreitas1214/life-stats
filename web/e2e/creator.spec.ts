@@ -70,7 +70,8 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats, i
   // The Log: each with its own control, and a value logged on one of them.
   expect(await buttons(card(page, 'Meditated').getByRole('group', { name: 'Meditated' }))).toEqual(['Sat', 'Not done']);
   await expect(card(page, 'Pages read').getByRole('textbox', { name: 'Pages read' })).toBeVisible();
-  await expect(card(page, 'Pages read')).toContainText('goal 20 pages or more');
+  // Made today: its line says it starts today, with its goal, rather than "0 of 0 days".
+  await expect(card(page, 'Pages read')).toContainText('Starts today · Goal: 20 pages or more a day');
   expect(await buttons(card(page, 'Calm').getByRole('group', { name: 'Calm' }))).toEqual(['1', '2', '3', '4', '5']);
   expect(await buttons(card(page, 'Noise').getByRole('group', { name: 'Noise' }))).toEqual([
     'None',
@@ -166,7 +167,9 @@ test('a rating’s range changed from a past day: what changes is said before sa
   // The demo logs Energy on 0 to 10 since halfway: the days from the one picked keep their range, with a mark.
   const changes = d.locator('.ed-changes');
   await expect(changes).toContainText(/\d+ days? from .+ (was|were) logged on 0 to 10\./);
-  await expect(changes).toContainText('The goal average 6 or more a week becomes average 12 or more a week');
+  await expect(changes).toContainText(
+    'The goal “6 or more on average, each week” becomes “12 or more on average, each week”',
+  );
   await d.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(d).toBeHidden();
 
@@ -254,7 +257,7 @@ test('each answer changed from a day and for every day, then the older change un
     await onScreen(d, '1 Name');
     await d.getByRole('textbox', { name: 'Name' }).fill('Book pages');
   });
-  await undoOlder(page, 'Book pages', /a new measurement/);
+  await undoOlder(page, 'Book pages', /the break in the charts goes/);
   await expect(card(page, 'Book pages').locator('.unit')).toHaveText('pages');
 
   // A rating: a new range from today, then its name; the undo brings the old range back under the new name.

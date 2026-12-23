@@ -174,6 +174,25 @@ test('a yes/no goal judged by the day: the line keeps the days, with no "goal 1 
   }
 });
 
+test('on its first day a daily goal says it starts today, with its goal; an open week later says nothing is judged yet', () => {
+  const walk = new TestMetric({ name: 'Walk' });
+  walk.version(DAY, { type: 'number', unit: 'km' });
+  walk.goal(DAY, { target: 5 }); // 5 km or more, every day
+  seedMetrics([walk], []);
+  expect(weekLine(walk.def, DAY, undefined).text).toBe('Starts today · Goal: 5 km or more a day');
+  try {
+    setLanguage('es');
+    expect(weekLine(walk.def, DAY, undefined).text).toBe('Empieza hoy · Objetivo: 5 km o más al día');
+  } finally {
+    setLanguage('en');
+  }
+  // Met today: the week counts it.
+  expect(weekLine(walk.def, DAY, n(6)).text).toBe('This week: 1 of 1 day · goal 5 km or more');
+  // The Monday after, still open: no "0 of 0 days".
+  fakeToday('2026-12-14');
+  expect(weekLine(walk.def, '2026-12-14', undefined).text).toBe('This week: no day judged yet · goal 5 km or more');
+});
+
 test('with weeks starting on Sunday, the This week line counts from the Sunday', () => {
   setWeekStart('sunday');
   setLog([

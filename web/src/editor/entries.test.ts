@@ -2,16 +2,18 @@
 // what an undo would do, from the repository's own planner: the sentences an edit uses, the fields a later change set
 // again, or why it is refused.
 import { beforeEach, describe, expect, test } from 'vitest';
-import { metricLog } from '../data';
+import { metricLog, setLog } from '../data';
 import type { MetricDef } from '../metrics/defs';
-import { draftOf } from '../repository/edit';
+import { answerWith, draftOf, METRIC_COLUMNS } from '../repository/edit';
 import { ENDING } from '../repository/goals';
 import type { MemoryRepository } from '../repository/memory';
+import { ANSWER_COLUMNS } from '../repository/versions';
 import type { EditChoices, GoalDraft, MetricChange, MetricDraft } from '../repository/types';
 import { fakeToday } from '../testing/clock';
-import { memoryRepository, seedStore } from '../testing/fixtures';
-import { metricId } from '../testing/local';
-import { canUndo, linesOf, previewUndo, titleOf, type FieldLine, type Piece } from './entries';
+import { logged, memoryRepository, seedStore } from '../testing/fixtures';
+import { categoryId, metricId } from '../testing/local';
+import { canUndo, changedLines, linesOf, previewUndo, titleOf, type FieldLine, type Piece } from './entries';
+import { previewEdit } from './preview';
 import { categoryName, categoryOf, say } from './say';
 
 const TODAY = '2026-12-08';
@@ -145,8 +147,38 @@ describe('an undo, before it is written', () => {
     expect(p.kept).toEqual([]);
     expect(sentences(p.effects)).toEqual([
       'From 5 Dec: a new version, 0 to 10.',
-      'The goal 12 or more a day becomes 6 or more a day: the same goal on the new range.',
+      'The goal “12 or more a day” becomes “6 or more a day”: the same goal on the new range.',
     ]);
+  });
+
+  test('of a new measurement: the break goes, and it says how many days count again and how many stop', async () => {
+    await edit(
+      'sleep',
+      (d) => {
+        d.answer = answerWith({ type: 'bool', required: d.answer.required });
+        d.goal = null;
+      },
+      { from: '2026-12-04' },
+    );
+    const yesNo = (await def('sleep')).versions.find((v) => v.deleted_at === null && v.type === 'bool')!;
+    setLog([
+      logged('2026-12-02', { sleep: 7 }), // before the change: counts either way
+      logged('2026-12-05', { sleep: 8 }), // in hours after it: counts again
+      {
+        day: '2026-12-06',
+        values: { [metricId('sleep')]: { value: 1, level_id: null, version_id: yesNo.id } },
+        taps: {},
+      },
+    ]);
+    const [typeChange] = await history('sleep');
+    const said = sentences((await preview('sleep', typeChange!)).effects);
+    expect(said).toEqual([
+      'The measurement from before 4 Dec runs on: the break in the charts goes, and the averages join up again.',
+      '1 day from 4 Dec logged that way counts again.',
+      '1 day from 4 Dec was logged the way being undone. It keeps its value, shown with a mark, but stops counting.',
+      'From 4 Dec the goal is 8 h or more a day on average, each week. Days before keep the goal they had.', // back
+    ]);
+    expect(said.join(' ')).not.toMatch(/new measurement|show the break/);
   });
 
   test('names the fields a later change set again: they stay as they are', async () => {
@@ -174,5 +206,61 @@ describe('an undo, before it is written', () => {
     expect(p.effects).toEqual([]);
     expect(p.issues.map((i) => i.code)).toContain('issue.undoLater');
     expect(await history('happy')).toEqual(before);
+  });
+});
+
+describe('what changes, before saving', () => {
+  /** Each field of a draft, changed on its own on a metric that has it. */
+  const CASES: [field: string, key: string, change: (d: MetricDraft) => void, choices?: Partial<EditChoices>][] = [
+    ['name', 'sleep', (d) => (d.metric.name = 'Rest')],
+    ['short_name', 'sleep', (d) => (d.metric.short_name = 'Zz')],
+    ['icon', 'sleep', (d) => (d.metric.icon = 'moon')],
+    ['color', 'sleep', (d) => (d.metric.color = '#336699')],
+    ['hint', 'sleep', (d) => (d.metric.hint = 'Hours asleep')],
+    ['category_id', 'sleep', (d) => (d.metric.category_id = categoryId('mood'))],
+    ['priority', 'sleep', (d) => (d.metric.priority = 'high')],
+    ['better', 'read', (d) => (d.metric.better = 'higher')],
+    ['summary', 'sleep', (d) => (d.metric.summary = 'total')],
+    ['in_records', 'sleep', (d) => (d.metric.in_records = d.metric.in_records ? 0 : 1)],
+    ['first_day', 'sleep', (d) => (d.firstDay = '2026-10-25')],
+    ['type', 'gym', (d) => (d.answer = { ...d.answer, type: 'number', unit: 'sessions', min: 0, max: 5 })],
+    ['input', 'coffee', (d) => (d.answer = { ...d.answer, input: 'increment', increment: 1 })],
+    ['increment', 'coffee', (d) => (d.answer = { ...d.answer, input: 'increment', increment: 2 })],
+    ['unit', 'sleep', (d) => (d.answer.unit = 'hours'), { unit: 'spelling' }],
+    ['min', 'energy', (d) => (d.answer.min = 0)],
+    ['max', 'sleep', (d) => (d.answer.max = 16)],
+    ['step', 'sleep', (d) => (d.answer.step = 0.25)],
+    ['decimals', 'coffee', (d) => (d.answer.decimals = 1)],
+    ['min_label', 'energy', (d) => (d.answer.min_label = 'Drained')],
+    ['max_label', 'energy', (d) => (d.answer.max_label = 'Full')],
+    ['yes_label', 'read', (d) => (d.answer.yes_label = 'Read')],
+    ['no_label', 'read', (d) => (d.answer.no_label = 'Not today')],
+    ['time_format', 'screen', (d) => (d.answer.time_format = null)],
+    ['required', 'sleep', (d) => (d.answer.required = 0)],
+    ['when_blank', 'coffee', (d) => (d.answer = { ...d.answer, when_blank: 'blank', empty_value: null })],
+    ['empty_value', 'coffee', (d) => (d.answer.empty_value = 1)],
+    ['levels', 'anger', (d) => (d.levels[1]!.name = 'Mild')],
+    ['goal', 'sleep', (d) => (d.goal = { ...d.goal!, target: 7 })],
+  ];
+
+  test('every field of the draft is in the planner’s list', () => {
+    expect(new Set(CASES.map(([field]) => field))).toEqual(
+      new Set([...METRIC_COLUMNS, 'first_day', ...ANSWER_COLUMNS, 'levels', 'goal']),
+    );
+  });
+
+  test.each(CASES)('%s: named, in words, before and after', async (field, key, change, choices) => {
+    const before = await def(key);
+    const draft = structuredClone(draftOf(before));
+    change(draft);
+    const context = await repo.getEditContext(before.metric.id);
+    const preview = previewEdit(before, draft, { from: TODAY, ...choices }, context, TODAY);
+    expect(preview.issues).toEqual([]);
+    const lines = changedLines(before, preview.def!, TODAY, categoryOf);
+    const line = lines.find((l) => l.field === field);
+    expect(line, `${field} in ${lines.map((l) => l.field).join(', ')}`).toBeDefined();
+    expect(line!.label).not.toBe(field);
+    expect(line!.label).not.toMatch(/^history\./);
+    expect(text(line!.before)).not.toBe(text(line!.after));
   });
 });

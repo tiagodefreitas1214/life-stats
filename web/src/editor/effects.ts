@@ -36,6 +36,8 @@ export interface EditInput {
   today: Day;
   /** A category's name, or the "Other" one's. */
   categoryName: (id: string | null) => string;
+  /** An undo's: one that takes a measurement back removes its break, rather than starting one. */
+  undo?: boolean;
 }
 
 /** Where on the form a version's column is set. */
@@ -141,7 +143,22 @@ export function effectsOf(i: EditInput): Effect[] {
   if (draft.metric.name !== base.metric.name) add({ field: 'name', key: 'effect.name' });
 
   // Screen 2: the answer.
-  if (fresh) {
+  if (fresh && i.undo) {
+    // The measurement that was replaced runs on: what was logged its way counts again, what was logged the undone
+    // way stops counting (and keeps its value, with a mark).
+    const field = d.type !== b.type ? 'answer' : 'unit';
+    const counts = (def: MetricDef, r: Reading) => {
+      const v = versionOn(def, r.day);
+      return !!v && !!r.version && sameMeasurement(r.version, v);
+    };
+    const since = logged.filter((r) => r.day >= from);
+    const again = since.filter((r) => !counts(before, r) && counts(after, r));
+    const stops = since.filter((r) => counts(before, r) && !counts(after, r));
+    add({ field, key: 'effect.measureBack', values: { day: from } });
+    if (again.length) add({ field, key: 'effect.measureAgain', values: { count: again.length, day: from } });
+    if (stops.length) add({ field, key: 'effect.measureStops', values: { count: stops.length, day: from } });
+    if (stops.some((r) => r.day === today)) add({ field, key: 'effect.todayOld' });
+  } else if (fresh) {
     const field = d.type !== b.type ? 'answer' : 'unit';
     add({ field, key: 'effect.measure', values: { day: from } });
     const old = inForce ? logged.filter((r) => r.day >= from && r.version && !sameMeasurement(r.version, inForce)) : [];

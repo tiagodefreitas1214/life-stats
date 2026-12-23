@@ -526,3 +526,24 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 - In 5.4 a goal changes from the edit's day. A chosen day, or "since the start", comes in 5.5.
 - The demo writes its metrics and its two halfway changes through the planner, so its History isn't empty. Its
   Energy goes in whole steps on both ranges, since a step is the same on every version that measures the same way.
+
+**What the editor says and shows** (after the review of 5.4)
+
+- A goal fills in "which way is good" only while it says "neither", or while a goal of this session filled it in.
+  It never changes a way the user chose or that the metric already had.
+- A new kind of goal starts at the limit "which way is good" says: "lower" starts at "at most". A limit that says the
+  other way gets a question on screen 3: change "which way is good", or keep it.
+- A goal fills in "total or average" only for a new metric whose user hasn't chosen it. Otherwise a total or average
+  goal that says the other summary gets a question on screen 3.
+- When the kind of goal or its period changes what its numbers mean, the goal, upper goal and ideal are cleared:
+  reach, stay under, stay between and an average count a value a day; a total counts the whole period; a number of
+  days counts its ideal in days of the period. Removing the goal and putting the same kind back keeps them.
+- "What changes", right under the preview, lists every field that will differ, before → after, then the sentences.
+- Screen 2 shows every answer's control to try from the start; the picked one opens its details inside its card.
+- An average goal reads as an amount a day: "at most 4 h a day on average, each week"; a rating's as "6 or more on
+  average, each week". "None at all" has a fixed example ("no smoking, no alcohol").
+- On a metric's first day, before the day is decided, its Log line says "Starts today" with its goal. A week with no
+  day decided yet says so, rather than "0 of 0 days".
+- Undoing a type or unit change says that the measurement from before runs on, the break goes, and how many days
+  count again and how many stop counting.
+- History marks each entry as the last undo in a chain left it: undo, undo that undo, undo it again, to any length.

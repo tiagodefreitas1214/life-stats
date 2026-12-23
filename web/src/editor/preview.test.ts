@@ -24,12 +24,13 @@ test('each kind of goal has an example in the metric’s own unit', () => {
   expect(exampleText('under', minutes, TODAY)).toBe('at most 20 min a day');
   expect(exampleText('between', minutes, TODAY)).toBe('16 min to 20 min a day');
   expect(exampleText('total', minutes, TODAY)).toBe('100 min or more a week');
-  expect(exampleText('average', minutes, TODAY)).toBe('average at most 20 min a week');
+  expect(exampleText('average', minutes, TODAY)).toBe('at most 20 min a day on average, each week');
   expect(exampleText('days', minutes, TODAY)).toBe('on 3 days a week (20 min or more)');
   expect(exampleText('none', minutes, TODAY)).toBe('none at all');
   expect(exampleText('days', defOf('bool'), TODAY)).toBe('on 3 days a week');
   expect(exampleText('under', defOf('level'), TODAY)).toBe('Low or lower a day');
   expect(exampleText('reach', defOf('scale'), TODAY)).toBe('7 or more a day');
+  expect(exampleText('average', defOf('scale'), TODAY)).toBe('7 or more on average, each week');
 });
 
 test('made-up numbers stay inside the answer: 70% up a rating, the middle of the limits, three +1 steps', () => {

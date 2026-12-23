@@ -572,6 +572,37 @@ for (const [name, makeRepository] of REPOSITORIES) {
       ]);
     });
 
+    test('undo, undo that undo, undo it again, and once more: each entry is marked as the last undo left it', async () => {
+      await edit('sleep', (d) => (d.metric.name = 'Rest'));
+      const [renamed] = await history('sleep');
+      const names = [];
+      let last = renamed!.id;
+      for (let i = 0; i < 4; i++) {
+        const def = await repo.undoChange(last);
+        names.push(def.metric.name);
+        last = (await history('sleep'))[0]!.id;
+      }
+      expect(names).toEqual(['Sleep', 'Rest', 'Sleep', 'Rest']);
+      // Newest first. Each undo takes back the one before it, which puts back the one before that: the last undo and
+      // the second stand, the third is undone by the last, the first by the second, and the rename stands again.
+      const list = await history('sleep');
+      expect(
+        list.map((c) => [c.kind, c.undoneBy === null ? null : list.findIndex((x) => x.id === c.undoneBy)]),
+      ).toEqual([
+        ['undo', null],
+        ['undo', 0],
+        ['undo', null],
+        ['undo', 2],
+        ['edit', null],
+      ]);
+      // One undo less: the rename is undone, by the first undo, which stands again.
+      await repo.undoChange(list[0]!.id);
+      const after = await history('sleep');
+      expect((await def('sleep')).metric.name).toBe('Sleep');
+      expect(after.at(-1)!.undoneBy).toBe(after.at(-2)!.id);
+      expect(after.at(-2)!.undoneBy).toBeNull();
+    });
+
     test('undoing a goal change brings the goal back', async () => {
       await edit('coffee', (d) => (d.goal!.target = 10), { from: '2026-12-07' });
       const [change] = await history('coffee');

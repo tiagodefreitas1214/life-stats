@@ -1,9 +1,9 @@
-// Screen 2: how will you answer each day? Four answers, each with the Log's own control to try, then only the details
-// of the one picked: its two words, a unit with its decimals and +1 step and limits, a rating's range and step, or
-// the levels in order. Editing, a new unit asks whether it is the same unit written differently or one of another
-// size; a stored level is retired rather than removed; levels in another order, once something is logged, ask
-// whether only their order on screen changes or their ranking too.
-import { useState } from 'react';
+// Screen 2: how will you answer each day? Four answers, each with the Log's own control to try from the start; the
+// one picked opens its details inside its own card, as screen 3's goals do: its two words, a unit with its decimals
+// and +1 step and limits, a rating's range and step, or the levels in order. Editing, a new unit asks whether it is
+// the same unit written differently or one of another size; a stored level is retired rather than removed; levels in
+// another order, once something is logged, ask whether only their order on screen changes or their ranking too.
+import { useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { Control } from '../log/controls';
 import { cardOf, shownOf } from '../log/model';
@@ -14,15 +14,39 @@ import { newId } from '../model/ids';
 import type { Day } from '../model/types';
 import type { Answer } from '../repository/types';
 import { Choice, Field, FieldProblems, inputId, TextBox, type Problems } from './fields';
-import { ANSWERS, draftOfForm, liveLevels, newForm, type AnswerKind, type Form, type LevelForm } from './form';
+import {
+  ANSWERS,
+  blankChoices,
+  blankStart,
+  draftOfForm,
+  liveLevels,
+  newForm,
+  type AnswerKind,
+  type Form,
+  type LevelForm,
+} from './form';
 import { previewOf } from './preview';
 import type { EditProps, ScreenProps } from './screen';
 
 /** The metric an answer would make, to try its control: the form's details of it, or its defaults if they don't fit. */
 export function sampleDef(form: Form, kind: AnswerKind, today: Day): MetricDef | null {
   const name = t('editor.answer.try', { answer: t('editor.answer.' + kind) });
+  // What a day with nothing logged shows: one this answer offers (a new form's "No" is a yes/no's, not a rating's).
+  const blank = (f: Form) => {
+    const as = { answer: kind, plusOne: f.plusOne };
+    return blankChoices(as).includes(f.whenBlank) ? f.whenBlank : blankStart(as);
+  };
   const as = (f: Form) =>
-    draftOfForm({ ...f, base: null, name, answer: kind, answerPicked: true, goal: null, required: false });
+    draftOfForm({
+      ...f,
+      base: null,
+      name,
+      answer: kind,
+      answerPicked: true,
+      goal: null,
+      required: false,
+      whenBlank: blank(f),
+    });
   const own = as(form).draft;
   const def = own ? previewOf(own, today).def : null;
   if (def) return def;
@@ -42,18 +66,17 @@ export function AnswerScreen({ form, change, problems, today, edit }: ScreenProp
             form={form}
             today={today}
             onPick={() => change({ answer: kind, answerPicked: true })}
-          />
+          >
+            <section className="ed-details" aria-label={t('editor.answer.details')}>
+              {kind === 'bool' ? <YesNoDetails {...details} /> : null}
+              {kind === 'number' ? <AmountDetails {...details} /> : null}
+              {kind === 'scale' ? <RatingDetails {...details} /> : null}
+              {kind === 'level' ? <LevelDetails {...details} /> : null}
+            </section>
+          </AnswerOption>
         ))}
       </div>
       <FieldProblems field="answer" problems={problems} />
-      {form.answerPicked ? (
-        <section className="ed-details" aria-label={t('editor.answer.details')}>
-          {form.answer === 'bool' ? <YesNoDetails {...details} /> : null}
-          {form.answer === 'number' ? <AmountDetails {...details} /> : null}
-          {form.answer === 'scale' ? <RatingDetails {...details} /> : null}
-          {form.answer === 'level' ? <LevelDetails {...details} /> : null}
-        </section>
-      ) : null}
     </>
   );
 }
@@ -72,7 +95,16 @@ function reordered(form: Form): boolean {
 }
 
 /** One answer: its radio, what it is for, and its control to try (trying it picks it). */
-function AnswerOption({ kind, form, today, onPick }: { kind: AnswerKind; form: Form; today: Day; onPick: () => void }) {
+interface OptionProps {
+  kind: AnswerKind;
+  form: Form;
+  today: Day;
+  onPick: () => void;
+  /** Its details, shown inside it once it is picked. */
+  children: ReactNode;
+}
+
+function AnswerOption({ kind, form, today, onPick, children }: OptionProps) {
   const picked = form.answerPicked && form.answer === kind;
   const def = sampleDef(form, kind, today);
   return (
@@ -89,6 +121,7 @@ function AnswerOption({ kind, form, today, onPick }: { kind: AnswerKind; form: F
           <TryControl def={def} today={today} />
         </div>
       ) : null}
+      {picked ? children : null}
     </div>
   );
 }

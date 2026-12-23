@@ -13,6 +13,7 @@ import { judgeSlips } from '../metrics/slips';
 import type { Day, MetricGoalRow, MetricVersionRow } from '../model/types';
 import type { MeterInput } from '../components/meter';
 import type { Answer } from '../repository/types';
+import { goalText, shownOf } from '../stats';
 import { numText, plural, shortDate, type WeekStart } from '../util';
 
 /** Where a week line reads a metric's days: the store's (the Log), or a log of its own (a preview). */
@@ -196,8 +197,14 @@ export function weekLine(
   // A daily goal: the days of this week on goal, of those it asked for so far. A yes/no's goal is the yes itself,
   // so it needs no words ("goal 1 or more" would say nothing).
   const days = judged.filter((j) => j.verdict === 'met' || j.verdict === 'missed');
+  if (!days.length && judgeDay === now && firstDay(def) === now) {
+    // Its first day, still open: "0 of 0 days" would say nothing, so it says that it starts today, and its goal.
+    const shown = shownOf(def, now);
+    return { text: t('log.startsToday') + (shown ? ' · ' + goalText(shown, goal, version, now) : ''), meter: null };
+  }
   const met = days.filter((j) => j.verdict === 'met').length;
-  const done = t('stat.ofDays', { done: met, count: days.length });
+  // No day of the week decided yet (its first day still open): nothing to count, rather than "0 of 0 days".
+  const done = days.length ? t('stat.ofDays', { done: met, count: days.length }) : t('log.notJudged');
   const text = week(version.type === 'bool' ? done : done + ' · ' + goalWords(version, goal)) + ideal;
   return { text, meter: null };
 }

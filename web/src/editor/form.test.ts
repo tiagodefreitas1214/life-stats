@@ -11,6 +11,7 @@ import { TEST_DEFS, TEST_METRICS } from '../testing/definitions';
 import { defOf, seedStore } from '../testing/fixtures';
 import {
   ANSWERS,
+  betterConflict,
   betterOf,
   draftOfForm,
   fieldOfIssue,
@@ -19,6 +20,7 @@ import {
   liveLevels,
   newForm,
   screenOf,
+  summaryConflict,
   typed,
   withChange,
   type AnswerKind,
@@ -316,5 +318,82 @@ describe('editing', () => {
     expect(liveLevels(retired).map((l) => l.name)).toEqual(['None', 'Moderate', 'High']);
     expect(retired.level).not.toBe(low.id);
     expect(draftOf(retired).levels.find((l) => l.id === low.id)?.retired).toBe(true);
+  });
+});
+
+describe('a goal never overwrites a choice silently', () => {
+  /** A stored metric opened in the editor, with "which way is good" set as given. */
+  const opened = (key: string, better: 'higher' | 'lower' | 'neither') => {
+    const d = structuredClone(storedDraft(defOf(key)));
+    d.metric.better = better;
+    return formOfDraft(d, TODAY);
+  };
+
+  test('a goal fills in "which way is good" only while it says "neither"', () => {
+    // Stress-like: less is better, and an average goal doesn't turn it to "higher".
+    const stress = withChange(opened('happy', 'lower'), { goal: 'average' });
+    expect(stress.better).toBe('lower');
+    // Coffee-like, turned into a yes/no: its goal goes, its "lower" stays.
+    expect(withChange(opened('coffee', 'lower'), { answer: 'bool' }).better).toBe('lower');
+    // Water-like: removing its goal keeps "higher".
+    expect(withChange(opened('sleep', 'higher'), { goal: null }).better).toBe('higher');
+    // "neither" is filled in, and a new metric's goal fills it in again as the goal changes.
+    expect(withChange(opened('sleep', 'neither'), { goal: 'reach' }).better).toBe('higher');
+    const fresh = withChange(picked('number'), { goal: 'reach' });
+    expect(withChange(fresh, { goal: 'under' }).better).toBe('lower');
+    // Once chosen on screen 4, it is the user's.
+    const chosen = withChange(fresh, { better: 'higher' });
+    expect(withChange(chosen, { goal: 'under' }).better).toBe('higher');
+  });
+
+  test('a new kind of goal starts at the limit "which way is good" says; a contradicting one is asked about', () => {
+    const lower = opened('happy', 'lower');
+    expect(withChange(lower, { goal: 'average' }).limit).toBe('at_most');
+    expect(withChange(opened('coffee', 'lower'), { goal: 'days' }).condition).toBe('at_most');
+    expect(withChange(opened('happy', 'higher'), { goal: 'average' }).limit).toBe('at_least');
+    const bool = formOfDraft(
+      {
+        ...structuredClone(storedDraft(defOf('gym'))),
+        metric: { ...storedDraft(defOf('gym')).metric, better: 'lower' },
+      },
+      TODAY,
+    );
+    expect(withChange({ ...bool, goal: null }, { goal: 'days' }).limit).toBe('at_most');
+    // At most, where more is better: screen 3 asks, until it is changed or kept.
+    const against = withChange(withChange(opened('happy', 'higher'), { goal: 'average' }), { limit: 'at_most' });
+    expect(against.better).toBe('higher');
+    expect(betterConflict(against)).toBe('lower');
+    expect(betterConflict(withChange(against, { better: 'lower' }))).toBeNull();
+    expect(betterConflict(withChange(against, { betterKept: 'lower' }))).toBeNull();
+    expect(betterConflict(withChange(lower, { goal: 'average' }))).toBeNull();
+  });
+
+  test('a goal fills in "total or average" only for a new metric whose summary nobody chose; else it asks', () => {
+    expect(withChange(picked('number'), { goal: 'total' }).summary).toBe('total');
+    expect(withChange(withChange(picked('number'), { summary: 'average' }), { goal: 'total' }).summary).toBe('average');
+    const sleep = withChange(opened('sleep', 'higher'), { goal: 'total' });
+    expect(sleep.summary).toBe('average');
+    expect(summaryConflict(sleep)).toBe('total');
+    expect(summaryConflict(withChange(sleep, { summary: 'total' }))).toBeNull();
+    expect(summaryConflict(withChange(sleep, { summaryKept: 'total' }))).toBeNull();
+    expect(summaryConflict(withChange(opened('sleep', 'higher'), { goal: 'average' }))).toBeNull();
+  });
+
+  test('a change of what the goal’s numbers mean clears them; one that keeps it keeps them', () => {
+    // Focused-study-like: at least 5 h a week in total, ideal 8 h.
+    const study = withChange(picked('number', { unit: 'h' }), { goal: 'total', target: '5', ideal: '8' });
+    expect([study.target, study.ideal]).toEqual(['5', '8']);
+    const daily = withChange(study, { goal: 'average' });
+    expect([daily.target, daily.targetHigh, daily.ideal]).toEqual(['', '', '']);
+    expect(withChange(study, { period: 'month' }).ideal).toBe('');
+    // Reach and stay under both count a value a day: the numbers stay.
+    const reach = withChange(picked('number'), { goal: 'reach', target: '7', ideal: '8' });
+    expect(withChange(reach, { goal: 'under' }).target).toBe('7');
+    expect(withChange(reach, { goal: 'between' }).ideal).toBe('8');
+    // Through "no goal" and back, nothing is lost.
+    expect(withChange(withChange(reach, { goal: null }), { goal: 'reach' }).target).toBe('7');
+    // A number of days: its ideal counts days, so it doesn't carry over to a goal per day.
+    const days = withChange(picked('number'), { goal: 'days', target: '2', ideal: '5' });
+    expect(withChange(days, { goal: 'reach' }).ideal).toBe('');
   });
 });

@@ -286,3 +286,89 @@ test('a rating’s new range says what it does under its field and above Save, f
     ['2026-12-01', 20],
   ]);
 });
+
+// ------------------------------------------------------------ what the screens show, and where
+
+/** The card of an answer on screen 2, or of a kind of goal on screen 3. */
+const cardOf = (radio: RegExp) =>
+  screen.getByRole('radio', { name: radio }).closest('.ed-answer, .ed-goal') as HTMLElement;
+
+test('screen 2: every answer has its control to try from the start; the picked one opens its details inside it', async () => {
+  await open();
+  type('Name', 'Meditation');
+  press('Create “Meditation”');
+  // Nothing picked yet: each answer, the rating too, shows the control it would get.
+  expect(within(cardOf(/^Yes \/ no/)).getAllByRole('button').length).toBeGreaterThan(0);
+  expect(within(cardOf(/^Amount/)).getByRole('textbox')).toBeTruthy();
+  expect(within(cardOf(/^Rating/)).getByRole('slider')).toBeTruthy();
+  expect(screen.queryByRole('region', { name: 'Details' })).toBeNull();
+  pick(/^Amount/);
+  const details = within(cardOf(/^Amount/)).getByRole('region', { name: 'Details' });
+  expect(within(details).getByRole('textbox', { name: 'Unit' })).toBeTruthy();
+  expect(screen.getAllByRole('region', { name: 'Details' })).toHaveLength(1);
+  pick(/^Rating/);
+  expect(within(cardOf(/^Rating/)).getByRole('region', { name: 'Details' })).toBeTruthy();
+  expect(within(cardOf(/^Amount/)).queryByRole('region', { name: 'Details' })).toBeNull();
+});
+
+test('editing, what changes is right under the preview: each field before and after, then what it does', async () => {
+  await openEdit('sleep');
+  press('1 Name');
+  type('Name', 'Rest');
+  press('2 Answer');
+  type('To', '16');
+  press('4 Save');
+  const preview = screen.getByRole('region', { name: 'Preview' });
+  const changes = screen.getByRole('region', { name: 'What changes' });
+  expect(preview.nextElementSibling).toBe(changes);
+  const lines = within(changes)
+    .getAllByRole('listitem')
+    .map((li) => li.textContent);
+  expect(lines).toContain('Name: Sleep → Rest');
+  expect(lines).toContain('Highest: 24 → 16');
+  // The user's own words are marked as theirs.
+  expect(within(changes).getByText('Rest').closest('[data-user-text]')).toBeTruthy();
+});
+
+test('screen 3: a goal that says the other way from "which way is good" asks, and keeping it stops asking', async () => {
+  await openEdit('read'); // less is better
+  press('3 Goal');
+  pick(/^Number of days/);
+  const question = () => screen.queryByRole('group', { name: /says lower is better, but this goal aims higher/ });
+  expect(question()).toBeNull(); // it starts at "at most", as less is better
+  fireEvent.change(screen.getByRole('combobox', { name: 'At least or at most' }), { target: { value: 'at_least' } });
+  expect(question()).toBeTruthy();
+  press('Keep lower');
+  expect(question()).toBeNull();
+  press('4 Save');
+  expect(screen.queryByText(/Which way is good:/)).toBeNull();
+});
+
+test('screen 3: a total goal on an average asks how Stats sums it up, and changing it says so before saving', async () => {
+  await openEdit('screen'); // an average, with no goal
+  press('3 Goal');
+  pick(/^Total/);
+  expect(
+    screen.getByRole('group', { name: /sums this metric up as an average, but this goal is a total/ }),
+  ).toBeTruthy();
+  press('Change to a total');
+  expect(screen.queryByRole('group', { name: /sums this metric up/ })).toBeNull();
+  press('4 Save');
+  expect(screen.getByText('An average')).toBeTruthy();
+  expect(screen.getByText('A total')).toBeTruthy();
+});
+
+test('screen 3: "none at all" has a real example', async () => {
+  await openEdit('read');
+  press('3 Goal');
+  expect(within(cardOf(/^None at all/)).getByText('For example: no smoking, no alcohol')).toBeTruthy();
+});
+
+test('editing, a goal half filled in never reads as "nothing has changed"', async () => {
+  await openEdit('sleep');
+  press('3 Goal');
+  type('Goal', '');
+  press('4 Save');
+  expect(screen.queryByText('Nothing has changed yet.')).toBeNull();
+  expect(screen.getByText('Before saving')).toBeTruthy();
+});

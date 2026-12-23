@@ -86,26 +86,25 @@ in its own database.
 
 ## Your data stays yours
 
-Your log is one folder: `%APPDATA%\LifeStats` with the Windows app (paste that into the Explorer address bar to
-open it), or `data/` when you run it from source. In it:
+Your log is one SQLite database on your own computer. There is no server and nothing is sent anywhere: the page
+reaches its database through the Windows app's two storage commands, or through a worker in the browser.
 
-| What | Where, inside that folder |
+| What | Where |
 |---|---|
-| Every day you log and every timeline event | `tracker.db` (SQLite) |
-| The metrics you track | `config.json` |
-| Style, light or dark, palettes, accent, layout, week start, font, text size, language | `settings.json` |
-| Daily backups of the database and the config (last 30 days you opened the app) | `backups/` |
-| Backups taken before a one-time change to the data or the config | `backups/pre-*.db` and `config-before-*.json`, never deleted |
-| Messages and errors of the server (when it runs without a window) | `tracker.log` |
+| Every day you log, every metric with its whole history, the timeline and your settings | One database. With the Windows app built from this repository: `lifestats.sqlite` in `%APPDATA%\LifeStats-dev` (paste that into the Explorer address bar to open it), or in the folder given with `--data <folder>`. In a browser: that browser's own storage for the page's address, so another browser or address has a log of its own |
+| A copy of the look (style, mode, palette, accent, font, text size), so the first frame already has it | The browser's storage for the page; the settings in the database are what count |
+| Exports: the whole database as JSON, the days and the timeline as CSV | Where you save them, from Settings → Your data. They are not encrypted |
 
-An import keeps the whole folder as it was next to it, in `LifeStats-before-import-<time>` (never deleted).
-
-- The server only listens on your own computer (127.0.0.1) and refuses requests made for other hosts.
-- `data/` is in `.gitignore`: your log never ends up in a repository. As a second lock, a pre-commit check in
-  `.githooks/` refuses any commit holding `data/`, a database, a backup, a log file or an export, even one
-  added with `git add -f`.
-- Each change is written to disk before the page says **✓ Saved**; a failed save says so and offers **Retry**.
-- Stats has exports of everything as CSV or JSON. To move to another computer, copy the whole folder.
+- The installed 0.2.0 app keeps its log in `%APPDATA%\LifeStats`. Nothing built from this repository opens that folder,
+  a copy of it, or a folder holding its `tracker.db`, before 0.7.0.
+- One window at a time: a second browser tab finds the app open in the first and leaves the database alone.
+- Each save is one transaction, written before the page says **✓ Saved**; a failed save says so and offers **Retry**.
+- An import fills an empty database, or replaces the demo once you say yes; it never overwrites a log of your own.
+  The whole file is checked before anything is written, and it is written in one transaction. To move to another
+  computer, export the JSON and import it there.
+- Your log never ends up in a repository: `.gitignore` leaves out `data/`, databases, backups, logs, exports and
+  `.env`, and as a second lock a pre-commit check in `.githooks/` refuses any commit holding one, even one added with
+  `git add -f`.
 
 ## Make it yours
 
