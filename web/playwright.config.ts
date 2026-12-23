@@ -34,8 +34,6 @@ const browser = {
 
 export default defineConfig({
   testDir: 'e2e',
-  // On this computer only: the speed (playwright.perf.config.ts).
-  testIgnore: ['perf.spec.ts'],
   outputDir: 'test-results',
   // One after another: some tests time what the page does, and a busy machine would slow them.
   workers: 1,
@@ -56,7 +54,9 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: ['dev.spec.ts'],
+      // A project's testIgnore replaces the config's, so both are here: the speed runs on this computer only
+      // (playwright.perf.config.ts), and dev.spec.ts in the project below.
+      testIgnore: ['perf.spec.ts', 'dev.spec.ts'],
       use: browser,
     },
     {
