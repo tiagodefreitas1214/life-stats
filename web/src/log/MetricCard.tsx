@@ -2,10 +2,12 @@
 // another way or kept from an earlier day, and how the week stands. It draws what it is given, so the Log (from the
 // store and the open day's draft) and the creator's preview (from a definition not saved yet) show the same card.
 import type { ReactNode } from 'react';
+import { ImportantMark } from '../components/ImportantMark';
 import { ProgressBar } from '../components/ProgressBar';
 import { t } from '../i18n';
 import { metricVars } from '../data';
 import { Icon } from '../icons/Icon';
+import { isImportant } from '../metrics/defs';
 import type { ReadingMark } from '../metrics/reading';
 import type { Answer } from '../repository/types';
 import { shortDate } from '../util';
@@ -38,9 +40,12 @@ export function MetricCard({ card, shown, touched, week, onChange, id, menu, tap
     <div className="metric" id={id} style={color ? { '--cat': color } : metricVars(card.def)}>
       <div className="top">
         <div>
-          <div className="name" data-user-text>
-            <Icon name={m.icon} />
-            {m.name}
+          <div className="namerow">
+            <div className="name" data-user-text>
+              <Icon name={m.icon} />
+              {m.name}
+            </div>
+            <ImportantMark on={isImportant(card.def)} />
           </div>
           {m.hint ? (
             <div className="hint" data-user-text>

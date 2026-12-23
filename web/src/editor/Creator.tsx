@@ -284,6 +284,7 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
             <SaveScreen
               {...props}
               def={preview?.def ?? null}
+              self={before?.metric.id ?? null}
               warnings={(preview?.warnings ?? []).map(issueText)}
               blockers={blockers}
               onGo={go}

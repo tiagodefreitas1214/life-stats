@@ -18,7 +18,9 @@ import {
   TEST_PROFILE,
   versionOf,
   wordlessLevels,
+  type Seed,
 } from '../testing/fixtures';
+import { TEST_DEFS } from '../testing/definitions';
 import { levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import { longDate } from '../util';
@@ -552,4 +554,32 @@ test('with a list open, "Delete the whole day" says how many values are not on s
     'Delete everything logged for Monday, 7 December 2026, every metric included? 3 values are not on screen: Morning doesn’t show them.',
   );
   expect(await repo.getLog()).toEqual([]);
+});
+
+test('important metrics come first in their category, in the order given, marked "★ Important"; a list keeps it so', async () => {
+  const important: Seed['define'] = (rows) => {
+    for (const name of ['Coffee', 'Screen time']) rows.metrics.find((m) => m.name === name)!.priority = 'high';
+  };
+  repo = memoryRepository(TEST_DEFS, [], important);
+  seedStore({ repository: repo, define: important });
+  loadDay('2026-12-08');
+  render(<LogView />);
+  expect(shownCards()).toEqual([
+    ['Coffee', 'Screen time', 'Sleep', 'Gym'],
+    ['Happiness', 'Energy', 'Anger', 'Reading'],
+  ]);
+  // The mark is a word, so a screen reader says it; the star beside it is hidden from it.
+  const mark = card('Coffee').querySelector('.importantmark')!;
+  expect(mark.textContent).toBe('★ Important');
+  expect(mark.querySelector('[aria-hidden="true"]')!.textContent).toBe('★');
+  expect(mark.closest('[data-user-text]')).toBeNull();
+  expect(card('Sleep').querySelector('.importantmark')).toBeNull();
+  // A list in its own order: the important ones still first, each part in the list's order.
+  await repo.createList({
+    name: 'Evening',
+    metrics: [metricId('sleep'), metricId('screen'), metricId('happy'), metricId('coffee')],
+  });
+  await act(async () => putLists((await repo.getDefinitions()).lists));
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Evening' })));
+  expect(shownCards()).toEqual([['Screen time', 'Coffee', 'Sleep'], ['Happiness']]);
 });
