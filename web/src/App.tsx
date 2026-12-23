@@ -130,7 +130,7 @@ export function App({ repo }: { repo: Repository }) {
       {VIEWS.map(({ view }) => {
         const Drawn = VIEW_OF[view];
         return (
-          <Panel key={view} view={view} hidden={welcome || view !== open}>
+          <Panel key={view} view={view} hidden={welcome || view !== open} aria-busy={DEFS ? undefined : true}>
             <Drawn open={view === open} />
           </Panel>
         );
