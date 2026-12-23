@@ -102,21 +102,27 @@ export const METRICS: DemoMetric[] = [
   {
     key: 'study',
     category: 'mind',
-    metric: { name: 'Focused study', short_name: 'Study', summary: 'total', better: 'higher' },
+    metric: { icon: 'graduation-cap', name: 'Focused study', short_name: 'Study', summary: 'total', better: 'higher' },
     version: { type: 'number', unit: 'h', step: 0.5, min: 0, max: 16, ...ZERO_WHEN_BLANK },
     goal: { measure: 'total', direction: 'at_least', target: 5, ideal: 8, period: 'week' },
   },
   {
     key: 'reading',
     category: 'mind',
-    metric: { name: 'Reading session', short_name: 'Reading', better: 'higher' },
+    metric: { icon: 'book-open', name: 'Reading session', short_name: 'Reading', better: 'higher' },
     version: { type: 'bool', ...ZERO_WHEN_BLANK },
     goal: daysAWeek(3, 5),
   },
   {
     key: 'journal',
     category: 'mind',
-    metric: { name: 'Journal entry', short_name: 'Journal', hint: 'Monday, Wednesday and Friday', better: 'higher' },
+    metric: {
+      icon: 'pencil',
+      name: 'Journal entry',
+      short_name: 'Journal',
+      hint: 'Monday, Wednesday and Friday',
+      better: 'higher',
+    },
     version: { type: 'bool', yes_label: 'Written', no_label: 'Not today', ...ZERO_WHEN_BLANK },
     goal: { measure: 'day', direction: 'at_least', target: 1, period: 'day', weekdays: MONDAY + WEDNESDAY + FRIDAY },
   },
@@ -124,6 +130,7 @@ export const METRICS: DemoMetric[] = [
     key: 'screenTime',
     category: 'mind',
     metric: {
+      icon: 'smartphone',
       name: 'Phone screen time',
       short_name: 'Screen',
       hint: "From your phone's screen-time page · type 3:45 or 3.75",
@@ -136,7 +143,7 @@ export const METRICS: DemoMetric[] = [
   {
     key: 'exercise',
     category: 'body',
-    metric: { name: 'Exercise', short_name: 'Exercise', better: 'higher' },
+    metric: { icon: 'dumbbell', name: 'Exercise', short_name: 'Exercise', better: 'higher' },
     version: { type: 'bool', ...ZERO_WHEN_BLANK },
     goal: daysAWeek(3, 5),
   },
@@ -144,6 +151,7 @@ export const METRICS: DemoMetric[] = [
     key: 'steps',
     category: 'body',
     metric: {
+      icon: 'footprints',
       name: 'Steps',
       short_name: 'Steps',
       hint: 'From your phone or watch',
@@ -157,6 +165,7 @@ export const METRICS: DemoMetric[] = [
     key: 'sleep',
     category: 'body',
     metric: {
+      icon: 'moon',
       name: 'Sleep',
       short_name: 'Sleep',
       hint: 'Hours slept last night',
@@ -177,7 +186,7 @@ export const METRICS: DemoMetric[] = [
   {
     key: 'sleepQuality',
     category: 'body',
-    metric: { name: 'Sleep quality', short_name: 'Sleep q.', better: 'higher' },
+    metric: { icon: 'bed', name: 'Sleep quality', short_name: 'Sleep q.', better: 'higher' },
     // Its lowest level isn't "none", so a day with nothing logged stays blank.
     version: { type: 'level', when_blank: 'blank' },
     levels: [
@@ -191,7 +200,14 @@ export const METRICS: DemoMetric[] = [
   {
     key: 'water',
     category: 'body',
-    metric: { name: 'Water', short_name: 'Water', hint: 'Litres today', summary: 'average', better: 'higher' },
+    metric: {
+      icon: 'glass-water',
+      name: 'Water',
+      short_name: 'Water',
+      hint: 'Litres today',
+      summary: 'average',
+      better: 'higher',
+    },
     version: { type: 'number', unit: 'L', step: 0.25, min: 0, max: 6 },
     goal: average('at_least', 2, 2.5),
     // Raised halfway: each week is judged by the goal it had, so the goal line steps up.
@@ -200,14 +216,21 @@ export const METRICS: DemoMetric[] = [
   {
     key: 'diet',
     category: 'body',
-    metric: { name: 'Diet', short_name: 'Diet', hint: 'Rate today from 1 to 10', better: 'higher' },
+    metric: { icon: 'salad', name: 'Diet', short_name: 'Diet', hint: 'Rate today from 1 to 10', better: 'higher' },
     version: { type: 'scale', min: 1, max: 10, step: 0.25, min_label: 'Poor', max_label: 'Excellent', required: 1 },
     goal: average('at_least', 7, 8),
   },
   {
     key: 'coffee',
     category: 'body',
-    metric: { name: 'Coffee', short_name: 'Coffee', hint: 'Cups today', summary: 'total', better: 'lower' },
+    metric: {
+      icon: 'coffee',
+      name: 'Coffee',
+      short_name: 'Coffee',
+      hint: 'Cups today',
+      summary: 'total',
+      better: 'lower',
+    },
     version: {
       type: 'number',
       input: 'increment',
@@ -223,14 +246,14 @@ export const METRICS: DemoMetric[] = [
   {
     key: 'outdoors',
     category: 'body',
-    metric: { name: 'Time outdoors', short_name: 'Outdoors', summary: 'average', better: 'higher' },
+    metric: { icon: 'tree-pine', name: 'Time outdoors', short_name: 'Outdoors', summary: 'average', better: 'higher' },
     version: { type: 'number', unit: 'h', time_format: 'hm', step: 0.25, min: 0, max: 16, ...ZERO_WHEN_BLANK },
     goal: { measure: 'day', direction: 'at_least', target: 1, period: 'day' },
   },
   {
     key: 'weight',
     category: 'body',
-    metric: { name: 'Weight', short_name: 'Weight', hint: 'Weighed now and then', summary: 'average' },
+    metric: { icon: 'weight', name: 'Weight', short_name: 'Weight', hint: 'Weighed now and then', summary: 'average' },
     // Weighed twice a week or so: the days between show the last weight, which is never counted.
     version: { type: 'number', unit: 'kg', step: 0.1, decimals: 1, min: 30, max: 250, when_blank: 'last' },
     goal: { measure: 'day', direction: 'between', target: 70, target_high: 75, period: 'day' },
@@ -239,6 +262,7 @@ export const METRICS: DemoMetric[] = [
     key: 'alcohol',
     category: 'body',
     metric: {
+      icon: 'wine',
       name: 'Alcohol',
       short_name: 'Alcohol',
       hint: 'Low: a drink or two · Moderate: a few beers, not drunk · High: more than that',
@@ -257,21 +281,27 @@ export const METRICS: DemoMetric[] = [
   {
     key: 'sugaryDrinks',
     category: 'body',
-    metric: { name: 'Sugary drinks', short_name: 'Sugary', hint: 'Soda, juice, energy drinks', better: 'lower' },
+    metric: {
+      icon: 'candy',
+      name: 'Sugary drinks',
+      short_name: 'Sugary',
+      hint: 'Soda, juice, energy drinks',
+      better: 'lower',
+    },
     version: { type: 'bool', yes_label: 'Had one', no_label: 'None', ...ZERO_WHEN_BLANK },
     goal: noneAtAll(1),
   },
   {
     key: 'tidy',
     category: 'home',
-    metric: { name: 'Tidied up', short_name: 'Tidy', better: 'higher' },
+    metric: { icon: 'spray-can', name: 'Tidied up', short_name: 'Tidy', better: 'higher' },
     version: { type: 'bool', ...ZERO_WHEN_BLANK },
     goal: { measure: 'day', direction: 'at_least', target: 1, days_count: 4, days_limit: 'at_least', period: 'month' },
   },
   {
     key: 'sheets',
     category: 'home',
-    metric: { name: 'Changed the sheets', short_name: 'Sheets', better: 'higher' },
+    metric: { icon: 'house', name: 'Changed the sheets', short_name: 'Sheets', better: 'higher' },
     version: { type: 'bool', ...ZERO_WHEN_BLANK },
     goal: { measure: 'day', direction: 'at_least', target: 1, period: 'day', every_days: 14 },
   },
@@ -279,6 +309,7 @@ export const METRICS: DemoMetric[] = [
     key: 'satisfaction',
     category: 'mood',
     metric: {
+      icon: 'leaf',
       name: 'Satisfaction & peace',
       short_name: 'Satisf.',
       hint: 'How calm and content did you feel today? · 0 = the worst possible day',
@@ -290,6 +321,7 @@ export const METRICS: DemoMetric[] = [
     key: 'happiness',
     category: 'mood',
     metric: {
+      icon: 'face-slightly-smiling',
       name: 'Happiness & enjoyment',
       short_name: 'Happy',
       hint: 'How much did you enjoy today? · 0 = the worst possible day',
@@ -301,6 +333,7 @@ export const METRICS: DemoMetric[] = [
     key: 'stress',
     category: 'mood',
     metric: {
+      icon: 'face-slightly-frowning',
       name: 'Stress',
       short_name: 'Stress',
       hint: 'How stressed did you feel today? · 0 = none at all',
@@ -312,6 +345,7 @@ export const METRICS: DemoMetric[] = [
     key: 'energy',
     category: 'mood',
     metric: {
+      icon: 'zap',
       name: 'Energy',
       short_name: 'Energy',
       hint: 'How much energy did you have today? · 0 = the worst possible day',
@@ -327,7 +361,13 @@ export const METRICS: DemoMetric[] = [
   {
     key: 'anger',
     category: 'mood',
-    metric: { name: 'Anger', short_name: 'Anger', hint: 'How angry did you feel today?', better: 'lower' },
+    metric: {
+      icon: 'heart-pulse',
+      name: 'Anger',
+      short_name: 'Anger',
+      hint: 'How angry did you feel today?',
+      better: 'lower',
+    },
     // Optional: a day with nothing logged is "None", its lowest level.
     version: { type: 'level', when_blank: 'default' },
     levels: NONE_TO_HIGH(),
@@ -336,6 +376,7 @@ export const METRICS: DemoMetric[] = [
     key: 'sadness',
     category: 'mood',
     metric: {
+      icon: 'face-neutral',
       name: 'Sadness',
       short_name: 'Sadness',
       hint: 'How sad did you feel today? · 0 = none at all',

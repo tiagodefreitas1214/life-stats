@@ -5,8 +5,21 @@
 // above Save what the edit will do (effects.ts), and asks from when a change that starts from a day applies. Closing
 // with something typed asks first. EditorHost, drawn once by App, opens it.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { DEFS, metricLog, putCategories, putMetric, repository, today as todayOf, weekStart } from '../data';
-import { t } from '../i18n';
+import {
+  categoryLabel,
+  DEFS,
+  metricLog,
+  putCategories,
+  putMetric,
+  rawDefOf,
+  repository,
+  today as todayOf,
+  weekStart,
+} from '../data';
+import { language, t } from '../i18n';
+import { groupCategory } from '../templates/choose';
+import { asShown } from '../templates/names';
+import type { Template } from '../templates/templates';
 import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
@@ -18,7 +31,17 @@ import { scrollToView } from '../util';
 import { AnswerScreen } from './AnswerScreen';
 import { effectsOf, isDated, type Effect } from './effects';
 import { inputId, NotesContext, type Problems } from './fields';
-import { draftOfForm, fieldOfIssue, formOfDraft, newForm, screenOf, withChange, type Form, type Problem } from './form';
+import {
+  draftOfForm,
+  fieldOfIssue,
+  formOfDraft,
+  formOfTemplate,
+  newForm,
+  screenOf,
+  withChange,
+  type Form,
+  type Problem,
+} from './form';
 import { GoalScreen } from './GoalScreen';
 import { History } from './History';
 import { NameScreen } from './NameScreen';
@@ -47,7 +70,9 @@ export function EditorHost() {
   const shown = s.history ? DEFS?.metrics.find((d) => d.metric.id === s.history!.id) : undefined;
   if (s.history && shown) return <History key={s.opens} open={s.history} def={shown} />;
   if (!s.open) return null;
-  const def = s.editing ? DEFS?.metrics.find((d) => d.metric.id === s.editing!.id) : undefined;
+  // The editor starts from the metric as stored: a template's words as the row has them (form.ts shows them).
+  const def =
+    s.editing && DEFS?.metrics.some((d) => d.metric.id === s.editing!.id) ? rawDefOf(s.editing.id) : undefined;
   if (s.editing && !def) return null;
   return <Creator key={s.opens} name={s.name} editing={s.editing && def ? { ...s.editing, def } : null} />;
 }
@@ -102,7 +127,11 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
   // A category made here is named by what was typed, before it is saved.
   const made = form.newCategory;
   const namedCategory = (id: string | null) =>
-    made && id === made.id ? { text: made.name.trim(), user: true as const } : categoryOf(id);
+    made && id === made.id
+      ? made.name.trim()
+        ? { text: made.name.trim(), user: true as const }
+        : { text: categoryLabel({ ...made, key: made.key ?? null }) }
+      : categoryOf(id);
   const categoryName = (id: string | null) => namedCategory(id).text;
   const issues = [
     ...(preview ? preview.issues : plain ? plan(plain).issues : []),
@@ -207,10 +236,11 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
    */
   const lifecycle = (action: 'archive' | 'delete') => {
     if (!before) return;
-    const name = before.metric.name;
+    const shown = asShown(before, language());
+    const name = shown.metric.name;
     if (touched && !window.confirm(t('editor.save.' + action + 'Unsaved', { name }))) return;
     closeEditor();
-    if (action === 'archive') void changeNow(before, 'archive', { focus: true });
+    if (action === 'archive') void changeNow(shown, 'archive', { focus: true });
     else void askDelete({ metric: before.metric.id });
   };
   /** Open a metric already yours in the editor; one archived or deleted is brought back first, with its values. */
@@ -223,6 +253,19 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
       );
   };
 
+  /**
+   * A template chosen on screen 1 (step 5.13a): every screen filled in from it, in its group's category, and screen 4
+   * open to look it over and save. Work on the other screens is asked about first.
+   */
+  const fromTemplate = (tpl: Template) => {
+    if (touched && reached > 1 && !window.confirm(t('editor.discard'))) return;
+    setForm(formOfTemplate(tpl, today, groupCategory(tpl.group, DEFS?.categories ?? [])));
+    setTouched(true);
+    setChecked(new Set());
+    setFailed('');
+    go(4);
+  };
+
   const blockers: Blocker[] = SCREENS.flatMap((n) =>
     n === 4 ? [] : onScreen(n).flatMap((field) => (all.get(field) ?? []).map((text) => ({ screen: n, text }))),
   );
@@ -231,7 +274,9 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
   const title = form.name.trim() || t('editor.newMetric');
   const said: Said[] = effects.map((e) => ({ text: say(e.key, e.values), startToday: e.startToday }));
   const lines =
-    before && preview?.def && preview.changed ? changedLines(before, preview.def, today, namedCategory) : [];
+    before && preview?.def && preview.changed
+      ? changedLines(asShown(before, language()), asShown(preview.def, language()), today, namedCategory)
+      : [];
   const judged = before && preview?.def ? goalPreview(before, preview.def, log, today, weekStart()) : null;
   const goalEdited = !!(
     form.base &&
@@ -294,13 +339,20 @@ function Creator({ name, editing }: { name: string; editing: (Editing & { def: M
           <h2 id="ed-heading" tabIndex={-1} ref={heading}>
             {t('editor.title.' + screen)}
           </h2>
-          {screen === 1 ? <NameScreen {...props} onOpen={openExisting} self={before?.metric.id} /> : null}
+          {screen === 1 ? (
+            <NameScreen
+              {...props}
+              onOpen={openExisting}
+              onTemplate={before ? undefined : fromTemplate}
+              self={before?.metric.id}
+            />
+          ) : null}
           {screen === 2 ? <AnswerScreen {...props} /> : null}
           {screen === 3 ? <GoalScreen {...props} /> : null}
           {screen === 4 ? (
             <SaveScreen
               {...props}
-              def={preview?.def ?? null}
+              def={preview?.def ? asShown(preview.def, language()) : null}
               self={before?.metric.id ?? null}
               onLifecycle={before && before.metric.state === 'active' ? lifecycle : null}
               warnings={(preview?.warnings ?? []).map(issueText)}

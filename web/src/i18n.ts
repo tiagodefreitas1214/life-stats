@@ -75,6 +75,13 @@ export function setLanguage(setting: string): void {
   }
 }
 
+/** Be told after the page's language changes (the store shows a template's words in it). Returns how to stop. */
+export function onLanguageChanged(listener: () => void): () => void {
+  start();
+  i18next.on('languageChanged', listener);
+  return () => i18next.off('languageChanged', listener);
+}
+
 /** Draw this component again when the language changes. Returns the language. */
 export function useLanguage(): Language {
   start();

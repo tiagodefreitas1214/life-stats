@@ -375,3 +375,29 @@ test('a goal set since the start: the past is judged again before saving, and Hi
   await expect(first).toContainText(/^Changed, from /);
   await expect(first).toContainText('2.75 L or more a day on average, each week');
 });
+
+test('a template: "gym" finds Exercise; Meditation, chosen, opens on screen 4 and is saved in a new "Mind"', async ({
+  page,
+}) => {
+  await openView(page, 'today');
+  await page.getByRole('button', { name: '+ New metric' }).click();
+  const d = dialog(page);
+  // With nothing typed, the four groups.
+  for (const group of ['Body', 'Mind', 'Habits', 'Cut down'])
+    await expect(d.getByRole('group', { name: group })).toBeVisible();
+  await d.getByRole('textbox', { name: 'Name' }).fill('gym');
+  await expect(d.getByRole('button', { name: /^Choose the template / })).toHaveCount(1);
+  await expect(d.getByRole('button', { name: 'Choose the template Exercise' })).toBeVisible();
+  await d.getByRole('textbox', { name: 'Name' }).fill('meditate');
+  await d.getByRole('button', { name: 'Choose the template Meditation' }).click();
+  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(d.getByRole('combobox', { name: 'Category' })).toHaveValue(/.+/);
+  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(d).toBeHidden();
+  const made = card(page, 'Meditation');
+  await expect(made).toBeVisible();
+  await expect(made.locator('svg.icon')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Mind', exact: true })).toBeVisible();
+  await expect(card(page, 'Meditation')).toBeVisible();
+});

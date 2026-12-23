@@ -115,8 +115,12 @@ Every metric is made and changed in the app: the demo's 23 are only examples. No
 value you logged.
 
 - **Make one** with "+ New metric", at the end of the Log or in Settings → Metrics, in four screens:
-  1. **Name.** If you already have a metric by that name, it offers to open it instead; one archived or deleted, to
-     restore it, with every value.
+  1. **Name,** or a **template:** 16 ready-made ones in four groups (Body, Mind, Habits, Cut down), found by a word in
+     English or Spanish ("gym" or "gimnasio" finds Exercise). Choose fills in every screen, with an icon, no goal and
+     not required, and opens the last to look it over; the metric goes in the group's category (yours if you have one
+     by that name, else a new one). Its name, description and levels follow the app's language until you change them;
+     its unit is written once, in the language of that day. A template you already have offers to open it instead,
+     and the same for a metric of yours by that name; one archived or deleted, to restore it, with every value.
   2. **How you answer:**
      - yes / no, with your own word for each;
      - an amount, with its unit, decimals and limits, typed or tapped +1;

@@ -270,6 +270,22 @@ describe('what changes, before saving', () => {
     ['better', 'read', (d) => (d.metric.better = 'higher')],
     ['summary', 'sleep', (d) => (d.metric.summary = 'total')],
     ['in_records', 'sleep', (d) => (d.metric.in_records = d.metric.in_records ? 0 : 1)],
+    [
+      'name_from_template',
+      'sleep',
+      (d) => {
+        d.metric.template_key = 'sleep';
+        d.metric.name_from_template = 1;
+      },
+    ],
+    [
+      'hint_from_template',
+      'sleep',
+      (d) => {
+        d.metric.template_key = 'sleep';
+        d.metric.hint_from_template = 1;
+      },
+    ],
     ['first_day', 'sleep', (d) => (d.firstDay = '2026-10-25')],
     ['type', 'gym', (d) => (d.answer = { ...d.answer, type: 'number', unit: 'sessions', min: 0, max: 5 })],
     ['input', 'coffee', (d) => (d.answer = { ...d.answer, input: 'increment', increment: 1 })],
@@ -291,9 +307,15 @@ describe('what changes, before saving', () => {
     ['goal', 'sleep', (d) => (d.goal = { ...d.goal!, target: 7 })],
   ];
 
-  test('every field of the draft is in the planner’s list', () => {
+  test('every field of the draft is in the planner’s list (but which template it came from, never shown)', () => {
     expect(new Set(CASES.map(([field]) => field))).toEqual(
-      new Set([...METRIC_COLUMNS, 'first_day', ...ANSWER_COLUMNS, 'levels', 'goal']),
+      new Set([
+        ...METRIC_COLUMNS.filter((c) => c !== 'template_key'),
+        'first_day',
+        ...ANSWER_COLUMNS,
+        'levels',
+        'goal',
+      ]),
     );
   });
 

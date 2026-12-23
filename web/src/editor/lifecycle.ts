@@ -4,7 +4,7 @@
 // and restore are done at once; the message that says so offers Undo, the opposite action. A delete with something
 // logged asks twice first (DeleteDialog.tsx, opened by askDelete); with nothing logged it is done at once too. No DOM.
 import { forgetPairMetric } from '../correlations/selection';
-import { DEFS, repository, setDefinitions } from '../data';
+import { categoryLabel as labelOf, DEFS, repository, setDefinitions } from '../data';
 import { t } from '../i18n';
 import { flushSave } from '../log/session';
 import type { MetricDef } from '../metrics/defs';
@@ -138,12 +138,16 @@ export function changeNow(def: MetricDef, action: Lifecycle, options: FocusOptio
   );
 }
 
-/** A category's name as shown. */
-const categoryLabel = (id: string) => DEFS?.categories.find((c) => c.id === id)?.name ?? '';
+/** A category's name as shown: its own, or its key's words (a template's group). */
+const categoryLabel = (id: string) => {
+  const row = DEFS?.categories.find((c) => c.id === id);
+  return row ? labelOf(row) : '';
+};
 
 /** A category archived, unarchived, restored or deleted with its metrics, at once and said with Undo. */
 export function changeCategoryNow(id: string, action: Lifecycle, options: FocusOptions = {}, typedName?: string) {
-  const name = categoryLabel(id) || DEFS?.deletedCategories.find((c) => c.category.id === id)?.category.name || '';
+  const gone = DEFS?.deletedCategories.find((c) => c.category.id === id)?.category;
+  const name = categoryLabel(id) || (gone ? labelOf(gone) : '');
   const count = (a: Lifecycle) =>
     a === 'archive' || a === 'delete'
       ? (DEFS?.metrics.filter((d) => d.metric.category_id === id && (a === 'delete' || d.metric.state !== 'archived'))
@@ -195,7 +199,7 @@ export async function askDelete(target: Target, options: FocusOptions = {}): Pro
   const row = DEFS?.categories.find((c) => c.id === target.category);
   if (!row) return;
   if (summary.nothingLogged) await changeCategoryNow(row.id, 'delete', { focus: true, ...options });
-  else openDelete({ target, name: row.name, archived: row.archived_at !== null, summary, options });
+  else openDelete({ target, name: labelOf(row), archived: row.archived_at !== null, summary, options });
 }
 
 /**

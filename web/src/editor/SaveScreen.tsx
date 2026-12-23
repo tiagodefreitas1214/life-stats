@@ -437,9 +437,14 @@ function CategoryField({ form, change, problems }: Pick<ScreenProps, 'form' | 'c
   // An archived category only for the metric already in it (an archived one, being edited).
   const categories = DEFS?.categories.filter((c) => c.archived_at === null || c.id === form.categoryId) ?? [];
   const made = form.newCategory && form.categoryId === form.newCategory.id ? form.newCategory : null;
+  // A template's group not among the categories yet (step 5.13a): offered by its name, made with the metric.
+  const group = form.newCategory?.key ? form.newCategory : null;
   const pick = (value: string) => {
     if (value !== NEW) return change({ categoryId: value || null });
-    const next = form.newCategory ?? { id: newId(), name: '', color: nextCategoryColor() };
+    const next =
+      form.newCategory && !form.newCategory.key
+        ? form.newCategory
+        : { id: newId(), name: '', color: nextCategoryColor() };
     change({ categoryId: next.id, newCategory: next });
     requestAnimationFrame(() => document.getElementById(inputId('new_category'))?.focus());
   };
@@ -449,7 +454,7 @@ function CategoryField({ form, change, problems }: Pick<ScreenProps, 'form' | 'c
       <Field field="categoryId" label={t('editor.save.category')} problems={problems}>
         <select
           id={inputId('categoryId')}
-          value={made ? NEW : (form.categoryId ?? '')}
+          value={made && !made.key ? NEW : (form.categoryId ?? '')}
           onChange={(e) => pick(e.currentTarget.value)}
         >
           {categories.map((c) => (
@@ -458,10 +463,11 @@ function CategoryField({ form, change, problems }: Pick<ScreenProps, 'form' | 'c
             </option>
           ))}
           {categories.some(isOther) ? null : <option value="">{t('common.other')}</option>}
+          {group ? <option value={group.id}>{categoryLabel({ ...group, key: group.key ?? null })}</option> : null}
           <option value={NEW}>{t('editor.save.newCategory')}</option>
         </select>
       </Field>
-      {made ? (
+      {made && !made.key ? (
         <div className="ed-newcat">
           <Field
             field="new_category"

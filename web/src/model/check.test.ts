@@ -361,10 +361,11 @@ test('archived_with only while archived and in that category; deleted_with only 
     ...sleeping({ name_from_template: 1 }),
   );
   expect(await problems()).toEqual([
+    // The definition's own rule (metrics/validate.ts), which checkModel runs on every metric.
+    'metrics: name: it follows a template’s words but came from no template',
     'metrics: archived_with is set on a metric that is not archived',
     'metrics: archived_with is not its own category',
     'metrics: deleted_with is set on a metric that is not deleted',
-    'metrics: it follows a template’s words but came from no template',
   ]);
 });
 

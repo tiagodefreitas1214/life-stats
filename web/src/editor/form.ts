@@ -5,13 +5,16 @@
 // screens don't show (a time format) goes back as it was, and a rating's new range proposes the same
 // goal on it. Problems that need no planner (a number that isn't one, a goal without its number) are found here; the
 // rest come from the validator, through the planner the repository runs (preview.ts), each at its field.
-import { t } from '../i18n';
+import { language, t } from '../i18n';
 import { MAX_NAME, WHEN_BLANK, type Issue } from '../metrics/validate';
 import { newId } from '../model/ids';
 import type { Better, Day, DaysLimit, MetricType, Priority, WhenBlank } from '../model/types';
 import { answerWith } from '../repository/edit';
 import { onMeasure, type Measure } from '../repository/goals';
+import type { NewCategory } from '../repository/categories';
 import type { AnswerFields, GoalDraft, GoalFields, MetricDraft } from '../repository/types';
+import { templateText } from '../templates/names';
+import type { Template } from '../templates/templates';
 import { inputNumber } from '../util';
 
 /** The four answers of screen 2, as the model types them. */
@@ -42,12 +45,19 @@ export interface LevelForm {
   hint: string;
   /** Not offered any more: a stored level is retired rather than removed, so the days that used it keep it. */
   retired: boolean;
+  /** A template's level ('none', 'low'…): its name follows the page's language while it reads as the template's. */
+  key: string | null;
 }
 
 /** Everything the four screens hold. */
 export interface Form {
   /** Editing: the metric as it was when the editor opened. Null for a new metric. */
   base: MetricDraft | null;
+  /**
+   * The template it came from (step 5.13a), or none: while the name, the description or a level reads as the
+   * template's words in the page's language, it follows the language (ADR 0018).
+   */
+  templateKey: string | null;
   name: string;
   answer: AnswerKind;
   /** False until an answer is picked on screen 2. */
@@ -98,7 +108,7 @@ export interface Form {
    * A category made here ("New category…"), saved with the metric while `categoryId` is its id. Kept when another is
    * picked, so picking it again keeps what was typed.
    */
-  newCategory: { id: string; name: string; color: string | null } | null;
+  newCategory: NewCategory | null;
   /** The icon's name (icons/icons.ts), or none. */
   icon: string | null;
   /** The colour's name (colors.ts), or none: the category's colour. */
@@ -135,6 +145,7 @@ export interface Problem {
 export function newForm(name: string, today: Day): Form {
   return {
     base: null,
+    templateKey: null,
     name,
     answer: 'bool',
     answerPicked: false,
@@ -156,6 +167,7 @@ export function newForm(name: string, today: Day): Form {
       name: t('editor.level.' + key),
       hint: '',
       retired: false,
+      key: null,
     })),
     goal: null,
     limit: 'at_least',
@@ -236,10 +248,15 @@ function goalFormOf(g: GoalDraft | null, type: MetricType): Partial<Form> {
 /** The form of a metric as it is, for the editor: every screen filled in, and the metric kept as `base`. */
 export function formOfDraft(d: MetricDraft, today: Day): Form {
   const a = d.answer;
-  const start = newForm(d.metric.name, today);
+  const key = d.metric.template_key ?? null;
+  // A template's words where the metric still follows them, in the page's language; else the metric's own.
+  const words = (path: string, follows: boolean | undefined, own: string) =>
+    (follows && key ? templateText(language(), key, path) : null) ?? own;
+  const start = newForm(words('name', !!d.metric.name_from_template, d.metric.name), today);
   const form: Form = {
     ...start,
     base: d,
+    templateKey: key,
     answer: a.type,
     answerPicked: true,
     yesLabel: a.yes_label ?? '',
@@ -256,7 +273,13 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     lowLabel: a.min_label ?? '',
     highLabel: a.max_label ?? '',
     levels: d.levels.length
-      ? d.levels.map((l) => ({ id: l.id, name: l.name, hint: l.hint ?? '', retired: l.retired }))
+      ? d.levels.map((l) => ({
+          id: l.id,
+          name: l.key ? words('levels.' + l.key, true, l.name) : l.name,
+          hint: l.hint ?? '',
+          retired: l.retired,
+          key: l.key ?? null,
+        }))
       : start.levels,
     ...goalFormOf(d.goal, a.type),
     required: a.required === 1,
@@ -274,9 +297,61 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     summaryAuto: false,
     firstDay: d.firstDay,
     shortName: d.metric.short_name ?? '',
-    hint: d.metric.hint ?? '',
+    hint: words('hint', !!d.metric.hint_from_template, d.metric.hint ?? ''),
   };
   return { ...form, numbersMean: meaningOf(form) };
+}
+
+/**
+ * A new metric's form filled in from a template (step 5.13a): its name, description, answer, unit, levels and icon in
+ * the page's language, with no goal and not required; in `category` (its group's, found or made by the caller).
+ */
+export function formOfTemplate(
+  tpl: Template,
+  today: Day,
+  category: { id: string | null; made: NewCategory | null },
+): Form {
+  const words = (path: string) => templateText(language(), tpl.key, path) ?? '';
+  const hint = words('hint');
+  const draft: MetricDraft = {
+    metric: {
+      ...NEW_METRIC,
+      name: words('name'),
+      short_name: null,
+      hint: hint || null,
+      icon: tpl.icon,
+      category_id: category.id,
+      better: tpl.better,
+      summary: tpl.summary,
+      template_key: tpl.key,
+      name_from_template: 1,
+      hint_from_template: hint ? 1 : 0,
+    },
+    firstDay: today,
+    // The unit is written once, in the page's language, and is the user's from then on (Decision 4).
+    answer: answerWith({ ...tpl.answer, unit: tpl.unit ? words('unit') || null : null, required: 0 }),
+    levels: (tpl.levels ?? []).map((key) => ({
+      id: newId(),
+      name: words('levels.' + key),
+      hint: null,
+      color: null,
+      retired: false,
+      key,
+    })),
+    goal: null,
+    after: null,
+  };
+  return { ...formOfDraft(draft, today), base: null, newCategory: category.made };
+}
+
+/**
+ * True while a text reads as its template's words in the page's language: it follows the language. With a template
+ * this version doesn't know, while it reads as stored and followed before.
+ */
+function followsTemplate(f: Form, text: string, path: string, before: { follows: boolean; stored: string | null }) {
+  if (!f.templateKey || !text.trim()) return false;
+  const words = templateText(language(), f.templateKey, path);
+  return words !== null ? text.trim() === words.trim() : before.follows && text.trim() === (before.stored ?? '').trim();
 }
 
 /**
@@ -507,13 +582,34 @@ export function draftOfForm(f: Form): Drafted {
     }
   }
   const levelOf = (id: string) => base?.levels.find((l) => l.id === id);
+  const m = base?.metric;
+  const nameFollows = followsTemplate(f, f.name, 'name', { follows: !!m?.name_from_template, stored: m?.name ?? null });
+  const hintFollows = followsTemplate(f, f.hint, 'hint', { follows: !!m?.hint_from_template, stored: m?.hint ?? null });
+  // Still following, the row keeps the words it has (those of the day it was made): saving in the other language
+  // changes nothing.
+  const level = (l: LevelForm) => {
+    const was = levelOf(l.id);
+    const follows =
+      !l.hint.trim() &&
+      followsTemplate(f, l.name, 'levels.' + l.key, {
+        follows: !!was?.key && was.key === l.key,
+        stored: was?.name ?? null,
+      });
+    return {
+      name: follows && was?.key === l.key ? was.name : (text(l.name, was?.name) ?? ''),
+      key: follows ? l.key : null,
+    };
+  };
   return {
     draft: {
       metric: {
-        ...(base?.metric ?? NEW_METRIC),
-        name: text(f.name, base?.metric.name) ?? '',
+        ...(m ?? NEW_METRIC),
+        name: nameFollows && m?.name_from_template ? m.name : (text(f.name, m?.name) ?? ''),
         short_name: text(f.shortName, base?.metric.short_name),
-        hint: text(f.hint, base?.metric.hint),
+        hint: hintFollows && m?.hint_from_template ? m.hint : text(f.hint, m?.hint),
+        template_key: f.templateKey,
+        name_from_template: nameFollows ? 1 : 0,
+        hint_from_template: hintFollows ? 1 : 0,
         category_id: f.categoryId,
         icon: f.icon,
         color: f.color,
@@ -536,7 +632,7 @@ export function draftOfForm(f: Form): Drafted {
         f.answer === 'level'
           ? f.levels.map((l) => ({
               id: l.id,
-              name: text(l.name, levelOf(l.id)?.name) ?? '',
+              ...level(l),
               hint: text(l.hint, levelOf(l.id)?.hint),
               color: levelOf(l.id)?.color ?? null,
               retired: l.retired,

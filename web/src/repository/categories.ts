@@ -8,6 +8,7 @@ import { inOrder, place } from '../model/positions';
 import type { RowMaker } from '../model/rows';
 import { OTHER_KEY } from '../model/schema';
 import type { CategoryRow, EraseRequestRow, Instant } from '../model/types';
+import { isTemplateGroup } from '../templates/templates';
 import { MetricRefused } from './edit';
 
 /** What the page sends to create or change a category. */
@@ -44,13 +45,14 @@ const clean = (draft: CategoryDraft): CategoryDraft => ({ name: draft.name.trim(
 
 /**
  * Every problem with a category as `draft` says, among `categories` (every row, deleted ones too). `id` is the row's
- * own, so its own name is no clash. "Other" may have no name of its own.
+ * own, so its own name is no clash. A category with a key ("Other", a template's group) may have no name of its own:
+ * it shows its key's words in the page's language.
  */
 export function categoryIssues(
   draft: CategoryDraft,
   categories: readonly CategoryRow[],
   id: string,
-  other = false,
+  keyed = false,
 ): Issue[] {
   const issues: Issue[] = [];
   const said = (field: string, code: string, reason: string, values?: Issue['values']): Issue => ({
@@ -62,7 +64,7 @@ export function categoryIssues(
     ...(values ? { values } : {}),
   });
   const name = draft.name.trim();
-  if (!name && !other) issues.push(said('name', 'issue.categoryName', 'a category needs a name'));
+  if (!name && !keyed) issues.push(said('name', 'issue.categoryName', 'a category needs a name'));
   if (name.length > MAX_NAME)
     issues.push(said('name', 'issue.nameLength', `a name has at most ${MAX_NAME} characters`, { max: MAX_NAME }));
   const twin = name ? categories.find((c) => live(c) && c.id !== id && sameName(c.name, name)) : undefined;
@@ -86,11 +88,12 @@ export function planCreateCategory(
   categories: readonly CategoryRow[],
   rows: RowMaker,
   id?: string,
+  key: string | null = null,
 ): { row: CategoryRow; writes: CategoryWrite[] } {
   const d = clean(draft);
-  const made = rows.category({ ...(id ? { id } : {}), name: d.name, color: d.color });
+  const made = rows.category({ ...(id ? { id } : {}), name: d.name, color: d.color, key });
   if (categories.some((c) => c.id === made.id)) refuse(made.id, 'id', 'issue.categoryId', 'a category has this id');
-  const issues = categoryIssues(d, categories, made.id);
+  const issues = categoryIssues(d, categories, made.id, key !== null);
   if (issues.length) throw new CategoryRefused(issues);
   const order = inOrder(categories.filter(live));
   const index = order.length && isOtherRow(order.at(-1)!) ? order.length - 1 : order.length;
@@ -117,7 +120,7 @@ export function planEditCategory(
 ): CategoryWrite[] {
   if (!live(row)) refuse(row.id, 'name', 'issue.categoryGone', 'this category was deleted; restore it first');
   const d = clean(draft);
-  const issues = categoryIssues(d, categories, row.id, isOtherRow(row));
+  const issues = categoryIssues(d, categories, row.id, row.key !== null);
   if (issues.length) throw new CategoryRefused(issues);
   const set: Record<string, unknown> = {};
   if (d.name !== row.name) set.name = d.name;
@@ -150,7 +153,14 @@ function refuse(id: string, field: string, code: string, reason: string, values?
 }
 
 /** A metric's draft, as far as a category made with it goes. */
-type WithCategory = { metric: { category_id: string | null }; newCategory?: CategoryDraft & { id: string } };
+type WithCategory = { metric: { category_id: string | null }; newCategory?: NewCategory };
+
+/**
+ * A category made with a metric: on screen 4, or for a template's group (step 5.13a), whose key it takes, and whose
+ * name may then be empty (the group's words in the page's language). A key that is no group is left out.
+ */
+export type NewCategory = CategoryDraft & { id: string; key?: string | null };
+const keyOf = (made: NewCategory): string | null => (isTemplateGroup(made.key) ? made.key : null);
 
 /**
  * What is wrong with the category a metric's draft makes on screen 4, said at the creator's field for it
@@ -172,7 +182,7 @@ export function newCategoryIssues(draft: WithCategory, categories: readonly Cate
         ]
       : categories.some((c) => c.id === made.id)
         ? []
-        : categoryIssues({ name: made.name, color: made.color }, categories, made.id);
+        : categoryIssues({ name: made.name, color: made.color }, categories, made.id, keyOf(made) !== null);
   return issues.map((i) => ({ ...i, field: 'new_category' }));
 }
 
@@ -187,7 +197,7 @@ export function planNewCategory(
   const issues = newCategoryIssues(draft, categories);
   if (issues.length) throw new CategoryRefused(issues);
   try {
-    return planCreateCategory({ name: made.name, color: made.color }, categories, rows, made.id).writes;
+    return planCreateCategory({ name: made.name, color: made.color }, categories, rows, made.id, keyOf(made)).writes;
   } catch (e) {
     if (e instanceof CategoryRefused) throw new CategoryRefused(e.issues.map((i) => ({ ...i, field: 'new_category' })));
     throw e;
