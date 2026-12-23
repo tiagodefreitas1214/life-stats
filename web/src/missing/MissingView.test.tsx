@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The Missing data tab as the user meets it: blank days newest first, filled in or skipped, and skipped values
-// brought back. Opening a day on the Log tab is only recorded here (LogView.test.tsx covers the tab).
+// brought back; the days with nothing logged at all, skipped whole with "Nothing to add" and asked for again. Opening a day on the Log tab is only recorded here (LogView.test.tsx covers the tab).
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { putLogDay, putMetric, setLog } from '../data';
@@ -40,7 +40,7 @@ beforeEach(() => {
 /** The rows of the list, each as its date line and its chips. */
 const rows = () =>
   [...document.querySelectorAll<HTMLElement>('.stack > .missrow')]
-    .filter((r) => !r.closest('#missing-skipped'))
+    .filter((r) => !r.closest('#missing-skipped, #missing-nothing'))
     .map((r) => ({
       day: r.querySelector('.missday')?.firstChild?.textContent,
       neverSaved: !!r.querySelector('.pill'),
@@ -141,4 +141,36 @@ test('an important metric is listed first in its day, marked "★ Important"; no
   const chip = screen.getByText('Gym', { selector: '[data-user-text]' }).closest('.misschip')!;
   expect(chip.querySelector('.importantmark')!.textContent).toBe('★ Important');
   expect(document.querySelectorAll('.importantmark')).toHaveLength(1);
+});
+
+/** The runs of days with nothing logged, as listed. */
+const runs = () =>
+  [...document.querySelectorAll<HTMLElement>('#missing-nothing .missrow .missday')].map((r) => r.textContent);
+
+test('the days with nothing logged at all: "Nothing to add" skips them whole, and each comes back with Ask again', async () => {
+  render(<MissingView />);
+  // The 5th has a mood logged; the 4th and the 6th have nothing at all.
+  expect(runs()).toEqual([longDate('2026-12-06'), longDate('2026-12-04')]);
+  fireEvent.click(screen.getByRole('button', { name: `Nothing to add: ${longDate('2026-12-06')}` }));
+  await waitFor(() => expect(runs()).toEqual([longDate('2026-12-04')]));
+  expect(screen.getByRole('status').textContent).toContain(longDate('2026-12-06'));
+  // One mark for the day; its metrics are no longer missing on it, and it is listed once under Skipped.
+  expect(await repo.listSkipped()).toEqual([{ day: '2026-12-06', metric: null }]);
+  expect(rows().map((r) => r.day)).toEqual([longDate('2026-12-05'), longDate('2026-12-04')]);
+  const skipped = document.querySelector<HTMLElement>('#missing-skipped details')!;
+  expect(within(skipped).getByText('The whole day')).toBeTruthy();
+  fireEvent.click(within(skipped).getByRole('button', { name: `Ask again for ${longDate('2026-12-06')}` }));
+  await waitFor(() => expect(runs()).toEqual([longDate('2026-12-06'), longDate('2026-12-04')]));
+  expect(await repo.listSkipped()).toEqual([]);
+  expect(rows()[0]!.day).toBe(longDate('2026-12-06'));
+});
+
+test('a run of days is said with its ends and its length, and skipped whole at once', async () => {
+  seedStore({ defs: DEFS, define, repository: repo });
+  render(<MissingView />);
+  expect(runs()).toEqual(['4 Dec to 6 Dec, 3 days']);
+  fireEvent.click(screen.getByRole('button', { name: 'Nothing to add: 4 Dec to 6 Dec, 3 days' }));
+  await waitFor(() => expect(runs()).toEqual([]));
+  expect((await repo.listSkipped()).map((s) => s.day)).toEqual(['2026-12-04', '2026-12-05', '2026-12-06']);
+  expect(screen.getByText('All caught up — nothing left to fill in.')).toBeTruthy();
 });

@@ -423,7 +423,14 @@
     "no": "no",
     "done": "hecho",
     "notDone": "no hecho",
-    "noMetrics": "Todavía no hay métricas."
+    "noMetrics": "Todavía no hay métricas.",
+    "nothingLogged_one": "Días sin nada registrado: {{count}} de {{of}}",
+    "nothingLogged_other": "Días sin nada registrado: {{count}} de {{of}}",
+    "nothingQuiet_one": "{{count}} omitido o en pausa",
+    "nothingQuiet_other": "{{count}} omitidos o en pausa",
+    "toMissing": "Datos pendientes",
+    "skipped_one": "{{count}} omitido",
+    "skipped_other": "{{count}} omitidos"
   },
   "series": {
     "notTracked": "Aún sin registrar",
@@ -571,7 +578,22 @@
     "showAll": "Mostrar todas",
     "deleteWholeDay": "Eliminar el día entero",
     "confirmDeleteHidden_one": "¿Eliminar todo lo registrado el {{date}}, con todas las métricas? 1 valor no está en pantalla: {{name}} no lo muestra.",
-    "confirmDeleteHidden_other": "¿Eliminar todo lo registrado el {{date}}, con todas las métricas? {{count}} valores no están en pantalla: {{name}} no los muestra."
+    "confirmDeleteHidden_other": "¿Eliminar todo lo registrado el {{date}}, con todas las métricas? {{count}} valores no están en pantalla: {{name}} no los muestra.",
+    "skipDay": "Omitir este día",
+    "skipWholeDay": "Omitir el día entero",
+    "unskipDay": "Volver a pedir este día",
+    "skip": "Omitir: no tocaba o no pudiste",
+    "skipped": "Omitido: no tocaba o no pudiste",
+    "skippedWhole": "Omitido con el día entero",
+    "askAgain": "Volver a pedir",
+    "askAgainLabel": "Volver a pedir {{name}}",
+    "skippedDay": "{{date}} se omite entero: ya no se pide nada de él.",
+    "unskippedDay": "{{date}} se vuelve a pedir.",
+    "skippedOne": "{{name}} se omite el {{date}}.",
+    "unskippedOne": "{{name}} se vuelve a pedir el {{date}}.",
+    "undoSkip": "Deshacer la omisión",
+    "undoAskAgain": "Volver a omitir",
+    "skipHint": "No o 0 significa que no lo hiciste. Omitir significa que no tocaba o no pudiste: no cuenta ni a favor ni en contra."
   },
   "timeline": {
     "heading": "Eventos de la cronología",
@@ -621,7 +643,16 @@
     "skipLabel": "Omitir {{name}}, {{date}}",
     "undoLabel": "Deshacer {{name}}, {{date}}",
     "caughtUp": "Todo al día: no queda nada por rellenar.",
-    "skipped": "Omitidos"
+    "skipped": "Omitidos",
+    "nothingHeading": "Días sin nada registrado",
+    "nothingIntro": "Ningún valor ni +1 de ninguna métrica. Si no había nada que añadir, dilo: el día se omite entero y deja de aparecer.",
+    "run": "Del {{from}} al {{to}}, {{days}}",
+    "nothingToAdd": "Nada que añadir",
+    "nothingToAddLabel": "Nada que añadir: {{span}}",
+    "wholeDay": "El día entero",
+    "askAgain": "Volver a pedir",
+    "askAgainLabel": "Volver a pedir el {{date}}",
+    "nothingAdded": "Omitido entero: {{span}}. Cada día está en Omitidos, para volver a pedirlo."
   },
   "settings": {
     "heading": "Ajustes",

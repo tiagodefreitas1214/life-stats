@@ -261,7 +261,16 @@ value you logged.
   records the most recent is shown, with how often it was reached. "Best" and "worst" appear where the metric says
   which way is better; otherwise it's "highest" and "lowest".
 - **Missing data** lists required values still blank, newest first. **Skip** leaves one blank on purpose
-  (and **Skipped** can undo it); recent gaps also show as a quiet line on the Log.
+  (and **Skipped** can undo it); recent gaps also show as a quiet line on the Log. It also lists the days with
+  nothing logged at all, in runs ("4 Dec to 6 Dec, 3 days"), from where your data starts to yesterday; **Nothing to
+  add** skips a run whole, and **Ask again** under Skipped brings a day back. A day skipped whole, or with
+  everything paused, isn't listed.
+- **Skip** means "it wasn't due, or I couldn't"; No or 0 means "I didn't do it". Each card's ⋯ menu has **Skip**
+  while nothing is logged that day, and the Log's foot has **Skip this day** (with a list open, "Skip the whole
+  day": every metric, not only the list's). A skipped day neither adds to nor breaks a goal or a streak, and a value
+  logged on it always wins. Stats says under the range how many days had nothing logged ("Days with nothing
+  logged: 3 of 30 · 1 skipped or paused"), the days the correlations leave out, and a metric with a goal says how
+  many of the range's days were skipped.
 
 ## Development
 

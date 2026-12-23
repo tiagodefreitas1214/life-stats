@@ -59,7 +59,8 @@ for (const [name, makeRepository] of REPOSITORIES) {
       anger = (level) => ({ level: levels.find((l) => l.name === level)?.id ?? 'no-such-level' });
       for (const e of await repo.getLog()) await repo.deleteDay(e.day);
       for (const ev of await repo.listEvents()) await repo.deleteEvent(ev.id);
-      for (const s of await repo.listSkipped()) await repo.unskip(s.day, s.metric);
+      for (const s of await repo.listSkipped())
+        await (s.metric === null ? repo.unskipDay(s.day) : repo.unskip(s.day, s.metric));
       await repo.saveSettings(DEFAULT_SETTINGS);
     });
 
@@ -331,7 +332,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await repo.listEvents()).toEqual([]);
     });
 
-    test('required values can be skipped once each, and asked for again', async () => {
+    test('values can be skipped once each, and asked for again', async () => {
       const sleep = id('sleep');
       const gym = id('gym');
       const sorted = (list: Skip[]) => [...list].sort(bySkip);
@@ -352,13 +353,30 @@ for (const [name, makeRepository] of REPOSITORIES) {
       );
     });
 
-    test('only a metric required on that day can be skipped', async () => {
-      await expect(repo.skip(day(4), [id('happy')])).rejects.toThrow('metrics must list required metrics');
-      await expect(repo.skip(day(4), [])).rejects.toThrow('metrics must list required metrics');
-      // Happiness required from 10 November on: skippable then, not the day before.
-      await newVersion(repo, id('happy'), '2026-11-10', { required: 1 });
-      await expect(repo.skip('2026-11-09', [id('happy')])).rejects.toThrow('metrics must list required metrics');
-      expect(await repo.skip('2026-11-10', [id('happy')])).toEqual([{ day: '2026-11-10', metric: id('happy') }]);
+    test('any metric in use can be skipped, required or not; not an archived one', async () => {
+      const inUse = 'metrics must list metrics in use on that day';
+      expect(await repo.skip(day(4), [id('happy')])).toEqual([{ day: day(4), metric: id('happy') }]);
+      await expect(repo.skip(day(4), [])).rejects.toThrow(inUse);
+      await repo.setArchived(id('read'), true);
+      await expect(repo.skip(day(4), [id('read')])).rejects.toThrow(inUse);
+      await repo.setArchived(id('read'), false);
+    });
+
+    test('a whole day is skipped with one mark, first in its day, and asked for again; never a day to come', async () => {
+      const whole = (d: string): Skip => ({ day: d, metric: null });
+      expect(await repo.skipDays([day(4), day(5), day(4)])).toEqual([whole(day(4)), whole(day(5))]);
+      await repo.skip(day(4), [id('sleep')]);
+      expect(await repo.skipDays([day(4)])).toEqual([
+        whole(day(4)),
+        { day: day(4), metric: id('sleep') },
+        whole(day(5)),
+      ]);
+      expect(await repo.unskipDay(day(4))).toEqual([{ day: day(4), metric: id('sleep') }, whole(day(5))]);
+      expect(await repo.unskip(day(4), id('sleep'))).toEqual([whole(day(5))]);
+      await expect(repo.skipDays(['2999-01-01'])).rejects.toThrow("a day still to come can't be skipped");
+      await expect(repo.skipDays([])).rejects.toThrow('days must list at least one day');
+      await expect(repo.skipDays(['2026-02-30'])).rejects.toThrow('real date');
+      expect(await repo.listSkipped()).toEqual([whole(day(5))]);
     });
   });
 }

@@ -2,6 +2,7 @@
 // old server's rules, ported in step 4.2: docs/plans/server-checklist.md). contract.test.ts holds both to them. A
 // metric is named by its name in a message: its id is a UUID the user never sees. A value's own checks are in
 // save.ts, against the version it is stored under.
+import { versionOn, type MetricDef } from '../metrics/defs';
 import type { CategoryRow, TagRow } from '../model/types';
 import type { Answer, EventDraft, Settings, Skip } from './types';
 
@@ -105,13 +106,32 @@ export function checkSettings(
 }
 
 /** Only required metrics can be skipped, at least one at a time. */
-export function checkSkip(metrics: string[], required: ReadonlySet<string>) {
-  if (!Array.isArray(metrics) || !metrics.length || !metrics.every((k) => required.has(k))) {
-    throw new Error('metrics must list required metrics');
+export function checkSkip(metrics: string[], inUse: ReadonlySet<string>) {
+  if (!Array.isArray(metrics) || !metrics.length || !metrics.every((k) => inUse.has(k))) {
+    throw new Error('metrics must list metrics in use on that day');
   }
 }
 
-/** Skips by day, then metric. */
+/**
+ * The metrics a skip of `day` may name: live, not archived, and measured (before its first day a metric reads with
+ * its first version, as a value logged then is stored).
+ */
+export const inUseOn = (metrics: readonly MetricDef[], day: string): Set<string> =>
+  new Set(metrics.filter((m) => m.metric.state !== 'archived' && versionOn(m, day)).map((m) => m.metric.id));
+
+/** Whole days to skip: at least one, each a real day, none after today. */
+export function checkSkipDays(days: string[], today: string) {
+  if (!Array.isArray(days) || !days.length) throw new Error('days must list at least one day');
+  for (const day of days) {
+    checkDay(day);
+    if (day > today) throw new Error("a day still to come can't be skipped");
+  }
+}
+
+/** Skips by day, then the whole day's first, then metric. */
 export function bySkip(a: Skip, b: Skip): number {
-  return a.day < b.day ? -1 : a.day > b.day ? 1 : a.metric < b.metric ? -1 : a.metric > b.metric ? 1 : 0;
+  if (a.day !== b.day) return a.day < b.day ? -1 : 1;
+  const x = a.metric ?? '';
+  const y = b.metric ?? '';
+  return x < y ? -1 : x > y ? 1 : 0;
 }

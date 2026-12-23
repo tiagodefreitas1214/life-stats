@@ -104,7 +104,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     (`deletedCategories`); `getLog`, the logged days as stored, deleted metrics' values
     included; `deleteDay`, the values of the metrics the Log shows; `saveValues(day, answers)`, only the metrics named, under the version
     in force that day; `tap` and `undoTap`, a +1 metric's one row per tap and the take-back of the newest since the
-    last hand correction (`LoggedTap.plusOnes`); settings, events and skips; `createMetric`, `editMetric(id, draft, choices)` (a goal from
+    last hand correction (`LoggedTap.plusOnes`); settings, events and skips (`skip`, any metric in use that day;
+    `skipDays` and `unskipDay`, the whole day as one mark, `Skip.metric` null, step 5.11b); `createMetric`, `editMetric(id, draft, choices)` (a goal from
     the edit's day or since the start, `goalFrom`; a `newCategory` in the draft is made in the same transaction),
     `moveMetric` (with a `toCategory`, step 5.9d: into another category at the drop's place, a History entry,
     `planDrop`), `setArchived`, `deleteSummary` (what a delete takes, counted: metrics, values, taps, days, lists,
@@ -143,7 +144,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and goal judgements (`judgedOf`), worked out when first asked for and kept: a save, a skip or a metric created or
     changed (`putMetric`) drops only that metric, a new week start only the judgements, a new day or a moved start
     everything; readings are found by
-    their day (`readingsIn`, `readingOn`), never by place alone. Where the data starts is derived (the earliest first
+    their day (`readingsIn`, `readingOn`), never by place alone. `loggedAtAll(day)`: a value or a +1 of any metric
+    (Clarification 10), the days the correlations keep and Stats and Missing data count; `isDaySkipped`,
+    `isSkippedAlone`. Where the data starts is derived (the earliest first
     day or logged day), never a setting. Views list the metrics with `groupedDefs()` (by category, archived ones too:
     Stats, Records, the Timeline; `catOf`, `colorOf` (its own colour, else its category's), `metricVars`,
     `shortName`; a metric whose category is null or unknown is in "Other"; `categoryLabel`, a category's name, or the
@@ -180,9 +183,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     marked "★ Important" in words (`components/ImportantMark.tsx`), each part in the user's order; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
-    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Pause… (or Resume), Archive and Delete (so do each
+    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Skip (or Ask again), Pause… (or Resume), Archive and Delete (so do each
     metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4, but for
-    the pause); a paused card is greyed, says "Paused until …" and has Resume while the pause covers today, and each
+    the skip and the pause); Skip, while nothing is logged that day, and "Skip this day" in the Log's foot ("Skip the
+    whole day" with a list open), each at once with Undo (`skipping.ts`), and a skipped card says so, with Ask again
+    for its own skip; a paused card is greyed, says "Paused until …" and has Resume while the pause covers today, and each
     category's head and the Log's foot have Pause… or Resume (`editor/PauseButtons.tsx`, "Pause everything…" in
     Settings too), through `editor/pause.ts` and its questions, `editor/PauseDialog.tsx`, said with Undo; Archive
     done at once with Undo in the message, `editor/lifecycle.ts`, and Delete through `editor/DeleteDialog.tsx`: the two
@@ -217,7 +222,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the
-    readings, the important ones first in each day), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
+    readings, the important ones first in each day; the days with nothing logged at all, in runs, `nothingLoggedRuns`,
+    which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the range), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
     goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
     name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `dragOrder.ts`, where a dragged

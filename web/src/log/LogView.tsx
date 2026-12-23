@@ -2,12 +2,23 @@
 // the rules in model.ts, week.ts and lists.ts; this draws them: the missing-data reminder, the day bar (any past day,
 // up to today), the lists' chips (once there is a list), the category jump bar, a card per metric as measured that
 // day with its control and its "This week" line (MetricCard.tsx), "+ New metric", and the save status. A card, a
-// category and the whole Log can be paused or resumed (step 5.11a, editor/pause.ts).
+// category and the whole Log can be paused or resumed (step 5.11a, editor/pause.ts); the day, or one card's day, can be
+// skipped and asked for again (step 5.11b, skipping.ts).
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
-import { activeGroups, catVars, DEFS, listsOf, loggedDay, shownList, today } from '../data';
+import {
+  activeGroups,
+  catVars,
+  DEFS,
+  isDaySkipped,
+  isSkippedAlone,
+  listsOf,
+  loggedDay,
+  shownList,
+  today,
+} from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
 import { askDelete, changeNow } from '../editor/lifecycle';
@@ -15,6 +26,7 @@ import { openCreator, openEditor, openHistory, openPause } from '../editor/open'
 import { pauseOn, pausedToday, resumeNow, type PauseFor } from '../editor/pause';
 import { CategoryPause, PauseEverything } from '../editor/PauseButtons';
 import type { MetricDef } from '../metrics/defs';
+import type { ReadingKind } from '../metrics/reading';
 import { addDays, longDate, scrollToView, shortDate } from '../util';
 import { MetricCard } from './MetricCard';
 import { cardOf, dayEyebrow, doneCount, isTapped, saveStateText, shownOf, tappingOf, type Card } from './model';
@@ -24,6 +36,7 @@ import { named } from '../shell/notice';
 import { ALL_LISTS } from '../repository/rules';
 import { Reminder } from './Reminder';
 import { chooseList, filterGroups, loggedNotShown, stillToAnswer } from './lists';
+import { askDayAgain, askMetricAgain, skipDayNow, skipMetricNow } from './skipping';
 import {
   deleteDay,
   flushSave,
@@ -185,6 +198,7 @@ export function LogView() {
         </span>
         <span className="spacer" />
         {day ? <PauseEverything /> : null}
+        {day ? <SkipDay day={day} whole={!!list} /> : null}
         <button
           className="textbtn danger"
           id="clear"
@@ -255,8 +269,9 @@ function LogCard({ card, day, s }: { card: Card; day: string; s: DayState }) {
         week={weekLine(card.def, day, answer)}
         onChange={(total) => setTotal(id, total)}
         tapping={{ ...tapping, onTap: () => tapMetric(id), onUndo: () => undoTapMetric(id) }}
-        menu={<CardMenu def={card.def} />}
+        menu={<CardMenu card={card} day={day} />}
         paused={pausedOf(card.def, day)}
+        skipped={touched ? undefined : skippedOf(card, day)}
       />
     );
   }
@@ -270,8 +285,9 @@ function LogCard({ card, day, s }: { card: Card; day: string; s: DayState }) {
       touched={touched}
       week={weekLine(card.def, day, touched ? (draft[id] ?? null) : undefined)}
       onChange={(answer) => setValue(id, answer)}
-      menu={<CardMenu def={card.def} />}
+      menu={<CardMenu card={card} day={day} />}
       paused={pausedOf(card.def, day)}
+      skipped={touched ? undefined : skippedOf(card, day)}
     />
   );
 }
@@ -294,14 +310,53 @@ function pausedOf(def: MetricDef, day: string): { text: string; resume?: () => v
   };
 }
 
+/** What a day reads as when nothing is logged on it and it is still asked for: what Skip can be offered on. */
+const ASKED: ReadonlySet<ReadingKind> = new Set(['default', 'last', 'blank', 'unanswered']);
+
 /**
- * A card's menu, as a disclosure: Edit opens the editor, History the metric's history with its Undo; Pause… its
- * questions (Resume, at once, while it is paused today); Archive and
- * Delete happen at once, with no question first, and the message that says so offers Undo (the card is gone, so the
- * focus goes there; Undo brings it back to this menu). It closes once a choice is made, and with Escape.
+ * What a card says on a skipped day with nothing logged: "Skipped" with Ask again for its own skip, or that it went
+ * with the whole day (taken back with the day, from the actions row). Undefined otherwise: a logged value wins.
  */
-function CardMenu({ def }: { def: MetricDef }) {
+function skippedOf(card: Card, day: string): { text: string; askAgain?: () => void } | undefined {
+  if (card.reading.kind !== 'skipped') return undefined;
+  const { id, name } = card.def.metric;
+  if (!isSkippedAlone(day, id)) return { text: t('log.skippedWhole') };
+  return { text: t('log.skipped'), askAgain: () => void askMetricAgain(day, id, name).then(() => focusMenu(id)) };
+}
+
+/**
+ * The whole day skipped, or asked for again: one mark for the day, done at once and said with Undo. With a list open
+ * its words say it is the whole day, not only the list's metrics.
+ */
+function SkipDay({ day, whole }: { day: string; whole: boolean }) {
+  const skipped = isDaySkipped(day);
+  return (
+    <button
+      className="textbtn"
+      id="skip-day"
+      type="button"
+      title={skipped ? undefined : t('log.skipHint')}
+      onClick={() => void (skipped ? askDayAgain(day) : skipDayNow(day))}
+    >
+      {t(skipped ? 'log.unskipDay' : whole ? 'log.skipWholeDay' : 'log.skipDay')}
+    </button>
+  );
+}
+
+/**
+ * A card's menu, as a disclosure: Edit opens the editor, History the metric's history with its Undo; Skip (or Ask
+ * again) for the open day, while nothing is logged on it; Pause… its questions (Resume, at once, while it is paused
+ * today); Archive and Delete happen at once, with no question first, and the message that says so offers Undo (the
+ * card is gone, so the focus goes there; Undo brings it back to this menu). It closes once a choice is made, and with
+ * Escape.
+ */
+function CardMenu({ card, day }: { card: Card; day: string }) {
+  const def = card.def;
   const name = def.metric.name;
+  const id = def.metric.id;
+  const skippedAlone = isSkippedAlone(day, id);
+  // A logged value wins over a skip, and a paused day isn't asked for: Skip is offered only on a day still asked for.
+  const canSkip = !skippedAlone && ASKED.has(card.reading.kind);
   const close = (e: { currentTarget: HTMLElement }) => e.currentTarget.closest('details')?.removeAttribute('open');
   return (
     <details
@@ -335,6 +390,28 @@ function CardMenu({ def }: { def: MetricDef }) {
         >
           {t('history.open')}
         </button>
+        {skippedAlone ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              close(e);
+              void askMetricAgain(day, id, name).then(() => focusMenu(id));
+            }}
+          >
+            {t('log.askAgain')}
+          </button>
+        ) : canSkip ? (
+          <button
+            type="button"
+            title={t('log.skipHint')}
+            onClick={(e) => {
+              close(e);
+              void skipMetricNow(day, id, name).then(() => focusMenu(id));
+            }}
+          >
+            {t('log.skip')}
+          </button>
+        ) : null}
         {pausedToday(def) ? (
           <button
             type="button"

@@ -1,6 +1,7 @@
 // One metric's card on the Log: its name and hint, its menu (on the Log), its control, a mark on a value logged
 // another way or kept from an earlier day, how the week stands, and, on a paused day, that it is paused, with Resume
-// while the pause covers today (step 5.11a): greyed, and still answered as any day. It draws what it is given, so the
+// while the pause covers today (step 5.11a): greyed, and still answered as any day; on a skipped day, that it is
+// skipped, with Ask again for its own skip (step 5.11b). It draws what it is given, so the
 // Log (from the store and the open day's draft) and the creator's preview (from a definition not saved yet) show the
 // same card.
 import type { ReactNode } from 'react';
@@ -34,6 +35,8 @@ export interface MetricCardProps {
   color?: string;
   /** On a paused day: what to say ("Paused until 5 Jan"), and Resume while the pause covers today. */
   paused?: { text: string; resume?: () => void };
+  /** On a skipped day with nothing logged: what to say, and Ask again for its own skip (step 5.11b). */
+  skipped?: { text: string; askAgain?: () => void };
 }
 
 export function MetricCard({
@@ -47,6 +50,7 @@ export function MetricCard({
   tapping,
   color,
   paused,
+  skipped,
 }: MetricCardProps) {
   const m = card.def.metric;
   const mark = markKey(touched ? [] : card.reading.marks);
@@ -85,6 +89,21 @@ export function MetricCard({
               onClick={paused.resume}
             >
               {t('pause.resume')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {skipped ? (
+        <div className="pausedline">
+          <span className="statemark">{skipped.text}</span>
+          {skipped.askAgain ? (
+            <button
+              className="textbtn"
+              type="button"
+              aria-label={t('log.askAgainLabel', { name: m.name })}
+              onClick={skipped.askAgain}
+            >
+              {t('log.askAgain')}
             </button>
           ) : null}
         </div>

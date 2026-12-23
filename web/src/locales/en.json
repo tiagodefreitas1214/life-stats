@@ -423,7 +423,14 @@
     "no": "no",
     "done": "done",
     "notDone": "not done",
-    "noMetrics": "No metrics yet."
+    "noMetrics": "No metrics yet.",
+    "nothingLogged_one": "Days with nothing logged: {{count}} of {{of}}",
+    "nothingLogged_other": "Days with nothing logged: {{count}} of {{of}}",
+    "nothingQuiet_one": "{{count}} skipped or paused",
+    "nothingQuiet_other": "{{count}} skipped or paused",
+    "toMissing": "Missing data",
+    "skipped_one": "{{count}} skipped",
+    "skipped_other": "{{count}} skipped"
   },
   "series": {
     "notTracked": "Not tracked yet",
@@ -571,7 +578,22 @@
     "showAll": "Show all",
     "deleteWholeDay": "Delete the whole day",
     "confirmDeleteHidden_one": "Delete everything logged for {{date}}, every metric included? 1 value is not on screen: {{name}} doesn’t show it.",
-    "confirmDeleteHidden_other": "Delete everything logged for {{date}}, every metric included? {{count}} values are not on screen: {{name}} doesn’t show them."
+    "confirmDeleteHidden_other": "Delete everything logged for {{date}}, every metric included? {{count}} values are not on screen: {{name}} doesn’t show them.",
+    "skipDay": "Skip this day",
+    "skipWholeDay": "Skip the whole day",
+    "unskipDay": "Ask for this day again",
+    "skip": "Skip: not due, or couldn’t",
+    "skipped": "Skipped: it wasn’t due, or you couldn’t",
+    "skippedWhole": "Skipped with the whole day",
+    "askAgain": "Ask again",
+    "askAgainLabel": "Ask for {{name}} again",
+    "skippedDay": "{{date}} is skipped whole: nothing more is asked for it.",
+    "unskippedDay": "{{date}} is asked for again.",
+    "skippedOne": "{{name}} is skipped on {{date}}.",
+    "unskippedOne": "{{name}} is asked for again on {{date}}.",
+    "undoSkip": "Undo the skip",
+    "undoAskAgain": "Skip it again",
+    "skipHint": "No or 0 means you didn’t do it. Skip means it wasn’t due, or you couldn’t: it counts neither way."
   },
   "timeline": {
     "heading": "Timeline Events",
@@ -621,7 +643,16 @@
     "skipLabel": "Skip {{name}}, {{date}}",
     "undoLabel": "Undo {{name}}, {{date}}",
     "caughtUp": "All caught up — nothing left to fill in.",
-    "skipped": "Skipped"
+    "skipped": "Skipped",
+    "nothingHeading": "Days with nothing logged",
+    "nothingIntro": "No value and no +1 of any metric. If there was nothing to add, say so: the day is skipped whole, and no longer listed.",
+    "run": "{{from}} to {{to}}, {{days}}",
+    "nothingToAdd": "Nothing to add",
+    "nothingToAddLabel": "Nothing to add: {{span}}",
+    "wholeDay": "The whole day",
+    "askAgain": "Ask again",
+    "askAgainLabel": "Ask again for {{date}}",
+    "nothingAdded": "Skipped whole: {{span}}. Each day is under Skipped, to ask for again."
   },
   "settings": {
     "heading": "Settings",

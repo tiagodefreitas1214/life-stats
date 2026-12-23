@@ -5,7 +5,7 @@
 // A value is what Stats counts (a default once its day is over, a rating by percentage on the range shown, only the
 // days measured like the shown version), but a day with nothing logged at all is left out: a day you didn't open the
 // app says nothing about how two metrics move together, and defaults on it would link them by themselves.
-import { loggedDay, type CategoryWithSlot } from '../data';
+import { loggedAtAll, type CategoryWithSlot } from '../data';
 import { t } from '../i18n';
 import { dayValues, startIn, type Shown } from '../stats';
 import { plural } from '../util';
@@ -31,7 +31,7 @@ export function columnsOf(days: string[]): Columns {
   const kept = new Map<string, Column>();
   const from = days[0];
   const to = days.at(-1);
-  const logged = days.map((d) => loggedDay(d) !== undefined);
+  const logged = days.map(loggedAtAll);
   return {
     days,
     of(s) {

@@ -4,10 +4,11 @@
 import { memo, useEffect, useState, useSyncExternalStore } from 'react';
 import { CorrelationsPanel } from '../correlations/CorrelationsPanel';
 import { CardBoundary } from '../components/CardBoundary';
-import { dataStartDay, DEFS, loggedDay, today } from '../data';
+import { dataStartDay, DEFS, loggedAtAll, today } from '../data';
 import { t, useLanguage, type Language } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
-import { saveHash } from '../nav';
+import { saveHash, showView } from '../nav';
+import { nothingLoggedIn } from '../missing/days';
 import { useStore } from '../useStore';
 import { listDays, scrollToView } from '../util';
 import { OverTime } from './OverTime';
@@ -130,17 +131,39 @@ function scrollToChart() {
   if (panel) scrollToView(panel);
 }
 
+/**
+ * "Days with nothing logged: 3 of 30" for the range (Clarification 10: the days the correlations leave out), with how
+ * many of them are skipped whole or with everything paused, which Missing data doesn't ask for, and a way there. Not
+ * shown while every day has something logged.
+ */
+function NothingLogged({ from, to }: { from: string; to: string }) {
+  const n = nothingLoggedIn(from, to);
+  if (!n.nothing) return null;
+  return (
+    <p className="rangesum hint" id="range-nothing">
+      <span>
+        {t('stats.nothingLogged', { count: n.nothing, of: n.of })}
+        {n.quiet ? ' · ' + t('stats.nothingQuiet', { count: n.quiet }) : ''}
+      </span>{' '}
+      <button type="button" className="linkbtn" onClick={() => void showView('missing')}>
+        {t('stats.toMissing')}
+      </button>
+    </p>
+  );
+}
+
 /** Everything under the range bar, drawn again only for a new drawing (not while the tab is hidden). */
 const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
   const { from, to, place } = drawn;
   const m = chartedMetric();
   if (!m) return <p className="empty">{t('stats.noMetrics')}</p>;
-  const logged = listDays(from, to).filter((d) => loggedDay(d) !== undefined).length;
+  const logged = listDays(from, to).filter(loggedAtAll).length;
   return (
     <>
       <p className="rangesum" id="range-summary">
         {rangeSummary(from, to, logged)}
       </p>
+      <NothingLogged from={from} to={to} />
       <CardBoundary name="chart">
         <OverTime draw={drawn.n} from={from} to={to} place={place} m={m} m2={comparedMetric()} />
       </CardBoundary>

@@ -40,7 +40,8 @@ export function streaksOf(results: readonly Pick<Judged, 'start' | 'end' | 'verd
 /**
  * A yes/no metric without a goal counts days with a yes, as before: a yes adds a day, a no (logged, or the default
  * of a day that is over) ends it, a required day left unanswered ends it until it is answered, and the rest (blank,
- * paused, a yes or a no on a paused day too, skipped, today not yet logged) neither adds nor breaks. Streaks start on the metric's first day.
+ * paused, a yes or a no on a paused day too, skipped, today not yet logged) neither adds nor breaks. Streaks start on
+ * the metric's first day.
  */
 export function yesDays(
   def: MetricDef,

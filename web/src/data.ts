@@ -76,6 +76,7 @@ let START: Day | null | undefined;
 /** Timeline events, oldest first. */
 export let events: TimelineEvent[] = [];
 let skipped = new Set<string>(); // 'YYYY-MM-DD|metric' left out of Missing data on purpose
+let skippedWhole = new Set<Day>(); // whole days skipped (step 5.11b): every metric with nothing logged reads skipped
 let WEEK_START: WeekStart = 'monday';
 
 // ------------------------------------------------------------ changes
@@ -157,7 +158,9 @@ export function putDeleted(gone: DeletedMetric) {
 export function setLog(days: readonly LoggedDay[]) {
   LOG = new Map(days.map((d) => [d.day, d]));
   BY_METRIC = new Map();
-  for (const d of days) for (const id of metricsOf(d)) entryOf(id).set(d.day, dayLogOf(d, id));
+  for (const d of days)
+    for (const id of metricsOf(d))
+      entryOf(id).set(d.day, skippedOn(d.day, id) ? { ...dayLogOf(d, id), skipped: true } : dayLogOf(d, id));
   for (const key of skipped) {
     const [day, id] = key.split('|') as [Day, string];
     entryOf(id).set(day, { ...entryOf(id).get(day), skipped: true });
@@ -187,7 +190,7 @@ export function putLogDay(day: Day, saved: LoggedDay | null) {
   for (const id of touched) {
     const byDay = entryOf(id);
     const next = saved ? dayLogOf(saved, id) : {};
-    if (skipped.has(day + '|' + id)) next.skipped = true;
+    if (skippedOn(day, id)) next.skipped = true;
     if (before && saved && JSON.stringify(byDay.get(day) ?? {}) === JSON.stringify(next)) continue;
     if (next.value || next.taps || next.skipped) byDay.set(day, next);
     else byDay.delete(day);
@@ -204,19 +207,35 @@ function dayLogOf(d: LoggedDay, id: string): DayLog {
   return out;
 }
 const metricsOf = (d: LoggedDay) => new Set([...Object.keys(d.values), ...Object.keys(d.taps)]);
+/** A metric's log by day, made with the whole days skipped in it the first time it is asked for. */
 function entryOf(id: string): Map<Day, DayLog> {
   let byDay = BY_METRIC.get(id);
-  if (!byDay) BY_METRIC.set(id, (byDay = new Map()));
+  if (!byDay) {
+    BY_METRIC.set(id, (byDay = new Map()));
+    for (const day of skippedWhole) byDay.set(day, { skipped: true });
+  }
   return byDay;
 }
+/** True when the metric's day is skipped: on its own, or with the whole day. */
+const skippedOn = (day: Day, id: string) => skipped.has(day + '|' + id) || skippedWhole.has(day);
 
 /** A logged day as stored, or undefined. */
 export const loggedDay = (day: Day): LoggedDay | undefined => LOG.get(day);
 /** Every logged day, in no particular order. */
 export const loggedDays = (): Day[] => [...LOG.keys()];
 
-/** What was logged for a metric, by day: what readDay and readDays read. */
-export const metricLog = (id: string): ReadonlyMap<Day, DayLog> => BY_METRIC.get(id) ?? new Map();
+/** What was logged for a metric, by day, and its skips: what readDay and readDays read. */
+export const metricLog = (id: string): ReadonlyMap<Day, DayLog> => entryOf(id);
+
+/**
+ * True when anything at all was logged on `day`: a value or a +1 of any metric (Clarification 10; skips and events
+ * don't count). The correlations leave the other days out, and Stats and Missing data count them.
+ */
+export const loggedAtAll = (day: Day): boolean => LOG.has(day);
+/** True when the whole day was skipped (step 5.11b). */
+export const isDaySkipped = (day: Day): boolean => skippedWhole.has(day);
+/** True when the metric's own skip covers the day (not only the whole day's). */
+export const isSkippedAlone = (day: Day, id: string): boolean => skipped.has(day + '|' + id);
 
 /**
  * Where the data starts, derived (the "Start date" setting is gone): the earliest first day of any metric, or the
@@ -337,20 +356,28 @@ export function setEvents(list: TimelineEvent[]) {
   changed();
 }
 export function setSkipped(list: Skip[]) {
-  const next = new Set(list.map((s) => s.day + '|' + s.metric));
+  const next = new Set(list.filter((s) => s.metric !== null).map((s) => s.day + '|' + s.metric));
+  const nextWhole = new Set(list.filter((s) => s.metric === null).map((s) => s.day));
+  /** Each metric's day whose skip may have changed. */
+  const touched = new Set<string>();
+  for (const key of new Set([...skipped, ...next])) if (skipped.has(key) !== next.has(key)) touched.add(key);
+  for (const day of new Set([...skippedWhole, ...nextWhole])) {
+    if (skippedWhole.has(day) === nextWhole.has(day)) continue;
+    for (const id of BY_METRIC.keys()) touched.add(day + '|' + id);
+  }
+  skipped = next;
+  skippedWhole = nextWhole;
   // Only the metrics whose skips changed read again.
-  for (const key of new Set([...skipped, ...next])) {
-    if (skipped.has(key) === next.has(key)) continue;
+  for (const key of touched) {
     const [day, id] = key.split('|') as [Day, string];
     const byDay = entryOf(id);
     const entry = { ...byDay.get(day) };
-    if (next.has(key)) entry.skipped = true;
+    if (skippedOn(day, id)) entry.skipped = true;
     else delete entry.skipped;
     if (entry.value || entry.taps || entry.skipped) byDay.set(day, entry);
     else byDay.delete(day);
     KEPT.delete(id);
   }
-  skipped = next;
   changed();
 }
 

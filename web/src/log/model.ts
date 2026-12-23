@@ -189,8 +189,8 @@ export function doneCount(cards: readonly Card[], draft: Draft): { done: number;
   const counted = cards.filter(
     (c) =>
       !(c.def.metric.better === 'lower' && (c.version.type === 'bool' || c.version.type === 'level')) &&
-      // A paused day isn't asked for: it counts only once something is answered on it (step 5.11a).
-      !(c.reading.paused && !isAnswered(shownOf(c, draft))),
+      // A paused or skipped day isn't asked for: it counts only once something is answered on it (steps 5.11a, b).
+      !((c.reading.paused || c.reading.kind === 'skipped') && !isAnswered(shownOf(c, draft))),
   );
   const done = counted.filter((c) => {
     const shown = shownOf(c, draft);

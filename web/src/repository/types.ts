@@ -103,10 +103,13 @@ export interface EventDraft {
   tags: string[];
 }
 
-/** A value left blank on purpose, so Missing data stops asking for it. */
+/**
+ * A value left blank on purpose, so Missing data stops asking for it: one metric's, or, with `metric` null, the whole
+ * day's (step 5.11b), which every metric with nothing logged that day reads as skipped. A logged value always wins.
+ */
 export interface Skip {
   day: string;
-  metric: string;
+  metric: string | null;
 }
 
 /** The saved look and layout: setting key → chosen value (settings/options.ts). */
@@ -315,12 +318,16 @@ export interface Repository {
   updateEvent(id: string, draft: EventDraft): Promise<TimelineEvent>;
   deleteEvent(id: string): Promise<void>;
 
-  /** Values skipped on purpose, by day, then metric. */
+  /** Values and whole days skipped on purpose, by day, the whole day first, then metric. */
   listSkipped(): Promise<Skip[]>;
-  /** Skip required metrics of a day; answers with every skip. */
+  /** Skip metrics in use on a day, required or not (step 5.11b); answers with every skip. */
   skip(day: string, metrics: string[]): Promise<Skip[]>;
   /** Ask for a skipped value again; answers with every skip. */
   unskip(day: string, metric: string): Promise<Skip[]>;
+  /** Skip whole days, today or before: one mark for each day, in one transaction; answers with every skip. */
+  skipDays(days: string[]): Promise<Skip[]>;
+  /** Ask for a whole day again; answers with every skip. */
+  unskipDay(day: string): Promise<Skip[]>;
 
   /**
    * Metrics. Each create, edit and undo is one transaction and one entry in the metric's history; none of them ever
