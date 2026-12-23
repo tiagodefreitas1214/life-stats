@@ -256,3 +256,47 @@ test('a category archived with its metrics is listed apart with them; Unarchive 
   expect(DEFS!.metrics.find((d) => d.metric.id === metricId('happy'))?.metric.state).toBe('active');
   act(() => closeNotice());
 });
+
+// ── Archive and Delete on each metric's row (step 5.14a) ────────────────────────────────────────────────────────
+
+/** The names Settings lists in a category's group, in use. */
+const listed = (key: string) =>
+  [...document.querySelectorAll(`[data-drag-row="metric"][data-group="${categoryId(key)}"] b`)].map(
+    (b) => b.textContent,
+  );
+const live = async () =>
+  (await repo.getDefinitions()).metrics.map((d) => [d.metric.name, d.metric.category_id, d.metric.state]);
+
+test('each metric in use has Archive and Delete in its row; its category and its other metrics stay as they were', async () => {
+  await repo.saveValues('2026-12-07', { [metricId('coffee')]: { value: 2 } });
+  setDefinitions(await repo.getDefinitions());
+  render(
+    <>
+      <Metrics />
+      <EditorHost />
+      <NoticeBar />
+    </>,
+  );
+  const categories = (await repo.getDefinitions()).categories;
+  const before = await live();
+  // Archive: at once, with Undo; the row goes to Archived.
+  await act(async () => fireEvent.click(within(row('gym')).getByRole('button', { name: 'Archive Gym' })));
+  expect(listed('body')).toEqual(['Sleep', 'Coffee', 'Screen time']);
+  expect(within(document.getElementById('setting-archived')!).getByText('Gym')).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Undo: Gym as it was' })));
+  expect(listed('body')).toEqual(['Sleep', 'Gym', 'Coffee', 'Screen time']);
+  // Delete with something logged: the two questions, then it goes; nothing else does.
+  await act(async () => fireEvent.click(within(row('coffee')).getByRole('button', { name: 'Delete Coffee' })));
+  const ask = within(screen.getByRole('dialog', { name: 'Delete Coffee?' }));
+  await act(async () => fireEvent.click(ask.getByRole('button', { name: 'Continue to delete…' })));
+  const forGood = within(screen.getByRole('dialog', { name: 'Delete Coffee for good?' }));
+  fireEvent.change(forGood.getByRole('textbox'), { target: { value: 'Coffee' } });
+  await act(async () => fireEvent.click(forGood.getByRole('button', { name: 'Delete' })));
+  expect(listed('body')).toEqual(['Sleep', 'Gym', 'Screen time']);
+  expect((await repo.getDefinitions()).categories).toEqual(categories);
+  expect(await live()).toEqual(before.filter(([name]) => name !== 'Coffee'));
+  expect((await repo.getDefinitions()).deleted.map((d) => [d.def.metric.name, d.def.metric.deleted_with])).toEqual([
+    ['Coffee', null],
+  ]);
+  act(() => closeNotice());
+});

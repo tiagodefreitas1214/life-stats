@@ -201,3 +201,52 @@ test('a category archived with its metrics and back; deleted after its name is t
   await expect(home.getByText('Tidied up', { exact: true })).toBeVisible();
   await expect(home.getByText('Changed the sheets', { exact: true })).toBeVisible();
 });
+
+test('a metric deleted from its Settings row, from its editor and from its card: its category and the others stay (5.14a)', async ({
+  page,
+}) => {
+  await openView(page, 'today');
+  const body = page
+    .locator('#metrics section.cat')
+    .filter({ has: page.locator('.cathead', { hasText: 'Body & health' }) });
+  const card = (name: string) =>
+    page.locator('#metrics .metric').filter({ has: page.getByText(name, { exact: true }) });
+  await expect(body.locator('.metric').first()).toBeVisible();
+  const names = await body.locator('.metric .name').allTextContents();
+  const [fromSettings, fromEditor, fromCard] = names.slice(-3) as [string, string, string];
+  /** The two questions answered: what goes, then the name typed. */
+  const confirmDelete = async (name: string) => {
+    await page
+      .getByRole('dialog', { name: `Delete ${name}?` })
+      .getByRole('button', { name: 'Continue to delete…' })
+      .click();
+    const forGood = page.getByRole('dialog', { name: `Delete ${name} for good?` });
+    await forGood.getByRole('textbox').fill(name);
+    await forGood.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.locator('.noticebar')).toContainText(`Deleted ${name}: erased for good on`);
+  };
+
+  await card(fromCard).getByLabel(`Options for ${fromCard}`).click();
+  await card(fromCard).getByRole('button', { name: 'Delete' }).click();
+  await confirmDelete(fromCard);
+
+  await card(fromEditor).getByLabel(`Options for ${fromEditor}`).click();
+  await card(fromEditor).getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete this metric' }).click();
+  await confirmDelete(fromEditor);
+
+  await tab(page, 'Settings');
+  await page
+    .locator('#setting-metrics')
+    .getByRole('button', { name: `Delete ${fromSettings}`, exact: true })
+    .click();
+  await confirmDelete(fromSettings);
+  const deleted = page.locator('#setting-deleted');
+  for (const name of [fromSettings, fromEditor, fromCard]) await expect(deleted).toContainText(name);
+
+  await tab(page, 'Log');
+  await expect(body.locator('.metric .name')).toHaveText(names.slice(0, -3));
+  await page.reload();
+  await expect(body.locator('.metric .name')).toHaveText(names.slice(0, -3));
+  await expect(failed(page)).toHaveCount(0);
+});

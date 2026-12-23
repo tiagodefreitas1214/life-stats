@@ -1004,7 +1004,11 @@
       "important": "Important",
       "importantHint": "It comes first in its category on the Log, and first in Missing data.",
       "tooImportant_one": "You already have {{count}} important metric. If everything is important, nothing is.",
-      "tooImportant_other": "You already have {{count}} important metrics. If everything is important, nothing is."
+      "tooImportant_other": "You already have {{count}} important metrics. If everything is important, nothing is.",
+      "archiveThis": "Archive this metric",
+      "deleteThis": "Delete this metric",
+      "archiveUnsaved": "Your changes to {{name}} are not saved. Archive it without them?",
+      "deleteUnsaved": "Your changes to {{name}} are not saved. Go on to delete it without them?"
     },
     "stats": {
       "example": "Example: {{text}}",
@@ -1293,7 +1297,8 @@
       "unarchiveLabel": "Unarchive the category {{name}}",
       "deleteLabel": "Delete the category {{name}}",
       "restoreLabel": "Restore the category {{name}}"
-    }
+    },
+    "archiveLabel": "Archive {{name}}"
   },
   "icons": {
     "moon": {

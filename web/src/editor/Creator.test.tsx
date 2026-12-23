@@ -606,3 +606,55 @@ describe('from the sixth important metric', () => {
     expect(screen.queryByText(/already have/)).toBeNull();
   });
 });
+
+describe('editing, screen 4 ends with "Archive this metric" and "Delete this metric" (step 5.14a)', () => {
+  const live = async () =>
+    (await repo.getDefinitions()).metrics.map((d) => [d.metric.name, d.metric.category_id, d.metric.state]);
+
+  test('with changes not saved it asks first; No keeps the editor and the changes', async () => {
+    await openEdit('coffee');
+    press('1 Name');
+    type('Name', 'Espresso');
+    press('4 Save');
+    confirm.mockReturnValueOnce(false);
+    await act(async () => press('Delete this metric'));
+    expect(confirm).toHaveBeenCalledWith('Your changes to Coffee are not saved. Go on to delete it without them?');
+    expect(heading()).toBe('Preview and save');
+    press('1 Name');
+    expect(box('Name').value).toBe('Espresso');
+    confirm.mockReturnValueOnce(false);
+    await act(async () => press('4 Save'));
+    await act(async () => press('Archive this metric'));
+    expect(confirm).toHaveBeenLastCalledWith('Your changes to Coffee are not saved. Archive it without them?');
+    expect((await stored('coffee')).metric.state).toBe('active');
+  });
+
+  test('Delete: the editor closes and the metric goes, as from its card; its category and the others stay', async () => {
+    const categories = (await repo.getDefinitions()).categories;
+    const before = await live();
+    await openEdit('coffee');
+    await act(async () => press('Delete this metric'));
+    expect(confirm).not.toHaveBeenCalled(); // nothing typed
+    expect(screen.queryByRole('dialog')).toBeNull(); // nothing ever logged: deleted at once, with Undo
+    expect((await repo.getDefinitions()).deleted.map((d) => d.def.metric.name)).toEqual(['Coffee']);
+    expect((await repo.getDefinitions()).categories).toEqual(categories);
+    expect(await live()).toEqual(before.filter(([name]) => name !== 'Coffee'));
+  });
+
+  test('Archive: archived at once; a new metric offers neither', async () => {
+    await openEdit('gym');
+    await act(async () => press('Archive this metric'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect((await stored('gym')).metric.state).toBe('archived');
+    act(() => closeEditor());
+    await act(() => openCreator());
+    type('Name', 'Walks');
+    next();
+    pick(/^Yes \/ no/);
+    next();
+    next();
+    expect(heading()).toBe('Preview and save');
+    expect(screen.queryByRole('button', { name: 'Delete this metric' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Archive this metric' })).toBeNull();
+  });
+});

@@ -171,6 +171,8 @@ export function Metrics() {
                       >
                         {t('history.open')}
                       </button>
+                      <StateButton def={d} action="archive" />
+                      <StateButton def={d} action="delete" />
                     </span>
                   </li>
                 );
@@ -295,7 +297,12 @@ function ArchivedCategory({ row }: { row: CategoryRowData }) {
  * Unarchive or Restore, done at once, or Delete, which asks first when something is logged: the row moves to
  * another list, so the focus goes to the message's Undo, and Undo puts it back on this row's button.
  */
-export function StateButton({ def, action }: { def: MetricDef; action: Exclude<Lifecycle, 'archive'> }) {
+/**
+ * One of a metric's Archive, Unarchive, Restore and Delete buttons, the same in every list (step 5.14a: a metric in use
+ * has Archive and Delete in its row, as a category does). Done at once with Undo, but Delete, which asks first when
+ * anything is logged; after Undo the focus comes back to the button.
+ */
+export function StateButton({ def, action }: { def: MetricDef; action: Lifecycle }) {
   const { id, name } = def.metric;
   const back = () =>
     document.querySelector<HTMLElement>(`#set-metric-${CSS.escape(id)} [data-state="${action}"]`)?.focus();

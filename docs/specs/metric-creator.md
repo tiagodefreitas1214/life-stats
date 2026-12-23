@@ -714,6 +714,11 @@ was built.
   one being edited too) and shows from five of them, next to the switch and in its description; it never blocks.
   History says "Important: no → yes". Stats, Records and the Timeline keep the categories' order.
 
+- Built (5.14a): each metric in use has Archive and Delete in its row in Settings → Metrics, in the same place and
+  with the same words as a category's, and the editor of a metric in use ends screen 4 with "Archive this metric" and
+  "Delete this metric"; with changes not saved, it asks first whether to go on without them, and No keeps the editor
+  and the changes. All of them, and the card's ⋯ menu, ask the same questions. A metric's buttons wrap at 390 px.
+
 **Pause, skip and chains** (steps 5.11 and 5.12)
 
 - A value logged on a paused day stays as logged and counts in averages, totals, charts and Records' averages. Goals,
