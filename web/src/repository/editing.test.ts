@@ -566,6 +566,42 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await history('coffee')).toEqual([]);
     });
 
+    test('a metric dropped in another category lands where it was dropped, as one History entry; "Other" keeps none', async () => {
+      const categories = (await repo.getDefinitions()).categories;
+      const mood = categories.find((c) => c.name === 'Mood')!.id;
+      const other = categories.find((c) => c.key === 'other')!.id;
+      const names = async (category: string | null) =>
+        (await repo.getDefinitions()).metrics
+          .filter((m) => m.metric.category_id === category)
+          .map((m) => m.metric.name);
+      const before = await def('coffee');
+      await repo.moveMetric(id('coffee'), id('energy'), mood);
+      expect(await names(mood)).toEqual(['Happiness', 'Coffee', 'Energy', 'Anger', 'Reading']);
+      expect(await names(before.metric.category_id)).toEqual(['Sleep', 'Gym', 'Screen time']);
+      const [entry] = await history('coffee');
+      expect(entry?.kind).toBe('edit');
+      expect(entry?.fields.map((f) => f.field)).toEqual(['category_id']);
+      expect((await def('coffee')).versions).toEqual(before.versions);
+      // Within its new category it is only a move: no History.
+      await repo.moveMetric(id('coffee'), null, mood);
+      expect((await names(mood)).at(-1)).toBe('Coffee');
+      expect(await history('coffee')).toHaveLength(1);
+      // Dropped on "Other": no category of its own, as every metric there.
+      await repo.moveMetric(id('coffee'), null, other);
+      expect((await def('coffee')).metric.category_id).toBeNull();
+      expect(await history('coffee')).toHaveLength(2);
+      // The one to go before must be in the category it is dropped in.
+      await expect(repo.moveMetric(id('gym'), id('energy'), other)).rejects.toThrow('not in the same category');
+    });
+
+    test('no metric in use is dropped in an archived category; nothing is written', async () => {
+      const mood = (await repo.getDefinitions()).categories.find((c) => c.name === 'Mood')!.id;
+      await repo.setCategoryArchived(mood, true);
+      const before = await repo.getDefinitions();
+      expect(await refusedAt(repo.moveMetric(id('coffee'), null, mood))).toEqual(['category_id']);
+      expect(await repo.getDefinitions()).toEqual(before);
+    });
+
     test('an edit that changes nothing writes nothing, even where a level taken away left a gap in the order', async () => {
       const created = await repo.createMetric(newDraft({ type: 'level' }, { levels: threeLevels() }));
       const add = async (name: string) =>

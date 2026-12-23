@@ -38,9 +38,10 @@ import type {
 import { versionOn, type MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import { metricToSave, readDefinitions, readMetric } from './definitions';
-import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
+import { draftOf, planCreate, planDrop, planEdit, planMove, type Plan, type PlanContext } from './edit';
 import { CATEGORY_LINKS, ERASABLE, ERASED, isDue, UNLINKED } from './erase';
 import {
+  categoryColumnOf,
   planCreateCategory,
   planEditCategory,
   planMoveCategory,
@@ -545,10 +546,17 @@ export class LocalRepository implements Repository {
     return planNewCategory(draft, await this.categories(), this.rows(now)).map(writeOf);
   }
 
-  async moveMetric(id: string, before: string | null) {
-    const metrics = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics');
-    const writes = planMove(metrics, id, before, this.stamp());
-    if (writes.length) await this.db.batch(writes.map(writeOf));
+  async moveMetric(id: string, before: string | null, toCategory?: string | null) {
+    if (toCategory === undefined) {
+      const metrics = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics');
+      const writes = planMove(metrics, id, before, this.stamp());
+      if (writes.length) await this.db.batch(writes.map(writeOf));
+      return;
+    }
+    const def = await this.metric(id);
+    const plan = planDrop(def, before, categoryColumnOf(await this.categories(), toCategory), await this.context(id));
+    await this.checkCategory(plan, draftOf(def));
+    if (plan.writes.length) await this.db.batch(plan.writes.map(writeOf));
   }
 
   async getHistory(id: string) {

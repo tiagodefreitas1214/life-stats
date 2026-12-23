@@ -1,10 +1,10 @@
 // "Metrics" on the Settings tab: every live category in use in its order ("Other" where it was put, empty ones too),
 // each a row with ↑ ↓, Edit, Archive and Delete (CategoryRow.tsx), and under it its metrics in use, with how each is
 // answered and its goal in words; Move up, Move down, Edit and History for each; then "+ New metric" and
-// "+ New category". The order is not history: moving back is the undo. Then the lists (ListsSetting.tsx). Below them the
-// archived categories, each with
-// its archived metrics, then the other archived metrics (Unarchive, History, Delete), and the deleted ones (Restore,
-// DeletedMetrics.tsx). Archive, Unarchive and Restore are done at once and said in a message with Undo; Delete asks
+// "+ New category". Each metric and category also has a drag handle, for the mouse and touch (step 5.9d): a metric
+// dropped in another category moves there, which is History. The order is not history: moving back is the undo. Then
+// the lists (ListsSetting.tsx). Below them the archived categories, each with its archived metrics, then the other
+// archived metrics (Unarchive, History, Delete), and the deleted ones (Restore, DeletedMetrics.tsx). Archive, Unarchive and Restore are done at once and said in a message with Undo; Delete asks
 // twice first when something is logged (editor/DeleteDialog.tsx).
 import { useState } from 'react';
 import {
@@ -22,7 +22,7 @@ import {
 } from '../data';
 import type { CategoryRow as CategoryRowData } from '../model/types';
 import { CategoryRow, NewCategory } from './CategoryRow';
-import { moveMetricBy } from './moves';
+import { dropCategory, dropMetric, moveMetricBy } from './moves';
 import { askDelete, changeCategoryNow, changeNow, type Lifecycle } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory } from '../editor/open';
 import { t } from '../i18n';
@@ -30,6 +30,9 @@ import { versionOn, type MetricDef } from '../metrics/defs';
 import { goalLine } from '../editor/preview';
 import { useStore } from '../useStore';
 import { DeletedMetrics } from './DeletedMetrics';
+import { DragHandle } from './DragHandle';
+import { problemOf } from './lists';
+import { useDragOrder } from '../components/useDragOrder';
 import { ListsSetting } from './ListsSetting';
 import { Icon } from '../icons/Icon';
 
@@ -74,6 +77,16 @@ export function Metrics() {
       setFailed(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) })),
     );
   };
+  const notSaved = (e: unknown) => setFailed(problemOf(e));
+  // By mouse or touch (step 5.9d): a metric within its category or into another, and a category among the others.
+  const dragMetric = useDragOrder('metric', (id, drop) => {
+    setFailed('');
+    dropMetric(id, drop.before, drop.group).catch(notSaved);
+  });
+  const dragCategory = useDragOrder('category', (id, drop) => {
+    setFailed('');
+    dropCategory(id, drop.before).catch(notSaved);
+  });
   return (
     <section className="setgroup" aria-labelledby="metrics-head">
       <div className="eyebrow" id="metrics-head">
@@ -85,14 +98,31 @@ export function Metrics() {
           <span className="hint">{t('settings.metrics.help')}</span>
         </div>
         {groups.map((g, gi) => (
-          <div key={g.cat.key} className="metriclist">
-            <CategoryRow list={cats} index={gi} onFailed={setFailed} />
+          <div
+            key={g.cat.key}
+            className="metriclist"
+            {...(g.cat.id
+              ? { 'data-drag-row': 'category', 'data-drag-group': 'metric', 'data-id': g.cat.id, 'data-group': 'all' }
+              : {})}
+          >
+            <CategoryRow
+              list={cats}
+              index={gi}
+              onFailed={setFailed}
+              handle={g.cat.id ? dragCategory(g.cat.id) : undefined}
+            />
             {g.metrics.length ? null : <div className="hint">{t('settings.categories.empty')}</div>}
             <ul>
               {g.metrics.map((d, i) => {
                 const name = d.metric.name;
                 return (
-                  <li key={d.metric.id} id={'set-metric-' + d.metric.id} style={metricVars(d)}>
+                  <li
+                    key={d.metric.id}
+                    id={'set-metric-' + d.metric.id}
+                    style={metricVars(d)}
+                    {...(g.cat.id ? { 'data-drag-row': 'metric', 'data-id': d.metric.id, 'data-group': g.cat.id } : {})}
+                  >
+                    {g.cat.id ? <DragHandle props={dragMetric(d.metric.id)} /> : null}
                     <div className="grow">
                       <b data-user-text>
                         <Icon name={d.metric.icon} />

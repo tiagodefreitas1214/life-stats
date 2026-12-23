@@ -728,7 +728,8 @@
       "rating": "Rating {{low}} to {{high}}",
       "up": "Move {{name}} up",
       "down": "Move {{name}} down",
-      "edit": "Edit {{name}}"
+      "edit": "Edit {{name}}",
+      "drag": "Drag to move it"
     },
     "categories": {
       "new": "+ New category",

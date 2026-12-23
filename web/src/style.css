@@ -3747,6 +3747,42 @@ input.text.ed-num {
   align-items: center;
   gap: 8px;
 }
+/* Dragging into order (step 5.9d): the handle takes the touch (no scrolling from it) and never selects text; the row
+   held is faded, and a line in the accent shows where it would land: above a row, or at the end of a group. */
+.draghandle {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-height: 32px;
+  margin-left: -6px;
+  color: var(--muted);
+  font-size: calc(16px * var(--text-scale));
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.draghandle:hover {
+  color: var(--fg);
+}
+.draghandle:active {
+  cursor: grabbing;
+}
+[data-drag-row].is-dragging {
+  opacity: 0.45;
+}
+[data-drag-row].drop-before {
+  box-shadow: 0 -3px 0 0 var(--accent);
+}
+[data-drag-row].drop-after,
+[data-drag-group].drop-end {
+  box-shadow: 0 3px 0 0 var(--accent);
+}
+
 /* Lists (step 5.9c): the Log's chips, pressed in the accent, as the range presets; the line that says what the list
    hides; in Settings, a box per metric under its category, then the ticked ones in their order. */
 .listchips {

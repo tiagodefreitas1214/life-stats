@@ -121,6 +121,7 @@ test('every save and every change of a metric is one transaction: a failure at a
         ),
     ],
     ['moveMetric', () => repo.moveMetric(id('coffee'), id('sleep'))],
+    ['moveMetric, into another category', () => repo.moveMetric(id('gym'), id('happy'), categoryId('mood'))],
     ['undoChange', () => repo.undoChange(renamed!.id)],
     ['saveSettings', () => repo.saveSettings(second)],
     ['saveValues', () => repo.saveValues('2026-01-02', later)],

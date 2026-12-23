@@ -13,6 +13,8 @@ import type { CategoryDraft } from '../repository/categories';
 import { askDelete, changeCategoryNow } from '../editor/lifecycle';
 import { saveCategory } from './categories';
 import { moveCategoryBy } from './moves';
+import { DragHandle } from './DragHandle';
+import type { HandleProps } from '../components/useDragOrder';
 
 const rowId = (cat: CategoryWithSlot) => 'set-cat-' + cat.key;
 
@@ -49,9 +51,11 @@ interface RowProps {
   list: readonly CategoryWithSlot[];
   index: number;
   onFailed: (message: string) => void;
+  /** Its drag handle's props (step 5.9d), for the mouse and touch; none for a row that can't move. */
+  handle?: HandleProps;
 }
 
-export function CategoryRow({ list, index, onFailed }: RowProps) {
+export function CategoryRow({ list, index, onFailed, handle }: RowProps) {
   const cat = list[index]!;
   const [editing, setEditing] = useState(false);
   const name = cat.label;
@@ -82,6 +86,7 @@ export function CategoryRow({ list, index, onFailed }: RowProps) {
   }
   return (
     <div className="cathead-set" id={rowId(cat)} style={catVars(cat)}>
+      {handle ? <DragHandle props={handle} /> : null}
       <div className="grow">
         <b data-user-text={cat.own || undefined}>{name}</b>
         {other ? <span className="hint">{t('settings.categories.otherHint')}</span> : null}

@@ -715,3 +715,25 @@ export function planMove(metrics: readonly MetricRow[], id: string, before: stri
       : [];
   });
 }
+
+/**
+ * A metric dropped by a drag (step 5.9d) just before `before` (null: at the end) of `category` (null: "Other"). In its
+ * own category it is a move, as planMove, and not history. Into another it is also an edit of its category, the same
+ * History entry screen 4 makes, with the metric where it was dropped instead of at the category's end.
+ */
+export function planDrop(def: MetricDef, before: string | null, category: string | null, ctx: PlanContext): Plan {
+  const id = def.metric.id;
+  if (category === def.metric.category_id) {
+    return { writes: planMove(ctx.metrics, id, before, ctx.now), change: null, next: def, warnings: [] };
+  }
+  const draft = draftOf(def);
+  const plan = planEdit(
+    def,
+    { ...draft, metric: { ...draft.metric, category_id: category } },
+    { from: ctx.today },
+    ctx,
+  );
+  // Its old position means nothing in the new category: NaN makes planMove always write the one it lands on.
+  const moved = ctx.metrics.map((m) => (m.id === id ? { ...m, category_id: category, position: Number.NaN } : m));
+  return { ...plan, writes: [...plan.writes, ...planMove(moved, id, before, ctx.now)] };
+}

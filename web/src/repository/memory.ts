@@ -17,6 +17,7 @@ import type {
   TableName,
 } from '../model/types';
 import {
+  categoryColumnOf,
   planCreateCategory,
   planEditCategory,
   planMoveCategory,
@@ -25,7 +26,7 @@ import {
   type CategoryWrite,
 } from './categories';
 import { definitionsOf, metricToSave } from './definitions';
-import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
+import { draftOf, planCreate, planDrop, planEdit, planMove, type Plan, type PlanContext } from './edit';
 import { CATEGORY_LINKS, isDue } from './erase';
 import { historyOf } from './history';
 import {
@@ -384,8 +385,16 @@ export class MemoryRepository implements Repository {
     }
   }
 
-  async moveMetric(id: string, before: string | null) {
-    this.apply(planMove(this.definitions.metrics, id, before, this.stamp()));
+  async moveMetric(id: string, before: string | null, toCategory?: string | null) {
+    if (toCategory === undefined) {
+      this.apply(planMove(this.definitions.metrics, id, before, this.stamp()));
+      return;
+    }
+    const def = this.metric(id);
+    const category = categoryColumnOf(this.definitions.categories, toCategory);
+    const plan = planDrop(def, before, category, this.context(id));
+    this.checkCategory(plan, draftOf(def));
+    this.apply(plan.writes);
   }
 
   async getHistory(id: string) {
