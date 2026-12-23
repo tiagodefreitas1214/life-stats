@@ -166,7 +166,7 @@ value you logged.
   metrics ticked and put in order. A metric can be in several lists, and archived ones stay in theirs. On the Log a
   row of chips, "All" then your lists, shows only a list's metrics, in its order within each category; the device
   remembers the last one. Each category's "x / y done" and Missing data still count every metric, and a line says
-  how many the list hides that are still to answer, with "Show all". With a list open, "Delete the whole day"
+  how many required metrics the list hides that are still to answer, with "Show all" (no line when none are). With a list open, "Delete the whole day"
   still deletes every metric's values that day, and its question says how many are not on screen. Deleting a list
   never touches a metric: it happens at once, with Undo. A metric deleted and then restored is back in its lists.
 - **History,** in each card's ⋯ menu and in Settings → Metrics: every change, newest first, each field before and
