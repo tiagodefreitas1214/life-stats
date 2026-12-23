@@ -28,6 +28,7 @@ test('the creator, the editor and History open and stay open under the dev serve
   await openView(page, 'today');
   await page.getByRole('button', { name: '+ New metric' }).click();
   await staysOpen(page);
+  await expect(dialog(page).getByRole('textbox', { name: 'Name' })).toBeFocused(); // StrictMode's second run keeps it
   await page.keyboard.press('Escape'); // nothing typed: it closes at once
   await expect(dialog(page)).toBeHidden();
 
