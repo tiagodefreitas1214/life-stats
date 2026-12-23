@@ -5,7 +5,7 @@ import { CardBoundary } from '../components/CardBoundary';
 import { CatHead } from '../components/CatHead';
 import { ProgressBar } from '../components/ProgressBar';
 import { Sparkline } from '../charts/Sparkline';
-import { catVars, groupedDefs, metricVars } from '../data';
+import { catVars, groupedDefs, metricVars, readingsIn } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { goalText, granFor, shownOf, statOf, statusWord, type Gran } from '../stats';
@@ -57,6 +57,8 @@ function StatCard(p: {
   const [figure, rest] = splitMain(shown, s.main);
   const open = () => p.onChart(p.def);
   const goal = s.goal;
+  // How many of the range's days were skipped, said beside the goal without a judgement (step 5.11b).
+  const skipped = goal ? readingsIn(p.def, p.from, p.to).filter((r) => r.kind === 'skipped').length : 0;
   const inProgress = !!goal?.open && s.status !== 'empty';
   // The same slots in the same order for every metric, so tiles and rows can line them up (style.css).
   return (
@@ -108,6 +110,7 @@ function StatCard(p: {
       </div>
       <div className="sc-goaltext hint">
         {goal ? (goal.meter ? goal.text + ' · ' : '') + goalText(shown, goal.goal, goal.version) : ''}
+        {skipped ? ' · ' + t('stats.skipped', { count: skipped }) : ''}
       </div>
     </div>
   );

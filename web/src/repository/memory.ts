@@ -3,7 +3,7 @@
 // undo.ts), checked by the same rules (rules.ts); the contract tests in contract.test.ts hold both to them, and check
 // its rows with checkRows.
 import type { Row } from '../db/driver';
-import { versionOn, type MetricDef } from '../metrics/defs';
+import type { MetricDef } from '../metrics/defs';
 import { newId } from '../model/ids';
 import { inOrder } from '../model/positions';
 import { makeRows } from '../model/rows';
@@ -62,6 +62,8 @@ import {
   checkRange,
   checkSettings,
   checkSkip,
+  checkSkipDays,
+  inUseOn,
   cleanEvent,
   localStamp,
   LOG_LIST,
@@ -296,11 +298,8 @@ export class MemoryRepository implements Repository {
   async skip(day: string, metrics: string[]) {
     checkDay(day);
     const defs = await this.getDefinitions();
-    checkSkip(metrics, new Set(defs.metrics.filter((m) => versionOn(m, day)?.required).map((m) => m.metric.id)));
-    for (const metric of metrics) {
-      if (!this.skipped.some((s) => s.day === day && s.metric === metric)) this.skipped.push({ day, metric });
-    }
-    this.skipped.sort(bySkip);
+    checkSkip(metrics, inUseOn(defs.metrics, day));
+    for (const metric of metrics) this.addSkip({ day, metric });
     return structuredClone(this.skipped);
   }
 
@@ -308,6 +307,23 @@ export class MemoryRepository implements Repository {
     checkDay(day);
     this.skipped = this.skipped.filter((s) => !(s.day === day && s.metric === metric));
     return structuredClone(this.skipped);
+  }
+
+  async skipDays(days: string[]) {
+    checkSkipDays(days, localStamp().slice(0, 10));
+    for (const day of days) this.addSkip({ day, metric: null });
+    return structuredClone(this.skipped);
+  }
+
+  async unskipDay(day: string) {
+    checkDay(day);
+    this.skipped = this.skipped.filter((s) => !(s.day === day && s.metric === null));
+    return structuredClone(this.skipped);
+  }
+
+  private addSkip(skip: Skip) {
+    if (!this.skipped.some((s) => s.day === skip.day && s.metric === skip.metric)) this.skipped.push(skip);
+    this.skipped.sort(bySkip);
   }
 
   async createMetric(draft: MetricDraft) {

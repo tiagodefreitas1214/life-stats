@@ -36,7 +36,7 @@ import type {
   TagRow,
   UserSettingRow,
 } from '../model/types';
-import { versionOn, type MetricDef } from '../metrics/defs';
+import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import { metricToSave, readDefinitions, readMetric } from './definitions';
 import { draftOf, planCreate, planDrop, planEdit, planMove, type Plan, type PlanContext } from './edit';
@@ -72,6 +72,8 @@ import {
   checkRange,
   checkSettings,
   checkSkip,
+  checkSkipDays,
+  inUseOn,
   cleanEvent,
   localStamp,
   LOG_LIST,
@@ -392,16 +394,17 @@ export class LocalRepository implements Repository {
   // ------------------------------------------------------------------ skipped values
 
   async listSkipped(): Promise<Skip[]> {
-    return this.db.query<{ day: string; metric: string }>(
+    // The whole day's mark (no metric) first in its day: NULLs sort first in SQLite.
+    return this.db.query<{ day: string; metric: string | null }>(
       `SELECT day, metric_id AS metric FROM day_marks
-       WHERE mark = 'skipped' AND metric_id IS NOT NULL AND deleted_at IS NULL ORDER BY day, metric_id`,
+       WHERE mark = 'skipped' AND deleted_at IS NULL ORDER BY day, metric_id`,
     );
   }
 
   async skip(day: string, metrics: string[]) {
     checkDay(day);
     const defs = await readDefinitions(this.db);
-    checkSkip(metrics, new Set(defs.metrics.filter((m) => versionOn(m, day)?.required).map((m) => m.metric.id)));
+    checkSkip(metrics, inUseOn(defs.metrics, day));
     const now = this.stamp();
     const rows = this.rows(now);
     const statements: Statement[] = [];
@@ -415,11 +418,34 @@ export class LocalRepository implements Repository {
 
   async unskip(day: string, metric: string) {
     checkDay(day);
+    return this.unmark(derivedId('mark', metric, day));
+  }
+
+  async skipDays(days: string[]) {
+    checkSkipDays(days, localStamp().slice(0, 10));
+    const now = this.stamp();
+    const rows = this.rows(now);
+    const statements: Statement[] = [];
+    for (const day of new Set(days)) {
+      const mark = rows.mark(day, null, 'skipped');
+      statements.push(await this.put('day_marks', mark, { mark: 'skipped', updated_at: now, deleted_at: null }));
+    }
+    await this.db.batch(statements);
+    return this.listSkipped();
+  }
+
+  async unskipDay(day: string) {
+    checkDay(day);
+    return this.unmark(derivedId('day_mark', this.info.profile_id, day));
+  }
+
+  /** A skip's mark taken back (deleted_at); answers with every skip. */
+  private async unmark(id: string) {
     const now = this.stamp();
     await this.db.batch([
       {
         sql: `UPDATE day_marks SET deleted_at = ?, updated_at = ? WHERE id = ? AND mark = 'skipped' AND deleted_at IS NULL`,
-        params: [now, now, derivedId('mark', metric, day)],
+        params: [now, now, id],
       },
     ]);
     return this.listSkipped();

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The Log tab as the user meets it, on the fake repository: the day bar, every kind of control (a default only a hint
 // until pressed), saving only what was touched, Retry, deleting a day, the mark on a value logged another way, the
-// missing-data reminder, the lists' chips, and pausing (step 5.11a).
+// missing-data reminder, the lists' chips, pausing (step 5.11a), and skipping a card's day or the whole day (5.11b).
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { loggedDay, putLists, putMetric, readingOn, setDefinitions, setSkipped } from '../data';
@@ -701,4 +701,84 @@ test('a category’s Pause… pauses its metrics in use; once all are paused tod
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Resume everything' })));
   expect(bar().textContent).toContain('8 metrics are resumed from today.');
   expect(document.querySelectorAll('.metric.is-paused')).toHaveLength(0);
+});
+
+test('Skip from a card’s menu: "Skipped" with Ask again, said apart from No or 0, with Undo in the message', async () => {
+  render(
+    <>
+      <LogView />
+      <NoticeBar />
+    </>,
+  );
+  const bar = () => document.querySelector('.noticebar') as HTMLElement;
+  const gym = () => card('Gym');
+  const total = () => Number(/\/ (\d+)/.exec(gym().closest('section')!.querySelector('.catcount')!.textContent!)![1]);
+  const before = total();
+  fireEvent.click(within(gym()).getByLabelText('Options for Gym'));
+  const skip = within(gym()).getByRole('button', { name: 'Skip: not due, or couldn’t' });
+  // Its words tell it from No: "No or 0 means you didn't do it".
+  expect(skip.getAttribute('title')).toMatch(/^No or 0 means you didn’t do it\. Skip means it wasn’t due/);
+  await settle(() => fireEvent.click(skip));
+  expect(await repo.listSkipped()).toEqual([{ day: '2026-12-08', metric: metricId('gym') }]);
+  expect(gym().textContent).toContain('Skipped: it wasn’t due, or you couldn’t');
+  expect(bar().textContent).toContain('Gym is skipped on ' + longDate('2026-12-08') + '.');
+  // Skipped, a card is no longer counted as still to do.
+  expect(total()).toBe(before - 1);
+
+  await settle(() => fireEvent.click(within(bar()).getByRole('button', { name: 'Undo the skip' })));
+  expect(await repo.listSkipped()).toEqual([]);
+  expect(gym().textContent).not.toContain('Skipped');
+  // Skipped again, its own line asks for it again.
+  await act(async () => setSkipped(await repo.skip('2026-12-08', [metricId('gym')])));
+  await settle(() => fireEvent.click(within(gym()).getByRole('button', { name: 'Ask for Gym again' })));
+  expect(await repo.listSkipped()).toEqual([]);
+  expect(bar().textContent).toContain('Gym is asked for again on ' + longDate('2026-12-08') + '.');
+});
+
+test('a card with a value logged has no Skip: a logged value wins over a skip', async () => {
+  loadDay('2026-12-07');
+  render(<LogView />);
+  fireEvent.click(within(card('Sleep')).getByLabelText('Options for Sleep'));
+  expect(within(card('Sleep')).queryByRole('button', { name: /^Skip/ })).toBeNull();
+  fireEvent.click(within(card('Happiness')).getByLabelText('Options for Happiness'));
+  expect(within(card('Happiness')).getByRole('button', { name: /^Skip/ })).toBeTruthy();
+});
+
+test('Skip this day: one mark for the day, every card with nothing logged reads skipped, a logged one stays', async () => {
+  loadDay('2026-12-07');
+  render(
+    <>
+      <LogView />
+      <NoticeBar />
+    </>,
+  );
+  const bar = () => document.querySelector('.noticebar') as HTMLElement;
+  await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Skip this day' })));
+  expect(await repo.listSkipped()).toEqual([{ day: '2026-12-07', metric: null }]);
+  expect(bar().textContent).toContain(longDate('2026-12-07') + ' is skipped whole');
+  // Happiness had nothing logged: skipped with the day, taken back only with the day.
+  expect(card('Happiness').textContent).toContain('Skipped with the whole day');
+  expect(within(card('Happiness')).queryByRole('button', { name: 'Ask for Happiness again' })).toBeNull();
+  expect(card('Sleep').textContent).not.toContain('Skipped');
+  expect(box('Sleep').value).toBe('7');
+  expect(readingOn(defOf('sleep'), '2026-12-07')).toMatchObject({ kind: 'logged', value: 7 });
+  expect(readingOn(defOf('happy'), '2026-12-07').kind).toBe('skipped');
+
+  await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Ask for this day again' })));
+  expect(await repo.listSkipped()).toEqual([]);
+  expect(card('Happiness').textContent).not.toContain('Skipped');
+  // The message's Undo skips it again.
+  await settle(() => fireEvent.click(within(bar()).getByRole('button', { name: 'Skip it again' })));
+  expect(await repo.listSkipped()).toEqual([{ day: '2026-12-07', metric: null }]);
+});
+
+test('with a list open, "Skip the whole day" says it is the whole day, and skips every metric', async () => {
+  await repo.createList({ name: 'Morning', metrics: [metricId('sleep')] });
+  putLists((await repo.getDefinitions()).lists);
+  render(<LogView />);
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Morning' })));
+  expect(screen.queryByRole('button', { name: 'Skip this day' })).toBeNull();
+  await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Skip the whole day' })));
+  expect(await repo.listSkipped()).toEqual([{ day: '2026-12-08', metric: null }]);
+  expect(readingOn(defOf('happy'), '2026-12-08').kind).toBe('skipped');
 });

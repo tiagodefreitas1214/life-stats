@@ -747,6 +747,22 @@ was built.
   Metrics, "Pause everything…" or "Resume everything". A paused card counts in its category's "x / y done" only
   once answered, and a list never counts it as still to answer. checkModel: a pause ends on or after its first day.
 - A logged value always wins over a skip, whole-day skips included, as `readDay` does today.
+- Built (5.11b): a whole day skipped is one `day_marks` row with no metric (its id derived from the profile and the
+  day), so skipping it twice is still one mark; `skipDays` refuses a day to come. Skip is open to every metric in use
+  that day (a version in force, not archived), required or not. On the Log, "Skip this day" (or "Skip the whole day"
+  with a list open) and "Ask for this day again" sit in the actions under the cards; each card's menu has "Skip: not
+  due, or couldn't" while nothing is logged that day and it is still asked for (not paused), or "Ask again" for its
+  own skip; its title says "No or 0 means you didn't do it. Skip means it wasn't due, or you couldn't: it counts
+  neither way." A skipped card says "Skipped: it wasn't due, or you couldn't" with Ask again, or "Skipped with the
+  whole day", taken back only with the day; it counts in "x / y done" only once answered. Each is done at once and
+  said with Undo. Missing data lists "Days with nothing logged" from where the data starts to yesterday, in runs,
+  newest first ("4 Dec to 6 Dec, 3 days"), leaving out a day skipped whole and one with every metric in use paused
+  (one metric skipped alone still has nothing logged); "Fill in" opens the run's last day, "Nothing to add" skips
+  the run whole, and each day skipped whole is listed once under Skipped with "Ask again". Stats shows, under the
+  range and only when there are any, "Days with nothing logged: 3 of 30 · 1 skipped or paused" with a way to Missing
+  data: the same days the correlations leave out (`loggedAtAll`, Clarification 10), today included, and how many of
+  them Missing data doesn't ask for. A Stats card with a goal says "3 skipped" beside the goal's words when the
+  range has skipped days, with no judgement.
 - "Next: Journal", when the list filter hides Journal, switches to "All" first.
 
 **Templates and the welcome** (step 5.13)

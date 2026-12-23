@@ -1,9 +1,12 @@
 // Missing data: required values still blank, and the ones skipped on purpose, from each metric's readings
 // (metrics/reading.ts). Each version's `required` is the only rule: the "Required from" setting is gone, and a day
-// before a metric's first day, or paused, is never asked for. No DOM: the Missing data tab and the Log tab's
-// reminder both draw from here.
-import { DEFS, isArchived, readingsOf, today } from '../data';
-import { importantFirst, isImportant } from '../metrics/defs';
+// before a metric's first day, or paused, is never asked for. Then the days with nothing logged at all (step 5.11b,
+// Clarification 10), in runs, from where the data starts to yesterday, but a day skipped whole or with every metric
+// in use paused. No DOM: the Missing data tab, the Log tab's reminder and Stats' line draw from here.
+import { addDays } from '../metrics/calendar';
+import { DEFS, dataStartDay, isArchived, isDaySkipped, isSkippedAlone, loggedAtAll, readingsOf, today } from '../data';
+import { firstDay, importantFirst, isImportant, pausedOn } from '../metrics/defs';
+import type { Day } from '../model/types';
 
 /** A metric as Missing data names it. */
 export interface BlankMetric {
@@ -31,6 +34,8 @@ function blankDays(kind: 'unanswered' | 'skipped'): BlankDay[] {
     for (const r of readingsOf(def)) {
       if (r.day >= now) break;
       if (r.kind !== kind || !r.version?.required) continue;
+      // A skip lists only the metric's own: a day skipped whole is listed once, apart (skippedWhole).
+      if (kind === 'skipped' && !isSkippedAlone(r.day, def.metric.id)) continue;
       const list = byDay.get(r.day) ?? [];
       list.push({ key: def.metric.id, label: def.metric.name, important: isImportant(def) });
       byDay.set(r.day, list);
@@ -46,3 +51,64 @@ export const missingDays = (): BlankDay[] => blankDays('unanswered');
 
 /** Days with required values left blank on purpose (skipped), newest first. */
 export const skippedDays = (): BlankDay[] => blankDays('skipped');
+
+/** The whole days skipped before today, newest first: each listed once, with "Ask again". */
+export function skippedWhole(): Day[] {
+  if (!DEFS) return [];
+  const now = today();
+  const out: Day[] = [];
+  const start = dataStartDay();
+  if (start === null) return out;
+  for (let day = addDays(now, -1); day >= start; day = addDays(day, -1)) if (isDaySkipped(day)) out.push(day);
+  return out;
+}
+
+/** True when every metric in use on `day` (started by then, not archived) is paused: nothing is asked for. */
+export function allPausedOn(day: Day): boolean {
+  const inUse = (DEFS?.metrics ?? []).filter((d) => !isArchived(d) && (firstDay(d) ?? '9999-12-31') <= day);
+  return inUse.length > 0 && inUse.every((d) => pausedOn(d, day));
+}
+
+/** A run of days in a row, both ends included. */
+export interface DayRun {
+  from: Day;
+  to: Day;
+  days: number;
+}
+
+/**
+ * The days with nothing logged at all, from where the data starts to yesterday, in runs, newest first; not a day
+ * skipped whole, nor one with every metric in use paused. "Nothing to add" skips a run whole.
+ */
+export function nothingLoggedRuns(): DayRun[] {
+  const start = dataStartDay();
+  if (!DEFS || start === null) return [];
+  const runs: DayRun[] = [];
+  let run: DayRun | null = null;
+  for (let day = addDays(today(), -1); day >= start; day = addDays(day, -1)) {
+    if (loggedAtAll(day) || isDaySkipped(day) || allPausedOn(day)) {
+      run = null;
+      continue;
+    }
+    if (run) [run.from, run.days] = [day, run.days + 1];
+    else runs.push((run = { from: day, to: day, days: 1 }));
+  }
+  return runs;
+}
+
+/**
+ * Stats' line for a range (Clarification 10): its days with nothing logged at all, as the correlations leave them out,
+ * and how many of those are skipped whole or with everything paused, which Missing data doesn't list.
+ */
+export function nothingLoggedIn(from: Day, to: Day): { nothing: number; of: number; quiet: number } {
+  let nothing = 0;
+  let of = 0;
+  let quiet = 0;
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    of++;
+    if (loggedAtAll(day)) continue;
+    nothing++;
+    if (isDaySkipped(day) || allPausedOn(day)) quiet++;
+  }
+  return { nothing, of, quiet };
+}
