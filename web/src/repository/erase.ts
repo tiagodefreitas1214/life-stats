@@ -19,9 +19,15 @@ export const ERASED: readonly Link[] = LINKS.filter(
   (l) => l.to === 'metrics' && !UNLINKED.includes(l.table + '.' + l.column),
 );
 
+/** Every column that names a category: an erased category only loses its links (a metric lands in "Other"). */
+export const CATEGORY_LINKS: readonly Link[] = LINKS.filter((l) => l.to === 'categories');
+
+/** What this version erases: a metric or a category. */
+export const ERASABLE: readonly EraseRequestRow['target'][] = ['metric', 'category'];
+
 /** A request still waiting: not cancelled, not done. */
 export const isWaiting = (r: EraseRequestRow): boolean =>
-  r.target === 'metric' && r.cancelled_at === null && r.done_at === null;
+  ERASABLE.includes(r.target) && r.cancelled_at === null && r.done_at === null;
 
 /** When a request asked for at `requestedAt` is carried out. */
 export const dueAt = (requestedAt: Instant): Instant => new Date(Date.parse(requestedAt) + WAIT_MS).toISOString();

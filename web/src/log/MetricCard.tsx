@@ -26,14 +26,16 @@ export interface MetricCardProps {
   menu?: ReactNode;
   /** A +1 metric on the Log: its taps not written yet, and what +1 and Undo +1 do. The preview's +1 adds to its box. */
   tapping?: TapControl;
+  /** Its colour as CSS, in place of the metric's: the preview's, for a category not saved yet. */
+  color?: string;
 }
 
-export function MetricCard({ card, shown, touched, week, onChange, id, menu, tapping }: MetricCardProps) {
+export function MetricCard({ card, shown, touched, week, onChange, id, menu, tapping, color }: MetricCardProps) {
   const m = card.def.metric;
   const mark = markKey(touched ? [] : card.reading.marks);
   const keptFrom = !touched && card.reading.kind === 'last' ? card.reading.from : null;
   return (
-    <div className="metric" id={id} style={metricVars(card.def)}>
+    <div className="metric" id={id} style={color ? { '--cat': color } : metricVars(card.def)}>
       <div className="top">
         <div>
           <div className="name" data-user-text>

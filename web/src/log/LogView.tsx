@@ -100,7 +100,7 @@ export function LogView() {
               }}
             >
               <CatDot />
-              <span data-user-text>{g.cat.label}</span>
+              <span data-user-text={g.cat.own || undefined}>{g.cat.label}</span>
             </button>
           ))}
         </div>

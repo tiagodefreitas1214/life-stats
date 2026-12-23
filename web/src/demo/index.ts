@@ -1,4 +1,4 @@
-// The demo: made-up days for trying the app and for testing it, as rows of schema version 2 (ADR 0015). The same seed
+// The demo: made-up days for trying the app and for testing it, as rows of schema version 3 (ADR 0015, 0018). The same seed
 // and days always give the same values. Like the page, it stores only what was logged: a day left at its default (a
 // No, no coffee, no anger) has no row, because a default is worked out when a day is read. Its database says origin = 'demo' (database_info), written in the same
 // transaction as its rows, so no later code can mistake it for the user's data. Nothing of the user's is ever read.
@@ -40,11 +40,12 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
   const setUp = makeRows(info.profile_id, evening(first));
 
   const categoryIds = new Map<DemoCategory, string>();
-  CATEGORIES.forEach(([key, name], position) => {
-    const row = setUp.category({ name, position });
+  CATEGORIES.forEach(([key, name, color], position) => {
+    const row = setUp.category({ name, color, position });
     categoryIds.set(key, row.id);
     out.push(insert('categories', row));
   });
+  out.push(insert('categories', setUp.otherCategory({ position: CATEGORIES.length })));
   const tagIds = new Map<string, string>();
   TAGS.forEach(([key, name], position) => {
     // A built-in tag keeps its English name too, so today's page knows it as a default tag and translates it.

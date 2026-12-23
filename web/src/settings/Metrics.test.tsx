@@ -2,9 +2,9 @@
 // Settings → Metrics: every metric in use by category, with how it is answered and its goal in words; Move up and Move
 // down within its category (not history), the focus staying on the button pressed; Edit opens the editor, History the
 // metric's history; the archived metrics and the deleted ones apart, each brought back at once.
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { DEFS, putMetric } from '../data';
+import { DEFS, putMetric, setDefinitions } from '../data';
 import { EditorHost } from '../editor/Creator';
 import { closeEditor } from '../editor/open';
 import { closeNotice } from '../shell/notice';
@@ -12,7 +12,7 @@ import { NoticeBar } from '../shell/NoticeBar';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
 import { memoryRepository, seedStore } from '../testing/fixtures';
-import { metricId } from '../testing/local';
+import { categoryId, metricId } from '../testing/local';
 import { Metrics } from './Metrics';
 
 let repo: MemoryRepository;
@@ -26,8 +26,9 @@ beforeEach(() => {
 afterEach(() => act(() => closeEditor()));
 
 const row = (key: string) => document.getElementById('set-metric-' + metricId(key))!;
-const body = () =>
-  DEFS!.metrics.filter((d) => d.metric.category_id === DEFS!.categories[0]!.id).map((d) => d.metric.name);
+/** The category rows' names, in their order. */
+const categoryNames = () => [...document.querySelectorAll('.cathead-set b')].map((b) => b.textContent);
+const body = () => DEFS!.metrics.filter((d) => d.metric.category_id === categoryId('body')).map((d) => d.metric.name);
 
 test('each metric says how it is answered and its goal', () => {
   render(<Metrics />);
@@ -47,6 +48,25 @@ test('Move down and Move up put a metric in another place in its category, and w
   expect(await repo.getHistory(metricId('sleep'))).toEqual([]);
   const stored = (await repo.getDefinitions()).metrics.map((d) => d.metric.name);
   expect(stored.slice(0, 4)).toEqual(['Gym', 'Coffee', 'Sleep', 'Screen time']);
+});
+
+test('two quick presses move a row two places: the second waits for the first, then reads the order again', async () => {
+  render(<Metrics />);
+  // Both pressed before the first move is saved, as a quick double press or Enter held down does.
+  act(() => {
+    fireEvent.click(screen.getByRole('button', { name: 'Move Screen time up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move Screen time up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move the category Other up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move the category Other up' }));
+  });
+  await waitFor(() => expect(categoryNames()).toEqual(['Other', 'Body', 'Mood']));
+  expect(body()).toEqual(['Sleep', 'Screen time', 'Gym', 'Coffee']);
+  // A press past the end does nothing, and the next one still runs.
+  act(() => {
+    fireEvent.click(screen.getByRole('button', { name: 'Move Coffee down' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move Sleep down' }));
+  });
+  await waitFor(() => expect(body()).toEqual(['Screen time', 'Sleep', 'Gym', 'Coffee']));
 });
 
 test('Edit opens the editor of that metric', async () => {
@@ -103,5 +123,109 @@ test('an archived metric is listed apart, with Unarchive; a deleted one under "D
   expect(document.getElementById('setting-archived')).toBeNull();
   expect(DEFS!.metrics.find((d) => d.metric.id === metricId('coffee'))?.metric.state).toBe('active');
   expect((await repo.getHistory(metricId('coffee'))).map((c) => c.kind)).toEqual(['unarchive', 'archive']);
+  act(() => closeNotice());
+});
+
+// ── Categories (step 5.9a) ──────────────────────────────────────────────────────────────────────────────────────
+
+const cat = (key: string) => document.getElementById('set-cat-' + key)!;
+const otherKey = 'other';
+
+test('each category is a row, "Other" where it was put; Delete only for an empty one, never for "Other"', () => {
+  render(<Metrics />);
+  expect(categoryNames()).toEqual(['Body', 'Mood', 'Other']);
+  expect(within(cat(otherKey)).queryByRole('button', { name: /Delete/ })).toBeNull();
+  expect(cat(otherKey).textContent).toContain('never deleted');
+  // Body holds metrics: no Delete either.
+  expect(within(cat(categoryId('body'))).queryByRole('button', { name: 'Delete the category Body' })).toBeNull();
+  // The names the user wrote are marked as theirs; "Other" is the page's word.
+  expect(
+    within(cat(categoryId('body')))
+      .getByText('Body')
+      .hasAttribute('data-user-text'),
+  ).toBe(true);
+  expect(within(cat(otherKey)).getByText('Other').hasAttribute('data-user-text')).toBe(false);
+});
+
+test('+ New category: a name and a colour, before "Other"; then renamed, recoloured and moved; Escape leaves it', async () => {
+  render(<Metrics />);
+  fireEvent.click(screen.getByRole('button', { name: '+ New category' }));
+  const form = within(screen.getByRole('form', { name: 'New category' }));
+  expect((form.getByLabelText('Name') as HTMLInputElement).value).toBe('');
+  // The first colour no category shows yet is chosen.
+  expect((form.getByRole('radio', { name: 'Green' }) as HTMLInputElement).checked).toBe(true); // Body and Mood show Blue and Orange
+  fireEvent.change(form.getByLabelText('Name'), { target: { value: ' Work ' } });
+  fireEvent.click(form.getByRole('radio', { name: 'Gold' }));
+  await act(async () => fireEvent.submit(form.getByLabelText('Name')));
+  expect(categoryNames()).toEqual(['Body', 'Mood', 'Work', 'Other']);
+  const work = DEFS!.categories.find((c) => c.name === 'Work')!;
+  expect(work.color).toBe('gold');
+  expect(cat(work.id).parentElement!.textContent).toContain('No metrics in it.');
+
+  // Edit: rename and recolour, in place.
+  fireEvent.click(within(cat(work.id)).getByRole('button', { name: 'Edit the category Work' }));
+  const edit = within(screen.getByRole('form', { name: 'Edit the category Work' }));
+  fireEvent.change(edit.getByLabelText('Name'), { target: { value: 'Job' } });
+  fireEvent.click(edit.getByRole('radio', { name: 'By its place' }));
+  await act(async () => fireEvent.click(edit.getByRole('button', { name: 'Save' })));
+  expect(categoryNames()).toEqual(['Body', 'Mood', 'Job', 'Other']);
+  expect(DEFS!.categories.find((c) => c.id === work.id)).toMatchObject({ name: 'Job', color: null });
+
+  // Escape leaves it as it was.
+  fireEvent.click(within(cat(work.id)).getByRole('button', { name: 'Edit the category Job' }));
+  const again = screen.getByRole('form', { name: 'Edit the category Job' });
+  fireEvent.change(within(again).getByLabelText('Name'), { target: { value: 'Nope' } });
+  fireEvent.keyDown(again, { key: 'Escape' });
+  expect(categoryNames()).toEqual(['Body', 'Mood', 'Job', 'Other']);
+
+  // Move: up past Mood, then "Other" to the top.
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Move the category Job up' })));
+  expect(categoryNames()).toEqual(['Body', 'Job', 'Mood', 'Other']);
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Move the category Other up' })));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Move the category Other up' })));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Move the category Other up' })));
+  expect(categoryNames()).toEqual(['Other', 'Body', 'Job', 'Mood']);
+  expect((screen.getByRole('button', { name: 'Move the category Other up' }) as HTMLButtonElement).disabled).toBe(true);
+  expect((await repo.getDefinitions()).categories.map((c) => c.name)).toEqual(['', 'Body', 'Job', 'Mood']);
+});
+
+test('a name another category has is refused in place, with why; "Other" renamed, and back to its word', async () => {
+  render(<Metrics />);
+  fireEvent.click(within(cat(otherKey)).getByRole('button', { name: 'Edit the category Other' }));
+  let form = within(screen.getByRole('form', { name: 'Edit the category Other' }));
+  fireEvent.change(form.getByLabelText('Name'), { target: { value: 'mood' } });
+  await act(async () => fireEvent.submit(form.getByLabelText('Name')));
+  expect(form.getByRole('alert').textContent).toBe('Another category is already called “Mood”.');
+  expect(form.getByLabelText('Name').getAttribute('aria-invalid')).toBe('true');
+  fireEvent.change(form.getByLabelText('Name'), { target: { value: 'Misc' } });
+  await act(async () => fireEvent.submit(form.getByLabelText('Name')));
+  expect(categoryNames()).toEqual(['Body', 'Mood', 'Misc']);
+  expect(within(cat(otherKey)).getByText('Misc').hasAttribute('data-user-text')).toBe(true);
+  fireEvent.click(within(cat(otherKey)).getByRole('button', { name: 'Edit the category Misc' }));
+  form = within(screen.getByRole('form', { name: 'Edit the category Misc' }));
+  fireEvent.change(form.getByLabelText('Name'), { target: { value: '' } });
+  await act(async () => fireEvent.submit(form.getByLabelText('Name')));
+  expect(categoryNames()).toEqual(['Body', 'Mood', 'Other']);
+});
+
+test('an empty category is deleted at once; the message’s Undo brings it back where it was', async () => {
+  const work = await repo.createCategory({ name: 'Work', color: 'teal' });
+  await repo.moveCategory(work.id, categoryId('mood'));
+  setDefinitions(await repo.getDefinitions());
+  render(
+    <>
+      <Metrics />
+      <NoticeBar />
+    </>,
+  );
+  expect(categoryNames()).toEqual(['Body', 'Work', 'Mood', 'Other']);
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete the category Work' })));
+  expect(categoryNames()).toEqual(['Body', 'Mood', 'Other']);
+  const undo = screen.getByRole('button', { name: 'Undo: bring back the category Work' });
+  expect(document.activeElement).toBe(undo);
+  expect(document.querySelector('.noticebar .grow')!.textContent).toBe('Deleted the category Work.');
+  await act(async () => fireEvent.click(undo));
+  expect(categoryNames()).toEqual(['Body', 'Work', 'Mood', 'Other']);
+  expect(document.querySelector('.noticebar .grow')!.textContent).toBe('The category Work is back.');
   act(() => closeNotice());
 });

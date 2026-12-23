@@ -8,7 +8,7 @@ import { memoryDriver } from '../db/memory';
 import { openDatabase } from '../model/database';
 import { derivedId } from '../model/ids';
 import { makeRows, type RowMaker } from '../model/rows';
-import { insert } from '../model/schema';
+import { insert, OTHER_KEY, update } from '../model/schema';
 import type { TableName } from '../model/types';
 import { LocalRepository } from '../repository/local';
 import type { DefinitionRows } from '../repository/memory';
@@ -25,7 +25,10 @@ export const levelId = (key: string, name: string) => derivedId('test_level', ke
 /** The id of a test category, by its key. */
 export const categoryId = (key: string) => derivedId('test_category', key);
 
-/** The rows that describe `defs`' categories, tags, metrics and settings. Every metric is measured from its start. */
+/**
+ * The rows that describe `defs`' categories ("Other" last, as every database has it), tags, metrics and settings.
+ * Every metric is measured from its start.
+ */
 export function definitionRows(defs: TestDefs, rows: RowMaker): DefinitionRows {
   const from = defs.start ?? TEST_START;
   const out = {
@@ -44,6 +47,7 @@ export function definitionRows(defs: TestDefs, rows: RowMaker): DefinitionRows {
     categoryIds.set(key, row.id);
     out.categories.push(row);
   });
+  out.categories.push(rows.otherCategory({ position: defs.categories?.length ?? 0 }));
   (defs.tags ?? []).forEach(([key, name], position) => out.tags.push(rows.tag({ key, name, position })));
   defs.metrics.forEach((m, position) => {
     const metric = rows.metric({
@@ -70,11 +74,12 @@ export function definitionRows(defs: TestDefs, rows: RowMaker): DefinitionRows {
   return out as unknown as DefinitionRows;
 }
 
-/** Those rows as the statements that write them. */
+/** Those rows as the statements that write them, into a database that already has its "Other" (moved last). */
 export function definitionStatements(defs: TestDefs, rows: RowMaker): Statement[] {
   const r = definitionRows(defs, rows);
+  const other = r.categories.find((c) => c.key === OTHER_KEY)!;
   const tables: [TableName, readonly object[]][] = [
-    ['categories', r.categories],
+    ['categories', r.categories.filter((c) => c !== other)],
     ['tags', r.tags],
     ['metrics', r.metrics],
     ['metric_versions', r.versions],
@@ -83,7 +88,10 @@ export function definitionStatements(defs: TestDefs, rows: RowMaker): Statement[
     ['metric_pauses', r.pauses],
     ['user_settings', r.settings],
   ];
-  return tables.flatMap(([table, list]) => list.map((row) => insert(table, row as never)));
+  return [
+    update('categories', other.id, { position: other.position }),
+    ...tables.flatMap(([table, list]) => list.map((row) => insert(table, row as never))),
+  ];
 }
 
 export interface LocalTest {

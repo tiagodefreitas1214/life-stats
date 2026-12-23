@@ -8,10 +8,27 @@ import { newId } from '../model/ids';
 import { inOrder } from '../model/positions';
 import { makeRows } from '../model/rows';
 import { TABLE_NAMES } from '../model/schema';
-import type { EraseRequestRow, MetricChangeRow, MetricIncrementRow, MetricValueRow, TableName } from '../model/types';
+import type {
+  CategoryRow,
+  EraseRequestRow,
+  MetricChangeRow,
+  MetricIncrementRow,
+  MetricValueRow,
+  TableName,
+} from '../model/types';
+import {
+  planCreateCategory,
+  planDeleteCategory,
+  planEditCategory,
+  planMoveCategory,
+  planNewCategory,
+  planRestoreCategory,
+  type CategoryDraft,
+  type CategoryWrite,
+} from './categories';
 import { definitionsOf, metricToSave } from './definitions';
 import { planCreate, planEdit, planMove, type Plan, type PlanContext } from './edit';
-import { checkErase, isDue, isWaiting } from './erase';
+import { CATEGORY_LINKS, checkErase, isDue, isWaiting } from './erase';
 import { historyOf } from './history';
 import type { RowWrite } from './rowset';
 import { planLifecycle } from './lifecycle';
@@ -252,12 +269,72 @@ export class MemoryRepository implements Repository {
   }
 
   async createMetric(draft: MetricDraft) {
-    const plan = planCreate(draft, this.context(null));
+    const ctx = this.context(null);
+    const made = planNewCategory(draft, this.definitions.categories, makeRows(this.profileId, ctx.now));
+    const plan = planCreate(draft, ctx);
+    this.applyCategories(made);
     return this.carryOut(plan.next.metric.id, plan);
   }
 
   async editMetric(id: string, draft: MetricDraft, choices: EditChoices) {
-    return this.carryOut(id, planEdit(this.metric(id), draft, choices, this.context(id)));
+    const ctx = this.context(id);
+    const made = planNewCategory(draft, this.definitions.categories, makeRows(this.profileId, ctx.now));
+    const plan = planEdit(this.metric(id), draft, choices, ctx);
+    if (plan.writes.length) this.applyCategories(made);
+    return this.carryOut(id, plan);
+  }
+
+  // ------------------------------------------------------------------ categories (step 5.9a)
+
+  async createCategory(draft: CategoryDraft) {
+    const { row, writes } = planCreateCategory(
+      draft,
+      this.definitions.categories,
+      makeRows(this.profileId, this.stamp()),
+    );
+    this.applyCategories(writes);
+    return this.category(row.id);
+  }
+
+  async editCategory(id: string, draft: CategoryDraft) {
+    this.applyCategories(planEditCategory(this.category(id, true), draft, this.definitions.categories, this.stamp()));
+    return this.category(id);
+  }
+
+  async moveCategory(id: string, before: string | null) {
+    this.applyCategories(planMoveCategory(this.definitions.categories, id, before, this.stamp()));
+  }
+
+  async deleteCategory(id: string) {
+    const rows = makeRows(this.profileId, this.stamp());
+    this.applyCategories(planDeleteCategory(this.category(id, true), this.definitions.metrics, rows));
+  }
+
+  async restoreCategory(id: string) {
+    const writes = planRestoreCategory(
+      this.category(id, true),
+      this.definitions.categories,
+      this.eraseRequests,
+      this.stamp(),
+    );
+    this.applyCategories(writes);
+    return this.category(id);
+  }
+
+  /** A live category (or a deleted one too), a copy; else "no such category". */
+  private category(id: string, deleted = false): CategoryRow {
+    const found = this.definitions.categories.find((c) => c.id === id && (deleted || c.deleted_at === null));
+    if (!found) throw new Error('no such category');
+    return structuredClone(found);
+  }
+
+  /** A category plan's rows written: new rows added, changed ones changed in place. */
+  private applyCategories(writes: readonly CategoryWrite[]) {
+    for (const w of structuredClone(writes)) {
+      const list: { id: string }[] = w.table === 'categories' ? this.definitions.categories : this.eraseRequests;
+      if ('insert' in w) list.push(w.insert);
+      else Object.assign(list.find((r) => r.id === w.id) ?? {}, w.set);
+    }
   }
 
   async moveMetric(id: string, before: string | null) {
@@ -321,6 +398,13 @@ export class MemoryRepository implements Repository {
     const erased: string[] = [];
     for (const r of this.eraseRequests.filter((x) => isDue(x, now))) {
       const id = r.target_id ?? '';
+      if (r.target === 'category') {
+        if (this.eraseCategory(id, stamp)) {
+          if (!erased.includes(id)) erased.push(id);
+          Object.assign(r, { done_at: stamp, updated_at: stamp });
+        } else Object.assign(r, { cancelled_at: stamp, updated_at: stamp }); // brought back since
+        continue;
+      }
       if (this.definitions.metrics.some((m) => m.id === id && m.deleted_at === null)) {
         Object.assign(r, { cancelled_at: stamp, updated_at: stamp }); // brought back since
         continue;
@@ -340,6 +424,24 @@ export class MemoryRepository implements Repository {
       Object.assign(r, { done_at: stamp, updated_at: stamp });
     }
     return erased;
+  }
+
+  /**
+   * A category's erase: nothing when it is live again (false); else every link to it is cleared (a metric that named
+   * it comes back in "Other") and its row goes.
+   */
+  private eraseCategory(id: string, stamp: string): boolean {
+    const d = this.definitions;
+    if (d.categories.some((c) => c.id === id && c.deleted_at === null)) return false;
+    const held: Partial<Record<TableName, Record<string, unknown>[]>> = {
+      metrics: d.metrics as unknown as Record<string, unknown>[],
+    };
+    for (const l of CATEGORY_LINKS) {
+      for (const row of held[l.table] ?? [])
+        if (row[l.column] === id) Object.assign(row, { [l.column]: null, updated_at: stamp });
+    }
+    d.categories.splice(0, d.categories.length, ...d.categories.filter((c) => c.id !== id));
+    return true;
   }
 
   /** Cancel what the metric's erase waits for. */

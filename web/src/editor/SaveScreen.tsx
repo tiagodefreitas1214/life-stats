@@ -5,7 +5,18 @@
 // when a change that starts from a day applies, and lists what the edit will do. Then what is still in the way, and
 // Save (in the dialog's footer).
 import { useState } from 'react';
-import { categoryColor, DEFS, weekStart } from '../data';
+import { colorVar, isColor } from '../colors';
+import { ColorChoice } from '../components/ColorChoice';
+import {
+  categoryColor,
+  categoryLabel,
+  DEFS,
+  isOther,
+  nextCategoryColor,
+  nextSlotColor,
+  ownLabel,
+  weekStart,
+} from '../data';
 import { t } from '../i18n';
 import { MetricCard } from '../log/MetricCard';
 import { cardOf, shownOf } from '../log/model';
@@ -14,9 +25,9 @@ import type { MetricDef } from '../metrics/defs';
 import { addDays } from '../metrics/calendar';
 import { readDays, type MetricLog } from '../metrics/reading';
 import { MAX_NAME } from '../metrics/validate';
+import { newId } from '../model/ids';
 import type { Day, WhenBlank } from '../model/types';
 import type { Answer } from '../repository/types';
-import { categoryKey } from '../repository/rules';
 import { daysInclusive } from '../util';
 import { Choice, Field, FieldProblems, inputId, Switch, TextBox } from './fields';
 import { blankChoices } from './form';
@@ -62,12 +73,20 @@ interface SaveProps extends ScreenProps {
 export function SaveScreen(props: SaveProps) {
   const { form, change, problems, today, def, warnings, blockers, onGo, edit, log } = props;
   const past = form.required && !edit ? daysInclusive(form.firstDay, today) - 1 : 0;
-  const categories = DEFS?.categories ?? [];
+  const made = form.newCategory && form.categoryId === form.newCategory.id ? form.newCategory : null;
+  // A category not saved yet has no place in the store: its own colour, or the one its place will give it.
+  const madeColor = made ? (isColor(made.color) ? colorVar(made.color) : nextSlotColor()) : null;
+  const ofCategory = madeColor ?? categoryColor(form.categoryId);
   return (
     <>
       <section className="ed-preview" aria-label={t('editor.save.preview')}>
         {def ? (
-          <PreviewCard def={def} today={today} log={log} />
+          <PreviewCard
+            def={def}
+            today={today}
+            log={log}
+            color={madeColor && !isColor(def.metric.color) ? madeColor : undefined}
+          />
         ) : (
           <div className="hint">{t('editor.save.noPreview')}</div>
         )}
@@ -96,25 +115,12 @@ export function SaveScreen(props: SaveProps) {
       />
       {form.required ? null : <BlankField form={form} change={change} problems={problems} />}
 
-      <Field field="categoryId" label={t('editor.save.category')} problems={problems}>
-        <select
-          id={inputId('categoryId')}
-          value={form.categoryId ?? ''}
-          onChange={(e) => change({ categoryId: e.currentTarget.value || null })}
-        >
-          {categories.map((c) => (
-            <option key={c.id} value={c.id} data-user-text={c.name ? true : undefined}>
-              {c.name || categoryKey(c)}
-            </option>
-          ))}
-          <option value="">{t('common.other')}</option>
-        </select>
-      </Field>
+      <CategoryField form={form} change={change} problems={problems} />
       <IconField value={form.icon} onChange={(icon) => change({ icon })} problems={problems} />
       <ColorField
         value={form.color}
         onChange={(color) => change({ color })}
-        categoryColor={categoryColor(form.categoryId)}
+        categoryColor={ofCategory}
         problems={problems}
       />
 
@@ -344,7 +350,18 @@ function BlankField({ form, change, problems }: Pick<ScreenProps, 'form' | 'chan
 }
 
 /** The Log's card for the metric as it would be saved, on today: it can be tried, and nothing is stored. */
-export function PreviewCard({ def, today, log = new Map() }: { def: MetricDef; today: Day; log?: MetricLog }) {
+export function PreviewCard({
+  def,
+  today,
+  log = new Map(),
+  color,
+}: {
+  def: MetricDef;
+  today: Day;
+  log?: MetricLog;
+  /** Its colour as CSS, in place of the metric's: a category not saved yet. */
+  color?: string;
+}) {
   const [answer, setAnswer] = useState<Answer | undefined>(undefined);
   const card = cardOf(def, today, readDays(def, today, today, log, today)[0]);
   if (!card) return null;
@@ -357,8 +374,73 @@ export function PreviewCard({ def, today, log = new Map() }: { def: MetricDef; t
         touched={answer !== undefined}
         week={weekLine(def, today, answer, logSource(log, today, weekStart()))}
         onChange={setAnswer}
+        color={color}
       />
     </div>
+  );
+}
+
+/** The choice for a category made here: not a category's id. */
+const NEW = 'new-category';
+
+/**
+ * The category: each live one in its order, "Other" where it was put (a metric in it has none), then "New category…",
+ * which shows a name box and a colour. That category is saved with the metric, so cancelling leaves none behind.
+ */
+function CategoryField({ form, change, problems }: Pick<ScreenProps, 'form' | 'change' | 'problems'>) {
+  const categories = DEFS?.categories ?? [];
+  const made = form.newCategory && form.categoryId === form.newCategory.id ? form.newCategory : null;
+  const pick = (value: string) => {
+    if (value !== NEW) return change({ categoryId: value || null });
+    const next = form.newCategory ?? { id: newId(), name: '', color: nextCategoryColor() };
+    change({ categoryId: next.id, newCategory: next });
+    requestAnimationFrame(() => document.getElementById(inputId('new_category'))?.focus());
+  };
+  const edit = (p: Partial<NonNullable<typeof made>>) => change({ newCategory: { ...made!, ...p } });
+  return (
+    <>
+      <Field field="categoryId" label={t('editor.save.category')} problems={problems}>
+        <select
+          id={inputId('categoryId')}
+          value={made ? NEW : (form.categoryId ?? '')}
+          onChange={(e) => pick(e.currentTarget.value)}
+        >
+          {categories.map((c) => (
+            <option key={c.id} value={isOther(c) ? '' : c.id} data-user-text={ownLabel(c) || undefined}>
+              {categoryLabel(c)}
+            </option>
+          ))}
+          {categories.some(isOther) ? null : <option value="">{t('common.other')}</option>}
+          <option value={NEW}>{t('editor.save.newCategory')}</option>
+        </select>
+      </Field>
+      {made ? (
+        <div className="ed-newcat">
+          <Field
+            field="new_category"
+            label={t('editor.save.newCategoryName')}
+            hint={t('editor.save.newCategoryHint')}
+            problems={problems}
+          >
+            <TextBox
+              field="new_category"
+              value={made.name}
+              maxLength={MAX_NAME}
+              userText
+              problems={problems}
+              onChange={(name) => edit({ name })}
+            />
+          </Field>
+          <ColorChoice
+            name="ed-newcat-color"
+            legend={t('editor.save.newCategoryColor')}
+            value={made.color}
+            onChange={(color) => edit({ color })}
+            none={{ label: t('settings.categories.autoColor'), color: nextSlotColor() }}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }
 

@@ -1,8 +1,10 @@
-// Making and opening a database of the current schema version (ADR 0013, 0015). database_info is local to the device: it holds the
-// schema version, whether the data is the demo's or the user's, and the local profile id that every synced row
-// carries as user_id from the first write. That id is made once, here, and never changes.
+// Making and opening a database of the current schema version (ADR 0013, 0015, 0018). database_info is local to the
+// device: it holds the schema version, whether the data is new, the demo's or the user's, and the local profile id that
+// every synced row carries as user_id from the first write. That id is made once, here, and never changes. Every
+// database made here starts with its profile's "Other" category; an import brings its own (backup/import.ts).
 import type { SqlDriver, Statement } from '../db/driver';
 import { newId } from './ids';
+import { makeRows } from './rows';
 import { SCHEMA_VERSION, insert, schemaStatements } from './schema';
 import type { DatabaseInfoRow, Origin } from './types';
 
@@ -22,10 +24,16 @@ export function newInfo(origin: Origin, now = new Date().toISOString()): Databas
 /**
  * The statements that make an empty database: every table, then its database_info row. They are returned, not run,
  * so the caller can run them in the same transaction as the first rows (the demo marks itself 'demo' that way, in
- * one go with its data, whose rows carry info.profile_id).
+ * one go with its data, whose rows carry info.profile_id). An import writes the file's rows after them, its "Other"
+ * category included.
  */
 export function createStatements(info: DatabaseInfoRow): Statement[] {
   return [...schemaStatements(), insert('database_info', info)];
+}
+
+/** A new database: its tables and info, and its profile's "Other" category. */
+export function newDatabaseStatements(info: DatabaseInfoRow): Statement[] {
+  return [...createStatements(info), insert('categories', makeRows(info.profile_id, info.created_at).otherCategory())];
 }
 
 /** This database's info, or null when it is empty (no tables yet). */
@@ -63,7 +71,7 @@ export class OtherSchema extends Error {
 export async function openDatabase(db: SqlDriver, originIfNew: Origin): Promise<DatabaseInfoRow> {
   let info = await readInfo(db);
   if (!info) {
-    await db.batch(createStatements(newInfo(originIfNew)));
+    await db.batch(newDatabaseStatements(newInfo(originIfNew)));
     info = await readInfo(db);
     if (!info) throw new Error('The new database lost its database_info row.');
   }

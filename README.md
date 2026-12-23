@@ -125,7 +125,8 @@ value you logged.
   3. **A goal, or none:** reach, stay under, stay between, a total, an average, a number of days, or "none at all".
      Each has its period and an optional ideal, and shows an example in your own unit.
   4. **Preview and save:** the card as the Log will draw it and a line of Stats. Then whether it is required, what a
-     day with nothing logged shows, its category, an icon (about 60, found by a word in English or Spanish), a
+     day with nothing logged shows, its category (or "New category…", a name and a colour, made with the metric
+     when you save), an icon (about 60, found by a word in English or Spanish), a
      colour (one of 8, or its category's), and under "More" its short name, hint, which way is good, how it sums up
      and its first day.
 - **Icons** show beside the metric's name on its Log card, its Stats card and chart, the Timeline's month in numbers
@@ -151,6 +152,11 @@ value you logged.
   - **Levels** can be renamed, reordered, added and retired. Once something is logged, a new order asks whether
     only the order on screen changes, or the ranking too (goals follow their level).
 - **Order:** Move up and Move down in Settings → Metrics, within a category. The order is not part of History.
+- **Categories,** in Settings → Metrics: "+ New category", then Edit (its name and colour, in place), ↑ ↓, and
+  Delete for one that holds no metric, at once, with Undo in the message. Each new category gets a colour no other
+  category shows yet, or "By its place". "Other" holds every metric with no category: it can be renamed, recoloured
+  and moved, never deleted, and with no name of yours it is called "Other" in the app's language. Two categories
+  can't share a name (capitals aside). The Log, Stats, Records and the Timeline follow their order.
 - **History,** in each card's ⋯ menu and in Settings → Metrics: every change, newest first, each field before and
   after.
   - **Undo** first says what it will do, with the same counts as an edit, and names what stays because a later
@@ -227,8 +233,8 @@ value you logged.
 - `web/` is the page, built by [Vite](https://vite.dev) into `web/dist/`
   ([ADR 0010](docs/adr/0010-frontend-toolchain.md)). It keeps its data in its own SQLite database
   ([ADR 0012](docs/adr/0012-where-the-database-lives.md)), in the data model of
-  [ADR 0013](docs/adr/0013-data-model-version-1.md), schema version 2 since
-  [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md), through `src/repository/`. In it: `index.html`, `src/style.css` (every colour and font is a
+  [ADR 0013](docs/adr/0013-data-model-version-1.md), schema version 3 since
+  [ADR 0018](docs/adr/0018-schema-version-3.md) (version 2 in [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md)), through `src/repository/`. In it: `index.html`, `src/style.css` (every colour and font is a
   token; styles, light and dark, palettes and accents are token sets chosen by attributes on `<html>`), the
   modules in `src/`, with the calculations (`stats.ts`, `correlations/maths.ts`, `records/calc.ts`, typed) kept free
   of the DOM, and fonts, textures and icons in `public/`. A new setting value goes in `web/src/settings/options.ts`,

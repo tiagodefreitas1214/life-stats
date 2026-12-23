@@ -4,7 +4,7 @@
    through useStore.ts. Each metric's readings (metrics/reading.ts) and its goal judged on them (metrics/goals.ts
    and slips.ts) are worked out when first asked for and kept: a save, a skip or a metric created or changed drops
    only that metric, a new week start only the judgements, a new day or a new start everything. */
-import { colorVar, isColor } from './colors';
+import { COLORS, colorVar, isColor, type ColorName } from './colors';
 import { t } from './i18n';
 import { addDays, daysFrom } from './metrics/calendar';
 import type { MetricDef } from './metrics/defs';
@@ -12,20 +12,39 @@ import { judgeGoal, type Judged } from './metrics/goals';
 import { readDays, type DayLog, type Reading } from './metrics/reading';
 import { judgeSlips, type Slips } from './metrics/slips';
 import { dayOf } from './model/day';
-import type { Day } from './model/types';
+import { OTHER_KEY } from './model/schema';
+import type { CategoryRow, Day } from './model/types';
 import { categoryKey } from './repository/rules';
 import type { DeletedMetric, Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
 import { asWeekStart, type WeekStart } from './util';
 
 /** A category as the page draws it: its key (built-in, or its id), its name, and its colour. */
 export interface CategoryWithSlot {
+  /** Its row's id; null for an "Other" the definitions don't hold (a test's). */
+  id: string | null;
   key: string;
   label: string;
+  /** True when the label is the user's own words (data-user-text), false for the page's word ("Other"). */
+  own: boolean;
   /** 1–5: which category colour it uses by its place; 0 for "Other". */
   slot: number;
   /** Its own colour (colors.ts), which wins over its place; null when it has none. */
   color: string | null;
 }
+
+/** Built-in categories' words, by key: shown while the row has no name of its own. */
+const BUILT_IN: Record<string, string> = { [OTHER_KEY]: 'common.other' };
+
+/** A category's name as the page shows it: the user's own words, else its key's words in the page's language. */
+export function categoryLabel(c: Pick<CategoryRow, 'key' | 'name' | 'id'>): string {
+  if (c.name.trim()) return c.name;
+  const words = c.key ? BUILT_IN[c.key] : undefined;
+  return words ? t(words) : categoryKey(c as CategoryRow);
+}
+/** True when the category's name is the user's own words. */
+export const ownLabel = (c: Pick<CategoryRow, 'name'>) => c.name.trim() !== '';
+/** True for the built-in "Other": never deleted or archived, and the home of a metric with no category. */
+export const isOther = (c: Pick<CategoryRow, 'key'>) => c.key === OTHER_KEY;
 
 /** What describes the metrics; null until loaded (setDefinitions). */
 export let DEFS: Definitions | null = null;
@@ -84,13 +103,22 @@ export function setDefinitions(defs: Definitions) {
   changed();
 }
 
+/** The live categories as just read: no reading changes, only the groups, their names, colours and order. */
+export function putCategories(categories: Definitions['categories']) {
+  if (!DEFS) return;
+  DEFS = { ...DEFS, categories };
+  regroup();
+  changed();
+}
+
 /** The groups, all and active, and each metric's category, from DEFS. */
 function regroup() {
-  GROUPS = DEFS ? buildGroups(DEFS) : [];
+  CAT_BY_ID = DEFS ? categoriesById(DEFS) : new Map();
+  OTHER = [...CAT_BY_ID.values()].find((c) => c.key === OTHER_KEY) ?? OTHER_FALLBACK;
+  GROUPS = DEFS ? buildGroups(DEFS, CAT_BY_ID) : [];
   ACTIVE = GROUPS.map((g) => ({ cat: g.cat, metrics: g.metrics.filter((d) => !isArchived(d)) })).filter(
     (g) => g.metrics.length,
   );
-  CAT_BY_ID = DEFS ? categoriesById(DEFS) : new Map();
 }
 
 /**
@@ -337,34 +365,58 @@ export function today(): string {
 let GROUPS: { cat: CategoryWithSlot; metrics: MetricDef[] }[] = [];
 let ACTIVE: { cat: CategoryWithSlot; metrics: MetricDef[] }[] = [];
 let CAT_BY_ID = new Map<string, CategoryWithSlot>();
-// Its name is read each time, so it follows the page's language.
-const OTHER: CategoryWithSlot = {
-  key: 'other',
+// "Other" when the definitions hold no row for it (a test's). Its name is read each time, so it follows the language.
+const OTHER_FALLBACK: CategoryWithSlot = {
+  id: null,
+  key: OTHER_KEY,
+  own: false,
   slot: 0,
   color: null,
   get label() {
     return t('common.other');
   },
 };
+let OTHER: CategoryWithSlot = OTHER_FALLBACK;
 
-/** Every category by its id, with its colour's place in the list (1 to 5, again from the sixth). */
+/**
+ * Every category by its id, with its colour's place among the categories of the user's own (1 to 5, again from the
+ * sixth); "Other" has none. Its label is read each time, so a built-in one follows the page's language.
+ */
 function categoriesById(defs: Definitions): Map<string, CategoryWithSlot> {
+  let place = 0;
   return new Map(
-    defs.categories.map((c, i) => [
-      c.id,
-      { key: categoryKey(c), label: c.name || categoryKey(c), slot: (i % 5) + 1, color: c.color },
-    ]),
+    defs.categories.map((c) => {
+      const slot = isOther(c) ? 0 : (place++ % 5) + 1;
+      const cat: CategoryWithSlot = {
+        id: c.id,
+        key: categoryKey(c),
+        own: ownLabel(c),
+        slot,
+        color: c.color,
+        get label() {
+          return categoryLabel(c);
+        },
+      };
+      return [c.id, cat];
+    }),
   );
 }
 
-/** The metrics by category, in the categories' order; unknown or missing ones land in "Other". */
-function buildGroups(defs: Definitions) {
-  const byId = categoriesById(defs);
+/**
+ * The metrics by category, in the categories' order, "Other" where it was put; a metric with no category, or one not
+ * among the live categories, lands in "Other".
+ */
+function buildGroups(defs: Definitions, byId: Map<string, CategoryWithSlot>) {
   const groups = defs.categories.map((c) => ({ id: c.id, cat: byId.get(c.id)!, metrics: [] as MetricDef[] }));
-  const other = { id: '', cat: OTHER, metrics: [] as MetricDef[] };
+  let other = groups.find((g) => g.cat.key === OTHER_KEY && g.cat.id !== null);
+  if (!other) groups.push((other = { id: '', cat: OTHER_FALLBACK, metrics: [] }));
   for (const def of defs.metrics) (groups.find((g) => g.id === def.metric.category_id) ?? other).metrics.push(def);
-  return [...groups, other].filter((g) => g.metrics.length).map(({ cat, metrics }) => ({ cat, metrics }));
+  return groups.filter((g) => g.metrics.length).map(({ cat, metrics }) => ({ cat, metrics }));
 }
+
+/** Every live category as the page draws it, "Other" included, in their order: what Settings lists. */
+export const categoryList = (): CategoryWithSlot[] =>
+  DEFS ? DEFS.categories.map((c) => CAT_BY_ID.get(c.id)!).filter(Boolean) : [];
 
 /** Every live metric, archived ones too, grouped by category in its order: what Stats, Records and the Timeline list. */
 export const groupedDefs = (): { cat: CategoryWithSlot; metrics: MetricDef[] }[] => GROUPS;
@@ -386,6 +438,21 @@ export const catVars = (c: CategoryWithSlot) => ({ '--cat': catColor(c) });
  * creator's preview) has its category's colour too. An unknown or missing one is "Other".
  */
 export const catOf = (def: MetricDef) => CAT_BY_ID.get(def.metric.category_id ?? '') ?? OTHER;
+/** The category with this id as the page draws it: "Other" for none, or one not among the live categories. */
+export const categoryOfId = (id: string | null): CategoryWithSlot => CAT_BY_ID.get(id ?? '') ?? OTHER;
+/**
+ * The colour a new category would get first: the first of the set no live category shows, its own or by its place;
+ * when every one is shown, the next in turn.
+ */
+export function nextCategoryColor(): ColorName {
+  const shown = new Set(
+    [...CAT_BY_ID.values()].map((c) => (isColor(c.color) ? c.color : c.slot ? COLORS[c.slot - 1] : null)),
+  );
+  return COLORS.find((c) => !shown.has(c)) ?? COLORS[CAT_BY_ID.size % COLORS.length]!;
+}
+/** The colour by its place a new category would show with no colour of its own, as CSS: it goes before "Other". */
+export const nextSlotColor = () =>
+  'var(--cat-' + (([...CAT_BY_ID.values()].filter((c) => c.slot).length % 5) + 1) + ')';
 /** The colour of the category with this id ("Other" for none or an unknown one), as CSS. */
 export const categoryColor = (id: string | null) => catColor(CAT_BY_ID.get(id ?? '') ?? OTHER);
 /** A metric's colour: its own, else its category's. */

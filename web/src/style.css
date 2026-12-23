@@ -3434,6 +3434,7 @@ input.text.ed-num {
   border-radius: 50%;
   background: var(--swatch);
 }
+.ed-color input[type='radio'],
 .ed-body .ed-color input[type='radio'] {
   position: absolute;
   inset: 0;
@@ -3697,6 +3698,54 @@ input.text.ed-num {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+/* A category's row in Settings → Metrics: its name on a band of its colour, its buttons beside. */
+.cathead-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 10px;
+  padding: 6px 0 6px 8px;
+  border-left: 3px solid var(--cat);
+  border-bottom: 1px solid var(--line);
+}
+.cathead-set .grow {
+  flex: 1 1 14em;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* A category's name and colour, in place; and a new one's, on screen 4. */
+.catform,
+.ed-newcat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.catform .ed-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.catform .ed-field legend,
+.catform .ed-field label {
+  font-weight: 600;
+}
+.catform-buttons,
+.setbtns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 /* A rating logged on another range: its value beside the buttons, marked. */
 .scale .offscale {

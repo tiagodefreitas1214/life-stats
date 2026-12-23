@@ -39,7 +39,8 @@ const said = (field: string, code: string, reason: string, values?: IssueValues)
   values ? { field, code, values, reason } : { field, code, reason };
 
 /** How an icon's or a colour's name is spelled: "moon", "gamepad-2", "blue" (icons/icons.ts, colors.ts). */
-const tokenName = (name: string): boolean => name.length <= 40 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
+/** An icon's or a colour's stored name: lower-case letters, digits and dashes, as the page knows them or a later one. */
+export const tokenName = (name: string): boolean => name.length <= 40 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
 
 /** Every problem with one metric's definition: its row, its live versions, levels and goals. Empty when it is fine. */
 export function validateMetric(def: MetricDef): Issue[] {

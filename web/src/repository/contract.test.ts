@@ -71,7 +71,9 @@ for (const [name, makeRepository] of REPOSITORIES) {
       const defs = await repo.getDefinitions();
       expect(defs.metrics.map((m) => m.metric.name)).toEqual(TEST_METRICS.map((m) => m.metric.name));
       expect(defs.metrics.map((m) => m.metric.id)).toEqual(TEST_METRICS.map((m) => id(m.key)));
-      expect(defs.categories.map((c) => c.name)).toEqual(TEST_DEFS.categories?.map(([, name]) => name));
+      // The test's categories, then "Other", which every database has, with no name of its own.
+      expect(defs.categories.map((c) => c.name)).toEqual([...(TEST_DEFS.categories ?? []).map(([, name]) => name), '']);
+      expect(defs.categories.at(-1)?.key).toBe('other');
       for (const m of defs.metrics) expect(m.versions.map((v) => v.valid_from)).toEqual([START]);
       const angerDef = defs.metrics.find((m) => m.metric.id === id('anger'));
       expect(angerDef?.levels.map((l) => l.name)).toEqual(['None', 'Low', 'Moderate', 'High']);

@@ -94,6 +94,11 @@ export interface Form {
   required: boolean;
   whenBlank: WhenBlank;
   categoryId: string | null;
+  /**
+   * A category made here ("New category…"), saved with the metric while `categoryId` is its id. Kept when another is
+   * picked, so picking it again keeps what was typed.
+   */
+  newCategory: { id: string; name: string; color: string | null } | null;
   /** The icon's name (icons/icons.ts), or none. */
   icon: string | null;
   /** The colour's name (colors.ts), or none: the category's colour. */
@@ -165,6 +170,7 @@ export function newForm(name: string, today: Day): Form {
     required: false,
     whenBlank: 'default',
     categoryId: null,
+    newCategory: null,
     icon: null,
     color: null,
     better: 'neither',
@@ -250,6 +256,7 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     required: a.required === 1,
     whenBlank: a.when_blank,
     categoryId: d.metric.category_id,
+    newCategory: null,
     icon: d.metric.icon,
     color: d.metric.color,
     better: d.metric.better,
@@ -520,6 +527,9 @@ export function draftOfForm(f: Form): Drafted {
             }))
           : (base?.levels ?? []),
       goal: base && sameGoalForm(f, base) ? base.goal : goal,
+      ...(f.newCategory && f.categoryId === f.newCategory.id
+        ? { newCategory: { ...f.newCategory, name: f.newCategory.name.trim() } }
+        : {}),
     },
     problems: [],
   };

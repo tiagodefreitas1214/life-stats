@@ -116,9 +116,11 @@ test('with no metric and nothing logged: the heading and All time, and no card',
   expect(document.querySelectorAll('article')).toHaveLength(0);
 });
 
-test('metric and category names are marked as the user’s own words', () => {
+test('metric and category names are marked as the user’s own words; "Other" with no name of theirs is not', () => {
   render(<RecordsView />);
   const marked = [...document.querySelectorAll('[data-user-text]')].map((e) => e.textContent);
-  expect(marked).toEqual(expect.arrayContaining(['Body', 'Other', 'Sleep', 'Gym', 'Mood']));
+  expect(marked).toEqual(expect.arrayContaining(['Body', 'Sleep', 'Gym', 'Mood']));
+  // "Other" is the page's word, in the page's language, until the user names it.
+  expect(screen.getByText('Other', { selector: '.cathead *' }).closest('[data-user-text]')).toBeNull();
   expect(screen.getByText('Fully logged days in a row').closest('[data-user-text]')).toBeNull();
 });

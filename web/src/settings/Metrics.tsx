@@ -1,9 +1,12 @@
-// "Metrics" on the Settings tab: every metric in use, grouped by category in its order, with how it is answered and
-// its goal in words; Move up, Move down, Edit and History for each; and "+ New metric". The order is not history:
-// moving back is the undo. Below them the archived metrics (Unarchive, History, Delete) and the deleted ones
-// (Restore), each done at once and said in a message with Undo.
+// "Metrics" on the Settings tab: every live category in its order ("Other" where it was put, empty ones too), each a
+// row with ↑ ↓, Edit and Delete while empty (CategoryRow.tsx), and under it its metrics in use, with how each is
+// answered and its goal in words; Move up, Move down, Edit and History for each; then "+ New metric" and
+// "+ New category". The order is not history: moving back is the undo. Below them the archived metrics (Unarchive,
+// History, Delete) and the deleted ones (Restore), each done at once and said in a message with Undo.
 import { useState } from 'react';
-import { activeGroups, catOf, DEFS, isArchived, metricVars, repository, setDefinitions, today } from '../data';
+import { activeGroups, categoryList, catOf, DEFS, isArchived, metricVars, today, type CategoryWithSlot } from '../data';
+import { CategoryRow, NewCategory } from './CategoryRow';
+import { moveMetricBy } from './moves';
 import { changeNow, type Lifecycle } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory } from '../editor/open';
 import { t } from '../i18n';
@@ -23,16 +26,11 @@ export function answerText(def: MetricDef, day: string): string {
 }
 
 /**
- * Put a metric one place up or down within its category, then read the definitions again (a move may renumber the
- * whole category). The focus stays on the button that moved it.
+ * Put a metric one place up or down within its category (`moves.ts`: a move may renumber the whole category, and
+ * reads the definitions again). The focus stays on the button that moved it.
  */
-async function move(list: readonly MetricDef[], i: number, by: -1 | 1) {
-  const id = list[i]!.metric.id;
-  // Before the one above, or before the one two below (the end when there is none).
-  const before = by < 0 ? list[i - 1]!.metric.id : (list[i + 2]?.metric.id ?? null);
-  const r = repository();
-  await r.moveMetric(id, before);
-  setDefinitions(await r.getDefinitions());
+async function move(id: string, by: -1 | 1) {
+  await moveMetricBy(id, by);
   requestAnimationFrame(() => {
     const row = document.getElementById('set-metric-' + id);
     const same = row?.querySelector<HTMLButtonElement>(`[data-move="${by}"]:not(:disabled)`);
@@ -43,12 +41,17 @@ async function move(list: readonly MetricDef[], i: number, by: -1 | 1) {
 export function Metrics() {
   useStore();
   const day = today();
-  const groups = DEFS ? activeGroups() : [];
+  // Every live category, and a group the definitions hold no row for (a test's "Other"), each with its metrics in use.
+  const active = DEFS ? activeGroups() : [];
+  const listed = DEFS ? categoryList() : [];
+  const cats: CategoryWithSlot[] = [...listed, ...active.map((g) => g.cat).filter((c) => !listed.includes(c))];
+  const groups = cats.map((cat) => ({ cat, metrics: active.find((g) => g.cat === cat)?.metrics ?? [] }));
+  const held = (cat: CategoryWithSlot) => DEFS?.metrics.filter((d) => d.metric.category_id === cat.id).length ?? 0;
   const archived = DEFS ? DEFS.metrics.filter(isArchived) : [];
   const [failed, setFailed] = useState('');
-  const moveOr = (list: readonly MetricDef[], i: number, by: -1 | 1) => {
+  const moveOr = (id: string, by: -1 | 1) => {
     setFailed('');
-    move(list, i, by).catch((e: unknown) =>
+    move(id, by).catch((e: unknown) =>
       setFailed(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) })),
     );
   };
@@ -62,11 +65,10 @@ export function Metrics() {
           <b>{t('settings.metrics.label')}</b>
           <span className="hint">{t('settings.metrics.help')}</span>
         </div>
-        {groups.map((g) => (
+        {groups.map((g, gi) => (
           <div key={g.cat.key} className="metriclist">
-            <div className="hint" data-user-text>
-              {g.cat.label}
-            </div>
+            <CategoryRow list={cats} index={gi} held={held(g.cat)} onFailed={setFailed} />
+            {g.metrics.length ? null : <div className="hint">{t('settings.categories.empty')}</div>}
             <ul>
               {g.metrics.map((d, i) => {
                 const name = d.metric.name;
@@ -89,7 +91,7 @@ export function Metrics() {
                         aria-label={t('settings.metrics.up', { name })}
                         title={t('settings.metrics.up', { name })}
                         disabled={i === 0}
-                        onClick={() => moveOr(g.metrics, i, -1)}
+                        onClick={() => moveOr(d.metric.id, -1)}
                       >
                         ↑
                       </button>
@@ -100,7 +102,7 @@ export function Metrics() {
                         aria-label={t('settings.metrics.down', { name })}
                         title={t('settings.metrics.down', { name })}
                         disabled={i === g.metrics.length - 1}
-                        onClick={() => moveOr(g.metrics, i, 1)}
+                        onClick={() => moveOr(d.metric.id, 1)}
                       >
                         ↓
                       </button>
@@ -132,10 +134,11 @@ export function Metrics() {
             {failed}
           </div>
         ) : null}
-        <div>
+        <div className="setbtns">
           <button className="textbtn" type="button" disabled={!DEFS} onClick={() => void openCreator()}>
             {t('editor.newMetric')}
           </button>
+          <NewCategory />
         </div>
       </div>
       {archived.length ? (

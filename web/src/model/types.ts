@@ -1,4 +1,4 @@
-// The rows of schema.sql (schema version 2, ADR 0015), one type per table, column for column: every column is
+// The rows of schema.sql (schema version 3, ADR 0018), one type per table, column for column: every column is
 // present, a nullable one as `| null`. schema.test.ts checks the two agree.
 
 /** 'YYYY-MM-DD', the user's local day under their day start (day.ts). */
@@ -22,10 +22,13 @@ interface Deletable extends Synced {
 }
 
 export interface CategoryRow extends Deletable {
+  /** A built-in category's identity ('other', a template's group); null for the user's own. */
   key: string | null;
+  /** The user's own words; empty with a key: the key's words in the page's language. */
   name: string;
   color: string | null;
   position: number;
+  archived_at: Instant | null;
 }
 
 export interface ListRow extends Deletable {
@@ -45,7 +48,8 @@ export type Priority = 'high' | 'normal' | 'low';
 export type Better = 'higher' | 'lower' | 'neither';
 /** How an amount is summed up over a range. */
 export type Summary = 'total' | 'average';
-export type MetricState = 'active' | 'paused' | 'archived';
+/** Paused is not a state: it is worked out from metric_pauses and the day. */
+export type MetricState = 'active' | 'archived';
 
 export interface MetricRow extends Deletable {
   name: string;
@@ -57,11 +61,18 @@ export interface MetricRow extends Deletable {
   position: number;
   priority: Priority;
   template_key: string | null;
+  /** 1: the name shows the template's words in the page's language until the user changes it. */
+  name_from_template: Flag;
+  hint_from_template: Flag;
   better: Better;
   summary: Summary | null;
   in_records: Flag;
   state: MetricState;
   archived_at: Instant | null;
+  /** The category it was archived with, while archived. */
+  archived_with: string | null;
+  /** The category it was deleted with, while deleted. */
+  deleted_with: string | null;
 }
 
 export interface MetricPauseRow extends Deletable {
@@ -100,6 +111,8 @@ export interface MetricLevelRow extends Deletable {
   metric_id: string;
   position: number;
   score: number;
+  /** A template's level ('low'): its name and hint follow the page's language until the user changes either. */
+  key: string | null;
   name: string;
   hint: string | null;
   color: string | null;
@@ -260,7 +273,7 @@ export interface UserSettingRow extends Deletable {
   value: string;
 }
 
-export type EraseTarget = 'metric' | 'year_goal' | 'event' | 'everything';
+export type EraseTarget = 'metric' | 'category' | 'year_goal' | 'event' | 'everything';
 
 export interface EraseRequestRow extends Synced {
   target: EraseTarget;
@@ -280,7 +293,8 @@ export interface DeviceSettingRow {
   updated_at: Instant;
 }
 
-export type Origin = 'demo' | 'user';
+/** 'new': nothing in it yet; 'demo': filled by the demo; 'user': the user's own. */
+export type Origin = 'new' | 'demo' | 'user';
 
 /** Local, never synced: one row, id 'database'. */
 export interface DatabaseInfoRow {

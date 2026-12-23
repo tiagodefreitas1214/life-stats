@@ -1,8 +1,13 @@
-// Schema version 2 (ADR 0015, extending 0013) as code: its SQL, and what SQL doesn't enforce under PowerSync's client rules
+// Schema version 3 (ADR 0018, extending 0015 and 0013) as code: its SQL, and what SQL doesn't enforce under PowerSync's client rules
 // (ADR 0012), declared so checkModel (check.ts) and the tests can: each table's scope, every link, every closed set of
 // values, and every id derived from its row's parts.
 import type { Statement } from '../db/driver';
 import { derivedId } from './ids';
+
+/** The key of the built-in "Other" category: one live row per profile, never deleted or archived. */
+export const OTHER_KEY = 'other';
+/** A profile's "Other" category: the same id on every device of that profile. */
+export const otherCategoryId = (profileId: string) => derivedId('category', profileId, OTHER_KEY);
 import schemaSql from './schema.sql?raw';
 import type { Rows, TableName } from './types';
 
@@ -10,7 +15,7 @@ import type { Rows, TableName } from './types';
  * Until 0.7.0 the schema changes freely with no migration: an older demo database is rebuilt, and an older one of
  * the user's is refused (repository/start.ts).
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** schema.sql as statements, one per CREATE (a driver runs one statement at a time). */
 export function schemaStatements(): Statement[] {
@@ -85,6 +90,8 @@ export const LINKS: Link[] = [
   link('list_metrics', 'list_id', 'lists'),
   link('list_metrics', 'metric_id', 'metrics'),
   link('metrics', 'category_id', 'categories', true),
+  link('metrics', 'archived_with', 'categories', true),
+  link('metrics', 'deleted_with', 'categories', true),
   link('metric_pauses', 'metric_id', 'metrics'),
   link('metric_versions', 'metric_id', 'metrics'),
   link('metric_levels', 'metric_id', 'metrics'),
@@ -124,7 +131,7 @@ export const ALLOWED: { table: TableName; column: string; values: readonly (stri
   { table: 'metrics', column: 'priority', values: ['high', 'normal', 'low'] },
   { table: 'metrics', column: 'better', values: ['higher', 'lower', 'neither'] },
   { table: 'metrics', column: 'summary', values: ['total', 'average', null] },
-  { table: 'metrics', column: 'state', values: ['active', 'paused', 'archived'] },
+  { table: 'metrics', column: 'state', values: ['active', 'archived'] },
   { table: 'metric_versions', column: 'type', values: ['bool', 'number', 'scale', 'level'] },
   { table: 'metric_versions', column: 'input', values: ['value', 'increment'] },
   { table: 'metric_versions', column: 'time_format', values: ['hm', null] },
@@ -142,8 +149,8 @@ export const ALLOWED: { table: TableName; column: string; values: readonly (stri
   { table: 'year_goals', column: 'state', values: ['open', 'reached', 'not_reached', 'dropped'] },
   { table: 'year_goals', column: 'direction', values: ['up', 'down', null] },
   { table: 'year_goals', column: 'measure', values: ['sum', 'latest', 'best', null] },
-  { table: 'erase_requests', column: 'target', values: ['metric', 'year_goal', 'event', 'everything'] },
-  { table: 'database_info', column: 'origin', values: ['demo', 'user'] },
+  { table: 'erase_requests', column: 'target', values: ['metric', 'category', 'year_goal', 'event', 'everything'] },
+  { table: 'database_info', column: 'origin', values: ['new', 'demo', 'user'] },
 ];
 
 /**
@@ -152,6 +159,7 @@ export const ALLOWED: { table: TableName; column: string; values: readonly (stri
  * it's a goal's 'goal_reached').
  */
 export const DERIVED: { [K in TableName]?: (row: Rows[K]) => string | null } = {
+  categories: (r) => (r.key === OTHER_KEY ? otherCategoryId(r.user_id) : null),
   list_metrics: (r) => derivedId('list_metric', r.list_id, r.metric_id),
   metric_chains: (r) => derivedId('chain', r.metric_id),
   metric_values: (r) => derivedId('value', r.metric_id, r.day),

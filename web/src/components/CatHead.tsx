@@ -8,7 +8,7 @@ export function CatHead({ cat, children }: { cat: CategoryWithSlot; children?: R
   return (
     <div className="cathead">
       <CatDot />
-      <h2 data-user-text>{cat.label}</h2>
+      <h2 data-user-text={cat.own || undefined}>{cat.label}</h2>
       {children}
     </div>
   );

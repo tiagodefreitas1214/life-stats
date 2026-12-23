@@ -2,6 +2,7 @@
 // (ADR 0012, 0013, 0015); MemoryRepository is the fake for tests, and contract.test.ts holds the tests both pass.
 import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
+import type { CategoryDraft } from './categories';
 import type {
   CategoryRow,
   Day,
@@ -15,6 +16,7 @@ import type {
 
 /** What describes the metrics, read at once. */
 export interface Definitions {
+  /** The live categories in their order, "Other" among them where it was put. */
   categories: CategoryRow[];
   tags: TagRow[];
   /** Every live metric, active and archived (its `metric.state`), in their order, each with every row it ever had. */
@@ -150,6 +152,11 @@ export interface MetricDraft {
   /** Every level, in the order on screen, retired ones included. */
   levels: LevelDraft[];
   goal: GoalDraft | null;
+  /**
+   * A category made on screen 4 with this metric (its id is the draft's `category_id`): written in the same
+   * transaction, so cancelling leaves no empty category behind.
+   */
+  newCategory?: CategoryDraft & { id: string };
 }
 
 /** What an edit of a metric needs to know besides the draft. */
@@ -277,6 +284,23 @@ export interface Repository {
   setDeleted(id: string, deleted: boolean): Promise<MetricDef>;
 
   /**
+   * Categories (step 5.9a). Each change is one transaction; none is history. A category of the user's own needs a
+   * name no other live category has (CategoryRefused); "Other" may be renamed, and with an empty name shows the
+   * page's word for it again. A new one goes at the end, before "Other" when "Other" is last.
+   */
+  createCategory(draft: CategoryDraft): Promise<CategoryRow>;
+  editCategory(id: string, draft: CategoryDraft): Promise<CategoryRow>;
+  /** Put a category just before another (null: at the end). */
+  moveCategory(id: string, before: string | null): Promise<void>;
+  /**
+   * Delete a category that holds no metric (its deleted metrics come back in "Other"): hidden at once, and erased for
+   * good after ERASE_WAIT_DAYS unless restored. "Other" is never deleted.
+   */
+  deleteCategory(id: string): Promise<void>;
+  /** Bring a deleted category back where it was, cancelling its erase. */
+  restoreCategory(id: string): Promise<CategoryRow>;
+
+  /**
    * Erase (step 5.6b): the only way, with deleting a value or a day, that logged values go. What erasing a deleted
    * metric would remove: the days it has values or +1 taps on, its values, its taps.
    */
@@ -292,7 +316,8 @@ export interface Repository {
   /**
    * Carry out every erase that has waited long enough by `now`, all in one transaction: every row that names the
    * metric goes for good, except the events that mention it (they keep their text and lose the link) and the request
-   * itself (marked done). Runs as the database opens. Answers the ids erased.
+   * itself (marked done); a category goes, and what names it loses the link (a metric comes back in "Other"). Runs as
+   * the database opens. Answers the ids erased.
    */
   eraseDue(now?: Date): Promise<string[]>;
 }
