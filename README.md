@@ -75,10 +75,11 @@ npm ci          # once: the page's pinned tools
 npm run dev     # the page at http://localhost:5173
 ```
 
-This opens the page as it is being rebuilt, with five months of made-up data (the demo) in a database inside your
-browser. Click around: nothing you do there touches a real log. **Settings → Your data** exports everything as one
-JSON file, plus the days and the timeline as CSV for a spreadsheet; none of them is encrypted. It also imports such a
-JSON file in place of the demo, and never over a log of your own.
+This opens the page as it is being rebuilt, on a database inside your browser. The first time, it opens on the
+welcome screen: choose what to track (a template, or one of your own), look around with the demo (five months of
+made-up days; nothing you do there touches a real log, and "Start my own" removes it), or import a copy. **Settings →
+Your data** exports everything as one JSON file, plus the days and the timeline as CSV for a spreadsheet; none of them
+is encrypted. It also imports such a JSON file in place of the demo, and never over a log of your own.
 
 ## Run it from source
 
@@ -102,7 +103,8 @@ reaches its database through the Windows app's two storage commands, or through 
   a copy of it, or a folder holding its `tracker.db`, before 0.7.0.
 - One window at a time: a second browser tab finds the app open in the first and leaves the database alone.
 - Each save is one transaction, written before the page says **✓ Saved**; a failed save says so and offers **Retry**.
-- An import fills an empty database, or replaces the demo once you say yes; it never overwrites a log of your own.
+- An import fills an empty database (the welcome screen's "Import a copy"), or replaces the demo once you say yes; it
+  never overwrites a log of your own.
   The whole file is checked before anything is written, and it is written in one transaction. To move to another
   computer, export the JSON and import it there.
 - Your log never ends up in a repository: `.gitignore` leaves out `data/`, databases, backups, logs, exports and
@@ -113,6 +115,12 @@ reaches its database through the Windows app's two storage commands, or through 
 
 Every metric is made and changed in the app: the demo's 23 are only examples. No change and no undo ever alters a
 value you logged.
+
+- **The first time,** the app opens on the welcome screen, in place of the tabs: the language, the templates as
+  chips by group (each opens the creator filled in, on its last screen) or "+ Create your own", "Open the demo", and
+  "Import a copy". The first metric you save makes the log yours, and the tabs come, on the Log with its card.
+  While the demo is open, a line above every tab says so, with **Start my own**: one question, which offers the
+  export first, then an empty log and the welcome screen again. Your look and language stay.
 
 - **Make one** with "+ New metric", at the end of the Log or in Settings → Metrics, in four screens:
   1. **Name,** or a **template:** 16 ready-made ones in four groups (Body, Mind, Habits, Cut down), found by a word in
@@ -300,7 +308,7 @@ value you logged.
   ```
   npm ci                # once: the pinned tools
   npm run dev           # the page from src/ with live reload, at http://localhost:5173, on its own database
-                        # in the browser (filled with the demo the first time)
+                        # in the browser (the welcome screen the first time; ?demo-days=150 fills the demo)
   npm run build         # web/dist/, the built page
   npm run check         # types, lint, formatting, unit tests and build, as CI runs them
   npm run e2e           # end-to-end tests on the built page (port 8790), each on a new database filled with
@@ -317,7 +325,7 @@ value you logged.
 
 - The Windows app is in `desktop/`: [Tauri](https://tauri.app) 2
   ([ADR 0004](docs/adr/0004-tauri-desktop-capacitor-mobile.md), [ADR 0009](docs/adr/0009-desktop-app-dependencies.md)).
-  It shows the page, on its own database: a SQLite file in `%APPDATA%\LifeStats-dev`, filled with the demo the first
+  It shows the page, on its own database: a SQLite file in `%APPDATA%\LifeStats-dev`, on the welcome screen the first
   time, never the installed app's folder ([ADR 0012](docs/adr/0012-where-the-database-lives.md)). Run from source, it
   is "Life Stats (dev)", with an identifier of its own. It needs Rust, the MSVC build tools and Node.js (see
   [docs/dev-setup.md](docs/dev-setup.md)):

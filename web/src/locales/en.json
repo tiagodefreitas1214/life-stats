@@ -1844,5 +1844,29 @@
       "words": "caffeine, espresso, cups",
       "unit": "cups"
     }
+  },
+  "welcome": {
+    "title": "Welcome",
+    "lead": "A private log of your days, kept on this device.",
+    "track": "Choose what to track",
+    "trackHint": "One or two are enough to start. You can change everything later.",
+    "own": "+ Create your own",
+    "demo": "Look around with the demo",
+    "demoHint": "150 made-up days on every tab. Nothing of yours is in it.",
+    "openDemo": "Open the demo",
+    "opening": "Opening the demo…",
+    "failed": "Not done: {{message}}",
+    "import": "Import a copy",
+    "importHint": "A Life Stats export (.json), from this device or another."
+  },
+  "demo": {
+    "line": "This is the demo: made-up days.",
+    "start": "Start my own",
+    "question": "Start your own log?",
+    "questionText": "This removes the demo, and every change you made in it, and opens an empty log.",
+    "exportFirst": "Export everything first",
+    "exportHint": "If you logged anything of your own in the demo, export it first: the file keeps it, and you can import it later.",
+    "confirm": "Start my own",
+    "failed": "Not done: {{message}}"
   }
 }

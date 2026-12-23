@@ -1,33 +1,132 @@
-// Opening the page's database at start: a database with nothing in it yet is filled with the demo, marked 'demo' in
-// the same transaction (until step 5.13's welcome replaces the fill); a database already made is opened as it is and
-// never filled. One made for another schema version is rebuilt as the new demo when it is the demo, and refused,
-// untouched, when it holds the user's data (ADR 0015: no migrations before 0.7.0). The demo's length can be chosen in
-// the address (?demo-days=1825), for the speed tests.
-import type { SqlDriver } from '../db/driver';
-import { DEMO_DAYS, fillDemo, replaceDemo } from '../demo';
+// Opening the page's database at start (step 5.13b): a database with nothing in it yet is made empty and marked 'new',
+// and the page opens on the welcome screen; the demo fills it only when the address asks (?demo-days=150, for the
+// end-to-end and speed tests). A database already made is opened as it is and never filled. One made for another
+// schema version is rebuilt when it is the demo (as the new demo) or new (empty again), and refused, untouched, when it
+// holds the user's data (ADR 0015: no migrations before 0.7.0).
+//
+// Below the Repository, on the driver, as the import is (the plan round's question 2): the welcome's "Open the demo"
+// (startDemo, only on a 'new' database) and the demo's "Start my own" (startOwn, only on the demo), each one
+// transaction, after which the page reloads. Neither can touch a database of the user's: the check is here.
+import type { Row, SqlDriver, Statement } from '../db/driver';
+import { DEMO_DAYS, demoDatabase, demoStatements } from '../demo';
+import { newDatabaseStatements, newInfo, readInfo } from '../model/database';
 import { dayOf } from '../model/day';
-import { readInfo } from '../model/database';
-import { SCHEMA_VERSION } from '../model/schema';
+import { makeRows } from '../model/rows';
+import { insert, SCHEMA_VERSION } from '../model/schema';
+import type { DatabaseInfoRow, Origin } from '../model/types';
 import { SETTING_OPTIONS } from '../settings/options';
 import { LocalRepository } from './local';
 
 /** The demo's day start, so its last day is the one before today's. */
 const DEMO_DAY_START = 4;
 const MAX_DEMO_DAYS = 3650;
+const MAX_DEMO_METRICS = 200;
 
-/** How many demo days the address asks for, or the usual number. */
-export function demoDaysIn(search: string): number {
-  const n = Number(new URLSearchParams(search).get('demo-days'));
-  return Number.isInteger(n) && n > 0 && n <= MAX_DEMO_DAYS ? n : DEMO_DAYS;
+/** What the address asks of the demo: how many days, and for the speed tests, how many metrics. */
+export interface DemoAsk {
+  days: number;
+  metrics?: number;
 }
 
-export async function openLocal(db: SqlDriver, demoDays = DEMO_DAYS, now = new Date()): Promise<LocalRepository> {
+const whole = (value: string | null, max: number): number | null => {
+  const n = Number(value);
+  return value !== null && Number.isInteger(n) && n > 0 && n <= max ? n : null;
+};
+
+/**
+ * The demo the address asks for (`?demo-days=1825`, and `&demo-metrics=200` for the speed tests), or null when it asks
+ * for none: then an empty database opens on the welcome screen. A number out of range is the usual one.
+ */
+export function demoIn(search: string): DemoAsk | null {
+  const params = new URLSearchParams(search);
+  if (!params.has('demo-days')) return null;
+  const metrics = whole(params.get('demo-metrics'), MAX_DEMO_METRICS);
+  return { days: whole(params.get('demo-days'), MAX_DEMO_DAYS) ?? DEMO_DAYS, ...(metrics ? { metrics } : {}) };
+}
+
+/** A database's start was refused: the welcome's demo on a database in use, or "Start my own" on one not the demo. */
+export class StartRefused extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StartRefused';
+  }
+}
+
+export async function openLocal(
+  db: SqlDriver,
+  demo: DemoAsk | null = null,
+  now = new Date(),
+): Promise<LocalRepository> {
   const info = await readInfo(db);
-  const demo = { today: dayOf(now, DEMO_DAY_START), days: demoDays };
-  if (!info) await fillDemo(db, demo);
-  else if (info.schema_version !== SCHEMA_VERSION && info.origin === 'demo') await replaceDemo(db, demo);
+  const options = { today: dayOf(now, DEMO_DAY_START), days: demo?.days ?? DEMO_DAYS, metrics: demo?.metrics };
+  if (!info && demo) await db.batch(demoStatements(options));
+  else if (info && info.schema_version !== SCHEMA_VERSION && info.origin === 'demo')
+    await db.batch([...(await dropping(db)), ...demoStatements(options)]);
+  else if (info && info.schema_version !== SCHEMA_VERSION && info.origin === 'new')
+    await db.batch([...(await dropping(db)), ...newDatabaseStatements(newInfo('new'))]);
   // The user's database of another version is refused here, before anything is read or written (OtherSchema).
-  const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
+  const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS, originIfNew: 'new' });
   await repo.eraseDue(now); // what has waited long enough goes, before anything reads it
   return repo;
 }
+
+/** Every table dropped: the start of a rebuild, in the transaction that writes the new one. */
+async function dropping(db: SqlDriver): Promise<Statement[]> {
+  const tables = await db.query<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+  );
+  return tables.map((t) => ({ sql: `DROP TABLE "${t.name}"` }));
+}
+
+/**
+ * What a new start keeps of the database it replaces: this device's look (device_settings, as they are) and the
+ * language, chosen on the welcome screen or in the demo, under the new profile. Nothing else of the old one.
+ */
+async function kept(db: SqlDriver, info: DatabaseInfoRow, now: string): Promise<Statement[]> {
+  // Not the Log's list: it names a list of the database that goes.
+  const device = await db.query<Row>("SELECT * FROM device_settings WHERE key <> 'logList'");
+  const [language] = await db.query<{ value: string }>(
+    "SELECT value FROM user_settings WHERE key = 'language' AND deleted_at IS NULL",
+  );
+  return [
+    ...device.map((row) => insert('device_settings', row as never)),
+    ...(language
+      ? [insert('user_settings', makeRows(info.profile_id, now).userSetting('language', JSON.parse(language.value)))]
+      : []),
+  ];
+}
+
+/** The welcome's "Open the demo": a 'new' database, and only that, becomes the demo, in one transaction. */
+export async function startDemo(db: SqlDriver, now = new Date()): Promise<void> {
+  const origin = await originOf(db);
+  if (origin !== 'new')
+    throw new StartRefused(`The demo opens only in an empty app, and this one holds ${said(origin)}.`);
+  const { info, statements } = demoDatabase({ today: dayOf(now, DEMO_DAY_START), days: DEMO_DAYS });
+  await db.batch([...(await dropping(db)), ...statements, ...(await kept(db, info, now.toISOString()))]);
+}
+
+/**
+ * The demo's "Start my own": the demo's database, with every change made in it, gives way to an empty one marked
+ * 'new', with a new profile (the demo's rows were made under the demo's), in one transaction. Only on the demo.
+ */
+export async function startOwn(db: SqlDriver, now = new Date()): Promise<void> {
+  const origin = await originOf(db);
+  if (origin !== 'demo')
+    throw new StartRefused(`Only the demo can be removed this way, and this app holds ${said(origin)}.`);
+  const info = newInfo('new', now.toISOString());
+  await db.batch([
+    ...(await dropping(db)),
+    ...newDatabaseStatements(info),
+    ...(await kept(db, info, now.toISOString())),
+  ]);
+}
+
+const originOf = async (db: SqlDriver): Promise<Origin | null> => (await readInfo(db))?.origin ?? null;
+const said = (origin: Origin | null) =>
+  origin === 'user'
+    ? 'your own log'
+    : origin === 'demo'
+      ? 'the demo'
+      : origin === 'new'
+        ? 'nothing yet'
+        : 'no database';

@@ -15,6 +15,7 @@ import type {
   MetricChangeRow,
   MetricIncrementRow,
   MetricValueRow,
+  Origin,
   TableName,
 } from '../model/types';
 import {
@@ -109,6 +110,8 @@ export interface MemoryData {
   increments?: MetricIncrementRow[];
   events?: TimelineEvent[];
   skipped?: Skip[];
+  /** Whose data it is; the user's by default. */
+  origin?: Origin;
 }
 
 export class MemoryRepository implements Repository {
@@ -124,8 +127,10 @@ export class MemoryRepository implements Repository {
   private skipped: Skip[];
   private readonly eraseRequests: EraseRequestRow[] = [];
   private last = 0;
+  private origin: Origin;
 
   constructor(data: MemoryData) {
+    this.origin = data.origin ?? 'user';
     this.definitions = structuredClone(data.definitions) as HeldRows;
     this.settings = { ...data.settings };
     this.options = data.settingOptions;
@@ -135,6 +140,15 @@ export class MemoryRepository implements Repository {
     this.increments = structuredClone(data.increments ?? []);
     this.events = structuredClone(data.events ?? []);
     this.skipped = structuredClone(data.skipped ?? []);
+  }
+
+  async getOrigin() {
+    return this.origin;
+  }
+
+  /** The first metric or event of a 'new' database makes it the user's (step 5.13b). */
+  private markUser() {
+    if (this.origin === 'new') this.origin = 'user';
   }
 
   async getDefinitions() {
@@ -277,6 +291,7 @@ export class MemoryRepository implements Repository {
     const stamp = localStamp();
     const event: TimelineEvent = { id: newId(), ...clean, createdAt: stamp, updatedAt: stamp };
     this.events = sortEvents([...this.events, event]);
+    this.markUser();
     return structuredClone(event);
   }
 
@@ -333,7 +348,9 @@ export class MemoryRepository implements Repository {
     const plan = planCreate(draft, ctx);
     this.checkCategory(plan, draft);
     this.applyCategories(made);
-    return this.carryOut(plan.next.metric.id, plan);
+    const def = await this.carryOut(plan.next.metric.id, plan);
+    this.markUser();
+    return def;
   }
 
   async editMetric(id: string, draft: MetricDraft, choices: EditChoices) {

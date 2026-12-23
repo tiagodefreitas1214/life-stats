@@ -801,3 +801,15 @@ was built.
   name of its own, which shows the group's words in the page's language until the user names it (made with the
   metric, in the same transaction). Deleting it, or a metric that follows its template, accepts the name shown in
   either language.
+- Built (5.13b): an empty database is made empty and marked `origin` 'new'; the demo fills it only when the address
+  asks (`?demo-days=150`, for the end-to-end and speed tests; `&demo-metrics=200` repeats the demo's metrics under
+  numbered names, for `npm run perf` only). While the origin is 'new' the page shows the welcome screen in place of
+  the tabs: the language, the templates by group as chips (each opens the creator filled in, on screen 4), "+ Create
+  your own", "Open the demo" and "Import a copy". The first metric or event created marks the database 'user', in
+  the same transaction (both repositories; a refused create leaves it new; settings don't count), and the tabs
+  come, on the Log with the new card. While the origin is 'demo', a line above every tab says so, with "Start my
+  own": one question, which offers the export first, then an empty 'new' database under a new profile, and the
+  welcome screen again. "Open the demo" works only on a 'new' database and "Start my own" only on the demo; both are
+  below the Repository, on the driver, in one transaction (`repository/start.ts`), keep this device's look and the
+  language (not the Log's list, which names a list of the database that goes), and reload the page. An import fills
+  a new database as it fills an empty one.

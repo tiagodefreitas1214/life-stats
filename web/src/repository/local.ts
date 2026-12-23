@@ -32,6 +32,7 @@ import type {
   ListRow,
   MetricIncrementRow,
   MetricValueRow,
+  Origin,
   Rows,
   TableName,
   TagRow,
@@ -114,6 +115,8 @@ import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
 export interface LocalOptions {
   /** The values each setting accepts, its default first (settings/options.ts). */
   settingOptions: Record<string, readonly string[]>;
+  /** What an empty database is made as: 'new' for the page (the welcome screen), the user's by default (tests). */
+  originIfNew?: Origin;
 }
 
 export class LocalRepository implements Repository {
@@ -125,9 +128,27 @@ export class LocalRepository implements Repository {
     private readonly options: LocalOptions,
   ) {}
 
-  /** The repository on `db`; an empty database is made first, as the user's. */
+  /** The repository on `db`; an empty database is made first, as `originIfNew` says (the user's by default). */
   static async open(db: SqlDriver, options: LocalOptions): Promise<LocalRepository> {
-    return new LocalRepository(db, await openDatabase(db, 'user'), options);
+    return new LocalRepository(db, await openDatabase(db, options.originIfNew ?? 'user'), options);
+  }
+
+  async getOrigin(): Promise<Origin> {
+    const [row] = await this.db.query<{ origin: Origin }>("SELECT origin FROM database_info WHERE id = 'database'");
+    return row?.origin ?? this.info.origin;
+  }
+
+  /**
+   * The first metric or event of a 'new' database makes it the user's (step 5.13b), in the same transaction as the
+   * metric or the event: from then on nothing may replace it without asking.
+   */
+  private markedUser(now: Instant): Statement[] {
+    return [
+      {
+        sql: "UPDATE database_info SET origin = 'user', updated_at = ? WHERE id = 'database' AND origin = 'new'",
+        params: [now],
+      },
+    ];
   }
 
   // ------------------------------------------------------------------ definitions and settings
@@ -356,7 +377,7 @@ export class LocalRepository implements Repository {
     const { statements, tagIds } = await this.tagsNamed(rows, clean.tags);
     statements.push(insert('events', event));
     for (const tagId of tagIds) statements.push(insert('event_tags', rows.eventTag(event.id, tagId)));
-    await this.db.batch(statements);
+    await this.db.batch([...statements, ...this.markedUser(now)]);
     return this.event(event.id);
   }
 
@@ -460,7 +481,7 @@ export class LocalRepository implements Repository {
     const made = await this.newCategory(draft, ctx.now);
     const plan = planCreate(draft, ctx);
     await this.checkCategory(plan, draft);
-    await this.db.batch([...made, ...plan.writes.map(writeOf)]);
+    await this.db.batch([...made, ...plan.writes.map(writeOf), ...this.markedUser(ctx.now)]);
     return this.metric(plan.next.metric.id);
   }
 

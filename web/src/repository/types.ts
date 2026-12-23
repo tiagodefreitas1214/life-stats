@@ -13,6 +13,7 @@ import type {
   MetricPauseRow,
   MetricRow,
   MetricVersionRow,
+  Origin,
   TagRow,
 } from '../model/types';
 
@@ -293,6 +294,11 @@ export interface EditContext {
 
 export interface Repository {
   getDefinitions(): Promise<Definitions>;
+  /**
+   * Whose data this is (step 5.13b): 'new' with nothing in it yet (the page shows the welcome screen), 'demo', or the
+   * user's. The first metric or event created on a 'new' database makes it 'user', in the same transaction.
+   */
+  getOrigin(): Promise<Origin>;
 
   /**
    * Every setting, at its default when none is stored. `logList`, the Log's list (step 5.9c), is 'all' or a live

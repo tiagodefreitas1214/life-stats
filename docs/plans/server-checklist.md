@@ -53,7 +53,7 @@ tagged `v0-python`). Every feature of the server and of the tools around it is i
 | `%APPDATA%\LifeStats` when packaged, `data/` from source | Ported (4.5) | Every build uses `%APPDATA%\LifeStats-dev` until 0.7.0 (ADR 0012). |
 | `--port`, `--port-file`, `--parent-pid`, free port | Dropped on purpose | Only the sidecar needed them (4.4b deletes it). |
 | `--app` and `--no-browser` (Edge window, default browser) | Dropped on purpose | The desktop app is the window; `npm run dev` is the browser. |
-| `--demo` (made-up data in a temp folder, port 8766) | Ported | `web/src/demo/` makes the demo in the page's own database: an empty database gets it (until 5.13), and `?demo-days=N` sets its length. |
+| `--demo` (made-up data in a temp folder, port 8766) | Ported | `web/src/demo/` makes the demo in the page's own database: an empty database gets it when the address asks (`?demo-days=N`, its length; 5.13b), or from the welcome screen's "Open the demo". |
 | `demo.py` | Ported | `web/src/demo/` (4.2), seeded, the same metrics. |
 
 ## The tools and tests around the server

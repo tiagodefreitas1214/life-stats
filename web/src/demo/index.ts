@@ -10,13 +10,21 @@ import { addDays } from '../model/day';
 import { newId } from '../model/ids';
 import { makeRows } from '../model/rows';
 import { insert, update } from '../model/schema';
-import type { Day, Instant, MetricChangeRow, MetricGoalRow, MetricRow, MetricVersionRow } from '../model/types';
+import type {
+  DatabaseInfoRow,
+  Day,
+  Instant,
+  MetricChangeRow,
+  MetricGoalRow,
+  MetricRow,
+  MetricVersionRow,
+} from '../model/types';
 import { answerWith, draftOf, METRIC_COLUMNS, planCreate, planEdit, type PlanContext } from '../repository/edit';
 import { ENDING } from '../repository/goals';
 import type { RowWrite } from '../repository/rowset';
 import type { GoalDraft, LevelDraft, MetricFields } from '../repository/types';
 import { dayValues } from './days';
-import { CATEGORIES, EVENTS, MARKED_CATEGORIES, METRICS, TAGS, type DemoCategory } from './metrics';
+import { CATEGORIES, EVENTS, MARKED_CATEGORIES, METRICS, TAGS, type DemoCategory, type DemoMetric } from './metrics';
 import { seeded } from './random';
 
 export interface DemoOptions {
@@ -24,7 +32,28 @@ export interface DemoOptions {
   today: Day;
   /** How many days before today: 150 for trying the app, 1825 (five years) for the speed tests. */
   days?: number;
+  /**
+   * How many metrics, for the speed tests only (`?demo-metrics=200`): the demo's 23 again and again under numbered
+   * names ("Sleep 2"), each logged as its original. Left out, the demo's 23.
+   */
+  metrics?: number;
   seed?: number;
+}
+
+/** The demo's metrics, or `count` of them: copies of the 23 under numbered names, for the speed tests. */
+function demoMetrics(count: number | undefined): DemoMetric[] {
+  if (!count) return METRICS;
+  return Array.from({ length: count }, (_, i) => {
+    const d = METRICS[i % METRICS.length]!;
+    const copy = Math.floor(i / METRICS.length);
+    if (!copy) return d;
+    const n = copy + 1;
+    const short = d.metric.short_name;
+    return {
+      ...d,
+      metric: { ...d.metric, name: `${d.metric.name} ${n}`, short_name: short ? `${short} ${n}` : short },
+    };
+  });
 }
 
 export const DEMO_DAYS = 150;
@@ -33,7 +62,13 @@ export const DEMO_DAYS = 150;
 const evening = (day: Day): Instant => day + 'T20:30:00.000Z';
 
 /** Every statement that makes the demo's database, from its tables to its last day, to run in one transaction. */
-export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOptions): Statement[] {
+export const demoStatements = (options: DemoOptions): Statement[] => demoDatabase(options).statements;
+
+/** The demo's database: its info (its profile, which every row carries), and every statement that makes it. */
+export function demoDatabase({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: DemoOptions): {
+  info: DatabaseInfoRow;
+  statements: Statement[];
+} {
   const first = addDays(today, -days);
   const info = newInfo('demo', evening(addDays(today, -1)));
   const out = createStatements(info);
@@ -68,7 +103,7 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     history,
     hasValues: false,
   });
-  const metrics = METRICS.map((d) => {
+  const metrics = demoMetrics(count).map((d) => {
     const levels: LevelDraft[] = (d.levels ?? []).map(([name, hint]) => ({
       id: newId(),
       name,
@@ -148,7 +183,7 @@ export function demoStatements({ today, days = DEMO_DAYS, seed = 7 }: DemoOption
     out.push(insert('events', event));
     for (const tag of tags) out.push(insert('event_tags', rows.eventTag(event.id, tagIds.get(tag) ?? '')));
   }
-  return out;
+  return { info, statements: out };
 }
 
 /** A metric's own fields as the data model makes them (rows.ts), for what a demo metric leaves out. */
@@ -196,17 +231,6 @@ function isDefault(version: MetricVersionRow, value: number | boolean): boolean 
   if (version.required || version.when_blank !== 'default') return false;
   if (version.type === 'level') return value === 0;
   return Number(value) === (version.empty_value ?? 0);
-}
-
-/**
- * Rebuild a demo database made for another schema version as the new demo, in one transaction: every table dropped,
- * then the demo written. Only for a database whose origin is 'demo' (repository/start.ts checks): never the user's.
- */
-export async function replaceDemo(db: SqlDriver, options: DemoOptions): Promise<void> {
-  const tables = await db.query<{ name: string }>(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
-  );
-  await db.batch([...tables.map((t) => ({ sql: `DROP TABLE "${t.name}"` })), ...demoStatements(options)]);
 }
 
 /** Fill an empty database with the demo, in one transaction. */

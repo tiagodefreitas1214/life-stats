@@ -49,14 +49,15 @@ npm run dev                        # the page with live reload on :5173, on its 
 npm run build                      # web/dist/, the built page
 npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
 npm run e2e                        # build, then end-to-end tests (Playwright) on `vite preview` (port 8790), each on
-                                   # a new database filled with the demo; Edge on Windows, Chromium elsewhere;
+                                   # a new database filled with the demo (fixtures.ts opens ?demo-days=150 first;
+                                   # welcome.spec.ts starts empty); Edge on Windows, Chromium elsewhere;
                                    # screenshots in test-results/screenshots/; and e2e/dev.spec.ts on the Vite dev
                                    # server (port 8792), where StrictMode runs each effect twice
 npm run perf                       # speed on 5 years of made-up days (port 8791): a table and test-results/perf.json
 
 cd desktop; npm ci                 # once: the pinned Tauri CLI
 npm run dev                        # the app from source as "Life Stats (dev)", on the page's dev server and its
-                                   # own database in %APPDATA%\LifeStats-dev (filled with the demo the first time);
+                                   # own database in %APPDATA%\LifeStats-dev (the welcome screen the first time);
                                    # `npm run dev -- -- -- --data <folder>` puts the database elsewhere
 cd src-tauri; cargo test           # Rust: the storage commands, where the data goes, the navigation limits
 
@@ -97,7 +98,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
     settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, tabs, the address,
     loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/` (with the message bar, `NoticeBar.tsx`
-    on `notice.ts`: one message after an action done at once, with Undo), and `nav.ts` (tab switching for views).
+    on `notice.ts`: one message after an action done at once, with Undo; `Welcome.tsx`, in place of the tabs while
+    the store's `origin()` is 'new'; `DemoLine.tsx`, above every tab while it is 'demo', with "Start my own"), and
+    `nav.ts` (tab switching for views).
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
     (`types.ts`: `getDefinitions`, every live metric, active or archived, with every version, goal, level and pause it
     ever had, and apart the deleted ones (`deleted`) and the deleted categories with the metrics that went with them
@@ -131,9 +134,12 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     the whole metric as it should be, a `MetricDraft`, and each change is one transaction and one `metric_changes`
     row, ADR 0016; `getEditContext`, what the editor needs to run
     the same planner before saving), `LocalRepository` (`local.ts`: the data model's rows on a `db/`
-    driver, each save one transaction, and nothing removed for good but by `eraseDue`; `start.ts` fills an empty
-    database with the demo, marked 'demo', until step
-    5.13, rebuilds an older schema's demo and refuses an older schema's database of the user's), `MemoryRepository` (the
+    driver, each save one transaction, and nothing removed for good but by `eraseDue`; `start.ts` makes an empty
+    database 'new' (the welcome screen), fills the demo only when the address asks (`demoIn`: `?demo-days=150`, and
+    `&demo-metrics=200` for the speed tests), rebuilds an older schema's demo or new one and refuses an older
+    schema's database of the user's; below the Repository, on the driver, `startDemo` (only on 'new') and `startOwn`
+    (only on the demo: an empty 'new' one, a new profile), each one transaction keeping the look and the language;
+    `getOrigin()`, and the first metric or event marks a 'new' database 'user' in the same transaction), `MemoryRepository` (the
     fake for tests, on the same rows), what both share (`definitions.ts` reads the rows, `save.ts` plans a save as rows
     to write, `edit.ts` and `undo.ts` plan a metric's create, edit and undo the same way: presentation in place, the
     rest from a day, reaching later versions field by field except what each owns (`versions.ts`), goals kept on

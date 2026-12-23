@@ -25,7 +25,7 @@ import { YourData } from './YourData';
 type Values = Record<string, string>;
 
 /** A setting's value as <html> has it now, or its default. */
-const valueOf = (item: Setting): string =>
+export const valueOf = (item: Setting): string =>
   document.documentElement.getAttribute(item.attr) || item.options[0]?.value || '';
 
 /** Every setting's value as <html> has it now. */
@@ -86,8 +86,16 @@ export function SettingsView() {
   );
 }
 
-/** A setting's choices: a radio group named by the setting's label. */
-function Choices({ item, values, onChoose }: { item: Setting; values: Values; onChoose: (value: string) => void }) {
+/** A setting's choices: a radio group named by the setting's label (the element `label-<key>`). */
+export function Choices({
+  item,
+  values,
+  onChoose,
+}: {
+  item: Setting;
+  values: Values;
+  onChoose: (value: string) => void;
+}) {
   const radio = (o: SettingOption, className: string | undefined, children: ReactNode) => (
     <button
       key={o.value}

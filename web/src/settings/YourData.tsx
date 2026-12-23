@@ -30,6 +30,25 @@ export async function exportNow(kind: FileKind): Promise<string> {
   }
 }
 
+/**
+ * Import a chosen file: into an empty or new database (the welcome screen's), in place of the demo after a yes, never
+ * over a log of the person's own; then `reload`, so every tab reads the new data. Says how it went through `onStatus`.
+ */
+export async function importChosen(file: File, onStatus: (text: string) => void, reload: () => void): Promise<void> {
+  try {
+    const backup = readBackup(await file.text());
+    const target = await dataFiles().target();
+    if (target === 'user') return onStatus(t('backup.import.refused'));
+    if (target === 'demo' && !window.confirm(t('backup.import.replaceDemo'))) return onStatus('');
+    onStatus(t('backup.import.importing'));
+    await dataFiles().import(backup, target === 'demo');
+    onStatus(t('backup.import.done'));
+    reload();
+  } catch (e) {
+    onStatus(t('backup.import.failed', { message: messageOf(e) }));
+  }
+}
+
 export function YourData({
   onStatus,
   reload = () => location.reload(),
@@ -51,16 +70,7 @@ export function YourData({
     if (!file) return;
     setBusy(true);
     try {
-      const backup = readBackup(await file.text());
-      const target = await dataFiles().target();
-      if (target === 'user') return onStatus(t('backup.import.refused'));
-      if (target === 'demo' && !window.confirm(t('backup.import.replaceDemo'))) return onStatus('');
-      onStatus(t('backup.import.importing'));
-      await dataFiles().import(backup, target === 'demo');
-      onStatus(t('backup.import.done'));
-      reload();
-    } catch (e) {
-      onStatus(t('backup.import.failed', { message: messageOf(e) }));
+      await importChosen(file, onStatus, reload);
     } finally {
       setBusy(false);
     }

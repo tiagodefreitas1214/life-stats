@@ -1,14 +1,22 @@
 // Shared setup for the end-to-end tests: every test fails on an error in the page or its console, so a broken view
-// can't pass just because the element a test looks for happens to be there.
+// can't pass just because the element a test looks for happens to be there. Each test's new database is filled with
+// the demo's 150 days first, as the address asks (an empty one opens on the welcome screen, step 5.13b); a spec that
+// starts elsewhere says `test.use({ demoDays: null })`.
 import { test as base, expect, type Page } from '@playwright/test';
 
-export const test = base.extend<{ page: Page }>({
-  page: async ({ page }, use) => {
+export const test = base.extend<{ demoDays: number | null; page: Page }>({
+  demoDays: [150, { option: true }],
+  page: async ({ page, demoDays }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    if (demoDays) {
+      await page.goto('/?demo-days=' + demoDays);
+      await expect(page.locator('#tab-today')).toBeVisible({ timeout: 60_000 }); // the panels are drawn with it
+      await loaded(page);
+    }
     await use(page);
     expect(errors, 'errors in the page').toEqual([]);
   },
@@ -53,9 +61,16 @@ export async function useSettings(page: Page, settings: Record<string, string>) 
   }
 }
 
-/** Open a tab by its address, as a reload or a bookmark would. */
+/** Open a tab by its address, as a reload or a bookmark would, and wait until its data has loaded. */
 export async function openView(page: Page, view: string) {
   await page.goto('/#' + view);
   await page.reload(); // a change of hash alone doesn't reload the page, and the page reads the hash as it loads
-  await expect(selectedTab(page)).toHaveText(TABS.find((t) => t.view === view.split('&')[0])!.name);
+  const name = view.split('&')[0]!;
+  await expect(selectedTab(page)).toHaveText(TABS.find((t) => t.view === name)!.name);
+  await loaded(page, name);
+}
+
+/** Wait until a view's data has loaded: its panel is busy (aria-busy) until then. */
+export async function loaded(page: Page, view = 'today') {
+  await expect(page.locator('#view-' + view)).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 });
 }
