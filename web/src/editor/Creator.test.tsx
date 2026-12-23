@@ -179,6 +179,43 @@ test('the preview draws the Log’s own control; Save stores the metric, its "cr
   expect(buttons(within(card).getByRole('group', { name: 'Focus' }))).toEqual(['1', '2', '3', '4', '5']);
 });
 
+test('screen 4: an icon found by a word in either language, shown on the preview and saved; "No icon" takes it off', async () => {
+  await open();
+  type('Name', 'Rest');
+  next();
+  pick(/^Yes \/ no/);
+  next();
+  next();
+  const icons = within(screen.getByRole('group', { name: 'Icon' }));
+  expect((icons.getByRole('radio', { name: 'No icon' }) as HTMLInputElement).checked).toBe(true);
+  const search = icons.getByRole('searchbox', { name: 'Search icons' });
+  fireEvent.change(search, { target: { value: 'sueño' } }); // Spanish, on an English page
+  expect(icons.getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? r.parentElement!.textContent)).toEqual([
+    'No icon',
+    'Moon',
+    'Bed',
+    'Alarm clock',
+  ]);
+  fireEvent.change(search, { target: { value: 'SLEEP' } });
+  fireEvent.click(icons.getByRole('radio', { name: 'Moon' }));
+  // Searching on: the chosen icon stays in the grid, and a word that finds nothing says so.
+  fireEvent.change(search, { target: { value: 'zzz' } });
+  expect((icons.getByRole('radio', { name: 'Moon' }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByText('No icon for “zzz”. Try another word.')).toBeTruthy();
+  const preview = screen.getByRole('region', { name: 'Preview' });
+  expect(preview.querySelector('.metric .name svg.icon')?.getAttribute('aria-hidden')).toBe('true');
+  expect(within(preview).getByText('Rest')).toBeTruthy();
+
+  await act(async () => press('Save'));
+  const saved = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Rest')!;
+  expect(saved.metric.icon).toBe('moon');
+
+  await act(() => openEditor(saved.metric.id));
+  fireEvent.click(within(screen.getByRole('group', { name: 'Icon' })).getByRole('radio', { name: 'No icon' }));
+  await act(async () => press('Save'));
+  expect((await repo.getDefinitions()).metrics.find((d) => d.metric.id === saved.metric.id)!.metric.icon).toBeNull();
+});
+
 test('closing with something typed asks first; nothing is stored', async () => {
   await open();
   expect(editorUnsaved()).toBe(false);

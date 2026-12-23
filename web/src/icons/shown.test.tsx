@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+// A metric's icon sits beside its name wherever the name heads it: the Log's card, the Stats card and chart, the
+// Timeline's month in numbers and Settings → Metrics. It is hidden from screen readers (the name says it), and a name
+// this version doesn't offer draws nothing.
+import { render } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { TipLayer } from '../charts/tip';
+import { LogView } from '../log/LogView';
+import { loadDay, setDayUi } from '../log/session';
+import { registerNav } from '../nav';
+import { Metrics } from '../settings/Metrics';
+import { startStatsPlace } from '../stats/place';
+import { statsLog } from '../stats/fixtures';
+import { StatsView } from '../stats/StatsView';
+import { fakeToday } from '../testing/clock';
+import { seedStore, type EditableRows } from '../testing/fixtures';
+import { metricId } from '../testing/local';
+import { MonthNumbers } from '../timeline/MonthNumbers';
+
+const TODAY = '2026-12-08';
+const icons = (rows: EditableRows) => {
+  rows.metrics.find((m) => m.id === metricId('sleep'))!.icon = 'moon';
+  rows.metrics.find((m) => m.id === metricId('coffee'))!.icon = 'an-icon-from-a-later-version';
+};
+
+beforeEach(() => {
+  fakeToday(TODAY);
+  Element.prototype.scrollIntoView = vi.fn();
+  window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList);
+  seedStore({ ...statsLog(), define: icons });
+  registerNav({ showView: vi.fn(), saveHash: () => {} });
+  setDayUi({ confirm: () => true, present: (apply) => apply() });
+});
+
+/** The icon drawn in the element that holds a metric's name, if any; that element must be there. */
+const iconBeside = (holder: Element | null | undefined) => {
+  expect(holder, 'the element with the name').toBeTruthy();
+  return holder!.querySelector('svg.icon');
+};
+const named = (text: string, selector: string) =>
+  [...document.querySelectorAll(selector)].find((e) => e.textContent?.includes(text));
+
+test('on the Log’s card, before the name, hidden from screen readers', () => {
+  loadDay(TODAY);
+  render(<LogView />);
+  const name = document.querySelector('#card-' + metricId('sleep') + ' .name')!;
+  expect(name.firstElementChild?.matches('svg.icon[aria-hidden="true"]')).toBe(true);
+  expect(name.textContent).toBe('Sleep');
+  expect(iconBeside(document.querySelector('#card-' + metricId('coffee') + ' .name'))).toBeNull();
+});
+
+test('on the Stats card and above its chart', () => {
+  startStatsPlace({ view: 'stats', metric: metricId('sleep') });
+  render(
+    <>
+      <StatsView open={true} />
+      <TipLayer />
+    </>,
+  );
+  expect(iconBeside(document.querySelector('.statcard[data-key="' + metricId('sleep') + '"] .sc-name'))).not.toBeNull();
+  expect(iconBeside(document.querySelector('.statcard[data-key="' + metricId('coffee') + '"] .sc-name'))).toBeNull();
+  expect(iconBeside(named('Sleep', '.serieshead'))).not.toBeNull();
+});
+
+test('in the Timeline’s month in numbers, and in Settings → Metrics', () => {
+  render(<MonthNumbers month="2026-11" />);
+  expect(iconBeside(named('Sleep', 'th[scope="row"]'))).not.toBeNull();
+  expect(iconBeside(named('Coffee', 'th[scope="row"]'))).toBeNull();
+  render(<Metrics />);
+  expect(iconBeside(document.getElementById('set-metric-' + metricId('sleep')))).not.toBeNull();
+  expect(iconBeside(document.getElementById('set-metric-' + metricId('coffee')))).toBeNull();
+});

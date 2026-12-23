@@ -109,6 +109,25 @@ test('the days: an archived metric among the others, and a column for each delet
   ]);
 });
 
+test('the days: a level named only with an emoji is written as it is named', () => {
+  const faces: TestDefs = {
+    start: '2026-11-01',
+    metrics: [
+      {
+        key: 'face',
+        metric: { name: 'Face' },
+        version: { type: 'level' },
+        levels: [
+          ['😞', 'Bad'],
+          ['😀', 'Good'],
+        ],
+      },
+    ],
+  };
+  const text = daysCsv(definitionsOf(testRows(faces)), [logged('2026-12-01', { face: '😀' })]);
+  expect(text.split('\r\n')[1]).toBe('2026-12-01,😀,,');
+});
+
 test('the timeline: one event a line, its tags by name, its words escaped', () => {
   const names: Record<string, string> = { health: 'Health', work: '+Work' };
   const text = timelineCsv(

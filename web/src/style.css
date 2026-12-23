@@ -969,6 +969,27 @@ textarea {
   border-radius: 3px;
   background: var(--cat);
 }
+/* A metric's icon (icons/Icon.tsx): a line drawing in the text's colour, the size of the text beside it. */
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.35em;
+  vertical-align: -0.2em;
+}
+/* Read by screen readers and not shown: the name of a picture that has no words beside it. */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 .catcount {
   margin-left: auto;
   font: calc(12px * var(--text-scale)) var(--font-num);
@@ -3329,6 +3350,58 @@ input.text.ed-num {
 }
 .ed-line {
   gap: 8px;
+}
+/* Screen 4's icons: a grid of native radio buttons, each shown as its picture; the dot itself is hidden but keeps the
+   focus and the arrow keys, and the tile shows both. */
+.ed-icons {
+  align-self: stretch;
+}
+.ed-iconsearch {
+  width: min(100%, 320px);
+}
+.ed-icongrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  align-self: stretch;
+  max-height: 212px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.ed-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  cursor: pointer;
+}
+.ed-icon.none {
+  grid-column: span 2;
+  padding: 0 8px;
+}
+.ed-body .ed-icon input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ed-icon .icon {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+.ed-icon:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.ed-icon:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .ed-levels {
   list-style: none;

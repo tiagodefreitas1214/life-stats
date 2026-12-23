@@ -922,6 +922,12 @@
         "level_blank": "En blanco"
       },
       "category": "Categoría",
+      "icon": "Icono",
+      "iconHint": "Se muestra junto a su nombre. Busca en español o en inglés.",
+      "iconSearch": "Buscar iconos",
+      "iconSearchPlaceholder": "sueño, gimnasio, dinero…",
+      "noIcon": "Sin icono",
+      "iconNone": "Ningún icono para «{{q}}». Prueba otra palabra.",
       "more": "Más",
       "betterLabel": "Qué es mejor",
       "better": {
@@ -1072,6 +1078,8 @@
     "levelsCount": "Una métrica de niveles tiene de {{min}} a {{max}} niveles.",
     "levelName": "Cada nivel necesita un nombre.",
     "levelTwin": "Ya hay otro nivel llamado «{{name}}».",
+    "levelHint": "«{{name}}» no tiene palabras: añade una descripción, que es lo que leen los lectores de pantalla.",
+    "iconFormat": "No se puede leer el nombre de este icono.",
     "levelScore": "Dos niveles tienen el mismo puesto.",
     "goalStrictValue": "«Estricto» está activado o desactivado.",
     "weekdays": "Elige al menos un día de la semana.",
@@ -1217,5 +1225,267 @@
     "requested": "{{name}} se borrará el {{day}}. Puedes cancelarlo hasta entonces.",
     "cancelled": "El borrado de {{name}} se ha cancelado: sigue eliminada, con todos sus valores.",
     "failed": "No se hizo: {{message}}"
+  },
+  "icons": {
+    "moon": {
+      "label": "Luna",
+      "words": "sueño, dormir, noche, descanso"
+    },
+    "bed": {
+      "label": "Cama",
+      "words": "sueño, dormir, siesta, descanso"
+    },
+    "alarm-clock": {
+      "label": "Despertador",
+      "words": "despertar, mañana, sueño, madrugar"
+    },
+    "dumbbell": {
+      "label": "Mancuerna",
+      "words": "gimnasio, pesas, fuerza, entrenamiento, ejercicio"
+    },
+    "footprints": {
+      "label": "Huellas",
+      "words": "pasos, caminar, paseo"
+    },
+    "person-running": {
+      "label": "Correr",
+      "words": "carrera, footing, cardio, ejercicio"
+    },
+    "person-cycling": {
+      "label": "Ciclismo",
+      "words": "bici, bicicleta, pedalear, ejercicio"
+    },
+    "person-swimming": {
+      "label": "Natación",
+      "words": "nadar, piscina, ejercicio"
+    },
+    "heart-pulse": {
+      "label": "Pulso",
+      "words": "frecuencia cardíaca, salud, cardio"
+    },
+    "weight": {
+      "label": "Peso",
+      "words": "báscula, kilos, peso corporal"
+    },
+    "pill": {
+      "label": "Pastilla",
+      "words": "medicina, medicación, vitaminas, suplementos, salud"
+    },
+    "trophy": {
+      "label": "Trofeo",
+      "words": "logro, victoria, deporte, competición"
+    },
+    "target": {
+      "label": "Diana",
+      "words": "objetivo, meta, enfoque"
+    },
+    "utensils": {
+      "label": "Cubiertos",
+      "words": "comidas, comida, comer, dieta"
+    },
+    "apple": {
+      "label": "Manzana",
+      "words": "fruta, comer sano, merienda"
+    },
+    "carrot": {
+      "label": "Zanahoria",
+      "words": "verduras, hortalizas, comer sano"
+    },
+    "salad": {
+      "label": "Ensalada",
+      "words": "verduras, comer sano"
+    },
+    "glass-water": {
+      "label": "Vaso de agua",
+      "words": "agua, beber, hidratación"
+    },
+    "droplet": {
+      "label": "Gota",
+      "words": "agua, hidratación, líquido"
+    },
+    "face-slightly-smiling": {
+      "label": "Cara sonriente",
+      "words": "ánimo, feliz, felicidad, buen día"
+    },
+    "face-neutral": {
+      "label": "Cara neutra",
+      "words": "ánimo, normal, regular"
+    },
+    "face-slightly-frowning": {
+      "label": "Cara triste",
+      "words": "ánimo, triste, mal día"
+    },
+    "brain": {
+      "label": "Cerebro",
+      "words": "mente, pensar, concentración, salud mental"
+    },
+    "heart": {
+      "label": "Corazón",
+      "words": "amor, gratitud, amabilidad, salud"
+    },
+    "zap": {
+      "label": "Rayo",
+      "words": "energía, fuerza, estrés"
+    },
+    "leaf": {
+      "label": "Hoja",
+      "words": "calma, meditación, naturaleza, atención plena"
+    },
+    "book-open": {
+      "label": "Libro abierto",
+      "words": "lectura, leer, estudio, libros"
+    },
+    "graduation-cap": {
+      "label": "Birrete",
+      "words": "estudio, colegio, universidad, aprender, curso"
+    },
+    "pencil": {
+      "label": "Lápiz",
+      "words": "escribir, diario, notas"
+    },
+    "briefcase": {
+      "label": "Maletín",
+      "words": "trabajo, empleo, oficina"
+    },
+    "laptop": {
+      "label": "Portátil",
+      "words": "ordenador, trabajo, programar"
+    },
+    "languages": {
+      "label": "Idiomas",
+      "words": "idioma, aprender, traducción"
+    },
+    "eighth-notes": {
+      "label": "Notas musicales",
+      "words": "música, canción, práctica, instrumento"
+    },
+    "guitar": {
+      "label": "Guitarra",
+      "words": "música, instrumento, práctica"
+    },
+    "house": {
+      "label": "Casa",
+      "words": "hogar, tareas"
+    },
+    "spray-can": {
+      "label": "Espray",
+      "words": "limpieza, tareas"
+    },
+    "shirt": {
+      "label": "Camisa",
+      "words": "colada, ropa, planchar"
+    },
+    "cooking-pot": {
+      "label": "Olla",
+      "words": "cocinar, cocina, comidas"
+    },
+    "sprout": {
+      "label": "Brote",
+      "words": "plantas, jardín, crecimiento, hábito"
+    },
+    "sun": {
+      "label": "Sol",
+      "words": "luz, aire libre, tiempo, mañana"
+    },
+    "tree-pine": {
+      "label": "Pino",
+      "words": "naturaleza, aire libre, bosque, senderismo"
+    },
+    "mountain": {
+      "label": "Montaña",
+      "words": "senderismo, escalada, aire libre"
+    },
+    "plane": {
+      "label": "Avión",
+      "words": "viaje, vuelo, vacaciones"
+    },
+    "car": {
+      "label": "Coche",
+      "words": "conducir, trayecto, viaje"
+    },
+    "smartphone": {
+      "label": "Móvil",
+      "words": "teléfono, smartphone, tiempo de pantalla"
+    },
+    "tv": {
+      "label": "Televisión",
+      "words": "tele, series, películas, tiempo de pantalla"
+    },
+    "monitor": {
+      "label": "Monitor",
+      "words": "pantalla, ordenador, tiempo de pantalla"
+    },
+    "gamepad-2": {
+      "label": "Mando",
+      "words": "juegos, videojuegos, jugar"
+    },
+    "wallet": {
+      "label": "Cartera",
+      "words": "dinero, gastos, presupuesto"
+    },
+    "piggy-bank": {
+      "label": "Hucha",
+      "words": "ahorro, ahorrar, dinero"
+    },
+    "coins": {
+      "label": "Monedas",
+      "words": "dinero, gastos, efectivo"
+    },
+    "shopping-cart": {
+      "label": "Carrito",
+      "words": "compras, supermercado, comprar"
+    },
+    "users": {
+      "label": "Personas",
+      "words": "amigos, familia, social, quedar"
+    },
+    "phone": {
+      "label": "Teléfono",
+      "words": "llamada, llamar, familia"
+    },
+    "baby": {
+      "label": "Bebé",
+      "words": "niño, hijos, crianza"
+    },
+    "dog": {
+      "label": "Perro",
+      "words": "mascota, pasear al perro"
+    },
+    "cat": {
+      "label": "Gato",
+      "words": "mascota"
+    },
+    "clock": {
+      "label": "Reloj",
+      "words": "tiempo, horas"
+    },
+    "timer": {
+      "label": "Temporizador",
+      "words": "tiempo, minutos, concentración, pomodoro"
+    },
+    "calendar": {
+      "label": "Calendario",
+      "words": "días, planes, agenda"
+    },
+    "coffee": {
+      "label": "Café",
+      "words": "cafeína, tazas, reducir"
+    },
+    "wine": {
+      "label": "Vino",
+      "words": "alcohol, bebidas, reducir"
+    },
+    "beer": {
+      "label": "Cerveza",
+      "words": "alcohol, bebidas, reducir"
+    },
+    "cigarette": {
+      "label": "Cigarrillo",
+      "words": "fumar, tabaco, dejar, reducir"
+    },
+    "candy": {
+      "label": "Caramelo",
+      "words": "dulces, azúcar, chucherías, reducir"
+    }
   }
 }

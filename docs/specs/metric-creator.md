@@ -609,3 +609,82 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
   still being written show beside the total ("+2…", in the metric's unit), never added into it; a write that fails
   stays, with the ones after it, and the status line offers Retry, as for a failed save.
 - The creator's preview has no queue: its +1 adds to the box, and nothing is stored.
+
+### Answers from the plan round of session 3 (steps 5.8 to 5.13)
+
+Agreed on 23 Dec 2026. Where they differ from what is above, they win. Each step adds below what it decided while it
+was built.
+
+**Recorded as decided**
+
+- Deleting asks twice and asks for the erase (ADR 0019, step 5.9b). This replaces 5.6a's "Delete happens at once, with
+  Undo", 5.6b's separate Erase, and "Erasing is only possible from Deleted metrics".
+- A template's name, description and levels follow the app's language until the user changes them (ADR 0018, step
+  5.13a). This replaces "translated once" from #123.
+- Stats' line is "Days with nothing logged: 3 of 30" for the range, with Clarification 10's meaning, and says how it
+  differs from Missing data: "Days with nothing logged: 3 of 30 · 1 skipped or paused".
+- One schema version 3, in step 5.9a (ADR 0018). "Start my own" and "Open the demo" work on the database driver, below
+  the `Repository` interface, as the import does. Every metric can be skipped, not only required ones.
+- The colours and icons are a provisional set, built without stopping. A preview page of both comes at the first stop.
+
+**Icons and colours** (steps 5.8a and 5.8b)
+
+- About 60 line icons copied from Lucide (ADR 0017). Emojis are not offered as a metric's icon.
+- The colours are for icons, edges and chart lines, never for text. Each needs 3:1 against `--bg`, `--surface` and
+  `--raised` in every look (WCAG AA for graphics); a place that uses one as text needs 4.5:1. Softer colours are
+  preferred, with one shade per mode where that passes: the Redesign will keep one light and one dark look.
+- The validator checks only the format of an icon's or a colour's name. A name it doesn't know (one from a later
+  version) shows no icon, or the category's colour, and is never refused.
+- A level's name may be or hold an emoji. A level whose name has no letter or digit ("😀") needs its description,
+  which a screen reader reads (`issue.levelHint`). Such a level's button is named by its name and description; other
+  names are said alone, with the description as the tooltip, so a button's name stays short. History says a wordless
+  level with its description too: «😀» («Happy»).
+- History names an icon by its name in the page's language ("Moon"); one from a later version, as it is stored.
+- The icon field on screen 4: "No icon", then the icons as native radio buttons in a grid, so Tab reaches the group
+  once and the arrow keys move between icons. A search box finds them by a word in English or Spanish, whatever the
+  page speaks, ignoring case and accents; Enter in it does nothing. The chosen icon stays in the grid while a search
+  hides it.
+
+**Categories, delete and archive** (step 5.9)
+
+- "Other" is a row: it can be renamed, recoloured and moved, never deleted or archived. Metrics with no category, or an
+  unknown one, still land in it. There is exactly one live "Other" per profile (`user_id`), as ADR 0013 lets two
+  profiles meet in one account later.
+- A metric with nothing ever logged (no value and no tap, deleted rows included) is deleted at once, with Undo in a
+  message, like an empty category. So is a category whose metrics all have nothing logged. They still wait their 7
+  days in Deleted. Everything else gets the two questions, and the repository refuses a delete without the typed name
+  when something was logged.
+- "Archive instead" doesn't show for something already archived. The counts say what they count: "5 metrics, 640
+  values on 134 days".
+- The typed name is the name shown. For a template's name that follows the language, either language is accepted.
+- A metric archived with its category, unarchived alone, brings the category back with only that metric; the others
+  stay archived, each on its own.
+- In Deleted, each metric under a deleted category has its own Restore. It comes back in "Other", and the rest still
+  goes.
+- With a list open, "Delete this day" and "Skip this day" still mean the whole day. Their words say so, and the
+  delete's confirmation says how many of the values are not on screen.
+- Dragging near the top or the bottom scrolls the page, and Esc puts the row back where it was.
+
+**Pause, skip and chains** (steps 5.11 and 5.12)
+
+- A value logged on a paused day stays as logged and counts in averages, totals, charts and Records' averages. Goals,
+  streaks, "none at all" and "every N days" treat the day as paused: it neither adds nor breaks, and a period with it
+  counts only if met. Missing data never asks for it. Logging on a paused day only counts that day; the pause ends only
+  with Resume or on its end day. Pausing past days never touches a value.
+- One exception: for a "none at all" goal, a slip logged on a paused day still counts as a slip, by the usual rule,
+  because the app must never say "40 days without" when one was logged. A paused day without a slip neither adds nor
+  breaks. "Pause…" says this for such a metric.
+- "Pause everything" pauses every active metric at that moment; those already paused then are left as they are, and
+  the message says how many. The message's Undo after Pause takes the pause back; after Resume it puts the end back.
+  Pause and Resume are each a History entry, with no Undo in History (as Archive).
+- A logged value always wins over a skip, whole-day skips included, as `readDay` does today.
+- "Next: Journal", when the list filter hides Journal, switches to "All" first.
+
+**Templates and the welcome** (step 5.13)
+
+- A template's unit (steps, cups, cigarettes) is written once, in the app's language, and is the user's from then on:
+  a unit's text decides whether two versions measure the same way, so translating it would split the averages.
+- The welcome screen replaces the tabs while the database is new, and offers a language choice. Metrics added to the
+  demo go with it when the user starts their own. "Start my own" makes a new profile id, and its question also offers
+  the export, in case the demo was used as a real log.
+- The 200-metric speed run is for `npm run perf` only; it never reaches the demo you open.

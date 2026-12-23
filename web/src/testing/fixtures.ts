@@ -112,6 +112,14 @@ export function seedMetrics(metrics: readonly TestMetric[], log: LoggedDay[] = [
  * Put a whole log in the store: the definitions, the days, the events, the skipped values, the repository, and weeks
  * that start on Monday. Every part is set, so nothing an earlier test left in the store is still there.
  */
+/** A test metric's levels renamed, in order, to names with no words ("😀"), each keeping its description. */
+export function wordlessLevels(rows: EditableRows, key: string, names: readonly string[]): void {
+  const own = rows.levels.filter((l) => l.metric_id === metricId(key)).sort((a, b) => a.position - b.position);
+  own.forEach((l, i) => (l.name = names[i] ?? l.name));
+}
+/** Anger's levels as faces: None 😶 "Not at all", Low 🙂 "Brief", Moderate 😠 "A while", High 🤬 "Most of the day". */
+export const ANGER_FACES = ['😶', '🙂', '😠', '🤬'] as const;
+
 export function seedStore({ defs = TEST_DEFS, define, log = [], events = [], skipped = [], repository }: Seed = {}) {
   setRepository(repository ?? memoryRepository(defs, events, define));
   setDefinitions(definitionsOf(testRows(defs, define)));

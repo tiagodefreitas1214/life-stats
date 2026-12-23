@@ -10,7 +10,7 @@ import type { MemoryRepository } from '../repository/memory';
 import { ANSWER_COLUMNS } from '../repository/versions';
 import type { EditChoices, GoalDraft, MetricChange, MetricDraft } from '../repository/types';
 import { fakeToday } from '../testing/clock';
-import { logged, memoryRepository, seedStore } from '../testing/fixtures';
+import { ANGER_FACES, logged, memoryRepository, seedStore } from '../testing/fixtures';
 import { categoryId, metricId } from '../testing/local';
 import { canUndo, changedLines, linesOf, previewUndo, titleOf, type FieldLine, type Piece } from './entries';
 import { previewEdit } from './preview';
@@ -104,6 +104,22 @@ describe('entries', () => {
     const [change] = await history('anger');
     expect(await linesSaid('anger', change!)).toEqual([
       'Levels: «None», «Low», «Moderate», «High» → «None», «Low», «High»',
+    ]);
+  });
+
+  test('an icon by its name in the page’s language, never its file name; one from a later version as stored', async () => {
+    await edit('sleep', (d) => (d.metric.icon = 'moon'));
+    await edit('sleep', (d) => (d.metric.icon = 'a-later-icon'));
+    const [later, first] = await history('sleep'); // the newest first
+    expect(await linesSaid('sleep', first!)).toEqual(['Icon: none → Moon']);
+    expect(await linesSaid('sleep', later!)).toEqual(['Icon: Moon → a-later-icon']);
+  });
+
+  test('levels named only with an emoji: each said with its description', async () => {
+    await edit('anger', (d) => d.levels.forEach((l, i) => (l.name = ANGER_FACES[i]!)));
+    const [change] = await history('anger');
+    expect(await linesSaid('anger', change!)).toEqual([
+      'Levels: «None», «Low», «Moderate», «High» → «😶» («Not at all»), «🙂» («Brief»), «😠» («A while»), «🤬» («Most of the day»)',
     ]);
   });
 

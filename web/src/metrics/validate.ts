@@ -38,6 +38,10 @@ type Said = Omit<Issue, 'table' | 'id'>;
 const said = (field: string, code: string, reason: string, values?: IssueValues): Said =>
   values ? { field, code, values, reason } : { field, code, reason };
 
+/** How an icon's name is spelled: "moon", "gamepad-2" (icons/icons.ts). */
+const ICON_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const MAX_ICON = 40;
+
 /** Every problem with one metric's definition: its row, its live versions, levels and goals. Empty when it is fine. */
 export function validateMetric(def: MetricDef): Issue[] {
   const out: Issue[] = [];
@@ -48,6 +52,10 @@ export function validateMetric(def: MetricDef): Issue[] {
     onMetric(
       said('name', 'issue.nameLength', `must be 1 to ${MAX_NAME} characters, not only spaces`, { max: MAX_NAME }),
     );
+  }
+  // Only the icon's spelling: a name this version doesn't offer (one from a later version) shows no icon, never refused.
+  if (m.icon !== null && (m.icon.length > MAX_ICON || !ICON_NAME.test(m.icon))) {
+    onMetric(said('icon', 'issue.iconFormat', 'an icon is named in lower-case letters, digits and dashes'));
   }
   const versions = def.versions.filter((v) => v.deleted_at === null).sort(byStart);
   if (m.summary !== null && !versions.some((v) => v.type === 'number')) {
@@ -155,9 +163,13 @@ export const WHEN_BLANK: Record<
 // ------------------------------------------------------------ levels
 
 /**
- * Levels in use (not retired, not deleted): 2 to 10, each with a name of its own. Scores are unique among every live
+ * Levels in use (not retired, not deleted): 2 to 10, each with a name of its own, and a description when the name has
+ * no letter or digit. Scores are unique among every live
  * level, retired ones included, since a level goal and the "none" level are read by score.
  */
+/** True when a name has a letter or a digit, in any script: it says something when read aloud. "😀" doesn't. */
+export const hasWords = (name: string): boolean => /[\p{L}\p{N}]/u.test(name);
+
 function levelIssues(metricId: string, levels: readonly MetricLevelRow[]): Issue[] {
   const out: Issue[] = [];
   const inUse = levels.filter((l) => l.deleted_at === null && l.retired_from === null);
@@ -172,6 +184,10 @@ function levelIssues(metricId: string, levels: readonly MetricLevelRow[]): Issue
     if (name === '') add(said('name', 'issue.levelName', 'a level in use needs a name'));
     else if (inUse.slice(0, i).some((o) => sameName(o.name, l.name))) {
       add(said('name', 'issue.levelTwin', `another level in use is called "${name}"`, { name }));
+    }
+    // A name that is only an emoji or symbols ("😀") says nothing to a screen reader: the description says it.
+    if (name !== '' && !hasWords(name) && !(l.hint ?? '').trim()) {
+      add(said('hint', 'issue.levelHint', `"${name}" has no letter or digit, so it needs a description`, { name }));
     }
   });
   out.push(...scoreIssues(levels));

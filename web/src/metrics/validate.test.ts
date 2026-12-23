@@ -154,6 +154,39 @@ describe('levels are counted by the ones in use (not retired, not deleted); scor
   });
 });
 
+test('an icon is checked only for its spelling: one this version doesn’t offer passes, an emoji doesn’t', () => {
+  expect(where(metric({}, undefined, { icon: 'moon' }))).toEqual([]);
+  expect(where(metric({}, undefined, { icon: 'an-icon-from-2030' }))).toEqual([]);
+  expect(where(metric({}, undefined, { icon: null }))).toEqual([]);
+  for (const icon of ['😀', 'Moon', 'moon ', '-moon', 'a'.repeat(41), '']) {
+    expect(where(metric({}, undefined, { icon })), icon).toEqual(['metrics.icon']);
+  }
+});
+
+describe('a level named only with an emoji or symbols needs its description, which a screen reader reads', () => {
+  test('"😀" alone is refused at its description; with one, or with a word beside it, it passes', () => {
+    const bare = levels('😐', '😀');
+    expect(validateMetric(bare.def).map((i) => [i.table, i.field, i.code, i.values])).toEqual([
+      ['metric_levels', 'hint', 'issue.levelHint', { name: '😐' }],
+      ['metric_levels', 'hint', 'issue.levelHint', { name: '😀' }],
+    ]);
+    const described = metric({ type: 'level' });
+    described.level('😐', { hint: 'So-so' });
+    described.level('😀', { hint: 'Happy' });
+    expect(where(described)).toEqual([]);
+    expect(where(levels('😐 meh', '😀 2', 'Ünïcode'))).toEqual([]);
+  });
+
+  test('a description of only spaces is none; a retired level isn’t asked', () => {
+    const m = metric({ type: 'level' });
+    m.level('None');
+    m.level('Low');
+    m.level('★', { hint: '   ' });
+    m.level('☆', { retired_from: '2026-06-01' });
+    expect(where(m)).toEqual(['metric_levels.hint']);
+  });
+});
+
 describe('a second active metric with the same name is a warning, never a refusal', () => {
   const rows = makeRows('profile', '2026-01-01T00:00:00.000Z');
 

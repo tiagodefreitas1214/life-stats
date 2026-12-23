@@ -11,6 +11,7 @@ import { versionOn, type MetricDef } from '../metrics/defs';
 import { goalLine } from '../editor/preview';
 import { useStore } from '../useStore';
 import { DeletedMetrics } from './DeletedMetrics';
+import { Icon } from '../icons/Icon';
 
 /** How a metric is answered, in words: "Yes / no", "Amount (min)", "Rating 0 to 10", "Levels". */
 export function answerText(def: MetricDef, day: string): string {
@@ -72,7 +73,10 @@ export function Metrics() {
                 return (
                   <li key={d.metric.id} id={'set-metric-' + d.metric.id}>
                     <div className="grow">
-                      <b data-user-text>{name}</b>
+                      <b data-user-text>
+                        <Icon name={d.metric.icon} />
+                        {name}
+                      </b>
                       <span className="hint" data-user-text>
                         {answerText(d, day)} · {goalLine(d, day)}
                       </span>
@@ -147,7 +151,10 @@ export function Metrics() {
                 return (
                   <li key={d.metric.id} id={'set-metric-' + d.metric.id}>
                     <div className="grow">
-                      <b data-user-text>{name}</b>
+                      <b data-user-text>
+                        <Icon name={d.metric.icon} />
+                        {name}
+                      </b>
                       <span className="hint" data-user-text>
                         {catOf(d).label} · {answerText(d, day)}
                       </span>

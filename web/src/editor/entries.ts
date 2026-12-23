@@ -5,10 +5,11 @@
 import { addDays } from '../metrics/calendar';
 import { liveVersions, versionOn, type MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
-import type { Issue } from '../metrics/validate';
+import { hasWords, type Issue } from '../metrics/validate';
 import { makeRows } from '../model/rows';
 import type { Day, MetricVersionRow } from '../model/types';
 import { t } from '../i18n';
+import { iconLabel, isIcon } from '../icons/icons';
 import { draftOf, fieldsChanged, goalColumns, MetricRefused } from '../repository/edit';
 import type { EditChoices, EditContext, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
 import { planUndo } from '../repository/undo';
@@ -157,9 +158,12 @@ function valueOf(
     case 'no_label':
     case 'min_label':
     case 'max_label':
-    case 'icon':
     case 'color':
       return theirs(value);
+    case 'icon':
+      // Its name in the page's language; one from a later version, as it is stored.
+      if (typeof value !== 'string' || !value) return none();
+      return said(isIcon(value) ? iconLabel(value) : value);
     case 'category_id':
       return [categoryOf(typeof value === 'string' ? value : null)];
     case 'better':
@@ -207,9 +211,13 @@ function valueOf(
 function levelsOf(levels: readonly LevelDraft[]): Piece[] {
   const offered = levels.filter((l) => !l.retired);
   if (!offered.length) return none();
-  return offered.flatMap((l, i): Piece[] =>
-    i ? [{ text: ', ' }, { text: l.name, user: true }] : [{ text: l.name, user: true }],
-  );
+  return offered.flatMap((l, i): Piece[] => {
+    // A name with no words ("😀") is said with its description, as its button is.
+    const own: Piece[] = [{ text: l.name, user: true }];
+    if (!hasWords(l.name) && l.hint?.trim())
+      own.push({ text: ' (' }, { text: l.hint.trim(), user: true }, { text: ')' });
+    return i ? [{ text: ', ' }, ...own] : own;
+  });
 }
 
 /**

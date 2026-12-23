@@ -9,13 +9,14 @@ import { expect, openView, test } from './fixtures';
 const dialog = (page: Page) => page.getByRole('dialog');
 const next = (page: Page) => dialog(page).getByRole('button', { name: 'Next', exact: true }).click();
 
-/** A metric made in the creator: its name, its answer, its details on screen 2 and its goal on screen 3. */
+/** A metric made in the creator: its name, its answer, its details on screen 2, its goal on screen 3, its look on 4. */
 async function create(
   page: Page,
   name: string,
   answer: RegExp,
   details: (d: Locator) => Promise<void> = async () => {},
   goal: (d: Locator) => Promise<void> = async () => {},
+  look: (d: Locator) => Promise<void> = async () => {},
 ) {
   await page.getByRole('button', { name: '+ New metric' }).click();
   const d = dialog(page);
@@ -29,6 +30,7 @@ async function create(
   await goal(d);
   await next(page);
   await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await look(d);
   await d.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(d).toBeHidden();
 }
@@ -49,6 +51,11 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats, i
     /^Yes \/ no/,
     (d) => d.getByRole('textbox', { name: 'Word for yes' }).fill('Sat'),
     (d) => d.getByRole('radio', { name: /^Number of days/ }).check(),
+    async (d) => {
+      await d.getByRole('searchbox', { name: 'Search icons' }).fill('meditation');
+      await d.getByRole('radio', { name: 'Leaf' }).check();
+      await expect(d.getByRole('region', { name: 'Preview' }).locator('.name svg.icon')).toBeVisible();
+    },
   );
   await create(
     page,
@@ -69,6 +76,7 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats, i
 
   // The Log: each with its own control, and a value logged on one of them.
   expect(await buttons(card(page, 'Meditated').getByRole('group', { name: 'Meditated' }))).toEqual(['Sat', 'Not done']);
+  await expect(card(page, 'Meditated').locator('.name svg.icon')).toBeVisible();
   await expect(card(page, 'Pages read').getByRole('textbox', { name: 'Pages read' })).toBeVisible();
   // Made today: its line says it starts today, with its goal, rather than "0 of 0 days".
   await expect(card(page, 'Pages read')).toContainText('Starts today · Goal: 20 pages or more a day');
@@ -127,9 +135,19 @@ test('the keyboard makes a metric from Settings; Escape asks before closing with
   await expect(d.getByRole('radio', { name: /^Yes \/ no/ })).toBeChecked();
   await next(page);
   await next(page);
+  // The icon: a word in the search box, Enter does nothing there, Tab to the icons, an arrow key to the first found.
+  await d.getByRole('searchbox', { name: 'Search icons' }).focus();
+  await page.keyboard.type('sleep');
+  await page.keyboard.press('Enter');
+  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(d.getByRole('radio', { name: 'No icon' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(d.getByRole('radio', { name: 'Moon' })).toBeChecked();
   await d.getByRole('button', { name: 'Save', exact: true }).press('Enter');
   await expect(d).toBeHidden();
   await expect(page.locator('#setting-metrics').getByText('Stretched', { exact: true })).toBeVisible();
+  await expect(page.locator('#setting-metrics li').filter({ hasText: 'Stretched' }).locator('svg.icon')).toBeVisible();
 });
 
 test('Escape with nothing typed closes at once', async ({ page }) => {

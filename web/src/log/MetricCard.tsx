@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { ProgressBar } from '../components/ProgressBar';
 import { t } from '../i18n';
+import { Icon } from '../icons/Icon';
 import type { ReadingMark } from '../metrics/reading';
 import type { Answer } from '../repository/types';
 import { shortDate } from '../util';
@@ -35,6 +36,7 @@ export function MetricCard({ card, shown, touched, week, onChange, id, menu, tap
       <div className="top">
         <div>
           <div className="name" data-user-text>
+            <Icon name={m.icon} />
             {m.name}
           </div>
           {m.hint ? (

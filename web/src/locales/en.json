@@ -922,6 +922,12 @@
         "level_blank": "Blank"
       },
       "category": "Category",
+      "icon": "Icon",
+      "iconHint": "Shown beside its name. Search in English or Spanish.",
+      "iconSearch": "Search icons",
+      "iconSearchPlaceholder": "sleep, gym, money…",
+      "noIcon": "No icon",
+      "iconNone": "No icon for “{{q}}”. Try another word.",
       "more": "More",
       "betterLabel": "Which way is good",
       "better": {
@@ -1072,6 +1078,8 @@
     "levelsCount": "A levels metric has {{min}} to {{max}} levels.",
     "levelName": "Each level needs a name.",
     "levelTwin": "Another level is already called “{{name}}”.",
+    "levelHint": "“{{name}}” has no words: give it a description, which screen readers read out.",
+    "iconFormat": "This icon’s name can’t be read.",
     "levelScore": "Two levels have the same rank.",
     "goalStrictValue": "“Strict” is on or off.",
     "weekdays": "Pick at least one weekday.",
@@ -1217,5 +1225,267 @@
     "requested": "{{name}} will be erased on {{day}}. You can cancel it until then.",
     "cancelled": "The erase of {{name}} is cancelled: it stays deleted, with every value.",
     "failed": "Not done: {{message}}"
+  },
+  "icons": {
+    "moon": {
+      "label": "Moon",
+      "words": "sleep, night, rest, bedtime"
+    },
+    "bed": {
+      "label": "Bed",
+      "words": "sleep, nap, rest"
+    },
+    "alarm-clock": {
+      "label": "Alarm clock",
+      "words": "wake up, morning, sleep, getting up"
+    },
+    "dumbbell": {
+      "label": "Dumbbell",
+      "words": "gym, weights, strength, workout, exercise"
+    },
+    "footprints": {
+      "label": "Footprints",
+      "words": "steps, walk, walking"
+    },
+    "person-running": {
+      "label": "Running",
+      "words": "run, jogging, cardio, exercise"
+    },
+    "person-cycling": {
+      "label": "Cycling",
+      "words": "bike, bicycle, ride, exercise"
+    },
+    "person-swimming": {
+      "label": "Swimming",
+      "words": "swim, pool, exercise"
+    },
+    "heart-pulse": {
+      "label": "Heart rate",
+      "words": "pulse, health, cardio"
+    },
+    "weight": {
+      "label": "Weight",
+      "words": "scale, body weight, kilos"
+    },
+    "pill": {
+      "label": "Pill",
+      "words": "medicine, medication, vitamins, supplements, health"
+    },
+    "trophy": {
+      "label": "Trophy",
+      "words": "win, achievement, sport, competition"
+    },
+    "target": {
+      "label": "Target",
+      "words": "goal, focus, aim"
+    },
+    "utensils": {
+      "label": "Cutlery",
+      "words": "meals, food, eating, diet"
+    },
+    "apple": {
+      "label": "Apple",
+      "words": "fruit, healthy eating, snack"
+    },
+    "carrot": {
+      "label": "Carrot",
+      "words": "vegetables, veggies, healthy eating"
+    },
+    "salad": {
+      "label": "Salad",
+      "words": "vegetables, greens, healthy eating"
+    },
+    "glass-water": {
+      "label": "Glass of water",
+      "words": "water, drink, hydration"
+    },
+    "droplet": {
+      "label": "Drop",
+      "words": "water, hydration, liquid"
+    },
+    "face-slightly-smiling": {
+      "label": "Smiling face",
+      "words": "mood, happy, happiness, good day"
+    },
+    "face-neutral": {
+      "label": "Neutral face",
+      "words": "mood, okay, so-so"
+    },
+    "face-slightly-frowning": {
+      "label": "Frowning face",
+      "words": "mood, sad, bad day"
+    },
+    "brain": {
+      "label": "Brain",
+      "words": "mind, thinking, focus, mental health"
+    },
+    "heart": {
+      "label": "Heart",
+      "words": "love, gratitude, kindness, health"
+    },
+    "zap": {
+      "label": "Lightning",
+      "words": "energy, power, stress"
+    },
+    "leaf": {
+      "label": "Leaf",
+      "words": "calm, meditation, nature, mindfulness"
+    },
+    "book-open": {
+      "label": "Open book",
+      "words": "reading, read, study, books"
+    },
+    "graduation-cap": {
+      "label": "Graduation cap",
+      "words": "study, school, university, learning, course"
+    },
+    "pencil": {
+      "label": "Pencil",
+      "words": "writing, journal, diary, notes"
+    },
+    "briefcase": {
+      "label": "Briefcase",
+      "words": "work, job, office"
+    },
+    "laptop": {
+      "label": "Laptop",
+      "words": "computer, work, coding"
+    },
+    "languages": {
+      "label": "Languages",
+      "words": "language, learning, translation"
+    },
+    "eighth-notes": {
+      "label": "Music notes",
+      "words": "music, song, practice, instrument"
+    },
+    "guitar": {
+      "label": "Guitar",
+      "words": "music, instrument, practice"
+    },
+    "house": {
+      "label": "House",
+      "words": "home, chores"
+    },
+    "spray-can": {
+      "label": "Spray can",
+      "words": "cleaning, chores"
+    },
+    "shirt": {
+      "label": "Shirt",
+      "words": "laundry, clothes, ironing"
+    },
+    "cooking-pot": {
+      "label": "Cooking pot",
+      "words": "cooking, cook, meals"
+    },
+    "sprout": {
+      "label": "Sprout",
+      "words": "plants, garden, growth, habit"
+    },
+    "sun": {
+      "label": "Sun",
+      "words": "daylight, outdoors, weather, morning"
+    },
+    "tree-pine": {
+      "label": "Pine tree",
+      "words": "nature, outdoors, forest, hiking"
+    },
+    "mountain": {
+      "label": "Mountain",
+      "words": "hiking, climbing, outdoors"
+    },
+    "plane": {
+      "label": "Plane",
+      "words": "travel, trip, flight, holiday"
+    },
+    "car": {
+      "label": "Car",
+      "words": "driving, commute, travel"
+    },
+    "smartphone": {
+      "label": "Smartphone",
+      "words": "phone, mobile, screen time"
+    },
+    "tv": {
+      "label": "Television",
+      "words": "TV, series, films, screen time"
+    },
+    "monitor": {
+      "label": "Monitor",
+      "words": "screen, computer, screen time"
+    },
+    "gamepad-2": {
+      "label": "Gamepad",
+      "words": "games, video games, gaming, play"
+    },
+    "wallet": {
+      "label": "Wallet",
+      "words": "money, spending, budget"
+    },
+    "piggy-bank": {
+      "label": "Piggy bank",
+      "words": "savings, save, money"
+    },
+    "coins": {
+      "label": "Coins",
+      "words": "money, spending, cash"
+    },
+    "shopping-cart": {
+      "label": "Shopping trolley",
+      "words": "shopping, groceries, buying"
+    },
+    "users": {
+      "label": "People",
+      "words": "friends, family, social, meeting"
+    },
+    "phone": {
+      "label": "Phone",
+      "words": "call, calls, family"
+    },
+    "baby": {
+      "label": "Baby",
+      "words": "child, children, parenting"
+    },
+    "dog": {
+      "label": "Dog",
+      "words": "pet, walk the dog"
+    },
+    "cat": {
+      "label": "Cat",
+      "words": "pet"
+    },
+    "clock": {
+      "label": "Clock",
+      "words": "time, hours"
+    },
+    "timer": {
+      "label": "Timer",
+      "words": "time, minutes, focus, pomodoro"
+    },
+    "calendar": {
+      "label": "Calendar",
+      "words": "days, plans, schedule"
+    },
+    "coffee": {
+      "label": "Coffee",
+      "words": "caffeine, cups, cut down"
+    },
+    "wine": {
+      "label": "Wine",
+      "words": "alcohol, drinks, cut down"
+    },
+    "beer": {
+      "label": "Beer",
+      "words": "alcohol, drinks, cut down"
+    },
+    "cigarette": {
+      "label": "Cigarette",
+      "words": "smoking, tobacco, quit, cut down"
+    },
+    "candy": {
+      "label": "Sweets",
+      "words": "sugar, candy, snacks, cut down"
+    }
   }
 }

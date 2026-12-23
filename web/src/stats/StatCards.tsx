@@ -12,6 +12,7 @@ import { goalText, granFor, shownOf, statOf, statusWord, type Gran } from '../st
 import { deltaOf, sparkOf, splitMain } from './cards';
 import type { Previous } from './range';
 import { ArchivedMark } from '../components/ArchivedMark';
+import { Icon } from '../icons/Icon';
 
 export function StatCards(p: {
   from: string;
@@ -76,6 +77,7 @@ function StatCard(p: {
     >
       <div className="sc-name">
         <CatDot />
+        <Icon name={p.def.metric.icon} />
         <span data-user-text>{shown.name}</span>
         <ArchivedMark def={p.def} />
       </div>

@@ -1,0 +1,91 @@
+// The icons copied from Lucide (ADR 0017): the notices its licence asks for, kept in the repository and shipped in
+// the built page; files with nothing but shapes; a name and search words for each in both languages; and the search.
+import { describe, expect, test } from 'vitest';
+import en from '../locales/en.json';
+import es from '../locales/es.json';
+import notices from '../../public/third-party-notices.txt?raw';
+import licence from './lucide/LICENSE?raw';
+import { ICONS, iconFile, iconFiles, iconShapes, searchIcons, searchable, shapesOf } from './icons';
+
+const ISC = 'Copyright (c) 2026 Lucide Icons and Contributors';
+const MIT = 'Copyright (c) 2013-present Cole Bemis';
+const lf = (s: string) => s.replace(/\r\n/g, '\n');
+
+test('Lucide’s licence is kept verbatim beside the icons and in the notices the built page ships', () => {
+  for (const text of [licence, notices]) {
+    expect(text).toContain(ISC);
+    expect(text).toContain(MIT);
+    expect(text).toContain('copyright notice and this permission notice appear in all copies');
+  }
+  expect(lf(notices)).toContain(lf(licence)); // the whole licence, not a summary of it
+  expect(notices).toContain('release 1.96.0');
+});
+
+test('every icon offered has its file, and every file is offered', () => {
+  expect([...iconFiles()].sort()).toEqual([...ICONS].sort());
+  expect(new Set(ICONS).size).toBe(ICONS.length);
+  expect(ICONS.length).toBeGreaterThanOrEqual(55);
+});
+
+test('each file is a 24 × 24 line drawing in the text’s colour, with nothing but shapes', () => {
+  for (const name of ICONS) {
+    const svg = lf(iconFile(name)!);
+    const root = svg.slice(0, svg.indexOf('>') + 1);
+    for (const attr of [
+      'viewBox="0 0 24 24"',
+      'fill="none"',
+      'stroke="currentColor"',
+      'stroke-width="2"',
+      'stroke-linecap="round"',
+      'stroke-linejoin="round"',
+    ]) {
+      expect(root, name).toContain(attr);
+    }
+    const inner = svg.slice(root.length, svg.lastIndexOf('</svg>'));
+    // Every element is one of the four shapes, closed in place: no script, style, link, image or text.
+    expect(
+      inner.match(/<[a-zA-Z]+/g)!.every((tag) => /^<(path|circle|line|rect)$/.test(tag)),
+      name,
+    ).toBe(true);
+    expect(inner, name).not.toMatch(/href|on[a-z]+=|style|url\(/i);
+    expect(shapesOf(svg).length, name).toBe(inner.match(/<[a-zA-Z]+/g)!.length);
+  }
+});
+
+test('each icon has a name and search words in English and Spanish', () => {
+  for (const name of ICONS) {
+    for (const words of [en.icons, es.icons]) {
+      const own = (words as Record<string, { label: string; words: string }>)[name];
+      expect(own?.label, name).toBeTruthy();
+      expect(own?.words, name).toBeTruthy();
+    }
+  }
+  expect(Object.keys(en.icons).sort()).toEqual([...ICONS].sort());
+});
+
+test('a name this version doesn’t offer has no shapes, and is drawn as nothing', () => {
+  expect(iconShapes('moon')!.length).toBeGreaterThan(0);
+  expect(iconShapes('a-later-icon')).toBeNull();
+  expect(iconShapes(null)).toBeNull();
+});
+
+describe('the search', () => {
+  test('finds by a word in either language, whatever the page speaks', () => {
+    expect(searchIcons('sleep')).toContain('moon');
+    expect(searchIcons('sueño')).toContain('moon');
+    expect(searchIcons('gimnasio')).toEqual(['dumbbell']);
+    expect(searchIcons('Gym')).toEqual(['dumbbell']);
+  });
+
+  test('ignores case and accents, and wants every word typed', () => {
+    expect(searchIcons('SUENO')).toEqual(searchIcons('sueño'));
+    expect(searchIcons('cafe')).toContain('coffee');
+    expect(searchIcons('screen time')).toEqual(['smartphone', 'tv', 'monitor']);
+    expect(searchable('  Café  con\tleche ')).toBe('cafe con leche');
+  });
+
+  test('nothing typed: every icon, in order; nothing found: none', () => {
+    expect(searchIcons('  ')).toEqual([...ICONS]);
+    expect(searchIcons('zzzz')).toEqual([]);
+  });
+});
