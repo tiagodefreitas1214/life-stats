@@ -2,7 +2,9 @@
 // "none" level in use that day. One slip doesn't break the streak; the second within the last 7 days does, and so
 // does the third within the last 30: running days that include the slip's own, counting every slip, also those
 // before the current streak. With "strict" on, the first slip breaks it. A slip that breaks ends the streak the day
-// before it, and a new one starts the day after it.
+// before it, and a new one starts the day after it. A paused day neither adds nor breaks, but a slip logged on one is
+// still a slip, by the same rule (the spec's addition g, step 5.11a): the app never says "40 days without" when one
+// was logged.
 import type { Day } from '../model/types';
 import { daysFrom } from './calendar';
 import { firstDay, goalOn, noneLevelOn, versionOn, type MetricDef } from './defs';
@@ -75,6 +77,8 @@ export function judgeSlips(def: MetricDef, readings: readonly Reading[], today: 
         continue;
       }
     }
+    // A paused day, slip or not, doesn't add to the streak.
+    if (r.paused) continue;
     if (run) [run.end, run.count] = [r.day, run.count + 1];
     else streaks.push((run = { start: r.day, end: r.day, count: 1 }));
   }

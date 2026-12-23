@@ -40,7 +40,7 @@ export function streaksOf(results: readonly Pick<Judged, 'start' | 'end' | 'verd
 /**
  * A yes/no metric without a goal counts days with a yes, as before: a yes adds a day, a no (logged, or the default
  * of a day that is over) ends it, a required day left unanswered ends it until it is answered, and the rest (blank,
- * paused, skipped, today not yet logged) neither adds nor breaks. Streaks start on the metric's first day.
+ * paused, a yes or a no on a paused day too, skipped, today not yet logged) neither adds nor breaks. Streaks start on the metric's first day.
  */
 export function yesDays(
   def: MetricDef,
@@ -53,7 +53,8 @@ export function yesDays(
   for (const r of readings) {
     if (r.day < first || r.day > today || goalOn(def, r.day)) continue;
     const at = (verdict: Judged['verdict']) => out.push({ start: r.day, end: r.day, verdict });
-    if (r.kind === 'unanswered') at(r.day < today ? 'undecided' : 'open');
+    if (r.paused) at('none');
+    else if (r.kind === 'unanswered') at(r.day < today ? 'undecided' : 'open');
     else if (!r.counts || r.version?.type !== 'bool') at(r.kind === 'default' ? 'open' : 'none');
     else at(r.value === 1 ? 'met' : 'missed');
   }

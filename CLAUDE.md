@@ -114,7 +114,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     deleted category it comes back in "Other"), `restoreCategory` (with exactly the metrics deleted with it; each
     restore cancels its erase), `setCategoryArchived` (its active metrics with it, `archived_with`; unarchived, exactly
     those; a metric unarchived alone wakes its category), all planned as rows in `lifecycle.ts`, each metric's with a
-    History entry, "Other" never archived or deleted; `eraseDue` (after 7 days, every row naming the metric or the
+    History entry, "Other" never archived or deleted; `pause(scope, from, to)`, `resume(scope)` and
+    `undoPause(result)` (step 5.11a: a metric, a category's active metrics or every active one; a metric already
+    paused then, or not paused today, is left as it is; a History entry each, kind 'pause' or 'resume', planned as
+    rows in `pauses.ts`; `RowSet` holds `metric_pauses` too); `eraseDue` (after 7 days, every row naming the metric or the
     category goes but the events, which lose the link, and the request, marked done; the tables from the model's
     links, `erase.ts`; run by `openLocal` as the database opens), `createCategory`, `editCategory` and
     `moveCategory`, planned as rows in `categories.ts` (not history), `createList`, `editList` (the name and every
@@ -165,7 +168,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     it): a metric's definition and what is in force on a day (`defs.ts`), the one check of a definition
     (`validate.ts`: the spec's "Checks before saving", each problem naming its field and row, with a `code` that is
     the key of its words on the page, `issue.*`; the import, `checkModel` and the editor use it), what it says on each day, logged or not, never throwing (`reading.ts`: what can't be
-    read is logged, marked `unreadable` and never counted), ratings by percentage (`scale.ts`), goals judged by day
+    read is logged, marked `unreadable` and never counted; `paused` on a day a pause covers, logged or not: a value
+    logged then counts in averages and toward its period, while a daily goal, a streak, "every N days" and Records'
+    runs leave the day out, and a "none at all" slip on it still counts), ratings by percentage (`scale.ts`), goals judged by day
     or period and counted only in the unit of the goal at a range's end since it last changed (`goals.ts`,
     `inGoalUnit`), streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build definitions with
     `testing/metric.ts`.
@@ -175,8 +180,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     marked "★ Important" in words (`components/ImportantMark.tsx`), each part in the user's order; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
-    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Archive and Delete (so do each
-    metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4), Archive
+    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Pause… (or Resume), Archive and Delete (so do each
+    metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4, but for
+    the pause); a paused card is greyed, says "Paused until …" and has Resume while the pause covers today, and each
+    category's head and the Log's foot have Pause… or Resume (`editor/PauseButtons.tsx`, "Pause everything…" in
+    Settings too), through `editor/pause.ts` and its questions, `editor/PauseDialog.tsx`, said with Undo; Archive
     done at once with Undo in the message, `editor/lifecycle.ts`, and Delete through `editor/DeleteDialog.tsx`: the two
     questions of ADR 0019 (what goes, the export and "Archive instead"; then the name typed), or at once with Undo when
     nothing was ever logged; the lists' chips, "All" then each list, once there is one (`lists.ts`: a list shows its

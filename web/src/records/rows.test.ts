@@ -68,6 +68,18 @@ test('a yes/no with "3 days a week" counts its streak in weeks, and the weeks at
   expect(by['Most in a week']?.when).toBe(spanText(day(0), day(6)));
 });
 
+test('a run of days leaves a paused day out, even with a No logged on it (step 5.11a)', () => {
+  const gym = new TestMetric({ name: 'Gym', better: 'higher' });
+  const v = gym.version(START, { type: 'bool', ...ZERO });
+  gym.pause(day(3), day(3));
+  // Yes on days 0 to 6 but day 3, paused, which has a No; the days after are a No (the default).
+  seedMetrics(
+    [gym],
+    [0, 1, 2, 3, 4, 5, 6].map((i) => loggedOn(day(i), [gym, typed(v, i === 3 ? 0 : 1)])),
+  );
+  expect(rowsOf(gym.def)['Days in a row']?.value).toBe('now 0 · best 6');
+});
+
 test('a goal whose unit changed: its streak counts the new unit only, and a past year counts in that year’s', () => {
   const gym = new TestMetric({ name: 'Gym', better: 'higher' });
   const v = gym.version('2025-12-01', { type: 'bool', ...ZERO });

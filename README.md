@@ -184,6 +184,15 @@ value you logged.
   Unarchive.
   - **A category** is archived with its metrics, and Unarchive brings back exactly those, not one archived on its own
     before. Unarchiving one of its metrics alone brings the category back with only that one.
+- **Pause,** in each card's ⋯ menu ("Pause…"), on each category's head on the Log, and "Pause everything…" under the
+  Log's cards and in Settings → Metrics: from today or a past day, until a day you choose (it may be a later one) or
+  until you resume it. A paused card is greyed, says "Paused until 5 Jan" (or "Paused"), and has **Resume** while
+  the pause covers today; it can still be answered. A paused day is never asked for, in Missing data either, and
+  goals and streaks neither add nor break on it. A value you log on one stays, and counts in averages, totals and
+  charts, and toward its week or month, which then counts only if met. For a "none at all" goal, a slip logged on a
+  paused day still counts as a slip. Metrics already paused on those days are left as they are, and the message says
+  how many. Resume makes yesterday the last paused day. The message offers **Undo**; Pause and Resume are each an
+  entry in History. Pausing past days never touches a value.
 - **Delete,** in the same places (the editor's is "Delete this metric"), for a metric or a category, asks twice when
   anything was logged:
   1. What goes, counted ("Mood: 5 metrics, 640 values on 134 days", the names, the goals and History), the day it is

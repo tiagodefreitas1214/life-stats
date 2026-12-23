@@ -20,6 +20,7 @@ import type {
   CategoryRow,
   DatabaseInfoRow,
   DeviceSettingRow,
+  Day,
   EraseRequestRow,
   MetricChangeRow,
   MetricRow,
@@ -97,11 +98,14 @@ import type {
   EventDraft,
   LoggedDay,
   MetricDraft,
+  PauseResult,
+  PauseScope,
   Repository,
   Settings,
   Skip,
   TimelineEvent,
 } from './types';
+import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
 
 export interface LocalOptions {
   /** The values each setting accepts, its default first (settings/options.ts). */
@@ -474,6 +478,26 @@ export class LocalRepository implements Repository {
   async restoreCategory(id: string) {
     await this.carryOutLife(planRestoreCategory(await this.world(), id));
     return this.category(id);
+  }
+
+  // ------------------------------------------------------------------ pauses (step 5.11a)
+
+  async pause(scope: PauseScope, from: Day, to: Day | null) {
+    return this.carryOutPause(planPause(await this.world(), scope, from, to));
+  }
+
+  async resume(scope: PauseScope) {
+    return this.carryOutPause(planResume(await this.world(), scope));
+  }
+
+  async undoPause(done: PauseResult) {
+    return this.carryOutPause(planUndoPause(await this.world(), done));
+  }
+
+  /** A pause plan's rows, in one batch: one transaction. */
+  private async carryOutPause({ writes, result }: PausePlan): Promise<PauseResult> {
+    if (writes.length) await this.db.batch(writes.map(writeOf));
+    return result;
   }
 
   // ------------------------------------------------------------------ lists (step 5.9c)

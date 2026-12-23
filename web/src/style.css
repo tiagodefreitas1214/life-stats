@@ -3994,3 +3994,26 @@ form.ed-body .del-actions {
     font-size: calc(21px * var(--text-scale));
   }
 }
+
+/* A paused card (step 5.11a): greyed by its colour and a dashed edge, never by fading its words, which stay readable;
+   the line that says so, with Resume. */
+.cat .metric.is-paused,
+.metric.is-paused {
+  --cat: var(--muted);
+  border-style: dashed;
+  background: var(--bg);
+}
+.pausedline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--muted);
+}
+.cathead .catpause {
+  flex: none;
+  font-size: calc(13px * var(--text-scale));
+}
+.setactions {
+  margin: 0 0 10px;
+}

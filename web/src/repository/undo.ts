@@ -25,8 +25,19 @@ function refuse(def: MetricDef, field: string, code: string, reason: string): ne
   throw new MetricRefused([{ field, code, reason, table: 'metrics', id: def.metric.id }]);
 }
 
-/** Entries with no Undo of their own: the creation (Delete), and archiving, deleting, bringing back (their opposite). */
-const UNDONE_ELSEWHERE: ReadonlySet<string> = new Set(['create', 'archive', 'unarchive', 'delete', 'restore']);
+/**
+ * Entries with no Undo of their own: the creation (Delete), and archiving, deleting, bringing back, pausing and
+ * resuming (their opposite).
+ */
+const UNDONE_ELSEWHERE: ReadonlySet<string> = new Set([
+  'create',
+  'archive',
+  'unarchive',
+  'delete',
+  'restore',
+  'pause',
+  'resume',
+]);
 
 /** The undo of change `changeId` of `def`: its rows, checked whole, and its own history entry. */
 export function planUndo(def: MetricDef, changeId: string, ctx: PlanContext): Plan {
@@ -40,7 +51,7 @@ export function planUndo(def: MetricDef, changeId: string, ctx: PlanContext): Pl
       def,
       'history',
       'issue.undoState',
-      'archiving, deleting or bringing a metric back is undone by its opposite: unarchive, restore, archive or delete it',
+      'archiving, deleting, bringing a metric back, pausing or resuming is undone by its opposite: unarchive, restore, archive, delete, resume or pause it',
     );
   if (undoneBy(history).get(changeId)) refuse(def, 'history', 'issue.undoTwice', 'this change was already undone');
 

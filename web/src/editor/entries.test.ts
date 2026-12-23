@@ -141,6 +141,20 @@ describe('entries', () => {
     expect(lines.map((l) => [l.label, text(l.before), text(l.after)])).toEqual([['State', 'in use', 'archived']]);
   });
 
+  test('paused and resumed: each titled, the pause’s days before and after, none with an Undo', async () => {
+    await repo.pause({ metric: metricId('coffee') }, '2026-12-01', null);
+    await repo.resume({ metric: metricId('coffee') });
+    await repo.pause({ metric: metricId('coffee') }, TODAY, '2026-12-20');
+    const all = await history('coffee');
+    expect(all.map((c) => titleOf(c, all))).toEqual(['Paused', 'Resumed', 'Paused']);
+    expect(all.map(canUndo)).toEqual([false, false, false]);
+    expect(await Promise.all(all.map((c) => linesSaid('coffee', c)))).toEqual([
+      ['Pause: no pause → 8 Dec to 20 Dec'],
+      ['Pause: from 1 Dec, until resumed → 1 Dec to 7 Dec'],
+      ['Pause: no pause → from 1 Dec, until resumed'],
+    ]);
+  });
+
   test('an undo says which change it undid, and the undone one has no Undo any more', async () => {
     await edit('sleep', (d) => {
       d.metric.name = 'Night sleep';

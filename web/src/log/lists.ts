@@ -45,8 +45,10 @@ export function filterGroups(
  * ones are left out: counted, the line would show every day, and nobody would read it.
  */
 export const stillToAnswer = (hidden: readonly Card[], draft: Draft): number =>
-  hidden.filter((c) => c.version.required === 1 && c.reading.kind !== 'skipped' && !isAnswered(shownOf(c, draft)))
-    .length;
+  hidden.filter(
+    (c) =>
+      c.version.required === 1 && c.reading.kind !== 'skipped' && !c.reading.paused && !isAnswered(shownOf(c, draft)),
+  ).length;
 
 /** How many metrics the Log asks for have something logged on `day` that `list` doesn't show. */
 export function loggedNotShown(day: string, list: ListDef | null): number {

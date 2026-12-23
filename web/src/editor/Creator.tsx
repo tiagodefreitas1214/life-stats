@@ -29,16 +29,21 @@ import { categoryOf, issueText, say } from './say';
 import { changedLines } from './entries';
 import { goalPreview } from './goalPreview';
 import { DeleteDialog } from './DeleteDialog';
+import { PauseDialog } from './PauseDialog';
 import { askDelete, bringBack, changeNow } from './lifecycle';
 
 type Screen = 1 | 2 | 3 | 4;
 const NO_LOG: MetricLog = new Map();
 const SCREENS: readonly Screen[] = [1, 2, 3, 4];
 
-/** Draws the creator, the editor or a metric's History while it is open; each opening starts a new form. */
+/**
+ * Draws the creator, the editor, a metric's History, or the questions of a delete or a pause, while it is open; each
+ * opening starts a new form.
+ */
 export function EditorHost() {
   const s = useSyncExternalStore(subscribeEditor, getEditorState);
   if (s.deleting) return <DeleteDialog key={s.opens} open={s.deleting} />;
+  if (s.pausing) return <PauseDialog key={s.opens} open={s.pausing} />;
   const shown = s.history ? DEFS?.metrics.find((d) => d.metric.id === s.history!.id) : undefined;
   if (s.history && shown) return <History key={s.opens} open={s.history} def={shown} />;
   if (!s.open) return null;

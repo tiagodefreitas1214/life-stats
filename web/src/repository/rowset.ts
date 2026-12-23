@@ -12,8 +12,8 @@ import type {
   Rows,
 } from '../model/types';
 
-/** The tables a metric's definition is written in. */
-export type DefTable = 'metrics' | 'metric_versions' | 'metric_goals' | 'metric_levels';
+/** The tables a metric's definition is written in, its pauses included (step 5.11a). */
+export type DefTable = 'metrics' | 'metric_versions' | 'metric_goals' | 'metric_levels' | 'metric_pauses';
 
 /** One row to write: a new row whole, or some columns of a row already there. */
 export type RowWrite =
@@ -23,7 +23,7 @@ export type RowWrite =
 /** Columns before and after, by "table/id": null before for a row the change inserted. */
 export type RowDiff = Record<string, Record<string, unknown> | null>;
 
-type AnyRow = MetricRow | MetricVersionRow | MetricGoalRow | MetricLevelRow;
+type AnyRow = MetricRow | MetricVersionRow | MetricGoalRow | MetricLevelRow | MetricPauseRow;
 
 /** Columns that are not part of what a row says: written on every change, never recorded or taken back. */
 const BOOKKEEPING = new Set(['updated_at']);
@@ -45,7 +45,7 @@ export class RowSet {
   readonly versions: MetricVersionRow[];
   readonly goals: MetricGoalRow[];
   readonly levels: MetricLevelRow[];
-  private readonly pauses: MetricPauseRow[];
+  readonly pauses: MetricPauseRow[];
   /** Each touched row's columns as they were, by key: only rows that were there before. */
   private readonly originals = new Map<string, Record<string, unknown>>();
   /** Keys of the rows this set inserted, in order. */
@@ -147,6 +147,7 @@ export class RowSet {
     if (table === 'metrics') return [this.metric];
     if (table === 'metric_versions') return this.versions;
     if (table === 'metric_goals') return this.goals;
+    if (table === 'metric_pauses') return this.pauses;
     return this.levels;
   }
 }

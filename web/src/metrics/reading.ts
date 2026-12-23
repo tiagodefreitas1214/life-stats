@@ -1,7 +1,9 @@
 // What a metric says on a day (ADR 0015): the value logged, read with its own version; or, with nothing logged, the
 // default, the last value, blank, unanswered, skipped, paused, before its first day, or a day still to come. Every
-// reading says which, and whether it counts. A default is never stored: it is worked out here, so the app always
-// knows what was really logged.
+// reading says which, whether it counts, and whether the day was paused. A default is never stored: it is worked out
+// here, so the app always knows what was really logged. A value logged on a paused day stays logged and counts in
+// averages, totals and charts; goals, streaks, slips and "every N days" read `paused` and treat the day as paused
+// (step 5.11a).
 import type {
   Day,
   Instant,
@@ -36,6 +38,7 @@ export type ReadingKind =
   | 'unanswered'
   /** Left blank on purpose. */
   | 'skipped'
+  /** Paused, nothing logged: never asked for, and it counts nowhere. */
   | 'paused'
   /** Before the metric's first day, nothing logged: no default fills it. */
   | 'before'
@@ -61,6 +64,11 @@ export interface Reading {
   /** For 'last': the day the value shown was logged. */
   from: Day | null;
   marks: readonly ReadingMark[];
+  /**
+   * True when a live pause covers the day, whatever was logged: a goal, a streak, a slip's streak and "every N days"
+   * neither add nor break on it, while a value logged still counts in averages and totals.
+   */
+  paused: boolean;
 }
 
 /** A day's typed value as stored: live rows only count (a deleted one is skipped). */
@@ -111,8 +119,9 @@ export function readDay(
   last?: Reading | null,
 ): Reading {
   const inForce = versionOn(def, day);
+  const paused = pausedOn(def, day);
   const logged = entry && readLogged(def, day, entry, inForce, today);
-  if (logged) return logged;
+  if (logged) return paused ? { ...logged, paused } : logged;
   const empty = (kind: ReadingKind): Reading => ({
     day,
     kind,
@@ -122,11 +131,12 @@ export function readDay(
     counts: false,
     from: null,
     marks: NONE,
+    paused,
   });
   const first = firstDay(def);
   if (day > today) return empty('later');
   if (!inForce || first === null || day < first) return empty('before');
-  if (pausedOn(def, day)) return empty('paused');
+  if (paused) return empty('paused');
   if (entry?.skipped) return empty('skipped');
   if (inForce.required) return empty('unanswered');
   if (inForce.when_blank === 'last') {
@@ -185,6 +195,7 @@ function readLogged(
     counts: false,
     from: null,
     marks: UNREADABLE,
+    paused: false,
   });
   const taps: { amount: number; version: MetricVersionRow }[] = [];
   for (const t of liveTaps) {
@@ -220,7 +231,7 @@ function readLogged(
     marks.push('retired_level');
   }
   if (inForce && otherMeasure(version, inForce)) marks.push('other_version');
-  return { day, kind: 'logged', value, level, version, counts: true, from: null, marks };
+  return { day, kind: 'logged', value, level, version, counts: true, from: null, marks, paused: false };
 }
 
 const sum = (taps: readonly { amount: number; version: MetricVersionRow }[], like: MetricVersionRow) =>
