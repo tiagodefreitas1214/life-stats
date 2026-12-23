@@ -1,9 +1,9 @@
 // "Metrics" on the Settings tab: every metric, grouped by category in its order, with how it is answered and its
-// goal in words; Edit, Move up and Move down for each (History comes in step 5.4d); and "+ New metric". The order is
+// goal in words; Move up, Move down, Edit and History for each; and "+ New metric". The order is
 // not history: moving back is the undo.
 import { useState } from 'react';
 import { DEFS, groupedDefs, repository, setDefinitions, today } from '../data';
-import { openCreator, openEditor } from '../editor/open';
+import { openCreator, openEditor, openHistory } from '../editor/open';
 import { t } from '../i18n';
 import { versionOn, type MetricDef } from '../metrics/defs';
 import { goalLine } from '../editor/preview';
@@ -103,6 +103,14 @@ export function Metrics() {
                         onClick={() => void openEditor(d.metric.id)}
                       >
                         {t('log.edit')}
+                      </button>
+                      <button
+                        className="textbtn"
+                        type="button"
+                        aria-label={t('history.openLabel', { name })}
+                        onClick={() => void openHistory(d.metric.id)}
+                      >
+                        {t('history.open')}
                       </button>
                     </span>
                   </li>

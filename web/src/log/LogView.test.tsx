@@ -404,3 +404,19 @@ test('each card’s menu opens the editor of its metric, the open day saved firs
   expect((card.querySelector('details.cardmenu') as HTMLDetailsElement).open).toBe(false);
   act(() => closeEditor());
 });
+
+test('each card’s menu opens its metric’s History', async () => {
+  render(
+    <>
+      <LogView />
+      <EditorHost />
+    </>,
+  );
+  const card = document.getElementById('card-' + metricId('sleep'))!;
+  fireEvent.click(within(card).getByLabelText('Options for Sleep'));
+  await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'History' })));
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getByRole('heading', { level: 2 }).textContent).toBe('History');
+  expect((card.querySelector('details.cardmenu') as HTMLDetailsElement).open).toBe(false);
+  act(() => closeEditor());
+});

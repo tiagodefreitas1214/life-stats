@@ -1,0 +1,268 @@
+// A metric's History in words (ADR 0016): each entry's title and when it was made, and each field it changed, before
+// and after, named as the editor names it, the user's own text kept apart so it is never translated. What an undo
+// would do comes from the repository's own planner (planUndo), in the sentences an edit uses (effects.ts), with the
+// fields that stay because a later change set them again. No DOM.
+import { addDays } from '../metrics/calendar';
+import { liveVersions, versionOn, type MetricDef } from '../metrics/defs';
+import type { MetricLog } from '../metrics/reading';
+import type { Issue } from '../metrics/validate';
+import { makeRows } from '../model/rows';
+import type { Day, MetricVersionRow } from '../model/types';
+import { t } from '../i18n';
+import { draftOf, goalColumns, MetricRefused } from '../repository/edit';
+import type { EditChoices, EditContext, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
+import { planUndo } from '../repository/undo';
+import { goalWords, shownOf } from '../stats';
+import { fmt, fmtTime, shortDate } from '../util';
+import { effectsOf, type Effect } from './effects';
+import { contextOf } from './preview';
+
+/** A piece of an entry's words. The user's own text is marked: it is never translated, and carries data-user-text. */
+export interface Piece {
+  text: string;
+  user?: true;
+}
+
+/** One field an entry changed: its name as the editor shows it, and what it said before and after. */
+export interface FieldLine {
+  field: string;
+  label: string;
+  before: Piece[];
+  after: Piece[];
+}
+
+/** The words of each field's name, most of them the editor's own; min and max read as a range's ends. */
+const LABELS: Readonly<Record<string, string>> = {
+  name: 'editor.name.label',
+  short_name: 'editor.save.shortName',
+  hint: 'editor.save.hint',
+  category_id: 'editor.save.category',
+  better: 'editor.save.betterLabel',
+  summary: 'editor.save.summary',
+  first_day: 'editor.save.firstDay',
+  type: 'history.field.type',
+  input: 'editor.answer.input',
+  increment: 'editor.answer.increment',
+  unit: 'editor.answer.unit',
+  min: 'editor.answer.low',
+  max: 'editor.answer.high',
+  step: 'editor.answer.step',
+  decimals: 'editor.answer.decimals',
+  yes_label: 'editor.answer.yesLabel',
+  no_label: 'editor.answer.noLabel',
+  min_label: 'editor.answer.lowLabel',
+  max_label: 'editor.answer.highLabel',
+  time_format: 'history.field.time_format',
+  required: 'editor.save.required',
+  when_blank: 'editor.save.whenBlank',
+  empty_value: 'history.field.empty_value',
+  levels: 'history.field.levels',
+  goal: 'editor.goal.target',
+  icon: 'history.field.icon',
+  color: 'history.field.color',
+  priority: 'history.field.priority',
+  in_records: 'history.field.in_records',
+};
+
+/** A field's name in the page's language; one this version doesn't know (from a later one) as it is stored. */
+export function labelOf(field: string): string {
+  const key = LABELS[field];
+  return key ? t(key) : field;
+}
+
+/** When an entry was made, in the page's language: "22 Dec, 14:03". */
+export function whenOf(at: string): string {
+  return t('history.when', { day: shortDate(at.slice(0, 10)), time: fmtTime(at) });
+}
+
+/** An entry's title: created, changed (from a day, when that isn't the day it was made), or undid an earlier one. */
+export function titleOf(change: MetricChange, all: readonly MetricChange[]): string {
+  if (change.kind === 'create')
+    return change.from ? t('history.created', { day: shortDate(change.from) }) : t('history.createdAny');
+  if (change.kind === 'undo') {
+    const undone = all.find((c) => c.id === change.undoes);
+    return undone ? t('history.undid', { when: whenOf(undone.at) }) : t('history.undidAny');
+  }
+  return change.from && change.from !== change.at.slice(0, 10)
+    ? t('history.changedFrom', { day: shortDate(change.from) })
+    : t('history.changed');
+}
+
+/** True for an entry its Undo can be offered on: not the creation (that is Delete), and not undone already. */
+export const canUndo = (change: MetricChange): boolean => change.kind !== 'create' && !change.undoneBy;
+
+/** What each field of an entry said before and after, in words. */
+export function linesOf(change: MetricChange, def: MetricDef, categoryOf: (id: string | null) => Piece): FieldLine[] {
+  const from = change.from ?? change.at.slice(0, 10);
+  return change.fields.map((f) => ({
+    field: f.field,
+    label: labelOf(f.field),
+    before: valueOf(f.field, f.before, def, dayBefore(def, from), categoryOf),
+    after: valueOf(f.field, f.after, def, from, categoryOf),
+  }));
+}
+
+/** The day before `day`, unless that is before the metric's first day: a goal's words read on a version of then. */
+function dayBefore(def: MetricDef, day: Day): Day {
+  const first = liveVersions(def)[0]?.valid_from;
+  const before = addDays(day, -1);
+  return first && before < first ? day : before;
+}
+
+const said = (text: string): Piece[] => [{ text }];
+const none = (): Piece[] => said(t('history.none'));
+const theirs = (text: unknown): Piece[] => (typeof text === 'string' && text.trim() ? [{ text, user: true }] : none());
+
+/** A field's value in words: the user's own text as written, the rest in the page's language. */
+function valueOf(
+  field: string,
+  value: unknown,
+  def: MetricDef,
+  day: Day,
+  categoryOf: (id: string | null) => Piece,
+): Piece[] {
+  switch (field) {
+    case 'name':
+    case 'short_name':
+    case 'hint':
+    case 'unit':
+    case 'yes_label':
+    case 'no_label':
+    case 'min_label':
+    case 'max_label':
+    case 'icon':
+    case 'color':
+      return theirs(value);
+    case 'category_id':
+      return [categoryOf(typeof value === 'string' ? value : null)];
+    case 'better':
+      return said(t('editor.save.better.' + String(value)));
+    case 'summary':
+      return said(t(value === 'total' ? 'editor.save.summary_total' : 'editor.save.summary_average'));
+    case 'first_day':
+      return typeof value === 'string' ? said(shortDate(value)) : none();
+    case 'type':
+      return said(t('editor.answer.' + String(value)));
+    case 'input':
+      return said(t(value === 'increment' ? 'editor.answer.plusOne' : 'editor.answer.typed'));
+    case 'min':
+    case 'max':
+      return typeof value === 'number' ? said(fmt(value)) : said(t('editor.answer.noLimit'));
+    case 'decimals':
+      return typeof value === 'number'
+        ? said(t('editor.answer.decimalsN', { count: value }))
+        : said(t('editor.answer.decimalsAny'));
+    case 'time_format':
+      return said(t(value === 'hm' ? 'history.timeFormat.hm' : 'history.timeFormat.decimal'));
+    case 'required':
+    case 'in_records':
+      return said(t(value ? 'history.yes' : 'history.no'));
+    case 'when_blank':
+      return said(t('history.whenBlank.' + String(value)));
+    case 'priority':
+      return said(t('history.priority.' + String(value)));
+    case 'levels':
+      return levelsOf(Array.isArray(value) ? (value as LevelDraft[]) : []);
+    case 'goal':
+      return value ? said(goalOf(value as GoalDraft, def, day)) : said(t('goal.none'));
+    default:
+      return typeof value === 'number'
+        ? said(fmt(value))
+        : value === null || value === undefined
+          ? none()
+          : said(String(value));
+  }
+}
+
+/** The levels offered, in order, each name the user's own. */
+function levelsOf(levels: readonly LevelDraft[]): Piece[] {
+  const offered = levels.filter((l) => !l.retired);
+  if (!offered.length) return none();
+  return offered.flatMap((l, i): Piece[] =>
+    i ? [{ text: ', ' }, { text: l.name, user: true }] : [{ text: l.name, user: true }],
+  );
+}
+
+/**
+ * A goal in words as it was set: on the version in force on `day` (its unit, its range, its levels), or on the
+ * latest one, never converted to today's range as Stats shows it.
+ */
+function goalOf(goal: GoalDraft, def: MetricDef, day: Day): string {
+  const version: MetricVersionRow | undefined = versionOn(def, day) ?? liveVersions(def).at(-1);
+  const base = version ? shownOf(def, version.valid_from) : null;
+  if (!base || !version) return t('history.none');
+  const shown = { ...base, version };
+  const scoreOf = (id: string) => def.levels.find((l) => l.id === id)?.score ?? null;
+  const row = makeRows('', '').goal(def.metric.id, day, goalColumns(goal, version.type, scoreOf));
+  return goalWords(shown, row, version, day);
+}
+
+// ------------------------------------------------------------ an undo, before it is written
+
+/** What an undo would do: the edit's sentences, the fields that stay as a later change set them, or why it can't. */
+export interface UndoPreview {
+  effects: Effect[];
+  /** The fields a later change set again: they stay as they are. */
+  kept: string[];
+  /** Why the undo is refused: nothing would be written. */
+  issues: Issue[];
+}
+
+/** An undo through the repository's own planner, as on `today`, with the sentences of an edit that would do the same. */
+export function previewUndo(
+  def: MetricDef,
+  change: MetricChange,
+  context: EditContext,
+  log: MetricLog,
+  today: Day,
+  categoryName: (id: string | null) => string,
+): UndoPreview {
+  let plan;
+  try {
+    plan = planUndo(def, change.id, contextOf(today, context));
+  } catch (e) {
+    if (e instanceof MetricRefused) return { effects: [], kept: [], issues: e.issues };
+    throw e;
+  }
+  const after = plan.next;
+  const from = change.from && change.from < today ? change.from : today;
+  const effects = effectsOf({
+    before: def,
+    after,
+    base: draftOf(def),
+    draft: draftOf(after),
+    choices: choicesOf(def, after, from),
+    log,
+    hasValues: context.hasValues,
+    today,
+    categoryName,
+  });
+  return { effects, kept: keptFields(plan.kept ?? []), issues: [] };
+}
+
+/**
+ * The choices an edit doing what the undo does would have made: a unit of another size when the version in force
+ * changes with its unit, the ranking when a level's score moves.
+ */
+function choicesOf(before: MetricDef, after: MetricDef, from: Day): EditChoices {
+  const was = versionOn(before, from);
+  const now = versionOn(after, from);
+  const unitText = (v: MetricVersionRow | null) => (v?.unit ?? '').trim();
+  const size = !!was && !!now && was.id !== now.id && unitText(was) !== unitText(now);
+  const scores = new Map(before.levels.map((l) => [l.id, l.score]));
+  const reranked = after.levels.some((l) => scores.has(l.id) && scores.get(l.id) !== l.score);
+  return { from, unit: size ? 'size' : 'spelling', levelOrder: reranked ? 'ranking' : 'screen' };
+}
+
+/** The planner's kept columns ("metric_versions/id.unit") as the fields History names, each once. */
+function keptFields(kept: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const item of kept) {
+    const dot = item.lastIndexOf('.');
+    const table = item.slice(0, item.indexOf('/'));
+    const column = item.slice(dot + 1);
+    const field = table === 'metric_levels' ? 'levels' : table === 'metric_goals' ? 'goal' : column;
+    if (field in LABELS && !out.includes(field)) out.push(field);
+  }
+  return out;
+}

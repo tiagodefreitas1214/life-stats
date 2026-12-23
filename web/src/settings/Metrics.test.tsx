@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Settings → Metrics: every metric by category, with how it is answered and its goal in words; Move up and Move down
-// within its category (not history), the focus staying on the button pressed; Edit opens the editor.
+// within its category (not history), the focus staying on the button pressed; Edit opens the editor, History the
+// metric's history.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { DEFS } from '../data';
@@ -59,4 +60,17 @@ test('Edit opens the editor of that metric', async () => {
   dialog.getByRole('button', { name: '1 Name' }).click();
   await act(async () => {});
   expect((dialog.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('Coffee');
+});
+
+test('History opens that metric’s history', async () => {
+  render(
+    <>
+      <Metrics />
+      <EditorHost />
+    </>,
+  );
+  await act(async () => fireEvent.click(within(row('coffee')).getByRole('button', { name: 'History of Coffee' })));
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getByRole('heading', { level: 2 }).textContent).toBe('History');
+  expect(dialog.getByText('Coffee', { selector: '.ed-where [data-user-text]' })).toBeTruthy();
 });

@@ -1,5 +1,5 @@
-// The views that screenshots.spec.ts saves for CI: every tab, the Log in compact rows, the creator's screens and the
-// editor's, in each style, light and dark, on the demo's made-up data.
+// The views that screenshots.spec.ts saves for CI: every tab, the Log in compact rows, the creator's screens, the
+// editor's and History, in each style, light and dark, on the demo's made-up data.
 import type { Page } from '@playwright/test';
 import { TABS, expect, openView, useSettings } from './fixtures';
 
@@ -67,16 +67,27 @@ export async function creatorScreens(page: Page, path: (screen: string) => strin
 }
 
 /**
- * The editor: a card's menu open on the Log, then Energy's range changed from yesterday, screen 4 with what changes,
- * wide and narrow. Nothing is saved.
+ * The editor: a card's menu open on the Log; Energy's History with Undo's question open on its halfway change; then
+ * its range changed from yesterday, screen 4 with what changes, wide and narrow. Nothing is saved.
  */
 export async function editorScreens(page: Page, path: (screen: string) => string) {
   await openView(page, 'today');
   const energy = page.locator('[id^="card-"]').filter({ has: page.getByText('Energy', { exact: true }) });
   await energy.getByLabel('Options for Energy').click();
   await page.screenshot({ path: path('menu') });
-  await energy.getByRole('button', { name: 'Edit', exact: true }).click();
+  await energy.getByRole('button', { name: 'History', exact: true }).click();
   const d = page.getByRole('dialog');
+  await d
+    .getByRole('button', { name: /^Undo the change of/ })
+    .first()
+    .click();
+  await expect(d.getByRole('group', { name: 'Undo this change' })).toBeVisible();
+  await page.screenshot({ path: path('history') });
+  await d.getByRole('button', { name: 'Cancel' }).click();
+  await d.getByRole('button', { name: 'Close' }).click();
+  await expect(d).toBeHidden();
+  await energy.getByLabel('Options for Energy').click();
+  await energy.getByRole('button', { name: 'Edit', exact: true }).click();
   await d.getByRole('button', { name: '2 Answer' }).click();
   await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('20');
   await d.getByRole('button', { name: '4 Save' }).click();
