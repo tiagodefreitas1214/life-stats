@@ -706,6 +706,13 @@ was built.
   on screen 4). Dropped on a category's head it goes first; on an empty category, into it. A drop that changes
   nothing writes nothing. Esc, leaving the window or a touch taken over puts the row back. The lists' order is set
   with ↑ ↓ only.
+- Built (5.10): "Important" on screen 4 writes `priority` 'high' when on and 'normal' when off; a 'low' one (nothing
+  writes it yet) stays 'low' until the switch is turned on. On the Log the important metrics come first in each
+  category, each part in the user's order; with a list open, in the list's order. Missing data lists them first in
+  each day, and hides nothing. The mark is "★ Important": the star hidden from screen readers, the word read, never
+  inside the user's text. The sentence counts the other important metrics still in use (archived ones aside, the
+  one being edited too) and shows from five of them, next to the switch and in its description; it never blocks.
+  History says "Important: no → yes". Stats, Records and the Timeline keep the categories' order.
 
 **Pause, skip and chains** (steps 5.11 and 5.12)
 

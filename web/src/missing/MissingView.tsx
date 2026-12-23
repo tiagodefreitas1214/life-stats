@@ -1,6 +1,7 @@
 // The Missing data tab: days with required values still blank, newest first, to fill in or skip; and the values
 // skipped on purpose, which stay blank in your data and can be brought back here.
 import { useState } from 'react';
+import { ImportantMark } from '../components/ImportantMark';
 import { DEFS, loggedDay, repository, setSkipped } from '../data';
 import { t } from '../i18n';
 import { goDay } from '../log/session';
@@ -111,6 +112,7 @@ function Chips({
       {blank.metrics.map((m) => (
         <span key={m.key} className="misschip">
           <span data-user-text>{m.label}</span>
+          <ImportantMark on={m.important} />
           <button
             type="button"
             className="linkbtn"

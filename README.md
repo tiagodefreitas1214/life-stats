@@ -127,7 +127,9 @@ value you logged.
   4. **Preview and save:** the card as the Log will draw it and a line of Stats. Then whether it is required, what a
      day with nothing logged shows, its category (or "New category…", a name and a colour, made with the metric
      when you save), an icon (about 60, found by a word in English or Spanish), a
-     colour (one of 8, or its category's), and under "More" its short name, hint, which way is good, how it sums up
+     colour (one of 8, or its category's), whether it is **Important** (it comes first in its category on the Log and
+     in Missing data, marked "★ Important"; from the sixth one a sentence says that if everything is important,
+     nothing is, and never stops the save), and under "More" its short name, hint, which way is good, how it sums up
      and its first day.
 - **Icons** show beside the metric's name on its Log card, its Stats card and chart, the Timeline's month in numbers
   and Settings → Metrics. A level's name can be an emoji ("😀"); one with no letter or digit needs a description,

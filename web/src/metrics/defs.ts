@@ -24,6 +24,14 @@ export const liveVersions = (def: MetricDef): MetricVersionRow[] =>
   def.versions.filter((v) => v.deleted_at === null).sort(byStart);
 
 /** The metric's first day: its first live version's valid_from (ADR 0015: tracked_from is gone). */
+/** "Important" (step 5.10): its priority is 'high'. */
+export const isImportant = (def: MetricDef): boolean => def.metric.priority === 'high';
+
+/** `items` with the important ones first, each part in the order it had (the user's order). */
+export function importantFirst<T>(items: readonly T[], important: (item: T) => boolean): T[] {
+  return [...items.filter(important), ...items.filter((x) => !important(x))];
+}
+
 export const firstDay = (def: MetricDef): Day | null => liveVersions(def)[0]?.valid_from ?? null;
 
 /**

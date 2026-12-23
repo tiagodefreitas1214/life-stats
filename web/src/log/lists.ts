@@ -4,6 +4,9 @@
 //   it, and one line says how many the list hides that are still to answer.
 // - "Delete this day" still means the whole day: its confirmation says how many of the day's values are not on screen.
 // - The choice is the device setting `logList`, kept as soon as a chip is pressed.
+// - Shown or not through a list, the important metrics (step 5.10) come first in each category, each part in the
+//   order the user gave (the categories' own, or the list's).
+import { importantFirst, isImportant } from '../metrics/defs';
 import { activeGroups, loggedDay, repository, setLogList, type CategoryWithSlot } from '../data';
 import type { ListDef } from '../repository/lists';
 import { isAnswered, shownOf, type Card, type Draft } from './model';
@@ -12,16 +15,18 @@ export interface LogGroup {
   cat: CategoryWithSlot;
   /** Every card of the category: what its "x / y done" counts. */
   all: Card[];
-  /** The cards the Log shows: all of them, or the open list's, in its order. */
+  /** The cards the Log shows: all of them, or the open list's, in its order; the important ones first. */
   cards: Card[];
 }
+
+const first = (cards: readonly Card[]) => importantFirst(cards, (c) => isImportant(c.def));
 
 /** The groups the Log draws with `list` open (null: every metric), and the cards it hides. */
 export function filterGroups(
   groups: readonly { cat: CategoryWithSlot; cards: Card[] }[],
   list: ListDef | null,
 ): { shown: LogGroup[]; hidden: Card[] } {
-  if (!list) return { shown: groups.map((g) => ({ cat: g.cat, all: g.cards, cards: g.cards })), hidden: [] };
+  if (!list) return { shown: groups.map((g) => ({ cat: g.cat, all: g.cards, cards: first(g.cards) })), hidden: [] };
   const place = new Map(list.metrics.map((id, i) => [id, i]));
   const hidden: Card[] = [];
   const shown: LogGroup[] = [];
@@ -30,7 +35,7 @@ export function filterGroups(
       .filter((c) => place.has(c.def.metric.id))
       .sort((a, b) => place.get(a.def.metric.id)! - place.get(b.def.metric.id)!);
     hidden.push(...g.cards.filter((c) => !place.has(c.def.metric.id)));
-    if (cards.length) shown.push({ cat: g.cat, all: g.cards, cards });
+    if (cards.length) shown.push({ cat: g.cat, all: g.cards, cards: first(cards) });
   }
   return { shown, hidden };
 }

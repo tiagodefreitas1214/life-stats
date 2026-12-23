@@ -8,7 +8,7 @@
 import { t } from '../i18n';
 import { MAX_NAME, WHEN_BLANK, type Issue } from '../metrics/validate';
 import { newId } from '../model/ids';
-import type { Better, Day, DaysLimit, MetricType, WhenBlank } from '../model/types';
+import type { Better, Day, DaysLimit, MetricType, Priority, WhenBlank } from '../model/types';
 import { answerWith } from '../repository/edit';
 import { onMeasure, type Measure } from '../repository/goals';
 import type { AnswerFields, GoalDraft, GoalFields, MetricDraft } from '../repository/types';
@@ -103,6 +103,8 @@ export interface Form {
   icon: string | null;
   /** The colour's name (colors.ts), or none: the category's colour. */
   color: string | null;
+  /** "Important" (step 5.10): first in its category on the Log and in Missing data; its priority 'high'. */
+  important: boolean;
   better: Better;
   /** True while "which way is good" holds what a goal filled in, or nothing chosen: a goal may fill it in again. */
   betterAuto: boolean;
@@ -173,6 +175,7 @@ export function newForm(name: string, today: Day): Form {
     newCategory: null,
     icon: null,
     color: null,
+    important: false,
     better: 'neither',
     betterAuto: true,
     betterKept: null,
@@ -259,6 +262,7 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     newCategory: null,
     icon: d.metric.icon,
     color: d.metric.color,
+    important: d.metric.priority === 'high',
     better: d.metric.better,
     // What the metric says is the user's: a goal fills in "which way is good" only where it says "neither".
     betterAuto: d.metric.better === 'neither',
@@ -468,8 +472,15 @@ export interface Drafted {
   problems: Problem[];
 }
 
-/** What a new metric has that the screens don't ask yet: its priority comes with step 5.10. */
+/** What a new metric has that the screens don't ask. */
 const NEW_METRIC = { icon: null, color: null, priority: 'normal', in_records: 1 } as const;
+
+/**
+ * The priority the switch gives: 'high' when on; off, 'normal', or 'low' kept as stored (nothing offers it yet, but
+ * an edit that didn't touch the switch must not change it).
+ */
+const priorityOf = (important: boolean, stored: Priority | undefined): Priority =>
+  important ? 'high' : stored === 'low' ? 'low' : 'normal';
 
 /** The metric the form describes: for the Repository's createMetric, or editMetric when it has a base. */
 export function draftOfForm(f: Form): Drafted {
@@ -502,6 +513,7 @@ export function draftOfForm(f: Form): Drafted {
         category_id: f.categoryId,
         icon: f.icon,
         color: f.color,
+        priority: priorityOf(f.important, base?.metric.priority),
         better: f.better,
         // Only an amount offers the choice (another answer keeps what was stored); a stored amount with no choice is
         // averaged, and stays so while the form says "average".

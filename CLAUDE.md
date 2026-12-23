@@ -170,7 +170,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `inGoalUnit`), streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build definitions with
     `testing/metric.ts`.
   - One folder per view, its rules (no DOM) next to its components: `log/` (a card per metric drawn with the version
-    in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; the draft
+    in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; in each
+    category the important ones first (priority 'high', screen 4's "Important"; `importantFirst` in `metrics/defs.ts`),
+    marked "★ Important" in words (`components/ImportantMark.tsx`), each part in the user's order; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
     from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Archive and Delete, Archive
@@ -206,7 +208,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the
-    readings), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
+    readings, the important ones first in each day), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
     goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
     name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `dragOrder.ts`, where a dragged

@@ -5,14 +5,15 @@
 // "required" on; a metric that already has the word can be opened in the editor instead.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DEFS, putDeleted, putMetric } from '../data';
 import { LogView } from '../log/LogView';
 import { loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
-import { logged, memoryRepository, seedStore } from '../testing/fixtures';
+import { logged, memoryRepository, seedStore, type EditableRows } from '../testing/fixtures';
+import { TEST_DEFS } from '../testing/definitions';
 import { metricId } from '../testing/local';
 import { versionOn } from '../metrics/defs';
 import { EditorHost } from './Creator';
@@ -543,4 +544,65 @@ test('a goal since the start: the past judged again shows before saving, and the
   const [change] = await repo.getHistory(metricId('gym'));
   expect(change!.from).toBe('2026-11-01');
   expect((await stored('gym')).goals.filter((g) => g.deleted_at === null)).toHaveLength(1);
+});
+
+test('screen 4: "Important" shows on the preview, says what it does, and is saved as a high priority', async () => {
+  await open();
+  type('Name', 'Walks');
+  next();
+  pick(/^Yes \/ no/);
+  next();
+  next();
+  const important = screen.getByRole('switch', { name: 'Important' }) as HTMLInputElement;
+  expect(important.checked).toBe(false);
+  const hint = document.getElementById(important.getAttribute('aria-describedby')!)!;
+  expect(hint.textContent).toBe('It comes first in its category on the Log, and first in Missing data.');
+  const card = () => screen.getByRole('region', { name: 'Preview' }).querySelector<HTMLElement>('.metric')!;
+  expect(card().querySelector('.importantmark')).toBeNull();
+  fireEvent.click(important);
+  expect(card().querySelector('.importantmark')!.textContent).toBe('★ Important');
+  expect(hint.textContent).not.toContain('already'); // no other important metric
+  await act(async () => press('Save'));
+  expect((await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Walks')!.metric.priority).toBe('high');
+});
+
+describe('from the sixth important metric', () => {
+  /** Five important metrics in use, and an archived one, which the Log no longer shows. */
+  const fiveImportant = (rows: EditableRows) => {
+    for (const m of rows.metrics) {
+      if (['Sleep', 'Gym', 'Coffee', 'Screen time', 'Happiness', 'Reading'].includes(m.name)) m.priority = 'high';
+      if (m.name === 'Reading') Object.assign(m, { state: 'archived', archived_at: '2026-12-03T10:00:00.000Z' });
+    }
+  };
+  const sentence = 'You already have 5 important metrics. If everything is important, nothing is.';
+  beforeEach(() => {
+    repo = memoryRepository(TEST_DEFS, [], fiveImportant);
+    seedStore({ repository: repo, define: fiveImportant });
+  });
+
+  test('a sixth says so next to the switch, and is saved all the same', async () => {
+    await openEdit('energy');
+    const important = screen.getByRole('switch', { name: 'Important' });
+    expect(screen.queryByText(sentence, { exact: false })).toBeNull();
+    fireEvent.click(important);
+    const hint = document.getElementById(important.getAttribute('aria-describedby')!)!;
+    expect(hint.textContent).toContain(sentence);
+    expect(within(hint).getByRole('status').textContent).toBe(' ' + sentence);
+    const changes = within(screen.getByRole('region', { name: 'What changes' }));
+    expect(changes.getAllByRole('listitem').map((li) => li.textContent)).toContain('Important: no → yes');
+    await save();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect((await stored('energy')).metric.priority).toBe('high');
+    // Opened again it says so at once; switched off, it says nothing.
+    await act(() => openEditor(metricId('energy')));
+    expect(screen.getByText(sentence, { exact: false })).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: 'Important' }));
+    expect(screen.queryByText(sentence, { exact: false })).toBeNull();
+  });
+
+  test('one of the five, edited, is not counted against itself', async () => {
+    await openEdit('sleep');
+    expect((screen.getByRole('switch', { name: 'Important' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByText(/already have/)).toBeNull();
+  });
 });

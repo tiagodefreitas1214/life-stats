@@ -149,11 +149,16 @@ export function Switch(p: {
           role="switch"
           id={inputId(p.field)}
           checked={p.on}
+          aria-describedby={p.hint ? inputId(p.field) + '-hint' : undefined}
           onChange={(e) => p.onChange(e.currentTarget.checked)}
         />
         <span>{p.label}</span>
       </label>
-      {p.hint ? <div className="hint">{p.hint}</div> : null}
+      {p.hint ? (
+        <div className="hint" id={inputId(p.field) + '-hint'}>
+          {p.hint}
+        </div>
+      ) : null}
       <FieldProblems field={p.field} />
     </div>
   );

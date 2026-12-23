@@ -290,6 +290,25 @@ describe('editing', () => {
     expect(draftOf(withChange(opened('sleep'), { name: 'Rest' })).metric.icon).toBe('moon');
   });
 
+  test('"Important" is the priority: on, high; off, normal; a low one stays low until it is switched on', () => {
+    expect(draftOf(picked('bool')).metric.priority).toBe('normal');
+    expect(draftOf(picked('bool', { important: true })).metric.priority).toBe('high');
+    seedStore({
+      define: (rows) => {
+        rows.metrics.find((m) => m.name === 'Sleep')!.priority = 'high';
+        rows.metrics.find((m) => m.name === 'Gym')!.priority = 'low';
+      },
+    });
+    expect(opened('sleep').important).toBe(true);
+    expect(draftOf(withChange(opened('sleep'), { important: false })).metric.priority).toBe('normal');
+    expect(opened('gym').important).toBe(false);
+    expect(draftOf(withChange(opened('gym'), { name: 'Run' })).metric.priority).toBe('low');
+    expect(draftOf(withChange(opened('gym'), { important: true })).metric.priority).toBe('high');
+    expect(
+      draftOf(withChange(withChange(opened('gym'), { important: true }), { important: false })).metric.priority,
+    ).toBe('low');
+  });
+
   test('a rating’s new range proposes the same goal on it, until the goal is typed over', () => {
     seedStore({
       defs: {

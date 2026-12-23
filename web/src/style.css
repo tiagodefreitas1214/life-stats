@@ -3911,6 +3911,24 @@ form.ed-body .del-actions {
   vertical-align: middle;
   white-space: nowrap;
 }
+/* An important metric's mark (step 5.10): the star and the word, outlined in the accent, so it reads apart from
+   "Archived"; on a card it sits beside the name, and goes under it when the name is long. */
+.importantmark {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+.metric .namerow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 2px;
+}
+.metric .namerow .importantmark {
+  margin-left: 0;
+}
+.metric .namerow .name {
+  margin-right: 6px;
+}
 /* The message after an action done at once, with its Undo: at the bottom, over the page, never over a dialog. */
 .noticebar {
   position: fixed;

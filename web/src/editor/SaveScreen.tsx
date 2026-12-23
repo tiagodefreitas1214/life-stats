@@ -1,6 +1,6 @@
 // Screen 4: the preview and the last fields. The Log's own card for the metric as it would be saved, its line of
-// Stats in words, and what is already filled in: required, what a day with nothing logged shows, the category, the
-// icon and the colour; under
+// Stats in words, and what is already filled in: required, what a day with nothing logged shows, "Important", the
+// category, the icon and the colour; under
 // "More", which way is good, average or total, the first day, a short name and a description. Editing, it asks from
 // when a change that starts from a day applies, and lists what the edit will do. Then what is still in the way, and
 // Save (in the dialog's footer).
@@ -11,6 +11,7 @@ import {
   categoryColor,
   categoryLabel,
   DEFS,
+  isArchived,
   isOther,
   nextCategoryColor,
   nextSlotColor,
@@ -21,7 +22,7 @@ import { t } from '../i18n';
 import { MetricCard } from '../log/MetricCard';
 import { cardOf, shownOf } from '../log/model';
 import { logSource, weekLine } from '../log/week';
-import type { MetricDef } from '../metrics/defs';
+import { isImportant, type MetricDef } from '../metrics/defs';
 import { addDays } from '../metrics/calendar';
 import { readDays, type MetricLog } from '../metrics/reading';
 import { MAX_NAME } from '../metrics/validate';
@@ -30,7 +31,7 @@ import type { Day, WhenBlank } from '../model/types';
 import type { Answer } from '../repository/types';
 import { daysInclusive } from '../util';
 import { Choice, Field, FieldProblems, inputId, Switch, TextBox } from './fields';
-import { blankChoices } from './form';
+import { blankChoices, type Form } from './form';
 import type { FieldLine } from './entries';
 import { sideWords, type GoalPreview } from './goalPreview';
 import { Words } from './History';
@@ -53,6 +54,8 @@ export interface Said {
 
 interface SaveProps extends ScreenProps {
   def: MetricDef | null;
+  /** Editing: the metric's id (null for a new one), left out of the count of the other important metrics. */
+  self: string | null;
   warnings: readonly string[];
   blockers: readonly Blocker[];
   onGo: (screen: 1 | 2 | 3 | 4) => void;
@@ -114,6 +117,13 @@ export function SaveScreen(props: SaveProps) {
         onChange={(required) => change({ required })}
       />
       {form.required ? null : <BlankField form={form} change={change} problems={problems} />}
+      <Switch
+        field="important"
+        on={form.important}
+        label={t('editor.save.important')}
+        hint={<ImportantHint form={form} self={props.self} />}
+        onChange={(important) => change({ important })}
+      />
 
       <CategoryField form={form} change={change} problems={problems} />
       <IconField value={form.icon} onChange={(icon) => change({ icon })} problems={problems} />
@@ -382,6 +392,27 @@ export function PreviewCard({
 
 /** The choice for a category made here: not a category's id. */
 const NEW = 'new-category';
+
+/** What "Important" does; from the sixth important metric, a word against making everything important (it never
+ * blocks the save). */
+function ImportantHint({ form, self }: { form: Form; self: string | null }) {
+  const others = form.important ? importantOthers(self) : 0;
+  return (
+    <>
+      {t('editor.save.importantHint')}
+      <span role="status">
+        {others >= TOO_MANY_IMPORTANT ? ' ' + t('editor.save.tooImportant', { count: others }) : ''}
+      </span>
+    </>
+  );
+}
+
+/** From this many other important metrics on, the sentence shows (step 5.10: "from the sixth one"). */
+const TOO_MANY_IMPORTANT = 5;
+
+/** How many metrics other than `self` are important and still asked for (not archived). */
+const importantOthers = (self: string | null): number =>
+  (DEFS?.metrics ?? []).filter((d) => d.metric.id !== self && isImportant(d) && !isArchived(d)).length;
 
 /**
  * The category: each live one in use in its order, "Other" where it was put (a metric in it has none), then "New category…",
