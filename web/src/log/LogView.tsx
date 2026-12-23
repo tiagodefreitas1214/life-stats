@@ -9,7 +9,7 @@ import { CatHead } from '../components/CatHead';
 import { catVars, DEFS, groupedDefs, loggedDay, today } from '../data';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
-import { openCreator, openEditor } from '../editor/open';
+import { openCreator, openEditor, openHistory } from '../editor/open';
 import type { MetricDef } from '../metrics/defs';
 import { addDays, longDate, scrollToView } from '../util';
 import { MetricCard } from './MetricCard';
@@ -176,8 +176,8 @@ function LogCard({ card, day, draft }: { card: Card; day: string; draft: Draft }
 }
 
 /**
- * A card's menu, as a disclosure: Edit opens the editor (History comes in step 5.4d, Archive and Delete in 5.6). It
- * closes once a choice is made, and with Escape.
+ * A card's menu, as a disclosure: Edit opens the editor, History the metric's history with its Undo (Archive and
+ * Delete come in step 5.6). It closes once a choice is made, and with Escape.
  */
 function CardMenu({ def }: { def: MetricDef }) {
   const name = def.metric.name;
@@ -204,6 +204,15 @@ function CardMenu({ def }: { def: MetricDef }) {
           }}
         >
           {t('log.edit')}
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            close(e);
+            void openHistory(def.metric.id);
+          }}
+        >
+          {t('history.open')}
         </button>
       </div>
     </details>

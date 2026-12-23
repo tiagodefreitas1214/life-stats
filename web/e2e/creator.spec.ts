@@ -1,6 +1,8 @@
-// The creator in the real page, on the demo: one metric of each answer, made in four screens from the end of the Log,
-// shows on the Log with its own control, in Stats, in Records and in Settings → Metrics, and stays after a reload. The
-// keyboard can do all of it, and Escape asks before closing with something typed.
+// The creator, the editor and History in the real page, on the demo: one metric of each answer, made in four screens
+// from the end of the Log, shows on the Log with its own control, in Stats, in Records and in Settings → Metrics, and
+// stays after a reload. The keyboard can do all of it, and Escape asks before closing with something typed. Each
+// answer is then changed from a day and for every day, and the older change undone from History; a value logged
+// before a same-day change of type still reads.
 import type { Locator, Page } from '@playwright/test';
 import { expect, openView, test } from './fixtures';
 
@@ -171,4 +173,159 @@ test('a rating’s range changed from a past day: what changes is said before sa
   await expect(energy.getByRole('slider', { name: 'Energy' })).toHaveAttribute('max', '20');
   await page.reload();
   await expect(energy.getByRole('slider', { name: 'Energy' })).toHaveAttribute('max', '20');
+});
+
+/** Pick a choice in a Log card's menu. */
+async function fromMenu(page: Page, name: string, choice: 'Edit' | 'History') {
+  const c = card(page, name);
+  await c.getByLabel(`Options for ${name}`).click();
+  await c.getByRole('button', { name: choice, exact: true }).click();
+}
+
+/** Change a metric in the editor, which opens on screen 4: `steps` on its screens, then Save from screen 4. */
+async function edit(page: Page, name: string, steps: (d: Locator) => Promise<void>) {
+  await fromMenu(page, name, 'Edit');
+  const d = dialog(page);
+  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await steps(d);
+  await d.getByRole('button', { name: '4 Save' }).click();
+  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(d).toBeHidden();
+}
+const onScreen = (d: Locator, screen: '1 Name' | '2 Answer') => d.getByRole('button', { name: screen }).click();
+
+/**
+ * Undo the older of a metric's two changes from its History, the newer one standing on top of it: the question says
+ * what the undo will do first; then the undo is an entry of its own, and the older one is marked undone.
+ */
+async function undoOlder(page: Page, name: string, said?: RegExp) {
+  await fromMenu(page, name, 'History');
+  const d = dialog(page);
+  await expect(d.getByRole('heading', { name: 'History' })).toBeFocused();
+  const entries = d.locator('.hist > li');
+  await expect(entries).toHaveCount(3);
+  await expect(entries.nth(2)).toContainText(/^Created, starting/);
+  await entries
+    .nth(1)
+    .getByRole('button', { name: /^Undo the change of/ })
+    .click();
+  const question = d.getByRole('group', { name: 'Undo this change' });
+  await expect(question).toContainText('Each field this change set goes back to what it was before it.');
+  if (said) await expect(question).toContainText(said);
+  await question.getByRole('button', { name: 'Undo this change' }).click();
+  await expect(entries).toHaveCount(4);
+  await expect(entries.nth(0)).toContainText(/^Undid the change of/);
+  await expect(entries.nth(2)).toContainText('Undone');
+  await d.getByRole('button', { name: 'Close' }).click();
+  await expect(d).toBeHidden();
+}
+
+test('each answer changed from a day and for every day, then the older change undone from History', async ({
+  page,
+}) => {
+  test.slow(); // four metrics, each made, changed twice and undone
+  await openView(page, 'today');
+
+  // Yes / no: required from today, then its word for yes; the undo takes "required" back and keeps the word.
+  await create(page, 'Stretched', /^Yes \/ no/);
+  await edit(page, 'Stretched', (d) => d.getByRole('switch', { name: 'Required' }).check());
+  await edit(page, 'Stretched', async (d) => {
+    await onScreen(d, '2 Answer');
+    await d.getByRole('textbox', { name: 'Word for yes' }).fill('Stretched it');
+  });
+  await undoOlder(page, 'Stretched');
+  expect(await buttons(card(page, 'Stretched').getByRole('group', { name: 'Stretched' }))).toEqual([
+    'Stretched it',
+    'Not done',
+  ]);
+  await fromMenu(page, 'Stretched', 'Edit');
+  await expect(dialog(page).getByRole('switch', { name: 'Required' })).not.toBeChecked();
+  await page.keyboard.press('Escape'); // nothing typed: it closes at once
+  await expect(dialog(page)).toBeHidden();
+
+  // An amount: a unit of another size, a new measurement, then its name; the undo brings the old unit back.
+  await create(page, 'Pages', /^Amount/, (d) => d.getByRole('textbox', { name: 'Unit' }).fill('pages'));
+  await edit(page, 'Pages', async (d) => {
+    await onScreen(d, '2 Answer');
+    await d.getByRole('textbox', { name: 'Unit' }).fill('chapters');
+    await d.getByRole('radio', { name: /^A unit of another size/ }).check();
+  });
+  await edit(page, 'Pages', async (d) => {
+    await onScreen(d, '1 Name');
+    await d.getByRole('textbox', { name: 'Name' }).fill('Book pages');
+  });
+  await undoOlder(page, 'Book pages', /a new measurement/);
+  await expect(card(page, 'Book pages').locator('.unit')).toHaveText('pages');
+
+  // A rating: a new range from today, then its name; the undo brings the old range back under the new name.
+  await create(page, 'Calm', /^Rating/, async (d) => {
+    await d.getByRole('textbox', { name: 'Lowest', exact: true }).fill('1');
+    await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('5');
+    await d.getByRole('textbox', { name: 'Step', exact: true }).fill('1');
+  });
+  await edit(page, 'Calm', async (d) => {
+    await onScreen(d, '2 Answer');
+    await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('7');
+  });
+  expect(await buttons(card(page, 'Calm').getByRole('group', { name: 'Calm' }))).toHaveLength(7);
+  await edit(page, 'Calm', async (d) => {
+    await onScreen(d, '1 Name');
+    await d.getByRole('textbox', { name: 'Name' }).fill('Calmness');
+  });
+  await undoOlder(page, 'Calmness', /a new version, 1 to 5\./);
+  expect(await buttons(card(page, 'Calmness').getByRole('group', { name: 'Calmness' }))).toEqual([
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+  ]);
+
+  // Levels: one added from today, then another renamed; the undo takes the added one away and keeps the new name.
+  await create(page, 'Noise', /^Levels/);
+  await edit(page, 'Noise', async (d) => {
+    await onScreen(d, '2 Answer');
+    await d.getByRole('button', { name: '+ Add a level' }).click();
+    await d.getByRole('textbox', { name: 'Name of level 5' }).fill('Loud');
+  });
+  await edit(page, 'Noise', async (d) => {
+    await onScreen(d, '2 Answer');
+    await d.getByRole('textbox', { name: 'Name of level 2' }).fill('Quiet');
+  });
+  await undoOlder(page, 'Noise');
+  expect(await buttons(card(page, 'Noise').getByRole('group', { name: 'Noise' }))).toEqual([
+    'None',
+    'Quiet',
+    'Moderate',
+    'High',
+  ]);
+
+  await page.reload();
+  await expect(card(page, 'Calmness').getByRole('button', { name: '5', exact: true })).toBeVisible();
+  await expect(card(page, 'Calmness').getByRole('button', { name: '6', exact: true })).toHaveCount(0);
+});
+
+test('a value logged, then the type changed the same day: the value still reads, with its mark', async ({ page }) => {
+  await openView(page, 'today');
+  await create(page, 'Glasses', /^Amount/);
+  const box = card(page, 'Glasses').getByRole('textbox', { name: 'Glasses' });
+  await box.fill('3');
+  await box.press('Tab');
+  await expect(page.getByRole('status').filter({ hasText: 'Saved for' })).toBeVisible();
+
+  await fromMenu(page, 'Glasses', 'Edit');
+  const d = dialog(page);
+  await onScreen(d, '2 Answer');
+  await d.getByRole('radio', { name: /^Rating/ }).check();
+  await d.getByRole('button', { name: '4 Save' }).click();
+  await expect(d.locator('.ed-changes')).toContainText('Today’s value won’t count until today is answered again.');
+  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(d).toBeHidden();
+
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    const glasses = card(page, 'Glasses');
+    await expect(glasses).toContainText('Logged when it was measured another way');
+    await expect(glasses).toContainText('3');
+  }
 });

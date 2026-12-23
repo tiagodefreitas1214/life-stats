@@ -1,5 +1,5 @@
-// Screenshots of every tab, the Log in compact rows, the creator's screens and the editor's (wide and narrow), in each
-// style, light and dark, on the demo: CI keeps them with each pull request (the "screenshots" artifact), so a change to
+// Screenshots of every tab, the Log in compact rows, the creator's screens, the editor's (wide and narrow) and History,
+// in each style, light and dark, on the demo: CI keeps them with each pull request (the "screenshots" artifact), so a change to
 // the look can be checked without installing anything.
 // They are pictures to look at, not comparisons: fonts render a little differently on each system.
 import { test } from './fixtures';

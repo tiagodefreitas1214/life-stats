@@ -30,7 +30,7 @@ export interface Preview {
 }
 
 /** What the planner needs, as on `today`, among the metrics the store holds. */
-function contextOf(today: Day, context: EditContext): PlanContext {
+export function contextOf(today: Day, context: EditContext): PlanContext {
   return {
     today,
     now: localStamp(),

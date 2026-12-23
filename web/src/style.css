@@ -3395,6 +3395,75 @@ input.text.ed-num {
   color: var(--muted);
   text-decoration: line-through;
 }
+/* A metric's History: its entries, newest first, each field before → after; an undone one muted; Undo's question
+   boxed under its entry. */
+.hist-status {
+  margin: 0;
+}
+.hist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hist > li {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.hist > li.undone .hist-fields {
+  color: var(--muted);
+}
+.hist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.hist-tag {
+  font-size: calc(12px * var(--text-scale));
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--raised);
+  color: var(--muted);
+}
+.hist-fields,
+.hist-undo ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hist-label {
+  font-weight: 600;
+}
+.hist-theirs {
+  overflow-wrap: anywhere;
+}
+.hist-undo {
+  align-self: stretch;
+  padding: 10px 12px;
+  background: var(--raised);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hist-ask {
+  margin: 0;
+}
+.hist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 /* A card's menu on the Log: ⋯ at its top right, its choices under it. */
 .cardmenu {
   position: relative;

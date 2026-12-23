@@ -175,7 +175,11 @@ function nextPosition(metrics: readonly MetricRow[], except?: string): number {
 }
 
 /** A goal draft as a row's columns, its levels as their scores. */
-function goalColumns(g: GoalDraft, type: MetricVersionRow['type'], scoreOf: (id: string) => number | null): GoalFields {
+export function goalColumns(
+  g: GoalDraft,
+  type: MetricVersionRow['type'],
+  scoreOf: (id: string) => number | null,
+): GoalFields {
   const fields = goalFieldsOf(g);
   if (type !== 'level' || g.direction === 'none') return fields;
   return {

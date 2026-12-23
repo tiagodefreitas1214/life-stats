@@ -11,7 +11,6 @@ import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
 import { draftOf, MetricRefused } from '../repository/edit';
-import { categoryKey } from '../repository/rules';
 import type { EditChoices } from '../repository/types';
 import { useStore } from '../useStore';
 import { scrollToView } from '../util';
@@ -20,32 +19,26 @@ import { effectsOf, isDated, type Effect } from './effects';
 import { inputId, NotesContext, type Problems } from './fields';
 import { draftOfForm, fieldOfIssue, formOfDraft, newForm, screenOf, withChange, type Form, type Problem } from './form';
 import { GoalScreen } from './GoalScreen';
+import { History } from './History';
 import { NameScreen } from './NameScreen';
 import { closeEditor, getEditorState, openEditor, setEditorUnsaved, subscribeEditor, type Editing } from './open';
 import { previewEdit, previewOf } from './preview';
 import { SaveScreen, type Blocker, type Said } from './SaveScreen';
-import { say } from './say';
+import { categoryName, issueText, say } from './say';
 
 type Screen = 1 | 2 | 3 | 4;
 const NO_LOG: MetricLog = new Map();
 const SCREENS: readonly Screen[] = [1, 2, 3, 4];
 
-/** Draws the creator or the editor while it is open; each opening starts a new form. */
+/** Draws the creator, the editor or a metric's History while it is open; each opening starts a new form. */
 export function EditorHost() {
   const s = useSyncExternalStore(subscribeEditor, getEditorState);
+  const shown = s.history ? DEFS?.metrics.find((d) => d.metric.id === s.history!.id) : undefined;
+  if (s.history && shown) return <History key={s.opens} open={s.history} def={shown} />;
   if (!s.open) return null;
   const def = s.editing ? DEFS?.metrics.find((d) => d.metric.id === s.editing!.id) : undefined;
   if (s.editing && !def) return null;
   return <Creator key={s.opens} name={s.name} editing={s.editing && def ? { ...s.editing, def } : null} />;
-}
-
-/** A problem's words in the page's language: its numbers and days written the page's way. */
-export const issueText = (issue: Pick<Issue, 'code' | 'values'>): string => say(issue.code, issue.values);
-
-/** A category's name as the page shows it, "Other" for none. */
-function categoryName(id: string | null): string {
-  const c = id ? DEFS?.categories.find((x) => x.id === id) : undefined;
-  return c ? c.name || categoryKey(c) : t('common.other');
 }
 
 /** The sentences of what an edit will do, at their fields. */

@@ -109,45 +109,42 @@ An import keeps the whole folder as it was next to it, in `LifeStats-before-impo
 
 ## Make it yours
 
-> **Out of date until step 5.4.** The metrics now live in the app's own database (schema version 2,
-> [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md)), not in `config.json`; the metric creator of
-> step 5.4 brings their editor, and this section will then describe it. What follows is the old config's format.
+Every metric is made and changed in the app: the demo's 23 are only examples. No change and no undo ever alters a
+value you logged.
 
-Everything you track is defined in `config.json` in your log's folder (`%APPDATA%\LifeStats\config.json` with the
-Windows app, `data/config.json` from source). Edit it and reload the page (F5); no restart needed.
-
-```json
-{ "key": "water", "label": "Water", "short": "Water", "category": "body", "type": "number", "unit": "L",
-  "step": 0.25, "min": 0, "max": 6, "stat": "avg", "goal": { "floor": 2, "target": 2.5 } }
-```
-
-- `categories` (top level) are the groups, in order: `{ "key": "body", "label": "Body & health" }`. A metric
-  names its group with `category`; one without a known category shows under "Other".
-- `type`: `bool` (yes/no), `number` (a box with − / +), `scale` (buttons from `min` to `max`, or a slider
-  when `step` is below 1, such as `0.25`; the server then accepts only values on that step) or `level` (named
-  levels, stored as 0, 1, 2…: `"levels": ["None", "Low", "Moderate", "High"]`, with an optional `levelHints` for
-  each; give it `"stat": "count"` to count the days above the first level).
-- A yes/no turned into a `level` keeps its history: at the next start each yes becomes level `fromYes` (default 1)
-  and each no becomes 0, after a backup.
-- `stat`: `sum`, `count` (yes-days), `countAtLeast` (days at or above `threshold`) or `avg`.
-- `goal`: `{ "floor": 5, "target": 8 }` on the average, or with `"per": "week"` for a weekly goal (scaled to any
-  range). `"lowerIsBetter": true` turns the target into a limit to stay under, such as screen time.
-- `integer: true` accepts whole numbers only; `emptyValue: 0` records 0 when a saved day leaves it blank.
-- `required: true` lists the metric under **Missing data** when it's blank (from `requiredFrom`, or the
-  metric's own `since` date).
-- A yes/no can have `plainCount: true` (just count the days), `yesLabel` / `noLabel`, and
-  `countsAsDone: false` (left out of the "x / y done" count).
-- `"timeFormat": "hm"` shows hours as hours and minutes and accepts `3:45`, `3h45` or `45m`.
-- `"records": false` leaves a metric out of the Records tab.
-- `eventTags` (top level) sets the timeline tags, and `eventMarkersOn` the categories whose charts show
-  timeline events (default `["mood"]`).
-- `dayStartsAtHour` (default 4): before that hour, it still counts as the previous day.
-- Mood is rated from 0 to 10: 0 is the worst possible day, or "none at all" where higher is worse, such as
-  stress and sadness. **Anger** has four levels (None, Low, Moderate, High) and **Sadness** is a 0–10
-  slider that stays "not rated" until you move it.
-- Removing a metric hides it but never deletes its old data. To rename a metric's `key`, add the old one as
-  `"renamedFrom": ["oldkey"]` and restart: its values move to the new key once, after a backup. A page left
-  open while the metrics changed can't save until it's reloaded, so it never blanks a metric it doesn't know.
+- **Make one** with "+ New metric", at the end of the Log or in Settings → Metrics, in four screens:
+  1. **Name.** If you already have a metric by that name, it offers to open it instead.
+  2. **How you answer:**
+     - yes / no, with your own word for each;
+     - an amount, with its unit, decimals and limits, typed or tapped +1;
+     - a rating, with its lowest, highest and step (up to 7 values get a button each; more get a slider);
+     - levels: 2 to 10 named steps, the lowest first.
+  3. **A goal, or none:** reach, stay under, stay between, a total, an average, a number of days, or "none at all".
+     Each has its period and an optional ideal, and shows an example in your own unit.
+  4. **Preview and save:** the card as the Log will draw it and a line of Stats. Then whether it is required, what a
+     day with nothing logged shows, its category, and under "More" its short name, hint, which way is good, how it
+     sums up and its first day.
+- **Change one** with Edit, in each Log card's ⋯ menu or in Settings → Metrics.
+  - The editor opens on the last screen, and the step bar reaches every screen.
+  - Before you save, it says what will change, with counts from your log ("22 days from 1 Dec were logged on 0 to
+    5…"). An edit that changes nothing writes nothing.
+  - **For every day:** names, words, hints, the unit written differently, the category and the first day.
+  - **From a day,** today or one you pick: a new type or range, a unit of another size, required, what a day with
+    nothing logged shows, a goal, and levels added or retired.
+    - The days logged before keep their own measurement, shown with a mark.
+    - A new range is compared by percentage, and proposes the same goal on it (3 of 5 becomes 6 of 10).
+    - A new type, or a unit of another size, starts again, so the editor offers "Start today instead".
+  - **Levels** can be renamed, reordered, added and retired. Once something is logged, a new order asks whether
+    only the order on screen changes, or the ranking too (goals follow their level).
+- **Order:** Move up and Move down in Settings → Metrics, within a category. The order is not part of History.
+- **History,** in each card's ⋯ menu and in Settings → Metrics: every change, newest first, each field before and
+  after.
+  - **Undo** first says what it will do, with the same counts as an edit, and names what stays because a later
+    change set it again.
+  - An undo is a change of its own, so it can be undone too.
+  - An undo that would no longer fit (a later change built on it) says which change to undo first, and writes
+    nothing.
+- Coming next: goal history (step 5.5), then archive, delete and restore (5.6).
 
 ## How the numbers work
 

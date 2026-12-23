@@ -139,14 +139,17 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
-    from the store or from a log of its own; each card's menu, ⋯, holds Edit), `editor/` (the creator and the
-    editor: one `<dialog>`, `Creator.tsx`, with four screens over one form, `form.ts`: its defaults per answer, the
-    goals each answer offers, a metric's draft as a form and back, keeping what the form doesn't show, the draft it
-    sends; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its field, and gives
-    the preview's Stats line and each goal's example; editing opens on screen 4, and `effects.ts` says before saving
-    what the edit changes, with counts from the log, each sentence under its field and again above Save; `say.ts`
-    puts numbers and days in an issue's or an effect's words; `open.ts` opens it, from "+ New metric" on the Log and
-    in Settings → Metrics, `settings/Metrics.tsx`, which also moves a metric up or down in its category), `stats/`, `correlations/` (inside Stats:
+    from the store or from a log of its own; each card's menu, ⋯, holds Edit and History), `editor/` (the creator,
+    the editor and History: one `<dialog>`, `Creator.tsx`, with four screens over one form, `form.ts`: its defaults
+    per answer, the goals each answer offers, a metric's draft as a form and back, keeping what the form doesn't
+    show, the draft it sends; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its
+    field, and gives the preview's Stats line and each goal's example; editing opens on screen 4, and `effects.ts`
+    says before saving what the edit changes, with counts from the log, each sentence under its field and again
+    above Save; `History.tsx` lists a metric's changes, each field before and after in words (`entries.ts`, the
+    user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
+    can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
+    metric" and each card's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a
+    metric up or down in its category), `stats/`, `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the
@@ -167,7 +170,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
 - **Tests**: the page's next to their modules
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
   `web/src/testing/` (the tests' metrics in the model's own form, `definitions.ts`, with ids derived from their
-  keys; `seedStore()`, `logged()`, `defOf()`, `localRepository()`, `fakeToday()`, and what is undone after each
+  keys, categories' too; `seedStore()`, `logged()`, `defOf()`, `localRepository()`, `fakeToday()`, and what is undone after each
   test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`
   and `choose()` in `fixtures.ts`); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
   random definitions the validator accepts (a fixed seed), with values that fit and values that don't: nothing may

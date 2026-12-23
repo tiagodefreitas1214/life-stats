@@ -1,7 +1,8 @@
 // The test definitions (testing/definitions.ts) as the data model's rows, and a LocalRepository for a test on SQLite
 // WASM in memory with them written in: the contract tests run the fake (testing/fixtures.ts) on the same rows. A
-// metric's id, its first version's and its levels' are derived from its key (metricId, versionId, levelId), so a test
-// names them the same way in both, and can write a logged day without reading the definitions first.
+// metric's id, its first version's, its levels' and a category's are derived from their keys (metricId, versionId,
+// levelId, categoryId), so a test names them the same way in both, and the store a test seeds names them as the
+// repository it hands over does.
 import type { SqlDriver, Statement } from '../db/driver';
 import { memoryDriver } from '../db/memory';
 import { openDatabase } from '../model/database';
@@ -21,6 +22,8 @@ export const metricId = (key: string) => derivedId('test_metric', key);
 export const versionId = (key: string) => derivedId('test_version', key);
 /** The id of a test metric's level, by its name. */
 export const levelId = (key: string, name: string) => derivedId('test_level', key, name);
+/** The id of a test category, by its key. */
+export const categoryId = (key: string) => derivedId('test_category', key);
 
 /** The rows that describe `defs`' categories, tags, metrics and settings. Every metric is measured from its start. */
 export function definitionRows(defs: TestDefs, rows: RowMaker): DefinitionRows {
@@ -37,7 +40,7 @@ export function definitionRows(defs: TestDefs, rows: RowMaker): DefinitionRows {
   };
   const categoryIds = new Map<string, string>();
   (defs.categories ?? []).forEach(([key, name], position) => {
-    const row = rows.category({ name, position });
+    const row = rows.category({ id: categoryId(key), name, position });
     categoryIds.set(key, row.id);
     out.categories.push(row);
   });

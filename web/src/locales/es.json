@@ -949,6 +949,55 @@
       "empty_value": "lo que cuenta un día sin nada registrado"
     }
   },
+  "history": {
+    "open": "Historial",
+    "openLabel": "Historial de {{name}}",
+    "title": "Historial",
+    "entries_one": "1 entrada",
+    "entries_other": "{{count}} entradas",
+    "when": "{{day}}, {{time}}",
+    "created": "Creada, desde el {{day}}",
+    "createdAny": "Creada",
+    "changed": "Cambiada",
+    "changedFrom": "Cambiada, desde el {{day}}",
+    "undid": "Se deshizo el cambio del {{when}}",
+    "undidAny": "Se deshizo un cambio",
+    "undone": "Deshecho",
+    "none": "ninguno",
+    "yes": "sí",
+    "no": "no",
+    "field": {
+      "type": "Respuesta",
+      "time_format": "Horas escritas como",
+      "empty_value": "Un día sin nada registrado cuenta como",
+      "levels": "Niveles",
+      "icon": "Icono",
+      "color": "Color",
+      "priority": "Prioridad",
+      "in_records": "En Récords"
+    },
+    "timeFormat": {
+      "hm": "horas y minutos (3:45)",
+      "decimal": "un número (3,75)"
+    },
+    "whenBlank": {
+      "default": "su valor por defecto",
+      "blank": "en blanco",
+      "last": "el último valor registrado"
+    },
+    "priority": {
+      "high": "alta",
+      "normal": "normal",
+      "low": "baja"
+    },
+    "undo": "Deshacer",
+    "undoLabel": "Deshacer el cambio del {{when}}",
+    "undoTitle": "Deshacer este cambio",
+    "undoQuestion": "Cada campo que fijó este cambio vuelve a lo que era antes de él.",
+    "undoConfirm": "Deshacer este cambio",
+    "kept": "Un cambio posterior volvió a fijar estos, así que se quedan como están: {{fields}}.",
+    "undoneStatus": "Deshecho. Lo deshecho también queda en el historial, y se puede deshacer."
+  },
   "issue": {
     "nameLength": "Un nombre tiene de 1 a {{max}} caracteres, y no solo espacios.",
     "summaryNotAmount": "Solo una cantidad se resume como total o como media.",

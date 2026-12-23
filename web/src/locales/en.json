@@ -949,6 +949,55 @@
       "empty_value": "what a day with nothing logged counts as"
     }
   },
+  "history": {
+    "open": "History",
+    "openLabel": "History of {{name}}",
+    "title": "History",
+    "entries_one": "1 entry",
+    "entries_other": "{{count}} entries",
+    "when": "{{day}}, {{time}}",
+    "created": "Created, starting {{day}}",
+    "createdAny": "Created",
+    "changed": "Changed",
+    "changedFrom": "Changed, from {{day}}",
+    "undid": "Undid the change of {{when}}",
+    "undidAny": "Undid a change",
+    "undone": "Undone",
+    "none": "none",
+    "yes": "yes",
+    "no": "no",
+    "field": {
+      "type": "Answer",
+      "time_format": "Times written as",
+      "empty_value": "A day with nothing logged counts as",
+      "levels": "Levels",
+      "icon": "Icon",
+      "color": "Colour",
+      "priority": "Priority",
+      "in_records": "In Records"
+    },
+    "timeFormat": {
+      "hm": "hours and minutes (3:45)",
+      "decimal": "a number (3.75)"
+    },
+    "whenBlank": {
+      "default": "its default",
+      "blank": "blank",
+      "last": "the last value logged"
+    },
+    "priority": {
+      "high": "high",
+      "normal": "normal",
+      "low": "low"
+    },
+    "undo": "Undo",
+    "undoLabel": "Undo the change of {{when}}",
+    "undoTitle": "Undo this change",
+    "undoQuestion": "Each field this change set goes back to what it was before it.",
+    "undoConfirm": "Undo this change",
+    "kept": "A later change set these again, so they stay as they are: {{fields}}.",
+    "undoneStatus": "Undone. The undo is in the history too, and can be undone."
+  },
   "issue": {
     "nameLength": "A name has 1 to {{max}} characters, not only spaces.",
     "summaryNotAmount": "Only an amount can be summed up as a total or an average.",
