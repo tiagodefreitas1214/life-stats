@@ -81,6 +81,7 @@ import {
   LOG_LIST,
   logListOf,
   tagKey,
+  userToday,
 } from './rules';
 import {
   listDefsOf,
@@ -837,8 +838,11 @@ export class LocalRepository implements Repository {
           [id, id],
         )
       : [];
+    const [start] = await this.db.query<{ value: string }>(
+      "SELECT value FROM user_settings WHERE key = 'dayStartsAtHour' AND deleted_at IS NULL",
+    );
     return {
-      today: localStamp().slice(0, 10),
+      today: userToday(start && JSON.parse(start.value)),
       now: this.stamp(),
       profileId: this.info.profile_id,
       deviceId: this.info.device_id,

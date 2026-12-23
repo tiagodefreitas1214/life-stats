@@ -69,6 +69,7 @@ import {
   localStamp,
   LOG_LIST,
   logListOf,
+  userToday,
 } from './rules';
 import { planAnswer, planTap, planUndoTap, plusOnesOf, tidy, type Held, type RowChange } from './save';
 import type {
@@ -667,8 +668,9 @@ export class MemoryRepository implements Repository {
 
   private context(id: string | null): PlanContext {
     const logged = (r: { metric_id: string; deleted_at: string | null }) => r.metric_id === id && r.deleted_at === null;
+    const start = this.definitions.settings.find((s) => s.key === 'dayStartsAtHour' && s.deleted_at === null);
     return {
-      today: localStamp().slice(0, 10),
+      today: userToday(start && JSON.parse(start.value)),
       now: this.stamp(),
       profileId: this.profileId,
       deviceId: this.deviceId,
