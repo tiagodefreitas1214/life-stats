@@ -1,7 +1,7 @@
-// The ↑ ↓ buttons of Settings → Metrics, for a category and for a metric in its category. Moves go one at a time: a
+// The ↑ ↓ buttons of Settings → Metrics, for a category, a metric in its category and a list. Moves go one at a time: a
 // second press made before the first move is saved waits for it, then reads the order as it is by then, so two quick
 // presses move a row two places (a press that read the list it was drawn with would move it to where it already is).
-import { activeGroups, categoryList, putCategories, repository, setDefinitions } from '../data';
+import { activeGroups, categoryList, listsOf, putCategories, putLists, repository, setDefinitions } from '../data';
 
 let last: Promise<unknown> = Promise.resolve();
 
@@ -44,5 +44,20 @@ export const moveMetricBy = (id: string, by: -1 | 1): Promise<boolean> =>
     const r = repository();
     await r.moveMetric(id, before);
     setDefinitions(await r.getDefinitions());
+    return true;
+  });
+
+/** The list one place up or down among the live lists. False when it can't go further. */
+export const moveListBy = (id: string, by: -1 | 1): Promise<boolean> =>
+  inTurn(async () => {
+    const before = beforeOf(
+      listsOf().map((l) => l.list.id),
+      id,
+      by,
+    );
+    if (before === undefined) return false;
+    const r = repository();
+    await r.moveList(id, before);
+    putLists((await r.getDefinitions()).lists);
     return true;
   });

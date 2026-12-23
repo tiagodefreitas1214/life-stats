@@ -562,7 +562,15 @@
     "lateSince": "late since {{date}}",
     "offScale": "Logged on another range",
     "menu": "Options for {{name}}",
-    "edit": "Edit"
+    "edit": "Edit",
+    "lists": "Which metrics to show",
+    "allLists": "All",
+    "listHides_one": "{{name}} hides 1 still to answer",
+    "listHides_other": "{{name}} hides {{count}} still to answer",
+    "showAll": "Show all",
+    "deleteWholeDay": "Delete the whole day",
+    "confirmDeleteHidden_one": "Delete everything logged for {{date}}, every metric included? 1 value is not on screen: {{name}} doesn’t show it.",
+    "confirmDeleteHidden_other": "Delete everything logged for {{date}}, every metric included? {{count}} values are not on screen: {{name}} doesn’t show them."
   },
   "timeline": {
     "heading": "Timeline Events",
@@ -733,10 +741,35 @@
       "name": "Name",
       "color": "Colour",
       "autoColor": "By its place",
-      "otherHint": "Holds every metric with no category. It can be renamed and moved, never deleted.",
+      "otherHint": "Holds every metric with no category. It can be renamed, recoloured and moved, never archived or deleted.",
       "otherNameHint": "Left empty, it is called “Other” in the page’s language.",
       "empty": "No metrics in it.",
       "archiveLabel": "Archive the category {{name}}"
+    },
+    "lists": {
+      "label": "Lists",
+      "help": "Your own selections of metrics, to show only those on the Log: “Morning”, “Gym day”. A metric can be in several lists; deleting a list never touches a metric.",
+      "none": "No lists yet.",
+      "new": "+ New list",
+      "newTitle": "New list",
+      "editTitle": "Edit the list {{name}}",
+      "editLabel": "Edit the list {{name}}",
+      "up": "Move the list {{name}} up",
+      "down": "Move the list {{name}} down",
+      "deleteLabel": "Delete the list {{name}}",
+      "name": "Name",
+      "metrics": "Metrics in it",
+      "order": "Their order",
+      "orderHint": "The Log keeps its categories, and shows the list’s metrics in each in this order.",
+      "orderEmpty": "Tick the metrics to show in this list.",
+      "metricUp": "Move {{name}} up in the list",
+      "metricDown": "Move {{name}} down in the list",
+      "count_zero": "No metrics yet",
+      "count_one": "1 metric",
+      "count_other": "{{count}} metrics",
+      "did": "Deleted the list {{name}}. Its metrics stay as they are.",
+      "undoLabel": "Undo: the list {{name}} as it was",
+      "back": "The list {{name}} is back."
     }
   },
   "backup": {
@@ -1150,7 +1183,11 @@
     "undoLater": "A later change ({{day}}) changed this metric again: undo that one first.",
     "deleteName": "Something is logged for it: type its name as shown to delete it.",
     "otherArchive": "“Other” can’t be archived.",
-    "categoryArchived": "That category is archived: unarchive it first, or choose another."
+    "categoryArchived": "That category is archived: unarchive it first, or choose another.",
+    "listName": "A list needs a name.",
+    "listSameName": "Another list is already called “{{name}}”.",
+    "listTwice": "A metric is in a list only once.",
+    "listMetricGone": "A metric in the list was deleted meanwhile. Cancel, and open the list again."
   },
   "effect": {
     "name": "The new name shows everywhere, past days too.",

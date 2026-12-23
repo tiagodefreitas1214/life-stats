@@ -98,6 +98,7 @@ test('every save and every change of a metric is one transaction: a failure at a
   const happy = draft('happy');
   const anger = draft('anger');
   await repo.deleteMetric(id('energy'), 'Energy');
+  const morning = await repo.createList({ name: 'Morning', metrics: [id('sleep')] });
   const later8 = new Date(Date.now() + 8 * 86_400_000);
   const saves: [string, () => Promise<unknown>][] = [
     ['createMetric', () => repo.createMetric({ ...draft('read'), metric: { ...draft('read').metric, name: 'Walk' } })],
@@ -138,6 +139,11 @@ test('every save and every change of a metric is one transaction: a failure at a
     ['setCategoryArchived, back with them', () => repo.setCategoryArchived(categoryId('mood'), false)],
     ['deleteCategory, with its metrics and their erases', () => repo.deleteCategory(categoryId('mood'), 'Mood')],
     ['restoreCategory, with them', () => repo.restoreCategory(categoryId('mood'))],
+    ['createList', () => repo.createList({ name: 'Evening', metrics: [id('sleep'), id('gym')] })],
+    ['editList', () => repo.editList(morning.list.id, { name: 'Mornings', metrics: [id('gym'), id('sleep')] })],
+    ['moveList', () => repo.moveList(morning.list.id, null)],
+    ['setListDeleted', () => repo.setListDeleted(morning.list.id, true)],
+    ['setListDeleted, back', () => repo.setListDeleted(morning.list.id, false)],
     ['eraseDue', () => repo.eraseDue(later8)],
   ];
   for (const [name, save] of saves) {
@@ -293,7 +299,11 @@ test('deleting a day hides its rows and keeps them; saving it again brings the s
 
 test('each setting is saved in the table of its scope', async () => {
   const { repo, db } = await setUp();
-  const second = Object.fromEntries(Object.entries(SETTING_OPTIONS).map(([k, v]) => [k, v[1] ?? v[0] ?? '']));
+  const list = await repo.createList({ name: 'Morning', metrics: [] });
+  const second = {
+    ...Object.fromEntries(Object.entries(SETTING_OPTIONS).map(([k, v]) => [k, v[1] ?? v[0] ?? ''])),
+    logList: list.list.id,
+  };
   expect(await repo.saveSettings(second)).toEqual(second);
   const user = await db.query<{ key: string }>('SELECT key FROM user_settings');
   const device = await db.query<{ key: string }>('SELECT key FROM device_settings');

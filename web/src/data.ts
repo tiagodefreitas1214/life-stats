@@ -14,7 +14,8 @@ import { judgeSlips, type Slips } from './metrics/slips';
 import { dayOf } from './model/day';
 import { OTHER_KEY } from './model/schema';
 import type { CategoryRow, Day } from './model/types';
-import { categoryKey } from './repository/rules';
+import type { ListDef } from './repository/lists';
+import { ALL_LISTS, categoryKey } from './repository/rules';
 import type { DeletedMetric, Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
 import { asWeekStart, type WeekStart } from './util';
 
@@ -302,6 +303,25 @@ export function judgementsOf(def: MetricDef, readings: readonly Reading[], now: 
   const results = judgeGoal(def, readings, now, start);
   const quits = def.goals.some((g) => g.deleted_at === null && g.direction === 'none');
   return { results, slips: quits ? judgeSlips(def, readings, now) : null };
+}
+
+// ------------------------------------------------------------ the Log's list (step 5.9c)
+let LOG_LIST: string = ALL_LISTS;
+
+/** The live lists in their order, each with its metrics in their order. */
+export const listsOf = (): ListDef[] => DEFS?.lists ?? [];
+/** The list the Log shows, or null for every metric: the setting, unless its list was deleted since. */
+export const shownList = (): ListDef | null => listsOf().find((l) => l.list.id === LOG_LIST) ?? null;
+/** Show a list on the Log ('all': every metric), from the setting or a chip; the Log redraws. */
+export function setLogList(value: string | null | undefined) {
+  LOG_LIST = value || ALL_LISTS;
+  changed();
+}
+/** The lists as just read: no reading changes. */
+export function putLists(lists: ListDef[]) {
+  if (!DEFS) return;
+  DEFS = { ...DEFS, lists };
+  changed();
 }
 
 /** The day calendar weeks start on (the weekStart setting): records' weeks, This/Last week, week bars, weekday order. */

@@ -272,9 +272,14 @@ export async function goDay(to: string): Promise<boolean> {
 }
 
 /** Delete everything logged for the open day, once the person has said yes. */
-export async function deleteDay(): Promise<void> {
+export async function deleteDay(notShown?: { count: number; list: string }): Promise<void> {
   const day = state.day;
-  if (day === null || !ui.confirm(t('log.confirmDelete', { date: longDate(day) }))) return;
+  if (day === null) return;
+  // With a list open, the whole day still goes: the question says how many of its values are not on screen.
+  const question = notShown?.count
+    ? t('log.confirmDeleteHidden', { date: longDate(day), count: notShown.count, name: notShown.list })
+    : t('log.confirmDelete', { date: longDate(day) });
+  if (!ui.confirm(question)) return;
   // Cancel the pending save and the writes not started first, so they can't bring the day back.
   const hadChanges = state.dirty;
   stopTimer();

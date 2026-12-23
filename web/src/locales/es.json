@@ -562,7 +562,15 @@
     "lateSince": "con retraso desde el {{date}}",
     "offScale": "Anotado en otra escala",
     "menu": "Opciones de {{name}}",
-    "edit": "Editar"
+    "edit": "Editar",
+    "lists": "Qué métricas mostrar",
+    "allLists": "Todas",
+    "listHides_one": "{{name}} oculta 1 por responder",
+    "listHides_other": "{{name}} oculta {{count}} por responder",
+    "showAll": "Mostrar todas",
+    "deleteWholeDay": "Eliminar el día entero",
+    "confirmDeleteHidden_one": "¿Eliminar todo lo registrado el {{date}}, con todas las métricas? 1 valor no está en pantalla: {{name}} no lo muestra.",
+    "confirmDeleteHidden_other": "¿Eliminar todo lo registrado el {{date}}, con todas las métricas? {{count}} valores no están en pantalla: {{name}} no los muestra."
   },
   "timeline": {
     "heading": "Eventos de la cronología",
@@ -733,10 +741,35 @@
       "name": "Nombre",
       "color": "Color",
       "autoColor": "Según su lugar",
-      "otherHint": "Reúne las métricas sin categoría. Se puede renombrar y mover, nunca eliminar.",
+      "otherHint": "Reúne las métricas sin categoría. Se puede renombrar, cambiar de color y mover, nunca archivar ni eliminar.",
       "otherNameHint": "Si lo dejas vacío, se llama «Otros» en el idioma de la página.",
       "empty": "No tiene métricas.",
       "archiveLabel": "Archivar la categoría {{name}}"
+    },
+    "lists": {
+      "label": "Listas",
+      "help": "Tus propias selecciones de métricas, para mostrar solo esas en el Registro: «Mañana», «Día de gimnasio». Una métrica puede estar en varias listas; eliminar una lista nunca cambia una métrica.",
+      "none": "Aún no hay listas.",
+      "new": "+ Nueva lista",
+      "newTitle": "Nueva lista",
+      "editTitle": "Editar la lista {{name}}",
+      "editLabel": "Editar la lista {{name}}",
+      "up": "Subir la lista {{name}}",
+      "down": "Bajar la lista {{name}}",
+      "deleteLabel": "Eliminar la lista {{name}}",
+      "name": "Nombre",
+      "metrics": "Métricas que incluye",
+      "order": "Su orden",
+      "orderHint": "El Registro mantiene sus categorías, y muestra en cada una las métricas de la lista en este orden.",
+      "orderEmpty": "Marca las métricas que mostrará esta lista.",
+      "metricUp": "Subir {{name}} en la lista",
+      "metricDown": "Bajar {{name}} en la lista",
+      "count_zero": "Aún sin métricas",
+      "count_one": "1 métrica",
+      "count_other": "{{count}} métricas",
+      "did": "Lista {{name}} eliminada. Sus métricas siguen como estaban.",
+      "undoLabel": "Deshacer: la lista {{name}} como estaba",
+      "back": "La lista {{name}} ha vuelto."
     }
   },
   "backup": {
@@ -1150,7 +1183,11 @@
     "undoLater": "Un cambio posterior ({{day}}) volvió a cambiar esta métrica: deshaz ese primero.",
     "deleteName": "Hay algo registrado: escribe su nombre tal como se muestra para eliminarlo.",
     "otherArchive": "«Otros» no se puede archivar.",
-    "categoryArchived": "Esa categoría está archivada: desarchívala antes, o elige otra."
+    "categoryArchived": "Esa categoría está archivada: desarchívala antes, o elige otra.",
+    "listName": "Una lista necesita un nombre.",
+    "listSameName": "Ya hay otra lista llamada «{{name}}».",
+    "listTwice": "Una métrica está en una lista una sola vez.",
+    "listMetricGone": "Una métrica de la lista se eliminó mientras tanto. Cancela y vuelve a abrir la lista."
   },
   "effect": {
     "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // The Log tab as the user meets it, on the fake repository: the day bar, every kind of control (a default only a hint
-// until pressed), saving only what was touched, Retry, deleting a day, the mark on a value logged another way, and the
-// missing-data reminder.
+// until pressed), saving only what was touched, Retry, deleting a day, the mark on a value logged another way, the
+// missing-data reminder, and the lists' chips.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { loggedDay, putMetric, setSkipped } from '../data';
+import { loggedDay, putLists, putMetric, setSkipped } from '../data';
 import { makeRows } from '../model/rows';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
@@ -490,4 +490,66 @@ test('a day with values only of archived metrics has no "Delete this day"', asyn
   loadDay('2026-12-08');
   render(<LogView />);
   expect(button('Delete this day').hidden).toBe(true);
+});
+
+/** The names of the cards the Log shows, category by category. */
+const shownCards = () =>
+  [...document.querySelectorAll('section.cat')].map((section) =>
+    [...section.querySelectorAll('.metric .name')].map((n) => n.textContent),
+  );
+const chips = () => screen.queryByRole('group', { name: 'Which metrics to show' });
+
+test('lists: no chips until there is one; a list shows its metrics in its order, the counts still count them all', async () => {
+  render(<LogView />);
+  expect(chips()).toBeNull();
+  await repo.createList({ name: 'Morning', metrics: [metricId('happy'), metricId('coffee'), metricId('sleep')] });
+  await act(async () => putLists((await repo.getDefinitions()).lists));
+  expect(pressed(chips()!)).toEqual(['All']);
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Morning' })));
+  expect(pressed(chips()!)).toEqual(['Morning']);
+  expect(shownCards()).toEqual([['Coffee', 'Sleep'], ['Happiness']]);
+  // Body's count is still of its 4 metrics, Gym (required) and Screen time included, though they are not shown.
+  expect(document.querySelector('section.cat .catcount')!.textContent).toBe('0 / 4 done');
+  // Gym, Screen time, Energy and Reading are hidden with nothing logged today (Anger counts as not done either).
+  expect(screen.getByText(/hides \d+ still to answer/).closest('p')!.textContent).toBe(
+    'Morning hides 5 still to answer' + 'Show all',
+  );
+  // The reminder still asks for Gym's days: a list hides cards, never what is missing.
+  expect(document.querySelector('.reminder')).not.toBeNull();
+  expect((await repo.getSettings()).logList).not.toBe('all');
+
+  await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Show all' })));
+  expect(pressed(chips()!)).toEqual(['All']);
+  expect(shownCards()).toEqual([
+    ['Sleep', 'Gym', 'Coffee', 'Screen time'],
+    ['Happiness', 'Energy', 'Anger', 'Reading'],
+  ]);
+  expect(screen.queryByText(/still to answer/)).toBeNull();
+  expect((await repo.getSettings()).logList).toBe('all');
+});
+
+test('a list deleted while open: the Log shows every metric again, and the chips go with the last list', async () => {
+  const morning = await repo.createList({ name: 'Morning', metrics: [metricId('sleep')] });
+  putLists((await repo.getDefinitions()).lists);
+  render(<LogView />);
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Morning' })));
+  expect(shownCards()).toEqual([['Sleep']]);
+  await repo.setListDeleted(morning.list.id, true);
+  await act(async () => putLists((await repo.getDefinitions()).lists));
+  expect(chips()).toBeNull();
+  expect(shownCards()[0]).toEqual(['Sleep', 'Gym', 'Coffee', 'Screen time']);
+});
+
+test('with a list open, "Delete the whole day" says how many values are not on screen, and deletes them too', async () => {
+  await repo.createList({ name: 'Morning', metrics: [metricId('sleep')] });
+  putLists((await repo.getDefinitions()).lists);
+  render(<LogView />);
+  await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Morning' })));
+  await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Previous day' })));
+  await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Delete the whole day' })));
+  // Coffee, Anger and Gym have values on the 7th, outside Morning.
+  expect(confirm).toHaveBeenLastCalledWith(
+    'Delete everything logged for Monday, 7 December 2026, every metric included? 3 values are not on screen: Morning doesn’t show them.',
+  );
+  expect(await repo.getLog()).toEqual([]);
 });

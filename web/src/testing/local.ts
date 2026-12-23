@@ -40,6 +40,8 @@ export function definitionRows(defs: TestDefs, rows: RowMaker): DefinitionRows {
     levels: [] as unknown[],
     pauses: [] as unknown[],
     settings: [] as unknown[],
+    lists: [] as unknown[],
+    listMetrics: [] as unknown[],
   };
   const categoryIds = new Map<string, string>();
   (defs.categories ?? []).forEach(([key, name], position) => {
@@ -87,6 +89,8 @@ export function definitionStatements(defs: TestDefs, rows: RowMaker): Statement[
     ['metric_goals', r.goals],
     ['metric_pauses', r.pauses],
     ['user_settings', r.settings],
+    ['lists', r.lists],
+    ['list_metrics', r.listMetrics],
   ];
   return [
     update('categories', other.id, { position: other.position }),

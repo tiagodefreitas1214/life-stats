@@ -26,6 +26,8 @@ import type {
   EventRow,
   EventTagRow,
   Instant,
+  ListMetricRow,
+  ListRow,
   MetricIncrementRow,
   MetricValueRow,
   Rows,
@@ -62,7 +64,28 @@ import {
   type World,
 } from './lifecycle';
 import { planUndo } from './undo';
-import { checkAnswers, checkDay, checkRange, checkSettings, checkSkip, cleanEvent, localStamp, tagKey } from './rules';
+import {
+  checkAnswers,
+  checkDay,
+  checkRange,
+  checkSettings,
+  checkSkip,
+  cleanEvent,
+  localStamp,
+  LOG_LIST,
+  logListOf,
+  tagKey,
+} from './rules';
+import {
+  listDefsOf,
+  planCreateList,
+  planEditList,
+  planListDeleted,
+  planMoveList,
+  type ListDraft,
+  type ListWorld,
+  type ListWrite,
+} from './lists';
 import { planAnswer, planTap, planUndoTap, tidy, type Held, type RowChange } from './save';
 import type {
   Answer,
@@ -112,16 +135,25 @@ export class LocalRepository implements Repository {
       ...(await this.db.query<DeviceSettingRow & Record<string, string>>('SELECT * FROM device_settings')),
     ];
     const stored = new Map(rows.map((r) => [r.key, JSON.parse(r.value) as unknown]));
-    return Object.fromEntries(
-      Object.entries(this.options.settingOptions).map(([key, values]) => {
-        const value = stored.get(key);
-        return [key, typeof value === 'string' && values.includes(value) ? value : (values[0] ?? '')];
-      }),
-    );
+    return {
+      ...Object.fromEntries(
+        Object.entries(this.options.settingOptions).map(([key, values]) => {
+          const value = stored.get(key);
+          return [key, typeof value === 'string' && values.includes(value) ? value : (values[0] ?? '')];
+        }),
+      ),
+      [LOG_LIST]: logListOf(stored.get(LOG_LIST), await this.liveLists()),
+    };
+  }
+
+  /** The live lists' ids: what `logList` may name. */
+  private async liveLists(): Promise<Set<string>> {
+    const rows = await this.db.query<{ id: string }>('SELECT id FROM lists WHERE deleted_at IS NULL');
+    return new Set(rows.map((r) => r.id));
   }
 
   async saveSettings(changes: Settings) {
-    checkSettings(changes, this.options.settingOptions);
+    checkSettings(changes, this.options.settingOptions, await this.liveLists());
     const now = this.stamp();
     const rows = this.rows(now);
     const statements: Statement[] = [];
@@ -443,6 +475,47 @@ export class LocalRepository implements Repository {
     return this.category(id);
   }
 
+  // ------------------------------------------------------------------ lists (step 5.9c)
+
+  async createList(draft: ListDraft) {
+    const { row, writes } = planCreateList(draft, await this.listWorld(), this.rows(this.stamp()));
+    await this.db.batch(writes.map(writeOf));
+    return this.listDef(row.id);
+  }
+
+  async editList(id: string, draft: ListDraft) {
+    const now = this.stamp();
+    const writes = planEditList(id, draft, await this.listWorld(), this.rows(now), now);
+    if (writes.length) await this.db.batch(writes.map(writeOf));
+    return this.listDef(id);
+  }
+
+  async moveList(id: string, before: string | null) {
+    const writes = planMoveList(await this.listWorld(), id, before, this.stamp());
+    if (writes.length) await this.db.batch(writes.map(writeOf));
+  }
+
+  async setListDeleted(id: string, deleted: boolean) {
+    const writes = planListDeleted(await this.listWorld(), id, deleted, this.stamp());
+    if (writes.length) await this.db.batch(writes.map(writeOf));
+  }
+
+  /** What a list's plan reads: every list, place and metric, deleted ones too. */
+  private async listWorld(): Promise<ListWorld> {
+    const [lists, places, metrics] = await Promise.all([
+      this.db.query<ListRow & Record<string, string>>('SELECT * FROM lists'),
+      this.db.query<ListMetricRow & Record<string, string>>('SELECT * FROM list_metrics'),
+      this.db.query<{ id: string; deleted_at: string | null }>('SELECT id, deleted_at FROM metrics'),
+    ]);
+    return { lists, places, metrics };
+  }
+
+  private async listDef(id: string) {
+    const found = listDefsOf(await this.listWorld()).find((l) => l.list.id === id);
+    if (!found) throw new Error('no such list');
+    return found;
+  }
+
   /** Every category row, deleted ones too. */
   private async categories(): Promise<CategoryRow[]> {
     return this.db.query<CategoryRow & Record<string, string>>('SELECT * FROM categories');
@@ -748,7 +821,7 @@ export class LocalRepository implements Repository {
 }
 
 /** One planned row of a metric's, a category's or a lifecycle change as SQL. */
-function writeOf(w: RowWrite | CategoryWrite): Statement {
+function writeOf(w: RowWrite | CategoryWrite | ListWrite): Statement {
   return 'insert' in w ? insert(w.table, w.insert as never) : update(w.table, w.id, w.set as never);
 }
 

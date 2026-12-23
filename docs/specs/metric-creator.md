@@ -690,6 +690,14 @@ was built.
   question counts values and +1 taps apart ("640 values and 12 +1 taps on 134 days"), and lists and chains once they
   exist. Undo after a Restore deletes it again, as the typed name had allowed. The message after a delete gives the
   erase day: "Deleted Energy: erased for good on 30 Dec, unless you restore it in Settings → Metrics."
+- Built (5.9c): with a list open, the Log keeps its categories in their order and shows in each only the list's
+  metrics, in the list's order; a category with none of them is left out, and the jump bar with it. "Still to
+  answer" is a card with nothing logged that day, whatever its goal. The chosen list is the device setting
+  `logList` ('all' or a live list's id, checked by the repository); one stored for a list deleted since reads as
+  "All", and comes back with the list's Undo. A list's name follows the rules of a category's (needed, unique among
+  live lists, capitals and spaces aside). `createList` takes the name and the metrics together, so a new list is one
+  transaction. A deleted metric keeps its place in its lists: an edit of the list leaves it, Restore brings it back
+  there, and its erase removes it. "Skip this day" (step 5.11b) follows the same rule as "Delete the whole day".
 
 **Pause, skip and chains** (steps 5.11 and 5.12)
 

@@ -1,7 +1,7 @@
 // Categories (step 5.9a, ADR 0018): what both repositories write to create, change and move one, and the checks
 // before. No I/O. "Other" is a row: it can be renamed (an empty name gives back the page's word for it),
-// recoloured and moved, never deleted. A category of the user's own needs a name no other live category has, case
-// and spaces aside. Archiving, deleting and restoring one, with its metrics, is in lifecycle.ts. The order is not
+// recoloured and moved, never archived or deleted. A category of the user's own needs a name no other live category
+// has, case and spaces aside. Archiving, deleting and restoring one, with its metrics, is in lifecycle.ts. The order is not
 // history.
 import { MAX_NAME, tokenName, type Issue } from '../metrics/validate';
 import { inOrder, place } from '../model/positions';
