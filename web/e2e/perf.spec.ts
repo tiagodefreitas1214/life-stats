@@ -110,7 +110,7 @@ async function report(testInfo: TestInfo, section: string, samples: Record<strin
       ms: round(median(list.map((s) => s.ms))),
       longTasks: list.every((s) => s.longTasks < 0) ? null : round(median(list.map((s) => s.longTasks))),
     }));
-  const body = JSON.stringify({ runs: RUNS, rows });
+  const body = JSON.stringify({ runs: RUNS, days: DAYS, metrics: METRICS, rows });
   await testInfo.attach('perf', { body, contentType: 'application/json' });
 }
 

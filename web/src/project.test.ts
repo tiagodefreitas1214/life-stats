@@ -251,3 +251,10 @@ test('npm run perf runs the speed test and nothing else; npm run e2e never runs 
   }
   for (const p of projects(e2e)) expect(runs(e2e, p, 'perf.spec.ts'), `e2e config, project ${p.name}`).toBe(false);
 });
+
+test('the speed table says which made-up log it measured, as does its perf.json', async () => {
+  const { logIn } = await import('../test/perf-reporter.mjs');
+  expect(logIn({ days: 1825, metrics: 0 })).toBe('five years of made-up days');
+  expect(logIn({ days: 365, metrics: 200 })).toBe('365 made-up days of 200 metrics');
+  expect(logIn({ days: 90, metrics: 0 })).toBe('90 made-up days');
+});
