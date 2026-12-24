@@ -8,14 +8,19 @@ const charted = (page: Page) => page.locator('#chart-metric option:checked');
 const range = (page: Page) => page.locator('#presets [aria-pressed="true"]');
 const scrolled = (page: Page) => page.evaluate(() => Math.round(scrollY));
 
-/** Press a ring with the page where it is, and wait for Stats; the place the Log was in. */
+/**
+ * Press a ring and wait for Stats; the place the Log was in. Read at the press itself: Playwright may move the page once
+ * more before it presses, when something lies over the ring for a moment (a day still sliding in).
+ */
 async function press(page: Page, name: string): Promise<number> {
-  await ring(page, name).scrollIntoViewIfNeeded();
-  const y = await scrolled(page);
+  await page.evaluate(() => {
+    const at = () => void (document.documentElement.dataset['pressedAt'] = String(Math.round(scrollY)));
+    addEventListener('click', at, { capture: true, once: true });
+  });
   await ring(page, name).click();
   await expect(selectedTab(page)).toHaveText('Stats');
   await expect(charted(page)).toHaveText(name);
-  return y;
+  return Number(await page.locator('html').getAttribute('data-pressed-at'));
 }
 
 for (const width of [390, 1280])
@@ -33,7 +38,9 @@ for (const width of [390, 1280])
     await expect(ring(page, 'Energy')).toBeFocused();
 
     // Another day, open while the range is changed in Stats.
-    for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'Previous day' }).click();
+    const past = new Date(Date.now() - 10 * 86_400_000).toISOString().slice(0, 10);
+    await page.getByLabel('Pick a day').fill(past);
+    await expect(page.locator('#day-eyebrow')).toHaveText(/^(9|10|11) days ago$/); // which one, by the hour and the zone
     const day = await page.locator('#day-label').textContent();
     const there = await press(page, 'Energy');
     await expect(range(page)).toHaveCount(0); // a week that is over: its two dates
