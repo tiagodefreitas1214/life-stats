@@ -2,7 +2,8 @@
 // The welcome screen (step 5.13b), on the fake repository with nothing in it yet: the page opens on it, without the
 // tabs; the language chosen there is saved and the page follows it; a template's chip opens the creator filled in on
 // its last screen, and its Save makes the database the user's: the tabs come, and the Log shows the new card. The page
-// starts once per module (as it does in a browser), so this is one test.
+// starts once per module load (as it does in a browser), so this is one test, and the file runs on fresh modules, in
+// vite.config.ts's whole-page project.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from '../App';
@@ -13,7 +14,6 @@ import { SETTING_OPTIONS } from '../settings/options';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
 import { DEFAULT_SETTINGS, TEST_PROFILE, testRows } from '../testing/fixtures';
-import { UNTIL_LOADED } from '../testing/page';
 
 test('a new database opens on the welcome screen; its language and a template lead to the first card', async () => {
   fakeToday('2026-12-08');
@@ -31,7 +31,7 @@ test('a new database opens on the welcome screen; its language and a template le
   registerNav({ showView: vi.fn(), saveHash: () => {} });
   render(<App repo={repo} />);
 
-  expect(await screen.findByRole('heading', { name: 'Welcome', level: 1 }, UNTIL_LOADED)).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Welcome', level: 1 })).toBeTruthy();
   // The app's own buttons, not the browser's: the demo's and the import's are secondary buttons, the creator's primary.
   const welcome = within(document.querySelector<HTMLElement>('section.welcome')!);
   expect(welcome.getByRole('button', { name: 'Open the demo' }).className).toBe('textbtn');
@@ -60,6 +60,6 @@ test('a new database opens on the welcome screen; its language and a template le
   const card = document.getElementById('card-' + made!.metric.id)!;
   expect(card.closest('[hidden]')).toBeNull();
   expect(card.textContent).toContain('Sueño');
-  await vi.waitFor(() => expect(card.contains(document.activeElement)).toBe(true), UNTIL_LOADED); // the Log opens on it
+  await vi.waitFor(() => expect(card.contains(document.activeElement)).toBe(true)); // the Log opens on it
   act(() => setLanguage('en'));
 });

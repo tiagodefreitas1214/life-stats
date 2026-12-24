@@ -275,7 +275,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
   `web/src/testing/` (the tests' metrics in the model's own form, `definitions.ts`, with ids derived from their
   keys, categories' too; `seedStore()`, `logged()`, `defOf()`, `localRepository()`, `fakeToday()`, and what is undone after each
-  test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`
+  test; the files of a worker share their modules, but a file that draws `<App>`, which starts the page once per module
+  load, runs on fresh ones: list it in `WHOLE_PAGE_TESTS`, `web/vite.config.ts`, as `project.test.ts` checks); end to
+  end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`
   and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`; `sweep.spec.ts`:
   every tab and dialog in light and dark at 390 px and full width, nothing sideways, every control named, Tab
   never into something hidden); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on

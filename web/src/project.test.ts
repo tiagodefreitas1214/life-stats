@@ -17,6 +17,7 @@ import pageHtml from '../index.html?raw';
 import webLockText from '../package-lock.json?raw';
 import webPackageText from '../package.json?raw';
 import pageIcon from '../public/icon.ico?inline';
+import viteConfig, { WHOLE_PAGE_TESTS } from '../vite.config';
 
 interface Package {
   version: string;
@@ -257,4 +258,21 @@ test('the speed table says which made-up log it measured, as does its perf.json'
   expect(logIn({ days: 1825, metrics: 0 })).toBe('five years of made-up days');
   expect(logIn({ days: 365, metrics: 200 })).toBe('365 made-up days of 200 metrics');
   expect(logIn({ days: 90, metrics: 0 })).toBe('90 made-up days');
+});
+
+const testFiles = import.meta.glob<string>('./**/*.test.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
+
+test('every test file that draws the whole page runs on fresh modules, and only those', () => {
+  // App.tsx starts the page once per module load: two files drawing <App> on shared modules would start it once.
+  const drawing = Object.entries(testFiles)
+    .filter(([path, text]) => path !== './project.test.ts' && /<App[\s/>]|createElement\(App\b/.test(text))
+    .map(([path]) => 'src/' + path.slice(2));
+  expect(drawing.length).toBeGreaterThan(0);
+  expect(drawing.sort(), 'vite.config.ts, WHOLE_PAGE_TESTS').toEqual([...WHOLE_PAGE_TESTS].sort());
+  const projects = (viteConfig.test?.projects ?? []).map((p) => (typeof p === 'object' && 'test' in p ? p.test : {}));
+  const wholePage = projects.find((p) => p?.name === 'whole-page');
+  expect(wholePage).toMatchObject({ isolate: true, include: WHOLE_PAGE_TESTS });
+  // The other project runs the rest, on shared modules, and never these.
+  expect(projects.find((p) => p?.name === 'shared')).toMatchObject({ isolate: false, exclude: WHOLE_PAGE_TESTS });
+  expect(projects).toHaveLength(2);
 });
