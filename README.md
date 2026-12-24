@@ -253,11 +253,15 @@ value you logged.
 - **Rates are fair across ranges.** Totals and yes/no habits are shown per week, over the days that count;
   ratings, sleep and screen time as averages, with the lowest and highest day.
 - **Goals and ideals.** A goal has its own period (a day, a week, a month, a year, or every N days) and may have an
-  ideal beyond it. Stats never scales a goal to the range's length: it says how many of the periods the range
-  touches met it ("goal met in 3 of 4 weeks", "on 20 of 30 days", "4 of 5 times"), counting only periods already
-  judged. A star when the ideal was reached in at least half of them, a check when the goal was met in at least half,
-  an exclamation mark when not; never colour alone. A range inside a period still running (this week) shows its progress so far
-  against the whole goal ("1 of 3 days so far"), and says "missed" only once that is certain. "None at all" shows
+  ideal beyond it. Stats reads it in two ways (ADR 0022). **Up to a week, or a part of a month,** each day and each week
+  is judged alone: "goal met in 2 of 3 weeks", met when at least half were. **A calendar month or longer** is judged by
+  its total, however it was spread, with the periods after it: "12 of 12 days · goal met in 3 of 4 weeks". A month asks
+  for the whole weeks that fit in it, 4 in every month (for a limit it allows 5 from 29 days on), so whoever meets every
+  week meets the month. Days before the metric began, paused, skipped or never answered ask for nothing. A star is the
+  ideal, a check the goal, one arrow down in amber below it, and two in red at half of it or less (for a limit, passed by
+  half or more); never colour alone. While no finished week was missed, a month is met or not judged yet, never below.
+  A range inside a period still running (this week) shows its progress so far against the whole goal ("1 of 3 days so
+  far"), and says "not reached" only once that is certain. "None at all" shows
   the slips and the days since the last one. When a goal's unit changes ("1 a day", then "20 a week"), only the
   periods since then count, in the new unit, and its streak starts again; a new target alone changes nothing.
 - **Over time** charts by day, week or month, with a 7-day average (once 4 of 7 days count), weekends shaded,

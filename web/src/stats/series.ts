@@ -33,6 +33,7 @@ import {
   type GoalLine,
   type Gran,
   type Shown,
+  type Side,
   type Status,
 } from '../stats';
 import { daysFrom } from '../metrics/calendar';
@@ -119,8 +120,8 @@ function ownPeriods(s: Shown, gran: Gran): Map<Day, Judged> {
 }
 
 /** How a goal did, as its word and the sign that goes with it. */
-const wordAndSign = (status: Status, open = false) => ({
-  statusStr: statusWord(status, open),
+const wordAndSign = (status: Status, open = false, side: Side = 'below') => ({
+  statusStr: statusWord(status, open, side),
   sign: statusIcon(status, open),
 });
 const NO_WORD = { statusStr: '', sign: null };
@@ -130,7 +131,7 @@ const periodStart = (b: Bucket, gran: Gran): Day => (gran === 'month' ? b.key + 
 
 /**
  * A bucket that is the goal's own period, finished or not, as the goal judged it, so the chart counts what the card
- * counts: met (with the ideal's star) and missed in their colours; undecided, a required day still unanswered, with no
+ * counts: met (with the ideal's star) in its colour, and missed in grey, as the Log says it; undecided, a required day still unanswered, with no
  * colour, one of the M but not a hit; open, or nothing to judge (a first week not met), neither.
  */
 function judgedMark(j: Judged, v: number | null): Mark {
@@ -139,19 +140,26 @@ function judgedMark(j: Judged, v: number | null): Mark {
     const status = j.ideal ? 'good' : 'ok';
     return { status: drawn(status), tally: 'hit', ...wordAndSign(status) };
   }
-  if (j.verdict === 'missed') return { status: drawn('low'), tally: 'miss', ...wordAndSign('low') };
+  if (j.verdict === 'missed') return { status: drawn('missed'), tally: 'miss', ...wordAndSign('missed') };
   if (j.verdict === 'undecided')
     return { status: drawn('neutral'), tally: 'miss', statusStr: t('series.undecided'), sign: null };
   const open = j.verdict === 'open' && v !== null;
   return { status: drawn('neutral'), tally: null, ...(open ? wordAndSign('neutral', true) : NO_WORD) };
 }
 
+/** Which way a bucket falls short of its line. */
+const lineSide = (line: GoalLine): Side => (line.high !== null ? 'off' : line.lower ? 'over' : 'below');
+
 /** Any other bucket: against its goal line, only a reference; while it runs, in progress and not counted. */
 function lineMark(v: number | null, line: GoalLine | null, running: boolean): Mark {
   if (running && v !== null && line) return { status: 'neutral', tally: null, ...wordAndSign('neutral', true) };
   const status = lineStatus(v, line);
   if (status === 'neutral' || status === 'empty') return { status, tally: null, ...NO_WORD };
-  return { status, tally: status === 'low' ? 'miss' : 'hit', ...wordAndSign(status) };
+  return {
+    status,
+    tally: status === 'low' ? 'miss' : 'hit',
+    ...wordAndSign(status, false, line ? lineSide(line) : 'below'),
+  };
 }
 
 /** "4 of 5 days at 7.5 h or more": a period of a goal that counts days, as it judged them. */
@@ -310,13 +318,15 @@ export function legendItems(list: Series[], gran: Gran): LegendItem[] {
   const lines = list.flatMap((x) => x.pts.map((p) => p.line)).filter((l) => l !== null);
   const statuses = new Set(list.flatMap((x) => x.pts.map((p) => p.status)));
   // Goal colours come from a goal line, or from the goal's own periods as it judged them (with or without a line).
-  if (lines.length || statuses.has('ok') || statuses.has('low') || statuses.has('good')) {
+  if (lines.length || ['ok', 'low', 'missed', 'good'].some((x) => statuses.has(x as Status))) {
     if (lines.some((l) => l.ideal !== null) || statuses.has('good'))
       items.push({ sw: 'f-good', sign: statusIcon('good'), text: statusWord('good') });
-    items.push(
-      { sw: 'f-ok', sign: statusIcon('ok'), text: statusWord('ok') },
-      { sw: 'f-low', sign: statusIcon('low'), text: statusWord('low') },
-    );
+    items.push({ sw: 'f-ok', sign: statusIcon('ok'), text: statusWord('ok') });
+    if (statuses.has('low')) {
+      const side = lines[0] ? lineSide(lines[0]) : 'below';
+      items.push({ sw: 'f-low', sign: statusIcon('low'), text: statusWord('low', false, side) });
+    }
+    if (statuses.has('missed')) items.push({ sw: 'f-missed', sign: statusIcon('missed'), text: statusWord('missed') });
   }
   const trended = list.find((x) => x.trend);
   if (trended)

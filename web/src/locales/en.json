@@ -74,7 +74,16 @@
   "status": {
     "good": "Ideal",
     "ok": "Goal met",
-    "low": "Goal missed",
+    "low": {
+      "below": "Below the goal",
+      "over": "Over the limit",
+      "off": "Goal not met"
+    },
+    "far": {
+      "below": "Far below the goal",
+      "over": "Far over the limit"
+    },
+    "missed": "Not reached",
     "neutral": "Logged",
     "empty": "No data",
     "open": "In progress"
@@ -132,6 +141,19 @@
     "idealIn_one": "ideal in {{count}}",
     "idealIn_other": "ideal in {{count}}",
     "notJudged": "Not judged yet",
+    "neverJudged": "Not judged",
+    "sum": "{{v}} of {{of}}",
+    "sumAtMost": "{{v}}, at most {{of}}",
+    "averageOver": "Average {{v}} over {{days}}",
+    "averageOverSoFar": "Average {{v}} so far, over {{days}}",
+    "whole": {
+      "month_one": "in {{count}} whole month",
+      "month_other": "in {{count}} whole months",
+      "year_one": "in {{count}} whole year",
+      "year_other": "in {{count}} whole years"
+    },
+    "unanswered_one": "{{count}} day never answered",
+    "unanswered_other": "{{count}} days never answered",
     "dueBy": "Next one by {{date}}",
     "soFar": "{{v}} of {{of}} so far",
     "soFarAtMost": "{{v}} so far, at most {{of}}",

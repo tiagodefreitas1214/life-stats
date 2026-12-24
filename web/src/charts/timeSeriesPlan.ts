@@ -86,6 +86,8 @@ const FILL: Partial<Record<string, string>> = {
   good: 'var(--ideal)',
   ok: 'var(--met)',
   low: 'var(--behind)',
+  far: 'var(--far)',
+  missed: 'var(--missed)',
 };
 
 /** A round step for axis ticks near `raw`: 1, 2 or 5 times a power of ten. */

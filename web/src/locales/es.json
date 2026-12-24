@@ -74,7 +74,16 @@
   "status": {
     "good": "Ideal",
     "ok": "Objetivo cumplido",
-    "low": "Objetivo no cumplido",
+    "low": {
+      "below": "Por debajo del objetivo",
+      "over": "Por encima del límite",
+      "off": "Objetivo no cumplido"
+    },
+    "far": {
+      "below": "Muy por debajo del objetivo",
+      "over": "Muy por encima del límite"
+    },
+    "missed": "No alcanzado",
     "neutral": "Registrado",
     "empty": "Sin datos",
     "open": "En curso"
@@ -132,6 +141,19 @@
     "idealIn_one": "ideal en {{count}}",
     "idealIn_other": "ideal en {{count}}",
     "notJudged": "Aún sin valorar",
+    "neverJudged": "Sin valorar",
+    "sum": "{{v}} de {{of}}",
+    "sumAtMost": "{{v}}, como mucho {{of}}",
+    "averageOver": "Media de {{v}} en {{days}}",
+    "averageOverSoFar": "Media de {{v}} por ahora, en {{days}}",
+    "whole": {
+      "month_one": "en {{count}} mes completo",
+      "month_other": "en {{count}} meses completos",
+      "year_one": "en {{count}} año completo",
+      "year_other": "en {{count}} años completos"
+    },
+    "unanswered_one": "{{count}} día sin responder",
+    "unanswered_other": "{{count}} días sin responder",
     "dueBy": "El próximo antes del {{date}}",
     "soFar": "{{v}} de {{of}} por ahora",
     "soFarAtMost": "{{v}} por ahora, como mucho {{of}}",

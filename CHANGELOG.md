@@ -27,6 +27,9 @@ Every notable change to Life Stats, newest first. The format follows
 - An amount offers the values you use most, and a number set on a bar can be typed too.
 - The welcome screen shows the templates first, and ends with the language, the colours, and light or dark. The first
   days have their own screens: a Log of one column, and one line in Stats and on the Timeline that says what is missing.
+- In Stats, a calendar month or longer is judged by its total: with 3 days a week, 12 days meet the month, however they
+  were spread. The text gives the total first, then the weeks. Below the goal is amber, and half of it or less is red. A
+  day or a week is still judged alone, and streaks and records don't change.
 - The day starts at 4:00 for everyone: a log at 1:00 still counts for the day before.
 - Drawn icons in place of typed symbols. An important metric has a pin: the star is only for a goal's ideal.
 - The gamepad, monitor and timer icons show the lines they were missing.
