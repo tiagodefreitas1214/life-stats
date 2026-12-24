@@ -160,7 +160,7 @@ test.describe('the welcome screen, on a new database', () => {
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/');
-        await expect(page.getByRole('heading', { name: 'Welcome', level: 1 })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'What would you like to understand?', level: 1 })).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
         await check(page, `the welcome screen, ${mode}, ${width} px`);
       }
