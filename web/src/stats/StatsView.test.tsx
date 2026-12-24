@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // The Stats tab as the user meets it: the range, the chart and its controls, the cards, the months and weekdays,
 // everything logged, the days with nothing logged (step 5.11b). CorrelationsPanel.test.tsx covers the correlation panel. (Exports come back in step 4.6.)
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { TipLayer } from '../charts/tip';
 import { DEFS, loggedAtAll, putLogDay, setDefinitions, setSkipped } from '../data';
 import { setLanguage } from '../i18n';
 import { getDayState, loadDay, setDayUi } from '../log/session';
+import { setFillOpen, useFillOpen } from '../missing/panel';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
 import { logged, seedStore } from '../testing/fixtures';
@@ -193,17 +194,19 @@ test('the screen has its name, and a plain link to Records', () => {
   expect(showView).toHaveBeenCalledWith('records', undefined);
 });
 
-test('"Days with nothing logged: 1 of 30" under the range, with the ones skipped whole, and a way to Missing data', async () => {
+test('"Days with nothing logged: 1 of 30" under the range, with the ones skipped whole, and a way to the days to fill in', async () => {
   open();
   fireEvent.click(screen.getByRole('button', { name: 'Last month' }));
   const line = () => document.getElementById('range-nothing');
-  expect(line()!.textContent).toBe('Days with nothing logged: 1 of 30 Missing data');
-  // The day with nothing logged, skipped whole: still nothing logged, and said apart, as Missing data no longer asks.
+  expect(line()!.textContent).toBe('Days with nothing logged: 1 of 30 Days to fill in');
+  // The day with nothing logged, skipped whole: still nothing logged, and said apart, as it is no longer to fill in.
   const [quiet] = listDays('2026-11-01', '2026-11-30').filter((d) => !loggedAtAll(d));
   await act(async () => setSkipped([{ day: quiet!, metric: null }]));
-  expect(line()!.textContent).toBe('Days with nothing logged: 1 of 30 · 1 skipped or paused Missing data');
-  fireEvent.click(within(line()!).getByRole('button', { name: 'Missing data' }));
-  expect(showView).toHaveBeenCalledWith('missing', undefined);
+  expect(line()!.textContent).toBe('Days with nothing logged: 1 of 30 · 1 skipped or paused Days to fill in');
+  fireEvent.click(within(line()!).getByRole('button', { name: 'Days to fill in' }));
+  expect(showView).toHaveBeenCalledWith('today', undefined);
+  expect(renderHook(() => useFillOpen()).result.current).toBe(true);
+  act(() => setFillOpen(false));
   // A metric with a goal says how many of the range's days were skipped, without a judgement; one without, nothing.
   expect(card('sleep').querySelector('.sc-goaltext')!.textContent).toMatch(/ · 1 skipped$/);
   expect(card('happy').textContent).not.toContain('skipped');
@@ -217,13 +220,15 @@ test('with something logged on every day of the range, the line is not there', (
   expect(document.getElementById('range-nothing')).toBeNull();
 });
 
-test('the line counts only the days from where the data starts to yesterday, as Missing data does', () => {
+test('the line counts only the days from where the data starts to yesterday, as the days to fill in do', () => {
   open();
   // This week: today isn't over, and Monday is logged, so there is no line.
   expect(document.getElementById('range-nothing')).toBeNull();
   // This year starts long before the data (1 November): only 1 November to yesterday count, and only the 1st is empty.
   fireEvent.click(screen.getByRole('button', { name: 'This year' }));
-  expect(document.getElementById('range-nothing')!.textContent).toBe('Days with nothing logged: 1 of 37 Missing data');
+  expect(document.getElementById('range-nothing')!.textContent).toBe(
+    'Days with nothing logged: 1 of 37 Days to fill in',
+  );
 });
 
 test('on the first day of a new log, there is no line', () => {

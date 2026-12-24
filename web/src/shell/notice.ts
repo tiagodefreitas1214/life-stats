@@ -8,8 +8,8 @@ export interface Notice {
   /** Counts the messages, so a new one with the same words is still new. */
   id: number;
   words: Piece[];
-  /** What Undo does, or null when there is nothing to undo. `word` is another action's: "Retry". */
-  undo: { label: string; word?: string; run: () => Promise<void> } | null;
+  /** What Undo does, or null when there is nothing to undo. */
+  undo: { label: string; run: () => Promise<void> } | null;
   /** Put the focus on Undo: what had it (a card's menu) is gone. */
   focus: boolean;
 }

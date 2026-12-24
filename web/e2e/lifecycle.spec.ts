@@ -75,8 +75,8 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
   await expect(page.locator('.rec').first()).toBeVisible();
   await expect(failed(page)).toHaveCount(0);
   await tab(page, 'Stats'); // still on all time, where the demo has days with nothing logged
-  await page.locator('#range-nothing').getByRole('button', { name: 'Missing data' }).click();
-  await expect(page.getByRole('heading', { name: 'Missing data' })).toBeVisible();
+  await page.locator('#range-nothing').getByRole('button', { name: 'Days to fill in' }).click();
+  await expect(page.locator('#fill-head')).toHaveAttribute('aria-expanded', 'true');
   await expect(failed(page)).toHaveCount(0);
   await tab(page, 'Stats');
   await expect(statCard(page, 'Energy')).toHaveCount(0);

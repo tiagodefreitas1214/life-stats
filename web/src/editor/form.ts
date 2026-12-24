@@ -129,7 +129,7 @@ export interface Form {
   icon: string | null;
   /** The colour's name (colors.ts), or none: the category's colour. */
   color: string | null;
-  /** "Important" (step 5.10): first in its category on the Log and in Missing data; its priority 'high'. */
+  /** "Important" (step 5.10): first in its category on the Log and in the days to fill in; its priority 'high'. */
   important: boolean;
   /** The metric it comes after ("After Coffee: Journal", step 5.12), or none. */
   after: string | null;

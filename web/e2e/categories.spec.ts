@@ -41,7 +41,9 @@ test('a category made, renamed, recoloured and moved in Settings; "Other" moved;
   await page.getByRole('button', { name: 'Move the category Mood up' }).click();
   await settingsOrder(page).toHaveText(['Other', 'Mind & learning', 'Body & health', 'Job', 'Mood', 'Home']);
 
-  // The Log draws its groups in that order, after a reload too; Job holds no metric, so it has no group there.
+  // The Log draws its groups in that order, after a reload too (in one column, on a phone); Job holds no metric, so it
+  // has no group there.
+  await page.setViewportSize({ width: 390, height: 844 });
   await openView(page, 'today');
   await expect(page.locator('#metrics .cat .cathead h2')).toHaveText([
     'Mind & learning',

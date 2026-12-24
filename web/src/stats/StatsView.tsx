@@ -9,6 +9,7 @@ import { t, useLanguage, type Language } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { saveHash, showView } from '../nav';
 import { nothingLoggedIn } from '../missing/days';
+import { setFillOpen } from '../missing/panel';
 import { viewName } from '../shell/views';
 import { useStore } from '../useStore';
 import { listDays, scrollToView } from '../util';
@@ -141,7 +142,7 @@ function scrollToChart() {
 
 /**
  * "Days with nothing logged: 3 of 30" for the range (Clarification 10: the days the correlations leave out), with how
- * many of them are skipped whole or with everything paused, which Missing data doesn't ask for, and a way there. Not
+ * many of them are skipped whole or with everything paused, which the Log doesn't ask for, and a way to the days to fill in. Not
  * shown while every day has something logged.
  */
 function NothingLogged({ from, to }: { from: string; to: string }) {
@@ -153,7 +154,14 @@ function NothingLogged({ from, to }: { from: string; to: string }) {
         {t('stats.nothingLogged', { count: n.nothing, of: n.of })}
         {n.quiet ? ' · ' + t('stats.nothingQuiet', { count: n.quiet }) : ''}
       </span>{' '}
-      <button type="button" className="linkbtn" onClick={() => void showView('missing')}>
+      <button
+        type="button"
+        className="linkbtn"
+        onClick={() => {
+          setFillOpen(true);
+          void showView('today');
+        }}
+      >
         {t('stats.toMissing')}
       </button>
     </p>

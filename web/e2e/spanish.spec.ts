@@ -91,8 +91,7 @@ test('in Spanish no English is left on any view, and the choice stays after a re
       await page.locator('#chart-table summary').click();
     }
     if (view === 'timeline') await page.locator('details.ev-numbers > summary').first().click();
-    if (view === 'missing' && (await page.locator('#missing-skipped summary').count()))
-      await page.locator('#missing-skipped summary').click();
+    if (view === 'today') await page.locator('#fill-head').click();
     left.push(...(await englishOn(page)).map((x) => view + ': ' + x));
   }
 

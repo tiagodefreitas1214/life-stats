@@ -2,7 +2,7 @@
 // until), then the card greyed with "Paused until" and Resume, at 390 px with nothing sideways; a category from its
 // head; everything from Settings → Metrics, resumed from the Log. Each is said in a message with Undo.
 import type { Page } from '@playwright/test';
-import { expect, openView, test } from './fixtures';
+import { categoryMenu, expect, openView, test } from './fixtures';
 
 const card = (page: Page, name: string) =>
   page.locator('.metric').filter({ has: page.getByText(name, { exact: true }) });
@@ -44,12 +44,13 @@ test('a card paused from its menu with the keyboard: greyed, "Paused until"; Res
 
 test('a category paused from its head, everything from Settings; Resume everything on the Log', async ({ page }) => {
   await openView(page, 'today');
-  await page.getByRole('button', { name: /^Pause the category Mood/ }).click();
+  await (await categoryMenu(page, 'Mood')).getByRole('button', { name: /^Pause the category Mood/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Pause the category Mood' });
   await expect(dialog).toContainText(/This pauses \d+ metrics in use\./);
   await dialog.getByRole('button', { name: 'Pause' }).click();
   await expect(notice(page)).toContainText(/metrics of Mood are paused until resumed\./);
-  await expect(page.getByRole('button', { name: 'Resume the category Mood' })).toBeVisible();
+  const mood = await categoryMenu(page, 'Mood');
+  await expect(mood.getByRole('button', { name: 'Resume the category Mood' })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Pause everything…' }).click();

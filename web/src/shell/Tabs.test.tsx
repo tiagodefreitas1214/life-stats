@@ -49,17 +49,17 @@ test('only the open section is selected and in the Tab order', () => {
   expect(tabs().filter((b) => b.getAttribute('aria-selected') === 'true')).toHaveLength(1);
 });
 
-test.each([
-  ['records', 'Stats', 'tab-stats'],
-  ['missing', 'Log', 'tab-today'],
-] as const)('%s has no button: %s stays chosen, controls it, and opens its own view when pressed', (view, name, id) => {
-  render(<Bar start={view} />);
-  expect(selected().textContent).toBe(name);
-  expect(selected().id).toBe(id);
-  expect(selected().getAttribute('aria-controls')).toBe('view-' + view);
-  fireEvent.click(selected());
-  expect(selected().getAttribute('aria-controls')).toBe('view-' + sectionOf(view));
-});
+test.each([['records', 'Stats', 'tab-stats']] as const)(
+  '%s has no button: %s stays chosen, controls it, and opens its own view when pressed',
+  (view, name, id) => {
+    render(<Bar start={view} />);
+    expect(selected().textContent).toBe(name);
+    expect(selected().id).toBe(id);
+    expect(selected().getAttribute('aria-controls')).toBe('view-' + view);
+    fireEvent.click(selected());
+    expect(selected().getAttribute('aria-controls')).toBe('view-' + sectionOf(view));
+  },
+);
 
 test('every view belongs to one of the sections', () => {
   expect(VIEWS.map((v) => [v, sectionOf(v)])).toEqual([
@@ -68,7 +68,6 @@ test('every view belongs to one of the sections', () => {
     ['timeline', 'timeline'],
     ['settings', 'settings'],
     ['records', 'stats'],
-    ['missing', 'today'],
   ]);
 });
 

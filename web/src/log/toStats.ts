@@ -1,10 +1,8 @@
 // From a metric's ring on the Log to that metric in Stats (design.md, "From the ring to Stats"). It never logs a value:
 // what is being typed is saved first, and while it can't be, the Log stays open and says so, with Retry.
 import { today } from '../data';
-import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { showView } from '../nav';
-import { closeNotice, showNotice } from '../shell/notice';
 import { openAround } from '../stats/place';
 import { flushSave, getDayState } from './session';
 
@@ -16,17 +14,7 @@ export async function openInStats(def: MetricDef): Promise<void> {
   try {
     const { metric } = def;
     const place = { y: window.scrollY, metric: metric.id };
-    if (!(await flushSave())) {
-      const { status } = getDayState();
-      const why = status.kind === 'failed' ? status.message : '';
-      showNotice([{ text: t('common.notSaved', { message: why }) }], {
-        label: t('log.retry'),
-        word: t('log.retry'),
-        run: () => openInStats(def),
-      });
-      return;
-    }
-    closeNotice();
+    if (!(await flushSave())) return; // the Log says "Not saved", with Retry (SaveStatus.tsx)
     const day = getDayState().day ?? today();
     openAround(def, day);
     await showView('stats', { from: { ...place, day } });

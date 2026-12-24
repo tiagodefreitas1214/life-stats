@@ -265,24 +265,6 @@ export function dayEyebrow(day: string, todayDay: string): string {
   return ago === 0 ? t('log.today') : ago === 1 ? t('log.yesterday') : t('log.daysAgo', { count: ago });
 }
 
-/**
- * "3 / 5 done" for a category: a yes/no counts when it is a yes, the rest when answered. A yes/no or levels metric
- * where lower is better (a habit to cut down on) isn't a "done" and is left out.
- */
-export function doneCount(cards: readonly Card[], draft: Draft): { done: number; total: number } {
-  const counted = cards.filter(
-    (c) =>
-      !(c.def.metric.better === 'lower' && (c.version.type === 'bool' || c.version.type === 'level')) &&
-      // A paused or skipped day isn't asked for: it counts only once something is answered on it (steps 5.11a, b).
-      !((c.reading.paused || c.reading.kind === 'skipped') && !isAnswered(shownOf(c, draft))),
-  );
-  const done = counted.filter((c) => {
-    const shown = shownOf(c, draft);
-    return c.version.type === 'bool' ? shown.value === 1 : isAnswered(shown);
-  }).length;
-  return { done, total: counted.length };
-}
-
 /** What the status line says: its words, with a check once the day is saved. */
 export const saveOutcome = (s: SaveState): Outcome => ({
   text: saveStateText(s),

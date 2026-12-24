@@ -59,14 +59,20 @@ test('a new timeline event is added and kept', async ({ page }) => {
   await expect(page.getByText('Lessons on Thursdays.')).toBeVisible();
 });
 
-test('a required value skipped on purpose leaves Missing data', async ({ page }) => {
-  await openView(page, 'missing');
-  const skip = page.getByRole('button', { name: /^Skip Sleep, / }).first();
-  const label = (await skip.getAttribute('aria-label'))!;
-  await skip.click();
+test('a required answer skipped on purpose is no longer to fill in, after a reload too', async ({ page }) => {
+  await openView(page, 'today');
+  const head = page.locator('#fill-head');
+  await head.click();
+  const skip = page
+    .getByRole('button', { name: /^Skip .+, \w+/ })
+    .or(page.getByRole('button', { name: /^Nothing to add/ }));
+  const label = (await skip.first().getAttribute('aria-label'))!;
+  const count = await head.textContent();
+  await skip.first().click();
   await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
+  await expect(head).not.toHaveText(count!);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Missing data' })).toBeVisible();
+  await head.click();
   await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
 });
 

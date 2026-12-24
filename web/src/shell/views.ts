@@ -12,9 +12,9 @@ export const SECTIONS = [
   { view: 'settings', icon: 'settings' },
 ] as const satisfies readonly { view: string; icon: UiIconName }[];
 
-/** Views without a button, each with the section it is opened from, which stays chosen in the bar. Both go when what
-    replaces them is built: Records behind the cards of Stats (R.5c), Missing data in a notice on the Log (R.4d). */
-const INSIDE = { records: 'stats', missing: 'today' } as const;
+/** A view without a button, with the section it is opened from, which stays chosen in the bar: Records goes behind the
+    cards of Stats (R.5c). */
+const INSIDE = { records: 'stats' } as const;
 
 export type Section = (typeof SECTIONS)[number]['view'];
 export type View = Section | keyof typeof INSIDE;

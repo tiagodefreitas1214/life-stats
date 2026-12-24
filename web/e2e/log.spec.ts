@@ -2,7 +2,7 @@
 // days, and deleting a day empties it; one row is open at a time, and nothing beside a number moves while it
 // changes. Values are compared with what the day held before, since
 // other tests change the same demo log.
-import { expect, loaded, numberIn, openRow, openView, row, rowSays, test, useSettings } from './fixtures';
+import { dayMenu, expect, loaded, numberIn, openRow, openView, row, rowSays, test, useSettings } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 
 const HAPPINESS = 'Happiness & enjoyment';
@@ -61,14 +61,13 @@ test('deleting a day empties it', async ({ page }) => {
   await addCoffee(page, 1); // so the day surely holds something
 
   page.once('dialog', (dialog) => void dialog.accept());
-  await page.getByRole('button', { name: 'Delete this day' }).click();
+  await (await dayMenu(page)).getByRole('button', { name: 'Delete this day' }).click();
   await expect(page.getByRole('status')).toHaveText('Deleted');
-  await expect(page.getByRole('button', { name: 'Delete this day' })).toBeHidden();
+  await expect((await dayMenu(page)).getByRole('button', { name: 'Delete this day' })).toHaveCount(0);
 
   await page.reload();
   await page.getByLabel('Pick a day').fill(day);
   await expect(page.getByRole('status')).toHaveText('Not logged yet');
-  await expect(page.getByRole('button', { name: 'Delete this day' })).toBeHidden();
 });
 
 /** Leave Happiness unrated, its row open: press Clear if it is rated, and wait until Clear is gone. */

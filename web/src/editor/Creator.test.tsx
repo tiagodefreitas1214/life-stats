@@ -599,7 +599,7 @@ test('screen 4: "Important" shows on the preview, says what it does, and is save
   const important = screen.getByRole('switch', { name: 'Important' }) as HTMLInputElement;
   expect(important.checked).toBe(false);
   const hint = document.getElementById(important.getAttribute('aria-describedby')!)!;
-  expect(hint.textContent).toBe('It comes first in its category on the Log, and first in Missing data.');
+  expect(hint.textContent).toBe('It comes first in its category on the Log, and first in the days to fill in.');
   const card = () => screen.getByRole('region', { name: 'Preview' }).querySelector<HTMLElement>('.metric')!;
   expect(card().querySelector('.importantmark')).toBeNull();
   fireEvent.click(important);

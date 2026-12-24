@@ -71,6 +71,37 @@ export function skipMetricNow(day: string, id: string, name: string) {
   });
 }
 
+/** Skip some metrics' day at once, from the days to fill in: one says its name, more are counted. */
+export function skipMetricsNow(day: string, metrics: readonly { key: string; label: string }[]) {
+  const [only] = metrics;
+  if (metrics.length === 1 && only) return skipMetricNow(day, only.key, only.label);
+  const ids = metrics.map((m) => m.key);
+  const say = (key: string) => said(t(key, { count: ids.length, date: longDate(day) }));
+  return change(() => repository().skip(day, ids), say('log.skippedSome'), {
+    label: t('log.undoSkip'),
+    // One after another: the last answer has them all.
+    send: async () => {
+      let left: Skip[] = [];
+      for (const id of ids) left = await repository().unskip(day, id);
+      return left;
+    },
+    words: say('log.unskippedSome'),
+  });
+}
+
+/** Skip a run of days whole, each with its own mark: there was nothing to add. */
+export function skipDaysNow(days: readonly string[], span: string) {
+  return change(() => repository().skipDays([...days]), said(t('log.skippedDays', { span })), {
+    label: t('log.undoSkip'),
+    send: async () => {
+      let left: Skip[] = [];
+      for (const day of days) left = await repository().unskipDay(day);
+      return left;
+    },
+    words: said(t('log.unskippedDays', { span })),
+  });
+}
+
 /** Ask for one metric's day again. */
 export function askMetricAgain(day: string, id: string, name: string) {
   const date = longDate(day);

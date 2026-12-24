@@ -31,12 +31,8 @@ export const TABS = [
   { view: 'settings', name: 'Settings' },
 ] as const;
 
-/** Every view: the sections, and the two that are opened from inside one of them. */
-export const VIEWS = [
-  ...TABS,
-  { view: 'records', name: 'Records' },
-  { view: 'missing', name: 'Missing data' },
-] as const;
+/** Every view: the sections, and the one that is opened from inside another. */
+export const VIEWS = [...TABS, { view: 'records', name: 'Records' }] as const;
 
 /** Press a section's button in the bar, as a person would. */
 export const openTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
@@ -85,6 +81,13 @@ export async function openRow(page: Page, name: string): Promise<Locator> {
   return r;
 }
 
+/** Open every category that folded to one line, as one does once nothing in it is left to answer today. */
+export async function unfoldAll(page: Page) {
+  await expect(page.locator('#metrics .cat').first()).toBeVisible();
+  const folded = page.locator('#metrics .cat.is-folded .catfold');
+  while (await folded.count()) await folded.first().click();
+}
+
 /** The number typed in a metric's row, opened first. */
 export const numberIn = async (page: Page, name: string): Promise<Locator> =>
   (await openRow(page, name)).getByRole('textbox', { name, exact: true });
@@ -92,6 +95,41 @@ export const numberIn = async (page: Page, name: string): Promise<Locator> =>
 /** What the end of a metric's row says: "Add", its answer ("7.5 h"), or a +1 metric's total. */
 export const rowSays = (page: Page, name: string): Locator =>
   row(page, name).locator('.answer :is(.btn-row, .tap-total)');
+
+/** The menu of the open day on the Log, opened. */
+export async function dayMenu(page: Page): Promise<Locator> {
+  const menu = page.locator('.dayhead details');
+  if (!(await menu.evaluate((d) => (d as HTMLDetailsElement).open))) await menu.locator('summary').click();
+  await expect(menu.getByRole('button').first()).toBeVisible(); // it opens over a few frames: what it holds counts then
+  return menu;
+}
+
+/** The menu of a category on the Log, opened by its name. */
+export async function categoryMenu(page: Page, name: string): Promise<Locator> {
+  await page.getByLabel(`Options for the category ${name}`).click();
+  return page.locator('#metrics section.cat').filter({ has: page.getByRole('heading', { name }) });
+}
+
+/**
+ * Open a day 20 days ago on the Log with nothing logged on it (its values deleted); its date in full, as the page says
+ * it where it says what was done.
+ */
+export async function emptyDay(page: Page): Promise<string> {
+  await openView(page, 'today');
+  await page.getByLabel('Pick a day').fill(daysAgo(20));
+  await expect(page.locator('#day-eyebrow')).toHaveText(/days ago$/);
+  const menu = await dayMenu(page);
+  const del = menu.getByRole('button', { name: 'Delete this day' });
+  if (await del.count()) {
+    page.once('dialog', (dialog) => void dialog.accept());
+    await del.click();
+    await expect(page.locator('#savestate')).toHaveText('Deleted');
+  } else await page.keyboard.press('Escape');
+  return (await page.locator('#day-label').getAttribute('title')) ?? '';
+}
+
+/** The day `n` days before now, as a date input takes it. */
+export const daysAgo = (n: number): string => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 /** Open a view by its address, as a reload or a bookmark would, and wait until its data has loaded. */
 export async function openView(page: Page, view: string) {

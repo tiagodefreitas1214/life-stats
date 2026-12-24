@@ -1,6 +1,15 @@
 // What the page's tests share: the default settings, a new fake repository, and the store filled in one call.
 // No vitest import here: see repository/contract.test.ts.
-import { DEFS, setDefinitions, setEvents, setLog, setLogList, setRepository, setSkipped } from '../data';
+import {
+  DEFS,
+  setDefinitions,
+  setEvents,
+  setLog,
+  setLogList,
+  setRepository,
+  setSameDayLogs,
+  setSkipped,
+} from '../data';
 import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
 import type { Day } from '../model/types';
@@ -93,6 +102,8 @@ export interface Seed {
   log?: LoggedDay[];
   events?: TimelineEvent[];
   skipped?: Skip[];
+  /** The days on which something was logged that same day: the streak's. */
+  sameDay?: Day[];
   repository?: Repository;
 }
 
@@ -113,14 +124,11 @@ export function seedMetrics(metrics: readonly TestMetric[], log: LoggedDay[] = [
   });
   setSkipped(skipped);
   setLog(log);
+  setSameDayLogs([]);
   setEvents([]);
   setLogList('all');
 }
 
-/**
- * Put a whole log in the store: the definitions, the days, the events, the skipped values, the repository. Every
- * part is set, so nothing an earlier test left in the store is still there.
- */
 /** A test metric's levels renamed, in order, to names with no words ("😀"), each keeping its description. */
 export function wordlessLevels(rows: EditableRows, key: string, names: readonly string[]): void {
   const own = rows.levels.filter((l) => l.metric_id === metricId(key)).sort((a, b) => a.position - b.position);
@@ -129,11 +137,24 @@ export function wordlessLevels(rows: EditableRows, key: string, names: readonly 
 /** Anger's levels as faces: None 😶 "Not at all", Low 🙂 "Brief", Moderate 😠 "A while", High 🤬 "Most of the day". */
 export const ANGER_FACES = ['😶', '🙂', '😠', '🤬'] as const;
 
-export function seedStore({ defs = TEST_DEFS, define, log = [], events = [], skipped = [], repository }: Seed = {}) {
+/**
+ * Put a whole log in the store: the definitions, the days, the events, the skipped values, the repository. Every
+ * part is set, so nothing an earlier test left in the store is still there.
+ */
+export function seedStore({
+  defs = TEST_DEFS,
+  define,
+  log = [],
+  events = [],
+  skipped = [],
+  sameDay = [],
+  repository,
+}: Seed = {}) {
   setRepository(repository ?? memoryRepository(defs, events, define));
   setDefinitions(definitionsOf(testRows(defs, define)));
   setSkipped(skipped);
   setLog(log);
+  setSameDayLogs(sameDay);
   setEvents(events);
   setLogList('all');
 }

@@ -4,7 +4,7 @@
 // answer is then changed from a day and for every day, and the older change undone from History; a value logged
 // before a same-day change of type still reads.
 import type { Locator, Page } from '@playwright/test';
-import { expect, numberIn, openRow, openView, row as card, rowSays, test } from './fixtures';
+import { expect, numberIn, openRow, openView, row as card, rowSays, test, unfoldAll } from './fixtures';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 const next = (page: Page) => dialog(page).getByRole('button', { name: 'Next', exact: true }).click();
@@ -318,6 +318,8 @@ test('a value logged, then the type changed the same day: the value still reads,
   await box.fill('3');
   await box.press('Enter'); // closes the row
   await expect(page.getByRole('status').filter({ hasText: 'Saved for' })).toBeVisible();
+  await expect(page.locator('#log-other')).toHaveClass(/is-folded/); // it is alone in "Other", and answered
+  await unfoldAll(page);
 
   await fromMenu(page, 'Glasses', 'Edit');
   const d = dialog(page);
@@ -330,6 +332,7 @@ test('a value logged, then the type changed the same day: the value still reads,
 
   for (const reload of [false, true]) {
     if (reload) await page.reload();
+    await unfoldAll(page);
     const glasses = card(page, 'Glasses');
     await expect(glasses).toContainText('Logged when it was measured another way');
     await expect(rowSays(page, 'Glasses')).toHaveText('3');

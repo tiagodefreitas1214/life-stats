@@ -146,7 +146,7 @@ CREATE TABLE metric_versions (
   log_control    TEXT,                       -- how a rating or a typed amount is answered on the Log: 'bar', 'number'
                                              -- or 'buttons'; null: the automatic one (metrics/control.ts), which is
                                              -- also shown where the chosen one doesn't fit
-  required       INTEGER NOT NULL DEFAULT 0, -- 1: every day needs an answer, and Missing data asks for it
+  required       INTEGER NOT NULL DEFAULT 0, -- 1: every day needs an answer, and the days to fill in ask for it
   when_blank     TEXT NOT NULL DEFAULT 'blank',  -- an optional day with nothing logged: 'default' (empty_value, or a
                                              -- level metric's lowest level in use that day), 'blank' or 'last'
   empty_value    REAL,                       -- the number a default counts as: 0 for a yes/no's No or a +1 amount
@@ -272,7 +272,7 @@ CREATE TABLE metric_increments (
 );
 CREATE INDEX metric_increments_metric_day ON metric_increments (metric_id, day);
 
--- A day marked by hand: a metric done or skipped on a day (skipped: left out on purpose, so Missing data stops
+-- A day marked by hand: a metric done or skipped on a day (skipped: left out on purpose, so the days to fill in stop
 -- asking), or, with metric_id null, the whole day. Paused and not-due days are derived (metric_pauses, metric_goals),
 -- never stored. id = derivedId('mark', metric_id, day), or derivedId('day_mark', user_id, day) for a whole day.
 CREATE TABLE day_marks (

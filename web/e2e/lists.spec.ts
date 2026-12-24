@@ -3,7 +3,7 @@
 // open, "Delete the whole day" says how many values are not on screen, and deletes them too; a list deleted at once
 // comes back with Undo.
 import type { Page } from '@playwright/test';
-import { expect, openTab as tab, openView, test } from './fixtures';
+import { dayMenu, expect, openTab as tab, openView, test } from './fixtures';
 
 const chips = (page: Page) => page.getByRole('group', { name: 'Which metrics to show' });
 const body = (page: Page) =>
@@ -55,7 +55,7 @@ test('with a list open, "Delete the whole day" says how many values are not on s
     asked = dialog.message();
     void dialog.accept();
   });
-  await page.getByRole('button', { name: 'Delete the whole day' }).click();
+  await (await dayMenu(page)).getByRole('button', { name: 'Delete the whole day' }).click();
   await expect(page.getByRole('status')).toHaveText('Deleted');
   expect(asked).toMatch(/every metric included\? \d+ values are not on screen: Morning doesn’t show them\.$/);
   // Every metric's value went, not only Morning's: the whole day reads as empty with all of them shown.

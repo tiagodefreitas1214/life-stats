@@ -315,7 +315,7 @@ html {
 }
 /* On a laptop: the sections in a pill in the middle of the window, and the gear at the end of the line. */
 .tabs {
-  grid-column: 2 / 4;
+  grid-area: 1 / 2 / auto / 4;
 }
 .tabs,
 .tablist {
@@ -561,14 +561,6 @@ textarea {
   padding: 12px 14px;
   box-shadow: var(--shadow);
 }
-.daybar .label {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-.daylabel {
-  font-size: calc(20px * var(--text-scale));
-  font-weight: 600;
-}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -580,9 +572,416 @@ textarea {
   color: var(--quiet);
 }
 
+/* What the open section says beside the bar, before the gear (on a laptop only). */
+.topbar-note {
+  grid-area: 1 / 3;
+  justify-self: end;
+  min-width: 0;
+  margin-right: 60px;
+  text-align: right;
+  line-height: 1.3;
+}
+
+/* ---------------------------------------------------------------- log: the day, and what goes above the rows */
+.dayhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dayhead-words {
+  min-width: 0;
+}
+.dayhead h2 {
+  font-size: calc(28px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
+  outline-offset: 4px;
+}
+/* A date on its own starts as a sentence does, in a language that writes its days in small letters too. */
+.dayhead time,
+.fill-day h3 {
+  display: inline-block;
+}
+:is(.dayhead h2, .dayhead time, .fill-day h3)::first-letter {
+  text-transform: uppercase;
+}
+.dayhead .hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+.dayhead .hint .btn {
+  margin-block: -8px;
+  padding-inline: 0;
+}
+.dayhead-go {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+/* The calendar: the browser's own date box lies over the icon, unseen until the keyboard reaches it. */
+.daypick {
+  position: relative;
+}
+.daypick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.daypick input:disabled {
+  cursor: default;
+}
+.daypick:has(input:disabled) {
+  opacity: 0.4;
+}
+.daypick input:focus-visible {
+  inset: 0 0 0 auto;
+  width: calc(150px * var(--text-scale));
+  padding: 0 12px;
+  border-radius: var(--round);
+  background: var(--card);
+  opacity: 1;
+  z-index: 2;
+}
+/* The streak, and beside it, on a laptop, the week's goals by state. */
+.log-top {
+  display: flex;
+  gap: 16px;
+}
+.log-top > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.log-top h2 {
+  font-size: calc(17px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.streak-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.streak-head .hint {
+  text-wrap: pretty;
+}
+.streak-head .ui-icon {
+  width: calc(26px * var(--text-scale));
+  height: calc(26px * var(--text-scale));
+  color: var(--quiet);
+}
+.streak-head .is-lit {
+  color: var(--main);
+}
+.streak-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.streak-week li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--quiet);
+  font-size: calc(12px * var(--text-scale));
+}
+.streak-week [aria-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+.streak-dot {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(30px * var(--text-scale));
+  height: calc(30px * var(--text-scale));
+  max-width: 100%;
+  border: 1.5px solid var(--track);
+  border-radius: var(--round);
+}
+.streak-dot .ui-icon {
+  width: calc(16px * var(--text-scale));
+  height: calc(16px * var(--text-scale));
+}
+[data-day='logged'] .streak-dot {
+  border: 0;
+  background: var(--lit);
+  color: var(--on-main);
+}
+[aria-current][data-day='none'] .streak-dot {
+  border-color: var(--outline);
+}
+[data-day='away'] .streak-dot {
+  border: 0;
+}
+.weekcard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.weekcard ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.weekcard li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(14px * var(--text-scale));
+}
+.state-mark {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(26px * var(--text-scale));
+  height: calc(26px * var(--text-scale));
+  border: 3px solid var(--state);
+  border-radius: var(--round);
+  color: var(--state);
+}
+.state-mark .ui-icon {
+  width: calc(13px * var(--text-scale));
+  height: calc(13px * var(--text-scale));
+}
+.listchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.listhides {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin: 0;
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+}
+
+/* ---------------------------------------------------------------- the days to fill in (missing/), above the rows */
+.fill {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#fill-head {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.fill-chevron,
+.catfold > .ui-icon {
+  transition: rotate 0.2s var(--ease);
+}
+:is(#fill-head, .catfold)[aria-expanded='true'] > .ui-icon:last-child {
+  rotate: 180deg;
+}
+.fill-list,
+.fill-list details[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fill-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+.fill-day {
+  display: flex;
+  flex-direction: column;
+}
+.fill-day h3 {
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+}
+.fill-metrics {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fill-metrics li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fill-metrics .btn {
+  margin-left: auto;
+}
+.fill-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.fill-skipped {
+  margin: 0;
+  list-style: none;
+}
+.fill-skipped li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+#missing-skipped > summary {
+  align-self: flex-start;
+  color: var(--quiet);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* ---------------------------------------------------------------- log: one card per category, one row per metric */
-.surface.rows {
+.surface.rows,
+.surface.cat {
   padding: 4px 16px;
+}
+#metrics {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+}
+.cats-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+/* Its line: the name, which opens the menu; the count beside it; and the rest of the line, up to the chevron, folds it.
+   Folded there is no menu, so the whole line opens it. */
+.surface.cat {
+  gap: 0;
+  scroll-margin: calc(var(--bar-top) + 8px) 0 calc(var(--bar-bottom) + 12px);
+}
+.surface.cat .cathead {
+  position: relative;
+  gap: 0;
+  min-height: 48px;
+}
+.surface.cat h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: calc(16px * var(--text-scale));
+  overflow-wrap: anywhere;
+}
+.surface.cat .cathead .menu {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.surface.cat .cathead summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+}
+.surface.cat .cathead summary:hover h2 {
+  text-decoration: underline;
+  text-decoration-color: var(--outline);
+  text-underline-offset: 3px;
+}
+.surface.cat .cathead + .rows {
+  border-top: 1px solid var(--edge);
+}
+.catfold {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  align-self: stretch;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--quiet);
+  text-align: left;
+  cursor: pointer;
+}
+.catfold:focus-visible {
+  outline-offset: -3px;
+}
+/* A pressed button shrinks, and one that shrinks would hold what covers its line: the press would end outside it. */
+.cathead .catfold:active {
+  scale: none;
+}
+.is-folded .catfold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.catfold > .ui-icon {
+  width: calc(20px * var(--text-scale));
+  height: calc(20px * var(--text-scale));
+  margin-left: auto;
+}
+.catcount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(14px * var(--text-scale));
+}
+.catcount.is-done {
+  color: var(--met);
+  font-weight: 600;
+}
+.newmetric {
+  align-self: stretch;
+}
+.logfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+@media (max-width: 640px) {
+  .logfoot .savestate {
+    flex: 1 0 100%;
+  }
+  .logfoot .spacer {
+    display: none;
+  }
+  .logfoot {
+    justify-content: space-between;
+  }
+  .logfoot .btn {
+    padding-inline: 0;
+  }
+}
+/* A save that failed stays in view, over the rows, at the bottom of the window. */
+.savefail {
+  position: sticky;
+  bottom: calc(12px + var(--bar-bottom));
+  z-index: 15;
+}
+.savefail .message {
+  box-shadow: var(--shadow-raised);
 }
 /* The place, the name with its line, and what answers it; what opens takes a line of its own, across the row. */
 .metric {
@@ -700,7 +1099,7 @@ textarea {
 .words .menu summary:focus-visible {
   border-radius: var(--radius-small);
 }
-.words .menu-items {
+:is(.words, .cathead) .menu-items {
   left: 0;
   right: auto;
   transform-origin: top left;
@@ -917,7 +1316,8 @@ textarea {
   .metric[data-how='words'] > .answer > .picks {
     justify-content: flex-start;
   }
-  .surface.rows {
+  .surface.rows,
+  .surface.cat {
     padding-inline: 12px;
   }
   /* The answer takes half of the row at most, so the longest one leaves the name room to be read. */
@@ -989,7 +1389,7 @@ textarea {
   flex: none;
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: var(--round);
   background: var(--cat);
 }
 /* A metric's icon (icons/Icon.tsx): a line drawing in the metric's colour (--cat, set on its card or row), else the
@@ -1045,23 +1445,6 @@ details[open] > .fold .ui-icon {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-.catcount {
-  justify-items: end;
-  margin-left: auto;
-  font-size: calc(12px * var(--text-scale));
-  font-weight: 400;
-  line-height: normal;
-  color: var(--quiet);
-  background: var(--card);
-  border: 1px solid var(--edge);
-  border-radius: var(--round);
-  padding: 2px 9px;
-}
-.catcount.full {
-  color: var(--text);
-  background: color-mix(in srgb, var(--met) 18%, var(--card));
-  border-color: transparent;
 }
 .chip {
   display: inline-flex;
@@ -2352,15 +2735,7 @@ button.tag[aria-pressed='true'] {
   color: var(--quiet);
 }
 
-/* ---------------------------------------------------------------- missing data */
-.reminder {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  font-size: calc(13.5px * var(--text-scale));
-  color: var(--quiet);
-}
+/* A link among words, which acts on the page it is on. */
 .linkbtn {
   border: 0;
   background: none;
@@ -2371,61 +2746,6 @@ button.tag[aria-pressed='true'] {
   text-decoration-color: var(--main);
   text-decoration-thickness: 2px;
   text-underline-offset: 2px;
-}
-.missrow {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: var(--card-face);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius);
-  padding: 12px 16px;
-  box-shadow: var(--shadow);
-}
-.misshead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.misschips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.misschip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--edge);
-  background: var(--control);
-  border-radius: var(--round);
-  padding: 4px 12px;
-  font-size: calc(13.5px * var(--text-scale));
-}
-.misschip .linkbtn {
-  font-size: calc(12.5px * var(--text-scale));
-}
-#missing-status:empty {
-  display: none;
-}
-#missing-skipped details {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-#missing-skipped summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--quiet);
-  margin-bottom: 10px;
-}
-.missday {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
 }
 a.textbtn {
   color: inherit;
@@ -2830,7 +3150,7 @@ html:active-view-transition-type(day-back)::view-transition-new(daygrid) {
 /* new cards and rows settle in instead of popping */
 .statcard,
 .finding,
-.missrow,
+.fill-day,
 .event,
 .rec,
 .choice {
@@ -2845,7 +3165,7 @@ html:active-view-transition-type(day-back)::view-transition-new(daygrid) {
 @starting-style {
   .statcard,
   .finding,
-  .missrow,
+  .fill-day,
   .event,
   .rec {
     opacity: 0;
@@ -3265,10 +3585,7 @@ input.text.ed-num {
 .ed-blocker button {
   margin-left: 8px;
 }
-/* "+ New metric" at the end of the Log; the Settings list of metrics. */
-.newmetric {
-  align-self: flex-start;
-}
+/* The Settings list of metrics. */
 .metriclist li {
   display: flex;
   flex-wrap: wrap;
@@ -3499,28 +3816,7 @@ input.text.ed-num {
   box-shadow: 0 3px 0 0 var(--main);
 }
 
-/* Lists (step 5.9c): the Log's chips, pressed in the accent, as the range presets; the line that says what the list
-   hides; in Settings, a box per metric under its category, then the ticked ones in their order. */
-.listchips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 12px;
-}
-.listchips .chip[aria-pressed='true'] {
-  background: var(--lit);
-  color: var(--on-main);
-  border-color: transparent;
-}
-.listhides {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin: 0 0 12px;
-  color: var(--quiet);
-  font-size: calc(13.5px * var(--text-scale));
-}
+/* Lists in Settings (step 5.9c): a box per metric under its category, then the ticked ones in their order. */
 .listpick {
   gap: 8px;
 }
@@ -3677,10 +3973,6 @@ form.ed-body .del-actions {
   }
 }
 
-.cathead .catpause {
-  flex: none;
-  font-size: calc(13px * var(--text-scale));
-}
 .setactions {
   margin: 0 0 10px;
 }

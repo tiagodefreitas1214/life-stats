@@ -4,7 +4,7 @@
 // other way in: open the demo, then "Start my own", which asks once and comes back to the welcome screen, in the
 // language chosen before.
 import type { Page } from '@playwright/test';
-import { expect, numberIn, rowSays, test } from './fixtures';
+import { expect, numberIn, rowSays, test, unfoldAll } from './fixtures';
 
 test.use({ demoDays: null }); // a new database, as a new user's
 
@@ -26,6 +26,7 @@ async function firstValue(page: Page, words: { group: string; metric: string; sa
   await expect(page.getByRole('status').filter({ hasText: words.saved })).toBeVisible();
   await page.reload();
   await expect(tabs(page)).toBeVisible();
+  await unfoldAll(page); // its category has nothing left to answer today
   await expect(rowSays(page, words.metric)).toHaveText(/^6,?000 (steps|pasos)$/);
 }
 

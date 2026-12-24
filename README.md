@@ -143,7 +143,7 @@ value you logged.
      day with nothing logged shows, its category (or "New category…", a name and a colour, made with the metric
      when you save), an icon (about 60, found by a word in English or Spanish), a
      colour (one of 8, or its category's), whether it is **Important** (it comes first in its category on the Log and
-     in Missing data, marked "Important" with a pin; from the sixth one a sentence says that if everything is important,
+     in the days to fill in, marked "Important" with a pin; from the sixth one a sentence says that if everything is important,
      nothing is, and never stops the save), and under "More" its short name, hint, which way is good, how it sums up
      and its first day.
 - **Icons** show beside the metric's name on its Log row, its Stats card and chart, the Timeline's month in numbers
@@ -181,7 +181,7 @@ value you logged.
 - **Lists,** in Settings → Metrics → Lists: your own selections of metrics ("Morning", "Gym day"), each with its
   metrics ticked and put in order. A metric can be in several lists, and archived ones stay in theirs. On the Log a
   row of chips, "All" then your lists, shows only a list's metrics, in its order within each category; the device
-  remembers the last one. Each category's "x / y done" and Missing data still count every metric, and a line says
+  remembers the last one. Each category's count and the days to fill in still count every metric, and a line says
   how many required metrics the list hides that are still to answer, with "Show all" (no line when none are). With a list open, "Delete the whole day"
   still deletes every metric's values that day, and its question says how many are not on screen. Deleting a list
   never touches a metric: it happens at once, with Undo. A metric deleted and then restored is back in its lists.
@@ -194,15 +194,15 @@ value you logged.
     nothing.
 - **Archive,** in each Log row's menu, in each metric's and category's row in Settings → Metrics and at the end of
   the editor ("Archive this metric"), happens at once: a message says what happened, with
-  **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in Missing data; it stays in
+  **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in the days to fill in; it stays in
   Stats, Records and the Timeline (marked "Archived") and in the exports. Settings → Metrics → Archived lists it, with
   Unarchive.
   - **A category** is archived with its metrics, and Unarchive brings back exactly those, not one archived on its own
     before. Unarchiving one of its metrics alone brings the category back with only that one.
-- **Pause,** in each Log row's menu ("Pause…"), on each category's head on the Log, and "Pause everything…" under the
+- **Pause,** in each Log row's menu ("Pause…"), in each category's menu on the Log (press its name), and "Pause everything…" under the
   Log's rows and in Settings → Metrics: from today or a past day, until a day you choose (it may be a later one) or
   until you resume it. A paused row is greyed, says "Paused until 5 Jan" (or "Paused"), and has **Resume** while
-  the pause covers today; it can still be answered. A paused day is never asked for, in Missing data either, and
+  the pause covers today; it can still be answered. A paused day is never asked for later, and
   goals and streaks neither add nor break on it. A value you log on one stays, and counts in averages, totals and
   charts, and toward its week or month, which then counts only if met. For a "none at all" goal, a slip logged on a
   paused day still counts as a slip. Metrics already paused on those days are left as they are, and the message says
@@ -279,11 +279,18 @@ value you logged.
   doesn't end a streak. Weeks are calendar weeks, Monday to Sunday, and months calendar months, so they compare like for like. A week's average needs 5 of its days, a month's 20. Of equal
   records the most recent is shown, with how often it was reached. "Best" and "worst" appear where the metric says
   which way is better; otherwise it's "highest" and "lowest".
-- **Missing data** lists required values still blank, newest first. **Skip** leaves one blank on purpose
-  (and **Skipped** can undo it); recent gaps also show as a quiet line on the Log. It also lists the days with
-  nothing logged at all, in runs ("4 Dec to 6 Dec, 3 days"), from where your data starts to yesterday; **Nothing to
-  add** skips a run whole, and **Ask again** under Skipped brings a day back. A day skipped whole, or with
-  everything paused, isn't listed.
+- **Days to fill in** is one line at the top of the Log while there are any ("3 days to fill in"); a press opens the
+  list. First the days with a required answer left, newest first: **Fill in** goes to that day, and **Skip** leaves one
+  answer, or all of them, blank on purpose. Then the days with nothing logged at all, in runs ("4 Dec to 6 Dec, 3
+  days"), from where your data starts to yesterday: **Nothing to add** skips a run whole. Each is done at once, with
+  Undo, and **Ask again** under Skipped brings it back later. A day skipped whole, or with everything paused, isn't
+  listed. The day's menu (the three dots) opens the list even with nothing left, to see what was skipped.
+- **The streak** at the top of today's Log counts the days on which you logged something that same day, however little.
+  Filling in a past day never repairs it, and a day with everything paused neither adds nor breaks. "Days fully logged
+  in a row" stays in Records.
+- **Each category** on the Log says how many of the metrics that wait for an answer have one ("2 of 4"): required ones,
+  and optional ones with no default. Once nothing in it is left to answer today, it folds to one line; a press opens
+  it, and any category can be folded by hand. Nothing is stored for it.
 - **Skip** means "it wasn't due, or I couldn't"; No or 0 means "I didn't do it". Each row's menu has **Skip**
   while nothing is logged that day, and the Log's foot has **Skip this day** (with a list open, "Skip the whole
   day": every metric, not only the list's). A skipped day neither adds to nor breaks a goal or a streak, and a value
