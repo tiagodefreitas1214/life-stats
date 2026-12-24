@@ -513,6 +513,8 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 - More get the slider, in the rating's own step: 0 to 10 in whole steps or in 0.25s. Its number keeps its place
   (24 Dec 2026, below).
 - A logged value that is none of the buttons (logged on another range) shows beside them, marked.
+- Since the redesign (R.4b, ADR 0021) this is only what comes already picked, and a rating with more than 41 values
+  starts as a number. Its maker can choose a bar, a number or buttons.
 
 **Undo instead of asking**
 

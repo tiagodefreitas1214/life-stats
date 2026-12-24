@@ -1,6 +1,7 @@
 // Screen 2: how will you answer each day? Four answers, each with the Log's own control to try from the start; the
 // one picked opens its details inside its own card, as screen 3's goals do: its two words, a unit with its decimals
-// and +1 step and limits, a rating's range and step, or the levels in order. Editing, a new unit asks whether it is
+// and +1 step and limits, a rating's range and step, or the levels in order. A rating, or an amount between two limits,
+// also says how it looks on the Log. Editing, a new unit asks whether it is
 // the same unit written differently or one of another size; a stored level is retired rather than removed; levels in
 // another order, once something is logged, ask whether only their order on screen changes or their ranking too.
 import { useState, type ReactNode } from 'react';
@@ -19,11 +20,13 @@ import {
   ANSWERS,
   blankChoices,
   blankStart,
+  controlQuestion,
   decimalsToFit,
   draftOfForm,
   isTimeAmount,
   liveLevels,
   newForm,
+  pickControl,
   type AnswerKind,
   type Form,
   type LevelForm,
@@ -172,6 +175,34 @@ function UnitQuestion({ form, edit }: DetailsProps) {
   );
 }
 
+/**
+ * How the question looks on the Log: a bar, a number, or a button per value. One comes already picked, by how many
+ * values the range has, and the control to try above shows each as it is picked. Asked only where there is a choice.
+ */
+function ControlQuestion({ form, change, problems }: DetailsProps) {
+  const question = controlQuestion(form);
+  if (!question) return null;
+  return (
+    <fieldset className="ed-field">
+      <legend>{t('editor.answer.control')}</legend>
+      <div className="ed-inline">
+        {question.choices.map((control) => (
+          <label key={control} className="ed-radio">
+            <input
+              type="radio"
+              name="ed-control"
+              checked={question.picked === control}
+              onChange={() => change(pickControl(form, control))}
+            />
+            <span>{t('editor.answer.controls.' + control)}</span>
+          </label>
+        ))}
+      </div>
+      <FieldProblems field="control" problems={problems} />
+    </fieldset>
+  );
+}
+
 function YesNoDetails({ form, change, problems }: DetailsProps) {
   return (
     <div className="formrow">
@@ -309,11 +340,13 @@ function AmountDetails(props: DetailsProps) {
           />
         </Field>
       </div>
+      <ControlQuestion {...props} />
     </>
   );
 }
 
-function RatingDetails({ form, change, problems }: DetailsProps) {
+function RatingDetails(props: DetailsProps) {
+  const { form, change, problems } = props;
   return (
     <>
       <div className="formrow">
@@ -334,7 +367,7 @@ function RatingDetails({ form, change, problems }: DetailsProps) {
           />
         </Field>
       </div>
-      <div className="hint">{t('editor.answer.ratingHint')}</div>
+      <ControlQuestion {...props} />
       <div className="formrow">
         <Field field="lowLabel" label={t('editor.answer.lowLabel')} problems={problems}>
           <TextBox

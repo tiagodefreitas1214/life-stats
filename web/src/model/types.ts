@@ -1,4 +1,4 @@
-// The rows of schema.sql (schema version 3, ADR 0018), one type per table, column for column: every column is
+// The rows of schema.sql (schema version 4, ADR 0021), one type per table, column for column: every column is
 // present, a nullable one as `| null`. schema.test.ts checks the two agree.
 
 /** 'YYYY-MM-DD', the user's local day under their day start (day.ts). */
@@ -86,6 +86,9 @@ export type MetricInput = 'value' | 'increment';
 /** What an optional day with nothing logged shows: the default, blank, or the last value logged. */
 export type WhenBlank = 'default' | 'blank' | 'last';
 
+/** How a rating or a typed amount is answered on the Log (design.md, "In the creator"). */
+export type LogControl = 'bar' | 'number' | 'buttons';
+
 export interface MetricVersionRow extends Deletable {
   metric_id: string;
   valid_from: Day;
@@ -102,6 +105,8 @@ export interface MetricVersionRow extends Deletable {
   yes_label: string | null;
   no_label: string | null;
   time_format: 'hm' | null;
+  /** How it is answered on the Log; null: the automatic one (metrics/control.ts). */
+  log_control: LogControl | null;
   required: Flag;
   when_blank: WhenBlank;
   empty_value: number | null;
@@ -187,6 +192,11 @@ export interface DayMarkRow extends Deletable {
   day: Day;
   metric_id: string | null;
   mark: Mark;
+}
+
+/** A day on which something was logged that same day: what the logging streak counts. */
+export interface LoggedDayRow extends Deletable {
+  day: Day;
 }
 
 export interface QuitPeriodRow extends Deletable {
@@ -322,6 +332,7 @@ export interface Rows {
   metric_values: MetricValueRow;
   metric_increments: MetricIncrementRow;
   day_marks: DayMarkRow;
+  logged_days: LoggedDayRow;
   quit_periods: QuitPeriodRow;
   metric_costs: MetricCostRow;
   events: EventRow;

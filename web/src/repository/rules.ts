@@ -3,7 +3,7 @@
 // metric is named by its name in a message: its id is a UUID the user never sees. A value's own checks are in
 // save.ts, against the version it is stored under.
 import { versionOn, type MetricDef } from '../metrics/defs';
-import { dayOf } from '../model/day';
+import { DAY_START, dayOf } from '../model/day';
 import type { CategoryRow, Day, TagRow } from '../model/types';
 import type { Answer, EventDraft, Settings, Skip } from './types';
 
@@ -31,16 +31,16 @@ export function checkRange(range: { from?: string; to?: string }) {
   return { from, to };
 }
 
-/** A time as the page shows it: local, to the second ('2026-12-07T10:15:00'). */
 /**
- * Today as the user counts days: before the hour their day starts (the `dayStartsAtHour` setting, 0 when not set),
+ * Today as the user counts days: before the hour their day starts (DAY_START, or the `dayStartsAtHour` setting),
  * still the day before, as the page's today() says. What a plan starts from: a pause from today, a resume that ends
  * it yesterday. (The calendar date would be a day ahead of the page between midnight and that hour.)
  */
 export function userToday(dayStartsAtHour: unknown, when = new Date()): Day {
-  return dayOf(when, typeof dayStartsAtHour === 'number' ? dayStartsAtHour : 0);
+  return dayOf(when, typeof dayStartsAtHour === 'number' ? dayStartsAtHour : DAY_START);
 }
 
+/** A time as the page shows it: local, to the second ('2026-12-07T10:15:00'). */
 export function localStamp(when = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return (

@@ -717,11 +717,6 @@ textarea {
 .slider.unset .readout {
   color: var(--quiet);
 }
-/* Unrated, a card shows the hint in place of "/ 10" and Clear. */
-.slider.unset .of,
-.slider.unset .textbtn {
-  display: none;
-}
 .stepper {
   display: flex;
   align-items: center;

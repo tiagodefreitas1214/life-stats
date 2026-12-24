@@ -35,6 +35,7 @@ const ONE_PER: { table: TableName; columns: string[] }[] = [
   { table: 'metric_costs', columns: ['metric_id', 'valid_from'] },
   { table: 'metric_values', columns: ['metric_id', 'day'] },
   { table: 'day_marks', columns: ['user_id', 'metric_id', 'day'] },
+  { table: 'logged_days', columns: ['user_id', 'day'] },
   { table: 'list_metrics', columns: ['list_id', 'metric_id'] },
   { table: 'metric_chains', columns: ['metric_id'] },
   { table: 'event_tags', columns: ['event_id', 'tag_id'] },

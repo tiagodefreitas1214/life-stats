@@ -1,11 +1,12 @@
 // The input under each Log card, one per kind of answer, drawn with the version in force on the open day: two buttons
-// for yes/no, a row of numbers (a rating with up to 7 values) or level names, a slider for the other ratings, in their
-// own step, a number box with − and + for amounts and times, and the total with "+1" for a metric counted with +1.
+// for yes/no, level names, the total with "+1" for a metric counted with +1, and for a rating or an amount what its
+// maker chose, or the automatic one (metrics/control.ts): a button per value, a slider, or a number box with − and +.
 // Each shows what `shown` holds and reports an answer through `onChange`; saving is the session's job. A default or a
 // kept last value is only a hint: pressing or typing it stores it as a real answer.
 import { useRef, useState, type CSSProperties } from 'react';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
+import { controlOf } from '../metrics/control';
 import { hasWords } from '../metrics/validate';
 import type { MetricLevelRow } from '../model/types';
 import type { Answer } from '../repository/types';
@@ -15,7 +16,6 @@ import { fmt, fmtClock, inputNumber, parseNumber } from '../util';
 import {
   answerWords,
   clamp,
-  isSlider,
   isTapped,
   pendingWidest,
   ratingValues,
@@ -41,10 +41,10 @@ export function Control(p: ControlProps) {
   const type = p.card.version.type;
   if (isTapped(p.card)) return <PlusOne {...p} />;
   if (type === 'bool') return <YesNo {...p} />;
-  if (isSlider(p.card.version)) return <Slider {...p} />;
-  if (type === 'scale') return <ScaleButtons {...p} />;
   if (type === 'level') return <Levels {...p} />;
-  return <Stepper {...p} />;
+  const control = controlOf(p.card.version);
+  if (control === 'buttons') return <ScaleButtons {...p} />;
+  return control === 'bar' ? <Slider {...p} /> : <Stepper {...p} />;
 }
 
 /**
@@ -152,34 +152,54 @@ function Levels({ card, shown, onChange }: ControlProps) {
 }
 
 /**
- * A rating with more than 7 values (0–10, in 1s or 0.25s): drag the slider, or − / + by one step. Until it is touched it stays
- * "not rated", never 0; tapping the thumb of an unrated slider rates it where it waits.
+ * A rating (0–10, in 1s or 0.25s) or an amount between two limits: drag the slider, or − / + by one step. Until it is
+ * touched it stays "not rated", never 0; tapping the thumb of an unrated slider rates it where it waits: in the
+ * middle, or on an amount's default or last value.
  */
 function Slider({ card, shown, onChange }: ControlProps) {
   const v = card.version;
   const name = card.def.metric.name;
   const unset = shown.value === null;
-  const at = shown.value ?? sliderStart(v);
+  const at = shown.value ?? shown.hint?.value ?? sliderStart(v);
+  const rating = v.type === 'scale';
   const step = v.step ?? 1;
+  const bar = useRef<HTMLInputElement>(null);
   // A click that doesn't move a rated thumb changes nothing, so it saves nothing.
   const take = (n: number) => {
     if (shown.value !== n) onChange({ value: n });
   };
   return (
     <div className={'slider' + (unset ? ' unset' : '')}>
-      {/* Unrated, a card shows the hint in place of "/ 10" and Clear; compact rows keep "/ 10" and Clear's place, so
-          the bar beside them never changes length, and show the hint only as the slider's tooltip (style.css). */}
+      {/* Unrated, the hint takes the place of "/ 10", and there is nothing to clear: "Next" from another card puts the
+          focus on the first control here, which must be one that shows. */}
       <div className="sliderhead">
         {/* As wide as the range's widest value and aligned to its end, so the digits, "/ 10" and Clear never move. */}
         <Steady className="readout" widest={readoutEnds(v)}>
           {unset ? '–' : readout(v, at)}
         </Steady>
-        <span className="of">{'/ ' + fmt(v.max ?? 10)}</span>
-        {unset ? <span className="notrated">{t('log.notRated')}</span> : null}
+        {unset && rating ? (
+          <span className="notrated">{t('log.notRated')}</span>
+        ) : (
+          <span className="of">{'/ ' + (rating ? fmt(v.max ?? 10) : readout(v, v.max ?? 10))}</span>
+        )}
+        {rating || !v.unit || v.time_format === 'hm' ? null : (
+          <span className="unit" data-user-text>
+            {v.unit}
+          </span>
+        )}
         <span className="spacer" />
-        <button className="textbtn" type="button" onClick={() => onChange(null)}>
-          {t('log.clear')}
-        </button>
+        {unset ? null : (
+          <button
+            className="textbtn"
+            type="button"
+            onClick={() => {
+              onChange(null);
+              bar.current?.focus(); // Clear goes with the value: the focus stays in the card
+            }}
+          >
+            {t('log.clear')}
+          </button>
+        )}
       </div>
       <div className="sliderrow">
         <button
@@ -191,12 +211,13 @@ function Slider({ card, shown, onChange }: ControlProps) {
           <UiIcon name="minus" />
         </button>
         <input
+          ref={bar}
           type="range"
           min={String(v.min ?? 0)}
           max={String(v.max ?? 10)}
           step={String(step)}
           aria-label={name}
-          title={unset ? t('log.notRated') : undefined}
+          title={unset && rating ? t('log.notRated') : undefined}
           data-user-text
           value={String(at)}
           onChange={(e) => take(Number(e.currentTarget.value))}
@@ -216,7 +237,7 @@ function Slider({ card, shown, onChange }: ControlProps) {
 }
 
 /**
- * An amount or a time in a box, with − and + for one step. While the box has the focus it keeps what was typed
+ * An amount, a time or a rating in a box, with − and + for one step (a rating's number moves onto its nearest step). While the box has the focus it keeps what was typed
  * ("7,5", "3h45"); leaving it shows the value as saved ("7.5", "3:45"). Out-of-range numbers are kept inside the
  * limits. A default or a kept last value shows as the box's placeholder; the card says where a kept one is from.
  */
@@ -226,6 +247,7 @@ function Stepper({ card, shown, onChange }: ControlProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const hm = v.time_format === 'hm';
   const text = (n: number | null) => (n === null ? '' : hm ? fmtClock(n) : inputNumber(n));
+  const fit = (n: number) => (v.type === 'scale' ? snap(v, n) : clamp(n, v));
   const hint = shown.hint && shown.hint.value !== null ? shown.hint : null;
   const placeholder = hint ? text(hint.value) : hm ? 'h:mm' : '–';
   // − and + start from what the box shows: the value, or else the hint.
@@ -236,7 +258,7 @@ function Stepper({ card, shown, onChange }: ControlProps) {
         className="iconbtn"
         type="button"
         aria-label={t('log.decrease', { name })}
-        onClick={() => onChange({ value: stepBy(v, from, -1) })}
+        onClick={() => onChange({ value: fit(stepBy(v, from, -1)) })}
       >
         <UiIcon name="minus" />
       </button>
@@ -250,7 +272,7 @@ function Stepper({ card, shown, onChange }: ControlProps) {
           const raw = e.currentTarget.value;
           setTyped(raw);
           const n = parseNumber(raw, v);
-          onChange(n === null ? null : { value: clamp(n, v) });
+          onChange(n === null ? null : { value: fit(n) });
         }}
         onBlur={() => setTyped(null)}
       />
@@ -258,7 +280,7 @@ function Stepper({ card, shown, onChange }: ControlProps) {
         className="iconbtn"
         type="button"
         aria-label={t('log.increase', { name })}
-        onClick={() => onChange({ value: stepBy(v, from, 1) })}
+        onClick={() => onChange({ value: fit(stepBy(v, from, 1)) })}
       >
         <UiIcon name="plus" />
       </button>

@@ -86,6 +86,7 @@ export function makeRows(profileId: string, now: T.Instant) {
       yes_label: null,
       no_label: null,
       time_format: null,
+      log_control: null,
       required: 0,
       // A yes/no or a +1 amount can only show its default (No, 0) on a day with nothing logged; others start blank.
       when_blank: p.type === 'bool' || p.input === 'increment' ? 'default' : 'blank',
@@ -182,6 +183,7 @@ export function makeRows(profileId: string, now: T.Instant) {
       metric_id: metricId,
       mark,
     }),
+    loggedDay: (day: T.Day): T.LoggedDayRow => ({ ...base(), id: derivedId('logged_day', profileId, day), day }),
     quitPeriod: (metricId: string, startedOn: T.Day, p: Parts<T.QuitPeriodRow> = {}): T.QuitPeriodRow => ({
       ...base(),
       metric_id: metricId,

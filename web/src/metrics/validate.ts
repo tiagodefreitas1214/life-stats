@@ -127,6 +127,10 @@ function versionIssues(v: MetricVersionRow): Issue[] {
       add(said('step', 'issue.ratingStep', 'must be above 0 and fit the range a whole number of times'));
     }
   }
+  // A +1 amount keeps the choice it had while typed, as it keeps its step: it has nothing to draw with it.
+  if (v.log_control !== null && v.type !== 'number' && v.type !== 'scale') {
+    add(said('log_control', 'issue.logControl', 'only a rating or an amount has a choice of how it looks on the Log'));
+  }
   if (!v.required) {
     const allowed = WHEN_BLANK[v.type === 'number' && v.input === 'increment' ? 'increment' : v.type];
     if (!allowed.values.includes(v.when_blank)) add(said('when_blank', allowed.code, allowed.reason));

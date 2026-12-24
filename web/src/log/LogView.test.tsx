@@ -216,8 +216,9 @@ test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Cl
   const slider = within(happy).getByRole('slider', { name: 'Happiness' }) as HTMLInputElement;
   expect(happy.querySelector('.slider')?.classList.contains('unset')).toBe(true);
   expect(within(happy).getByText('not rated — drag to rate')).toBeTruthy();
-  expect(slider.title).toBe('not rated — drag to rate'); // compact rows show the hint only as the tooltip
-  expect(within(happy).getByText('/ 10')).toBeTruthy(); // cards hide it while unrated; compact rows keep it
+  expect(slider.title).toBe('not rated — drag to rate');
+  expect(within(happy).queryByText('/ 10')).toBeNull(); // the words take its place
+  expect(within(happy).queryByRole('button', { name: 'Clear' })).toBeNull(); // and there is nothing to clear
   expect(slider.value).toBe('5');
 
   fireEvent.click(slider); // tapping the waiting thumb rates it there
@@ -238,6 +239,9 @@ test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Cl
 
   fireEvent.click(within(happy).getByRole('button', { name: 'Clear' }));
   expect(happy.querySelector('.slider')?.classList.contains('unset')).toBe(true);
+  // With nothing to clear, Clear isn't there: the bar has the focus, and "Next" finds a control that shows.
+  expect(within(happy).queryByRole('button', { name: 'Clear' })).toBeNull();
+  expect(document.activeElement).toBe(happy.querySelector('input[type="range"]'));
   expect(within(happy).getByText('not rated — drag to rate')).toBeTruthy();
   expect(slider.title).toBe('not rated — drag to rate');
   await save();
@@ -812,6 +816,29 @@ test('with a list open, "Skip the whole day" says it is the whole day, and skips
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Skip the whole day' })));
   expect(await repo.listSkipped()).toEqual([{ day: '2026-12-08', metric: null }]);
   expect(readingOn(defOf('happy'), '2026-12-08').kind).toBe('skipped');
+});
+
+test('each question looks as its maker chose: an amount on a bar, a rating as a number (ADR 0021)', async () => {
+  const chosen: Seed['define'] = (rows) => {
+    for (const v of rows.versions) {
+      if (v.metric_id === metricId('sleep')) v.log_control = 'bar';
+      if (v.metric_id === metricId('happy')) v.log_control = 'number';
+    }
+  };
+  repo = memoryRepository(TEST_DEFS, [], chosen);
+  seedStore({ repository: repo, define: chosen });
+  loadDay('2026-12-08');
+  render(<LogView />);
+  const sleep = card('Sleep');
+  const bar = within(sleep).getByRole('slider', { name: 'Sleep' }) as HTMLInputElement;
+  expect([bar.min, bar.max, bar.step]).toEqual(['0', '24', '0.5']);
+  expect(sleep.querySelector('.sliderhead')!.textContent).toContain('/ 24.0h');
+  expect(within(sleep).queryByText('not rated')).toBeNull(); // an amount is logged, not rated
+  fireEvent.change(bar, { target: { value: '7.5' } });
+  // Happiness goes from 0 to 10 in 0.25s: a number typed between two steps lands on the nearest, which can be saved.
+  fireEvent.change(box('Happiness'), { target: { value: '7.3' } });
+  await save();
+  expect([held('2026-12-08', 'sleep'), held('2026-12-08', 'happy')]).toEqual([7.5, 7.25]);
 });
 
 /** Gym comes after Sleep (step 5.12). */

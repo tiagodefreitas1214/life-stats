@@ -23,6 +23,7 @@ export const ANSWER_COLUMNS = [
   'yes_label',
   'no_label',
   'time_format',
+  'log_control',
   'required',
   'when_blank',
   'empty_value',
@@ -48,6 +49,7 @@ const IN_PLACE = new Set<AnswerColumn>([
   'step',
   'increment',
   'time_format',
+  'log_control',
 ]);
 
 /** True when a change of `column` is presentation: an amount's limits are; a rating's range starts a version. */

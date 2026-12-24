@@ -314,6 +314,7 @@ describe('what changes, before saving', () => {
     ['yes_label', 'read', (d) => (d.answer.yes_label = 'Read')],
     ['no_label', 'read', (d) => (d.answer.no_label = 'Not today')],
     ['time_format', 'screen', (d) => (d.answer.time_format = null)],
+    ['log_control', 'happy', (d) => (d.answer.log_control = 'number')],
     ['required', 'sleep', (d) => (d.answer.required = 0)],
     ['when_blank', 'coffee', (d) => (d.answer = { ...d.answer, when_blank: 'blank', empty_value: null })],
     ['empty_value', 'coffee', (d) => (d.answer.empty_value = 1)],

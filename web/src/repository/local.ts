@@ -1,4 +1,5 @@
-// The Repository on the page's own SQLite database (ADR 0012), in the data model of schema version 3 (ADR 0013, 0015, 0018).
+// The Repository on the page's own SQLite database (ADR 0012), in the data model of schema version 4 (ADR 0013,
+// 0015, 0018, 0021).
 // It never knows which driver it has. Its rules are the fake's (rules.ts), held to by contract.test.ts.
 //
 // - Every save is one driver batch, so one transaction: it lands whole or not at all.
@@ -30,6 +31,7 @@ import type {
   Instant,
   ListMetricRow,
   ListRow,
+  LoggedDayRow,
   MetricIncrementRow,
   MetricValueRow,
   Origin,
@@ -93,7 +95,16 @@ import {
   type ListWorld,
   type ListWrite,
 } from './lists';
-import { planAnswer, planTap, planUndoTap, tidy, type Held, type RowChange } from './save';
+import {
+  planAnswer,
+  planSameDay,
+  planTap,
+  planUndoTap,
+  tidy,
+  type Held,
+  type RowChange,
+  type SameDayChange,
+} from './save';
 import type {
   Answer,
   DeleteSummary,
@@ -286,7 +297,7 @@ export class LocalRepository implements Repository {
     const changes = named.flatMap((def) =>
       planAnswer(def, day, held(def.metric.id), answers[def.metric.id]!, rows, now),
     );
-    if (changes.length) await this.db.batch(changes.map(statementOf));
+    await this.writeDay(day, changes, now);
     const [saved] = await this.getLog({ from: day, to: day });
     return saved ?? null;
   }
@@ -296,7 +307,7 @@ export class LocalRepository implements Repository {
     const def = metricToSave(await readDefinitions(this.db), metricId);
     const held = await this.held(day, [metricId]);
     const now = this.stamp();
-    await this.db.batch(planTap(def, day, held(metricId), this.rows(now)).map(statementOf));
+    await this.writeDay(day, planTap(def, day, held(metricId), this.rows(now)), now);
     const [saved] = await this.getLog({ from: day, to: day });
     return saved!;
   }
@@ -305,10 +316,43 @@ export class LocalRepository implements Repository {
     checkDay(day);
     metricToSave(await readDefinitions(this.db), metricId);
     const held = await this.held(day, [metricId]);
-    const changes = planUndoTap(held(metricId), this.stamp());
-    if (changes.length) await this.db.batch(changes.map(statementOf));
+    const now = this.stamp();
+    await this.writeDay(day, planUndoTap(held(metricId), now), now);
     const [saved] = await this.getLog({ from: day, to: day });
     return saved ?? null;
+  }
+
+  /** A day's planned rows written in one transaction, and with them the day's own row in `logged_days`. */
+  private async writeDay(day: Day, changes: readonly RowChange[], now: Instant) {
+    if (!changes.length) return;
+    const today = await this.today();
+    // Only today's can change (planSameDay): any other day needs nothing read for it.
+    const live =
+      day === today
+        ? await this.db.query<{ id: string }>(
+            `SELECT id FROM metric_values WHERE day = ? AND deleted_at IS NULL
+             UNION ALL SELECT id FROM metric_increments WHERE day = ? AND deleted_at IS NULL`,
+            [day, day],
+          )
+        : [];
+    const [row] = await this.db.query<LoggedDayRow & Record<string, string>>('SELECT * FROM logged_days WHERE id = ?', [
+      derivedId('logged_day', this.info.profile_id, day),
+    ]);
+    const known = { day, today, row: row ?? null, live: live.map((r) => r.id) };
+    await this.db.batch([...changes, ...planSameDay(known, changes, this.rows(now), now)].map(statementOf));
+  }
+
+  /** Today as the user counts days (rules.ts), by the hour stored now. */
+  private async today(): Promise<Day> {
+    const [start] = await this.db.query<{ value: string }>(
+      "SELECT value FROM user_settings WHERE key = 'dayStartsAtHour' AND deleted_at IS NULL",
+    );
+    return userToday(start && JSON.parse(start.value));
+  }
+
+  async getSameDayLogs(): Promise<Day[]> {
+    const rows = await this.db.query<{ day: Day }>('SELECT day FROM logged_days WHERE deleted_at IS NULL ORDER BY day');
+    return rows.map((r) => r.day);
   }
 
   /** What `day` holds for each of `ids`: its value row (live or deleted) and its live taps, read in two queries. */
@@ -331,13 +375,17 @@ export class LocalRepository implements Repository {
   async deleteDay(day: string) {
     checkDay(day);
     const now = this.stamp();
-    await this.db.batch(
-      ['metric_values', 'metric_increments'].map((table) => ({
-        sql: `UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE day = ? AND deleted_at IS NULL
-                AND metric_id IN (SELECT id FROM metrics WHERE deleted_at IS NULL AND state != 'archived')`,
-        params: [now, now, day],
-      })),
-    );
+    const set = { updated_at: now, deleted_at: now };
+    const changes: RowChange[] = [];
+    for (const table of ['metric_values', 'metric_increments'] as const) {
+      const rows = await this.db.query<{ id: string }>(
+        `SELECT id FROM ${table} WHERE day = ? AND deleted_at IS NULL
+           AND metric_id IN (SELECT id FROM metrics WHERE deleted_at IS NULL AND state != 'archived')`,
+        [day],
+      );
+      changes.push(...rows.map(({ id }): RowChange => ({ table, id, set })));
+    }
+    await this.writeDay(day, changes, now);
   }
 
   // ------------------------------------------------------------------ events
@@ -445,7 +493,7 @@ export class LocalRepository implements Repository {
   }
 
   async skipDays(days: string[]) {
-    checkSkipDays(days, localStamp().slice(0, 10));
+    checkSkipDays(days, await this.today());
     const now = this.stamp();
     const rows = this.rows(now);
     const statements: Statement[] = [];
@@ -838,11 +886,8 @@ export class LocalRepository implements Repository {
           [id, id],
         )
       : [];
-    const [start] = await this.db.query<{ value: string }>(
-      "SELECT value FROM user_settings WHERE key = 'dayStartsAtHour' AND deleted_at IS NULL",
-    );
     return {
-      today: userToday(start && JSON.parse(start.value)),
+      today: await this.today(),
       now: this.stamp(),
       profileId: this.info.profile_id,
       deviceId: this.info.device_id,
@@ -914,7 +959,6 @@ function writeOf(w: RowWrite | CategoryWrite | ListWrite): Statement {
 }
 
 /** One planned change of save.ts as SQL. */
-function statementOf(c: RowChange): Statement {
-  if ('insert' in c) return c.table === 'metric_values' ? insert(c.table, c.insert) : insert(c.table, c.insert);
-  return update(c.table, c.id, c.set);
+function statementOf(c: RowChange | SameDayChange): Statement {
+  return 'insert' in c ? insert(c.table, c.insert as never) : update(c.table, c.id, c.set as never);
 }

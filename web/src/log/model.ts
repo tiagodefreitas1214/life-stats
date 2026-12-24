@@ -4,12 +4,13 @@
 import type { Outcome } from '../components/StatusLine';
 import { loggedDay, readingOn } from '../data';
 import { t } from '../i18n';
+import { MAX_BUTTONS, ratingCount } from '../metrics/control';
 import { levelsOn, versionOn, type MetricDef } from '../metrics/defs';
 import type { Reading } from '../metrics/reading';
 import type { Day, MetricLevelRow, MetricVersionRow } from '../model/types';
 import type { Answer } from '../repository/types';
 import { tidy } from '../repository/save';
-import { daysInclusive, decimalsNeeded, fmt, fmtFixed, fmtTime, shortDate } from '../util';
+import { daysInclusive, decimalsNeeded, fmt, fmtClock, fmtFixed, fmtTime, shortDate } from '../util';
 
 /** The open day's changes, by metric id: only the metrics touched since it was loaded or saved. */
 export type Draft = Record<string, Answer>;
@@ -139,23 +140,23 @@ export const stepOf = (v: MetricVersionRow): number => (v.input === 'increment' 
 export const stepBy = (v: MetricVersionRow, current: number | null, dir: 1 | -1): number =>
   clamp(tidy((current ?? 0) + dir * stepOf(v)), v);
 
-/** A fine-grained rating (0–10 in 0.25 steps) moved onto its nearest step. */
+/** A number moved onto the nearest step of a range (a rating of 0–10 in 0.25s), counted from its lowest. */
 export const snap = (v: MetricVersionRow, x: number): number => {
   const lo = v.min ?? 0;
   const step = v.step || 1;
   return clamp(lo + Math.round((x - lo) / step) * step, v);
 };
 
-/** Where an unrated slider's thumb waits: the middle step. Nothing is stored until it is touched. */
+/** Where an untouched bar's handle waits: the middle step. Nothing is stored until it is touched. */
 export const sliderStart = (v: MetricVersionRow): number => snap(v, ((v.min ?? 0) + (v.max ?? 10)) / 2);
 
 /**
  * The slider's number while it moves: always its step's decimals, at most 3 (7.00 and 7.25 in 0.25s; 7.0 and 7.5 in
  * halves; 7 in whole steps), so its digits don't jump as `fmt` would make them (7, 7.25, 7.5). Only this readout:
- * averages, Stats, Records and "This week" keep `fmt`.
+ * averages, Stats, Records and "This week" keep `fmt`. A time reads as one ("3:45").
  */
 export const readout = (v: MetricVersionRow, n: number): string =>
-  fmtFixed(n, Math.min(decimalsNeeded(v.step || 1), 3));
+  v.time_format === 'hm' ? fmtClock(n) : fmtFixed(n, Math.min(decimalsNeeded(v.step || 1), 3));
 
 /** The range's ends as the readout writes them: the widest value is one of them, so its box is as wide as both. */
 export const readoutEnds = (v: MetricVersionRow): [string, string] => [readout(v, v.min ?? 0), readout(v, v.max ?? 10)];
@@ -166,17 +167,6 @@ export const readoutEnds = (v: MetricVersionRow): [string, string] => [readout(v
  */
 export const pendingWidest = (step: number): string => '+' + fmt(tidy(99 * step), 3) + '…';
 
-/** The most values a rating shows as buttons, one each; a rating with more gets the slider. */
-export const MAX_BUTTONS = 7;
-
-/** How many values a rating can take: (highest − lowest) ÷ step + 1 (0 to 3 in halves: 7). */
-export const ratingCount = (v: MetricVersionRow): number => {
-  const lo = v.min ?? 0;
-  const hi = v.max ?? 10;
-  const step = v.step || 1;
-  return hi > lo ? Math.floor((hi - lo) / step + 1e-9) + 1 : 1;
-};
-
 /** Each value of a rating with buttons, lowest first, in its own step (0, 0.5, … 3), rounded so halves stay exact. */
 export function ratingValues(v: MetricVersionRow): number[] {
   const lo = v.min ?? 0;
@@ -186,9 +176,6 @@ export function ratingValues(v: MetricVersionRow): number[] {
     (_, i) => Math.round((lo + i * step) * 1e6) / 1e6,
   );
 }
-
-/** A rating with more than MAX_BUTTONS values gets the slider, in its own step; one with fewer, a button per value. */
-export const isSlider = (v: MetricVersionRow): boolean => v.type === 'scale' && ratingCount(v) > MAX_BUTTONS;
 
 /** The yes/no buttons' words: the metric's own, or "Done" and "Not done". */
 export const answerWords = (v: MetricVersionRow): { yes: string; no: string; own: { yes: boolean; no: boolean } } => ({

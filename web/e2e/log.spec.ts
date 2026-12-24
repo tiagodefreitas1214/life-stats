@@ -113,17 +113,17 @@ test('a number box and its +1 keep their place whatever the total', async ({ pag
 
 /**
  * What a slider's card shows, measured in one go, to the tenth of a pixel: the left edges of "/ 10" and Clear in the
- * card (0 while hidden), the bar's length, the card's height and the number.
+ * card (0 while they aren't there), the bar's length, the card's height and the number.
  */
 const sliderCard = (card: Locator) =>
   card.evaluate((el) => {
     const x = el.getBoundingClientRect().x;
-    const box = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
+    const box = (selector: string) => el.querySelector(selector)?.getBoundingClientRect();
     const tenth = (n: number) => Math.round(n * 10) / 10;
-    const left = (selector: string) => (box(selector).width ? tenth(box(selector).x - x) : 0);
+    const left = (selector: string) => tenth((box(selector)?.x ?? x) - x);
     return {
       edges: { of: left('.sliderhead .of'), clear: left('.sliderhead .textbtn') },
-      size: { height: tenth(el.getBoundingClientRect().height), bar: tenth(box('input[type="range"]').width) },
+      size: { height: tenth(el.getBoundingClientRect().height), bar: tenth(box('input[type="range"]')!.width) },
       number: el.querySelector('.readout')!.textContent,
     };
   });

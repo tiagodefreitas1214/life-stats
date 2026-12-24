@@ -56,6 +56,7 @@ const LABELS: Readonly<Record<string, string>> = {
   min_label: 'editor.answer.lowLabel',
   max_label: 'editor.answer.highLabel',
   time_format: 'history.field.time_format',
+  log_control: 'editor.answer.control',
   required: 'editor.save.required',
   when_blank: 'editor.save.whenBlank',
   empty_value: 'history.field.empty_value',
@@ -231,6 +232,8 @@ function valueOf(
         : said(t('editor.answer.decimalsAny'));
     case 'time_format':
       return said(t(value === 'hm' ? 'history.timeFormat.hm' : 'history.timeFormat.decimal'));
+    case 'log_control':
+      return said(t(value ? 'editor.answer.controls.' + String(value) : 'history.control.auto'));
     case 'required':
     case 'in_records':
     case 'name_from_template':

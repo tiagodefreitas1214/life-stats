@@ -39,6 +39,10 @@ test('the metrics these tests start from pass', () => {
     metric(scale, { target: 7, ideal: 8 }),
     metric({ input: 'increment', increment: 1, when_blank: 'default' }, { direction: 'at_most', target: 2 }),
     levels('None', 'Low'),
+    // How it looks on the Log: a rating or an amount, one of its versions counted with +1 too.
+    metric({ ...scale, log_control: 'number' }),
+    metric({ min: 0, max: 6, log_control: 'bar' }),
+    metric({ input: 'increment', increment: 1, when_blank: 'default', log_control: 'bar' }),
   ]) {
     expect(validateMetric(m.def)).toEqual([]);
   }
@@ -57,6 +61,11 @@ test.each<[string, () => TestMetric, string]>([
   ['limits upside down', () => metric({ min: 5, max: 5 }), 'metric_versions.min'],
   ['a rating with no highest', () => metric({ type: 'scale', min: 0 }), 'metric_versions.min'],
   ['a rating upside down', () => metric({ type: 'scale', min: 5, max: 1 }), 'metric_versions.min'],
+  [
+    'a yes/no said to look like a bar',
+    () => metric({ type: 'bool', when_blank: 'default', log_control: 'bar' }),
+    'metric_versions.log_control',
+  ],
   ['a rating step that doesn’t fit its range', () => metric({ ...scale, step: 3 }), 'metric_versions.step'],
   ['a rating step of 0', () => metric({ ...scale, step: 0 }), 'metric_versions.step'],
   ['an optional yes/no left blank', () => metric({ type: 'bool', when_blank: 'blank' }), 'metric_versions.when_blank'],

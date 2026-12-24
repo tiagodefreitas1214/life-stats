@@ -15,6 +15,7 @@ import {
   ANSWERS,
   betterConflict,
   betterOf,
+  controlQuestion,
   decimalsToFit,
   draftOfForm,
   draftOfTemplate,
@@ -24,6 +25,7 @@ import {
   GOALS_OF,
   liveLevels,
   newForm,
+  pickControl,
   screenOf,
   summaryConflict,
   typed,
@@ -264,6 +266,54 @@ describe('problems the form finds itself', () => {
     const def = previewOf(draftOf(picked('bool', { firstDay: '2026-12-01' })), TODAY).def!;
     expect(liveVersions(def)[0]!.valid_from).toBe('2026-12-01');
     expect(previewOf(draftOf(picked('bool', { firstDay: '2026-12-09' })), TODAY).issues[0]?.code).toBe('issue.future');
+  });
+});
+
+describe('how it looks on the Log', () => {
+  const control = (f: Form) => draftOf(f).answer.log_control;
+
+  test('a rating starts with the one its number of values gives, and picking that one stores no choice', () => {
+    const rating = (low: string, high: string, step: string) => picked('scale', { low, high, step });
+    expect(controlQuestion(picked('scale'))).toEqual({ choices: ['bar', 'number'], picked: 'bar' }); // 0 to 10 in 0.25s
+    expect(controlQuestion(rating('1', '5', '1'))).toEqual({
+      choices: ['bar', 'number', 'buttons'],
+      picked: 'buttons',
+    });
+    expect(controlQuestion(rating('0', '100', '1'))).toEqual({ choices: ['bar', 'number'], picked: 'number' });
+    const f = rating('1', '5', '');
+    expect(control(f)).toBeNull();
+    const bar = withChange(f, pickControl(f, 'bar'));
+    expect([controlQuestion(bar)?.picked, control(bar)]).toEqual(['bar', 'bar']);
+    const back = withChange(bar, pickControl(bar, 'buttons'));
+    expect([controlQuestion(back)?.picked, control(back)]).toEqual(['buttons', null]);
+  });
+
+  test('an amount asks only between two limits, and starts as a number; +1 asks nothing', () => {
+    expect(controlQuestion(picked('number'))).toBeNull(); // from 0, with no highest
+    const both = picked('number', { max: '6', amountStep: '0.25', decimals: 2 });
+    expect(controlQuestion(both)).toEqual({ choices: ['bar', 'number'], picked: 'number' });
+    const bar = withChange(both, pickControl(both, 'bar'));
+    expect([controlQuestion(bar)?.picked, control(bar)]).toEqual(['bar', 'bar']);
+    // Its limit taken away, a bar has no end to go to: a number again, and none stored.
+    const open = withChange(bar, { max: '' });
+    expect([controlQuestion(open), control(open)]).toEqual([null, null]);
+    expect(controlQuestion(withChange(bar, { plusOne: true }))).toBeNull();
+  });
+
+  test('nothing is asked while the range isn’t one: no number, ends out of order, a step of 0', () => {
+    for (const patch of [{ low: '' }, { high: 'ten' }, { low: '10', high: '0' }, { step: '0' }] as Partial<Form>[])
+      expect(controlQuestion(picked('scale', patch))).toBeNull();
+    for (const kind of ['bool', 'level'] as const) expect(controlQuestion(picked(kind))).toBeNull();
+  });
+
+  test('each answer keeps its own choice, and none reaches another answer', () => {
+    const f = picked('scale');
+    const rating = withChange(f, pickControl(f, 'number'));
+    expect(control(rating)).toBe('number');
+    const amount = withChange(rating, { answer: 'number', max: '6' });
+    expect([controlQuestion(amount)?.picked, control(amount)]).toEqual(['number', null]);
+    expect(control(withChange(rating, { answer: 'bool' }))).toBeNull();
+    expect(control(withChange(amount, { answer: 'scale' }))).toBe('number');
   });
 });
 

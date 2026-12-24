@@ -7,9 +7,10 @@
 // a rating's new range proposes the same goal on it. Problems that need no planner (a number that isn't one, a goal without its number) are found here; the
 // rest come from the validator, through the planner the repository runs (preview.ts), each at its field.
 import { language, t } from '../i18n';
+import { automaticControl, controlChoices, controlOf } from '../metrics/control';
 import { MAX_DECIMALS, MAX_NAME, WHEN_BLANK, type Issue } from '../metrics/validate';
 import { newId } from '../model/ids';
-import type { Better, Day, DaysLimit, MetricType, Priority, WhenBlank } from '../model/types';
+import type { Better, Day, DaysLimit, LogControl, MetricType, Priority, WhenBlank } from '../model/types';
 import { answerWith } from '../repository/edit';
 import { onMeasure, type Measure } from '../repository/goals';
 import type { NewCategory } from '../repository/categories';
@@ -84,10 +85,14 @@ export interface Form {
   amountStep: string;
   min: string;
   max: string;
+  /** How an amount between two limits looks on the Log, once chosen; null: the automatic one (metrics/control.ts). */
+  amountControl: LogControl | null;
   // rating
   low: string;
   high: string;
   step: string;
+  /** How a rating looks on the Log, once chosen; null: the automatic one, by how many values it has. */
+  ratingControl: LogControl | null;
   lowLabel: string;
   highLabel: string;
   // levels, in order
@@ -170,9 +175,11 @@ export function newForm(name: string, today: Day): Form {
     amountStep: '1',
     min: '0',
     max: '',
+    amountControl: null,
     low: '0',
     high: '10',
     step: '0.25',
+    ratingControl: null,
     lowLabel: '',
     highLabel: '',
     levels: ['none', 'low', 'moderate', 'high'].map((key) => ({
@@ -289,9 +296,11 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     amountStep: a.type === 'number' ? stepText(a.step ?? 1, a.time_format === 'hm') : start.amountStep,
     min: a.type === 'number' ? shownNumber(a.min) : start.min,
     max: a.type === 'number' ? shownNumber(a.max) : start.max,
+    amountControl: a.type === 'number' ? a.log_control : null,
     low: a.type === 'scale' ? shownNumber(a.min) : start.low,
     high: a.type === 'scale' ? shownNumber(a.max) : start.high,
     step: a.type === 'scale' ? shownNumber(a.step) : start.step,
+    ratingControl: a.type === 'scale' ? a.log_control : null,
     lowLabel: a.min_label ?? '',
     highLabel: a.max_label ?? '',
     levels: d.levels.length
@@ -559,6 +568,55 @@ export function typedStep(f: Pick<Form, 'amountStep' | 'answer' | 'answerFrom'>)
   return n === undefined || Number.isNaN(n) ? undefined : n;
 }
 
+/** The answer as typed, for what depends on its range; undefined while its numbers aren't numbers in order. */
+function measuredOf(f: Form) {
+  const ends = f.answer === 'scale' ? [f.low, f.high] : [f.min, f.max];
+  const [min, max] = ends.map(typed);
+  const step = f.answer === 'scale' ? typed(f.step) : typedStep(f);
+  if (f.answer !== 'scale' && f.answer !== 'number') return;
+  if (min === undefined || max === undefined || !(min < max) || Number.isNaN(step) || (step ?? 1) <= 0) return;
+  return {
+    type: f.answer,
+    input: f.plusOne && f.answer === 'number' ? 'increment' : 'value',
+    min,
+    max,
+    step: step ?? null,
+  } as const;
+}
+
+/**
+ * Screen 2's "How it looks on the Log": the ways this answer can choose from and the one picked, which until the user
+ * picks another is the automatic one. Null where there is nothing to choose, or while the range isn't one yet.
+ */
+export function controlQuestion(f: Form): { choices: readonly LogControl[]; picked: LogControl } | null {
+  const v = measuredOf(f);
+  const choices = v ? controlChoices(v) : [];
+  if (!v || !choices.length) return null;
+  return { choices, picked: controlOf({ ...v, log_control: chosenControl(f) }) };
+}
+
+const chosenControl = (f: Form): LogControl | null => (f.answer === 'scale' ? f.ratingControl : f.amountControl);
+
+/**
+ * The form with a way picked. The automatic one is kept as no choice: a rating given more values later then starts as
+ * one of that size does.
+ */
+export function pickControl(f: Form, control: LogControl): Partial<Form> {
+  const v = measuredOf(f);
+  const chosen = v && automaticControl(v) === control ? null : control;
+  return f.answer === 'scale' ? { ratingControl: chosen } : { amountControl: chosen };
+}
+
+/**
+ * The choice as sent: one the answer still offers. One it doesn't (a limit taken away since) goes, unless it is as
+ * stored: then it stays, drawn as the automatic one, so saving something else doesn't change it.
+ */
+function controlAsSent(f: Form): LogControl | null {
+  const chosen = chosenControl(f);
+  if (chosen === null || controlQuestion(f)?.choices.includes(chosen)) return chosen;
+  return f.answerFrom?.type === f.answer && f.answerFrom.log_control === chosen ? chosen : null;
+}
+
 /** The step − and + (or a +1) move an amount by, as typed: undefined while it isn't a number above 0. */
 function movedBy(f: Form): number | undefined {
   const n = f.plusOne ? typed(f.increment) : typedStep(f);
@@ -782,6 +840,7 @@ function answerOfForm(f: Form, n: Numbers): Partial<AnswerFields> & Pick<AnswerF
         ...(step === undefined ? {} : { step }),
         min: n.optional('min', f.min),
         max: n.optional('max', f.max),
+        log_control: controlAsSent(f),
         ...common,
       };
     }
@@ -791,6 +850,7 @@ function answerOfForm(f: Form, n: Numbers): Partial<AnswerFields> & Pick<AnswerF
         min: n.needed('low', f.low),
         max: n.needed('high', f.high),
         step: n.optional('step', f.step),
+        log_control: controlAsSent(f),
         min_label: text(f.lowLabel),
         max_label: text(f.highLabel),
         ...common,
@@ -889,6 +949,7 @@ export function fieldOfIssue(issue: Issue, f: Pick<Form, 'answer'>): string {
       if (issue.field === 'min') return scale ? 'low' : 'min';
       if (issue.field === 'step' && f.answer === 'number') return 'amountStep';
       if (issue.field === 'when_blank') return 'whenBlank';
+      if (issue.field === 'log_control') return 'control';
       return issue.field;
     case 'metric_goals': {
       const fields: Record<string, string> = {
@@ -923,6 +984,7 @@ export function screenOf(field: string): 1 | 2 | 3 | 4 {
     'max',
     'low',
     'high',
+    'control',
     'levels',
   ];
   if (answer.includes(field)) return 2;

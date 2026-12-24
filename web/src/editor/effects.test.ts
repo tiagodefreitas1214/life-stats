@@ -68,6 +68,14 @@ function planned(key: string, patch: Partial<Form> | ((f: Form) => Partial<Form>
 const said = (...args: Parameters<typeof planned>) => planned(...args).effects.map((e: Effect) => say(e.key, e.values));
 
 describe('what applies to every day', () => {
+  test('how it looks on the Log: only the question changes, on no day in particular', () => {
+    const { dated } = planned('happy', { ratingControl: 'number' });
+    expect(dated).toBe(false);
+    expect(said('happy', { ratingControl: 'number' })).toEqual([
+      'Only how the question looks on the Log changes, past days too. No logged value and no goal changes.',
+    ]);
+  });
+
   test('a new name shows everywhere', () => {
     expect(said('sleep', { name: 'Rest' })).toEqual(['The new name shows everywhere, past days too.']);
     expect(planned('sleep', { name: 'Rest' }).dated).toBe(false);

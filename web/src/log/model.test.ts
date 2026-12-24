@@ -17,7 +17,6 @@ import {
   clamp,
   dayEyebrow,
   doneCount,
-  isSlider,
   pendingWidest,
   ratingValues,
   readout,
@@ -107,20 +106,6 @@ test('three presses of a step of 0.125 or 0.001 give exact values; a typed value
   expect(press(0.5, 7.3, 1)).toBe(7.8);
 });
 
-test.each([
-  [1, 5, null, false],
-  [1, 5, 1, false],
-  [0, 6, 1, false],
-  [0, 7, 1, true],
-  [0, 10, 1, true],
-  [1, 10, null, true],
-  [0, 10, 0.25, true],
-  [0, 3, 0.5, false],
-  [0, 4, 0.5, true],
-])('a rating from %s to %s in steps of %s: a slider is %s (up to 7 values get buttons)', (min, max, step, slider) => {
-  expect(isSlider({ ...version('happy'), min, max, step })).toBe(slider);
-});
-
 test('a rating with buttons has one per value, in its own step', () => {
   expect(ratingValues({ ...version('happy'), min: 0, max: 3, step: 0.5 })).toEqual([0, 0.5, 1, 1.5, 2, 2.5, 3]);
   expect(ratingValues({ ...version('happy'), min: 1, max: 5, step: null })).toEqual([1, 2, 3, 4, 5]);
@@ -148,6 +133,9 @@ test('the slider’s readout keeps its step’s decimals, in the page’s langua
   setLanguage('es');
   expect([7, 7.25].map((n) => readout(happy, n))).toEqual(['7,00', '7,25']);
   expect(readoutEnds(happy)).toEqual(['0,00', '10,00']);
+  // An amount on a bar, between two limits: a time reads as one.
+  const screen = { ...version('screen'), min: 0, max: 24, step: 0.25 };
+  expect([3.75, 0].map((n) => readout(screen, n))).toEqual(['3:45', '0:00']);
 });
 
 test('a +1’s count of taps still being saved has room for 99 of them, whatever the step', () => {
