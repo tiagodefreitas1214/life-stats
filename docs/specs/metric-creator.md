@@ -819,8 +819,10 @@ was built.
 - A template's name, description or level that an edit (or a create) changes to words of the user's own stops
   following the template in the repository itself, whatever the draft's flags or keys say; the form already did so.
   Words that are the template's in either language still follow it, and words left as they were keep their flag, so
-  a row written with older template words doesn't lose it through an edit of something else. A level follows only
-  while it has no description, as in the form.
+  a row written with older template words doesn't lose it through an edit of something else. A template's level has
+  no description: one typed or changed makes the level the user's, in the form as in the repository, while one
+  stored (from a file) and left as it was keeps the key. Words this version doesn't know (a template or a level from
+  a later one) follow while they read as stored, an empty description too: opened and saved, a metric writes nothing.
 - "Today", for every plan (a pause from today, a Resume that ends it yesterday, the checks of a day), is the user's
   day: before the day-start hour it is still the day before, as the page says. Found at 00:17 with the demo's day
   starting at 4: Resume left the card paused, and "Resume everything" left every card greyed (PR #205).
