@@ -1,11 +1,12 @@
 // The developers' page (web/parts.html): every part in every state and look, on the dev server, the only place that
 // has it. Contrast and the size of what is pressed are read from the parts themselves, as drawn.
-import { expect, test } from '@playwright/test';
-import { tooFaint } from './contrast';
+import { expect, test, type Locator } from '@playwright/test';
+import { contrast, GRAPHIC, tooFaint } from './contrast';
 import { MODES, PALETTES } from './views';
 
 const GROUPS = ['Button: main', 'Button: soft', 'Button: text', 'Button: danger', 'A sign alone', "A row's end button"];
 GROUPS.push('Field', 'Tick, switch, chips and choice', 'Bar', 'Messages', 'Card, menu and sheet', 'Chart frame');
+GROUPS.push('Goal ring: states', 'Goal ring: kinds of goal', 'Without a goal', 'Extremes');
 
 test('the page shows the eight looks, each with every part', async ({ page }) => {
   await page.goto('/parts.html');
@@ -40,6 +41,58 @@ for (const palette of PALETTES) {
         expect(small).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       }
+    }
+  });
+}
+
+/** Every line, dot and part of the rings and the small drawings, its colour, and what it is drawn on. */
+const strokesIn = (look: Locator) =>
+  look.evaluate((el) => {
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const rgb = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    return [...el.querySelectorAll('.ring')].flatMap((ring) => {
+      const card = rgb(getComputedStyle(ring.closest('.on-card')!).backgroundColor);
+      const track = ring.querySelector('[data-tone="track"]');
+      const under = track ? [card, rgb(getComputedStyle(track).stroke)] : [card];
+      return [...ring.querySelectorAll('[data-tone]:not([data-tone="track"]), .needle, .curve, .day, .level')].map(
+        (m) => {
+          const { stroke, fill } = getComputedStyle(m);
+          const what = `${ring.getAttribute('data-state')} ${m.getAttribute('data-tone') ?? m.getAttribute('class')}`;
+          return { what, ink: rgb(m.matches('.day') ? fill : stroke), under };
+        },
+      );
+    });
+  });
+
+for (const mode of MODES) {
+  test(`${mode}: a ring's colours stand out from its card and its empty track, in the four palettes`, async ({
+    page,
+  }) => {
+    for (const palette of PALETTES) {
+      await page.goto(`/parts.html?palette=${palette}&mode=${mode}`);
+      const look = page.locator('.look');
+      await expect(look.locator('.ring').first()).toBeVisible();
+      const strokes = await strokesIn(look);
+      expect(strokes.length).toBeGreaterThan(60);
+      const faint = strokes.flatMap(({ what, ink, under }) => {
+        const ratio = Math.min(...under.map((u) => contrast(ink, u)));
+        return ratio < GRAPHIC ? [`${what} is ${ratio.toFixed(2)}:1`] : [];
+      });
+      expect([...new Set(faint)], palette).toEqual([]);
+      // Each state has a colour of its own, so none is taken for another; the main colour is none of them.
+      const states = new Map(strokes.filter((s) => s.what.endsWith(' state')).map((s) => [s.what, s.ink.join()]));
+      expect(states.size).toBe(7);
+      expect(new Set(states.values()).size, palette).toBe(states.size);
+      // And every drawing has the same place.
+      const places = await look
+        .locator('.ring')
+        .evaluateAll((all) => all.map((r) => [(r as HTMLElement).offsetWidth, (r as HTMLElement).offsetHeight].join()));
+      expect(new Set(places)).toEqual(new Set(['44,44']));
     }
   });
 }

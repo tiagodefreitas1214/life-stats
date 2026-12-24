@@ -584,3 +584,109 @@
     translate: 0 32px;
   }
 }
+
+/* ---------------------------------------------------------------- the goal ring, and the small drawings in its place */
+.ring {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(44px * var(--text-scale));
+  height: calc(44px * var(--text-scale));
+}
+/* A goal nobody judges yet, and a metric without one, have the main colour: it says nothing good or bad. */
+:is(.ring, .ring-status) {
+  --state: var(--main);
+}
+:is(.ring, .ring-status)[data-state='going'] {
+  --state: var(--going);
+}
+:is(.ring, .ring-status)[data-state='behind'] {
+  --state: var(--behind);
+}
+:is(.ring, .ring-status)[data-state='far'] {
+  --state: var(--far);
+}
+:is(.ring, .ring-status)[data-state='met'] {
+  --state: var(--met);
+}
+:is(.ring, .ring-status)[data-state='ideal'] {
+  --state: var(--ideal);
+}
+:is(.ring, .ring-status)[data-state='missed'] {
+  --state: var(--missed);
+}
+.ring svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.ring [data-tone] {
+  stroke: var(--state);
+}
+.ring [data-tone='track'] {
+  stroke: var(--track);
+}
+.ring [data-tone='met'] {
+  stroke: var(--met);
+}
+.ring [data-tone='ideal'] {
+  stroke: var(--ideal);
+}
+.ring [data-tone='missed'] {
+  stroke: var(--missed);
+}
+/* The needle is the text's colour until the value is out of its zone; its edge keeps it off the arc. */
+.ring .needle,
+.ring .needle-edge {
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ring .needle-edge {
+  stroke: var(--card);
+  stroke-width: 6;
+}
+.ring:is([data-state='behind'], [data-state='missed']) .needle {
+  stroke: var(--state);
+}
+.ring .in-place {
+  position: relative;
+  width: calc(18px * var(--text-scale));
+  height: calc(18px * var(--text-scale));
+  margin: 0;
+  color: var(--cat, currentColor);
+}
+.ring .dot {
+  width: calc(8px * var(--text-scale));
+  height: calc(8px * var(--text-scale));
+  border-radius: var(--round);
+  background: var(--cat, currentColor);
+}
+.ring.small .in-place {
+  top: calc(-11px * var(--text-scale));
+  width: calc(16px * var(--text-scale));
+  height: calc(16px * var(--text-scale));
+}
+.ring .day {
+  fill: var(--main);
+}
+.ring .level {
+  stroke: var(--main);
+  stroke-width: 0.8;
+}
+.ring .curve {
+  stroke: var(--main);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ring .shade {
+  fill: var(--main-soft);
+}
+.ring-status .ui-icon {
+  color: var(--state);
+}

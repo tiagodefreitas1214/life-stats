@@ -1,0 +1,151 @@
+// How a goal is going, in the 44 px place at the start of a row or a card: the ring, with the metric's icon inside in its
+// category's colour (`--cat`, from metricVars around it), and, in the same place, the small drawing of a metric without a
+// goal. Drawings say nothing to a screen reader: what they mean is always in words beside them, RingStatus first.
+import { Icon } from '../icons/Icon';
+import { iconShapes } from '../icons/icons';
+import type { UiIconName } from '../icons/interface';
+import { UiIcon } from '../icons/UiIcon';
+import { t } from '../i18n';
+import { LAST_DAYS, type LastDays } from '../metrics/lastDays';
+import type { Ring, RingState } from '../metrics/ring';
+import { MAIN, PLACE, ringArcs, SECOND, THIN, type Arc } from './ringArcs';
+
+const MIDDLE = PLACE / 2;
+
+/** The sign of each state: with its word it says the state without the colour. */
+export const RING_SIGNS: Record<RingState, UiIconName> = {
+  going: 'arrow-up',
+  behind: 'arrow-down',
+  far: 'chevrons-down',
+  met: 'circle-check',
+  ideal: 'star',
+  missed: 'minus',
+};
+
+/** A state in words: "Going well", or "At the ideal so far" for an average that would reach it if it ended now. */
+export const ringWord = (ring: Pick<Ring, 'state' | 'idealSoFar'>): string =>
+  ring.state === null ? '' : ring.idealSoFar ? t('ring.idealSoFar') : t('ring.state.' + ring.state);
+
+/** The state's sign and word together, the sign in the state's colour; nothing for a goal nobody judges yet. */
+export function RingStatus({ ring }: { ring: Pick<Ring, 'state' | 'idealSoFar'> }) {
+  if (ring.state === null) return null;
+  return (
+    <span className="ring-status" data-state={ring.state}>
+      <UiIcon name={RING_SIGNS[ring.state]} lead />
+      {ringWord(ring)}
+    </span>
+  );
+}
+
+export function GoalRing({ ring, icon }: { ring: Ring; icon: string | null }) {
+  const { main, second, needle } = ringArcs(ring);
+  return (
+    <span className="ring" data-state={ring.state ?? 'none'} data-shape={ring.shape}>
+      <svg viewBox={`0 0 ${PLACE} ${PLACE}`} aria-hidden="true" focusable="false">
+        {main.map((arc, i) => (
+          <ArcLine key={i} arc={arc} radius={MAIN.radius} width={arc.thin ? THIN : MAIN.width} />
+        ))}
+        {second.map((arc, i) => (
+          <ArcLine key={'second' + i} arc={arc} radius={SECOND.radius} width={SECOND.width} />
+        ))}
+        {needle === null ? null : <Needle at={needle} />}
+      </svg>
+      <Middle icon={icon} />
+    </span>
+  );
+}
+
+/** The metric's icon, or a dot in its category's colour for one without (or with one this version doesn't offer). */
+const Middle = ({ icon }: { icon: string | null }) =>
+  iconShapes(icon) ? <Icon name={icon} className="in-place" /> : <i className="in-place dot" aria-hidden="true" />;
+
+/** An arc from a place on the turn, with round ends; a whole turn has none. */
+function ArcLine({ arc, radius, width }: { arc: Arc; radius: number; width: number }) {
+  const whole = arc.length >= 1;
+  return (
+    <circle
+      cx={MIDDLE}
+      cy={MIDDLE}
+      r={radius}
+      data-tone={arc.tone}
+      strokeWidth={width}
+      strokeLinecap={whole ? 'butt' : 'round'}
+      pathLength={1}
+      strokeDasharray={whole ? undefined : `${arc.length} 2`}
+      transform={`rotate(${arc.from * 360 - 90} ${MIDDLE} ${MIDDLE})`}
+    />
+  );
+}
+
+/** A short pointer across the arc, so the icon keeps the middle. */
+function Needle({ at }: { at: number }) {
+  const line = { x1: MIDDLE, x2: MIDDLE, y1: 9.5, y2: 1.8 };
+  return (
+    <g transform={`rotate(${at * 360} ${MIDDLE} ${MIDDLE})`}>
+      <line {...line} className="needle-edge" />
+      <line {...line} className="needle" />
+    </g>
+  );
+}
+
+/** Where the days of a small drawing go across the place, and how big a dot gets. */
+const DOT = { most: 2.7, least: 0.9 };
+const across = (at: number) => 3.2 + (at * (PLACE - 6.4)) / (LAST_DAYS - 1);
+
+/** The last days of a metric without a goal, under its icon: a curve, or a dot a day. In the palette's main colour. */
+export function SmallDrawing({ days, icon: name }: { days: LastDays; icon: string | null }) {
+  const icon = iconShapes(name) ? name : null;
+  // With an icon the drawing has the lower half; without one, the middle.
+  const [top, bottom] = icon ? [25, 41] : [12, 32];
+  const middle = (top + bottom) / 2 + (icon ? 2 : 0);
+  return (
+    <span className="ring small" data-shape={days.kind}>
+      <svg viewBox={`0 0 ${PLACE} ${PLACE}`} aria-hidden="true" focusable="false">
+        {days.kind === 'curve' ? (
+          <Curve days={days} top={top} bottom={bottom} />
+        ) : (
+          days.marks.map(({ at, size }) =>
+            days.kind === 'levels' ? (
+              <g key={at}>
+                <circle className="level" cx={across(at)} cy={middle} r={DOT.most - 0.4} />
+                {size > 0 ? <circle className="day" cx={across(at)} cy={middle} r={(DOT.most - 0.4) * size} /> : null}
+              </g>
+            ) : (
+              <circle
+                key={at}
+                className="day"
+                cx={across(at)}
+                cy={middle}
+                r={size > 0 ? DOT.least + 0.5 + (DOT.most - DOT.least - 0.5) * size : DOT.least}
+              />
+            ),
+          )
+        )}
+      </svg>
+      {icon ? <Icon name={icon} className="in-place" /> : null}
+    </span>
+  );
+}
+
+/** A line through the days there are, its soft shade under it and the newest one marked. */
+function Curve({ days: { marks }, top, bottom }: { days: LastDays; top: number; bottom: number }) {
+  const points = marks.map(({ at, size }) => [across(at), bottom - size * (bottom - top)] as const);
+  const last = points.at(-1);
+  if (!last) return null;
+  const line = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join(' ');
+  const floor = bottom + 2;
+  return (
+    <>
+      {points.length > 1 ? (
+        <>
+          <path
+            className="shade"
+            d={`${line} L${last[0].toFixed(2)} ${floor} L${points[0]![0].toFixed(2)} ${floor} Z`}
+          />
+          <path className="curve" d={line} />
+        </>
+      ) : null}
+      <circle className="day" cx={last[0]} cy={last[1]} r={2} />
+    </>
+  );
+}

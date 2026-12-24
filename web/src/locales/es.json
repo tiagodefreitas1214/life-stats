@@ -512,6 +512,17 @@
     "nothing": "Aún no hay nada registrado en este periodo.",
     "edit": "Editar {{date}}"
   },
+  "ring": {
+    "idealSoFar": "En el ideal por ahora",
+    "state": {
+      "going": "Va bien",
+      "behind": "Con retraso",
+      "far": "Con mucho retraso",
+      "met": "Objetivo cumplido",
+      "ideal": "Ideal",
+      "missed": "No alcanzado"
+    }
+  },
   "row": {
     "add": "Añadir",
     "rate": "Valorar",

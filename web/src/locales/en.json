@@ -512,6 +512,17 @@
     "nothing": "Nothing logged in this range yet.",
     "edit": "Edit {{date}}"
   },
+  "ring": {
+    "idealSoFar": "At the ideal so far",
+    "state": {
+      "going": "Going well",
+      "behind": "Behind",
+      "far": "Far behind",
+      "met": "Goal met",
+      "ideal": "Ideal",
+      "missed": "Not reached"
+    }
+  },
   "row": {
     "add": "Add",
     "rate": "Rate",

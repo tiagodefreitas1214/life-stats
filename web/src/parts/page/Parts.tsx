@@ -12,6 +12,7 @@ import { Menu, MenuItems, type MenuItem } from '../Menu';
 import { RowButton } from '../RowButton';
 import { Sheet } from '../Sheet';
 import { Card, ChartFrame, Message } from '../surfaces';
+import { Rings } from './Rings';
 
 const nothing = () => {};
 
@@ -238,6 +239,7 @@ export function Parts() {
           </ChartFrame>
         </State>
       </Group>
+      <Rings />
       {sheet ? (
         <Sheet
           title="A sheet"
