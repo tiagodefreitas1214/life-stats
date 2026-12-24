@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The welcome screen (step 5.13b), on the fake repository with nothing in it yet: the page opens on it, without the
-// tabs; the language chosen there is saved and the page follows it; a template's chip opens the creator filled in on
+// The welcome screen (steps 5.13b and R.4e), on the fake repository with nothing in it yet: the page opens on it, without
+// the tabs; the look and the language chosen there are saved, and Settings has them; a template's card opens the creator filled in on
 // its last screen, and its Save makes the database the user's: the tabs come, and the Log shows the new card. The page
 // starts once per module load (as it does in a browser), so this is one test, and the file runs on fresh modules, in
 // vite.config.ts's whole-page project.
@@ -31,20 +31,27 @@ test('a new database opens on the welcome screen; its language and a template le
   registerNav({ showView: vi.fn(), saveHash: () => {} });
   render(<App repo={repo} />);
 
-  expect(await screen.findByRole('heading', { name: 'Welcome', level: 1 })).toBeTruthy();
-  // The app's own buttons, not the browser's: the demo's and the import's are secondary buttons, the creator's primary.
+  expect(await screen.findByRole('heading', { name: 'What would you like to understand?', level: 1 })).toBeTruthy();
   const welcome = within(document.querySelector<HTMLElement>('section.welcome')!);
-  expect(welcome.getByRole('button', { name: 'Open the demo' }).className).toBe('textbtn');
-  expect(welcome.getByText('Choose an export…').closest('label')!.className).toBe('textbtn filepick');
-  expect(welcome.getByRole('button', { name: 'Create your own' }).className).toBe('primary');
+  expect(welcome.getByRole('button', { name: 'Create your own' }).className).toContain('btn-main');
+  expect(welcome.getByRole('button', { name: 'Look around with made-up days' })).toBeTruthy();
+  expect(welcome.getByText('Import a copy').querySelector('input[type=file]')).toBeTruthy();
   expect(screen.queryByRole('tablist')).toBeNull();
   expect(screen.queryByRole('note')).toBeNull(); // not the demo
   for (const group of ['Body', 'Mind', 'Habits', 'Cut down'])
     expect(screen.getByRole('group', { name: group })).toBeTruthy();
 
-  await act(async () => fireEvent.click(screen.getByRole('radio', { name: 'Español' })));
-  expect(screen.getByRole('heading', { name: 'Bienvenida', level: 1 })).toBeTruthy();
-  expect((await repo.getSettings()).language).toBe('es');
+  // At its end, the language, the palette, and light or dark: the choices Settings has, in the same words.
+  const choices = () => welcome.getAllByRole('radiogroup').map((g) => g.id || g.getAttribute('aria-labelledby'));
+  expect(choices()).toEqual(['welcome-label-language', 'welcome-label-palette', 'welcome-label-mode']);
+  await act(async () => fireEvent.click(welcome.getByRole('radio', { name: /^Ink & mint/ })));
+  await act(async () => fireEvent.click(welcome.getByRole('radio', { name: 'Dark' })));
+  await act(async () => fireEvent.click(welcome.getByRole('radio', { name: 'Español' })));
+  expect(screen.getByRole('heading', { name: '¿Qué te gustaría entender?', level: 1 })).toBeTruthy();
+  expect(await repo.getSettings()).toMatchObject({ language: 'es', palette: 'ink-mint', mode: 'dark' });
+  const inSettings = (key: string) =>
+    document.querySelector('#setting-' + key + ' [aria-checked="true"]')?.getAttribute('data-value');
+  expect(['language', 'palette', 'mode'].map(inSettings)).toEqual(['es', 'ink-mint', 'dark']);
 
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sueño' })));
   const dialog = screen.getByRole('dialog');
@@ -54,7 +61,7 @@ test('a new database opens on the welcome screen; its language and a template le
 
   expect(await repo.getOrigin()).toBe('user');
   expect(origin()).toBe('user');
-  expect(screen.queryByRole('heading', { name: 'Bienvenida' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: '¿Qué te gustaría entender?' })).toBeNull();
   expect(screen.getByRole('tablist')).toBeTruthy();
   const [made] = (await repo.getDefinitions()).metrics;
   const card = document.getElementById('card-' + made!.metric.id)!;

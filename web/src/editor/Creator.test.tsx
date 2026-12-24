@@ -503,6 +503,25 @@ test('screen 2: every answer has its control to try from the start; the picked o
   expect(within(cardOf(/^Amount/)).queryByRole('region', { name: 'Details' })).toBeNull();
 });
 
+test('screen 2: an "i" says how a yes or no is answered; not once both words are written', async () => {
+  await open();
+  type('Name', 'Journal');
+  press('Create “Journal”');
+  const help = () => screen.queryByRole('button', { name: 'How a yes or no is answered' });
+  const text = 'Tap when you did it. A day you don’t tap counts as no.';
+  expect(help()!.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.getByText(text).hidden).toBe(true);
+  fireEvent.click(help()!);
+  expect(help()!.getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getByText(text).hidden).toBe(false);
+  expect((screen.getByRole('radio', { name: /^Yes \/ no/ }) as HTMLInputElement).checked).toBe(false); // it picks nothing
+  pick(/^Yes \/ no/);
+  type('Word for yes', 'Office');
+  expect(help()).toBeTruthy();
+  type('Word for no', 'Home');
+  expect(help()).toBeNull();
+});
+
 test('editing, what changes is right under the preview: each field before and after, then what it does', async () => {
   await openEdit('sleep');
   press('1 Name');

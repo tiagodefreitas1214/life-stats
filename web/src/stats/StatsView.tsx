@@ -4,12 +4,14 @@
 import { memo, useEffect, useState, useSyncExternalStore } from 'react';
 import { CorrelationsPanel } from '../correlations/CorrelationsPanel';
 import { CardBoundary } from '../components/CardBoundary';
-import { dataStartDay, DEFS, loggedAtAll, today } from '../data';
+import { dataStartDay, DEFS, loggedAtAll, loggedYet, today } from '../data';
 import { t, useLanguage, type Language } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { saveHash, showView } from '../nav';
 import { nothingLoggedIn } from '../missing/days';
 import { setFillOpen } from '../missing/panel';
+import { Button } from '../parts/Button';
+import { Empty } from '../parts/surfaces';
 import { viewName } from '../shell/views';
 import { useStore } from '../useStore';
 import { listDays, scrollToView } from '../util';
@@ -65,6 +67,25 @@ export function StatsView({ open }: { open: boolean }) {
   }, [open, drawn]);
 
   if (!drawn || !DEFS) return null;
+  // Nothing logged at all yet: one message and the way to the Log, no chart, card or table with nothing in it.
+  if (!loggedYet())
+    return (
+      <>
+        <div className="viewhead">
+          <h2>{t('stats.heading')}</h2>
+        </div>
+        <Empty
+          icon="chart-column"
+          actions={
+            <Button kind="main" icon="notebook-pen" onClick={() => void showView('today')}>
+              {t('stats.toLog')}
+            </Button>
+          }
+        >
+          {t('stats.nothingYet')}
+        </Empty>
+      </>
+    );
   return (
     <>
       <div className="viewhead">
@@ -172,7 +193,7 @@ function NothingLogged({ from, to }: { from: string; to: string }) {
 const Body = memo(function Body({ drawn }: { drawn: Drawn }) {
   const { from, to, place } = drawn;
   const m = chartedMetric();
-  if (!m) return <p className="empty">{t('stats.noMetrics')}</p>;
+  if (!m) return null; // something is logged, so there is a metric
   const logged = listDays(from, to).filter(loggedAtAll).length;
   return (
     <>

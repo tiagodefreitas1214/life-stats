@@ -376,7 +376,10 @@
       "part": "{{v}} ({{days}})",
       "noDays": "ningún día",
       "gap": "Una diferencia de {{v}}."
-    }
+    },
+    "needMetrics": "{{part}}: hacen falta dos métricas o más.",
+    "needMore_one": "{{part}}: falta {{count}} día más en este rango con dos métricas registradas.",
+    "needMore_other": "{{part}}: faltan {{count}} días más en este rango con dos métricas registradas."
   },
   "chart": {
     "scatter": "{{b}} frente a {{a}}, un punto por día",
@@ -421,14 +424,15 @@
     "no": "no",
     "done": "hecho",
     "notDone": "no hecho",
-    "noMetrics": "Todavía no hay métricas.",
     "nothingLogged_one": "Días sin nada registrado: {{count}} de {{of}}",
     "nothingLogged_other": "Días sin nada registrado: {{count}} de {{of}}",
     "nothingQuiet_one": "{{count}} omitido o en pausa",
     "nothingQuiet_other": "{{count}} omitidos o en pausa",
     "toMissing": "Días por rellenar",
     "skipped_one": "{{count}} omitido",
-    "skipped_other": "{{count}} omitidos"
+    "skipped_other": "{{count}} omitidos",
+    "nothingYet": "Aún no hay nada registrado. Tus números se verán aquí cuando registres algo.",
+    "toLog": "Ir al Registro"
   },
   "series": {
     "notTracked": "Aún sin registrar",
@@ -488,14 +492,13 @@
   "months": {
     "heading": "Los meses de un vistazo",
     "hint": "Haz clic en un mes para abrirlo en el gráfico",
-    "needTwo": "Elige un periodo que abarque dos meses o más (3 meses, 6 meses o Todo) para comparar meses uno al lado de otro.",
+    "needTwo": "{{part}}: hace falta un rango que cubra dos meses o más.",
     "notYet": "{{name}} aún no se registraba en {{month}}",
     "nothing": "nada registrado"
   },
   "weekdays": {
     "heading": "Por día de la semana",
     "hint": "La media de cada métrica en cada día de la semana",
-    "nothing": "Aún no hay nada registrado en este periodo.",
     "cell": "{{name}} {{on}}: {{v}} de media en {{days}}",
     "cellFew": "{{name}} {{on}}: menos de 2 días registrados",
     "highest": "ha sido más alto {{on}} hasta ahora: {{v}} frente a {{avg}} en general ({{days}}).",
@@ -503,7 +506,9 @@
     "mostCommon": "ha sido más habitual {{on}} hasta ahora: {{v}} frente a {{avg}} en general ({{days}}).",
     "leastCommon": "ha sido menos habitual {{on}} hasta ahora: {{v}} frente a {{avg}} en general ({{days}}).",
     "early": "Con solo {{weeks}} de datos, un día inusual puede mover mucho la media de un día de la semana: tómalas como primeras pistas.",
-    "read": "Las celdas más oscuras son los días de la semana más altos de esa métrica; los hábitos de sí/no muestran el porcentaje de días hechos. Haz clic en un nombre para verlo en el gráfico."
+    "read": "Las celdas más oscuras son los días de la semana más altos de esa métrica; los hábitos de sí/no muestran el porcentaje de días hechos. Haz clic en un nombre para verlo en el gráfico.",
+    "needMore_one": "{{part}}: falta {{count}} semana más en este rango.",
+    "needMore_other": "{{part}}: faltan {{count}} semanas más en este rango."
   },
   "logged": {
     "heading": "Todo lo registrado en este periodo",
@@ -703,6 +708,14 @@
         "missed_one": "{{count}} no alcanzado",
         "missed_other": "{{count}} no alcanzados"
       }
+    },
+    "yesNoHelp": "Toca cuando lo hayas hecho. Un día sin tocar cuenta como no.",
+    "nothing": {
+      "gone": "Todas las métricas están archivadas o eliminadas.",
+      "none": "No hay métricas que registrar.",
+      "archived": "Ver las archivadas",
+      "deleted": "Ver las eliminadas",
+      "list": "Esta lista no tiene nada que registrar este día."
     }
   },
   "timeline": {
@@ -724,13 +737,14 @@
     "searchLabel": "Buscar eventos",
     "filter": "Mostrar eventos con estas etiquetas",
     "noMatch": "Ningún evento coincide con la búsqueda o las etiquetas.",
-    "empty": "Aún no hay nada. Añade arriba el primer evento: un trabajo nuevo, una mudanza, una enfermedad, un viaje… cualquier cosa que pueda explicar tus números más adelante.",
+    "empty": "Aún no hay nada. Un trabajo nuevo, una mudanza, una enfermedad, un viaje: lo que pasó explica tus números más adelante.",
     "inNumbers": "El mes en números",
     "confirmDelete": "¿Eliminar «{{name}}» de la cronología?",
     "titleOptional": "Título (opcional)",
     "description": "Descripción",
     "nothingThisMonth": "Nada registrado este mes.",
-    "perDay": "{{v}} por día"
+    "perDay": "{{v}} por día",
+    "addFirst": "Añadir el primer evento"
   },
   "tags": {
     "milestone": "Hito",
@@ -979,7 +993,8 @@
       "levelBack": "Ofrecer de nuevo",
       "levelBackN": "Ofrecer de nuevo el nivel {{n}}",
       "levelRetired": "Retirado: los días que lo usaron lo conservan.",
-      "decimalsAny": "Como se escriba"
+      "decimalsAny": "Como se escriba",
+      "how": "Cómo se responde un sí o no"
     },
     "level": {
       "none": "Nada",
@@ -1910,18 +1925,15 @@
     }
   },
   "welcome": {
-    "title": "Bienvenida",
-    "lead": "Un registro privado de tus días, guardado en este dispositivo.",
-    "track": "Elige qué registrar",
-    "trackHint": "Con una o dos cosas basta para empezar. Puedes cambiarlo todo después.",
+    "title": "¿Qué te gustaría entender?",
+    "lead": "Elige una cosa para empezar. Puedes añadir más cualquier día. Todo se queda en este dispositivo.",
     "own": "Crear la tuya",
-    "demo": "Echa un vistazo con la demo",
-    "demoHint": "150 días inventados en todas las pestañas. No hay nada tuyo en ella.",
-    "openDemo": "Abrir la demo",
-    "opening": "Abriendo la demo…",
+    "openDemo": "Echar un vistazo con días inventados",
+    "opening": "Preparando los días inventados…",
     "failed": "No se hizo: {{message}}",
     "import": "Importar una copia",
-    "importHint": "Una exportación de Life Stats (.json), de este dispositivo o de otro."
+    "look": "Cómo se ve",
+    "lookHint": "Puedes cambiarlo cualquier día, en Ajustes."
   },
   "demo": {
     "line": "Esto es la demo: días inventados.",

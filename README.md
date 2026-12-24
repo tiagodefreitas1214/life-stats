@@ -118,9 +118,13 @@ reaches its database through the Windows app's two storage commands, or through 
 Every metric is made and changed in the app: the demo's 23 are only examples. No change and no undo ever alters a
 value you logged.
 
-- **The first time,** the app opens on the welcome screen, in place of the tabs: the language, the templates as
-  chips by group (each opens the creator filled in, on its last screen) or "+ Create your own", "Open the demo", and
-  "Import a copy". The first metric you save makes the log yours, and the tabs come, on the Log with its card.
+- **The first time,** the app opens on the welcome screen, in place of the tabs: the templates by group (each opens the
+  creator filled in, on its last screen) or "Create your own", "Look around with made-up days" (the demo), "Import a
+  copy", and, last, the language, the colours, and light or dark. The first metric you save makes the log yours, and
+  the tabs come, on the Log with its row.
+- **The first days:** with one or two metrics the Log is one column, and the first yes or no says how it works until its
+  first tap. In a week or month that had begun before the metric did, its goal is never "behind". Stats and the Timeline say in one line
+  what they need while there is nothing to show, and so does each part of Stats that needs more days.
   While the demo is open, a line above every tab says so, with **Start my own**: one question, which offers the
   export first, then an empty log and the welcome screen again. Your look and language stay.
 

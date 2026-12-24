@@ -82,6 +82,15 @@ describe('the extremes', () => {
   });
 });
 
+test('a small drawing with no day yet is the icon alone, or a dot, in the middle of its place', () => {
+  const none = { kind: 'curve' as const, marks: [] };
+  const box = html(<SmallDrawing days={none} icon="moon" />);
+  expect(box.querySelectorAll('.small[data-none] .icon')).toHaveLength(1);
+  expect(html(<SmallDrawing days={none} icon={null} />).querySelectorAll('.dot')).toHaveLength(1);
+  const one = html(<SmallDrawing days={{ kind: 'curve', marks: [{ at: 6, size: 0.5 }] }} icon={null} />);
+  expect(one.querySelectorAll('.dot, [data-none]')).toHaveLength(0);
+});
+
 test('a metric with no icon, or one this version doesn’t offer, has a dot in its ring', () => {
   const { m, readings, slips } = all[0]!;
   const ring = ringOf(m.def, TODAY, TODAY, { readings, slips })!;

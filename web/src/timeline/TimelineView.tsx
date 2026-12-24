@@ -1,12 +1,14 @@
 // Timeline Events: what was going on in your life, so the numbers can be read in context years later. One continuous
 // timeline, newest first, grouped by year and month, with search and tag filters. Each month can show its numbers
 // next to the month before.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { DEFS, events, repository, setEvents, today } from '../data';
 import { StatusLine, said, wentThrough } from '../components/StatusLine';
 import { Summary } from '../components/Summary';
 import { t } from '../i18n';
+import { Button } from '../parts/Button';
+import { Empty } from '../parts/surfaces';
 import { useStore } from '../useStore';
 import { fmtDate, monthName, plural } from '../util';
 import { EventCard } from './EventCard';
@@ -25,6 +27,13 @@ export function TimelineView({ open }: { open: boolean }) {
   const [filter, setFilter] = useState<string[]>([]);
   // Months whose numbers have been opened: true while open. Their table is drawn from the first opening on.
   const [months, setMonths] = useState<Record<string, boolean>>({});
+
+  // With no event yet, the form waits behind "Add the first event", which gives it the focus.
+  const [adding, setAdding] = useState(false);
+  const titleBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (adding) titleBox.current?.focus();
+  }, [adding]);
 
   // When the tab opens with no date in the form, the date is today.
   const [shownOpen, setShownOpen] = useState(false);
@@ -56,12 +65,31 @@ export function TimelineView({ open }: { open: boolean }) {
 
   const loaded = DEFS !== null;
   const shown = shownEvents(events, query, filter);
+  const head = (
+    <div className="viewhead">
+      <h2>{t('timeline.heading')}</h2>
+      <span className="hint">{t('timeline.hint')}</span>
+    </div>
+  );
+  if (loaded && !events.length && !adding)
+    return (
+      <>
+        {head}
+        <Empty
+          icon="milestone"
+          actions={
+            <Button kind="main" icon="plus" onClick={() => setAdding(true)}>
+              {t('timeline.addFirst')}
+            </Button>
+          }
+        >
+          {t('timeline.empty')}
+        </Empty>
+      </>
+    );
   return (
     <>
-      <div className="viewhead">
-        <h2>{t('timeline.heading')}</h2>
-        <span className="hint">{t('timeline.hint')}</span>
-      </div>
+      {head}
       <div className="journalcard">
         <div className="formrow">
           <label className="fieldlabel">
@@ -79,6 +107,7 @@ export function TimelineView({ open }: { open: boolean }) {
             <input
               className="text"
               id="ev-title"
+              ref={titleBox}
               maxLength={120}
               placeholder={t('timeline.titlePlaceholder')}
               value={title}
@@ -107,7 +136,8 @@ export function TimelineView({ open }: { open: boolean }) {
         </div>
       </div>
 
-      <div className="evtools">
+      {/* Nothing to search until there is an event. */}
+      <div className="evtools" hidden={loaded && !events.length}>
         <input
           type="search"
           id="ev-search"
@@ -127,8 +157,8 @@ export function TimelineView({ open }: { open: boolean }) {
         </span>
       </div>
       <div className="timeline" id="ev-list">
-        {!loaded ? null : !shown.length ? (
-          <div className="empty">{t(events.length ? 'timeline.noMatch' : 'timeline.empty')}</div>
+        {!loaded || !events.length ? null : !shown.length ? (
+          <div className="empty">{t('timeline.noMatch')}</div>
         ) : (
           groupByMonth(shown).map(({ year, months: list }) => (
             <section key={year} className="ev-year" aria-label={year}>

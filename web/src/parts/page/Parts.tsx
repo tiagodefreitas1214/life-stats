@@ -11,7 +11,7 @@ import { Field } from '../Field';
 import { Menu, MenuItems, type MenuItem } from '../Menu';
 import { RowButton, TapButtons } from '../RowButton';
 import { Sheet } from '../Sheet';
-import { Card, ChartFrame, Message } from '../surfaces';
+import { Card, ChartFrame, Empty, Message } from '../surfaces';
 import { Rings } from './Rings';
 import { Rows } from './Rows';
 
@@ -229,6 +229,18 @@ export function Parts() {
           <Message tone="wrong" actions={<Button kind="text">Retry</Button>}>
             Not saved: the disk is full.
           </Message>
+        </State>
+        <State name="Nothing here yet" wide>
+          <Empty
+            icon="chart-column"
+            actions={
+              <Button kind="main" icon="notebook-pen">
+                Go to the Log
+              </Button>
+            }
+          >
+            Nothing logged yet. Your numbers show here once you log something.
+          </Empty>
         </State>
       </Group>
       <Group title="Card, menu and sheet">

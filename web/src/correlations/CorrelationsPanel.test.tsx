@@ -4,11 +4,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { registerNav } from '../nav';
+import { TEST_METRICS } from '../testing/definitions';
 import { seedStore } from '../testing/fixtures';
 import { metricId } from '../testing/local';
 import { CorrelationsPanel } from './CorrelationsPanel';
 import { FROM, TO, corrLog } from './fixtures';
-import { corrHashParts, getCorr, openPair, startCorr } from './selection';
+import { chooseLag, corrHashParts, getCorr, openPair, startCorr } from './selection';
 
 const saveHash = vi.fn();
 const id = metricId;
@@ -83,17 +84,25 @@ test('the compare chart opens a pair on the same day', () => {
   expect(within(detail()).getByRole('heading', { level: 3 }).textContent).toBe('Happiness × Energy');
 });
 
-test('with too few days there are no findings and the panel says what it needs', () => {
-  render(<CorrelationsPanel from={FROM} to="2026-11-05" version={1} />);
+test('with too few days one line says how many are missing; the next day keeps the way back to the same day', () => {
+  const { container } = render(<CorrelationsPanel from={FROM} to="2026-11-05" version={1} />);
+  expect(container.textContent).toBe(
+    'How your metrics move together needs 3 more days in this range with two metrics logged.',
+  );
+  act(() => chooseLag(1));
   expect(document.getElementById('corr-findings')?.childElementCount).toBe(0);
   expect(detail().textContent).toBe(
     'Correlations need at least 7 days where both metrics are logged. Keep logging, or pick a longer range such as "All time".',
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Same day' }));
+  expect(container.textContent).toMatch(/^How your metrics move together needs/);
 });
 
-test('with no metrics at all the panel draws, with nothing to compare', () => {
-  seedStore({ defs: { metrics: [] }, log: corrLog().log });
-  render(<CorrelationsPanel from={FROM} to={TO} version={1} />);
-  expect(document.getElementById('corr-findings')?.childElementCount).toBe(0);
-  expect(document.getElementById('corr-panel')).toBeTruthy();
+test('with fewer than two metrics one line says it needs two', () => {
+  for (const metrics of [[], TEST_METRICS.slice(0, 1)]) {
+    seedStore({ defs: { categories: [['body', 'Body']], metrics }, log: corrLog().log });
+    const { container, unmount } = render(<CorrelationsPanel from={FROM} to={TO} version={1} />);
+    expect(container.textContent).toBe('How your metrics move together needs two metrics or more.');
+    unmount();
+  }
 });

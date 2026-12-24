@@ -4,7 +4,7 @@
 // also says how it looks on the Log. Editing, a new unit asks whether it is
 // the same unit written differently or one of another size; a stored level is retired rather than removed; levels in
 // another order, once something is logged, ask whether only their order on screen changes or their ranking too.
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { MetricRow } from '../log/MetricRow';
@@ -14,6 +14,7 @@ import { readDays } from '../metrics/reading';
 import { LEVELS, MAX_DECIMALS, MAX_UNIT } from '../metrics/validate';
 import { newId } from '../model/ids';
 import type { Day } from '../model/types';
+import { IconButton } from '../parts/Button';
 import type { Answer } from '../repository/types';
 import { Choice, Field, FieldProblems, inputId, TextBox, type Problems } from './fields';
 import {
@@ -122,6 +123,8 @@ function AnswerOption({ kind, form, today, onPick, children }: OptionProps) {
           <span className="hint">{t('editor.answer.' + kind + 'Hint')}</span>
         </span>
       </label>
+      {/* Not on one that must be answered, nor with both words: there a no is answered too. */}
+      {kind === 'bool' && !form.required && !(form.yesLabel.trim() && form.noLabel.trim()) ? <YesNoHelp /> : null}
       {def ? (
         <div className="ed-try" onClickCapture={() => !picked && onPick()}>
           <TryControl def={def} today={today} />
@@ -129,6 +132,27 @@ function AnswerOption({ kind, form, today, onPick, children }: OptionProps) {
       ) : null}
       {picked ? children : null}
     </div>
+  );
+}
+
+/** Behind an "i": "Tap when you did it. A day you don't tap counts as no.", as the Log says under the first one. */
+function YesNoHelp() {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <IconButton
+        icon="info"
+        className="ed-help"
+        label={t('editor.answer.how')}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      />
+      <p id={id} className="hint" hidden={!open}>
+        {t('log.yesNoHelp')}
+      </p>
+    </>
   );
 }
 

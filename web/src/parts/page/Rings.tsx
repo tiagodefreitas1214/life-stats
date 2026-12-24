@@ -83,6 +83,7 @@ const DRAWINGS: Example[] = [
   week('Yes or no', 'phone', YES, null, [1, null, 1, 1, null]),
   week('Levels', 'moon', { type: 'level' }, null, [0, 2, 1, 2, 2]),
   week('One day', 'moon', HOURS, null, [null, null, null, null, 7]),
+  week('No day yet', 'moon', HOURS, null, [null, null, null, null, null]),
   week('No icon', null, HOURS, null, [7, 8, 6, 7, 9]),
 ];
 

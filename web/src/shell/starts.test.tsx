@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The two new starts (step 5.13b), on real SQLite in memory: the welcome's "Open the demo" fills a new database and
+// The two new starts (step 5.13b), on real SQLite in memory: the welcome's "Look around with made-up days" fills a new database and
 // reloads; the demo line's "Start my own" asks once (Cancel changes nothing), offers the export, and makes the demo an
 // empty new database, then reloads; on a database that isn't the demo it says why and reloads nothing.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -29,10 +29,10 @@ async function opened(demo: boolean) {
   setDataFiles(new DataFiles(db));
 }
 
-test('"Open the demo" makes a new database the demo, then reloads', async () => {
+test('"Look around with made-up days" makes a new database the demo, then reloads', async () => {
   await opened(false);
   render(<Welcome reload={reload} />);
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Open the demo' })));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Look around with made-up days' })));
   await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   expect((await readInfo(db))?.origin).toBe('demo');
 });

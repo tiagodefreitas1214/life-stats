@@ -25,6 +25,8 @@ Every notable change to Life Stats, newest first. The format follows
 - What is done to a whole day (deleting it, its days to fill in) is in the day's menu, and pausing a category in the
   category's. A save that fails stays in view, with Retry, wherever the page is.
 - An amount offers the values you use most, and a number set on a bar can be typed too.
+- The welcome screen shows the templates first, and ends with the language, the colours, and light or dark. The first
+  days have their own screens: a Log of one column, and one line in Stats and on the Timeline that says what is missing.
 - The day starts at 4:00 for everyone: a log at 1:00 still counts for the day before.
 - Drawn icons in place of typed symbols. An important metric has a pin: the star is only for a goal's ideal.
 - The gamepad, monitor and timer icons show the lines they were missing.

@@ -92,14 +92,18 @@ function Needle({ at }: { at: number }) {
 const DOT = { most: 2.7, least: 0.9 };
 const across = (at: number) => 3.2 + (at * (PLACE - 6.4)) / (LAST_DAYS - 1);
 
-/** The last days of a metric without a goal, under its icon: a curve, or a dot a day. In the palette's main colour. */
+/**
+ * The last days of a metric without a goal, under its icon: a curve, or a dot a day. In the palette's main colour. With
+ * no day to draw yet, its icon alone, in the middle as in a ring.
+ */
 export function SmallDrawing({ days, icon: name }: { days: LastDays; icon: string | null }) {
   const icon = iconShapes(name) ? name : null;
   // With an icon the drawing has the lower half; without one, the middle.
   const [top, bottom] = icon ? [25, 41] : [12, 32];
+  const none = !days.marks.length;
   const middle = (top + bottom) / 2 + (icon ? 2 : 0);
   return (
-    <span className="ring small" data-shape={days.kind}>
+    <span className="ring small" data-shape={days.kind} data-none={none || undefined}>
       <svg viewBox={`0 0 ${PLACE} ${PLACE}`} aria-hidden="true" focusable="false">
         {days.kind === 'curve' ? (
           <Curve days={days} top={top} bottom={bottom} />
@@ -122,7 +126,7 @@ export function SmallDrawing({ days, icon: name }: { days: LastDays; icon: strin
           )
         )}
       </svg>
-      {icon ? <Icon name={icon} className="in-place" /> : null}
+      {icon ? <Icon name={icon} className="in-place" /> : none ? <i className="dot" aria-hidden="true" /> : null}
     </span>
   );
 }

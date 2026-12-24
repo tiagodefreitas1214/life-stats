@@ -95,6 +95,16 @@ export function cellsFor(ms: Shown[], cols: Columns, lag: number): Map<string, C
 export const realCells = (cells: Map<string, Cell>): RealCell[] =>
   [...cells.values()].filter((c): c is RealCell => c.ok && c.a !== c.b);
 
+/**
+ * Why no pair can be measured yet: there are fewer than two metrics, or how many more days a pair needs with both
+ * logged. Null once one has enough of them, though both may not have changed yet.
+ */
+export function pairsNeed(ms: Shown[], cells: Map<string, Cell>): { metrics: true } | { days: number } | null {
+  if (ms.length < 2) return { metrics: true };
+  const most = Math.max(0, ...[...cells.values()].filter((c) => c.a !== c.b).map((c) => c.n));
+  return most >= MIN_PAIR_DAYS ? null : { days: MIN_PAIR_DAYS - most };
+}
+
 const byStrength = (x: RealCell, y: RealCell) => Math.abs(y.r) - Math.abs(x.r);
 
 /** The pair you clicked stays selected across range changes; otherwise the clearest one. */
