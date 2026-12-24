@@ -4,6 +4,8 @@
 import { useState } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { DEFS, events, repository, setEvents, today } from '../data';
+import { StatusLine, said, wentThrough } from '../components/StatusLine';
+import { Summary } from '../components/Summary';
 import { t } from '../i18n';
 import { useStore } from '../useStore';
 import { fmtDate, monthName, plural } from '../util';
@@ -18,7 +20,7 @@ export function TimelineView({ open }: { open: boolean }) {
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [newTags, setNewTags] = useState<string[]>([]);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(said(''));
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<string[]>([]);
   // Months whose numbers have been opened: true while open. Their table is drawn from the first opening on.
@@ -35,10 +37,10 @@ export function TimelineView({ open }: { open: boolean }) {
     const draft = { day, title: title.trim(), text: text.trim(), tags: newTags };
     const p = problem(draft.day, draft.title, draft.text, today());
     if (p) {
-      setStatus(p);
+      setStatus(said(p));
       return;
     }
-    setStatus(t('common.saving'));
+    setStatus(said(t('common.saving')));
     try {
       const saved = await repository().createEvent(draft);
       setEvents(events.concat(saved).sort(byDay));
@@ -46,9 +48,9 @@ export function TimelineView({ open }: { open: boolean }) {
       setText('');
       setDay(today());
       setNewTags([]);
-      setStatus(t('common.saved'));
+      setStatus(wentThrough(t('common.saved')));
     } catch (e) {
-      setStatus(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) }));
+      setStatus(said(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) })));
     }
   }
 
@@ -101,9 +103,7 @@ export function TimelineView({ open }: { open: boolean }) {
           <button className="primary" id="ev-save" type="button" onClick={() => void add()}>
             {t('timeline.add')}
           </button>
-          <span className="savestate" id="ev-status" role="status">
-            {status}
-          </span>
+          <StatusLine id="ev-status" outcome={status} />
         </div>
       </div>
 
@@ -142,7 +142,7 @@ export function TimelineView({ open }: { open: boolean }) {
                     </div>
                     <div className="ev-list">
                       {monthEvents.map((ev) => (
-                        <EventCard key={ev.id} ev={ev} onProblem={setStatus} />
+                        <EventCard key={ev.id} ev={ev} onProblem={(text) => setStatus(said(text))} />
                       ))}
                     </div>
                     <details
@@ -153,7 +153,7 @@ export function TimelineView({ open }: { open: boolean }) {
                         setMonths((m) => ({ ...m, [month]: isOpen }));
                       }}
                     >
-                      <summary>{t('timeline.inNumbers')}</summary>
+                      <Summary>{t('timeline.inNumbers')}</Summary>
                       {month in months ? (
                         <CardBoundary name="month-numbers">
                           <MonthNumbers month={month} />

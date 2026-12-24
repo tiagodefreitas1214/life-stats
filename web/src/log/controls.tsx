@@ -5,6 +5,7 @@
 // kept last value is only a hint: pressing or typing it stores it as a real answer.
 import { useRef, useState, type CSSProperties } from 'react';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { hasWords } from '../metrics/validate';
 import type { MetricLevelRow } from '../model/types';
 import type { Answer } from '../repository/types';
@@ -187,7 +188,7 @@ function Slider({ card, shown, onChange }: ControlProps) {
           aria-label={t('log.decrease', { name })}
           onClick={() => onChange({ value: snap(v, at - step) })}
         >
-          −
+          <UiIcon name="minus" />
         </button>
         <input
           type="range"
@@ -207,7 +208,7 @@ function Slider({ card, shown, onChange }: ControlProps) {
           aria-label={t('log.increase', { name })}
           onClick={() => onChange({ value: snap(v, at + step) })}
         >
-          +
+          <UiIcon name="plus" />
         </button>
       </div>
     </div>
@@ -237,7 +238,7 @@ function Stepper({ card, shown, onChange }: ControlProps) {
         aria-label={t('log.decrease', { name })}
         onClick={() => onChange({ value: stepBy(v, from, -1) })}
       >
-        −
+        <UiIcon name="minus" />
       </button>
       <input
         inputMode={hm ? 'text' : 'decimal'}
@@ -259,7 +260,7 @@ function Stepper({ card, shown, onChange }: ControlProps) {
         aria-label={t('log.increase', { name })}
         onClick={() => onChange({ value: stepBy(v, from, 1) })}
       >
-        +
+        <UiIcon name="plus" />
       </button>
       <span className="unit" data-user-text={hm ? undefined : true}>
         {hm ? 'h:min' : v.unit || ''}

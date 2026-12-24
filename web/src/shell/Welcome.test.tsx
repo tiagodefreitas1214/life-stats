@@ -36,7 +36,7 @@ test('a new database opens on the welcome screen; its language and a template le
   const welcome = within(document.querySelector<HTMLElement>('section.welcome')!);
   expect(welcome.getByRole('button', { name: 'Open the demo' }).className).toBe('textbtn');
   expect(welcome.getByText('Choose an export…').closest('label')!.className).toBe('textbtn filepick');
-  expect(welcome.getByRole('button', { name: '+ Create your own' }).className).toBe('primary');
+  expect(welcome.getByRole('button', { name: 'Create your own' }).className).toBe('primary');
   expect(screen.queryByRole('tablist')).toBeNull();
   expect(screen.queryByRole('note')).toBeNull(); // not the demo
   for (const group of ['Body', 'Mind', 'Habits', 'Cut down'])

@@ -13,7 +13,7 @@ const body = (page: Page) =>
 /** "Morning": Weight, Sleep and Water, made in Settings → Metrics → Lists. */
 async function makeMorning(page: Page) {
   await openView(page, 'settings');
-  await page.getByRole('button', { name: '+ New list' }).click();
+  await page.getByRole('button', { name: 'New list' }).click();
   const form = page.getByRole('form', { name: 'New list' });
   await form.getByRole('textbox', { name: 'Name' }).fill('Morning');
   for (const name of ['Weight', 'Water', 'Sleep']) await form.getByRole('checkbox', { name, exact: true }).check();

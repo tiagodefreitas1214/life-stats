@@ -9,4 +9,7 @@ from Lucide is installed: the page draws these files itself (`../Icon.tsx`).
 
 To add an icon: download its `.svg` from the same release, read it (only `path`, `circle`, `line` and `rect`, as the
 test requires), put it here unchanged, and add its name to `ICONS` in `../icons.ts` with its words in both locales
-(`icons.<name>.label` and `.words`).
+(`icons.<name>.label` and `.words`), and its line in `checksums.txt`: the file's id in Lucide's repository at the
+release (`git hash-object --no-filters <file>` gives the same one), which the test compares.
+
+The interface's own icons are in `../interface/`.

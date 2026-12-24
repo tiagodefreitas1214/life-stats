@@ -17,7 +17,7 @@
   },
   "common": {
     "saving": "Saving…",
-    "saved": "✓ Saved",
+    "saved": "Saved",
     "notSaved": "Not saved: {{message}}",
     "notDeleted": "Not deleted: {{message}}",
     "save": "Save",
@@ -73,9 +73,9 @@
     }
   },
   "status": {
-    "good": "★ Ideal",
-    "ok": "✓ Goal met",
-    "low": "! Goal missed",
+    "good": "Ideal",
+    "ok": "Goal met",
+    "low": "Goal missed",
     "neutral": "Logged",
     "empty": "No data",
     "open": "In progress"
@@ -298,6 +298,7 @@
     "caution": "Correlation is not causation. This describes how two things moved together in your log. It cannot show that one caused the other.",
     "cautionOver": "Correlation is not causation. This describes how two things moved together in your log over {{days}}. It cannot show that one caused the other.",
     "howSure": "How sure is this?",
+    "withName": "With {{name}}",
     "withoutName": "No {{name}}",
     "shareWith": "% with {{name}}",
     "strength": {
@@ -372,7 +373,7 @@
       "onePoint": "1 point"
     },
     "group": {
-      "sentence": "Days with {{g}} ✓: {{v}} averages {{yes}}. Days without: {{no}}.",
+      "sentence": "Days with {{g}}: {{v}} averages {{yes}}. Days without: {{no}}.",
       "part": "{{v}} ({{days}})",
       "noDays": "no days",
       "gap": "A difference of {{v}}."
@@ -525,9 +526,9 @@
     "nothingYet": "nothing logged yet",
     "doneCount": "{{done}} / {{total}} done",
     "notLogged": "Not logged yet",
-    "savedOn": "✓ Saved on {{date}} at {{time}}",
-    "savedFor": "✓ Saved for {{date}}",
-    "savedForAt": "✓ Saved for {{date}} at {{time}}",
+    "savedOn": "Saved on {{date}} at {{time}}",
+    "savedFor": "Saved for {{date}}",
+    "savedForAt": "Saved for {{date}} at {{time}}",
     "deleted": "Deleted",
     "discard": "Changes for {{date}} couldn't be saved. Discard them?",
     "confirmDelete": "Delete everything logged for {{date}}?",
@@ -705,7 +706,7 @@
       "drag": "Drag to move it"
     },
     "categories": {
-      "new": "+ New category",
+      "new": "New category",
       "newTitle": "New category",
       "editTitle": "Edit the category {{name}}",
       "editLabel": "Edit the category {{name}}",
@@ -724,7 +725,7 @@
       "label": "Lists",
       "help": "Your own selections of metrics, to show only those on the Log: “Morning”, “Gym day”. A metric can be in several lists; deleting a list never touches a metric.",
       "none": "No lists yet.",
-      "new": "+ New list",
+      "new": "New list",
       "newTitle": "New list",
       "editTitle": "Edit the list {{name}}",
       "editLabel": "Edit the list {{name}}",
@@ -755,7 +756,7 @@
       "days": "Days (CSV)",
       "timeline": "Timeline (CSV)",
       "notEncrypted": "These files are not encrypted: anyone who opens one can read your log. Keep them somewhere only you can reach.",
-      "done": "✓ Exported {{file}}",
+      "done": "Exported {{file}}",
       "failed": "Not exported: {{message}}"
     },
     "import": {
@@ -765,7 +766,7 @@
       "replaceDemo": "Replace the demo with this export? The demo's made-up days are deleted.",
       "refused": "Not imported: this app already holds your own log, and an import never overwrites it.",
       "importing": "Importing…",
-      "done": "✓ Imported. Opening it…",
+      "done": "Imported. Opening it…",
       "failed": "Not imported: {{message}}"
     },
     "csv": {
@@ -781,7 +782,7 @@
     }
   },
   "editor": {
-    "newMetric": "+ New metric",
+    "newMetric": "New metric",
     "discard": "Close without saving what you typed?",
     "back": "Back",
     "close": "Close",
@@ -857,7 +858,7 @@
       "levelUp": "Move level {{n}} up",
       "levelDown": "Move level {{n}} down",
       "levelRemove": "Remove level {{n}}",
-      "addLevel": "+ Add a level",
+      "addLevel": "Add a level",
       "levelRetire": "Retire",
       "levelRetireN": "Retire level {{n}}",
       "levelBack": "Offer again",
@@ -1606,7 +1607,7 @@
     "typeCategory_one": "Type the category’s name to delete it and its metric.",
     "typeCategory_other": "Type the category’s name to delete it and its {{count}} metrics.",
     "erasedOn": "Erased for good on {{day}}. Until then: Settings → Metrics → Deleted → Restore.",
-    "back": "← Back",
+    "back": "Back",
     "chainItem": "{{name}} after {{cue}}"
   },
   "pause": {
@@ -1793,7 +1794,7 @@
     "lead": "A private log of your days, kept on this device.",
     "track": "Choose what to track",
     "trackHint": "One or two are enough to start. You can change everything later.",
-    "own": "+ Create your own",
+    "own": "Create your own",
     "demo": "Look around with the demo",
     "demoHint": "150 made-up days on every tab. Nothing of yours is in it.",
     "openDemo": "Open the demo",

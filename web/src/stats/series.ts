@@ -5,6 +5,7 @@
 // not at all while it runs (the spec's Clarifications).
 import { events, judgedOf, loggedDay, marksEvents, today } from '../data';
 import { t } from '../i18n';
+import type { UiIconName } from '../icons/interface';
 import { versionOn } from '../metrics/defs';
 import { goalKind, judgedOver, type Judged } from '../metrics/goals';
 import type { Reading } from '../metrics/reading';
@@ -23,6 +24,7 @@ import {
   lineStatus,
   rollingAverage,
   startIn,
+  statusIcon,
   statusWord,
   valueText,
   type Bucket,
@@ -75,6 +77,8 @@ interface SeriesPoint {
   major: boolean;
   valueStr: string;
   statusStr: string;
+  /** The sign that goes with those words, never one without the other. */
+  sign: UiIconName | null;
 }
 
 export interface Series {
@@ -97,6 +101,8 @@ interface Mark {
   status: Status;
   tally: Tally;
   statusStr: string;
+  /** The sign that goes with those words, never one without the other. */
+  sign: UiIconName | null;
 }
 
 /**
@@ -112,32 +118,40 @@ function ownPeriods(s: Shown, gran: Gran): Map<Day, Judged> {
   return out;
 }
 
+/** How a goal did, as its word and the sign that goes with it. */
+const wordAndSign = (status: Status, open = false) => ({
+  statusStr: statusWord(status, open),
+  sign: statusIcon(status, open),
+});
+const NO_WORD = { statusStr: '', sign: null };
+
 /** The first day of the period a bucket stands for, cut by the range or not. */
 const periodStart = (b: Bucket, gran: Gran): Day => (gran === 'month' ? b.key + '-01' : b.key);
 
 /**
  * A bucket that is the goal's own period, finished or not, as the goal judged it, so the chart counts what the card
- * counts: met (★ with the ideal) and missed in their colours; undecided, a required day still unanswered, with no
+ * counts: met (with the ideal's star) and missed in their colours; undecided, a required day still unanswered, with no
  * colour, one of the M but not a hit; open, or nothing to judge (a first week not met), neither.
  */
 function judgedMark(j: Judged, v: number | null): Mark {
   const drawn = (status: Status): Status => (v === null ? 'empty' : status);
   if (j.verdict === 'met') {
     const status = j.ideal ? 'good' : 'ok';
-    return { status: drawn(status), tally: 'hit', statusStr: statusWord(status) };
+    return { status: drawn(status), tally: 'hit', ...wordAndSign(status) };
   }
-  if (j.verdict === 'missed') return { status: drawn('low'), tally: 'miss', statusStr: statusWord('low') };
-  if (j.verdict === 'undecided') return { status: drawn('neutral'), tally: 'miss', statusStr: t('series.undecided') };
+  if (j.verdict === 'missed') return { status: drawn('low'), tally: 'miss', ...wordAndSign('low') };
+  if (j.verdict === 'undecided')
+    return { status: drawn('neutral'), tally: 'miss', statusStr: t('series.undecided'), sign: null };
   const open = j.verdict === 'open' && v !== null;
-  return { status: drawn('neutral'), tally: null, statusStr: open ? statusWord('neutral', true) : '' };
+  return { status: drawn('neutral'), tally: null, ...(open ? wordAndSign('neutral', true) : NO_WORD) };
 }
 
 /** Any other bucket: against its goal line, only a reference; while it runs, in progress and not counted. */
 function lineMark(v: number | null, line: GoalLine | null, running: boolean): Mark {
-  if (running && v !== null && line) return { status: 'neutral', tally: null, statusStr: statusWord('neutral', true) };
+  if (running && v !== null && line) return { status: 'neutral', tally: null, ...wordAndSign('neutral', true) };
   const status = lineStatus(v, line);
-  if (status === 'neutral' || status === 'empty') return { status, tally: null, statusStr: '' };
-  return { status, tally: status === 'low' ? 'miss' : 'hit', statusStr: statusWord(status) };
+  if (status === 'neutral' || status === 'empty') return { status, tally: null, ...NO_WORD };
+  return { status, tally: status === 'low' ? 'miss' : 'hit', ...wordAndSign(status) };
 }
 
 /** "4 of 5 days at 7.5 h or more": a period of a goal that counts days, as it judged them. */
@@ -220,6 +234,7 @@ export function chartSeries(s: Shown, buckets: Bucket[], gran: Gran): Series {
       valueStr:
         r.v !== null ? valueText(s, r.v, gran) : gran === 'day' ? blankReason(reading) : t('stat.nothingLogged'),
       statusStr: mark.statusStr,
+      sign: mark.sign,
     };
   });
   const bucketOf = (day: string) => buckets.findIndex((b) => b.days[0]! <= day && b.days.at(-1)! >= day);
@@ -283,6 +298,8 @@ export function seriesSummary(series: Series, gran: Gran): string {
 export interface LegendItem {
   sw?: string;
   background?: string;
+  /** A goal's sign, before its words. */
+  sign?: UiIconName | null;
   text: string;
 }
 
@@ -295,8 +312,11 @@ export function legendItems(list: Series[], gran: Gran): LegendItem[] {
   // Goal colours come from a goal line, or from the goal's own periods as it judged them (with or without a line).
   if (lines.length || statuses.has('ok') || statuses.has('low') || statuses.has('good')) {
     if (lines.some((l) => l.ideal !== null) || statuses.has('good'))
-      items.push({ sw: 'f-good', text: t('status.good') });
-    items.push({ sw: 'f-ok', text: t('status.ok') }, { sw: 'f-low', text: t('status.low') });
+      items.push({ sw: 'f-good', sign: statusIcon('good'), text: statusWord('good') });
+    items.push(
+      { sw: 'f-ok', sign: statusIcon('ok'), text: statusWord('ok') },
+      { sw: 'f-low', sign: statusIcon('low'), text: statusWord('low') },
+    );
   }
   const trended = list.find((x) => x.trend);
   if (trended)

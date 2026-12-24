@@ -29,5 +29,5 @@ test('the page loads, and Ctrl+S saves the open day at once', async () => {
   expect(save).toHaveBeenCalledTimes(1);
   expect(save.mock.calls[0]).toEqual(['2026-12-08', { [metricId('coffee')]: { value: 1 } }]);
   expect(loggedDay('2026-12-08')?.values[metricId('coffee')]?.value).toBe(1);
-  expect(screen.getByRole('status').textContent).toBe('✓ Saved for 8 Dec at 12:00');
+  expect(screen.getByRole('status').textContent).toBe('Saved for 8 Dec at 12:00');
 });

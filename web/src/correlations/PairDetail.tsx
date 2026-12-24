@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Scatter, Strip } from '../charts/Scatter';
 import { CardBoundary } from '../components/CardBoundary';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { plural } from '../util';
 import { MIN_PAIR_DAYS, confidenceOf, fisherCI, medianSplit, slopeOf } from './maths';
 import { pairFacts, twoByTwo, type Cell, type Columns, type PairFacts } from './pairs';
@@ -81,6 +82,7 @@ export function PairDetail({ cell, cols, lag }: { cell: Cell | null; cols: Colum
           <ul className="notes plain">
             {meaningsOf(f, confidenceOf(r, n)).map((x, k) => (
               <li key={k} className={x.check ? 'check' : undefined}>
+                {x.check ? <UiIcon name="check" lead /> : null}
                 {x.text}
               </li>
             ))}
@@ -131,13 +133,13 @@ function PairChart({ f }: { f: PairFacts }): ReactNode {
           <thead>
             <tr>
               <th />
-              <th scope="col">{b.short + ' ✓'}</th>
+              <th scope="col">{t('corr.withName', { name: b.short })}</th>
               <th scope="col">{t('corr.withoutName', { name: b.short })}</th>
               <th scope="col">{t('corr.shareWith', { name: b.short })}</th>
             </tr>
           </thead>
           <tbody>
-            {row(a.short + ' ✓', withA!)}
+            {row(t('corr.withName', { name: a.short }), withA!)}
             {row(t('corr.withoutName', { name: a.short }), withoutA!)}
           </tbody>
         </table>

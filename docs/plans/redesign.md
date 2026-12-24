@@ -18,7 +18,7 @@ One issue, one branch and one PR each, in this order.
 
 - [x] **R.1** The design in the repository
 - [x] **R.2** One look in code, and weeks from Monday
-- [ ] **R.3a** Interface icons
+- [x] **R.3a** Interface icons
 - [ ] **R.3b** Parts, and the developers' page
 - [ ] **R.3c** The goal ring: its calculation
 - [ ] **R.3d** The goal ring: its drawing
@@ -113,6 +113,19 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - Already here instead of later: the content is 1160 px wide at most, and cards have no coloured edge. The coloured
   edges of the list in Settings stay until session 3.
 - The “Jump to a category” chips stay until the Log is rebuilt (R.4c).
+
+**R.3a, interface icons**
+
+- Six icons of `design.md` have a new name in Lucide 1.96.0, with the old one kept only as an alias: Archive's undo,
+  the two alerts, History, Delete and Between. The files have the release's names; the table is in
+  `web/src/icons/interface/README.md`.
+- What stays typed, because it is text and not a button's sign: the arrow in “before → after”, the × between two
+  metrics' names and in “× per week”, and “+1”, which is a number.
+- A yes/no metric in the correlations reads “With Gym” in the table, and “Days with Gym: …” in the sentences, in place
+  of “Gym ✓”. The two axes of the small chart lose their arrows.
+- A chevron takes the place of the browser's triangle: down while closed, up while open.
+- Edit, History, Skip, Pause, Archive, Delete and the like get their icon beside the word when their button or menu is
+  drawn again, with the parts (R.3b) and the Log (R.4c).
 
 ## To check by hand
 

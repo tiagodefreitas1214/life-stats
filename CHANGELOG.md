@@ -10,6 +10,8 @@ Every notable change to Life Stats, newest first. The format follows
 - One look instead of three styles, in four palettes (Blue & violet, Coral & indigo, Green & amber, Ink & mint), each
   light and dark, with Inter for every text and number.
 - Weeks always run Monday to Sunday.
+- Drawn icons in place of typed symbols. An important metric has a pin: the star is only for a goal's ideal.
+- The gamepad, monitor and timer icons show the lines they were missing.
 
 ### Removed
 - The styles Field Notes, Graphite and Daylight, their light and dark palettes, the accents, the choice of cards or

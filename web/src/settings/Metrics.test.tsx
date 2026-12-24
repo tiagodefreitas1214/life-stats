@@ -148,9 +148,9 @@ test('each category is a row, "Other" where it was put; Archive and Delete for e
   expect(within(cat(otherKey)).getByText('Other').hasAttribute('data-user-text')).toBe(false);
 });
 
-test('+ New category: a name and a colour, before "Other"; then renamed, recoloured and moved; Escape leaves it', async () => {
+test('New category: a name and a colour, before "Other"; then renamed, recoloured and moved; Escape leaves it', async () => {
   render(<Metrics />);
-  fireEvent.click(screen.getByRole('button', { name: '+ New category' }));
+  fireEvent.click(screen.getByRole('button', { name: 'New category' }));
   const form = within(screen.getByRole('form', { name: 'New category' }));
   expect((form.getByLabelText('Name') as HTMLInputElement).value).toBe('');
   // The first colour no category shows yet is chosen.

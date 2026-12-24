@@ -64,9 +64,9 @@ test('a square of the grid in words', () => {
 test('a yes/no habit against a number, in words', () => {
   seedStore(corrLog());
   expect(groupSentence(shownAt('gym'), shownAt('sleep'), [1, 1, 0], [8, 6, 7])).toBe(
-    'Days with Gym ✓: Sleep averages 7 h (2 days). Days without: 7 h (1 day). A difference of 0 h.',
+    'Days with Gym: Sleep averages 7 h (2 days). Days without: 7 h (1 day). A difference of 0 h.',
   );
   expect(groupSentence(shownAt('gym'), shownAt('sleep'), [1], [8])).toBe(
-    'Days with Gym ✓: Sleep averages 8 h (1 day). Days without: no days.',
+    'Days with Gym: Sleep averages 8 h (1 day). Days without: no days.',
   );
 });

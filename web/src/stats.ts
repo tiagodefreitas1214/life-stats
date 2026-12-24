@@ -6,6 +6,7 @@
    range shown (today's). Only the days measured like the shown version count: a new type or a unit of another size
    starts afresh, so an average never mixes them. */
 import type { MeterInput } from './components/meter';
+import type { UiIconName } from './icons/interface';
 import { catOf, colorOf, judgedOf, readingsIn, shortName, storeVersion, today, type CategoryWithSlot } from './data';
 import { t } from './i18n';
 import { daysFrom } from './metrics/calendar';
@@ -450,8 +451,19 @@ export function goalWords(s: Shown, goal: MetricGoalRow, goalVersion: MetricVers
   return text;
 }
 
-/** "★ Ideal", "✓ Goal met", "! Goal missed", "In progress", "Logged", "No data". */
+/** "Ideal", "Goal met", "Goal missed", "In progress", "Logged", "No data". */
 export const statusWord = (status: Status, open = false): string => t(open ? 'status.open' : 'status.' + status);
+
+const STATUS_ICONS: Record<Status, UiIconName | null> = {
+  good: 'star',
+  ok: 'circle-check',
+  low: 'circle-exclamation-point',
+  neutral: null,
+  empty: 'circle-dashed',
+};
+/** The sign that goes with a status' word, so its colour never says it alone; null for "Logged", which is no result. */
+export const statusIcon = (status: Status, open = false): UiIconName | null =>
+  open ? 'hourglass' : STATUS_ICONS[status];
 
 // ------------------------------------------------------------ buckets (day / week / month)
 export const granFor = (from: string, to: string): Gran => {

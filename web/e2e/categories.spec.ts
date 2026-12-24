@@ -11,7 +11,7 @@ test('a category made, renamed, recoloured and moved in Settings; "Other" moved;
   await openView(page, 'settings');
   await settingsOrder(page).toHaveText(['Mind & learning', 'Body & health', 'Home', 'Mood', 'Other']);
 
-  await page.getByRole('button', { name: '+ New category' }).click();
+  await page.getByRole('button', { name: 'New category' }).click();
   const form = page.getByRole('form', { name: 'New category' });
   await expect(form.getByLabel('Name')).toBeFocused();
   await form.getByLabel('Name').fill('Work');
@@ -56,7 +56,7 @@ test('"New category…" on screen 4 makes one with the metric; an empty one is d
   page,
 }) => {
   await openView(page, 'today');
-  await page.getByRole('button', { name: '+ New metric' }).click();
+  await page.getByRole('button', { name: 'New metric' }).click();
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Name' }).fill('Piano');
   await d.getByRole('button', { name: 'Create “Piano”' }).click();
@@ -75,7 +75,7 @@ test('"New category…" on screen 4 makes one with the metric; an empty one is d
   await openView(page, 'settings');
   await settingsOrder(page).toHaveText(['Mind & learning', 'Body & health', 'Home', 'Mood', 'Music', 'Other']);
   // A new empty one goes at once, as one whose metrics have nothing logged would (Music and Piano).
-  await page.getByRole('button', { name: '+ New category' }).click();
+  await page.getByRole('button', { name: 'New category' }).click();
   await page.getByRole('form', { name: 'New category' }).getByLabel('Name').fill('Spare');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Delete the category Spare' }).click();

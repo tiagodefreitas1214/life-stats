@@ -1,7 +1,7 @@
 // The Log tab: one day's values, edited in place and saved automatically. The day and its draft live in session.ts;
 // the rules in model.ts, week.ts and lists.ts; this draws them: the missing-data reminder, the day bar (any past day,
 // up to today), the lists' chips (once there is a list), the category jump bar, a card per metric as measured that
-// day with its control and its "This week" line (MetricCard.tsx), "+ New metric", and the save status. A card, a
+// day with its control and its "This week" line (MetricCard.tsx), "New metric", and the save status. A card, a
 // category and the whole Log can be paused or resumed (step 5.11a, editor/pause.ts); the day, or one card's day, can be
 // skipped and asked for again (step 5.11b, skipping.ts). An answered card offers "Next: Journal" for what comes after
 // it (step 5.12, next.ts).
@@ -9,6 +9,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
+import { StatusLine, said } from '../components/StatusLine';
 import { Steady } from '../components/Steady';
 import {
   activeGroups,
@@ -22,6 +23,7 @@ import {
   today,
 } from '../data';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { useStore } from '../useStore';
 import { askDelete, changeNow } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory, openPause } from '../editor/open';
@@ -36,7 +38,7 @@ import {
   dayEyebrow,
   doneCount,
   isTapped,
-  saveStateText,
+  saveOutcome,
   shownOf,
   tappingOf,
   type Card,
@@ -95,7 +97,7 @@ export function LogView() {
           disabled={!day}
           onClick={() => day && void goDay(addDays(day, -1))}
         >
-          ‹
+          <UiIcon name="chevron-left" />
         </button>
         <div className="label">
           <div className="eyebrow" id="day-eyebrow">
@@ -113,7 +115,7 @@ export function LogView() {
           disabled={!day || !now || day >= now}
           onClick={() => day && void goDay(addDays(day, 1))}
         >
-          ›
+          <UiIcon name="chevron-right" />
         </button>
         <DayPicker day={day} max={now ?? undefined} />
         <button
@@ -204,6 +206,7 @@ export function LogView() {
 
       {day ? (
         <button className="textbtn newmetric" type="button" onClick={() => void openCreator()}>
+          <UiIcon name="plus" lead />
           {t('editor.newMetric')}
         </button>
       ) : null}
@@ -212,9 +215,7 @@ export function LogView() {
         <button className="primary" id="save" type="button" hidden={!s.retry} onClick={() => void flushSave()}>
           {t('log.retry')}
         </button>
-        <span className="savestate" id="savestate" role="status">
-          {day ? saveStateText(s.status) : ''}
-        </span>
+        <StatusLine id="savestate" outcome={day ? saveOutcome(s.status) : said('')} />
         <span className="spacer" />
         {day ? <PauseEverything /> : null}
         {day ? <SkipDay day={day} whole={!!list} /> : null}
@@ -420,7 +421,7 @@ function CardMenu({ card, day }: { card: Card; day: string }) {
       }}
     >
       <summary aria-label={t('log.menu', { name })} title={t('log.menu', { name })}>
-        ⋯
+        <UiIcon name="ellipsis" />
       </summary>
       <div className="cardmenu-items">
         <button

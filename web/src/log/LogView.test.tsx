@@ -92,7 +92,7 @@ test('the day bar: Today, Yesterday, and buttons that stop at today', async () =
   expect(screen.getByText('Yesterday', { selector: '.eyebrow' })).toBeTruthy();
   expect(screen.getByText(longDate('2026-12-07'))).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Next day' }).hasAttribute('disabled')).toBe(false);
-  expect(status()).toBe('✓ Saved on 8 Dec at 12:00');
+  expect(status()).toBe('Saved on 8 Dec at 12:00');
   expect(button('Delete this day').hidden).toBe(false);
   expect((screen.getByLabelText('Pick a day') as HTMLInputElement).value).toBe('2026-12-07');
 });
@@ -118,7 +118,7 @@ test('a yes/no has neither answer pressed on a new day; pressing one stores it, 
   expect(pressed(gym)).toEqual(['Done']);
   expect(status()).toBe('Saving…');
   await save();
-  expect(status()).toBe('✓ Saved for 8 Dec at 12:00');
+  expect(status()).toBe('Saved for 8 Dec at 12:00');
   expect(held('2026-12-08', 'gym')).toBe(1);
   fireEvent.click(within(gym).getByRole('button', { name: 'Done' }));
   expect(pressed(gym)).toEqual([]);
@@ -342,7 +342,7 @@ test('a save that fails says why, keeps the value, and Retry saves it', async ()
   expect(retry.hidden).toBe(false);
   expect(box('Coffee').value).toBe('1');
   await settle(() => fireEvent.click(retry));
-  expect(status()).toBe('✓ Saved for 8 Dec at 12:00');
+  expect(status()).toBe('Saved for 8 Dec at 12:00');
   expect(retry.hidden).toBe(true);
   expect(held('2026-12-08', 'coffee')).toBe(1);
 });
@@ -574,7 +574,7 @@ test('with a list open, "Delete the whole day" says how many values are not on s
   expect(await repo.getLog()).toEqual([]);
 });
 
-test('important metrics come first in their category, in the order given, marked "★ Important"; a list keeps it so', async () => {
+test('important metrics come first in their category, in the order given, marked "Important"; a list keeps it so', async () => {
   const important: Seed['define'] = (rows) => {
     for (const name of ['Coffee', 'Screen time']) rows.metrics.find((m) => m.name === name)!.priority = 'high';
   };
@@ -588,8 +588,8 @@ test('important metrics come first in their category, in the order given, marked
   ]);
   // The mark is a word, so a screen reader says it; the star beside it is hidden from it.
   const mark = card('Coffee').querySelector('.importantmark')!;
-  expect(mark.textContent).toBe('★ Important');
-  expect(mark.querySelector('[aria-hidden="true"]')!.textContent).toBe('★');
+  expect(mark.textContent).toBe('Important');
+  expect(mark.querySelector('[data-icon="pin"]')!.getAttribute('aria-hidden')).toBe('true');
   expect(mark.closest('[data-user-text]')).toBeNull();
   expect(card('Sleep').querySelector('.importantmark')).toBeNull();
   // A list in its own order: the important ones still first, each part in the list's order.

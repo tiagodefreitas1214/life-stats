@@ -68,7 +68,7 @@ test('three exports, and the warning that the files are not encrypted', () => {
 test('Everything downloads the JSON the import reads, named with the day', async () => {
   draw();
   fireEvent.click(screen.getByRole('button', { name: 'Everything (JSON)' }));
-  await waitFor(() => expect(lastStatus()).toBe('✓ Exported life-stats-2026-12-20.json'));
+  await waitFor(() => expect(lastStatus()).toBe('Exported life-stats-2026-12-20.json'));
   expect(downloads.map((d) => d.name)).toEqual(['life-stats-2026-12-20.json']);
   const backup = readBackup(await downloads[0]!.blob.text());
   expect(backup.origin).toBe('demo');
@@ -96,7 +96,7 @@ test('an import replaces the demo after a yes, then the page reloads', async () 
   chooseFile(backupJson(await exportBackup(theirs.db)));
   await waitFor(() => expect(reload).toHaveBeenCalledOnce());
   expect(confirm).toHaveBeenCalledWith("Replace the demo with this export? The demo's made-up days are deleted.");
-  expect(lastStatus()).toBe('✓ Imported. Opening it…');
+  expect(lastStatus()).toBe('Imported. Opening it…');
   expect(await readInfo(db)).toMatchObject({ origin: 'user', profile_id: theirs.info.profile_id });
 });
 

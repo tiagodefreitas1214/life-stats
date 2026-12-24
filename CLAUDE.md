@@ -195,11 +195,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   - One folder per view, its rules (no DOM) next to its components: `log/` (a card per metric drawn with the version
     in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; in each
     category the important ones first (priority 'high', screen 4's "Important"; `importantFirst` in `metrics/defs.ts`),
-    marked "★ Important" in words (`components/ImportantMark.tsx`), each part in the user's order; the draft
+    marked "Important" with a pin (`components/ImportantMark.tsx`), each part in the user's order; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
     values gets a button per value, more get the slider, whose number shows its step's decimals (`readout`) in a box
     as wide as the range's ends; the week line from `metrics/goals.ts`, in `week.ts`, read
-    from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Skip (or Ask again), Pause… (or Resume), Archive and Delete (so do each
+    from the store or from a log of its own; each card's menu holds Edit, History, Skip (or Ask again), Pause… (or Resume), Archive and Delete (so do each
     metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4, but for
     the skip and the pause); Skip, while nothing is logged that day, and "Skip this day" in the Log's foot ("Skip the
     whole day" with a list open), each at once with Undo (`skipping.ts`), and a skipped card says so, with Ask again
@@ -252,14 +252,17 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     wide as the widest text it can show, drawn unseen in its place, so nothing beside it moves; `dragOrder.ts`, where a dragged
     row lands and how fast the page scrolls at an edge, with no DOM, run by `useDragOrder.ts` on Pointer Events with
     no library: a handle in `touch-action: none`, a drag only past 6 px, Esc puts it back; `useModal.ts`, how every
-    `<dialog>` opens and closes: the focus back on what opened it, which a card's menu makes its ⋯; after a save,
+    `<dialog>` opens and closes: the focus back on what opened it, which a card's menu makes its own button; after a save,
     `log/showCard.ts` waits for the card to be drawn and focuses its control). `templates/` (step
     5.13a, no DOM): the 16 templates in four groups, `templates.ts` (each one's answer, icon and which way is good;
     their words in the locales, `templates.<key>.*`, `templates.group.*`), `names.ts` (their words in either
     language read from the locales themselves, so the repository accepts a delete's typed name in both, `namesOf`;
     `asShown`, a metric with its template's words where it follows them) and `choose.ts` (the search in both
     languages, accents aside; the user's metric from a template; a group's category: by its key, else named as the
-    group in either language, else a new one with the key and no name, made with the metric). `icons/`: a metric's icon (ADR 0017): Lucide's SVG files copied unchanged into `icons/lucide/` with its
+    group in either language, else a new one with the key and no name, made with the metric). `icons/`: the interface's icons, `interface.ts` on the files in `icons/interface/`, drawn by
+    `UiIcon.tsx` in the text's colour, one meaning each (design.md, "Icons") and never a typed symbol, which
+    `interface.test.ts` checks (a goal's sign and word together: `components/StatusMark.tsx`; a save's check:
+    `components/StatusLine.tsx`); and, apart, a metric's icon (ADR 0017): Lucide's SVG files copied unchanged into `icons/lucide/` with its
     `LICENSE` (also in `web/public/third-party-notices.txt`, which ships in `web/dist`; `icons.test.ts` checks both),
     `icons.ts` (the offered list in screen 4's order, each file read once, the search in both languages) and
     `Icon.tsx` (drawn inline in `currentColor`, hidden from screen readers beside the name; a name it doesn't offer

@@ -97,10 +97,10 @@ export function Scatter(p: {
         ))}
         <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="var(--quiet)" />
         <text x={W - R} y={H - 6} textAnchor="end" style={{ fontSize: textPx(12) }} fill="var(--quiet)">
-          {axisTitle(a) + ' →'}
+          {axisTitle(a)}
         </text>
         <text x={L} y="14" style={{ fontSize: textPx(12) }} fill="var(--quiet)">
-          {'↑ ' + axisTitle(b)}
+          {axisTitle(b)}
         </text>
         {trend}
         {median !== null && (
@@ -163,7 +163,7 @@ export function Strip(p: { g: Shown; v: Shown; gs: number[]; vs: number[]; color
           </text>,
         ])}
         <text x={W - R} y={H - 6} textAnchor="end" style={{ fontSize: textPx(12) }} fill="var(--quiet)">
-          {axisTitle(v) + ' →'}
+          {axisTitle(v)}
         </text>
         {[1, 0].map((yes) => {
           const y = yes ? T + 30 : T + 96;

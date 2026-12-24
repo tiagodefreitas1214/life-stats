@@ -31,7 +31,7 @@ const later = () => act(() => new Promise((resolve) => requestAnimationFrame(() 
 test('a list made in place: its name, the metrics ticked, their order; saved whole, the focus on its Edit', async () => {
   render(<ListsSetting />);
   expect(screen.getByText('No lists yet.')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: '+ New list' }));
+  fireEvent.click(screen.getByRole('button', { name: 'New list' }));
   const f = form('New list');
   expect(document.activeElement).toBe(within(f).getByRole('textbox', { name: 'Name' }));
   fireEvent.change(within(f).getByRole('textbox', { name: 'Name' }), { target: { value: 'Morning' } });
@@ -59,7 +59,7 @@ test('a name another list has is refused at the form, and nothing is written; Es
   await repo.createList({ name: 'Morning', metrics: [] });
   setDefinitions(await repo.getDefinitions());
   render(<ListsSetting />);
-  fireEvent.click(screen.getByRole('button', { name: '+ New list' }));
+  fireEvent.click(screen.getByRole('button', { name: 'New list' }));
   const f = form('New list');
   fireEvent.change(within(f).getByRole('textbox', { name: 'Name' }), { target: { value: ' morning' } });
   await act(async () => fireEvent.submit(f));
@@ -68,7 +68,7 @@ test('a name another list has is refused at the form, and nothing is written; Es
   fireEvent.keyDown(within(f).getByRole('textbox', { name: 'Name' }), { key: 'Escape' });
   expect(screen.queryByRole('form', { name: 'New list' })).toBeNull();
   await later();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: '+ New list' }));
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New list' }));
 });
 
 test('an edit changes only the list; the lists move; an archived metric is offered, marked', async () => {

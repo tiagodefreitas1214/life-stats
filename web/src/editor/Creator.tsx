@@ -16,6 +16,7 @@ import {
   today as todayOf,
 } from '../data';
 import { language, t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { groupCategory } from '../templates/choose';
 import { asShown } from '../templates/names';
 import { templateOf, type Template } from '../templates/templates';
@@ -321,14 +322,14 @@ function Creator({
           disabled={screen === 1}
           onClick={() => go((screen - 1) as Screen)}
         >
-          ←
+          <UiIcon name="arrow-left" />
         </button>
         <div className="ed-where">
           <span data-user-text={form.name.trim() ? true : undefined}>{title}</span>
           <span className="hint">{t('editor.of', { n: screen, count: 4 })}</span>
         </div>
         <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={close}>
-          ×
+          <UiIcon name="x" />
         </button>
       </div>
       <nav aria-label={t('editor.steps')}>

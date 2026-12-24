@@ -1,9 +1,10 @@
 // The message bar at the bottom of the page (notice.ts): drawn once by App, always there and empty when there is no
-// message, so a screen reader hears each new one (a polite live region; each view's own status is its "status"). Undo runs what the message offers; ✕ closes it. It goes on its own
+// message, so a screen reader hears each new one (a polite live region; each view's own status is its "status"). Undo runs what the message offers; the cross closes it. It goes on its own
 // after a while, but never while the pointer or the focus is on it.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Words } from '../editor/History';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { closeNotice, getNotice, NOTICE_MS, subscribeNotice } from './notice';
 
 export function NoticeBar() {
@@ -62,7 +63,7 @@ export function NoticeBar() {
             title={t('lifecycle.close')}
             onClick={() => closeNotice(n.id)}
           >
-            ✕
+            <UiIcon name="x" />
           </button>
         </div>
       ) : null}

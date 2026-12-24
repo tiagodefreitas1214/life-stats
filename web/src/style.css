@@ -345,6 +345,9 @@ button:disabled {
   cursor: default;
 }
 .iconbtn {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
   width: 38px;
   height: 38px;
   flex: none;
@@ -673,6 +676,37 @@ textarea {
   height: 1.15em;
   margin-right: 0.35em;
   vertical-align: -0.2em;
+}
+/* One of the interface's icons (icons/UiIcon.tsx): in the text's colour and a little larger than it. */
+.ui-icon {
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.28em;
+}
+.ui-icon.lead {
+  margin-right: 0.35em;
+}
+.iconbtn .ui-icon {
+  display: block;
+  width: calc(20px * var(--text-scale));
+  height: calc(20px * var(--text-scale));
+}
+/* The line that opens a section: the chevron points up while it is open. */
+.fold {
+  list-style: none;
+}
+.fold::-webkit-details-marker {
+  display: none;
+}
+.fold .ui-icon {
+  margin-left: 0.25em;
+  color: var(--quiet);
+  transition: rotate 0.2s var(--ease);
+}
+details[open] > .fold .ui-icon {
+  rotate: 180deg;
 }
 /* Read by screen readers and not shown: the name of a picture that has no words beside it. */
 .vh {
@@ -1460,7 +1494,8 @@ ul.notes.plain li {
   display: list-item;
 }
 ul.notes.plain li.check {
-  list-style: '✓  ';
+  list-style: none;
+  margin-left: -20px;
   color: var(--quiet);
 }
 
@@ -3050,7 +3085,7 @@ input.text.ed-num {
   flex-wrap: wrap;
   gap: 8px;
 }
-/* A card's menu on the Log: ⋯ at its top right, its choices under it. */
+/* A card's menu on the Log: its button at its top right, its choices under it. */
 .cardmenu {
   position: relative;
   flex: none;
@@ -3058,7 +3093,7 @@ input.text.ed-num {
 .cardmenu summary {
   list-style: none;
   cursor: pointer;
-  padding: 0 6px;
+  padding: 2px 6px;
   border-radius: var(--round);
   color: var(--quiet);
   font-size: calc(16px * var(--text-scale));
@@ -3332,7 +3367,7 @@ form.ed-body .del-actions {
   border-top: 1px solid var(--edge);
 }
 
-/* An important metric's mark (step 5.10): the star and the word, outlined in the accent, so it reads apart from
+/* An important metric's mark (step 5.10): the pin and the word, outlined in the accent, so it reads apart from
    "Archived"; on a card it sits beside the name, and goes under it when the name is long. */
 .importantmark {
   border-color: var(--main);

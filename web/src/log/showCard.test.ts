@@ -6,7 +6,7 @@ import { showCard } from './showCard';
 
 const CARD = `
   <div class="metric" id="card-walks">
-    <details class="cardmenu"><summary>⋯</summary><div><button type="button">Edit</button></div></details>
+    <details class="cardmenu"><summary>Menu</summary><div><button type="button">Edit</button></div></details>
     <div class="answer"><input aria-label="Walks" /></div>
   </div>`;
 

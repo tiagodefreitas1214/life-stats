@@ -32,7 +32,6 @@ export function monthCell(s: Shown, b: Bucket, dv: DayValues | null): MonthCell 
   const r = bucketValue(s, dv, { key: b.key, days: b.days.filter((d) => d >= start) }, 'month');
   const goal = r.v === null ? null : goalSummary(s, first, last);
   const st: Status = r.v === null ? 'empty' : goal && !goal.open ? goal.status : 'neutral';
-  const icon = st === 'good' ? '★ ' : st === 'ok' ? '✓ ' : st === 'low' ? '! ' : '';
   const title =
     s.name +
     ', ' +
@@ -44,7 +43,7 @@ export function monthCell(s: Shown, b: Bucket, dv: DayValues | null): MonthCell 
         (goal ? ' · ' + goal.text : '') +
         ' · ' +
         t('series.countedOf', { counted: r.counted, count: r.n }));
-  return { kind: 'value', status: st, text: r.v === null ? '·' : icon + fmt1(r.v), title };
+  return { kind: 'value', status: st, text: r.v === null ? '·' : fmt1(r.v), title };
 }
 
 /**

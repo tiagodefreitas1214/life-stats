@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
 import { DEFS, loggedDay, repository, setSkipped } from '../data';
+import { Summary } from '../components/Summary';
 import { t } from '../i18n';
 import { goDay } from '../log/session';
 import { showView } from '../nav';
@@ -134,7 +135,7 @@ export function MissingView() {
       <div id="missing-skipped">
         {done.length || whole.length ? (
           <details>
-            <summary>{t('missing.skipped')}</summary>
+            <Summary>{t('missing.skipped')}</Summary>
             <div className="stack">
               {whole.map((day) => (
                 <div key={'whole-' + day} className="missrow">

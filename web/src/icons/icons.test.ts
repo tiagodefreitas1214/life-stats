@@ -6,6 +6,7 @@ import es from '../locales/es.json';
 import notices from '../../public/third-party-notices.txt?raw';
 import licence from './lucide/LICENSE?raw';
 import { ICONS, iconFile, iconFiles, iconShapes, searchIcons, searchable, shapesOf } from './icons';
+import { UI_ICONS, uiIconFile } from './interface';
 
 const ISC = 'Copyright (c) 2026 Lucide Icons and Contributors';
 const MIT = 'Copyright (c) 2013-present Cole Bemis';
@@ -50,6 +51,18 @@ test('each file is a 24 × 24 line drawing in the text’s colour, with nothing 
     expect(inner, name).not.toMatch(/href|on[a-z]+=|style|url\(/i);
     expect(shapesOf(svg).length, name).toBe(inner.match(/<[a-zA-Z]+/g)!.length);
   }
+});
+
+test('a shape keeps every attribute of its file: a line without its ends would draw nothing', () => {
+  for (const name of [...ICONS, ...UI_ICONS]) {
+    const svg = iconFile(name) ?? uiIconFile(name)!;
+    const inner = svg.slice(svg.indexOf('>') + 1);
+    const kept = shapesOf(svg).flatMap((s) => Object.entries(s.attrs).map(([k, value]) => `${k}="${value}"`));
+    expect(kept, name).toEqual(inner.match(/[\w-]+="[^"]*"/g));
+  }
+  expect(shapesOf('<line x1="12" x2="12" y1="8" y2="12" />')).toEqual([
+    { tag: 'line', attrs: { x1: '12', x2: '12', y1: '8', y2: '12' } },
+  ]);
 });
 
 test('each icon has a name and search words in English and Spanish', () => {
