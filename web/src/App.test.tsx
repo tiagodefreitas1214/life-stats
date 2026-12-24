@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // The shell around the views, on the fake repository: it loads the data, opens today on the Log tab, and saves the
-// open day on Ctrl+S. The page starts once per module (as it does in a browser), so this is one test.
+// open day on Ctrl+S. The page starts once per module load (as it does in a browser), so this is one test, and the file
+// runs on fresh modules, in vite.config.ts's whole-page project: another file that drew <App> first would have started
+// the page for itself.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from './App';
@@ -8,7 +10,6 @@ import { loggedDay, setRepository } from './data';
 import { fakeToday } from './testing/clock';
 import { memoryRepository } from './testing/fixtures';
 import { metricId } from './testing/local';
-import { UNTIL_LOADED } from './testing/page';
 
 test('the page loads, and Ctrl+S saves the open day at once', async () => {
   fakeToday('2026-12-08');
@@ -16,8 +17,7 @@ test('the page loads, and Ctrl+S saves the open day at once', async () => {
   setRepository(repo);
   render(<App repo={repo} />);
 
-  // The page has loaded and opened today: however long that takes here, not a fixed second.
-  expect(await screen.findByText('Not logged yet', {}, UNTIL_LOADED)).toBeTruthy();
+  expect(await screen.findByText('Not logged yet')).toBeTruthy(); // loaded, and today open
   expect(screen.queryByRole('alert')).toBeNull();
 
   const save = vi.spyOn(repo, 'saveValues');
