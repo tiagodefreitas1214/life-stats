@@ -510,7 +510,8 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 
 - A rating's possible values are (highest − lowest) ÷ step + 1.
 - Up to 7 get one button each, in the rating's own step: 1 to 5, or 0 to 3 in halves (0, 0.5, … 3).
-- More get the slider, in the rating's own step: 0 to 10 in whole steps or in 0.25s.
+- More get the slider, in the rating's own step: 0 to 10 in whole steps or in 0.25s. Its number keeps its place
+  (24 Dec 2026, below).
 - A logged value that is none of the buttons (logged on another range) shows beside them, marked.
 
 **Undo instead of asking**
@@ -848,3 +849,15 @@ was built.
   what a day with nothing logged counts as), through Back, Next and changes on other screens; another kind of answer
   drops the old kind's fields. Found: Sleep made from its template took a step of 1, not 0.5, and Screen time no
   longer read 3:45. Metrics made so before this keep a step of 1, which the user can now change (no migration).
+- **Ratings** (24 Dec 2026). The templates Mood, Energy and Stress go from 1 to 10 in steps of 0.25, so they open with
+  the slider; the creator can still change the range and the step before saving, and metrics already made keep
+  theirs. The number above the slider keeps its place while it moves: it always shows the decimals of the rating's
+  step (7.00 and 7.25 in 0.25s, 7.0 and 7.5 in halves, 7 in whole steps; a comma in Spanish), in a box as wide as the
+  widest value of the range and aligned to its end, so its digits, "/ 10" and Clear never move, and going from "not
+  rated" to a value changes neither the card's height nor the slider's length; the same on cards, rows and the
+  creator's previews. Only this number: averages, Stats, Records and "This week" keep their usual numbers (no
+  trailing zeros). Found: on a card "/ 10" moved by 33 px between 7 and 7.25. Of the other numbers that change while
+  the user presses: the count of +1 taps still being saved pushed "+1" by up to 22 px with a step like 0.25, and now
+  has room for 99 taps in any step; "x / y done" keeps the width of all done, so it doesn't grow by a digit as the
+  user answers. The box between − and + (fixed width) and "This week" (its card's height measured the same) moved
+  nothing. Choosing between buttons, slider and number is the Redesign's (step R.4).

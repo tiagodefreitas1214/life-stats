@@ -9,6 +9,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
+import { Steady } from '../components/Steady';
 import {
   activeGroups,
   catVars,
@@ -177,12 +178,14 @@ export function LogView() {
                   <CatHead cat={g.cat}>
                     {/* Nothing to answer (the day skipped whole, everything paused): no "0 / 0 done". */}
                     {count.total > 0 && (
-                      <span
+                      // As wide as when all are done, so it doesn't grow by a digit as the user answers.
+                      <Steady
                         className={'catcount' + (count.done === count.total ? ' full' : '')}
                         id={'count-' + g.cat.key}
+                        widest={[t('log.doneCount', { done: count.total, total: count.total })]}
                       >
                         {t('log.doneCount', count)}
-                      </span>
+                      </Steady>
                     )}
                     <CategoryPause cat={g.cat} />
                   </CatHead>

@@ -83,6 +83,24 @@ export const fmt = (v: number, digits = 2): string => {
     : numberFormat(digits + ' decimals', { maximumFractionDigits: digits, useGrouping: false }).format(r);
 };
 export const fmt1 = (v: number): string => fmt(Math.round(v * 10) / 10);
+/**
+ * Exactly `digits` decimals, zeros kept ("7.00", "7,25"), never grouped: for a number that changes while it is
+ * dragged, whose width must not change with it, as `fmt` would (7, 7.25, 7.5).
+ */
+export const fmtFixed = (v: number, digits: number): string =>
+  numberFormat('fixed ' + digits, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: false,
+  }).format(v + 0); // + 0 turns -0 into 0
+/** How many decimals a number needs: 0.5 one, 0.125 three, 500 none; more than 3 for 0.0001. */
+export function decimalsNeeded(n: number): number {
+  for (let d = 0; d <= 10; d++) {
+    const k = n * 10 ** d;
+    if (Math.abs(Math.round(k) - k) < 1e-6) return d;
+  }
+  return 11;
+}
 /** A number for an input box: no grouping, the language's decimal mark ("7.5", "7,5"). */
 export const inputNumber = (v: number): string =>
   numberFormat('input', { maximumFractionDigits: 10, useGrouping: false }).format(v);

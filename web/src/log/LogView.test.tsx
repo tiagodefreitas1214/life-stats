@@ -225,12 +225,14 @@ test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Cl
   expect(within(happy).queryByText('not rated — drag to rate')).toBeNull();
   expect(slider.title).toBe('');
   expect(within(happy).getByText('/ 10')).toBeTruthy();
-  expect(happy.querySelector('.readout')?.textContent).toBe('5');
+  expect(happy.querySelector('.readout')?.textContent).toBe('5.00'); // the step's decimals, so the digits stay put
+  // Its box is as wide as both ends of the range, drawn unseen in its place (style.css `.steady`).
+  expect({ ...(happy.querySelector('.readout') as HTMLElement).dataset }).toEqual({ widest: '0.00', widest2: '10.00' });
 
   fireEvent.change(slider, { target: { value: '7.25' } });
   expect(happy.querySelector('.readout')?.textContent).toBe('7.25');
   fireEvent.click(within(happy).getByRole('button', { name: 'Increase Happiness' }));
-  expect(happy.querySelector('.readout')?.textContent).toBe('7.5');
+  expect(happy.querySelector('.readout')?.textContent).toBe('7.50');
   await save();
   expect(held('2026-12-08', 'happy')).toBe(7.5);
 

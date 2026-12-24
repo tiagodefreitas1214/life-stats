@@ -195,7 +195,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     category the important ones first (priority 'high', screen 4's "Important"; `importantFirst` in `metrics/defs.ts`),
     marked "★ Important" in words (`components/ImportantMark.tsx`), each part in the user's order; the draft
     holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
-    values gets a button per value, more get the slider; the week line from `metrics/goals.ts`, in `week.ts`, read
+    values gets a button per value, more get the slider, whose number shows its step's decimals (`readout`) in a box
+    as wide as the range's ends; the week line from `metrics/goals.ts`, in `week.ts`, read
     from the store or from a log of its own; each card's menu, ⋯, holds Edit, History, Skip (or Ask again), Pause… (or Resume), Archive and Delete (so do each
     metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4, but for
     the skip and the pause); Skip, while nothing is logged that day, and "Skip this day" in the Log's foot ("Skip the
@@ -244,7 +245,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the range, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
     goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
-    name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `dragOrder.ts`, where a dragged
+    name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `Steady.tsx`, a number that
+    changes while the user presses or drags (the slider's, the +1's taps still being saved, "x / y done") in a box as
+    wide as the widest text it can show, drawn unseen in its place, so nothing beside it moves; `dragOrder.ts`, where a dragged
     row lands and how fast the page scrolls at an edge, with no DOM, run by `useDragOrder.ts` on Pointer Events with
     no library: a handle in `touch-action: none`, a drag only past 6 px, Esc puts it back; `useModal.ts`, how every
     `<dialog>` opens and closes: the focus back on what opened it, which a card's menu makes its ⋯; after a save,

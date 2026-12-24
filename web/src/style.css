@@ -827,6 +827,26 @@ textarea {
   flex-direction: column;
   gap: 6px;
 }
+/* A number that changes while the user presses or drags keeps one width (components/Steady.tsx): the widest texts it
+   can show are drawn unseen in the same cell, in the same font, so the box is as wide as the widest of them and
+   nothing beside it moves. Each use says where the number sits in its box. */
+.steady {
+  display: inline-grid;
+  white-space: nowrap;
+}
+.steady > span,
+.steady::before,
+.steady::after {
+  grid-area: 1 / 1;
+}
+.steady::before {
+  content: attr(data-widest);
+  visibility: hidden;
+}
+.steady::after {
+  content: attr(data-widest2);
+  visibility: hidden;
+}
 .slider {
   display: flex;
   flex-direction: column;
@@ -839,6 +859,7 @@ textarea {
   min-height: 38px;
 }
 .sliderhead .readout {
+  justify-items: end;
   font: var(--figure-weight) calc(24px * var(--text-scale))/1.1 var(--font-figure);
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -900,7 +921,7 @@ textarea {
   flex-wrap: wrap;
 }
 .plusone .pending {
-  min-width: 4.5ch;
+  justify-items: start;
   color: var(--muted);
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
@@ -990,6 +1011,7 @@ textarea {
   border: 0;
 }
 .catcount {
+  justify-items: end;
   margin-left: auto;
   font: calc(12px * var(--text-scale)) var(--font-num);
   font-variant-numeric: tabular-nums;
@@ -1096,8 +1118,6 @@ textarea {
   min-height: 0;
 }
 [data-metric-view='rows'] #metrics .sliderhead .readout {
-  min-width: 4ch; /* "9.75" */
-  text-align: end;
   font-size: calc(20px * var(--text-scale));
 }
 /* The head keeps one width whatever the slider shows, so the bar beside it never changes length: "/ 10" stays,

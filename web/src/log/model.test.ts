@@ -18,7 +18,10 @@ import {
   dayEyebrow,
   doneCount,
   isSlider,
+  pendingWidest,
   ratingValues,
+  readout,
+  readoutEnds,
   saveStateText,
   shownOf,
   sliderStart,
@@ -131,6 +134,26 @@ test('sliders snap to their steps and wait in the middle', () => {
   expect(snap(happy, 11)).toBe(10);
   expect(sliderStart(happy)).toBe(5);
   expect(sliderStart({ ...happy, min: 1 })).toBe(5.5);
+});
+
+test('the slider’s readout keeps its step’s decimals, in the page’s language; its box fits both ends', () => {
+  const happy = version('happy'); // 0 to 10 in 0.25s
+  expect([7, 7.25, 7.5, 10].map((n) => readout(happy, n))).toEqual(['7.00', '7.25', '7.50', '10.00']);
+  expect([7, 7.5].map((n) => readout({ ...happy, step: 0.5 }, n))).toEqual(['7.0', '7.5']);
+  expect([7, 8].map((n) => readout({ ...happy, step: 1 }, n))).toEqual(['7', '8']);
+  expect(readout({ ...happy, step: null }, 7)).toBe('7'); // no step is 1
+  expect(readout({ ...happy, min: 0, max: 1, step: 0.125 }, 0.375)).toBe('0.375');
+  expect(readoutEnds(happy)).toEqual(['0.00', '10.00']);
+  expect(readoutEnds({ ...happy, min: -10, max: 5 })).toEqual(['-10.00', '5.00']);
+  setLanguage('es');
+  expect([7, 7.25].map((n) => readout(happy, n))).toEqual(['7,00', '7,25']);
+  expect(readoutEnds(happy)).toEqual(['0,00', '10,00']);
+});
+
+test('a +1’s count of taps still being saved has room for 99 of them, whatever the step', () => {
+  expect(pendingWidest(1)).toBe('+99…');
+  expect(pendingWidest(0.25)).toBe('+24.75…');
+  expect(pendingWidest(0.125)).toBe('+12.375…');
 });
 
 test('the yes/no buttons say the metric’s own words, or "Done" and "Not done"', () => {

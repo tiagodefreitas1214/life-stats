@@ -16,7 +16,7 @@ import type { NewCategory } from '../repository/categories';
 import type { AnswerFields, GoalDraft, GoalFields, MetricDraft } from '../repository/types';
 import { templateText } from '../templates/names';
 import type { Template } from '../templates/templates';
-import { fmtClock, inputNumber, parseNumber } from '../util';
+import { decimalsNeeded, fmtClock, inputNumber, parseNumber } from '../util';
 
 /** The four answers of screen 2, as the model types them. */
 export type AnswerKind = MetricType;
@@ -557,15 +557,6 @@ export function typedStep(f: Pick<Form, 'amountStep' | 'answer' | 'answerFrom'>)
   if (isTimeAmount(f)) return parseNumber(text, { time_format: 'hm' }) ?? undefined;
   const n = typed(text);
   return n === undefined || Number.isNaN(n) ? undefined : n;
-}
-
-/** How many decimals a number needs: 0.5 one, 0.125 three, 500 none; more than 3 for 0.0001. */
-export function decimalsNeeded(n: number): number {
-  for (let d = 0; d <= 10; d++) {
-    const k = n * 10 ** d;
-    if (Math.abs(Math.round(k) - k) < 1e-6) return d;
-  }
-  return 11;
 }
 
 /** The step − and + (or a +1) move an amount by, as typed: undefined while it isn't a number above 0. */

@@ -4,8 +4,11 @@
 // language only where it still follows them.
 import { beforeEach, describe, expect, test } from 'vitest';
 import { isIcon } from '../icons/icons';
+import { isSlider } from '../log/model';
 import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
+import type { MetricVersionRow } from '../model/types';
+import { answerWith } from '../repository/edit';
 import { defOf, seedStore } from '../testing/fixtures';
 import { groupCategory, templateMatches, yoursFrom } from './choose';
 import { asShown, namesOf, shownName, templateText, TEMPLATE_LANGUAGES } from './names';
@@ -31,6 +34,16 @@ describe('the templates', () => {
         expect(templateText(lng, t.key, path)?.trim(), `${t.key}.${path}`).toBeTruthy();
       // A template without a unit has none in either language.
       if (!t.unit) expect(templateText(lng, t.key, 'unit'), `${t.key}.unit`).toBeNull();
+    }
+  });
+
+  test('Mood, Energy and Stress go from 1 to 10 in 0.25s, so they open with the slider; the other ratings too', () => {
+    for (const key of ['mood', 'energy', 'stress']) {
+      expect(templateOf(key)!.answer, key).toMatchObject({ type: 'scale', min: 1, max: 10, step: 0.25 });
+    }
+    for (const tpl of TEMPLATES.filter((t) => t.answer.type === 'scale')) {
+      const answer = answerWith({ ...tpl.answer, unit: '' });
+      expect(isSlider(answer as MetricVersionRow), tpl.key).toBe(true);
     }
   });
 
