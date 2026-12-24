@@ -2,10 +2,9 @@
 // a short example in the metric's own unit, and the picked one asks for its sentence: a number, which days, a period,
 // an ideal.
 import type { ReactNode } from 'react';
-import { weekStart } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
-import { weekdayAbbr, weekdayOrder } from '../util';
+import { weekdayAbbr, WEEKDAYS } from '../util';
 import { Choice, Field, FieldProblems, inputId, Switch, TextBox, type Problems } from './fields';
 import {
   betterConflict,
@@ -336,7 +335,7 @@ function WhichDaysField({
         <fieldset className="ed-field">
           <legend>{t('editor.goal.weekdays')}</legend>
           <div className="ed-inline" id={inputId('weekdays')}>
-            {weekdayOrder(weekStart()).map((i) => (
+            {WEEKDAYS.map((i) => (
               <label key={i} className="ed-check">
                 <input
                   type="checkbox"

@@ -17,7 +17,7 @@ If its issue is closed, it only needs its tick.
 One issue, one branch and one PR each, in this order.
 
 - [x] **R.1** The design in the repository
-- [ ] **R.2** One look in code, and weeks from Monday
+- [x] **R.2** One look in code, and weeks from Monday
 - [ ] **R.3a** Interface icons
 - [ ] **R.3b** Parts, and the developers' page
 - [ ] **R.3c** The goal ring: its calculation
@@ -101,7 +101,18 @@ Every row must be reachable at the end of R.4e.
 
 What `design.md` left open, and what was chosen. The user checks these at the end of the session.
 
-*(Nothing yet.)*
+**R.2, one look and weeks from Monday**
+
+- Until R.5a, a missed goal in Stats and in Months at a glance uses the amber “behind” colour: red and grey need the
+  new rule.
+- Correlations use the palette's main colour (together) and its second one (opposite), never past 42% so their text
+  stays readable. How sure a pair is never uses a goal colour.
+- Links and text buttons use the text colour with a line in the main colour under them: in light, the main colour as
+  text falls below 4.5:1 over the glow.
+- The logo's line and dot are both in the main colour.
+- Already here instead of later: the content is 1160 px wide at most, and cards have no coloured edge. The coloured
+  edges of the list in Settings stay until session 3.
+- The “Jump to a category” chips stay until the Log is rebuilt (R.4c).
 
 ## To check by hand
 

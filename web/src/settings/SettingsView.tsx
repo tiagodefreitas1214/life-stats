@@ -1,5 +1,5 @@
-// The Settings tab: how the app looks, is laid out and reads, and which language it speaks (the list is in options.ts). The
-// values live on <html>, where the CSS reads them (look.ts puts the saved ones there at start). A choice shows at once
+// The Settings tab: how the app looks and reads, and which language it speaks (the list is in options.ts). The values
+// live on <html>, where the CSS reads them (look.ts puts the saved ones there at start). A choice shows at once
 // (cross-faded), then is saved; if saving fails, the old value comes back.
 import { useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -114,26 +114,11 @@ export function Choices({
       {children}
     </div>
   );
-  if (item.kind === 'segmented' || item.kind === 'font')
+  if (item.kind === 'segmented')
     return group(
-      item.kind === 'font' ? 'seg fonts' : 'seg',
+      'seg',
       shownOptions(item).map((o) => radio(o, undefined, optionLabel(item, o))),
     );
-  if (item.kind === 'accent') {
-    return group(
-      'swatches',
-      item.options.map((o) =>
-        radio(
-          o,
-          'swatch',
-          <>
-            <AccentDot accent={o.value} />
-            <span>{optionLabel(item, o)}</span>
-          </>,
-        ),
-      ),
-    );
-  }
   return group(
     'choices',
     item.options.map((o) =>
@@ -141,7 +126,7 @@ export function Choices({
         o,
         'choice',
         <>
-          <Preview item={item} value={o.value} values={values} />
+          <PalettePreview palette={o.value} />
           <span className="clabel">
             {optionLabel(item, o)}
             <i aria-hidden="true" />
@@ -155,50 +140,20 @@ export function Choices({
 
 // ------------------------------------------------------------ previews
 
-function Preview({ item, value, values }: { item: Setting; value: string; values: Values }) {
-  // A style, light and dark, in the palettes and accent you have chosen.
-  if (item.kind === 'style') {
-    return (
-      <span className="sp-pair" aria-hidden="true">
-        <Half mode="light" style={value} values={values} />
-        <Half mode="dark" style={value} values={values} />
-      </span>
-    );
-  }
-  // A palette in the style and accent you have chosen.
-  if (item.kind === 'palette') {
-    return (
-      <span className="sp-pair one" aria-hidden="true">
-        <Half mode={item.mode ?? 'light'} palette={value} values={values} />
-      </span>
-    );
-  }
-  return <LayoutPreview view={value} />;
+/** A palette, light beside dark. */
+function PalettePreview({ palette }: { palette: string }) {
+  return (
+    <span className="sp-pair" aria-hidden="true">
+      <Half mode="light" palette={palette} />
+      <Half mode="dark" palette={palette} />
+    </span>
+  );
 }
 
-/**
- * A small piece of the app in one mode, drawn from the real tokens. Its style and palette are fixed when given;
- * otherwise they follow the current settings, like the accent always does.
- */
-function Half({
-  mode,
-  style,
-  palette,
-  values,
-}: {
-  mode: 'light' | 'dark';
-  style?: string;
-  palette?: string;
-  values: Values;
-}) {
+/** A small piece of the app in one mode of a palette, drawn from the real tokens. */
+function Half({ mode, palette }: { mode: 'light' | 'dark'; palette: string }) {
   return (
-    <span
-      className="sp"
-      data-mode={mode}
-      data-style={style ?? values.style}
-      data-palette={palette ?? values[mode === 'dark' ? 'darkPalette' : 'lightPalette']}
-      data-accent={values.accent}
-    >
+    <span className="sp" data-mode={mode} data-palette={palette}>
       <span className="sp-bar">
         <BrandLogo />
         Life Stats
@@ -210,40 +165,16 @@ function Half({
         </span>
         <span className="meter">
           <span className="track">
-            <i className="fill f-ok" style={{ width: '64%' }} />
-            <b className="tick" style={{ left: '56%' }} />
-            <b className="tick" style={{ left: '80%' }} />
+            <i className="fill" style={{ width: '72%' }} />
           </span>
         </span>
       </span>
       <span className="sp-btn">{t('common.save')}</span>
       <span className="sp-dots">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <i key={n} style={{ background: `var(--cat-${n})` }} />
+        {['main', 'second', 'met', 'ideal'].map((name) => (
+          <i key={name} style={{ background: `var(--${name})` }} />
         ))}
       </span>
-    </span>
-  );
-}
-
-/** An accent's two shades: light mode top left, dark mode bottom right (the dot is turned 45 degrees). */
-function AccentDot({ accent }: { accent: string }) {
-  return (
-    <span className="dot" aria-hidden="true">
-      <i data-accent={accent} data-mode="light" />
-      <i data-accent={accent} data-mode="dark" />
-    </span>
-  );
-}
-
-/** A sketch of the two metric layouts. */
-function LayoutPreview({ view }: { view: string }) {
-  const n = view === 'cards' ? 6 : 4;
-  return (
-    <span className={'lp ' + view} aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => (
-        <i key={i} style={{ '--cat': `var(--cat-${(i % 3) + 1})` }} />
-      ))}
     </span>
   );
 }

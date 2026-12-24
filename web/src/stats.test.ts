@@ -143,7 +143,7 @@ test('Months at a glance and the month in numbers count each month in the unit o
   const m = pagesThenWeekly();
   const s = shown(m, '2026-12-22');
   const dv = dayValues(s, '2026-10-01', '2026-12-22');
-  const [, november, december] = bucketsOf('2026-10-01', '2026-12-22', 'month', 'monday');
+  const [, november, december] = bucketsOf('2026-10-01', '2026-12-22', 'month');
   expect(monthCell(s, november!, dv)).toMatchObject({ kind: 'value', status: 'ok' });
   expect(monthCell(s, november!, dv).title).toContain('Goal met on 30 of 30 days');
   expect(monthCell(s, december!, dv).title).toContain('Goal met in 3 of 3 weeks');

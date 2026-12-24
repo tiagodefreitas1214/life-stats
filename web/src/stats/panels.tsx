@@ -8,7 +8,7 @@ import { goDay } from '../log/session';
 import type { MetricDef } from '../metrics/defs';
 import { showView } from '../nav';
 import { bucketsOf, dayValues, shownOf, startIn, unitShort, type Shown } from '../stats';
-import { listDays, longDate, monthShort, shortDate, weekdayAbbr, weekdayShort } from '../util';
+import { WEEKDAYS, listDays, longDate, monthShort, shortDate, weekdayAbbr, weekdayShort } from '../util';
 import { loggedCell, monthCell } from './tables';
 import { weekdays } from './weekdays';
 import { ArchivedMark } from '../components/ArchivedMark';
@@ -134,7 +134,7 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: Metr
             <thead>
               <tr>
                 <th />
-                {w.order.map((i) => (
+                {WEEKDAYS.map((i) => (
                   <th key={i} scope="col" className={i > 4 ? 'wkend' : undefined}>
                     {weekdayAbbr(i)}
                   </th>
@@ -163,8 +163,7 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: Metr
                       </button>
                       <ArchivedMark def={r.s.def} />
                     </th>
-                    {w.order
-                      .map((i) => [i, r.cells[i]!] as const)
+                    {WEEKDAYS.map((i) => [i, r.cells[i]!] as const)
                       // A tint of 6% to 44% of the metric's colour under its number: e2e/colors.spec.ts checks
                       // the number's contrast on the strongest, in every look.
                       .map(([i, c]) => (
@@ -179,7 +178,7 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: Metr
                                   background:
                                     'color-mix(in oklab, var(--cat) ' +
                                     Math.round(6 + 38 * c.shade) +
-                                    '%, var(--surface))',
+                                    '%, var(--card))',
                                 }
                           }
                         >

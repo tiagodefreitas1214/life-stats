@@ -83,9 +83,9 @@ export interface TimeSeriesPlan {
 }
 
 const FILL: Partial<Record<string, string>> = {
-  good: 'var(--good-mark)',
-  ok: 'var(--ok-mark)',
-  low: 'var(--low-mark)',
+  good: 'var(--ideal)',
+  ok: 'var(--met)',
+  low: 'var(--behind)',
 };
 
 /** A round step for axis ticks near `raw`: 1, 2 or 5 times a power of ten. */
@@ -145,14 +145,14 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
 
   // Weekends as faint bands, so a weekly rhythm is visible at a glance.
   pts.forEach((p, i) => {
-    if (p.weekend) add('rect', { x: L + i * bw, y: T, width: bw, height: ph, fill: 'var(--fg)', opacity: '.045' });
+    if (p.weekend) add('rect', { x: L + i * bw, y: T, width: bw, height: ph, fill: 'var(--text)', opacity: '.045' });
   });
 
-  addText({ x: 2, y: 13, fill: 'var(--muted)' }, o.yLabel, 12);
+  addText({ x: 2, y: 13, fill: 'var(--quiet)' }, o.yLabel, 12);
   for (let k = Math.round(lo / step); k * step <= hi + 1e-9; k++) {
     const gy = y(k * step);
-    add('line', { x1: L, x2: L + pw, y1: gy, y2: gy, stroke: 'var(--line)' });
-    addText({ x: L - 8, y: gy + 4, textAnchor: 'end', className: 'num', fill: 'var(--muted)' }, tf(k * step), 11);
+    add('line', { x1: L, x2: L + pw, y1: gy, y2: gy, stroke: 'var(--edge)' });
+    addText({ x: L - 8, y: gy + 4, textAnchor: 'end', className: 'num', fill: 'var(--quiet)' }, tf(k * step), 11);
   }
 
   // Direct labels only where they earn their place: the latest value and the extremes.
@@ -180,8 +180,8 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
         y: top - 8,
         textAnchor: 'middle',
         className: 'num',
-        fill: 'var(--fg)',
-        stroke: 'var(--surface)',
+        fill: 'var(--text)',
+        stroke: 'var(--card)',
         strokeWidth: 3,
         paintOrder: 'stroke',
       },
@@ -214,7 +214,7 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
     pts.forEach((p, i) => {
       const x = cx(i) - w / 2;
       if (p.v === null) {
-        add('circle', { cx: cx(i), cy: y0 - 5, r: 1.6, fill: 'var(--muted)' });
+        add('circle', { cx: cx(i), cy: y0 - 5, r: 1.6, fill: 'var(--quiet)' });
         return;
       }
       const top = y(p.v),
@@ -255,11 +255,11 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
       }
       valueLabel(i, p.v, Math.min(top, y0 - 2));
     });
-    add('line', { x1: L, x2: L + pw, y1: y0, y2: y0, stroke: 'var(--muted)' });
+    add('line', { x1: L, x2: L + pw, y1: y0, y2: y0, stroke: 'var(--quiet)' });
     if (trendPath) {
       const ends = { ...line, strokeLinecap: 'round', className: 'ln', pathLength: 1, d: trendPath };
-      add('path', { ...ends, stroke: 'var(--surface)', strokeWidth: 5 });
-      add('path', { ...ends, stroke: 'var(--fg)', strokeWidth: 2 });
+      add('path', { ...ends, stroke: 'var(--card)', strokeWidth: 5 });
+      add('path', { ...ends, stroke: 'var(--text)', strokeWidth: 2 });
     }
   } else {
     // Spread: a faint pill from the lowest to the highest day in each bucket.
@@ -299,7 +299,7 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
           cy: y(p.v),
           r: 3,
           fill: fillFor(p.status),
-          stroke: 'var(--surface)',
+          stroke: 'var(--card)',
           strokeWidth: 1.5,
         });
         valueLabel(i, p.v, y(p.v) - 2);
@@ -338,7 +338,7 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
           cy: y(p.v),
           r: 4,
           fill: fillFor(p.status),
-          stroke: 'var(--surface)',
+          stroke: 'var(--card)',
           strokeWidth: 2,
         });
         valueLabel(i, p.v, y(p.hi !== null ? p.hi : p.v) - 2);
@@ -350,8 +350,8 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
     if (!p.mark) return;
     add('path', {
       d: 'M' + cx(i) + ',' + (T + ph - 12) + 'l5,5l-5,5l-5,-5Z',
-      fill: 'var(--fg)',
-      stroke: 'var(--surface)',
+      fill: 'var(--text)',
+      stroke: 'var(--card)',
       strokeWidth: 1.5,
     });
   });
@@ -388,17 +388,17 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
   };
   const goalY = end(o.goal);
   let idealY = end(o.ideal);
-  if (goalY !== null) addText({ x: L + pw + 6, y: goalY + 4, fill: 'var(--muted)' }, o.goalLabel, 11);
+  if (goalY !== null) addText({ x: L + pw + 6, y: goalY + 4, fill: 'var(--quiet)' }, o.goalLabel, 11);
   if (idealY !== null) {
     if (goalY !== null && Math.abs(idealY - goalY) < 13) idealY = goalY + (idealY < goalY ? -13 : 13);
-    addText({ x: L + pw + 6, y: idealY + 4, fill: 'var(--muted)' }, o.idealLabel, 11);
+    addText({ x: L + pw + 6, y: idealY + 4, fill: 'var(--quiet)' }, o.idealLabel, 11);
   }
 
   // The days the measurement changed: a dashed line where its bucket starts, and what changed.
   for (const c of o.changes) {
     if (c.i < 0 || c.i >= n) continue;
     const x = L + c.i * bw;
-    add('line', { x1: x, x2: x, y1: T, y2: T + ph, stroke: 'var(--muted)', strokeDasharray: '3 3' });
+    add('line', { x1: x, x2: x, y1: T, y2: T + ph, stroke: 'var(--quiet)', strokeDasharray: '3 3' });
     const right = x > L + pw * 0.6;
     labels.push({
       tag: 'text',
@@ -406,8 +406,8 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
         x: right ? x - 4 : x + 4,
         y: T + 11,
         textAnchor: right ? 'end' : 'start',
-        fill: 'var(--muted)',
-        stroke: 'var(--surface)',
+        fill: 'var(--quiet)',
+        stroke: 'var(--card)',
         strokeWidth: 3,
         paintOrder: 'stroke',
       },
@@ -431,14 +431,14 @@ export function timeSeriesPlan(o: TimeSeriesInput): TimeSeriesPlan {
   for (const i of placed) {
     const p = pts[i]!;
     const major = p.major && i > 0;
-    if (major) add('line', { x1: L + i * bw, x2: L + i * bw, y1: T + ph, y2: T + ph + 6, stroke: 'var(--muted)' });
+    if (major) add('line', { x1: L + i * bw, x2: L + i * bw, y1: T + ph, y2: T + ph + 6, stroke: 'var(--quiet)' });
     addText(
       {
         x: cx(i),
         y: H - 9,
         textAnchor: 'middle',
         className: 'num',
-        fill: major ? 'var(--fg)' : 'var(--muted)',
+        fill: major ? 'var(--text)' : 'var(--quiet)',
         ...(major ? { fontWeight: '500' } : {}),
       },
       p.short,

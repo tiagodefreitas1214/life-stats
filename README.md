@@ -26,15 +26,12 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
 - **Stats** — any range, from this week to all time: every metric over time (and two side by side), a card
   per metric with its change against the previous period, months and weekdays at a glance, and
   **how your metrics move together**, with the honest caveats a correlation needs.
-- **Records** — streaks, best calendar weeks (Monday to Sunday, or Sunday to Saturday) and months, highs and
-  lows, all from the days you actually logged.
+- **Records** — streaks, best calendar weeks (Monday to Sunday) and months, highs and lows, all from the days you actually logged.
 - **Timeline** — the events and circumstances that explain your numbers: a new job, a move, an illness, a
   trip. Tagged, searchable, and shown on the charts, so a dip makes sense years later.
-- **Settings** — three styles (Field Notes on graph paper, Graphite on fine hatching, Daylight over faint contour
-  lines), light or dark with a palette for each (Cream or Sand; Midnight, Espresso or Plum), nine accent colours, and
-  cards or compact rows. Every palette and accent keeps text readable (WCAG AA contrast). Weeks that start on Monday
-  or Sunday, the font of the text and its size (small, normal or large). English or Spanish (Español), or whichever
-  of the two your system prefers.
+- **Settings** — one look in four palettes (Blue & violet, Coral & indigo, Green & amber, Ink & mint), each light and
+  dark, with text that stays readable in all eight (WCAG AA contrast); the text's size (small, normal or large);
+  English or Spanish (Español), or whichever of the two your system prefers.
 
 | Log | Records | Timeline |
 |---|---|---|
@@ -96,7 +93,7 @@ reaches its database through the Windows app's two storage commands, or through 
 | What | Where |
 |---|---|
 | Every day you log, every metric with its whole history, the timeline and your settings | One database. With the Windows app built from this repository: `lifestats.sqlite` in `%APPDATA%\LifeStats-dev` (paste that into the Explorer address bar to open it), or in the folder given with `--data <folder>`. In a browser: that browser's own storage for the page's address, so another browser or address has a log of its own |
-| A copy of the look (style, mode, palette, accent, font, text size), so the first frame already has it | The browser's storage for the page; the settings in the database are what count |
+| A copy of the look (palette, mode, text size), so the first frame already has it | The browser's storage for the page; the settings in the database are what count |
 | Exports: the whole database as JSON, the days and the timeline as CSV | Where you save them, from Settings → Your data. They are not encrypted |
 
 - The installed 0.2.0 app keeps its log in `%APPDATA%\LifeStats`. Nothing built from this repository opens that folder,
@@ -149,7 +146,7 @@ value you logged.
 - **Colours** draw the metric's icon, its card's edge, its chart line and its row in Settings, always beside its
   name. A metric without one takes its category's: the category's own, else one of the first five by its place;
   "Other" is grey. The 8 colours have one shade in light mode and one in dark, each at least 3:1 against the page,
-  the cards and the boxes in every style and palette (a test checks all 21 looks); they never colour text.
+  the cards and the controls in every palette (a test checks all 8 looks); they never colour text.
 - **Change one** with Edit, in each Log card's ⋯ menu or in Settings → Metrics. From the editor, a metric can also be
   archived or deleted; with changes not saved, it asks about those first.
   - The editor opens on the last screen, and the step bar reaches every screen.
@@ -273,8 +270,7 @@ value you logged.
   for "3 days a week", months for "4 days a month", times for "every 14 days", each judged by the goal it had then,
   and only since the goal last changed its unit (a past year counts in that year's unit);
   "none at all" has its own streak, where a single slip now and then doesn't break it. Today, until it counts,
-  doesn't end a streak. Weeks are calendar weeks, Monday to Sunday (or Sunday to Saturday, a setting), and months
-  calendar months, so they compare like for like. A week's average needs 5 of its days, a month's 20. Of equal
+  doesn't end a streak. Weeks are calendar weeks, Monday to Sunday, and months calendar months, so they compare like for like. A week's average needs 5 of its days, a month's 20. Of equal
   records the most recent is shown, with how often it was reached. "Best" and "worst" appear where the metric says
   which way is better; otherwise it's "highest" and "lowest".
 - **Missing data** lists required values still blank, newest first. **Skip** leaves one blank on purpose
@@ -296,10 +292,10 @@ value you logged.
   ([ADR 0012](docs/adr/0012-where-the-database-lives.md)), in the data model of
   [ADR 0013](docs/adr/0013-data-model-version-1.md), schema version 3 since
   [ADR 0018](docs/adr/0018-schema-version-3.md) (version 2 in [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md)), through `src/repository/`. In it: `index.html`, `src/style.css` (every colour and font is a
-  token; styles, light and dark, palettes and accents are token sets chosen by attributes on `<html>`), the
+  token; the four palettes, light and dark, are token sets chosen by attributes on `<html>`, ADR 0020), the
   modules in `src/`, with the calculations (`stats.ts`, `correlations/maths.ts`, `records/calc.ts`, typed) kept free
-  of the DOM, and fonts, textures and icons in `public/`. A new setting value goes in `web/src/settings/options.ts`,
-  and a palette or accent also needs its block in `style.css`; the tests check that they agree. Every word the page shows comes from `web/src/locales/en.json` and `es.json` through `t()` in
+  of the DOM, and the font and icons in `public/`. A new setting value goes in `web/src/settings/options.ts`,
+  and a palette also needs its block in `style.css`; the tests check that they agree. Every word the page shows comes from `web/src/locales/en.json` and `es.json` through `t()` in
   `web/src/i18n.ts` ([i18next](https://www.i18next.com)); a test checks that both files have the same keys and that
   every key is used. The logo is `web/public/icon.svg`; `tools\draw-icon.ps1` draws `web/public/icon.ico` and the app's
   `icon.ico` from the same numbers.
@@ -373,8 +369,7 @@ value you logged.
 Copyright © 2026 Tiago de Freitas. All rights reserved. The code is public to read, but no licence is granted:
 using, copying, modifying or distributing it needs written permission. See [LICENSE](LICENSE).
 
-The typefaces in `web/public/fonts/` (Geist, IBM Plex, Inter, Newsreader, Plus Jakarta Sans) are under the SIL Open
-Font License; their licence texts are next to them.
+The typeface in `web/public/fonts/`, Inter, is under the SIL Open Font License; its licence text is next to it.
 
 The metric icons in `web/src/icons/lucide/` are [Lucide](https://lucide.dev)'s, copied unchanged from its release
 1.96.0, under the ISC licence (those derived from Feather also under MIT). Their licence is next to them and in

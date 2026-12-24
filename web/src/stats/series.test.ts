@@ -1,6 +1,6 @@
 // The Over time chart's data, the Stats cards' pieces, By weekday and the two tables, on the Stats test log.
 import { beforeEach, expect, test } from 'vitest';
-import { readingOn, setWeekStart } from '../data';
+import { readingOn } from '../data';
 import { bucketsOf, goalSummary, shownOf, statOf, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
 import { ANGER_FACES, defOf, logged, seedMetrics, seedStore, versionOf, wordlessLevels } from '../testing/fixtures';
@@ -302,7 +302,6 @@ test('a card’s figure, its change against the period before, and its small tre
 
 test('by weekday: the share of days done, shaded within the row, and the weekday that stands out', () => {
   const w = weekdays('2026-11-02', '2026-12-07')!;
-  expect(w.order).toEqual([0, 1, 2, 3, 4, 5, 6]);
   const gym = w.groups.flatMap((g) => g.rows).find((r) => r.s.key === metricId('gym'))!;
   expect(gym.cells.map((c) => c.text)).toEqual(['100%', '0%', '0%', '100%', '0%', '0%', '0%']);
   expect(gym.cells[0]).toMatchObject({ shade: 1, title: 'Gym on Mondays: 100% on average over 6 days' });
@@ -316,15 +315,10 @@ test('by weekday: the share of days done, shaded within the row, and the weekday
   expect(weekdays(TODAY, TODAY)).toBeNull();
 });
 
-test('weeks start on the weekStart setting: in the chart’s week bars and the order of By weekday', () => {
+test('the chart’s weeks run Monday to Sunday, and By weekday counts each day under its own', () => {
   const keys = (from: string, to: string) => bucketsOf(from, to, 'week').map((b) => b.key);
   expect(keys('2026-12-05', TODAY)).toEqual(['2026-11-30', '2026-12-07']); // Sat, Sun | Mon, Tue
-  setWeekStart('sunday');
-  expect(keys('2026-12-05', TODAY)).toEqual(['2026-11-29', '2026-12-06']); // Sat | Sun, Mon, Tue
-  expect(bucketsOf('2026-12-05', TODAY, 'week', 'monday').map((b) => b.key)).toEqual(['2026-11-30', '2026-12-07']);
   const w = weekdays('2026-11-02', '2026-12-07')!;
-  expect(w.order).toEqual([6, 0, 1, 2, 3, 4, 5]);
-  // cells stay by weekday (0 = Monday); only the order they are shown in changes
   const gym = w.groups.flatMap((g) => g.rows).find((r) => r.s.key === metricId('gym'))!;
   expect(gym.cells[0]?.title).toBe('Gym on Mondays: 100% on average over 6 days');
 });

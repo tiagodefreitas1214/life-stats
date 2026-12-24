@@ -142,7 +142,7 @@ test('a tag no longer there shows its key, in grey, and stays pickable on that e
   render(<TimelineView open />);
   const card = cardOf('Moved to Lisbon');
   const chip = within(card).getByText('retired-tag');
-  expect(chip.style.getPropertyValue('--tag')).toBe('var(--muted)');
+  expect(chip.style.getPropertyValue('--tag')).toBe('var(--quiet)');
   expect(within(cardOf('Flu')).getByText('Doctor visits').style.getPropertyValue('--tag')).toBe('var(--cat-2)');
   fireEvent.click(within(card).getByRole('button', { name: 'Edit' }));
   expect(tagButton('Tags', 'retired-tag').getAttribute('aria-pressed')).toBe('true');

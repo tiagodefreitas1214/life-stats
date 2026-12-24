@@ -135,7 +135,7 @@ export function TimeSeries(p: TimeSeriesProps) {
             y={T}
             width={bw}
             height={ph}
-            fill="var(--fg)"
+            fill="var(--text)"
             opacity=".07"
             visibility={shown(a !== null)}
           />
@@ -147,14 +147,14 @@ export function TimeSeries(p: TimeSeriesProps) {
               x2={a === null ? 0 : cx(a)}
               y1={T}
               y2={T + ph}
-              stroke="var(--muted)"
+              stroke="var(--quiet)"
               visibility={shown(a !== null)}
             />
             <circle
               className="hl"
               r="6.5"
               {...(a !== null && v !== null ? { cx: cx(a), cy: y(v) } : {})}
-              fill="var(--surface)"
+              fill="var(--card)"
               stroke={color}
               strokeWidth="2.5"
               visibility={shown(a !== null && v !== null)}

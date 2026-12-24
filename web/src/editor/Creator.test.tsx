@@ -243,7 +243,7 @@ test('screen 4: a colour, each named for a screen reader, drawn on the previewâ€
   ]);
   expect((colors.getByRole('radio', { name: 'The categoryâ€™s colour' }) as HTMLInputElement).checked).toBe(true);
   const card = () => screen.getByRole('region', { name: 'Preview' }).querySelector<HTMLElement>('.metric')!;
-  expect(card().style.getPropertyValue('--cat')).toBe('var(--muted)'); // "Other", the category picked
+  expect(card().style.getPropertyValue('--cat')).toBe('var(--quiet)'); // "Other", the category picked
   fireEvent.click(colors.getByRole('radio', { name: 'Teal' }));
   expect(card().style.getPropertyValue('--cat')).toBe('var(--color-teal)');
   await act(async () => press('Save'));

@@ -91,12 +91,12 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     rules). `.github/workflows/release.yml` is paused until 0.7.0: it runs only when started by hand.
 - **`web/`**: the page, a Vite project (ADR 0010) built into `web/dist/`; its tools pinned in `package.json` and the
   lockfile, each listed in ADR 0010. TypeScript is strict; Prettier formats every file. In `src/`:
-  - `style.css`: every colour and font is a token; styles, modes, palettes, accents and fonts are token sets picked by
-    attributes on `<html>`; every font size is `calc(Npx * var(--text-scale))`, `textPx()` in TypeScript.
+  - `style.css`: every colour is a token, named by its role in `design.md` (`--main`, `--ideal`, `--card`, `--quiet`…);
+    the mode and the palette (ADR 0020) are token sets picked by attributes on `<html>`, or on any element; every font size is `calc(Npx * var(--text-scale))`, `textPx()` in TypeScript.
   - `colors.ts`: the 8 colours a metric or a category can have, stored by name (`teal`), one shade per mode in
     `style.css` (`--color-<name>`; `--cat-1..5`, a category's colour by its place, are the first five). They draw
-    icons, edges and chart lines, never text: `e2e/colors.spec.ts` checks 3:1 against `--bg`, `--surface` and
-    `--raised` in all 21 looks, and 4.5:1 for the one text on a colour (Stats' weekday heat map).
+    icons, edges and chart lines, never text: `e2e/colors.spec.ts` checks 3:1 against `--page`, `--card`
+    and `--control` in all 8 looks, and every text, goal sign and outline where it is used.
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
     settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, tabs, the address,
     loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/` (with the message bar, `NoticeBar.tsx`
@@ -157,7 +157,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     template's words in the page's language where a metric follows them, drawn again when the language changes; the
     editor starts from the rows as stored, `rawDefOf`), the log, and each metric's readings
     and goal judgements (`judgedOf`), worked out when first asked for and kept: a save, a skip or a metric created or
-    changed (`putMetric`) drops only that metric, a new week start only the judgements, a new day or a moved start
+    changed (`putMetric`) drops only that metric, a new day or a moved start
     everything; readings are found by
     their day (`readingsIn`, `readingOn`), never by place alone. `loggedAtAll(day)`: a value or a +1 of any metric
     (Clarification 10), the days the correlations keep and Stats and Missing data count; `isDaySkipped`,
@@ -273,7 +273,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     name of the user's are translated by key, and carry no `data-user-text`. A metric's name, description and levels that
     follow its template show in the page's language too (`templates/names.ts`), drawn like any metric's name. The repository's messages (`repository/rules.ts`) are in English only.
 - **Adding a setting value**: `web/src/settings/options.ts`, its words in both `locales/*.json`
-  (`settings.<key>.<value>`), and for a palette or accent its block in `style.css`; a new setting also needs its scope
+  (`settings.<key>.<value>`), and for a palette its block in `style.css`; a new setting also needs its scope
   in `web/src/model/settings.ts`.
 - **`tools/`**: `draw-icon.ps1` (the `.ico` from `web/public/icon.svg`). A one-off script for the user's own data goes
   here too, run with Node (ADR 0014): dry run first, backup before writing.

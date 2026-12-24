@@ -3,7 +3,6 @@
 // old value back when saving fails.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { weekStart } from '../data';
 import type { MemoryRepository } from '../repository/memory';
 import { memoryRepository, seedStore } from '../testing/fixtures';
 import { ALL_SETTINGS, settingLabel, shownOptions } from './options';
@@ -33,13 +32,13 @@ async function choose(groupName: string, choice: string | RegExp) {
   await waitFor(() => expect(status().textContent).not.toMatch(/^(|Saving…)$/));
 }
 
-test('a radio group per setting, named by its label, in Appearance, Layout, Reading and Language', () => {
+test('a radio group per setting, named by its label, in Appearance, Reading and Language', () => {
   render(<SettingsView />);
   expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
   expect(screen.getByRole('region', { name: 'Appearance' })).toBeTruthy();
-  expect(screen.getByRole('region', { name: 'Layout' })).toBeTruthy();
   expect(screen.getByRole('region', { name: 'Reading' })).toBeTruthy();
   expect(screen.getByRole('region', { name: 'Language' })).toBeTruthy();
+  expect(ALL_SETTINGS.map((s) => s.key)).toEqual(['palette', 'mode', 'textSize', 'language']);
   expect(screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-labelledby'))).toEqual(
     ALL_SETTINGS.map((s) => 'label-' + s.key),
   );
@@ -63,80 +62,51 @@ test('a setting shown in its own order still offers exactly its values', () => {
       .map((r) => r.textContent),
   ).toEqual(['Small', 'Normal', 'Large']);
   expect(checked('Text size').textContent).toBe('Normal');
-  expect(checked('Font').textContent).toBe('The style’s own');
-  expect(checked('Week starts on').textContent).toBe('Monday');
 });
 
-test('the reading settings go on <html>, and a week start reaches every view that counts weeks', async () => {
+test('the text size goes on <html> and is saved', async () => {
   render(<SettingsView />);
   await choose('Text size', 'Large');
   expect(root.getAttribute('data-text-size')).toBe('large');
-  await choose('Font', 'Newsreader');
-  expect(root.getAttribute('data-font')).toBe('newsreader');
-  expect(weekStart()).toBe('monday');
-  await choose('Week starts on', 'Sunday');
-  expect(root.getAttribute('data-week-start')).toBe('sunday');
-  expect(weekStart()).toBe('sunday');
-  expect(await repo.getSettings()).toMatchObject({ textSize: 'large', font: 'newsreader', weekStart: 'sunday' });
+  expect(await repo.getSettings()).toMatchObject({ textSize: 'large' });
 });
 
 test('the values on <html> are checked, and the default where there is none', () => {
-  root.setAttribute('data-style', 'graphite');
-  root.setAttribute('data-accent', 'teal');
+  root.setAttribute('data-palette', 'green-amber');
   render(<SettingsView />);
-  expect(checked('Style').textContent).toContain('Graphite');
-  expect(checked('Accent').textContent).toBe('Teal');
+  expect(checked('Colours').textContent).toContain('Green & amber');
   expect(checked('Light or dark').textContent).toBe('Match system');
-  expect(checked('Metrics').textContent).toContain('Metric cards');
+  expect(checked('Text size').textContent).toBe('Normal');
   expect(status().textContent).toBe('');
 });
 
 test('a choice goes on <html> at once, is checked, and is saved', async () => {
   render(<SettingsView />);
-  await choose('Style', /Daylight/);
-  expect(root.getAttribute('data-style')).toBe('daylight');
-  expect(checked('Style').textContent).toContain('Daylight');
+  await choose('Colours', /Ink & mint/);
+  expect(root.getAttribute('data-palette')).toBe('ink-mint');
+  expect(checked('Colours').textContent).toContain('Ink & mint');
   expect(status().textContent).toBe('✓ Saved');
-  expect((await repo.getSettings()).style).toBe('daylight');
+  expect((await repo.getSettings()).palette).toBe('ink-mint');
 });
 
-test('the mode and the palettes are resolved by index.html after a change; the others need no resolving', async () => {
+test('the mode in use is worked out by index.html after a change; a palette needs no working out', async () => {
   render(<SettingsView />);
   await choose('Light or dark', 'Dark');
   expect(root.getAttribute('data-mode-pref')).toBe('dark');
-  await choose('Dark palette', /Plum/);
-  expect(root.getAttribute('data-dark-palette')).toBe('plum');
-  expect(window.applyMode).toHaveBeenCalledTimes(2);
-  await choose('Accent', 'Rose');
-  expect(window.applyMode).toHaveBeenCalledTimes(2);
+  expect(window.applyMode).toHaveBeenCalledTimes(1);
+  await choose('Colours', /Coral & indigo/);
+  expect(window.applyMode).toHaveBeenCalledTimes(1);
 });
 
-test('the previews follow the chosen style, palettes and accent where they do not fix their own', async () => {
+test('each palette is shown in its own colours, light beside dark', () => {
   render(<SettingsView />);
-  await choose('Style', /Graphite/);
-  await choose('Light palette', /Sand/);
-  await choose('Dark palette', /Espresso/);
-  await choose('Accent', 'Forest');
-  const halves = (setting: string) => [...group(setting).querySelectorAll<HTMLElement>('.sp')];
-  // A style's previews fix the style and follow the palettes.
-  expect(halves('Style').map((h) => [h.dataset.style, h.dataset.mode, h.dataset.palette])).toEqual([
-    ['fieldnotes', 'light', 'sand'],
-    ['fieldnotes', 'dark', 'espresso'],
-    ['graphite', 'light', 'sand'],
-    ['graphite', 'dark', 'espresso'],
-    ['daylight', 'light', 'sand'],
-    ['daylight', 'dark', 'espresso'],
-  ]);
-  // A palette's previews fix the palette and follow the style.
-  expect(halves('Dark palette').map((h) => [h.dataset.style, h.dataset.mode, h.dataset.palette])).toEqual([
-    ['graphite', 'dark', 'default'],
-    ['graphite', 'dark', 'midnight'],
-    ['graphite', 'dark', 'espresso'],
-    ['graphite', 'dark', 'plum'],
-  ]);
-  const all = [...document.querySelectorAll<HTMLElement>('.sp')];
-  expect(all).toHaveLength(6 + 3 + 4);
-  expect(new Set(all.map((h) => h.dataset.accent))).toEqual(new Set(['forest']));
+  const halves = [...group('Colours').querySelectorAll<HTMLElement>('.sp')];
+  expect(halves.map((h) => [h.dataset.palette, h.dataset.mode])).toEqual(
+    ['blue-violet', 'coral-indigo', 'green-amber', 'ink-mint'].flatMap((p) => [
+      [p, 'light'],
+      [p, 'dark'],
+    ]),
+  );
 });
 
 test('choosing the value already chosen saves nothing', async () => {
@@ -150,10 +120,10 @@ test('choosing the value already chosen saves nothing', async () => {
 
 test('when saving fails, the old value comes back and the page says why', async () => {
   vi.spyOn(repo, 'saveSettings').mockRejectedValue(new Error("can't reach the tracker server"));
-  root.setAttribute('data-accent', 'amber');
+  root.setAttribute('data-palette', 'green-amber');
   render(<SettingsView />);
-  await choose('Accent', 'Ink');
+  await choose('Colours', /Ink & mint/);
   expect(status().textContent).toBe("Not saved: can't reach the tracker server");
-  expect(root.getAttribute('data-accent')).toBe('amber');
-  expect(checked('Accent').textContent).toBe('Amber');
+  expect(root.getAttribute('data-palette')).toBe('green-amber');
+  expect(checked('Colours').textContent).toContain('Green & amber');
 });

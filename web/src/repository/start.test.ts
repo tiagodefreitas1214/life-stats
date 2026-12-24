@@ -92,7 +92,7 @@ const settings = async (db: SqlDriver) => ({
 test('"Open the demo" fills a new database, keeping the look and the language', async () => {
   const db = await memoryDriver();
   const repo = await openLocal(db, null, NOON);
-  await repo.saveSettings({ language: 'es', mode: 'dark', accent: 'teal' });
+  await repo.saveSettings({ language: 'es', mode: 'dark', palette: 'ink-mint' });
   const before = await settings(db);
   await startDemo(db, NOON);
   expect((await readInfo(db))?.origin).toBe('demo');

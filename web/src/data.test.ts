@@ -16,7 +16,6 @@ import {
   setEvents,
   setLog,
   setSkipped,
-  setWeekStart,
   storeVersion,
   subscribe,
 } from './data';
@@ -114,9 +113,8 @@ test('readings outside the kept ones are read afresh: before the start, and days
   ]);
 });
 
-test('a save or a skip drops only what it changed; a new week start only the judgements', () => {
+test('a save or a skip drops only what it changed', () => {
   const { a, b, bv } = twoMetrics();
-  const readA = readingsOf(a.def);
   const judgedA = judgedOf(a.def);
   const judgedB = judgedOf(b.def);
   expect(judgedB.results.find((j) => j.start === '2026-12-03')?.verdict).toBe('met');
@@ -126,9 +124,6 @@ test('a save or a skip drops only what it changed; a new week start only the jud
   setSkipped([{ day: '2026-12-04', metric: b.metric.id }]);
   expect(judgedOf(a.def)).toBe(judgedA);
   expect(readingOn(b.def, '2026-12-04').kind).toBe('skipped');
-  setWeekStart('sunday');
-  expect(readingsOf(a.def)).toBe(readA); // the readings stay
-  expect(judgedOf(a.def)).not.toBe(judgedA); // weeks are judged again
 });
 
 test('a metric created or changed takes its place by position; only it is read again, unless the start moves', () => {

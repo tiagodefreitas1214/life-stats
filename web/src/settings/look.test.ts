@@ -11,7 +11,7 @@ const html = document.documentElement;
 afterEach(() => {
   localStorage.clear();
   for (const item of ALL_SETTINGS) html.removeAttribute(item.attr);
-  for (const attr of ['data-mode', 'data-palette']) html.removeAttribute(attr);
+  html.removeAttribute('data-mode');
 });
 
 /** Run index.html's inline script, as a browser does while it reads the page. */
@@ -23,28 +23,34 @@ function runIndexScript(prefersDark: boolean) {
 }
 
 test('the saved settings go on <html>, and a copy of the look is kept', () => {
-  applySettings({ style: 'graphite', mode: 'dark', textSize: 'large', metricView: 'rows' });
-  expect(html.getAttribute('data-style')).toBe('graphite');
+  applySettings({ palette: 'ink-mint', mode: 'dark', textSize: 'large' });
+  expect(html.getAttribute('data-palette')).toBe('ink-mint');
   expect(html.getAttribute('data-mode-pref')).toBe('dark');
   expect(html.getAttribute('data-text-size')).toBe('large');
   const copy = JSON.parse(localStorage.getItem(LOOK_KEY) ?? '{}') as Record<string, string>;
-  expect(copy).toMatchObject({ 'data-style': 'graphite', 'data-mode-pref': 'dark', 'data-metric-view': 'rows' });
+  expect(copy).toMatchObject({ 'data-palette': 'ink-mint', 'data-mode-pref': 'dark', 'data-text-size': 'large' });
 });
 
 test('index.html puts the copy back before the first frame, and works out the mode from it', () => {
-  applySettings({ style: 'daylight', mode: 'dark', darkPalette: SECOND_DARK_PALETTE });
+  applySettings({ palette: 'coral-indigo', mode: 'dark' });
   for (const item of ALL_SETTINGS) html.removeAttribute(item.attr);
   runIndexScript(false);
-  expect(html.getAttribute('data-style')).toBe('daylight');
+  expect(html.getAttribute('data-palette')).toBe('coral-indigo');
   expect(html.getAttribute('data-mode')).toBe('dark');
-  expect(html.getAttribute('data-palette')).toBe(SECOND_DARK_PALETTE);
 });
 
 test('with no copy, or a broken one, index.html starts in the default look', () => {
   localStorage.setItem(LOOK_KEY, '{not json');
   runIndexScript(true);
-  expect(html.getAttribute('data-style')).toBeNull();
+  expect(html.getAttribute('data-palette')).toBeNull(); // style.css has the first palette's colours without one
   expect(html.getAttribute('data-mode')).toBe('dark'); // "Match system", and the system is dark
 });
 
-const SECOND_DARK_PALETTE = ALL_SETTINGS.find((s) => s.key === 'darkPalette')?.options[1]?.value ?? 'default';
+test('a copy kept before the four palettes changes nothing, and the default palette shows', () => {
+  localStorage.setItem(LOOK_KEY, JSON.stringify({ 'data-style': 'graphite', 'data-dark-palette': 'plum' }));
+  runIndexScript(true);
+  expect(html.getAttribute('data-palette')).toBeNull();
+  expect(html.getAttribute('data-mode')).toBe('dark');
+  html.removeAttribute('data-style');
+  html.removeAttribute('data-dark-palette');
+});

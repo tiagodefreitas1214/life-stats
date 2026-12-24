@@ -18,7 +18,6 @@ import {
   nextCategoryColor,
   nextSlotColor,
   ownLabel,
-  weekStart,
 } from '../data';
 import { t } from '../i18n';
 import { MetricCard } from '../log/MetricCard';
@@ -397,7 +396,7 @@ export function PreviewCard({
         card={card}
         shown={shownOf(card, draft)}
         touched={answer !== undefined}
-        week={weekLine(def, today, answer, logSource(log, today, weekStart()))}
+        week={weekLine(def, today, answer, logSource(log, today))}
         onChange={setAnswer}
         color={color}
       />

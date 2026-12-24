@@ -76,8 +76,8 @@ test('when nothing is clear, the three strongest are shown anyway', () => {
 });
 
 test("a square's colour: by direction, deeper when stronger, faded when it could be chance", () => {
-  expect(corrFill(-0.5, false)).toBe('color-mix(in oklab, var(--neg) 28%, var(--surface))');
-  expect(corrFill(0.5, true)).toBe('color-mix(in oklab, var(--pos) 10%, var(--surface))');
+  expect(corrFill(-0.5, false)).toBe('color-mix(in oklab, var(--second) 21%, var(--card))');
+  expect(corrFill(0.5, true)).toBe('color-mix(in oklab, var(--main) 9%, var(--card))');
 });
 
 test('category names span their own columns', () => {

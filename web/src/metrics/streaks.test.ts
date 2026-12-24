@@ -17,7 +17,7 @@ describe('streaks', () => {
       '2026-12-12': { skipped: true },
       '2026-12-13': { skipped: true },
     });
-    const results = judgeGoal(m.def, readDays(m.def, '2026-12-10', TODAY, log, TODAY), TODAY, 'monday');
+    const results = judgeGoal(m.def, readDays(m.def, '2026-12-10', TODAY, log, TODAY), TODAY);
     const s = streaksOf(results);
     // 10, 11, 14 and 16 Dec met (12 paused, 13 skipped, 15 left blank); 17 Dec missed; 18 to 22 Dec met.
     expect(s.all.map((x) => [x.start, x.end, x.count])).toEqual([
@@ -34,7 +34,7 @@ describe('streaks', () => {
     m.goal('2026-12-14', { target: 2 });
     const days = everyDay('2026-12-14', 8, (day) => (day === '2026-12-17' ? null : typed(v, 2)));
     const read = (log: ReturnType<typeof logOf>) =>
-      streaksOf(judgeGoal(m.def, readDays(m.def, '2026-12-14', TODAY, log, TODAY), TODAY, 'monday'));
+      streaksOf(judgeGoal(m.def, readDays(m.def, '2026-12-14', TODAY, log, TODAY), TODAY));
     expect(read(logOf(days)).current).toEqual({ start: '2026-12-18', end: '2026-12-21', count: 4 });
     expect(read(logOf({ ...days, '2026-12-17': typed(v, 3) })).current?.count).toBe(8);
   });
@@ -45,7 +45,7 @@ describe('streaks', () => {
     m.goal('2026-11-23', { target: 1, period: 'week', days_count: 2, days_limit: 'at_least' });
     const yes = ['2026-11-23', '2026-11-24', '2026-11-30', '2026-12-01', '2026-12-07', '2026-12-14', '2026-12-15'];
     const log = logOf(Object.fromEntries(yes.map((d) => [d, typed(v, 1)])));
-    const s = streaksOf(judgeGoal(m.def, readDays(m.def, '2026-11-23', TODAY, log, TODAY), TODAY, 'monday'));
+    const s = streaksOf(judgeGoal(m.def, readDays(m.def, '2026-11-23', TODAY, log, TODAY), TODAY));
     expect(s.all.map((x) => [x.start, x.end, x.count])).toEqual([
       ['2026-11-23', '2026-12-06', 2],
       ['2026-12-14', '2026-12-20', 1],
@@ -61,7 +61,7 @@ describe('streaks', () => {
     const log = logOf(
       Object.fromEntries(['2026-12-14', '2026-12-16', '2026-12-18', '2026-12-21'].map((d) => [d, typed(v, 1)])),
     );
-    const s = streaksOf(judgeGoal(m.def, readDays(m.def, '2026-12-14', TODAY, log, TODAY), TODAY, 'monday'));
+    const s = streaksOf(judgeGoal(m.def, readDays(m.def, '2026-12-14', TODAY, log, TODAY), TODAY));
     expect(s.current).toEqual({ start: '2026-12-14', end: '2026-12-21', count: 4 });
   });
 

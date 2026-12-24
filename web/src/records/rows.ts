@@ -2,17 +2,7 @@
 // judged (the store keeps both, data.ts), and the tab's own pieces (the years to pick from, the days that count as
 // fully logged, the range a choice covers, the logging streak and the note). The numbers of a series come from
 // calc.ts; the goal's streaks from metrics/streaks.ts and slips.ts.
-import {
-  DEFS,
-  judgedOf,
-  loggedDay,
-  loggedDays,
-  readingOn,
-  readingsIn,
-  today,
-  weekStart,
-  type Judgements,
-} from '../data';
+import { DEFS, judgedOf, loggedDay, loggedDays, readingOn, readingsIn, today, type Judgements } from '../data';
 import { t } from '../i18n';
 import { daysFrom } from '../metrics/calendar';
 import { firstDay, goalOn, levelsOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
@@ -20,7 +10,7 @@ import { goalKind, goalValue, inGoalUnit, judgedOver, meets } from '../metrics/g
 import type { Reading } from '../metrics/reading';
 import { streaksOf as goalStreaks, type Streak } from '../metrics/streaks';
 import type { Day, MetricGoalRow, MetricVersionRow } from '../model/types';
-import { fmt, fmtDate, monthName, monthOf, numText, plural, type Counted, type WeekStart } from '../util';
+import { fmt, fmtDate, monthName, monthOf, numText, plural, type Counted } from '../util';
 import {
   EPS,
   MIN_MONTH,
@@ -121,7 +111,6 @@ interface Card {
    * they neither add nor break.
    */
   runDays: Series<number>;
-  weekStart: WeekStart;
   /** A value in the metric's own unit: "7.5 h", "3 h 45 min", "4,500"; a rating as a number. */
   val: (v: number) => string;
   add: (label: string, value: string, when?: string, named?: boolean) => void;
@@ -154,7 +143,6 @@ export function metricRows(def: MetricDef, { from, to, now }: Range, src: Record
     readings,
     series: readings.map((r) => ({ day: r.day, v: value(r) })),
     runDays: readings.filter((r) => !QUIET.has(r.kind) && !r.paused).map((r) => ({ day: r.day, v: value(r) })),
-    weekStart: weekStart(),
     val: (v) => (ref.type === 'number' ? numText(ref, v) : fmt(v)),
     add: (label, value, when, named) =>
       rows.push({ label, value, when: when || '', ...(named ? { named: true } : {}) }),
@@ -333,10 +321,10 @@ function extremeDays(c: Card) {
 
 /** The highest and lowest calendar week on average, each with at least MIN_WEEK of its days counted. */
 function extremeWeeks(c: Card) {
-  const { series, val, weekStart } = c;
+  const { series, val } = c;
   const e = ends(c.def);
-  const whi = bestPeriod(series, 'week', 'mean', 'high', MIN_WEEK, weekStart);
-  const wlo = bestPeriod(series, 'week', 'mean', 'low', MIN_WEEK, weekStart);
+  const whi = bestPeriod(series, 'week', 'mean', 'high', MIN_WEEK);
+  const wlo = bestPeriod(series, 'week', 'mean', 'low', MIN_WEEK);
   const cover = (w: BestPeriod) => ' · ' + t('records.cover', { logged: w.logged, size: w.size });
   if (whi) c.add(t('records.week.' + e.high), val(whi.value), spanText(whi.from, whi.to) + cover(whi) + tiesText(whi));
   if (wlo && (!whi || Math.abs(wlo.value - whi.value) > EPS))
@@ -345,8 +333,8 @@ function extremeWeeks(c: Card) {
 
 /** The highest and lowest calendar month on average, once two months have MIN_MONTH days counted. */
 function extremeMonths(c: Card) {
-  const { series, val, weekStart } = c;
-  const months = periodsOf(series, 'month', weekStart).filter((p) => valuesIn(p.days).length >= MIN_MONTH);
+  const { series, val } = c;
+  const months = periodsOf(series, 'month').filter((p) => valuesIn(p.days).length >= MIN_MONTH);
   if (months.length < 2) return;
   const mhi = bestPeriod(series, 'month', 'mean', 'high', MIN_MONTH)!;
   const mlo = bestPeriod(series, 'month', 'mean', 'low', MIN_MONTH)!;
@@ -359,7 +347,7 @@ function extremeMonths(c: Card) {
 
 /** A rating: the value given most often, and the calendar week whose values spread least. */
 function ratingRecords(c: Card) {
-  const { series, val, weekStart } = c;
+  const { series, val } = c;
   const f = mostFrequent(series);
   if (f)
     c.add(
@@ -367,7 +355,7 @@ function ratingRecords(c: Card) {
       f.values.map(val).join(t('common.and')),
       t(f.values.length > 1 ? 'records.onDaysEach' : 'records.onDays', { count: f.count }),
     );
-  const st = steadiestWeek(series, MIN_WEEK, weekStart);
+  const st = steadiestWeek(series, MIN_WEEK);
   if (st)
     c.add(
       t('records.steadiestWeek'),
@@ -380,7 +368,7 @@ function ratingRecords(c: Card) {
 
 /** The most in a calendar week and in a calendar month: yes-days, days with any, or the total. */
 function mostInPeriods(c: Card, s: Series<number>, text: (n: number) => string) {
-  const wk = bestPeriod(s, 'week', 'sum', 'high', 1, c.weekStart);
+  const wk = bestPeriod(s, 'week', 'sum', 'high');
   if (wk && wk.value) c.add(t('records.mostInWeek'), text(wk.value), spanText(wk.from, wk.to) + tiesText(wk));
   const mo = bestPeriod(s, 'month', 'sum', 'high');
   if (mo && mo.value) c.add(t('records.mostInMonth'), text(mo.value), monthName(mo.key) + tiesText(mo));
@@ -438,5 +426,5 @@ export const recordsNote = (scope: string, { from, to }: Range): string =>
   t('records.note', {
     scope: scope === 'all' ? t('records.allTime') : scope,
     span: from === undefined ? '' : spanText(from, to),
-    weeks: t('records.weeks.' + weekStart()),
+    weeks: t('records.weeks'),
   });

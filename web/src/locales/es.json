@@ -193,10 +193,7 @@
     "nothingYet": "Aún no hay nada registrado.",
     "nothingIn": "Nada registrado en {{year}}.",
     "note": "{{scope}}, {{span}}. Si una métrica tiene un valor por defecto (no, 0, su nivel más bajo), un día sin registrar cuenta con él cuando termina; un día en blanco, sin responder, omitido o en pausa es desconocido y nunca cuenta como cero. Las rachas cuentan en los días, semanas o meses del propio objetivo. {{weeks}} y los meses siguen el calendario; la media de una semana necesita al menos 5 de sus días, y la de un mes, 20. Entre récords iguales se muestra el más reciente.",
-    "weeks": {
-      "monday": "Las semanas van de lunes a domingo",
-      "sunday": "Las semanas van de domingo a sábado"
-    },
+    "weeks": "Las semanas van de lunes a domingo",
     "reached": "alcanzado {{times}}",
     "nowBest": "ahora {{now}} · mejor {{best}}",
     "bestWhen": "mejor: {{span}}",
@@ -660,19 +657,20 @@
     "heading": "Ajustes",
     "group": {
       "appearance": "Apariencia",
-      "layout": "Diseño",
       "reading": "Lectura",
       "language": "Idioma"
     },
-    "style": {
-      "label": "Estilo",
-      "help": "Tipografías, formas y la textura bajo la página. Tus números y gráficos son los mismos en todos.",
-      "fieldnotes": "Cuaderno de campo",
-      "fieldnotesNote": "Papel cuadriculado, cifras con serifa, esquinas rectas",
-      "graphite": "Grafito",
-      "graphiteNote": "Monocromo y preciso, sobre un fino rayado",
-      "daylight": "Luz de día",
-      "daylightNote": "Luminoso y redondeado, sobre suaves curvas de nivel"
+    "palette": {
+      "label": "Colores",
+      "help": "Dos colores para los botones, los gráficos y la sección abierta. Lo que significa cada color de objetivo no cambia nunca.",
+      "blue-violet": "Azul y violeta",
+      "blue-violetNote": "Claros y tranquilos",
+      "coral-indigo": "Coral e índigo",
+      "coral-indigoNote": "Cálidos y vivos",
+      "green-amber": "Verde y ámbar",
+      "green-amberNote": "Discretos y naturales",
+      "ink-mint": "Tinta y menta",
+      "ink-mintNote": "Blanco y negro, con un toque de menta"
     },
     "mode": {
       "label": "Claro u oscuro",
@@ -680,65 +678,6 @@
       "system": "Igual que el sistema",
       "light": "Claro",
       "dark": "Oscuro"
-    },
-    "lightPalette": {
-      "label": "Paleta clara",
-      "help": "Los colores de la página y las tarjetas en modo claro, en todos los estilos.",
-      "default": "La del estilo",
-      "defaultNote": "Los colores propios del estilo",
-      "cream": "Crema",
-      "creamNote": "Blanco cálido, tinta marrón suave",
-      "sand": "Arena",
-      "sandNote": "Página beis, más intensa y terrosa"
-    },
-    "darkPalette": {
-      "label": "Paleta oscura",
-      "help": "Los colores de la página y las tarjetas en modo oscuro, en todos los estilos.",
-      "default": "La del estilo",
-      "defaultNote": "Los colores propios del estilo",
-      "midnight": "Medianoche",
-      "midnightNote": "Azul marino profundo",
-      "espresso": "Café",
-      "espressoNote": "Marrón tostado oscuro, texto claro cálido",
-      "plum": "Ciruela",
-      "plumNote": "Berenjena, discretamente violeta"
-    },
-    "accent": {
-      "label": "Acento",
-      "help": "Botones, pestañas seleccionadas, enlaces y el logotipo. Cada acento tiene un tono para el modo claro (arriba a la izquierda del punto) y otro para el modo oscuro.",
-      "classic": "Clásico",
-      "royal": "Azul real",
-      "teal": "Verde azulado",
-      "forest": "Bosque",
-      "amber": "Ámbar",
-      "terracotta": "Terracota",
-      "rose": "Rosa",
-      "plum": "Ciruela",
-      "ink": "Tinta"
-    },
-    "metricView": {
-      "label": "Métricas",
-      "help": "Cómo se disponen las métricas en las pestañas Registro y Estadísticas.",
-      "cards": "Tarjetas",
-      "cardsNote": "Una tarjeta para cada métrica",
-      "rows": "Filas compactas",
-      "rowsNote": "Una línea para cada métrica, más densa"
-    },
-    "weekStart": {
-      "label": "La semana empieza el",
-      "help": "Para Esta semana y Semana pasada, las semanas de los récords, las barras por semana de los gráficos y el orden de Por día de la semana.",
-      "monday": "Lunes",
-      "sunday": "Domingo"
-    },
-    "font": {
-      "label": "Tipo de letra",
-      "help": "El tipo de letra del texto. Los números mantienen el del estilo.",
-      "default": "El del estilo",
-      "geist": "Geist",
-      "ibm-plex": "IBM Plex",
-      "inter": "Inter",
-      "newsreader": "Newsreader",
-      "plus-jakarta-sans": "Plus Jakarta Sans"
     },
     "textSize": {
       "label": "Tamaño del texto",

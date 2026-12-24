@@ -33,8 +33,7 @@ export const TABS = [
 ] as const;
 
 /** The tab that is open: the one the tab bar marks with aria-selected. */
-export const selectedTab = (page: Page) =>
-  page.getByRole('navigation', { name: 'Sections' }).locator('[aria-selected="true"]');
+export const selectedTab = (page: Page) => page.locator('[role="tab"][id^="tab-"][aria-selected="true"]');
 
 /** Choose on the Settings tab, by the group's and the choice's visible names, and wait until it is saved. */
 export async function choose(page: Page, group: string, choice: string | RegExp) {
@@ -43,7 +42,7 @@ export async function choose(page: Page, group: string, choice: string | RegExp)
 }
 
 /**
- * Choose settings on the Settings tab by their values (`{ style: 'graphite' }`), as a person would, then reload: each
+ * Choose settings on the Settings tab by their values (`{ palette: 'ink-mint' }`), as a person would, then reload: each
  * one is on <html> again, read back from the page's database.
  */
 export async function useSettings(page: Page, settings: Record<string, string>) {
@@ -66,7 +65,7 @@ export async function openView(page: Page, view: string) {
   await page.goto('/#' + view);
   await page.reload(); // a change of hash alone doesn't reload the page, and the page reads the hash as it loads
   const name = view.split('&')[0]!;
-  await expect(selectedTab(page)).toHaveText(TABS.find((t) => t.view === name)!.name);
+  await expect(selectedTab(page)).toHaveAttribute('id', 'tab-' + name); // by its id: the page may be in Spanish
   await loaded(page, name);
 }
 

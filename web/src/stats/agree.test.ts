@@ -2,7 +2,7 @@
 // the day, the week or the month gives the same two numbers on its card ("Goal met in 15 of 22 weeks") and on its
 // chart grouped by that period ("15 of 22 weeks at the goal or better"), with weeks from Monday and from Sunday.
 import { expect, test } from 'vitest';
-import { DEFS, dataStartDay, setDefinitions, setLog, setWeekStart } from '../data';
+import { DEFS, dataStartDay, setDefinitions, setLog } from '../data';
 import { memoryDriver } from '../db/memory';
 import { fillDemo } from '../demo';
 import { goalOn } from '../metrics/defs';
@@ -31,30 +31,27 @@ test(
     setDefinitions(await repo.getDefinitions());
     setLog(await repo.getLog());
     const from = dataStartDay()!;
-    for (const weekStart of ['monday', 'sunday'] as const) {
-      setWeekStart(weekStart);
-      const compared: string[] = [];
-      for (const def of DEFS!.metrics) {
-        const goal = goalOn(def, TODAY);
-        const s = shownOf(def, TODAY);
-        if (!s || !goal || goal.direction === 'none' || goal.every_days !== null) continue;
-        const period = judgedOver(goal);
-        if (period === 'year') continue;
-        const chart = overTime(from, TODAY, [s], period)!;
-        if (chart.gran !== period) {
-          expect(s.summary).toBe('yes'); // a yes/no is never charted day by day
-          continue;
-        }
-        const card = numbers(goalSummary(s, from, TODAY)!.text, /Goal met (?:in|on) (\d+) of (\d+)/);
-        const said = numbers(seriesSummary(chart.list[0]!, chart.gran), /(\d+) of (\d+) \w+ at the goal or better/);
-        expect([def.metric.name, weekStart, said]).toEqual([def.metric.name, weekStart, card]);
-        compared.push(def.metric.name);
+    const compared: string[] = [];
+    for (const def of DEFS!.metrics) {
+      const goal = goalOn(def, TODAY);
+      const s = shownOf(def, TODAY);
+      if (!s || !goal || goal.direction === 'none' || goal.every_days !== null) continue;
+      const period = judgedOver(goal);
+      if (period === 'year') continue;
+      const chart = overTime(from, TODAY, [s], period)!;
+      if (chart.gran !== period) {
+        expect(s.summary).toBe('yes'); // a yes/no is never charted day by day
+        continue;
       }
-      // Every kind of goal the demo has: averages, totals, days a week or a month, daily marks and limits.
-      expect(compared).toEqual(
-        expect.arrayContaining(['Sleep', 'Water', 'Energy', 'Phone screen time', 'Diet', 'Coffee']),
-      );
-      expect(compared.length).toBeGreaterThanOrEqual(12);
+      const card = numbers(goalSummary(s, from, TODAY)!.text, /Goal met (?:in|on) (\d+) of (\d+)/);
+      const said = numbers(seriesSummary(chart.list[0]!, chart.gran), /(\d+) of (\d+) \w+ at the goal or better/);
+      expect([def.metric.name, said]).toEqual([def.metric.name, card]);
+      compared.push(def.metric.name);
     }
+    // Every kind of goal the demo has: averages, totals, days a week or a month, daily marks and limits.
+    expect(compared).toEqual(
+      expect.arrayContaining(['Sleep', 'Water', 'Energy', 'Phone screen time', 'Diet', 'Coffee']),
+    );
+    expect(compared.length).toBeGreaterThanOrEqual(12);
   },
 );

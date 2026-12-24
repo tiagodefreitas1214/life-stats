@@ -76,7 +76,7 @@ export function CategoryRow({ list, index, onFailed, handle }: RowProps) {
         initial={{ name: row.name, color: row.color }}
         other={other}
         legend={t('settings.categories.editTitle', { name })}
-        slotColor={cat.slot ? `var(--cat-${cat.slot})` : 'var(--muted)'}
+        slotColor={cat.slot ? `var(--cat-${cat.slot})` : 'var(--quiet)'}
         onDone={() => {
           setEditing(false);
           focusOn(cat.key, 'edit');

@@ -48,7 +48,7 @@ An optional second number beyond the goal: the goal is realistic, the ideal is t
 
 ### Streaks
 
-- A streak counts the goal's own period: "2 L a day" counts days, "gym 3 days a week" counts weeks. Weeks follow the "week starts on" setting.
+- A streak counts the goal's own period: "2 L a day" counts days, "gym 3 days a week" counts weeks. Weeks always run Monday to Sunday (ADR 0020).
 - A yes/no metric without a goal counts days with a yes, as today.
 - Paused days, skipped days and days the goal doesn't ask for neither add nor break.
 - A required value left blank ends the streak until it is filled in.
@@ -329,7 +329,7 @@ Numbered as in the plan round.
 
 **Weekdays**
 
-- `metric_goals.weekdays` is a bitmask: Monday 1, Tuesday 2, … Sunday 64, whatever day the week starts on.
+- `metric_goals.weekdays` is a bitmask: Monday 1, Tuesday 2, … Sunday 64.
   `checkModel` accepts 1 to 127.
 
 **Levels, by their score**

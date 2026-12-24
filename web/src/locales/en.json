@@ -193,10 +193,7 @@
     "nothingYet": "Nothing logged yet.",
     "nothingIn": "Nothing logged in {{year}}.",
     "note": "{{scope}}, {{span}}. Where a metric has a default (no, 0, its lowest level), a day with nothing logged counts as it once the day is over; a day left blank, unanswered, skipped or paused is unknown and never counts as zero. Streaks count in the goal's own days, weeks or months. {{weeks}} and months follow the calendar; a week's average needs at least 5 of its days, a month's 20. Of equal records the most recent is shown.",
-    "weeks": {
-      "monday": "Weeks run Monday to Sunday",
-      "sunday": "Weeks run Sunday to Saturday"
-    },
+    "weeks": "Weeks run Monday to Sunday",
     "reached": "reached {{times}}",
     "nowBest": "now {{now}} · best {{best}}",
     "bestWhen": "best: {{span}}",
@@ -660,19 +657,20 @@
     "heading": "Settings",
     "group": {
       "appearance": "Appearance",
-      "layout": "Layout",
       "reading": "Reading",
       "language": "Language"
     },
-    "style": {
-      "label": "Style",
-      "help": "Typefaces, shapes and the texture under the page. Your numbers and charts are the same in each.",
-      "fieldnotes": "Field Notes",
-      "fieldnotesNote": "Graph paper, serif figures, sharp corners",
-      "graphite": "Graphite",
-      "graphiteNote": "Monochrome and precise, on fine hatching",
-      "daylight": "Daylight",
-      "daylightNote": "Bright and rounded, over faint contour lines"
+    "palette": {
+      "label": "Colours",
+      "help": "Two colours for buttons, charts and the open section. What each goal colour means never changes.",
+      "blue-violet": "Blue & violet",
+      "blue-violetNote": "Clear and calm",
+      "coral-indigo": "Coral & indigo",
+      "coral-indigoNote": "Warm and lively",
+      "green-amber": "Green & amber",
+      "green-amberNote": "Quiet and natural",
+      "ink-mint": "Ink & mint",
+      "ink-mintNote": "Black and white, with a touch of mint"
     },
     "mode": {
       "label": "Light or dark",
@@ -680,65 +678,6 @@
       "system": "Match system",
       "light": "Light",
       "dark": "Dark"
-    },
-    "lightPalette": {
-      "label": "Light palette",
-      "help": "The page and card colours in light mode, in every style.",
-      "default": "Style default",
-      "defaultNote": "The style's own colours",
-      "cream": "Cream",
-      "creamNote": "Warm off-white, soft brown ink",
-      "sand": "Sand",
-      "sandNote": "Beige page, deeper and earthier"
-    },
-    "darkPalette": {
-      "label": "Dark palette",
-      "help": "The page and card colours in dark mode, in every style.",
-      "default": "Style default",
-      "defaultNote": "The style's own colours",
-      "midnight": "Midnight",
-      "midnightNote": "Deep navy",
-      "espresso": "Espresso",
-      "espressoNote": "Dark roast brown, warm light text",
-      "plum": "Plum",
-      "plumNote": "Aubergine, quietly violet"
-    },
-    "accent": {
-      "label": "Accent",
-      "help": "Buttons, selected tabs, links and the logo. Each accent has a shade for light mode (top left of the dot) and one for dark mode.",
-      "classic": "Classic",
-      "royal": "Royal blue",
-      "teal": "Teal",
-      "forest": "Forest",
-      "amber": "Amber",
-      "terracotta": "Terracotta",
-      "rose": "Rose",
-      "plum": "Plum",
-      "ink": "Ink"
-    },
-    "metricView": {
-      "label": "Metrics",
-      "help": "How metrics are laid out on the Log and Stats tabs.",
-      "cards": "Metric cards",
-      "cardsNote": "A card for each metric",
-      "rows": "Compact rows",
-      "rowsNote": "One line for each metric, denser"
-    },
-    "weekStart": {
-      "label": "Week starts on",
-      "help": "For This week and Last week, the calendar weeks in Records, week bars in charts and the order of By weekday.",
-      "monday": "Monday",
-      "sunday": "Sunday"
-    },
-    "font": {
-      "label": "Font",
-      "help": "The font of the text. Numbers keep the style’s own.",
-      "default": "The style’s own",
-      "geist": "Geist",
-      "ibm-plex": "IBM Plex",
-      "inter": "Inter",
-      "newsreader": "Newsreader",
-      "plus-jakarta-sans": "Plus Jakarta Sans"
     },
     "textSize": {
       "label": "Text size",

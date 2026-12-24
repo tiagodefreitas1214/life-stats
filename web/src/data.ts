@@ -19,7 +19,6 @@ import { ALL_LISTS, categoryKey } from './repository/rules';
 import type { DeletedMetric, Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
 import { asShown } from './templates/names';
 import { isTemplateGroup } from './templates/templates';
-import { asWeekStart, type WeekStart } from './util';
 
 /** A category as the page draws it: its key (built-in, or its id), its name, and its colour. */
 export interface CategoryWithSlot {
@@ -89,7 +88,6 @@ let START: Day | null | undefined;
 export let events: TimelineEvent[] = [];
 let skipped = new Set<string>(); // 'YYYY-MM-DD|metric' left out of Missing data on purpose
 let skippedWhole = new Set<Day>(); // whole days skipped (step 5.11b): every metric with nothing logged reads skipped
-let WEEK_START: WeekStart = 'monday';
 
 // ------------------------------------------------------------ changes
 const listeners = new Set<() => void>();
@@ -371,13 +369,13 @@ export function readingOn(def: MetricDef, day: Day): Reading {
  */
 export function judgedOf(def: MetricDef): Judgements {
   const kept = keptOf(def);
-  kept.judged ??= judgementsOf(def, kept.readings, today(), WEEK_START);
+  kept.judged ??= judgementsOf(def, kept.readings, today());
   return kept.judged;
 }
 
 /** A metric's goal judged over readings from its start to today: the store's, or a preview's own. */
-export function judgementsOf(def: MetricDef, readings: readonly Reading[], now: Day, start: WeekStart): Judgements {
-  const results = judgeGoal(def, readings, now, start);
+export function judgementsOf(def: MetricDef, readings: readonly Reading[], now: Day): Judgements {
+  const results = judgeGoal(def, readings, now);
   const quits = def.goals.some((g) => g.deleted_at === null && g.direction === 'none');
   return { results, slips: quits ? judgeSlips(def, readings, now) : null };
 }
@@ -401,14 +399,6 @@ export function putLists(lists: ListDef[]) {
   changed();
 }
 
-/** The day calendar weeks start on (the weekStart setting): records' weeks, This/Last week, week bars, weekday order. */
-export const weekStart = (): WeekStart => WEEK_START;
-/** Set it from the setting's value; everything that counts weeks redraws. */
-export function setWeekStart(value: string | null) {
-  WEEK_START = asWeekStart(value);
-  for (const kept of KEPT.values()) delete kept.judged; // weeks are judged anew; the readings stay
-  changed();
-}
 export function setEvents(list: TimelineEvent[]) {
   events = list;
   changed();
@@ -540,7 +530,7 @@ export const isArchived = (def: MetricDef) => def.metric.state === 'archived';
  * this version doesn't know (from a later one) counts as none.
  */
 const catColor = (c: CategoryWithSlot) =>
-  isColor(c.color) ? colorVar(c.color) : c.slot ? 'var(--cat-' + c.slot + ')' : 'var(--muted)';
+  isColor(c.color) ? colorVar(c.color) : c.slot ? 'var(--cat-' + c.slot + ')' : 'var(--quiet)';
 /** A category's colour as a React style: { '--cat': … }. */
 export const catVars = (c: CategoryWithSlot) => ({ '--cat': catColor(c) });
 /**

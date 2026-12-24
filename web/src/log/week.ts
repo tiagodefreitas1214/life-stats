@@ -1,9 +1,8 @@
 // The line under each Log card: how the open day's week stands, the unsaved draft counted, judged by goals.ts with
-// the goal in force (the week's last day, or today for this week). Weeks start on the weekStart setting. A streak
-// and "every N days" run from before the week: they read the store's kept judgements, or, with a draft, judge the
+// the goal in force (the week's last day, or today for this week). A streak and "every N days" run from before the week: they read the store's kept judgements, or, with a draft, judge the
 // kept readings again with the draft's day in them, so no card reads five years on its own. The creator's preview
 // draws the same line from a log of its own (logSource), for a metric the store doesn't hold yet.
-import { judgedOf, judgementsOf, metricLog, readingsIn, readingsOf, today, weekStart, type Judgements } from '../data';
+import { judgedOf, judgementsOf, metricLog, readingsIn, readingsOf, today, type Judgements } from '../data';
 import { t } from '../i18n';
 import { daysFrom, periodOf } from '../metrics/calendar';
 import { firstDay, goalOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
@@ -14,12 +13,11 @@ import type { Day, MetricGoalRow, MetricVersionRow } from '../model/types';
 import type { MeterInput } from '../components/meter';
 import type { Answer } from '../repository/types';
 import { goalText, shownOf } from '../stats';
-import { numText, plural, shortDate, type WeekStart } from '../util';
+import { numText, plural, shortDate } from '../util';
 
 /** Where a week line reads a metric's days: the store's (the Log), or a log of its own (a preview). */
 export interface WeekSource {
   now: Day;
-  weekStart: WeekStart;
   /** What was logged for the metric, by day. */
   log(def: MetricDef): ReadonlyMap<Day, DayLog>;
   /** Its readings from `from` to `to`, one per day. */
@@ -33,7 +31,6 @@ export interface WeekSource {
 /** The store's days: the kept readings and judgements, so no card reads five years on its own. */
 export const storeSource = (): WeekSource => ({
   now: today(),
-  weekStart: weekStart(),
   log: (def) => metricLog(def.metric.id),
   days: (def, from, to) => readingsIn(def, from, to, false),
   all: readingsOf,
@@ -41,12 +38,11 @@ export const storeSource = (): WeekSource => ({
 });
 
 /** The days of one metric's own log (empty for a metric not saved yet), read once. */
-export function logSource(log: ReadonlyMap<Day, DayLog>, now: Day, start: WeekStart): WeekSource {
+export function logSource(log: ReadonlyMap<Day, DayLog>, now: Day): WeekSource {
   let all: Reading[] | null = null;
   let judged: Judgements | null = null;
   const source: WeekSource = {
     now,
-    weekStart: start,
     log: () => log,
     days: (def, from, to) => readDays(def, from, to, log, now),
     all(def) {
@@ -57,7 +53,7 @@ export function logSource(log: ReadonlyMap<Day, DayLog>, now: Day, start: WeekSt
       }
       return all;
     },
-    judged: (def) => (judged ??= judgementsOf(def, source.all(def), now, start)),
+    judged: (def) => (judged ??= judgementsOf(def, source.all(def), now)),
   };
   return source;
 }
@@ -91,7 +87,7 @@ function logWith(src: WeekSource, def: MetricDef, day: Day, draft: Answer) {
 
 /** The week of `day`, read with the draft (undefined: not touched). */
 function weekReadings(src: WeekSource, def: MetricDef, day: Day, draft: Answer | undefined) {
-  const { start, end } = periodOf(day, 'week', src.weekStart);
+  const { start, end } = periodOf(day, 'week');
   const now = src.now;
   const readings =
     draft === undefined ? src.days(def, start, end) : readDays(def, start, end, logWith(src, def, day, draft), now);
@@ -166,7 +162,7 @@ export function weekLine(
   }
   // Only this week's results in the unit of its goal: a change from "every 3 days" to "2 L a day" on Wednesday
   // leaves no time of the old goal among the days counted.
-  const thisWeek = judgeGoal(def, readings, now, src.weekStart).filter((j) => j.start >= start && j.end <= end);
+  const thisWeek = judgeGoal(def, readings, now).filter((j) => j.start >= start && j.end <= end);
   const judged = inGoalUnit(def, thisWeek, judgeDay);
   const ideal = goal.ideal !== null ? ' · ' + t('log.ideal', { v: idealText(version, goal, kind) }) : '';
   if (kind === 'days') {

@@ -5,7 +5,7 @@
 // unit since that unit last changed (inGoalUnit).
 import { isGoal } from '../model/read';
 import type { Day, GoalPeriod, MetricGoalRow, MetricVersionRow } from '../model/types';
-import { addDays, daysFrom, eachDay, periodOf, weekdayBit, type WeekStart } from './calendar';
+import { addDays, daysFrom, eachDay, periodOf, weekdayBit } from './calendar';
 import { firstDay, goalOn, sameMeasurement, versionOn, type MetricDef } from './defs';
 import type { Reading } from './reading';
 import { convert } from './scale';
@@ -125,7 +125,7 @@ export const isDue = (g: MetricGoalRow, day: Day): boolean =>
  * week, month or year, "every N days" by each time it was due. `readings` run without a gap, from the metric's
  * first day or earlier (a period that starts before them is partial), to today or later.
  */
-export function judgeGoal(def: MetricDef, readings: readonly Reading[], today: Day, weekStart: WeekStart): Judged[] {
+export function judgeGoal(def: MetricDef, readings: readonly Reading[], today: Day): Judged[] {
   const first = firstDay(def);
   if (readings.length === 0 || first === null) return [];
   const byDay = new Map(readings.map((r) => [r.day, r]));
@@ -133,8 +133,8 @@ export function judgeGoal(def: MetricDef, readings: readonly Reading[], today: D
   const to = readings.at(-1)!.day;
   const out: Judged[] = [];
   for (const period of ['day', 'week', 'month', 'year'] as const) {
-    for (let start = periodOf(from, period, weekStart).start; start <= to;) {
-      const { end } = periodOf(start, period, weekStart);
+    for (let start = periodOf(from, period).start; start <= to;) {
+      const { end } = periodOf(start, period);
       const judgeDay = end < today ? end : today < start ? start : today;
       const goal = goalOn(def, judgeDay);
       if (goal && goal.direction !== 'none' && goal.every_days === null && judgedOver(goal) === period) {

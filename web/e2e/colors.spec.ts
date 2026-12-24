@@ -1,22 +1,18 @@
-// The colours of metrics and categories (step 5.8b) in every look the app offers: each style with each light palette,
-// and each style with each dark one, read from Settings. The colours draw icons, edges and chart lines, never text,
-// so each needs 3:1 (WCAG AA for graphics) against the page, the cards and the boxes: --bg, --surface and --raised.
-// Read in the real browser, so the cascade, the palettes and color-mix all apply; each colour is drawn onto a canvas
-// and read back as sRGB, whatever format the browser writes it in. The colours are every `--color-*` token the page's
-// style sheets declare (colors.test.ts ties them to colors.ts). The one place with text on a colour, Stats' weekday
-// heat map (stats/panels.tsx: a tint of at most 44% over --surface), keeps 4.5:1 for its numbers.
+// The contrast of every look (ADR 0020): the four palettes in light and dark, read from Settings. WCAG AA: 4.5:1 for
+// text where it is used, 3:1 for icons, category colours, goal signs, rings and outlines. Read in the real browser, so
+// the cascade, the palettes and color-mix all apply; each colour is drawn onto a canvas and read back as sRGB,
+// whatever format the browser writes it in. The colours of metrics and categories are every `--color-*` token the
+// page's style sheets declare (colors.test.ts ties them to colors.ts); they draw icons and dots, never text.
 import type { Page } from '@playwright/test';
 import { expect, openView, test } from './fixtures';
+import { MODES, PALETTES } from './views';
 
-const MIN = 3;
-const SURFACES = ['--bg', '--surface', '--raised'];
-const TEXT_MIN = 4.5;
-const HEAT_MAX = 44;
-const heat = (color: string) => `color-mix(in oklab, var(--color-${color}) ${HEAT_MAX}%, var(--surface))`;
+const TEXT = 4.5;
+const GRAPHIC = 3;
 
-/** The values a look setting offers, as Settings lists them. */
-const offered = (page: Page, key: string) =>
-  page.locator(`#setting-${key} [data-value]`).evaluateAll((els) => els.map((e) => e.getAttribute('data-value')!));
+const v = (token: string) => `var(--${token})`;
+const mix = (over: string, percent: number, under: string) => `color-mix(in srgb, ${over} ${percent}%, ${under})`;
+const tint = (over: string, percent: number, under: string) => `color-mix(in oklab, ${over} ${percent}%, ${under})`;
 
 /** The names of the colours the page's style sheets declare: "blue", "orange"… */
 const declared = (page: Page) =>
@@ -34,7 +30,7 @@ const declared = (page: Page) =>
     return [...names];
   });
 
-/** Each colour on the page as it is now (a CSS value: "var(--bg)", "color-mix(…)"), as [r, g, b] in 0–255. */
+/** Each colour on the page as it is now (a CSS value: "var(--page)", "color-mix(…)"), as [r, g, b] in 0–255. */
 const read = (page: Page, values: string[]) =>
   page.evaluate((names) => {
     const probe = document.createElement('div');
@@ -42,7 +38,9 @@ const read = (page: Page, values: string[]) =>
     const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
     const out: Record<string, number[]> = {};
     for (const name of names) {
+      probe.style.color = '';
       probe.style.color = name;
+      if (!probe.style.color) throw new Error('not a colour: ' + name);
       ctx.clearRect(0, 0, 1, 1);
       ctx.fillStyle = getComputedStyle(probe).color;
       ctx.fillRect(0, 0, 1, 1);
@@ -62,48 +60,130 @@ const contrast = (a: number[], b: number[]) => {
   return (hi! + 0.05) / (lo! + 0.05);
 };
 
-test('every colour is 3:1 or more against the page, the cards and the boxes, in every look; text on one 4.5:1', async ({
+/** What is drawn on what, in one mode: [colour, what is under it, the contrast it needs]. */
+function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, number][] {
+  const light = mode === 'light';
+  const states = ['going', 'behind', 'far', 'met', 'ideal', 'missed'];
+  const out: [string, string, number][] = [];
+  const all = (over: string[], under: string[], min: number) =>
+    over.forEach((o) => under.forEach((u) => out.push([o, u, min])));
+  const surfaces = [v('page'), v('card'), v('control')];
+
+  // Text: titles, values and hints on every surface; the main colour and a warning only on a card.
+  all([v('text'), v('quiet')], surfaces, TEXT);
+  all([v('main'), v('far')], [v('card')], TEXT);
+  all([v('notice')], [v('notice-face')], TEXT);
+  // On the main button, from one end of its colour to the other, and on the button that deletes.
+  const lit = light ? mix(v('main'), 86, '#000000') : mix(v('main'), 84, '#ffffff');
+  all([v('on-main')], [v('main'), lit, v('far')], TEXT);
+  // On a tint: the chosen step, a goal's status, an error, and the strongest squares of By weekday and of the
+  // correlations (stats/panels.tsx stops at 44%, correlations/pairs.ts at 42%).
+  all([v('text')], [v('main-soft'), mix(v('far'), 14, v('card'))], TEXT);
+  all([v('text')], ['ideal', 'met', 'behind'].map((s) => mix(v(s), 18, v('card'))), TEXT); // prettier-ignore
+  all([v('text')], colors.map((c) => tint(v('color-' + c), 44, v('card'))), TEXT); // prettier-ignore
+  all([v('text')], ['main', 'second'].map((c) => tint(v(c), 42, v('card'))), TEXT); // prettier-ignore
+
+  // Graphics: a category's icon and dot, a goal's sign and its ring on the empty track, the main colour as an icon or
+  // as a filled bar, and the outline of a field, a tick or a switch.
+  all(colors.map((c) => v('color-' + c)), surfaces, GRAPHIC); // prettier-ignore
+  all(states.map(v), [v('card'), v('track')], GRAPHIC);
+  all([v('main')], [...surfaces, v('track')], GRAPHIC);
+  all([v('outline')], surfaces, GRAPHIC);
+  return out;
+}
+
+test('every text, icon, goal sign and outline has its contrast in the four palettes, light and dark', async ({
   page,
 }) => {
   await openView(page, 'settings');
-  const styles = await offered(page, 'style');
-  const palettes = { light: await offered(page, 'lightPalette'), dark: await offered(page, 'darkPalette') };
-  expect(styles).toHaveLength(3);
-  expect(palettes.light.length + palettes.dark.length).toBe(7);
-
+  const palettes = await page
+    .locator('#setting-palette [data-value]')
+    .evaluateAll((els) => els.map((e) => e.getAttribute('data-value')!));
+  expect(palettes).toHaveLength(4);
   const colors = await declared(page);
   expect(colors).toHaveLength(8);
-  const tokens = [...colors.map((c) => '--color-' + c), ...SURFACES].map((t) => `var(${t})`);
-  const values = [...tokens, 'var(--fg)', ...colors.map(heat)];
+
   const failures: string[] = [];
-  let looks = 0;
-  for (const style of styles) {
+  const mains = new Set<string>();
+  for (const palette of palettes) {
     for (const mode of ['light', 'dark'] as const) {
-      for (const palette of palettes[mode]) {
+      await page.evaluate(
+        ([p, m]) => {
+          document.documentElement.setAttribute('data-palette', p!);
+          document.documentElement.setAttribute('data-mode', m!);
+        },
+        [palette, mode],
+      );
+      const list = pairs(mode, colors);
+      const seen = await read(page, [...new Set(list.flatMap(([over, under]) => [over, under]))]);
+      mains.add(seen[v('main')]!.join());
+      for (const [over, under, min] of list) {
+        const ratio = contrast(seen[over]!, seen[under]!);
+        if (ratio < min) failures.push(`${palette} ${mode}: ${over} on ${under} is ${ratio.toFixed(2)}:1, not ${min}`);
+      }
+    }
+  }
+  expect(mains.size).toBe(8); // each look really was a look of its own
+  expect(failures).toEqual([]);
+});
+
+/** The page's own background, nothing else on it, as the browser paints it: its different colours, top 400 px. */
+async function painted(page: Page): Promise<number[][]> {
+  const { width } = page.viewportSize()!;
+  const png = await page.screenshot({ clip: { x: 0, y: 0, width, height: 400 } });
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + data;
+    await img.decode();
+    const ctx = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext(
+      '2d',
+      { willReadFrequently: true },
+    )!;
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, img.width, img.height).data;
+    const seen = new Set<number>();
+    for (let i = 0; i < px.length; i += 4) seen.add((px[i]! << 16) | (px[i + 1]! << 8) | px[i + 2]!);
+    return [...seen].map((c) => [c >> 16, (c >> 8) & 255, c & 255]);
+  }, png.toString('base64'));
+}
+
+test('the glow at the top of the page keeps text at 4.5:1 and icons at 3:1, on a laptop and on a phone', async ({
+  page,
+}) => {
+  const failures: string[] = [];
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addStyleTag({ content: '#root { visibility: hidden }' });
+    for (const palette of PALETTES) {
+      for (const mode of MODES) {
         await page.evaluate(
-          ({ s, m, p }) => {
-            const root = document.documentElement;
-            root.setAttribute('data-style', s);
-            root.setAttribute('data-mode', m);
-            root.setAttribute('data-palette', p);
+          ([p, m]) => {
+            document.documentElement.setAttribute('data-palette', p!);
+            document.documentElement.setAttribute('data-mode', m!);
           },
-          { s: style, m: mode, p: palette },
+          [palette, mode],
         );
-        const seen = await read(page, values);
-        looks++;
-        for (const color of colors) {
-          for (const surface of SURFACES) {
-            const ratio = contrast(seen[`var(--color-${color})`]!, seen[`var(${surface})`]!);
-            if (ratio < MIN)
-              failures.push(`${style} ${mode} ${palette}: ${color} on ${surface} is ${ratio.toFixed(2)}:1`);
-          }
-          const text = contrast(seen['var(--fg)']!, seen[heat(color)]!);
-          if (text < TEXT_MIN)
-            failures.push(`${style} ${mode} ${palette}: text on ${color}'s heat map tint is ${text.toFixed(2)}:1`);
+        const under = await painted(page);
+        expect(under.length, 'a glow, not one flat colour').toBeGreaterThan(5);
+        const inks = await read(page, [v('text'), v('quiet'), v('main')]);
+        for (const [ink, min] of [
+          [v('text'), TEXT],
+          [v('quiet'), TEXT],
+          [v('main'), GRAPHIC], // an icon: as text it is only on a card, and so is every field with its outline
+        ] as const) {
+          const worst = Math.min(...under.map((u) => contrast(inks[ink]!, u)));
+          if (worst < min) failures.push(`${palette} ${mode} at ${width} px: ${ink} is ${worst.toFixed(2)}:1`);
         }
       }
     }
   }
-  expect(looks).toBe(21);
   expect(failures).toEqual([]);
+});
+
+test('a preview shows its own palette, whatever look the page has', async ({ page }) => {
+  await openView(page, 'settings');
+  const shown = await page
+    .locator('#setting-palette .sp')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el.querySelector('.sp-bar svg')!).color));
+  expect(new Set(shown).size).toBe(8);
 });

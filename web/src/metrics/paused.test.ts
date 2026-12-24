@@ -27,7 +27,7 @@ describe('a paused day with a value logged on it', () => {
     // Every value counts in an average: the paused days' too.
     expect(counted(readings)).toHaveLength(13);
     expect(counted(readings).reduce((a, b) => a! + b!, 0)).toBe(25);
-    const results = judgeGoal(m.def, readings, TODAY, 'monday');
+    const results = judgeGoal(m.def, readings, TODAY);
     expect(results.filter((r) => r.start >= '2026-12-13' && r.end <= '2026-12-15').map((r) => r.verdict)).toEqual([
       'none',
       'none',
@@ -44,7 +44,7 @@ describe('a paused day with a value logged on it', () => {
     m.goal('2026-12-10', { target: 2 });
     m.pause('2026-12-13', '2026-12-15');
     const log = logOf(everyDay('2026-12-10', 13, (day) => typed(v, day === '2026-12-16' ? 1 : 2)));
-    const results = judgeGoal(m.def, readDays(m.def, '2026-12-10', TODAY, log, TODAY), TODAY, 'monday');
+    const results = judgeGoal(m.def, readDays(m.def, '2026-12-10', TODAY, log, TODAY), TODAY);
     expect(results.find((r) => r.start === '2026-12-16')?.verdict).toBe('missed');
     expect(streaksOf(results).all.map((x) => x.count)).toEqual([3, 6]);
   });
@@ -60,7 +60,7 @@ describe('a paused day with a value logged on it', () => {
       ...everyDay('2026-11-30', 7, (day) => typed(v, day === '2026-12-02' ? 5 : 3)),
       ...everyDay('2026-12-07', 7, (day) => typed(v, day === '2026-12-09' ? 1 : 2)),
     });
-    const weeks = judgeGoal(m.def, readDays(m.def, '2026-11-30', TODAY, log, TODAY), TODAY, 'monday');
+    const weeks = judgeGoal(m.def, readDays(m.def, '2026-11-30', TODAY, log, TODAY), TODAY);
     expect(weeks[0]).toMatchObject({ start: '2026-11-30', verdict: 'met', partial: true, value: 23 });
     expect(weeks[1]).toMatchObject({ start: '2026-12-07', verdict: 'none', partial: true, value: 13 });
   });

@@ -1,6 +1,6 @@
 // What the page's tests share: the default settings, a new fake repository, and the store filled in one call.
 // No vitest import here: see repository/contract.test.ts.
-import { DEFS, setDefinitions, setEvents, setLog, setLogList, setRepository, setSkipped, setWeekStart } from '../data';
+import { DEFS, setDefinitions, setEvents, setLog, setLogList, setRepository, setSkipped } from '../data';
 import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
 import type { Day } from '../model/types';
@@ -114,13 +114,12 @@ export function seedMetrics(metrics: readonly TestMetric[], log: LoggedDay[] = [
   setSkipped(skipped);
   setLog(log);
   setEvents([]);
-  setWeekStart('monday');
   setLogList('all');
 }
 
 /**
- * Put a whole log in the store: the definitions, the days, the events, the skipped values, the repository, and weeks
- * that start on Monday. Every part is set, so nothing an earlier test left in the store is still there.
+ * Put a whole log in the store: the definitions, the days, the events, the skipped values, the repository. Every
+ * part is set, so nothing an earlier test left in the store is still there.
  */
 /** A test metric's levels renamed, in order, to names with no words ("😀"), each keeping its description. */
 export function wordlessLevels(rows: EditableRows, key: string, names: readonly string[]): void {
@@ -136,6 +135,5 @@ export function seedStore({ defs = TEST_DEFS, define, log = [], events = [], ski
   setSkipped(skipped);
   setLog(log);
   setEvents(events);
-  setWeekStart('monday');
   setLogList('all');
 }

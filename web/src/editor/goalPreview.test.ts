@@ -44,8 +44,7 @@ async function edited(change: (d: MetricDraft) => void, choices: Partial<EditCho
   const after = await repo.editMetric(before.metric.id, draft, { from: TODAY, ...choices });
   return { before, after };
 }
-const preview = (before: MetricDef, after: MetricDef) =>
-  goalPreview(before, after, metricLog(metricId('gym')), TODAY, 'monday');
+const preview = (before: MetricDef, after: MetricDef) => goalPreview(before, after, metricLog(metricId('gym')), TODAY);
 
 describe('the goal judged again', () => {
   test('since the start: the streak, the best and the weeks met as the new goal would have judged them', async () => {
@@ -104,7 +103,7 @@ describe('the goal judged again', () => {
     order.levels = [order.levels[0]!, order.levels[2]!, order.levels[1]!, order.levels[3]!]; // Moderate under Low
     const after = await repo.editMetric(metricId('anger'), order, { from: TODAY, levelOrder: 'ranking' });
     expect(after.levels.find((l) => l.id === low)!.score).toBe(2);
-    const p = goalPreview(before, after, metricLog(metricId('anger')), TODAY, 'monday')!;
+    const p = goalPreview(before, after, metricLog(metricId('anger')), TODAY)!;
     // Moderate now meets "at most Low": 2 and 3 Nov are met too (days with nothing logged show None, and meet it).
     expect(p.after!.met).toBe(p.before!.met! + 2);
     expect(p.after!.judged).toBe(p.before!.judged);
@@ -126,6 +125,6 @@ describe('the goal judged again', () => {
     const { before, after } = await edited((d) => (d.goal = { ...d.goal!, days_count: 3, ideal: 4 }), {
       goalFrom: 'start',
     });
-    expect(goalPreview(before, after, new Map(), TODAY, 'monday')).toBeNull();
+    expect(goalPreview(before, after, new Map(), TODAY)).toBeNull();
   });
 });

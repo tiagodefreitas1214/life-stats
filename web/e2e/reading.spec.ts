@@ -1,41 +1,27 @@
-// The reading settings from end to end: the week start, the font and the text size are saved, go on <html> and stay
-// after a reload; and at the large text size no control cuts off its text, in any style, on any tab or in the Log's
-// compact rows.
+// The text size from end to end: saved, on <html> and still there after a reload; at the large size no control cuts
+// off its text on any tab, in English or in Spanish; and nothing goes past the edge of a narrow phone.
 import type { Page } from '@playwright/test';
 import { choose, expect, openView, test } from './fixtures';
-import { STYLES, forEachView, useLook } from './views';
+import { PALETTES, forEachView, useLook } from './views';
 
 const checked = (page: Page, group: string) =>
   page.getByRole('radiogroup', { name: group }).getByRole('radio', { checked: true });
 
-test('week start, font and text size are saved, go on the page at once and stay after a reload', async ({ page }) => {
+test('the text size is saved, goes on the page at once and stays after a reload', async ({ page }) => {
   await openView(page, 'settings');
   const html = page.locator('html');
   const bodyFont = () => page.evaluate(() => getComputedStyle(document.body).fontSize);
   expect(await bodyFont()).toBe('15px');
-
-  await choose(page, 'Week starts on', 'Sunday');
-  await choose(page, 'Font', 'Inter');
-  await choose(page, 'Text size', 'Large');
-  await expect(html).toHaveAttribute('data-week-start', 'sunday');
-  await expect(html).toHaveAttribute('data-font', 'inter');
-  await expect(html).toHaveAttribute('data-text-size', 'large');
-  expect(await bodyFont()).toBe('17.25px'); // 15px × 1.15
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?Inter"?,/);
 
-  await page.reload();
-  await expect(html).toHaveAttribute('data-week-start', 'sunday');
-  await expect(html).toHaveAttribute('data-font', 'inter');
+  await choose(page, 'Text size', 'Large');
   await expect(html).toHaveAttribute('data-text-size', 'large');
-  await expect(checked(page, 'Week starts on')).toHaveText('Sunday');
-  await expect(checked(page, 'Font')).toHaveText('Inter');
+  expect(await bodyFont()).toBe('17.25px'); // 15px × 1.15
+
+  await page.reload();
+  await expect(html).toHaveAttribute('data-text-size', 'large');
   await expect(checked(page, 'Text size')).toHaveText('Large');
 
-  // The week now starts on Sunday: By weekday begins with it.
-  await openView(page, 'stats&range=3m');
-  await expect(page.locator('#weekdays thead th').nth(1)).toHaveText('Sun');
-
-  await openView(page, 'settings');
   await choose(page, 'Text size', 'Small');
   expect(await bodyFont()).toBe('13.5px'); // 15px × 0.9
 });
@@ -60,13 +46,13 @@ function cutOff(page: Page): Promise<string[]> {
   });
 }
 
-for (const style of STYLES) {
-  test(`at the large text size no control cuts off its text: ${style}`, async ({ page }) => {
-    test.slow(); // 7 views: on a busy PC they take more than the usual 30 s
-    await useLook(page, style, 'light', { textSize: 'large' });
-    await forEachView(page, style, async (view) => {
+for (const language of ['en', 'es']) {
+  test(`at the large text size no control cuts off its text: ${language}`, async ({ page }) => {
+    test.slow(); // 6 views: on a busy PC they take more than the usual 30 s
+    await useLook(page, PALETTES[0], 'light', { textSize: 'large', language });
+    await forEachView(page, async (view) => {
       await expect(page.locator('html')).toHaveAttribute('data-text-size', 'large');
-      expect(await cutOff(page), `${view} in ${style}`).toEqual([]);
+      expect(await cutOff(page), `${view} in ${language}`).toEqual([]);
     });
   });
 }
@@ -88,13 +74,13 @@ function sideways(page: Page): Promise<string[]> {
   });
 }
 
-test('at 390 px no view scrolls sideways, in light and dark', async ({ page }) => {
-  test.slow(); // 7 views twice
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const mode of ['light', 'dark']) {
-    await useLook(page, 'fieldnotes', mode);
-    await forEachView(page, 'fieldnotes', async (view) => {
-      expect(await sideways(page), `${view} in ${mode}`).toEqual([]);
+for (const language of ['en', 'es']) {
+  test(`at 360 px no view scrolls sideways: ${language}`, async ({ page }) => {
+    test.slow(); // 6 views
+    await page.setViewportSize({ width: 360, height: 800 });
+    await useLook(page, PALETTES[0], 'light', { language });
+    await forEachView(page, async (view) => {
+      expect(await sideways(page), `${view} in ${language}`).toEqual([]);
     });
-  }
-});
+  });
+}

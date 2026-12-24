@@ -70,21 +70,16 @@ test('a required value skipped on purpose leaves Missing data', async ({ page })
   await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
 });
 
-test('style, mode and palette change the page and are kept', async ({ page }) => {
+test('the palette and the mode change the page and are kept', async ({ page }) => {
   await openView(page, 'settings');
   const html = page.locator('html');
-  await choose(page, 'Style', /Graphite/);
-  await expect(html).toHaveAttribute('data-style', 'graphite');
   await choose(page, 'Light or dark', 'Light');
   await expect(html).toHaveAttribute('data-mode', 'light');
-  await choose(page, 'Light palette', /Cream/);
-  await expect(html).toHaveAttribute('data-palette', 'cream');
-  await choose(page, 'Accent', 'Teal');
-  await expect(html).toHaveAttribute('data-accent', 'teal');
+  await choose(page, 'Colours', /Green & amber/);
+  await expect(html).toHaveAttribute('data-palette', 'green-amber');
   await page.reload();
-  await expect(html).toHaveAttribute('data-style', 'graphite');
-  await expect(html).toHaveAttribute('data-palette', 'cream');
-  await expect(html).toHaveAttribute('data-accent', 'teal');
+  await expect(html).toHaveAttribute('data-mode', 'light');
+  await expect(html).toHaveAttribute('data-palette', 'green-amber');
 });
 
 test('a dark look is dark from the first frame, before the page’s code runs', async ({ page }) => {
