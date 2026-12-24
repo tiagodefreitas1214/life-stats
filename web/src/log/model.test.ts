@@ -1,5 +1,6 @@
-// The Log tab's rules: what each card shows on the open day (a value logged, a touched answer, a default as a hint),
-// the controls' arithmetic, the "This week" line judged by the goal in force, the counts, and the status words.
+// The Log tab's rules: what each row shows on the open day (a value logged, a touched answer, a default as a hint) and
+// what its end says, how each metric is answered, the controls' arithmetic, the counts, and the status words. The line
+// under the name is in line.test.ts.
 import { beforeEach, expect, test } from 'vitest';
 import { DEFS, setLog } from '../data';
 import { setLanguage } from '../i18n';
@@ -8,7 +9,7 @@ import { makeRows } from '../model/rows';
 import type { Answer } from '../repository/types';
 import { fakeToday } from '../testing/clock';
 import { logged, seedMetrics, seedStore, TEST_PROFILE, versionOf } from '../testing/fixtures';
-import { loggedOn, TestMetric, typed } from '../testing/metric';
+import { TestMetric } from '../testing/metric';
 import { levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import {
@@ -16,21 +17,23 @@ import {
   cardOf,
   clamp,
   dayEyebrow,
+  digitsOf,
   doneCount,
-  pendingWidest,
+  howAnswered,
   ratingValues,
   readout,
   readoutEnds,
+  saidOf,
   saveOutcome,
   shownOf,
   sliderStart,
   snap,
   stepBy,
   stepOf,
+  widestAmount,
   type Card,
   type Draft,
 } from './model';
-import { weekLine } from './week';
 
 const DAY = '2026-12-08'; // a Tuesday
 const def = (key: string): MetricDef => DEFS!.metrics.find((m) => m.metric.id === metricId(key))!;
@@ -135,13 +138,73 @@ test('the slider’s readout keeps its step’s decimals, in the page’s langua
   expect(readoutEnds(happy)).toEqual(['0,00', '10,00']);
   // An amount on a bar, between two limits: a time reads as one.
   const screen = { ...version('screen'), min: 0, max: 24, step: 0.25 };
-  expect([3.75, 0].map((n) => readout(screen, n))).toEqual(['3:45', '0:00']);
+  expect([3.75, 0].map((n) => readout(screen, n))).toEqual(['3 h 45', '0 min']);
 });
 
-test('a +1’s count of taps still being saved has room for 99 of them, whatever the step', () => {
-  expect(pendingWidest(1)).toBe('+99…');
-  expect(pendingWidest(0.25)).toBe('+24.75…');
-  expect(pendingWidest(0.125)).toBe('+12.375…');
+test('how each row is answered: one tap only where a day without one is a no', () => {
+  const how = (key: string, change?: (c: Card) => void) => {
+    const c = structuredClone(card(key));
+    change?.(c);
+    return howAnswered(c);
+  };
+  expect(['sleep', 'coffee', 'screen', 'happy', 'energy', 'anger'].map((k) => how(k))).toEqual(
+    ['typed', 'typed', 'typed', 'bar', 'bar', 'levels'], // Happiness has 41 values and Energy 10
+  );
+  expect(how('happy', (c) => (c.version.step = 0.2))).toBe('typed'); // 51 values
+  expect(how('happy', (c) => (c.version.step = 2))).toBe('values'); // 6 values
+  expect(how('sleep', (c) => (c.version.log_control = 'bar'))).toBe('bar');
+  expect(how('coffee', (c) => Object.assign(c.version, { input: 'increment', increment: 1 }))).toBe('tap');
+  // A yes or no: one tap when it is optional, also with a word of its own for yes.
+  expect(how('read')).toBe('tick');
+  // Two words when a day must be answered, when both words are the user's, or when the goal is "none at all".
+  expect(how('gym')).toBe('words');
+  expect(how('gym', (c) => (c.version.required = 0))).toBe('tick');
+  expect(how('read', (c) => (c.version.no_label = 'Home'))).toBe('words');
+  const none = new TestMetric({ name: 'Drinks' });
+  none.version(DAY, { type: 'bool' });
+  none.goal(DAY, { direction: 'none', target: null });
+  seedMetrics([none], []);
+  expect(howAnswered(cardOf(none.def, DAY)!)).toBe('words');
+});
+
+test('what the end of a row says: the answer, or a default in its place, never that nothing was answered', () => {
+  setLog([logged('2026-12-07', { sleep: 7.5, anger: 'Low', screen: 7.75, happy: 7, gym: 0 })]);
+  const said = (key: string, day = '2026-12-07', draft: Draft = {}) =>
+    saidOf(card(key, day), shownOf(card(key, day), draft), metricId(key) in draft);
+  expect(said('sleep')).toMatchObject({ answer: '7.5 h', shows: null });
+  expect(said('screen').answer).toBe('7 h 45');
+  expect(said('happy').answer).toBe('7');
+  expect(said('gym').answer).toBe('Not done');
+  expect(said('anger')).toMatchObject({ answer: 'Low', shows: null });
+  // Today, with nothing logged: only what has a default says it.
+  expect(['sleep', 'gym', 'happy'].map((k) => said(k, DAY))).toEqual(
+    Array(3).fill({ answer: null, shows: null, spoken: undefined }),
+  );
+  expect(said('coffee', DAY)).toMatchObject({ answer: null, shows: '0 cups' });
+  expect(said('anger', DAY)).toMatchObject({ answer: null, shows: 'None' });
+  // Touched, it is an answer.
+  expect(said('coffee', DAY, { [metricId('coffee')]: n(0) })).toMatchObject({ answer: '0 cups', shows: null });
+});
+
+test('a value logged with another measure says itself in its own, until it is changed', () => {
+  seedStore({
+    define: (rows) => {
+      rows.versions.push(
+        makeRows(TEST_PROFILE, NOW).version(metricId('sleep'), '2026-12-01', { unit: 'min', min: 0, max: 1440 }),
+      );
+    },
+    log: [logged('2026-12-07', { sleep: 7 })],
+  });
+  const c = card('sleep', '2026-12-07');
+  expect(saidOf(c, shownOf(c, {}), false).answer).toBe('7 h');
+  expect(saidOf(c, shownOf(c, { [metricId('sleep')]: n(430) }), true).answer).toBe('430 min');
+});
+
+test('a number keeps the room of the widest it can be written with those digits', () => {
+  expect(widestAmount(version('sleep'), 2)).toEqual(['88 h']);
+  expect(widestAmount({ ...version('sleep'), decimals: 1, min: -20 }, 3, false)).toEqual(['-888.8']);
+  expect(widestAmount(version('screen'), 2)).toEqual(['88 h 58']);
+  expect([0, 9.9, 10, -120.5].map(digitsOf)).toEqual([1, 1, 2, 3]);
 });
 
 test('the yes/no buttons say the metric’s own words, or "Done" and "Not done"', () => {
@@ -153,69 +216,6 @@ test('Today, Yesterday, then days ago', () => {
   expect(dayEyebrow('2026-12-08', '2026-12-08')).toBe('Today');
   expect(dayEyebrow('2026-12-07', '2026-12-08')).toBe('Yesterday');
   expect(dayEyebrow('2026-11-28', '2026-12-08')).toBe('10 days ago');
-});
-
-test('the This week line counts the saved days of the week and the open day’s draft, judged by its goal', () => {
-  setLog([
-    logged('2026-12-06', { sleep: 4, gym: 1, coffee: 9 }), // the Sunday before: another week
-    logged('2026-12-07', { sleep: 7, gym: 1, coffee: 3 }),
-  ]);
-  const line = (key: string, answer?: Answer) => weekLine(def(key), DAY, answer);
-  expect(line('sleep', n(9)).text).toBe('This week: average 8 h · goal 8 h or more');
-  expect(line('gym', n(1)).text).toBe('This week: 2 of 2 days · ideal 3 days');
-  expect(line('gym', n(1)).meter?.status).toBe('ok'); // the goal of 2 days met; the ideal of 3 not yet
-  expect(line('gym').text).toBe('This week: 1 of 2 days · ideal 3 days');
-  expect(line('coffee', n(2)).text).toBe('This week: 5 cups · goal at most 14 cups');
-  expect(line('happy').text).toBe('This week: no ratings yet');
-  expect(line('screen', n(3.75)).text).toBe('This week: average 3 h 45 min');
-  expect(line('anger').text).toBe('This week: 0 days');
-});
-
-test('a goal whose unit changed during the week: the line counts only what its goal counts', () => {
-  fakeToday('2026-12-11'); // a Friday
-  const walk = new TestMetric({ name: 'Walk' });
-  const v = walk.version('2026-11-30', { type: 'bool', when_blank: 'default', empty_value: 0 });
-  walk.goal('2026-11-30', { target: 1, every_days: 3 });
-  walk.goal('2026-12-09', { target: 1 }); // every day from Wednesday
-  seedMetrics(
-    [walk],
-    ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'].map((d) => loggedOn(d, [walk, typed(v, 1)])),
-  );
-  // Monday and Tuesday were times of "every 3 days": Wednesday and Thursday are the days of "every day".
-  expect(weekLine(walk.def, '2026-12-11', undefined).text).toBe('This week: 2 of 2 days');
-});
-
-test('a yes/no goal judged by the day: the line keeps the days, with no "goal 1 or more", in both languages', () => {
-  const walk = new TestMetric({ name: 'Walk' });
-  const v = walk.version('2026-11-30', { type: 'bool', when_blank: 'default', empty_value: 0 });
-  walk.goal('2026-11-30', { target: 1 }); // every day
-  seedMetrics([walk], [loggedOn('2026-12-07', [walk, typed(v, 0)])]);
-  expect(weekLine(walk.def, DAY, undefined).text).toBe('This week: 0 of 1 day');
-  try {
-    setLanguage('es');
-    expect(weekLine(walk.def, DAY, undefined).text).toBe('Esta semana: 0 de 1 día');
-  } finally {
-    setLanguage('en');
-  }
-});
-
-test('on its first day a daily goal says it starts today, with its goal; an open week later says nothing is judged yet', () => {
-  const walk = new TestMetric({ name: 'Walk' });
-  walk.version(DAY, { type: 'number', unit: 'km' });
-  walk.goal(DAY, { target: 5 }); // 5 km or more, every day
-  seedMetrics([walk], []);
-  expect(weekLine(walk.def, DAY, undefined).text).toBe('Starts today · Goal: 5 km or more a day');
-  try {
-    setLanguage('es');
-    expect(weekLine(walk.def, DAY, undefined).text).toBe('Empieza hoy · Objetivo: 5 km o más al día');
-  } finally {
-    setLanguage('en');
-  }
-  // Met today: the week counts it.
-  expect(weekLine(walk.def, DAY, n(6)).text).toBe('This week: 1 of 1 day · goal 5 km or more');
-  // The Monday after, still open: no "0 of 0 days".
-  fakeToday('2026-12-14');
-  expect(weekLine(walk.def, '2026-12-14', undefined).text).toBe('This week: no day judged yet · goal 5 km or more');
 });
 
 test('a category counts its yes answers and its answered values; a habit to cut down on is left out', () => {

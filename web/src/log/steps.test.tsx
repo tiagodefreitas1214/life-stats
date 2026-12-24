@@ -2,7 +2,7 @@
 // An amount's step on the Log, through the creator as the user meets it: a metric made from a template keeps the
 // template's step and time format (one press of + on Sleep is 0.5 h; Screen time takes "3:45"), in English and in
 // Spanish; the step never limits what is typed; the creator's previews use it; screen 2's Step field, hidden with +1,
-// raises Decimals when left; and a metric with 3 decimals shows its third on the card and in "This week".
+// raises Decimals when left; and a metric with 3 decimals shows its third in its row and in the line under its name.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { loggedDay } from '../data';
@@ -14,6 +14,7 @@ import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
 import type { TestDefs } from '../testing/definitions';
 import { memoryRepository, seedStore } from '../testing/fixtures';
+import { box, lineOf, openRow, says } from '../testing/rows';
 import { LogView } from './LogView';
 import { flushSave, loadDay, setDayUi } from './session';
 
@@ -49,8 +50,6 @@ afterEach(async () => {
 });
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-const box = (name: string) => screen.getByRole('textbox', { name }) as HTMLInputElement;
-const card = (name: string) => screen.getByText(name, { selector: '.name' }).closest('.metric') as HTMLElement;
 /** The stored value of the metric named `name` today. */
 const held = async (name: string) => {
   const made = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === name)!;
@@ -74,11 +73,13 @@ for (const lang of ['en', 'es'] as const) {
     const half = lang === 'en' ? '0.5' : '0,5';
 
     await choose(lang === 'en' ? 'sleep' : 'sueño', sleep);
-    // The preview inside the card on screen 4 uses the step too.
+    // The row previewed on screen 4 uses the step too.
     const preview = within(screen.getByRole('region', { name: t('editor.save.preview') }));
+    fireEvent.click(preview.getByRole('button', { expanded: false, name: new RegExp(t('row.add')) }));
     fireEvent.click(preview.getByRole('button', { name: t('log.increase', { name: sleep }) }));
     expect((preview.getByRole('textbox', { name: sleep }) as HTMLInputElement).value).toBe(half);
     await save();
+    openRow(sleep);
     press(t('log.increase', { name: sleep }));
     expect(box(sleep).value).toBe(half);
     await act(() => flushSave());
@@ -94,9 +95,9 @@ for (const lang of ['en', 'es'] as const) {
     await act(() => flushSave());
     expect(await held(screenTime)).toBe(3.75);
     fireEvent.blur(box(screenTime));
-    expect(box(screenTime).value).toBe('3:45');
+    expect(box(screenTime).value).toBe('3 h 45');
     press(t('log.increase', { name: screenTime }));
-    expect(box(screenTime).value).toBe('4:00');
+    expect(box(screenTime).value).toBe('4 h');
   });
 }
 
@@ -124,7 +125,7 @@ test('screen 2: a Step beside Decimals for a typed amount, hidden with +1; leavi
   expect(decimals().value).toBe('3');
 });
 
-test('a metric with 3 decimals shows its third on the card and in “This week”', async () => {
+test('a metric with 3 decimals shows its third in its row and in the line under its name', async () => {
   start([
     {
       key: 'dose',
@@ -133,8 +134,9 @@ test('a metric with 3 decimals shows its third on the card and in “This week�
       goal: { measure: 'total', direction: 'at_least', target: 2, period: 'week' },
     },
   ]);
+  openRow('Dose');
   for (let i = 0; i < 3; i++) press('Increase Dose');
   expect(box('Dose').value).toBe('0.375');
-  expect(card('Dose').textContent).toContain('0.375');
-  expect(within(card('Dose')).getByText(/^This week: /).textContent).toContain('0.375');
+  expect(says('Dose')).toBe('0.375 g');
+  expect(lineOf('Dose')).toBe('0.375 of 2 g, going well');
 });

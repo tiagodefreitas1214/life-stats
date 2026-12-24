@@ -4,7 +4,7 @@
 // answer is then changed from a day and for every day, and the older change undone from History; a value logged
 // before a same-day change of type still reads.
 import type { Locator, Page } from '@playwright/test';
-import { expect, openView, test } from './fixtures';
+import { expect, numberIn, openRow, openView, row as card, rowSays, test } from './fixtures';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 const next = (page: Page) => dialog(page).getByRole('button', { name: 'Next', exact: true }).click();
@@ -35,10 +35,9 @@ async function create(
   await expect(d).toBeHidden();
 }
 
-/** The Log card of a metric, by its name. */
-const card = (page: Page, name: string) =>
-  page.locator('[id^="card-"]').filter({ has: page.getByText(name, { exact: true }) });
 const buttons = (group: Locator) => group.getByRole('button').allTextContents();
+/** The buttons that answer a metric in its row, opened first where they are inside it. */
+const answers = async (page: Page, name: string) => buttons((await openRow(page, name)).getByRole('group', { name }));
 
 test('one metric of each answer: made from the Log, then on the Log, in Stats, in Records and in Settings', async ({
   page,
@@ -49,12 +48,15 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats, i
     page,
     'Meditated',
     /^Yes \/ no/,
-    (d) => d.getByRole('textbox', { name: 'Word for yes' }).fill('Sat'),
+    async (d) => {
+      await d.getByRole('textbox', { name: 'Word for yes' }).fill('Sat');
+      await d.getByRole('textbox', { name: 'Word for no' }).fill('Did not');
+    },
     (d) => d.getByRole('radio', { name: /^Number of days/ }).check(),
     async (d) => {
       await d.getByRole('searchbox', { name: 'Search icons' }).fill('meditation');
       await d.getByRole('radio', { name: 'Leaf' }).check();
-      await expect(d.getByRole('region', { name: 'Preview' }).locator('.name svg.icon')).toBeVisible();
+      await expect(d.getByRole('region', { name: 'Preview' }).locator('.place svg.icon')).toBeVisible();
     },
   );
   await create(
@@ -75,26 +77,18 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats, i
   await create(page, 'Noise', /^Levels/, undefined, (d) => d.getByRole('radio', { name: /^Stay under/ }).check());
 
   // The Log: each with its own control, and a value logged on one of them.
-  expect(await buttons(card(page, 'Meditated').getByRole('group', { name: 'Meditated' }))).toEqual(['Sat', 'Not done']);
-  await expect(card(page, 'Meditated').locator('.name svg.icon')).toBeVisible();
-  await expect(card(page, 'Pages read').getByRole('textbox', { name: 'Pages read' })).toBeVisible();
-  // Made today: its line says it starts today, with its goal, rather than "0 of 0 days".
-  await expect(card(page, 'Pages read')).toContainText('Starts today · Goal: 20 pages or more a day');
-  expect(await buttons(card(page, 'Calm').getByRole('group', { name: 'Calm' }))).toEqual(['1', '2', '3', '4', '5']);
-  expect(await buttons(card(page, 'Noise').getByRole('group', { name: 'Noise' }))).toEqual([
-    'None',
-    'Low',
-    'Moderate',
-    'High',
-  ]);
+  expect(await buttons(card(page, 'Meditated').getByRole('group', { name: 'Meditated' }))).toEqual(['Sat', 'Did not']);
+  await expect(card(page, 'Meditated').locator('.place svg.icon')).toBeVisible();
+  // Made today, it already has its ring and its goal in words, and no "0 of 0 days".
+  await expect(card(page, 'Pages read').locator('.line')).toHaveText(/^20 pages or more a day, going well/);
+  await expect(await numberIn(page, 'Pages read')).toBeVisible();
+  expect(await answers(page, 'Noise')).toEqual(['None', 'Low', 'Moderate', 'High']);
+  expect(await answers(page, 'Calm')).toEqual(['1', '2', '3', '4', '5']);
   await card(page, 'Calm').getByRole('button', { name: '4', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved for' })).toBeVisible();
 
   await page.reload();
-  await expect(card(page, 'Calm').getByRole('button', { name: '4', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(rowSays(page, 'Calm')).toHaveText('4');
 
   const names = ['Meditated', 'Pages read', 'Calm', 'Noise'];
   await openView(page, 'stats');
@@ -191,8 +185,10 @@ test('a rating’s range changed from a past day: what changes is said before sa
   await d.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(d).toBeHidden();
 
+  await openRow(page, 'Energy');
   await expect(energy.getByRole('slider', { name: 'Energy' })).toHaveAttribute('max', '20');
   await page.reload();
+  await openRow(page, 'Energy');
   await expect(energy.getByRole('slider', { name: 'Energy' })).toHaveAttribute('max', '20');
 });
 
@@ -255,10 +251,8 @@ test('each answer changed from a day and for every day, then the older change un
     await d.getByRole('textbox', { name: 'Word for yes' }).fill('Stretched it');
   });
   await undoOlder(page, 'Stretched');
-  expect(await buttons(card(page, 'Stretched').getByRole('group', { name: 'Stretched' }))).toEqual([
-    'Stretched it',
-    'Not done',
-  ]);
+  // Optional again, one tap is all it takes: a circle, said with the word that was kept.
+  await expect(card(page, 'Stretched').getByRole('button', { name: 'Stretched it: Stretched' })).toBeVisible();
   await fromMenu(page, 'Stretched', 'Edit');
   await expect(dialog(page).getByRole('switch', { name: 'Required' })).not.toBeChecked();
   await page.keyboard.press('Escape'); // nothing typed: it closes at once
@@ -276,6 +270,7 @@ test('each answer changed from a day and for every day, then the older change un
     await d.getByRole('textbox', { name: 'Name' }).fill('Book pages');
   });
   await undoOlder(page, 'Book pages', /the break in the charts goes/);
+  await openRow(page, 'Book pages');
   await expect(card(page, 'Book pages').locator('.unit')).toHaveText('pages');
 
   // A rating: a new range from today, then its name; the undo brings the old range back under the new name.
@@ -288,19 +283,13 @@ test('each answer changed from a day and for every day, then the older change un
     await onScreen(d, '2 Answer');
     await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('7');
   });
-  expect(await buttons(card(page, 'Calm').getByRole('group', { name: 'Calm' }))).toHaveLength(7);
+  expect(await answers(page, 'Calm')).toHaveLength(7);
   await edit(page, 'Calm', async (d) => {
     await onScreen(d, '1 Name');
     await d.getByRole('textbox', { name: 'Name' }).fill('Calmness');
   });
   await undoOlder(page, 'Calmness', /a new version, 1 to 5\./);
-  expect(await buttons(card(page, 'Calmness').getByRole('group', { name: 'Calmness' }))).toEqual([
-    '1',
-    '2',
-    '3',
-    '4',
-    '5',
-  ]);
+  expect(await answers(page, 'Calmness')).toEqual(['1', '2', '3', '4', '5']);
 
   // Levels: one added from today, then another renamed; the undo takes the added one away and keeps the new name.
   await create(page, 'Noise', /^Levels/);
@@ -314,14 +303,10 @@ test('each answer changed from a day and for every day, then the older change un
     await d.getByRole('textbox', { name: 'Name of level 2' }).fill('Quiet');
   });
   await undoOlder(page, 'Noise');
-  expect(await buttons(card(page, 'Noise').getByRole('group', { name: 'Noise' }))).toEqual([
-    'None',
-    'Quiet',
-    'Moderate',
-    'High',
-  ]);
+  expect(await answers(page, 'Noise')).toEqual(['None', 'Quiet', 'Moderate', 'High']);
 
   await page.reload();
+  await openRow(page, 'Calmness');
   await expect(card(page, 'Calmness').getByRole('button', { name: '5', exact: true })).toBeVisible();
   await expect(card(page, 'Calmness').getByRole('button', { name: '6', exact: true })).toHaveCount(0);
 });
@@ -329,9 +314,9 @@ test('each answer changed from a day and for every day, then the older change un
 test('a value logged, then the type changed the same day: the value still reads, with its mark', async ({ page }) => {
   await openView(page, 'today');
   await create(page, 'Glasses', /^Amount/);
-  const box = card(page, 'Glasses').getByRole('textbox', { name: 'Glasses' });
+  const box = await numberIn(page, 'Glasses');
   await box.fill('3');
-  await box.press('Tab');
+  await box.press('Enter'); // closes the row
   await expect(page.getByRole('status').filter({ hasText: 'Saved for' })).toBeVisible();
 
   await fromMenu(page, 'Glasses', 'Edit');
@@ -347,7 +332,7 @@ test('a value logged, then the type changed the same day: the value still reads,
     if (reload) await page.reload();
     const glasses = card(page, 'Glasses');
     await expect(glasses).toContainText('Logged when it was measured another way');
-    await expect(glasses).toContainText('3');
+    await expect(rowSays(page, 'Glasses')).toHaveText('3');
   }
 });
 

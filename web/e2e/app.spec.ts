@@ -1,7 +1,7 @@
 // The reference end-to-end tests of plan step 3.3: what a person does in the app, on the demo's made-up data. They
 // are the safety net for the move to React (steps 3.5 and 3.6), so they find things by role and visible text, which
 // the new views keep, rather than by the old views' ids and classes.
-import { TABS, choose, expect, openView, selectedTab, test, useSettings } from './fixtures';
+import { TABS, choose, expect, openView, rowSays, selectedTab, test, useSettings } from './fixtures';
 
 test('every section opens, and the address brings you back to it after a reload', async ({ page }) => {
   await page.goto('/');
@@ -17,13 +17,13 @@ test('every section opens, and the address brings you back to it after a reload'
 
 test('a logged value is saved and still there after a reload', async ({ page }) => {
   await openView(page, 'today');
-  const coffee = page.getByRole('textbox', { name: 'Coffee', exact: true });
-  const before = Number((await coffee.inputValue()) || 0);
-  await page.getByRole('button', { name: 'Add 1 to Coffee' }).click();
-  await page.getByRole('button', { name: 'Add 1 to Coffee' }).click();
+  const coffee = rowSays(page, 'Coffee');
+  const before = Number(await coffee.textContent());
+  await page.getByRole('button', { name: 'Add 1: Coffee' }).click();
+  await page.getByRole('button', { name: 'Add 1: Coffee' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
   await page.reload();
-  await expect(coffee).toHaveValue(String(before + 2));
+  await expect(coffee).toHaveText(String(before + 2));
 });
 
 test('Stats charts a metric and shows every metric of the range', async ({ page }) => {
@@ -101,7 +101,7 @@ test('a second tab finds the app open in the first, and the first keeps working'
   // It waits a few seconds for the first to let go, as a reload's new page does, then says so.
   await expect(second.getByRole('alert')).toHaveText(/already open in another tab or window/, { timeout: 15_000 });
   await second.close();
-  await page.getByRole('button', { name: 'Add 1 to Coffee' }).click();
+  await page.getByRole('button', { name: 'Add 1: Coffee' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
 });
 

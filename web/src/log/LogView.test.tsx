@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// The Log tab as the user meets it, on the fake repository: the day bar, every kind of control (a default only a hint
-// until pressed), saving only what was touched, Retry, deleting a day, the mark on a value logged another way, the
-// missing-data reminder, the lists' chips, pausing (step 5.11a), skipping a card's day or the whole day (5.11b), and
+// The Log tab as the user meets it, on the fake repository: the day bar, every way to answer a row (one tap, two words,
+// or what opens in it, one row at a time; a default only shown until it is kept), saving only what was touched, Retry,
+// deleting a day, the mark on a value logged another way, the missing-data reminder, the lists' chips, pausing (step 5.11a), skipping a card's day or the whole day (5.11b), and
 // "Next: Gym" once the metric it comes after is answered (5.12).
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -22,6 +22,7 @@ import {
   type Seed,
 } from '../testing/fixtures';
 import { TEST_DEFS } from '../testing/definitions';
+import { box, lineOf, openRow, rowOf as card, says, type as typeIn } from '../testing/rows';
 import { levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import { longDate } from '../util';
@@ -66,8 +67,8 @@ const settle = (action: () => void) =>
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 const status = () => screen.getByRole('status').textContent;
-const card = (name: string) => screen.getByText(name, { selector: '.name' }).closest('.metric') as HTMLElement;
-const box = (name: string) => screen.getByRole('textbox', { name }) as HTMLInputElement;
+/** A control of a row, opening it first. */
+const inRow = (name: string, label: string | RegExp) => within(openRow(name)).getByRole('button', { name: label });
 /** A button by its words, also while it is hidden (a hidden button has no accessible name to find it by). */
 const button = (text: string) => screen.getByText(text, { selector: 'button' });
 /** A metric's typed number on a day, as the store holds it after a save. */
@@ -105,64 +106,127 @@ test('picking a date opens it', async () => {
   expect(screen.getByText('7 days ago', { selector: '.eyebrow' })).toBeTruthy();
 });
 
-test('a yes/no has neither answer pressed on a new day; pressing one stores it, pressing it again takes it back', async () => {
+test('opening a row stores nothing, and never says that nothing was answered; one row is open at a time', async () => {
   render(<LogView />);
-  const gym = within(card('Gym')).getByRole('group', { name: 'Gym' });
-  expect(
-    within(gym)
-      .getAllByRole('button')
-      .map((b) => b.textContent),
-  ).toEqual(['Done', 'Not done']);
-  expect(pressed(gym)).toEqual([]);
-  fireEvent.click(within(gym).getByRole('button', { name: 'Done' }));
-  expect(pressed(gym)).toEqual(['Done']);
-  expect(status()).toBe('Saving…');
+  const open = () => [...document.querySelectorAll('.metric.is-open .name')].map((n) => n.textContent);
+  expect(open()).toEqual([]);
+  // Before anything is touched: a button that says what it does, or the default in quiet text.
+  expect(['Sleep', 'Coffee', 'Screen time', 'Happiness', 'Anger'].map(says)).toEqual([
+    'Add',
+    '0 cups',
+    'Add',
+    'Rate',
+    'None',
+  ]);
+  for (const name of ['Sleep', 'Coffee', 'Happiness', 'Energy', 'Anger']) {
+    openRow(name);
+    expect(open()).toEqual([name]);
+  }
+  expect(document.getElementById('metrics')!.textContent).not.toMatch(/not (answered|rated|logged)|yet/i);
+  // Its cross closes it, and so does Esc, with the focus back on its button.
+  fireEvent.click(inRow('Sleep', 'Close: Sleep'));
+  expect(open()).toEqual([]);
+  fireEvent.keyDown(box('Sleep'), { key: 'Escape' });
+  expect(open()).toEqual([]);
+  expect(document.activeElement).toBe(card('Sleep').querySelector('.answer button'));
   await save();
-  expect(status()).toBe('Saved for 8 Dec at 12:00');
-  expect(held('2026-12-08', 'gym')).toBe(1);
-  fireEvent.click(within(gym).getByRole('button', { name: 'Done' }));
-  expect(pressed(gym)).toEqual([]);
-  await save();
-  expect(loggedDay('2026-12-08')).toBeUndefined(); // taken back: nothing stored
-  // The metric's own words where it has them.
-  const reading = within(card('Reading')).getByRole('group', { name: 'Reading' });
-  expect(
-    within(reading)
-      .getAllByRole('button')
-      .map((b) => b.textContent),
-  ).toEqual(['Read today', 'Not done']);
+  expect(loggedDay('2026-12-08')).toBeUndefined();
+  expect(await repo.getLog({ from: '2026-12-08' })).toEqual([]);
 });
 
-test('a yes/no’s default is a hint until pressed; pressing it stores it, pressing it again takes it back', async () => {
-  seedStore({
-    define: (rows) => Object.assign(versionOf(rows, 'read'), { when_blank: 'default', empty_value: 0 }),
-    repository: repo,
-  });
+test('with a mouse what opens is ready to use; with a finger no keyboard comes up unasked', () => {
+  const pointer = (fine: boolean) =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((q: string) => ({ matches: fine && q.includes('fine') })),
+    );
   render(<LogView />);
-  const reading = within(card('Reading')).getByRole('group', { name: 'Reading' });
-  const no = within(reading).getByRole('button', { name: 'Not done' });
-  expect(pressed(reading)).toEqual([]);
-  expect(no.classList.contains('suggested')).toBe(true);
-  expect(no.title).toBe('What a day with nothing logged shows: press it to log it');
-  fireEvent.click(no);
-  expect(pressed(reading)).toEqual(['Not done']);
-  expect(no.classList.contains('suggested')).toBe(false);
+  pointer(true);
+  const typing = box('Sleep');
+  expect(document.activeElement).toBe(typing);
+  openRow('Happiness');
+  expect(document.activeElement).toBe(within(card('Happiness')).getByRole('slider'));
+  pointer(false);
+  const sleep = box('Sleep');
+  expect(document.activeElement).not.toBe(sleep);
+  vi.unstubAllGlobals();
+});
+
+test('an optional yes/no is one circle: a tap says yes, another takes it back, and no "no" is ever stored', async () => {
+  render(<LogView />);
+  const reading = within(card('Reading')).getByRole('button', { name: 'Read today: Reading' });
+  expect(within(card('Reading')).queryByRole('button', { name: 'Not done' })).toBeNull();
+  expect(reading.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(reading);
+  expect(reading.getAttribute('aria-pressed')).toBe('true');
   await save();
-  expect(held('2026-12-08', 'read')).toBe(0);
-  fireEvent.click(no);
-  expect(pressed(reading)).toEqual([]);
+  expect(held('2026-12-08', 'read')).toBe(1);
+  fireEvent.click(reading);
   await save();
   expect(loggedDay('2026-12-08')).toBeUndefined();
 });
 
-test('amounts: a default shows as the placeholder, − and + step from it, typing is kept until the box is left', async () => {
+test('a required yes/no keeps two answers; answered, it shows its word, which opens both again', async () => {
   render(<LogView />);
+  const words = () => within(card('Gym')).getByRole('group', { name: 'Gym' });
+  const names = () =>
+    within(words())
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+  expect(names()).toEqual(['Done', 'Not done']);
+  expect(pressed(words())).toEqual([]);
+  fireEvent.click(within(words()).getByRole('button', { name: 'Not done' }));
+  expect(says('Gym')).toBe('Not done');
+  expect(within(card('Gym')).queryByRole('group', { name: 'Gym' })).toBeNull();
+  expect(status()).toBe('Saving…');
+  await save();
+  expect(status()).toBe('Saved for 8 Dec at 12:00');
+  expect(held('2026-12-08', 'gym')).toBe(0);
+  // Its word opens both, and pressing the chosen one takes it back.
+  openRow('Gym');
+  expect(names()).toEqual(['Done', 'Not done']);
+  expect(pressed(words())).toEqual(['Not done']);
+  fireEvent.click(within(words()).getByRole('button', { name: 'Not done' }));
+  expect(pressed(words())).toEqual([]);
+  await save();
+  expect(loggedDay('2026-12-08')).toBeUndefined(); // taken back: nothing stored
+});
+
+test('"none at all" keeps two answers too, and so do two words of the user’s own, the default one in quiet text', () => {
+  seedStore({
+    define: (rows) => {
+      Object.assign(versionOf(rows, 'read'), {
+        yes_label: 'Office',
+        no_label: 'Home',
+        when_blank: 'default',
+        empty_value: 0,
+      });
+      Object.assign(versionOf(rows, 'gym'), { required: 0, yes_label: 'Had one', no_label: null });
+      const goal = rows.goals.find((g) => g.metric_id === metricId('gym'))!;
+      Object.assign(goal, { direction: 'none', target: null, days_count: null, days_limit: null, ideal: null });
+    },
+    repository: repo,
+  });
+  render(<LogView />);
+  const words = (name: string) => within(within(card(name)).getByRole('group', { name })).getAllByRole('button');
+  expect(words('Gym').map((b) => b.textContent)).toEqual(['Had one', 'Not done']);
+  expect(words('Reading').map((b) => [b.textContent, b.classList.contains('is-default')])).toEqual([
+    ['Office', false],
+    ['Home', true],
+  ]);
+  expect(words('Reading').map((b) => b.hasAttribute('data-user-text'))).toEqual([true, true]);
+});
+
+test('amounts: a default shows in quiet text, − and + step from it, typing is kept until the box is left', async () => {
+  render(<LogView />);
+  expect(card('Coffee').querySelector('.btn-row')!.classList.contains('is-default')).toBe(true);
   expect(box('Coffee').value).toBe('');
   expect(box('Coffee').placeholder).toBe('0');
-  fireEvent.click(screen.getByRole('button', { name: 'Increase Coffee' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Increase Coffee' }));
+  fireEvent.click(inRow('Coffee', 'Increase Coffee'));
+  fireEvent.click(inRow('Coffee', 'Increase Coffee'));
   expect(box('Coffee').value).toBe('2');
-  fireEvent.click(screen.getByRole('button', { name: 'Decrease Sleep' }));
+  expect(says('Coffee')).toBe('2 cups');
+  fireEvent.click(inRow('Sleep', 'Decrease Sleep'));
   expect(box('Sleep').value).toBe('0'); // blank counts as 0, and min holds
 
   fireEvent.focus(box('Sleep'));
@@ -170,147 +234,171 @@ test('amounts: a default shows as the placeholder, − and + step from it, typin
   expect(box('Sleep').value).toBe('7,5');
   fireEvent.blur(box('Sleep'));
   expect(box('Sleep').value).toBe('7.5');
-  fireEvent.change(box('Sleep'), { target: { value: '30' } });
-  fireEvent.blur(box('Sleep'));
+  typeIn('Sleep', '30');
   expect(box('Sleep').value).toBe('24');
-  fireEvent.change(box('Sleep'), { target: { value: '' } });
-  fireEvent.blur(box('Sleep'));
+  typeIn('Sleep', '');
   expect(box('Sleep').value).toBe('');
   await save();
   expect(held('2026-12-08', 'coffee')).toBe(2);
   expect(Object.keys(loggedDay('2026-12-08')?.values ?? {})).toEqual([metricId('coffee')]); // a blank isn't stored
+  // Clear takes the answer back too, and goes with it.
+  typeIn('Sleep', '8');
+  fireEvent.click(inRow('Sleep', 'Clear'));
+  expect(within(card('Sleep')).queryByRole('button', { name: 'Clear' })).toBeNull();
+  // Enter closes the row, the answer on its button.
+  typeIn('Sleep', '8');
+  fireEvent.keyDown(box('Sleep'), { key: 'Enter' });
+  expect(card('Sleep').classList.contains('is-open')).toBe(false);
+  expect(says('Sleep')).toBe('8 h');
 });
 
-test('a metric that keeps its last value shows it as the placeholder, and says which day it is from', () => {
+test('the check of an open row keeps what the day shows: a default, or the last value; nothing before that', async () => {
   seedStore({
     define: (rows) => void (versionOf(rows, 'screen').when_blank = 'last'),
     log: [logged('2026-12-05', { screen: 3.75 })],
     repository: repo,
   });
   render(<LogView />);
+  // The last value in quiet text, with the day it is from.
+  expect(says('Screen time')).toBe('3 h 45');
+  expect(lineOf('Screen time')).toContain('from 5 Dec');
   expect(box('Screen time').value).toBe('');
-  expect(box('Screen time').placeholder).toBe('3:45');
-  expect(within(card('Screen time')).getByText('Last logged on 5 Dec: shown until you log this day')).toBeTruthy();
-  fireEvent.change(box('Screen time'), { target: { value: '2:00' } });
-  expect(within(card('Screen time')).queryByText(/^Last logged on/)).toBeNull();
-});
-
-test('times take 3h45, 3:45 or 45m and show as h:mm', async () => {
-  render(<LogView />);
-  const screenTime = box('Screen time');
-  expect(screenTime.placeholder).toBe('h:mm');
-  expect(within(card('Screen time')).getByText('h:min')).toBeTruthy();
-  fireEvent.change(screenTime, { target: { value: '3h45' } });
-  fireEvent.blur(screenTime);
-  expect(screenTime.value).toBe('3:45');
-  fireEvent.change(screenTime, { target: { value: '45m' } });
-  fireEvent.blur(screenTime);
-  expect(screenTime.value).toBe('0:45');
+  expect(box('Screen time').placeholder).toBe('3 h 45');
+  expect(card('Screen time').textContent).toContain('Last logged on 5 Dec.');
   await save();
-  expect(held('2026-12-08', 'screen')).toBe(0.75);
+  expect(loggedDay('2026-12-08')).toBeUndefined();
+  fireEvent.click(inRow('Screen time', 'Keep 3 h 45: Screen time'));
+  expect(card('Screen time').classList.contains('is-open')).toBe(false);
+  fireEvent.click(inRow('Anger', 'Keep None: Anger'));
+  await save();
+  expect(held('2026-12-08', 'screen')).toBe(3.75);
+  expect(loggedDay('2026-12-08')?.values[metricId('anger')]?.level_id).toBe(levelId('anger', 'None'));
+  // Kept, it is this day's answer: no longer "from".
+  expect(lineOf('Screen time')).not.toContain('from');
+  // A row with nothing to keep only closes: a cross, not a check.
+  openRow('Sleep');
+  fireEvent.click(within(card('Sleep')).getByRole('button', { name: 'Close: Sleep' }));
+  expect(loggedDay('2026-12-08')?.values[metricId('sleep')]).toBeUndefined();
 });
 
-test('a fine rating stays "not rated" until touched, never 0; a tap rates it; Clear unrates it', async () => {
+test('times take 3h45, 3:45 or 45m in the same box as any amount', async () => {
   render(<LogView />);
-  const happy = card('Happiness');
-  const slider = within(happy).getByRole('slider', { name: 'Happiness' }) as HTMLInputElement;
-  expect(happy.querySelector('.slider')?.classList.contains('unset')).toBe(true);
-  expect(within(happy).getByText('not rated — drag to rate')).toBeTruthy();
-  expect(slider.title).toBe('not rated — drag to rate');
-  expect(within(happy).queryByText('/ 10')).toBeNull(); // the words take its place
-  expect(within(happy).queryByRole('button', { name: 'Clear' })).toBeNull(); // and there is nothing to clear
-  expect(slider.value).toBe('5');
+  typeIn('Screen time', '3h45');
+  expect(box('Screen time').value).toBe('3 h 45');
+  typeIn('Screen time', '45m');
+  expect(box('Screen time').value).toBe('45 min');
+  typeIn('Screen time', '7:05');
+  expect(says('Screen time')).toBe('7 h 05');
+  await save();
+  expect(held('2026-12-08', 'screen')).toBeCloseTo(7 + 5 / 60, 2);
+});
 
-  fireEvent.click(slider); // tapping the waiting thumb rates it there
-  expect(happy.querySelector('.slider')?.classList.contains('unset')).toBe(false);
-  expect(within(happy).queryByText('not rated — drag to rate')).toBeNull();
-  expect(slider.title).toBe('');
-  expect(within(happy).getByText('/ 10')).toBeTruthy();
-  expect(happy.querySelector('.readout')?.textContent).toBe('5.00'); // the step's decimals, so the digits stay put
-  // Its box is as wide as both ends of the range, drawn unseen in its place (style.css `.steady`).
-  expect({ ...(happy.querySelector('.readout') as HTMLElement).dataset }).toEqual({ widest: '0.00', widest2: '10.00' });
+test('quick values: the user’s own usual ones, a press each; none for a metric just begun', async () => {
+  const nights = { '2026-12-02': 7, '2026-12-03': 7, '2026-12-04': 8, '2026-12-05': 6.5, '2026-12-06': 8 };
+  seedStore({ log: Object.entries(nights).map(([day, sleep]) => logged(day, { sleep })), repository: repo });
+  render(<LogView />);
+  const quick = within(openRow('Sleep')).getByRole('group', { name: 'Your usual values' });
+  const values = within(quick).getAllByRole('button');
+  expect(values.map((b) => b.textContent)).toEqual(['6.5 h', '7 h', '8 h']);
+  fireEvent.click(values[1]!);
+  expect(box('Sleep').value).toBe('7');
+  await save();
+  expect(held('2026-12-08', 'sleep')).toBe(7);
+  expect(within(openRow('Coffee')).queryByRole('group', { name: 'Your usual values' })).toBeNull();
+});
 
+test('a bar waits in the middle and stores nothing until it is touched; Clear puts it back', async () => {
+  render(<LogView />);
+  const happy = openRow('Happiness');
+  const slider = within(happy).getByRole<HTMLInputElement>('slider', { name: 'Happiness' });
+  const unset = () => slider.closest('.slide')!.classList.contains('is-untouched');
+  expect([slider.value, unset(), box('Happiness').value]).toEqual(['5', true, '']);
+  expect(within(happy).queryByRole('button', { name: 'Clear' })).toBeNull(); // nothing to clear
+  fireEvent.click(slider); // tapping the waiting handle rates it there
+  expect([slider.value, unset(), box('Happiness').value]).toEqual(['5', false, '5.00']); // its step's decimals
   fireEvent.change(slider, { target: { value: '7.25' } });
-  expect(happy.querySelector('.readout')?.textContent).toBe('7.25');
-  fireEvent.click(within(happy).getByRole('button', { name: 'Increase Happiness' }));
-  expect(happy.querySelector('.readout')?.textContent).toBe('7.50');
+  expect(box('Happiness').value).toBe('7.25');
+  fireEvent.click(inRow('Happiness', 'Increase Happiness'));
+  expect(box('Happiness').value).toBe('7.50');
   await save();
   expect(held('2026-12-08', 'happy')).toBe(7.5);
-
-  fireEvent.click(within(happy).getByRole('button', { name: 'Clear' }));
-  expect(happy.querySelector('.slider')?.classList.contains('unset')).toBe(true);
-  // With nothing to clear, Clear isn't there: the bar has the focus, and "Next" finds a control that shows.
+  fireEvent.click(inRow('Happiness', 'Clear'));
+  expect(unset()).toBe(true);
+  // Clear goes with the value: the bar has the focus.
   expect(within(happy).queryByRole('button', { name: 'Clear' })).toBeNull();
-  expect(document.activeElement).toBe(happy.querySelector('input[type="range"]'));
-  expect(within(happy).getByText('not rated — drag to rate')).toBeTruthy();
-  expect(slider.title).toBe('not rated — drag to rate');
+  expect(document.activeElement).toBe(slider);
   await save();
-  expect(loggedDay('2026-12-08')).toBeUndefined(); // unrated: no value stored
+  expect(loggedDay('2026-12-08')).toBeUndefined();
 });
 
-test('a rating with up to 7 values: one button per value, in its own step; pressing the chosen one again clears it', () => {
+test('a rating with up to 7 values: one button per value, in its own step; the one pressed closes the row', () => {
   const energy = defOf('energy');
   putMetric({ ...energy, versions: energy.versions.map((v) => ({ ...v, min: 0, max: 3, step: 0.5 })) });
   render(<LogView />);
-  const group = within(card('Energy')).getByRole('group', { name: 'Energy' });
-  const buttons = within(group).getAllByRole('button');
-  expect(buttons.map((b) => b.textContent)).toEqual(['0', '0.5', '1', '1.5', '2', '2.5', '3']);
-  fireEvent.click(buttons[3]!);
-  expect(buttons[3]!.getAttribute('aria-pressed')).toBe('true');
-  fireEvent.click(buttons[3]!);
-  expect(buttons.every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
+  const buttons = () => within(within(openRow('Energy')).getByRole('group', { name: 'Energy' })).getAllByRole('button');
+  expect(buttons().map((b) => b.textContent)).toEqual(['0', '0.5', '1', '1.5', '2', '2.5', '3']);
+  fireEvent.click(buttons()[3]!);
+  expect(card('Energy').classList.contains('is-open')).toBe(false);
+  expect(says('Energy')).toBe('1.5');
+  expect(document.activeElement).toBe(card('Energy').querySelector('.btn-row'));
+  // The chosen one, pressed again, takes it back.
+  expect(buttons()[3]!.getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(buttons()[3]!);
+  expect(says('Energy')).toBe('Rate');
 });
 
-test('a rating with more than 7 values (1 to 10 in whole steps) gets the slider, in its own step', () => {
+test('a rating with more than 7 values (1 to 10 in whole steps) gets the bar, in its own step', () => {
   render(<LogView />);
-  const slider = within(card('Energy')).getByRole('slider', { name: 'Energy' }) as HTMLInputElement;
+  const slider = within(openRow('Energy')).getByRole<HTMLInputElement>('slider', { name: 'Energy' });
   expect([slider.min, slider.max, slider.step]).toEqual(['1', '10', '1']);
 });
 
-test('a level named only with an emoji is said, and found, with its description; its tooltip stays', async () => {
+test('a level named only with an emoji is said, and found, with its description; its tooltip stays', () => {
   seedStore({ define: (rows) => wordlessLevels(rows, 'anger', ANGER_FACES) });
   render(<LogView />);
-  const anger = within(card('Anger')).getByRole('group', { name: 'Anger' });
-  const angry = within(anger).getByRole('button', { name: '😠 A while' });
+  const angry = inRow('Anger', '😠 A while');
   expect(angry.textContent).toBe('😠');
   expect(angry.title).toBe('A while');
   fireEvent.click(angry);
-  expect(pressed(anger)).toEqual(['😠']);
+  expect(says('Anger')).toBe('😠');
+  expect(within(card('Anger')).getByRole('button', { name: '😠 A while, change it: Anger' })).toBeTruthy();
   // A name with words is said alone: its description is the tooltip.
-  seedStore();
+  act(() => seedStore());
   expect(screen.queryByRole('button', { name: 'Moderate A while' })).toBeNull();
 });
 
-test('levels: none is chosen on a new day, the lowest is the hint; pressing the chosen one again takes it back', async () => {
+test('levels: the lowest shows in quiet text on a new day; one press answers, the chosen one again takes it back', async () => {
   render(<LogView />);
-  const anger = () => within(card('Anger')).getByRole('group', { name: 'Anger' });
-  const none = () => within(anger()).getByRole('button', { name: 'None' });
+  const anger = () => within(openRow('Anger')).getByRole('group', { name: 'Anger' });
+  const level = (name: string) => within(anger()).getByRole('button', { name });
+  expect(says('Anger')).toBe('None');
+  expect(card('Anger').querySelector('.btn-row')!.classList.contains('is-default')).toBe(true);
   expect(pressed(anger())).toEqual([]);
-  expect(none().classList.contains('suggested')).toBe(true);
-  expect(none().title).toBe('What a day with nothing logged shows: press it to log it');
-  expect(within(anger()).getByRole('button', { name: 'High' }).title).toBe('Most of the day');
-  fireEvent.click(within(anger()).getByRole('button', { name: 'Moderate' }));
+  expect(level('None').classList.contains('is-default')).toBe(true);
+  expect(level('High').title).toBe('Most of the day');
+  fireEvent.click(level('Moderate'));
+  expect(says('Anger')).toBe('Moderate');
   expect(pressed(anger())).toEqual(['Moderate']);
-  fireEvent.click(within(anger()).getByRole('button', { name: 'Moderate' }));
+  fireEvent.click(level('Moderate'));
   expect(pressed(anger())).toEqual([]);
-  fireEvent.click(none());
+  fireEvent.click(level('None'));
   await save();
   expect(loggedDay('2026-12-08')?.values[metricId('anger')]?.level_id).toBe(levelId('anger', 'None'));
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Previous day' })));
-  expect(pressed(anger())).toEqual(['Low']);
+  expect(says('Anger')).toBe('Low');
+  expect(card('Anger').classList.contains('is-open')).toBe(false); // a day opens with every row closed
 });
 
-test('the category counts and the This week lines follow the draft before it is saved', () => {
+test('the category counts, the rings and the lines follow the draft before it is saved', () => {
   render(<LogView />);
   const count = document.querySelector('section.cat .catcount')!; // Body's, the first category
   expect(count.textContent).toBe('0 / 4 done'); // coffee's 0 is only a hint
+  const ring = () => card('Gym').querySelector('.ring')!.getAttribute('data-state');
+  expect([ring(), lineOf('Gym')]).toEqual(['going', '1 of 2 days, going well']);
   fireEvent.click(within(card('Gym')).getByRole('button', { name: 'Done' }));
   expect(count.textContent).toBe('1 / 4 done');
-  expect(within(card('Gym')).getByText('This week: 2 of 2 days · ideal 3 days')).toBeTruthy();
-  expect(card('Gym').querySelector('.meter')).not.toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Increase Sleep' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Increase Screen time' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Increase Coffee' }));
+  expect([ring(), lineOf('Gym')]).toEqual(['met', '2 of 2 days, goal met · ideal 3 days']);
+  for (const name of ['Sleep', 'Screen time', 'Coffee']) fireEvent.click(inRow(name, 'Increase ' + name));
   expect(count.classList.contains('full')).toBe(true);
   expect(count.textContent).toBe('4 / 4 done');
 });
@@ -331,8 +419,9 @@ test('a value logged when the metric was measured another way says so', () => {
   unmount();
   loadDay('2026-12-07');
   render(<LogView />);
-  expect(within(card('Sleep')).getByText('Logged when it was measured another way')).toBeTruthy();
-  expect(within(card('Sleep')).getByText('min')).toBeTruthy(); // drawn with the version of its day
+  expect(lineOf('Sleep')).toContain('Logged when it was measured another way');
+  expect(says('Sleep')).toBe('7 h'); // the value in its own measure
+  expect(within(openRow('Sleep')).getByText('min')).toBeTruthy(); // and typed with the version of its day
 });
 
 test('a save that fails says why, keeps the value, and Retry saves it', async () => {
@@ -340,7 +429,7 @@ test('a save that fails says why, keeps the value, and Retry saves it', async ()
   render(<LogView />);
   const retry = button('Retry');
   expect(retry.hidden).toBe(true);
-  fireEvent.click(screen.getByRole('button', { name: 'Increase Coffee' }));
+  fireEvent.click(inRow('Coffee', 'Increase Coffee'));
   await save();
   expect(status()).toBe("Not saved: can't reach the tracker server");
   expect(retry.hidden).toBe(false);
@@ -362,18 +451,17 @@ test('a value the server refuses is not saved, with its reason', async () => {
 test('Delete this day asks first, then empties the day', async () => {
   render(<LogView />);
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Previous day' })));
-  expect(box('Sleep').value).toBe('7');
+  expect(says('Sleep')).toBe('7 h');
 
   confirm.mockReturnValueOnce(false);
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Delete this day' })));
-  expect(box('Sleep').value).toBe('7');
+  expect(says('Sleep')).toBe('7 h');
 
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Delete this day' })));
   expect(confirm).toHaveBeenLastCalledWith('Delete everything logged for Monday, 7 December 2026?');
   expect(status()).toBe('Deleted');
-  expect(box('Sleep').value).toBe('');
-  expect(box('Coffee').value).toBe('');
-  expect(box('Coffee').placeholder).toBe('0');
+  expect(says('Sleep')).toBe('Add');
+  expect(says('Coffee')).toBe('0 cups');
   expect(button('Delete this day').hidden).toBe(true);
   expect(await repo.getLog()).toEqual([]);
 });
@@ -405,26 +493,16 @@ test("the reminder lists last week's days with blank required values, and opens 
   expect(document.querySelector('.reminder')).toBeNull();
 });
 
-test('the jump bar has a chip per category', () => {
-  render(<LogView />);
-  const nav = screen.getByRole('navigation', { name: 'Jump to a category' });
-  expect(
-    within(nav)
-      .getAllByRole('button')
-      .map((b) => b.textContent),
-  ).toEqual(['Body', 'Mood']);
-});
-
 test('with no metrics at all the day still opens, with no cards and no categories', () => {
   seedStore({ defs: { metrics: [] } });
   loadDay('2026-12-08');
   render(<LogView />);
   expect(document.getElementById('day-label')?.textContent).toBe(longDate('2026-12-08'));
   expect(document.querySelectorAll('.metric')).toHaveLength(0);
-  expect(document.querySelectorAll('#catnav .chip')).toHaveLength(0);
+  expect(document.querySelectorAll('section.cat')).toHaveLength(0);
 });
 
-test('each card’s menu opens the editor of its metric, the open day saved first', async () => {
+test('each row’s menu opens the editor of its metric, the open day saved first', async () => {
   render(
     <>
       <LogView />
@@ -435,11 +513,11 @@ test('each card’s menu opens the editor of its metric, the open day saved firs
   fireEvent.click(within(card).getByLabelText('Options for Sleep'));
   await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'Edit' })));
   expect(within(screen.getByRole('dialog')).getByRole('heading', { level: 2 }).textContent).toBe('Preview and save');
-  expect((card.querySelector('details.cardmenu') as HTMLDetailsElement).open).toBe(false);
+  expect((card.querySelector('details.menu') as HTMLDetailsElement).open).toBe(false);
   act(() => closeEditor());
 });
 
-test('a choice in a card’s menu leaves the focus on its ⋯, where a dialog it opens gives it back on closing', async () => {
+test('a choice in a row’s menu leaves the focus on its name, where a dialog it opens gives it back on closing', async () => {
   render(<LogView />); // no dialog drawn: the focus as the menu leaves it
   const card = document.getElementById('card-' + metricId('sleep'))!;
   const menu = within(card).getByLabelText('Options for Sleep');
@@ -449,12 +527,12 @@ test('a choice in a card’s menu leaves the focus on its ⋯, where a dialog it
     button.focus();
     await act(async () => fireEvent.click(button));
     expect(document.activeElement, choice).toBe(menu);
-    expect((card.querySelector('details.cardmenu') as HTMLDetailsElement).open).toBe(false);
+    expect((card.querySelector('details.menu') as HTMLDetailsElement).open).toBe(false);
   }
   act(() => closeEditor());
 });
 
-test('each card’s menu opens its metric’s History', async () => {
+test('each row’s menu opens its metric’s History', async () => {
   render(
     <>
       <LogView />
@@ -466,11 +544,11 @@ test('each card’s menu opens its metric’s History', async () => {
   await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'History' })));
   const dialog = within(screen.getByRole('dialog'));
   expect(dialog.getByRole('heading', { level: 2 }).textContent).toBe('History');
-  expect((card.querySelector('details.cardmenu') as HTMLDetailsElement).open).toBe(false);
+  expect((card.querySelector('details.menu') as HTMLDetailsElement).open).toBe(false);
   act(() => closeEditor());
 });
 
-test('Archive in a card’s menu happens at once, with Undo; Delete asks first when something is logged', async () => {
+test('Archive in a row’s menu happens at once, with Undo; Delete asks first when something is logged', async () => {
   render(
     <>
       <LogView />
@@ -625,7 +703,7 @@ test('the line counts only the required metrics a list hides: none hidden, no li
   expect(screen.queryByText(/still to answer/)).toBeNull();
 });
 
-test('Pause… from a card’s menu: its questions, then the card greyed with "Paused until", Resume, and Undo', async () => {
+test('Pause… from a row’s menu: its questions, then the card greyed with "Paused until", Resume, and Undo', async () => {
   render(
     <>
       <LogView />
@@ -725,7 +803,7 @@ test('a category’s Pause… pauses its metrics in use; once all are paused tod
   expect(document.querySelectorAll('.metric.is-paused')).toHaveLength(0);
 });
 
-test('Skip from a card’s menu: "Skipped" with Ask again, said apart from No or 0, with Undo in the message', async () => {
+test('Skip from a row’s menu: "Skipped" with Ask again, said apart from No or 0, with Undo in the message', async () => {
   render(
     <>
       <LogView />
@@ -782,7 +860,7 @@ test('Skip this day: one mark for the day, every card with nothing logged reads 
   expect(card('Happiness').textContent).toContain('Skipped with the whole day');
   expect(within(card('Happiness')).queryByRole('button', { name: 'Ask for Happiness again' })).toBeNull();
   expect(card('Sleep').textContent).not.toContain('Skipped');
-  expect(box('Sleep').value).toBe('7');
+  expect(says('Sleep')).toBe('7 h');
   expect(readingOn(defOf('sleep'), '2026-12-07')).toMatchObject({ kind: 'logged', value: 7 });
   expect(readingOn(defOf('happy'), '2026-12-07').kind).toBe('skipped');
 
@@ -830,10 +908,9 @@ test('each question looks as its maker chose: an amount on a bar, a rating as a 
   loadDay('2026-12-08');
   render(<LogView />);
   const sleep = card('Sleep');
-  const bar = within(sleep).getByRole('slider', { name: 'Sleep' }) as HTMLInputElement;
+  const bar = within(openRow('Sleep')).getByRole<HTMLInputElement>('slider', { name: 'Sleep' });
   expect([bar.min, bar.max, bar.step]).toEqual(['0', '24', '0.5']);
-  expect(sleep.querySelector('.sliderhead')!.textContent).toContain('/ 24.0h');
-  expect(within(sleep).queryByText('not rated')).toBeNull(); // an amount is logged, not rated
+  expect([...sleep.querySelectorAll('.slide-end')].map((e) => e.textContent)).toEqual(['0 h', '24 h']);
   fireEvent.change(bar, { target: { value: '7.5' } });
   // Happiness goes from 0 to 10 in 0.25s: a number typed between two steps lands on the nearest, which can be saved.
   fireEvent.change(box('Happiness'), { target: { value: '7.3' } });

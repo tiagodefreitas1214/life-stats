@@ -203,21 +203,24 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     hint that reads the judgements and that no streak, record or result reads; its own numbers in `RING`); its tests
     build definitions with `testing/metric.ts`, every goal the creator can make with
     `testing/goals.ts`, and `testing/extremes.ts` is a profile at the limits of what the app allows (the longest names,
-    the largest numbers, 10 levels). `lastDays.ts`: the last seven days of a metric without a goal, for its small drawing.
-  - One folder per view, its rules (no DOM) next to its components: `log/` (a card per metric drawn with the version
-    in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; in each
+    the largest numbers, 10 levels); the parts page draws a row for each of its metrics. `lastDays.ts`: the last seven days of a metric without a goal, for its small drawing.
+  - One folder per view, its rules (no DOM) next to its components: `log/` (a row per metric drawn with the version
+    in force on the open day, `MetricRow.tsx`, fed by props so the creator's preview draws the same row: its ring or
+    small drawing, its name, which opens its menu, how its goal is going in words, `line.ts`, read from the store or
+    from a log of its own, and how it is answered, `answers.tsx`: a tick, two words, "+1", or a button that opens the
+    row, one at a time, on its buttons, its bar or its number, with the quick values of `quick.ts`; opening stores
+    nothing; in each
     category the important ones first (priority 'high', screen 4's "Important"; `importantFirst` in `metrics/defs.ts`),
     marked "Important" with a pin (`components/ImportantMark.tsx`), each part in the user's order; the draft
-    holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating or an amount is
-    drawn as `controlOf` says, a button per value, the slider, whose number shows its step's decimals (`readout`) in a
-    box as wide as the range's ends, or a number box; the week line from `metrics/goals.ts`, in `week.ts`, read
-    from the store or from a log of its own; each card's menu holds Edit, History, Skip (or Ask again), Pause… (or Resume), Archive and Delete (so do each
+    holds only what was touched; a default shows quiet, and is stored only when kept or changed; a rating or an amount is
+    drawn as `controlOf` says, a button per value, the bar, whose number shows its step's decimals (`readout`), or a
+    number box; each row's menu holds Edit, History, Skip (or Ask again), Pause… (or Resume), Archive and Delete (so do each
     metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4, but for
     the skip and the pause); Skip, while nothing is logged that day, and "Skip this day" in the Log's foot ("Skip the
-    whole day" with a list open), each at once with Undo (`skipping.ts`), and a skipped card says so, with Ask again
-    for its own skip; once a card is answered (a Yes, or any value), "Next: Journal" for each metric that comes after
-    it and is still to answer (not skipped, paused or archived), which takes the focus to its control, a list that
-    hides it giving way to "All" (`next.ts`); a paused card is greyed, says "Paused until …" and has Resume while the pause covers today, and each
+    whole day" with a list open), each at once with Undo (`skipping.ts`), and a skipped row says so, with Ask again
+    for its own skip; once a row is answered (a Yes, or any value), "Next: Journal" for each metric that comes after
+    it and is still to answer (not skipped, paused or archived), which opens its row and takes the focus to its control, a list that
+    hides it giving way to "All" (`next.ts`); a paused row is greyed, says "Paused until …" and has Resume while the pause covers today, and each
     category's head and the Log's foot have Pause… or Resume (`editor/PauseButtons.tsx`, "Pause everything…" in
     Settings too), through `editor/pause.ts` and its questions, `editor/PauseDialog.tsx`, said with Undo; Archive
     done at once with Undo in the message, `editor/lifecycle.ts`, and Delete through `editor/DeleteDialog.tsx`: the two
@@ -225,7 +228,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     nothing was ever logged; the lists' chips, "All" then each list, once there is one (`lists.ts`: a list shows its
     metrics in its order within each category, the counts still count every metric, a line says how many it hides
     still to answer, and "Delete the whole day" says how many values are not on screen; the choice is `logList`);
-    a +1 metric's card has "+1" and Undo +1, and
+    a +1 metric's row has its total, "+1" and Undo +1, and
     `session.ts` writes its taps, undos and typed totals on one queue, in order, never beside a save of the draft,
     which it never enters), `editor/` (the creator,
     the editor and History: one `<dialog>`, `Creator.tsx`, with four screens over one form, `form.ts`: its defaults
@@ -239,7 +242,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `History.tsx` lists a metric's changes, each field before and after in words (`entries.ts`, the
     user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
-    metric" and each card's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a
+    metric" and each row's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a
     metric up or down in its category (`settings/moves.ts`: one move at a time, each reading the order as it is
     then) or by dragging its handle, by mouse or touch, within it or into another, and a category the same way
     (`settings/DragHandle.tsx`, on `components/useDragOrder.ts`), makes, renames, recolours and moves categories, "Other" too, archives one with its metrics and deletes one
@@ -257,15 +260,15 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the
     readings, the important ones first in each day; the days with nothing logged at all, in runs, `nothingLoggedRuns`,
     which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the range, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
-    goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
+    goes around each Log row, Stats and Records card, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
     name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `Steady.tsx`, a number that
-    changes while the user presses or drags (the slider's, the +1's taps still being saved, "x / y done") in a box as
+    changes while the user presses or drags (the bar's, the +1's total, "x / y done") in a box as
     wide as the widest text it can show, drawn unseen in its place, so nothing beside it moves; `dragOrder.ts`, where a dragged
     row lands and how fast the page scrolls at an edge, with no DOM, run by `useDragOrder.ts` on Pointer Events with
     no library: a handle in `touch-action: none`, a drag only past 6 px, Esc puts it back; `useModal.ts`, how every
-    `<dialog>` opens and closes: the focus back on what opened it, which a card's menu makes its own button; after a save,
-    `log/showCard.ts` waits for the card to be drawn and focuses its control). `templates/` (step
+    `<dialog>` opens and closes: the focus back on what opened it, which a row's menu makes its own button; after a save,
+    `log/showCard.ts` waits for the row to be drawn and focuses its control). `templates/` (step
     5.13a, no DOM): the 16 templates in four groups, `templates.ts` (each one's answer, icon and which way is good;
     their words in the locales, `templates.<key>.*`, `templates.group.*`), `names.ts` (their words in either
     language read from the locales themselves, so the repository accepts a delete's typed name in both, `namesOf`;
@@ -304,7 +307,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
 - **Tests**: the page's next to their modules
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
   `web/src/testing/` (the tests' metrics in the model's own form, `definitions.ts`, with ids derived from their
-  keys, categories' too; `seedStore()`, `logged()`, `defOf()`, `localRepository()`, `fakeToday()`, and what is undone after each
+  keys, categories' too; `seedStore()`, `logged()`, `defOf()`, a Log row opened and read with `rows.ts`, `localRepository()`, `fakeToday()`, and what is undone after each
   test; the files of a worker share their modules, but a file that draws `<App>`, which starts the page once per module
   load, runs on fresh ones: list it in `WHOLE_PAGE_TESTS`, `web/vite.config.ts`, as `project.test.ts` checks); end to
   end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`

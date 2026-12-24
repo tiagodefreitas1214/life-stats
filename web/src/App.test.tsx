@@ -10,6 +10,7 @@ import { loggedDay, setRepository } from './data';
 import { fakeToday } from './testing/clock';
 import { memoryRepository } from './testing/fixtures';
 import { metricId } from './testing/local';
+import { openRow } from './testing/rows';
 
 test('the page loads, and Ctrl+S saves the open day at once', async () => {
   fakeToday('2026-12-08');
@@ -21,6 +22,7 @@ test('the page loads, and Ctrl+S saves the open day at once', async () => {
   expect(screen.queryByRole('alert')).toBeNull();
 
   const save = vi.spyOn(repo, 'saveValues');
+  openRow('Coffee');
   fireEvent.click(screen.getByRole('button', { name: 'Increase Coffee' }));
   await act(async () => {
     fireEvent.keyDown(document, { key: 's', ctrlKey: true });

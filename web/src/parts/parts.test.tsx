@@ -11,7 +11,7 @@ import { Button } from './Button';
 import { Chip, Choice, Switch, Tick } from './choices';
 import { Field } from './Field';
 import { Menu } from './Menu';
-import { RowButton, rowAsk } from './RowButton';
+import { RowButton, rowAsk, TapButtons } from './RowButton';
 import { Sheet } from './Sheet';
 import { Message } from './surfaces';
 
@@ -39,7 +39,7 @@ describe('the button at the end of a row', () => {
     expect(rowAsk(amount)).toBe('Añadir');
   });
 
-  test('with an answer it shows it with a pen; a +1 keeps its plus, whatever its total', () => {
+  test('with an answer it shows it with a pen; a default alone, in quiet text; open, a check or a cross', () => {
     const { rerender } = render(<RowButton metric="Run" version={amount} answer={null} />);
     const button = screen.getByRole('button');
     expect([button.textContent, iconOf(button), button.getAttribute('aria-label')]).toEqual([
@@ -50,9 +50,49 @@ describe('the button at the end of a row', () => {
     rerender(<RowButton metric="Run" version={amount} answer="6.5 km" />);
     expect([button.textContent, iconOf(button)]).toEqual(['6.5 km', 'square-pen']);
     expect(button.getAttribute('aria-label')).toBe('6.5 km, change it: Run');
-    rerender(<RowButton metric="Water" version={steps} answer="1,250 ml" />);
-    expect([button.textContent, iconOf(button)]).toEqual(['250 ml', 'plus']);
-    expect(button.getAttribute('aria-label')).toBe('Add 250 ml: Water');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    rerender(<RowButton metric="Run" version={amount} answer={null} shows="5 km" />);
+    expect([button.textContent, iconOf(button), button.classList.contains('is-default')]).toEqual(['5 km', null, true]);
+    expect(button.getAttribute('aria-label')).toBe('5 km unless you answer: Run');
+    const open = (answer: string | null, shows?: string) => {
+      rerender(<RowButton metric="Run" version={amount} answer={answer} shows={shows} open />);
+      return [button.textContent, iconOf(button), button.getAttribute('aria-label')];
+    };
+    expect(open('6.5 km')).toEqual(['6.5 km', 'check', '6.5 km, close: Run']);
+    expect(open(null, '5 km')).toEqual(['5 km', 'check', 'Keep 5 km: Run']);
+    expect(open(null)).toEqual(['', 'x', 'Close: Run']);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  test('a +1 metric has its total and what one tap adds, each a button; at its highest a tap does nothing more', () => {
+    const add = vi.fn();
+    const total = vi.fn();
+    const pair = (p: Partial<Parameters<typeof TapButtons>[0]>) => (
+      <TapButtons
+        metric="Water"
+        version={steps}
+        total="1,250"
+        logged
+        widest={['8,888']}
+        onTotal={total}
+        onAdd={add}
+        {...p}
+      />
+    );
+    const { rerender } = render(pair({}));
+    const [sum, plus] = screen.getAllByRole('button') as [HTMLElement, HTMLElement];
+    expect([sum.textContent, plus.textContent, iconOf(plus)]).toEqual(['1,250', '250 ml', 'plus']);
+    expect([sum, plus].map((b) => b.getAttribute('aria-label'))).toEqual([
+      '1,250, change it: Water',
+      'Add 250 ml: Water',
+    ]);
+    fireEvent.click(sum);
+    fireEvent.click(plus);
+    expect([total.mock.calls.length, add.mock.calls.length]).toEqual([1, 1]);
+    rerender(pair({ total: '0', logged: false }));
+    expect(sum.classList.contains('is-default')).toBe(true);
+    rerender(pair({ full: 'At its highest' }));
+    expect([plus.getAttribute('aria-disabled'), plus.title]).toEqual(['true', 'At its highest']);
   });
 });
 
@@ -185,6 +225,19 @@ describe('a menu', () => {
     expect(menu.open).toBe(true);
     fireEvent.pointerDown(screen.getByText('Outside'));
     expect(menu.open).toBe(false);
+  });
+
+  // A window 768 px high (jsdom's) and a menu of 300 px, its button's top at each height.
+  test.each([
+    [100, false, 768 - 144 - 6],
+    [600, true, 600 - 6],
+  ])('its button at %i px: upwards %s, never higher than the room there is', (top, up, room) => {
+    const menu = draw();
+    const items = menu.querySelector<HTMLElement>('.menu-items')!;
+    Object.defineProperty(items, 'offsetHeight', { value: 300 });
+    menu.querySelector('summary')!.getBoundingClientRect = () => new DOMRect(0, top, 44, 44);
+    fireEvent(menu, new Event('toggle'));
+    expect([menu.hasAttribute('data-up'), items.style.maxHeight]).toEqual([up, `${room}px`]);
   });
 });
 

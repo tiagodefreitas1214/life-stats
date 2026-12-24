@@ -113,6 +113,12 @@ function fmtHM(v: number): string {
     mi = t % 60;
   return h === 0 ? mi + ' min' : h + ' h' + (mi ? ' ' + mi + ' min' : '');
 }
+/** Hours as "7 h 45", for the tight places: the rows of the Log and their buttons. */
+function shortHM(v: number): string {
+  const t = Math.round(v * 60);
+  const [h, mi] = [Math.floor(t / 60), t % 60];
+  return h === 0 ? mi + ' min' : h + ' h' + (mi ? ' ' + String(mi).padStart(2, '0') : '');
+}
 /** Hours as "3:45" — compact, for axis ticks and the input box. */
 export const fmtClock = (v: number): string => {
   const t = Math.round(v * 60);
@@ -122,6 +128,9 @@ export const isHM = (v: Spelling): boolean => v.time_format === 'hm';
 /** An amount with the version's unit: "7.5 h", "3 h 45 min", "7.25"; "1.125 kg" for a metric with 3 decimals. */
 export const numText = (v: Spelling, n: number): string =>
   isHM(v) ? fmtHM(n) : fmt(n, v.decimals === 3 ? 3 : 2) + (v.unit ? ' ' + v.unit : '');
+
+/** The same, with a time as "7 h 45". */
+export const numShort = (v: Spelling, n: number): string => (isHM(v) ? shortHM(n) : numText(v, n));
 
 /** What was typed into a number box, or null. Time metrics also take 3:45, 3h45, 3h 45m and 45m. */
 export function parseNumber(text: string, m: Spelling): number | null {
@@ -159,6 +168,8 @@ export const WEEKDAYS: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
 
 // ------------------------------------------------------------ motion
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** True with a mouse or a pen: a control may take the focus by itself, with no keyboard coming up over the page. */
+export const finePointer = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
 
 /** Bring an element into view: smoothly, unless the system asks for less motion. */
 export const scrollToView = (node: Element, block?: ScrollLogicalPosition): void =>

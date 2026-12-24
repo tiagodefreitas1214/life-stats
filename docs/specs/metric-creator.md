@@ -862,4 +862,6 @@ was built.
   the user presses: the count of +1 taps still being saved pushed "+1" by up to 22 px with a step like 0.25, and now
   has room for 99 taps in any step; "x / y done" keeps the width of all done, so it doesn't grow by a digit as the
   user answers. The box between − and + (fixed width) and "This week" (its card's height measured the same) moved
-  nothing. Choosing between buttons, slider and number is the Redesign's (step R.4).
+  nothing. Choosing between buttons, slider and number is the Redesign's (step R.4b).
+- **Rows** (24 Dec 2026, step R.4c). The Log draws a row where this file says a card, with the same rules for what is
+  stored, counted and refused. How each row looks and is answered is in `design.md`, "The Log".

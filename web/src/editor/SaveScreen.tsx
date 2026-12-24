@@ -21,9 +21,9 @@ import {
 } from '../data';
 import { Summary } from '../components/Summary';
 import { t } from '../i18n';
-import { MetricCard } from '../log/MetricCard';
+import { logSource, rowLine } from '../log/line';
+import { MetricRow } from '../log/MetricRow';
 import { cardOf, shownOf } from '../log/model';
-import { logSource, weekLine } from '../log/week';
 import { isImportant, type MetricDef } from '../metrics/defs';
 import { addDays } from '../metrics/calendar';
 import { readDays, type MetricLog } from '../metrics/reading';
@@ -374,7 +374,7 @@ function BlankField({ form, change, problems }: Pick<ScreenProps, 'form' | 'chan
   );
 }
 
-/** The Log's card for the metric as it would be saved, on today: it can be tried, and nothing is stored. */
+/** The Log's row for the metric as it would be saved, on today: it can be tried, and nothing is stored. */
 export function PreviewCard({
   def,
   today,
@@ -388,16 +388,19 @@ export function PreviewCard({
   color?: string;
 }) {
   const [answer, setAnswer] = useState<Answer | undefined>(undefined);
+  const [open, setOpen] = useState(false);
   const card = cardOf(def, today, readDays(def, today, today, log, today)[0]);
   if (!card) return null;
   const draft = answer === undefined ? {} : { [def.metric.id]: answer };
   return (
-    <div className="ed-card">
-      <MetricCard
+    <div className="surface rows">
+      <MetricRow
         card={card}
         shown={shownOf(card, draft)}
         touched={answer !== undefined}
-        week={weekLine(def, today, answer, logSource(log, today))}
+        line={rowLine(def, today, answer, logSource(log, today))}
+        open={open}
+        onOpen={setOpen}
         onChange={setAnswer}
         color={color}
       />

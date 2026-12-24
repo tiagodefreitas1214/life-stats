@@ -2,7 +2,7 @@
 // can't pass just because the element a test looks for happens to be there. Each test's new database is filled with
 // the demo's 150 days first, as the address asks (an empty one opens on the welcome screen, step 5.13b); a spec that
 // starts elsewhere says `test.use({ demoDays: null })`.
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 export const test = base.extend<{ demoDays: number | null; page: Page }>({
   demoDays: [150, { option: true }],
@@ -68,6 +68,30 @@ export async function useSettings(page: Page, settings: Record<string, string>) 
     await expect(page.locator(`#setting-${key} [data-value="${value}"]`)).toHaveAttribute('aria-checked', 'true');
   }
 }
+
+/** A metric's row on the Log, by its name. */
+export const row = (page: Page, name: string): Locator =>
+  page.locator('#metrics .metric').filter({
+    has: page.locator('.name', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }),
+  });
+
+/** Open a metric's row, if it isn't, by the button at its end: what answers it is drawn in it. */
+export async function openRow(page: Page, name: string): Promise<Locator> {
+  const r = row(page, name);
+  await expect(r).toBeVisible();
+  const opener = r.locator('.answer [aria-expanded="false"]');
+  if (await opener.count()) await opener.click();
+  await expect(r).toHaveClass(/is-open/);
+  return r;
+}
+
+/** The number typed in a metric's row, opened first. */
+export const numberIn = async (page: Page, name: string): Promise<Locator> =>
+  (await openRow(page, name)).getByRole('textbox', { name, exact: true });
+
+/** What the end of a metric's row says: "Add", its answer ("7.5 h"), or a +1 metric's total. */
+export const rowSays = (page: Page, name: string): Locator =>
+  row(page, name).locator('.answer :is(.btn-row, .tap-total)');
 
 /** Open a view by its address, as a reload or a bookmark would, and wait until its data has loaded. */
 export async function openView(page: Page, view: string) {

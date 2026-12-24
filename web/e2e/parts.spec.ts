@@ -6,7 +6,7 @@ import { MODES, PALETTES } from './views';
 
 const GROUPS = ['Button: main', 'Button: soft', 'Button: text', 'Button: danger', 'A sign alone', "A row's end button"];
 GROUPS.push('Field', 'Tick, switch, chips and choice', 'Bar', 'Messages', 'Card, menu and sheet', 'Chart frame');
-GROUPS.push('Goal ring: states', 'Goal ring: kinds of goal', 'Without a goal', 'Extremes');
+GROUPS.push('Goal ring: states', 'Goal ring: kinds of goal', 'Without a goal', 'Extremes', "A metric's row: extremes");
 
 test('the page shows the eight looks, each with every part', async ({ page }) => {
   await page.goto('/parts.html');
@@ -55,7 +55,7 @@ const strokesIn = (look: Locator) =>
       ctx.fillRect(0, 0, 1, 1);
       return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
     };
-    return [...el.querySelectorAll('.ring')].flatMap((ring) => {
+    return [...el.querySelectorAll('.on-card .ring')].flatMap((ring) => {
       const card = rgb(getComputedStyle(ring.closest('.on-card')!).backgroundColor);
       const track = ring.querySelector('[data-tone="track"]');
       const under = track ? [card, rgb(getComputedStyle(track).stroke)] : [card];
@@ -148,3 +148,51 @@ test('on a phone the sheet comes from the bottom edge; with "reduce motion" noth
   );
   expect(moving).toEqual([]);
 });
+
+for (const width of [360, 1280]) {
+  test(`${width} px: the longest names, words and numbers stay inside their row, closed and open, in the large text too`, async ({
+    page,
+  }) => {
+    test.slow(); // 17 rows opened, twice
+    await page.setViewportSize({ width, height: 900 });
+    for (const size of ['normal', 'large']) {
+      await page.goto('/parts.html?palette=blue-violet&mode=light');
+      await page.evaluate((s) => document.documentElement.setAttribute('data-text-size', s), size);
+      const rows = page.getByRole('region', { name: "A metric's row: extremes" }).locator('.metric');
+      await expect(rows).toHaveCount(17);
+      for (const row of await rows.all()) {
+        const name = await row.locator('.name').textContent();
+        const outside = () =>
+          row.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            const all = [...el.querySelectorAll('.place, .namebtn, .line, .answer *, .metric-panel, .metric-panel *')];
+            return all
+              .filter((e) => {
+                const b = e.getBoundingClientRect();
+                return b.width > 0 && !e.closest('.vh') && (b.right > box.right + 1 || b.left < box.left - 1);
+              })
+              .map((e) => e.outerHTML.slice(0, 80));
+          });
+        expect(await outside(), `${size}: ${name}`).toEqual([]);
+        // The line is one line, and the name keeps room enough to be read.
+        const { line, words } = await row.evaluate((el) => ({
+          line: el.querySelector('.line')?.getBoundingClientRect().height ?? 0,
+          words: el.querySelector('.words')!.getBoundingClientRect().width,
+        }));
+        expect(line, `${size}: the line of ${name}`).toBeLessThan(26);
+        expect(words, `${size}: the room of ${name}`).toBeGreaterThan(80);
+        const opener = row.locator('.answer [aria-expanded="false"]');
+        if (!(await opener.count())) continue;
+        await opener.click();
+        await expect(row).toHaveClass(/is-open/);
+        expect(await outside(), `${size}: ${name}, open`).toEqual([]);
+        const low = await row
+          .locator('.metric-panel :is(button, input):visible, .answer :is(button, input)')
+          .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetHeight < 44).map((e) => e.outerHTML));
+        expect(low, `${size}: ${name}, too small to press`).toEqual([]);
+        await page.keyboard.press('Escape');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+}

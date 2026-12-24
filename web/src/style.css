@@ -580,79 +580,352 @@ textarea {
   color: var(--quiet);
 }
 
-/* ---------------------------------------------------------------- log: metric cards */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 12px;
+/* ---------------------------------------------------------------- log: one card per category, one row per metric */
+.surface.rows {
+  padding: 4px 16px;
 }
+/* The place, the name with its line, and what answers it; what opens takes a line of its own, across the row. */
 .metric {
-  background: var(--card-face);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius);
-  padding: 15px 16px;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(60%);
+  grid-template-areas: 'place words answer' 'panel panel panel' '. more more';
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 0;
+  /* An opened row stays clear of the bar, wherever that is. */
+  scroll-margin: calc(var(--bar-top) + 8px) 0 calc(var(--bar-bottom) + 12px);
+}
+.rows > * + * {
+  border-top: 1px solid var(--edge);
+}
+.metric .place {
+  grid-area: place;
+  display: flex;
+}
+.metric .words {
+  grid-area: words;
+  min-width: 0;
+}
+.metric .answer {
+  grid-area: answer;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.metric-panel {
+  grid-area: panel;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: var(--shadow);
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-field);
+  background: var(--page);
 }
-.metric .top {
-  display: flex; /* on one line: the card's menu stays at its top right, however long the hint */
-  justify-content: space-between;
+.metric-panel p {
+  margin: 0;
+}
+/* The question, and Clear at its end: a button of 44 px in a line of one text, which it doesn't make taller. */
+.panel-head {
+  display: flex;
   align-items: flex-start;
   gap: 8px;
 }
-.metric .top > :first-child {
-  flex: 1 1 auto;
+.panel-head:not(:has(> *)) {
+  display: none;
+}
+.metric-panel .question {
+  flex: 1;
   min-width: 0;
-}
-.metric .name {
-  font-weight: 600;
-}
-.scale {
-  display: grid;
-  grid-template-columns: repeat(var(--n, 10), 1fr); /* --n: how many numbers the rating has */
-  gap: 4px;
-}
-.scale button {
-  padding: 8px 0;
-  border-radius: var(--radius-small);
-  border: 1px solid var(--edge);
-  background: var(--control);
+  color: var(--quiet);
   font-size: calc(13px * var(--text-scale));
+  line-height: calc(20px * var(--text-scale));
+  overflow-wrap: anywhere;
 }
-.scale button[aria-pressed='true'] {
-  background: var(--lit);
-  color: var(--on-main);
-  border-color: transparent;
+.panel-head .clear {
+  margin: calc((20px * var(--text-scale) - 44px) / 2) 0 calc((20px * var(--text-scale) - 44px) / 2) auto;
 }
-.scale.levels,
-.scale.yesno {
+.metric-more {
+  grid-area: more;
   display: flex;
   flex-wrap: wrap;
-} /* labelled levels and the two answers share a row and wrap on narrow cards */
-.scale.levels button,
-.scale.yesno button {
-  flex: 1 1 auto;
-  padding: 8px 10px;
-  font-weight: 600;
+  gap: 8px;
+  margin-top: 8px;
 }
-/* What a day with nothing logged shows: only suggested, so drawn dashed, until it is pressed and stored. */
-.scale button.suggested {
-  border-style: dashed;
-  border-color: var(--outline);
-  color: var(--quiet);
+.metric-more .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
-/* A level no longer offered that this day was logged with. */
-.scale button.retired {
-  text-decoration: line-through;
-  color: var(--quiet);
-}
-.metric .answer {
+/* The name opens the menu. What can be pressed is taller than the word: the whole height of the row, line included. */
+.namebtn {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 500;
+  line-height: 1.34;
+}
+.namebtn .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.namebtn .importantmark {
+  margin-left: 0;
+}
+.words .menu summary::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+  height: calc(100% + 44px);
+}
+.words .menu summary:hover .name {
+  text-decoration: underline;
+  text-decoration-color: var(--outline);
+  text-underline-offset: 3px;
+}
+.words .menu summary:focus-visible {
+  border-radius: var(--radius-small);
+}
+.words .menu-items {
+  left: 0;
+  right: auto;
+  transform-origin: top left;
+}
+/* One line, never two: the state's sign and word always whole, the numbers cut with "…" when they must be, and what is
+   said besides wrapping out of sight, whole, where there is no room for it. */
+.metric .line {
+  display: flex;
+  flex-wrap: wrap;
+  height: calc(18px * var(--text-scale));
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  line-height: calc(18px * var(--text-scale));
+}
+.line-main {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.line-main .ui-icon {
+  align-self: center;
+  width: calc(14px * var(--text-scale));
+  height: calc(14px * var(--text-scale));
+}
+.line-numbers {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line-state,
+.line-besides {
+  flex: none;
+  white-space: pre;
+}
+.line .line-state .ui-icon {
+  margin-right: 1px;
+  color: inherit;
+  vertical-align: -0.2em;
+}
+
+/* What answers a row. The buttons of a few choices share a line and wrap where there is no room. */
+.picks,
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.answer .picks {
+  justify-content: flex-end;
+}
+.picks .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.btn-round {
+  padding-inline: 6px;
+}
+.btn-soft[aria-pressed='true'] {
+  background: var(--lit);
+  box-shadow: var(--lit-shadow);
+  color: var(--on-main);
+}
+.metric-panel :is(.btn-soft, .chip-btn > span) {
+  background: var(--control);
+}
+.metric-panel .btn-soft[aria-pressed='true'] {
+  background: var(--lit);
+}
+/* What a day with nothing logged shows: a default, or the last value. */
+.btn.is-default {
+  color: var(--quiet);
+  font-weight: 500;
+}
+/* A level no longer offered that this day was logged with; a rating logged on another range. */
+.btn.retired {
+  text-decoration: line-through;
+}
+.offscale {
+  align-self: center;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  text-decoration: underline dotted;
+}
+.taps {
+  display: inline-flex;
   gap: 6px;
 }
+/* The number to type, large, between its − and +. With a unit the number ends where the unit starts, so its digits
+   grow away from it and nothing moves. */
+.typed-row,
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.figure {
+  flex: 1;
+  border-radius: var(--radius-field);
+  display: grid;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.figure.has-unit {
+  grid-template-columns: 1fr 1fr;
+}
+.figure input {
+  width: 100%;
+  min-width: 0;
+  height: calc(44px * var(--text-scale));
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(28px * var(--text-scale));
+  font-weight: 600;
+  text-align: center;
+}
+.figure.has-unit input {
+  text-align: right;
+}
+.metric .unit {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  overflow-wrap: anywhere;
+}
+:is(.figure, .bar-number) input::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+:is(.figure, .bar-number):has(input:focus-visible) {
+  outline: 2px solid var(--main);
+  outline-offset: 0;
+}
+:is(.figure, .bar-number) input:focus-visible {
+  outline: none; /* the whole shape has it, the unit inside */
+}
+.bar-row .slide {
+  flex: 1;
+}
+/* While a bar is open: its number and the check that closes it, in one button's shape. */
+.bar-number {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--round);
+  padding-left: 8px;
+}
+.bar-number input {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--round);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(17px * var(--text-scale));
+  font-weight: 600;
+  text-align: right;
+}
+.bar-number .btn-icon {
+  background: transparent;
+}
+/* With room beside the name the bar takes the place of the line under it, and the row doesn't grow. The arrow keys and
+   the number do what − and + do there. */
+@media (min-width: 641px) {
+  /* What opens stays together at the start, so − and + are near the number. */
+  .metric:not([data-how='bar']) .metric-panel > :not(.picks) {
+    width: 100%;
+    max-width: 420px;
+  }
+  .metric.is-open[data-how='bar'] {
+    grid-template-areas: 'place words answer' 'place panel answer' '. more more';
+  }
+  .is-open[data-how='bar'] :is(.line, .question) {
+    display: none;
+  }
+  .is-open[data-how='bar'] .metric-panel {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0 8px;
+    margin: -8px 0 -14px;
+    padding: 0;
+    background: none;
+  }
+  .is-open[data-how='bar'] :is(.panel-head, .hint) {
+    order: 1;
+  }
+  .bar-row > .btn-icon {
+    display: none;
+  }
+  .bar-row {
+    flex: 0 1 280px;
+  }
+  .is-open[data-how='bar'] .panel-head .clear {
+    margin: 0;
+  }
+}
+/* On a phone the two words of a yes or no have a line of their own, so the name keeps its room. */
+@media (max-width: 640px) {
+  .metric[data-how='words']:has(> .answer > .picks) {
+    grid-template-areas: 'place words words' '. answer answer' 'more more more';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .metric[data-how='words'] > .answer:has(> .picks) {
+    justify-content: flex-start;
+    margin-top: 8px;
+  }
+  .metric[data-how='words'] > .answer > .picks {
+    justify-content: flex-start;
+  }
+  .surface.rows {
+    padding-inline: 12px;
+  }
+  /* The answer takes half of the row at most, so the longest one leaves the name room to be read. */
+  .metric {
+    grid-template-columns: auto minmax(0, 1fr) fit-content(50%);
+    column-gap: 10px;
+  }
+  .metric .btn-row {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+}
+/* A paused row (step 5.11a): its icon goes quiet and its words with it, never faded, so they stay readable. */
+.metric.is-paused {
+  --cat: var(--quiet);
+}
+.metric.is-paused .namebtn {
+  color: var(--quiet);
+}
+
 /* A number that changes while the user presses or drags keeps one width (components/Steady.tsx): the widest texts it
    can show are drawn unseen in the same cell, in the same font, so the box is as wide as the widest of them and
    nothing beside it moves. Each use says where the number sits in its box. */
@@ -673,102 +946,8 @@ textarea {
   content: attr(data-widest2);
   visibility: hidden;
 }
-.slider {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.sliderhead {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-height: 38px;
-}
-.sliderhead .readout {
+.btn .steady {
   justify-items: end;
-  font-size: calc(24px * var(--text-scale));
-  font-weight: 600;
-  line-height: 1.1;
-}
-.sliderhead .of,
-.sliderhead .notrated {
-  color: var(--quiet);
-  font-size: calc(13px * var(--text-scale));
-}
-.sliderhead .textbtn {
-  padding: 4px 10px;
-  font-size: calc(13px * var(--text-scale));
-  align-self: center;
-}
-.sliderrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sliderrow input[type='range'] {
-  flex: 1;
-  min-width: 0;
-  accent-color: var(--main);
-  cursor: pointer;
-}
-.slider.unset input[type='range'] {
-  opacity: 0.45;
-}
-.slider.unset .readout {
-  color: var(--quiet);
-}
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.stepper input {
-  width: 84px;
-  text-align: center;
-  font-size: calc(20px * var(--text-scale));
-  padding: 6px 4px;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-field);
-  background: var(--control);
-  color: var(--text);
-}
-.stepper .unit {
-  color: var(--quiet);
-  font-size: calc(13px * var(--text-scale));
-}
-/* A metric counted with +1: the total, the taps still being saved, then "+1", large enough to tap without looking. */
-.plusone {
-  flex-wrap: wrap;
-}
-.plusone .pending {
-  justify-items: start;
-  color: var(--quiet);
-  font-size: calc(14px * var(--text-scale));
-}
-.plusbtn {
-  min-width: 56px;
-  height: 38px;
-  padding: 0 14px;
-  border: none;
-  border-radius: var(--round);
-  background: var(--lit);
-  color: var(--on-main);
-  font-size: calc(17px * var(--text-scale));
-  font-weight: 600;
-}
-.plusbtn[aria-disabled='true'] {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.weekline {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: calc(12.5px * var(--text-scale));
-  color: var(--quiet);
-  border-top: 1px solid var(--edge);
-  padding-top: 9px;
-  margin-top: auto;
 }
 
 /* categories */
@@ -871,32 +1050,6 @@ details[open] > .fold .ui-icon {
   color: var(--text);
   background: color-mix(in srgb, var(--met) 18%, var(--card));
   border-color: transparent;
-}
-/* The category bar sticks under the sections. The page shows through it until it is stuck over the cards. */
-.catnav {
-  position: sticky;
-  top: var(--bar-top);
-  z-index: 5;
-  container-type: scroll-state;
-  margin: -10px -16px;
-}
-.catnav-chips {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 10px 16px;
-  transition:
-    background-color 0.2s,
-    backdrop-filter 0.2s,
-    box-shadow 0.2s;
-}
-@container scroll-state(stuck: top) {
-  .catnav-chips {
-    background-color: color-mix(in oklab, var(--page) 90%, transparent);
-    backdrop-filter: blur(6px);
-    box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.55);
-  }
 }
 .chip {
   display: inline-flex;
@@ -2705,8 +2858,7 @@ button:not(:disabled):active,
   scale: 0.98;
 }
 .tabs button:active,
-.seg button:active,
-.scale button:active {
+.seg button:active {
   scale: 0.96;
 }
 
@@ -2722,7 +2874,7 @@ details[open]::details-content {
   block-size: auto;
 }
 
-/* the range bar lifts off the page once it scrolls under it (the category bar lifts once stuck: .catnav-chips) */
+/* the range bar lifts off the page once it scrolls under it */
 @supports (animation-timeline: scroll()) {
   .rangebar {
     animation: lift linear both;
@@ -3079,9 +3231,6 @@ input.text.ed-num {
   flex-direction: column;
   gap: 10px;
 }
-.ed-card {
-  max-width: 380px;
-}
 .ed-statsline {
   display: flex;
   flex-direction: column;
@@ -3240,56 +3389,6 @@ input.text.ed-num {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-/* A card's menu on the Log: its button at its top right, its choices under it. */
-.cardmenu {
-  position: relative;
-  flex: none;
-}
-.cardmenu summary {
-  list-style: none;
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: var(--round);
-  color: var(--quiet);
-  font-size: calc(16px * var(--text-scale));
-  line-height: 1.3;
-}
-.cardmenu summary::-webkit-details-marker {
-  display: none;
-}
-.cardmenu summary:hover,
-.cardmenu[open] summary {
-  background: var(--control);
-  color: var(--text);
-}
-.cardmenu-items {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  z-index: 5;
-  min-width: 9em;
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-  background: var(--card);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-field);
-  box-shadow: var(--shadow);
-}
-.cardmenu-items button {
-  text-align: left;
-  background: none;
-  border: 0;
-  padding: 6px 10px;
-  border-radius: var(--radius-small);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.cardmenu-items button:hover,
-.cardmenu-items button:focus-visible {
-  background: var(--control);
 }
 .metriclist li .grow {
   flex: 1 1 14em;
@@ -3458,15 +3557,6 @@ input.text.ed-num {
   padding-left: 0;
 }
 
-/* A rating logged on another range: its value beside the buttons, marked. */
-.scale .offscale {
-  align-self: center;
-  justify-self: center;
-  font-size: calc(13px * var(--text-scale));
-  color: var(--quiet);
-  text-decoration: underline dotted;
-}
-
 /* The two questions before a delete (step 5.9b): what goes, as a list, then the actions stacked the whole width, so
    none wraps beside another at 390 px; the second question's Back and Delete side by side. */
 .deleting .ed-body > p,
@@ -3496,10 +3586,6 @@ form.ed-body .del-actions {
   background: var(--far);
   color: var(--on-main);
 }
-/* A menu's action that removes something: in the warning colour. */
-.cardmenu-items button.danger {
-  color: var(--far);
-}
 /* "Archived" or "Deleted" beside a metric's name. */
 .statemark {
   display: inline-block;
@@ -3528,18 +3614,6 @@ form.ed-body .del-actions {
 .importantmark {
   border-color: var(--main);
   color: var(--text);
-}
-.metric .namerow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  row-gap: 2px;
-}
-.metric .namerow .importantmark {
-  margin-left: 0;
-}
-.metric .namerow .name {
-  margin-right: 6px;
 }
 /* The message after an action done at once, with its Undo: at the bottom, over the page, never over a dialog. */
 .noticebar {
@@ -3586,42 +3660,17 @@ form.ed-body .del-actions {
   }
 }
 @media (max-width: 520px) {
-  .scale:not(.levels) {
-    grid-template-columns: repeat(5, 1fr);
-  }
   .panel {
     padding: 14px 12px;
   }
 }
 
-/* A paused card (step 5.11a): greyed by its colour and a dashed edge, never by fading its words, which stay readable;
-   the line that says so, with Resume. */
-.cat .metric.is-paused,
-.metric.is-paused {
-  --cat: var(--quiet);
-  border-style: dashed;
-  background: var(--page);
-}
-.pausedline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  color: var(--quiet);
-}
 .cathead .catpause {
   flex: none;
   font-size: calc(13px * var(--text-scale));
 }
 .setactions {
   margin: 0 0 10px;
-}
-
-/* "Next: Journal" on an answered card (step 5.12). */
-.nextline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
 }
 
 /* ---------------------------------------------------------------- the welcome screen and the demo line (shell/) */

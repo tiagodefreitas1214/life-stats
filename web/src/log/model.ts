@@ -4,13 +4,15 @@
 import type { Outcome } from '../components/StatusLine';
 import { loggedDay, readingOn } from '../data';
 import { t } from '../i18n';
-import { MAX_BUTTONS, ratingCount } from '../metrics/control';
-import { levelsOn, versionOn, type MetricDef } from '../metrics/defs';
+import { controlOf, MAX_BUTTONS, ratingCount } from '../metrics/control';
+import { goalOn, levelsOn, versionOn, type MetricDef } from '../metrics/defs';
+import { hasWords } from '../metrics/validate';
 import type { Reading } from '../metrics/reading';
 import type { Day, MetricLevelRow, MetricVersionRow } from '../model/types';
 import type { Answer } from '../repository/types';
+import type { Widest } from '../parts/RowButton';
 import { tidy } from '../repository/save';
-import { daysInclusive, decimalsNeeded, fmt, fmtClock, fmtFixed, fmtTime, shortDate } from '../util';
+import { daysInclusive, decimalsNeeded, fmtFixed, fmtTime, isHM, numShort, shortDate } from '../util';
 
 /** The open day's changes, by metric id: only the metrics touched since it was loaded or saved. */
 export type Draft = Record<string, Answer>;
@@ -55,6 +57,35 @@ export function cardOf(def: MetricDef, day: Day, given?: Reading): Card | null {
 
 /** A card counted with +1: a "+1" button and the total in a box, written through the session's queue, not the draft. */
 export const isTapped = (card: Card): boolean => card.version.type === 'number' && card.version.input === 'increment';
+
+/**
+ * How a row is answered (design.md, "Answering on the Log"). One tap: 'tick' for a yes that needs no no, 'tap' for a
+ * metric counted with +1. Opened in the row: a yes and a no in words, a bar, a number to type, a button per value, or
+ * a level.
+ */
+export type HowAnswered = 'tick' | 'tap' | 'words' | 'bar' | 'typed' | 'values' | 'levels';
+
+export function howAnswered(card: Card): HowAnswered {
+  if (isTapped(card)) return 'tap';
+  const type = card.version.type;
+  if (type === 'level') return 'levels';
+  if (type === 'bool') return oneTap(card) ? 'tick' : 'words';
+  const control = controlOf(card.version);
+  return control === 'buttons' ? 'values' : control === 'bar' ? 'bar' : 'typed';
+}
+
+/** Whether it opens in the row before it can be answered; the rest answer with one press where they are. */
+export const opensInRow = (how: HowAnswered): boolean => how !== 'tick' && how !== 'tap' && how !== 'words';
+
+/**
+ * True when a yes is all there is to say: a day without a tap is a no. Not when a day must be answered (a no isn't a
+ * blank), when the goal is "none at all" (a check would celebrate a slip), or when its maker wrote both words, as in
+ * "Office" and "Home": an empty circle wouldn't say "Home".
+ */
+function oneTap({ def, version, reading }: Card): boolean {
+  if (version.required || (version.yes_label && version.no_label)) return false;
+  return goalOn(def, reading.day)?.direction !== 'none';
+}
 
 /** A +1 metric's write, in the order it was made: one tap, Undo +1, or a total typed in its box (null clears it). */
 export type TapWrite = { day: Day; metric: string } & (
@@ -126,6 +157,56 @@ export function shownOf(card: Card, draft: Draft): Shown {
 /** True when the card holds an answer (touched or logged): what the category counts count. */
 export const isAnswered = (shown: Shown) => shown.value !== null || shown.level !== null;
 
+/** What a row's button says: the answer, or what a day with nothing logged shows; each null when there is none. */
+export interface Said {
+  answer: string | null;
+  shows: string | null;
+  /** The same for a screen reader, when the words alone say nothing ("😠": its description too). */
+  spoken?: string;
+}
+
+/**
+ * The answer of a row in words. A value nobody touched says itself in the measure it was logged with, which may be
+ * another one ("7 h" on a day now measured in minutes).
+ */
+export function saidOf(card: Card, shown: Shown, touched: boolean): Said {
+  const v = card.version;
+  const words = (value: number | null, level: string | null): string | null => {
+    if (level !== null) return card.levels.find((l) => l.id === level)?.name ?? null;
+    if (value === null) return null;
+    const own = touched ? null : card.reading.version;
+    if (own && own.type !== 'bool' && own.type !== 'level') return numShort(own, value);
+    if (v.type !== 'bool') return numShort(v, value);
+    return value === 1 ? answerWords(v).yes : answerWords(v).no;
+  };
+  const answer = words(shown.value, shown.level);
+  const shows = answer === null && shown.hint ? words(shown.hint.value, shown.hint.level) : null;
+  const level = card.levels.find((l) => l.id === (shown.level ?? shown.hint?.level));
+  return { answer, shows, spoken: level && spokenLevel(level) };
+}
+
+/**
+ * What a screen reader says for a level: its name, and for a name with no letter or digit ("😀") its description too,
+ * which the validator requires there. Other names are said alone, the description staying the tooltip.
+ */
+export function spokenLevel(l: Pick<MetricLevelRow, 'name' | 'hint'>): string | undefined {
+  return hasWords(l.name) || !l.hint?.trim() ? undefined : l.name + ' ' + l.hint.trim();
+}
+
+/** How many digits a number has before its decimals. */
+export const digitsOf = (n: number): number => String(Math.trunc(Math.abs(n))).length;
+
+/**
+ * As wide as an amount with that many digits can be written, every decimal and its unit included: the room a number
+ * keeps while it changes, so nothing beside it moves.
+ */
+export function widestAmount(v: MetricVersionRow, digits: number, unit = true): Widest {
+  const whole = Number('8'.repeat(digits));
+  const n = isHM(v) ? whole + 58 / 60 : Number(whole + '.' + '8'.repeat(v.decimals ?? 0));
+  const text = numShort(unit ? v : { ...v, unit: null }, n);
+  return [(v.min ?? 0) < 0 ? '-' + text : text];
+}
+
 /** A value kept inside the version's limits (0 and a billion when it has none). */
 export const clamp = (v: number, version: MetricVersionRow): number =>
   Math.max(version.min ?? 0, Math.min(version.max ?? 1e9, v));
@@ -153,19 +234,13 @@ export const sliderStart = (v: MetricVersionRow): number => snap(v, ((v.min ?? 0
 /**
  * The slider's number while it moves: always its step's decimals, at most 3 (7.00 and 7.25 in 0.25s; 7.0 and 7.5 in
  * halves; 7 in whole steps), so its digits don't jump as `fmt` would make them (7, 7.25, 7.5). Only this readout:
- * averages, Stats, Records and "This week" keep `fmt`. A time reads as one ("3:45").
+ * averages, Stats and Records keep `fmt`. A time reads as one ("3 h 45").
  */
 export const readout = (v: MetricVersionRow, n: number): string =>
-  v.time_format === 'hm' ? fmtClock(n) : fmtFixed(n, Math.min(decimalsNeeded(v.step || 1), 3));
+  isHM(v) ? numShort(v, n) : fmtFixed(n, Math.min(decimalsNeeded(v.step || 1), 3));
 
 /** The range's ends as the readout writes them: the widest value is one of them, so its box is as wide as both. */
 export const readoutEnds = (v: MetricVersionRow): [string, string] => [readout(v, v.min ?? 0), readout(v, v.max ?? 10)];
-
-/**
- * The widest a +1's count of taps still being saved shows, for 99 of them ("+99…", "+24.75…"; "−" is as wide), so
- * "+1" beside it never moves under a finger tapping quickly, whatever the step.
- */
-export const pendingWidest = (step: number): string => '+' + fmt(tidy(99 * step), 3) + '…';
 
 /** Each value of a rating with buttons, lowest first, in its own step (0, 0.5, … 3), rounded so halves stay exact. */
 export function ratingValues(v: MetricVersionRow): number[] {

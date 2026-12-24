@@ -1,13 +1,12 @@
 // The Log tab: one day's values, edited in place and saved automatically. The day and its draft live in session.ts;
-// the rules in model.ts, week.ts and lists.ts; this draws them: the missing-data reminder, the day bar (any past day,
-// up to today), the lists' chips (once there is a list), the category jump bar, a card per metric as measured that
-// day with its control and its "This week" line (MetricCard.tsx), "New metric", and the save status. A card, a
-// category and the whole Log can be paused or resumed (step 5.11a, editor/pause.ts); the day, or one card's day, can be
-// skipped and asked for again (step 5.11b, skipping.ts). An answered card offers "Next: Journal" for what comes after
+// the rules in model.ts, line.ts and lists.ts; this draws them: the missing-data reminder, the day bar (any past day,
+// up to today), the lists' chips (once there is a list), the category jump bar, one card per category with a row per
+// metric as measured that day (MetricRow.tsx), one row open at a time, "New metric", and the save status. A metric, a
+// category and the whole Log can be paused or resumed (step 5.11a, editor/pause.ts); the day, or one metric's day, can
+// be skipped and asked for again (step 5.11b, skipping.ts). An answered row offers "Next: Journal" for what comes after
 // it (step 5.12, next.ts).
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
-import { CatDot } from '../components/CatDot';
 import { CatHead } from '../components/CatHead';
 import { StatusLine, said } from '../components/StatusLine';
 import { Steady } from '../components/Steady';
@@ -19,6 +18,7 @@ import {
   isSkippedAlone,
   listsOf,
   loggedDay,
+  readingsOf,
   shownList,
   today,
 } from '../data';
@@ -31,20 +31,23 @@ import { pauseOn, pausedToday, resumeNow, type PauseFor } from '../editor/pause'
 import { CategoryPause, PauseEverything } from '../editor/PauseButtons';
 import type { MetricDef } from '../metrics/defs';
 import type { ReadingKind } from '../metrics/reading';
-import { addDays, longDate, scrollToView, shortDate } from '../util';
-import { MetricCard } from './MetricCard';
+import { addDays, longDate, shortDate } from '../util';
+import { Menu, type MenuItem } from '../parts/Menu';
+import { MetricRow } from './MetricRow';
 import {
   cardOf,
   dayEyebrow,
   doneCount,
+  howAnswered,
   isTapped,
+  opensInRow,
   saveOutcome,
   shownOf,
   tappingOf,
   type Card,
   type Shown,
 } from './model';
-import { weekLine } from './week';
+import { rowLine } from './line';
 import { Words } from '../editor/History';
 import { named } from '../shell/notice';
 import { ALL_LISTS } from '../repository/rules';
@@ -52,7 +55,8 @@ import { Reminder } from './Reminder';
 import { chooseList, filterGroups, loggedNotShown, stillToAnswer } from './lists';
 import { askDayAgain, askMetricAgain, skipDayNow, skipMetricNow } from './skipping';
 import { cues, nextAfter } from './next';
-import { CARD_CONTROL } from './showCard';
+import { quickValues } from './quick';
+import { rowControl } from './showCard';
 import {
   deleteDay,
   flushSave,
@@ -69,7 +73,10 @@ import {
 export function LogView() {
   useStore();
   const s = useSyncExternalStore(subscribeDay, getDayState);
-  const sections = useRef(new Map<string, HTMLElement>());
+  // One row is open at a time; a day that loads starts with none.
+  const [opened, setOpened] = useState<{ id: string; loads: number } | null>(null);
+  const openRow = opened?.loads === s.loads ? opened.id : null;
+  const setOpenRow: OpenRow = (id) => setOpened(id === null ? null : { id, loads: getDayState().loads });
   const day = DEFS ? s.day : null;
   const now = day ? today() : null;
   const list = shownList();
@@ -141,42 +148,13 @@ export function LogView() {
         </p>
       ) : null}
 
-      {/* The nav sticks; the box inside gets a background only while it is stuck (style.css). */}
-      <nav className="catnav" id="catnav" aria-label={t('log.jump')}>
-        <div className="catnav-chips">
-          {groups.map((g) => (
-            <button
-              key={g.cat.key}
-              type="button"
-              className="chip"
-              style={catVars(g.cat)}
-              onClick={() => {
-                const section = sections.current.get(g.cat.key);
-                if (section) scrollToView(section);
-              }}
-            >
-              <CatDot />
-              <span data-user-text={g.cat.own || undefined}>{g.cat.label}</span>
-            </button>
-          ))}
-        </div>
-      </nav>
       {/* Every load starts the controls fresh, as a new day should (a box half typed in is not carried over). */}
       <div className="cats" id="metrics" key={s.loads}>
         {day
           ? groups.map((g) => {
               const count = doneCount(g.all, s.draft);
               return (
-                <section
-                  key={g.cat.key}
-                  className="cat"
-                  id={'log-' + g.cat.key}
-                  style={catVars(g.cat)}
-                  ref={(node) => {
-                    if (node) sections.current.set(g.cat.key, node);
-                    return () => void sections.current.delete(g.cat.key);
-                  }}
-                >
+                <section key={g.cat.key} className="cat" id={'log-' + g.cat.key} style={catVars(g.cat)}>
                   <CatHead cat={g.cat}>
                     {/* Nothing to answer (the day skipped whole, everything paused): no "0 / 0 done". */}
                     {count.total > 0 && (
@@ -191,10 +169,16 @@ export function LogView() {
                     )}
                     <CategoryPause cat={g.cat} />
                   </CatHead>
-                  <div className="grid">
+                  <div className="surface rows">
                     {g.cards.map((card) => (
                       <CardBoundary key={card.def.metric.id} name="log">
-                        <LogCard card={card} day={day} s={s} />
+                        <LogRow
+                          card={card}
+                          day={day}
+                          s={s}
+                          open={openRow === card.def.metric.id}
+                          setOpenRow={setOpenRow}
+                        />
                       </CardBoundary>
                     ))}
                   </div>
@@ -272,69 +256,93 @@ function shownLogged(day: string): boolean {
   );
 }
 
+/** Open a metric's row, closing the one that was open; null closes it. */
+type OpenRow = (id: string | null) => void;
+
+interface LogRowProps {
+  card: Card;
+  day: string;
+  s: DayState;
+  open: boolean;
+  setOpenRow: OpenRow;
+}
+
 /**
- * A card of the open day, as the store and the draft have it (a +1 metric: the store and its writes not written yet):
- * what MetricCard draws, worked out inside its boundary.
+ * A metric's row on the open day, as the store and the draft have it (a +1 metric: the store and its writes not written
+ * yet): what MetricRow draws, worked out inside its boundary.
  */
-function LogCard({ card, day, s }: { card: Card; day: string; s: DayState }) {
-  const id = card.def.metric.id;
+function LogRow({ card, day, s, open, setOpenRow }: LogRowProps) {
+  const { def } = card;
+  const id = def.metric.id;
+  const common = {
+    id: 'card-' + id,
+    card,
+    open,
+    onOpen: (to: boolean) => setOpenRow(to ? id : null),
+    menu: (name: ReactNode, head: ReactNode, title: string) => (
+      <RowMenu card={card} day={day} head={head} title={title}>
+        {name}
+      </RowMenu>
+    ),
+    paused: pausedOf(def, day),
+  };
   if (isTapped(card)) {
     const { shown, touched, answer, tapping } = tappingOf(card, s.writes, s.typing);
     return (
-      <MetricCard
-        id={'card-' + id}
-        card={card}
+      <MetricRow
+        {...common}
         shown={shown}
         touched={touched}
-        week={weekLine(card.def, day, answer)}
+        line={rowLine(def, day, answer)}
         onChange={(total) => setTotal(id, total)}
         tapping={{ ...tapping, onTap: () => tapMetric(id), onUndo: () => undoTapMetric(id) }}
-        menu={<CardMenu card={card} day={day} />}
-        paused={pausedOf(card.def, day)}
         skipped={touched ? undefined : skippedOf(card, day)}
-        next={nextOf(card, shown, day, s)}
+        next={nextOf(card, shown, day, s, setOpenRow)}
       />
     );
   }
-  const draft = s.draft;
-  const touched = id in draft;
-  const shown = shownOf(card, draft);
+  const touched = id in s.draft;
+  const shown = shownOf(card, s.draft);
   return (
-    <MetricCard
-      id={'card-' + id}
-      card={card}
+    <MetricRow
+      {...common}
       shown={shown}
       touched={touched}
-      week={weekLine(card.def, day, touched ? (draft[id] ?? null) : undefined)}
+      line={rowLine(def, day, touched ? (s.draft[id] ?? null) : undefined)}
+      quick={open ? quickValues(def, readingsOf(def), day, today()) : undefined}
       onChange={(answer) => setValue(id, answer)}
-      menu={<CardMenu card={card} day={day} />}
-      paused={pausedOf(card.def, day)}
       skipped={touched ? undefined : skippedOf(card, day)}
-      next={nextOf(card, shown, day, s)}
+      next={nextOf(card, shown, day, s, setOpenRow)}
     />
   );
 }
 
 /** "Next: Journal" for each metric that comes after an answered card and is still to answer. */
-function nextOf(card: Card, shown: Shown, day: string, s: DayState) {
+function nextOf(card: Card, shown: Shown, day: string, s: DayState, setOpenRow: OpenRow) {
   if (!cues(card, shown)) return undefined;
   return nextAfter(card.def, day, s.draft).map((d) => ({
     id: d.metric.id,
     name: d.metric.name,
-    go: () => goToCard(d.metric.id),
+    go: () => goToRow(cardOf(d, day), setOpenRow),
   }));
 }
 
 /**
- * Go to a metric's card and put the focus on its control, as "Next" does when pressed. A list that hides it gives way
- * to "All" first.
+ * Go to a metric's row, open it if it is answered inside it, and put the focus there, as "Next" does when pressed. A
+ * list that hides it gives way to "All" first.
  */
-function goToCard(id: string) {
+function goToRow(card: Card | null, setOpenRow: OpenRow) {
+  if (!card) return;
+  const id = card.def.metric.id;
   const list = shownList();
   if (list && !list.metrics.includes(id)) chooseList(ALL_LISTS);
-  requestAnimationFrame(() =>
-    document.querySelector<HTMLElement>('#card-' + CSS.escape(id) + ' ' + CARD_CONTROL)?.focus(),
-  );
+  requestAnimationFrame(() => {
+    const row = document.getElementById('card-' + id);
+    if (!row) return;
+    rowControl(row)?.focus(); // opened with a mouse or a keyboard, its control takes it from there
+    // Opened too, since answering it is what "Next" was pressed for.
+    if (opensInRow(howAnswered(card))) setOpenRow(id);
+  });
 }
 
 /** A metric's pause: one metric, named. */
@@ -389,129 +397,67 @@ function SkipDay({ day, whole }: { day: string; whole: boolean }) {
 }
 
 /**
- * A card's menu, as a disclosure: Edit opens the editor, History the metric's history with its Undo; Skip (or Ask
- * again) for the open day, while nothing is logged on it; Pause… its questions (Resume, at once, while it is paused
- * today); Archive and Delete happen at once, with no question first, and the message that says so offers Undo (the
- * card is gone, so the focus goes there; Undo brings it back to this menu). It closes once a choice is made, and with
- * Escape.
+ * A metric's menu, opened by its name: above its choices, its description and its whole line, which a narrow row may
+ * have no room for. Edit opens the editor, History the metric's history with its Undo; Skip (or Ask again) for the open
+ * day, while nothing is logged on it; Pause… its questions (Resume, at once, while it is paused today); Archive and
+ * Delete happen at once, with no question first, and the message that says so offers Undo (the row is gone, so the
+ * focus goes there; Undo brings it back to this menu).
  */
-function CardMenu({ card, day }: { card: Card; day: string }) {
+function RowMenu(p: { card: Card; day: string; head: ReactNode; title: string; children: ReactNode }) {
+  const { card, day } = p;
   const def = card.def;
-  const name = def.metric.name;
-  const id = def.metric.id;
-  const skippedAlone = isSkippedAlone(day, id);
+  const { id, name } = def.metric;
+  const back = () => focusMenu(id);
   // A logged value wins over a skip, and a paused day isn't asked for: Skip is offered only on a day still asked for.
-  const canSkip = !skippedAlone && ASKED.has(card.reading.kind);
-  // Closed for a choice, the menu gives the focus to its ⋯ first: a dialog the choice opens (Edit, History, Pause…,
-  // Delete) gives it back to what had it when it closes, and a button the closed menu hides can't take it, so the
-  // focus would fall to the page's top. A choice that moves it elsewhere (a message's Undo) does so after this.
-  const close = (e: { currentTarget: HTMLElement }) => {
-    const menu = e.currentTarget.closest('details');
-    menu?.removeAttribute('open');
-    menu?.querySelector('summary')?.focus();
-  };
+  const skip: MenuItem[] = isSkippedAlone(day, id)
+    ? [{ icon: 'undo-2', text: t('log.askAgain'), onPick: () => void askMetricAgain(day, id, name).then(back) }]
+    : ASKED.has(card.reading.kind)
+      ? [
+          {
+            icon: 'skip-forward',
+            text: t('log.skip'),
+            hint: t('log.skipHint'),
+            onPick: () => void skipMetricNow(day, id, name).then(back),
+          },
+        ]
+      : [];
+  const items: MenuItem[] = [
+    { icon: 'square-pen', text: t('log.edit'), onPick: () => void openEditor(id) },
+    { icon: 'rotate-ccw-clock', text: t('history.open'), onPick: () => void openHistory(id) },
+    ...skip,
+    pausedToday(def)
+      ? {
+          icon: 'circle-play',
+          text: t('pause.resume'),
+          onPick: () => void resumeNow(forMetric(def), { focusAfterUndo: back }),
+        }
+      : {
+          icon: 'circle-pause',
+          text: t('pause.menu'),
+          onPick: () => openPause({ for: forMetric(def), options: { focusAfterUndo: back } }),
+        },
+    {
+      icon: 'archive',
+      text: t('lifecycle.archive'),
+      onPick: () => void changeNow(def, 'archive', { focus: true, focusAfterUndo: back }),
+    },
+    {
+      icon: 'trash',
+      text: t('common.delete'),
+      danger: true,
+      onPick: () => void askDelete({ metric: id }, { focusAfterUndo: back }),
+    },
+  ];
   return (
-    <details
-      className="cardmenu"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !e.currentTarget.open) return;
-        e.preventDefault();
-        e.currentTarget.open = false;
-        e.currentTarget.querySelector('summary')?.focus();
-      }}
-    >
-      <summary aria-label={t('log.menu', { name })} title={t('log.menu', { name })}>
-        <UiIcon name="ellipsis" />
-      </summary>
-      <div className="cardmenu-items">
-        <button
-          type="button"
-          onClick={(e) => {
-            close(e);
-            void openEditor(def.metric.id);
-          }}
-        >
-          {t('log.edit')}
-        </button>
-        <button
-          type="button"
-          onClick={(e) => {
-            close(e);
-            void openHistory(def.metric.id);
-          }}
-        >
-          {t('history.open')}
-        </button>
-        {skippedAlone ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              close(e);
-              void askMetricAgain(day, id, name).then(() => focusMenu(id));
-            }}
-          >
-            {t('log.askAgain')}
-          </button>
-        ) : canSkip ? (
-          <button
-            type="button"
-            title={t('log.skipHint')}
-            onClick={(e) => {
-              close(e);
-              void skipMetricNow(day, id, name).then(() => focusMenu(id));
-            }}
-          >
-            {t('log.skip')}
-          </button>
-        ) : null}
-        {pausedToday(def) ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              close(e);
-              void resumeNow(forMetric(def), { focusAfterUndo: () => focusMenu(def.metric.id) });
-            }}
-          >
-            {t('pause.resume')}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={(e) => {
-              close(e);
-              openPause({ for: forMetric(def), options: { focusAfterUndo: () => focusMenu(def.metric.id) } });
-            }}
-          >
-            {t('pause.menu')}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={(e) => {
-            close(e);
-            void changeNow(def, 'archive', { focus: true, focusAfterUndo: () => focusMenu(def.metric.id) });
-          }}
-        >
-          {t('lifecycle.archive')}
-        </button>
-        <button
-          type="button"
-          className="danger"
-          onClick={(e) => {
-            close(e);
-            void askDelete({ metric: def.metric.id }, { focusAfterUndo: () => focusMenu(def.metric.id) });
-          }}
-        >
-          {t('common.delete')}
-        </button>
-      </div>
-    </details>
+    <Menu label={t('log.menu', { name })} title={p.title || undefined} head={p.head} items={items}>
+      <span className="namebtn">{p.children}</span>
+    </Menu>
   );
 }
 
-/** The focus back on a card's menu, once Undo has brought the card back. */
+/** The focus back on a metric's menu, once Undo has brought its row back. */
 const focusMenu = (id: string) =>
-  document.querySelector<HTMLElement>('#card-' + CSS.escape(id) + ' .cardmenu summary')?.focus();
+  document.querySelector<HTMLElement>('#card-' + CSS.escape(id) + ' .menu summary')?.focus();
 
 /**
  * The date picker. It listens to the native change event, not React's onChange (which follows every input event); if

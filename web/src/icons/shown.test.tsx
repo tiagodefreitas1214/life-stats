@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// A metric's icon sits beside its name wherever the name heads it: the Log's card, the Stats card and chart, the
+// A metric's icon sits beside its name wherever the name heads it: inside the ring of its row on the Log, the Stats card and chart, the
 // Timeline's month in numbers and Settings → Metrics. It is hidden from screen readers (the name says it), and a name
 // this version doesn't offer draws nothing.
 import { render } from '@testing-library/react';
@@ -40,13 +40,13 @@ const iconBeside = (holder: Element | null | undefined) => {
 const named = (text: string, selector: string) =>
   [...document.querySelectorAll(selector)].find((e) => e.textContent?.includes(text));
 
-test('on the Log’s card, before the name, hidden from screen readers', () => {
+test('on the Log, inside the ring at the start of its row, hidden from screen readers', () => {
   loadDay(TODAY);
   render(<LogView />);
-  const name = document.querySelector('#card-' + metricId('sleep') + ' .name')!;
-  expect(name.firstElementChild?.matches('svg.icon[aria-hidden="true"]')).toBe(true);
-  expect(name.textContent).toBe('Sleep');
-  expect(iconBeside(document.querySelector('#card-' + metricId('coffee') + ' .name'))).toBeNull();
+  const place = (key: string) => document.querySelector('#card-' + metricId(key) + ' .place');
+  expect(iconBeside(place('sleep'))?.closest('[aria-hidden="true"]')).toBeTruthy();
+  expect(place('sleep')!.textContent).toBe('');
+  expect(iconBeside(place('coffee'))).toBeNull();
 });
 
 test('on the Stats card and above its chart', () => {
