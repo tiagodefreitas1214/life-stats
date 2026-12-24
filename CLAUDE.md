@@ -240,7 +240,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (a required version's unanswered days, from the
     readings, the important ones first in each day; the days with nothing logged at all, in runs, `nothingLoggedRuns`,
-    which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the range), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
+    which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the range, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
     goes around each Log, Stats and Records card, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
     name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `dragOrder.ts`, where a dragged

@@ -175,12 +175,15 @@ export function LogView() {
                   }}
                 >
                   <CatHead cat={g.cat}>
-                    <span
-                      className={'catcount' + (count.done === count.total ? ' full' : '')}
-                      id={'count-' + g.cat.key}
-                    >
-                      {t('log.doneCount', count)}
-                    </span>
+                    {/* Nothing to answer (the day skipped whole, everything paused): no "0 / 0 done". */}
+                    {count.total > 0 && (
+                      <span
+                        className={'catcount' + (count.done === count.total ? ' full' : '')}
+                        id={'count-' + g.cat.key}
+                      >
+                        {t('log.doneCount', count)}
+                      </span>
+                    )}
                     <CategoryPause cat={g.cat} />
                   </CatHead>
                   <div className="grid">

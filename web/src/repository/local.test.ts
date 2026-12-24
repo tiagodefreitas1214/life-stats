@@ -80,7 +80,12 @@ function spy(inner: SqlDriver) {
   return { driver, batches, failNextAt: (at: number) => (failAt = at) };
 }
 
-test('every save, every change of a metric and every pause is one transaction: a failure at any statement leaves the database as it was', async () => {
+/**
+ * Every save, change of a metric and pause, in order on one database, each failed at every statement in turn and then
+ * made, in `parts` tests: each fails only its share, and makes the ones before it as they are, to start from the same
+ * state. All in one test took most of the 20 s a test has at a slowed-down processor.
+ */
+async function failEachStatement(part: number, parts: number) {
   const s = spy(await memoryDriver());
   const { repo, id, answers } = await setUp(s.driver);
   await repo.saveValues('2026-01-02', await answers({ sleep: 7, gym: 1, anger: 'Moderate' }));
@@ -149,7 +154,13 @@ test('every save, every change of a metric and every pause is one transaction: a
     ['resume a category', () => repo.resume({ category: categoryId('body') })],
     ['eraseDue', () => repo.eraseDue(later8)],
   ];
-  for (const [name, save] of saves) {
+  const share = Math.ceil(saves.length / parts);
+  for (const [i, [name, save]] of saves.entries()) {
+    if (i >= share * (part + 1)) break;
+    if (i < share * part) {
+      await save(); // before this part's share: made as it is, to reach the state the share starts from
+      continue;
+    }
     const before = await everything(s.driver);
     // Fail at each place in turn, the very end included: every attempt is one batch, and leaves nothing behind.
     for (let at = 0; ; at++) {
@@ -165,7 +176,11 @@ test('every save, every change of a metric and every pause is one transaction: a
     expect(s.batches, name).toHaveLength(1);
     expect(await everything(s.driver), name).not.toEqual(before);
   }
-});
+}
+
+for (const part of [0, 1])
+  test(`every save, every change of a metric and every pause is one transaction: a failure at any statement leaves the database as it was (${part + 1} of 2)`, () =>
+    failEachStatement(part, 2));
 
 test('the definitions come back with every row a metric ever had, deleted versions and goals included', async () => {
   const { repo, db, info, id } = await withInfo();

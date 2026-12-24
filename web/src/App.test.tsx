@@ -8,6 +8,7 @@ import { loggedDay, setRepository } from './data';
 import { fakeToday } from './testing/clock';
 import { memoryRepository } from './testing/fixtures';
 import { metricId } from './testing/local';
+import { UNTIL_LOADED } from './testing/page';
 
 test('the page loads, and Ctrl+S saves the open day at once', async () => {
   fakeToday('2026-12-08');
@@ -15,7 +16,8 @@ test('the page loads, and Ctrl+S saves the open day at once', async () => {
   setRepository(repo);
   render(<App repo={repo} />);
 
-  expect(await screen.findByText('Not logged yet')).toBeTruthy();
+  // The page has loaded and opened today: however long that takes here, not a fixed second.
+  expect(await screen.findByText('Not logged yet', {}, UNTIL_LOADED)).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
 
   const save = vi.spyOn(repo, 'saveValues');

@@ -788,6 +788,19 @@ test('Skip this day: one mark for the day, every card with nothing logged reads 
   expect(await repo.listSkipped()).toEqual([{ day: '2026-12-07', metric: null }]);
 });
 
+test('a category with nothing to answer, the day skipped whole, shows no count, not "0 / 0 done"', async () => {
+  render(<LogView />);
+  const count = () => card('Sleep').closest('section')!.querySelector('.catcount');
+  expect(count()!.textContent).toBe('0 / 4 done');
+  await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Skip this day' })));
+  expect(document.querySelectorAll('section.cat').length).toBeGreaterThan(1);
+  expect(document.querySelector('.catcount')).toBeNull();
+  expect(screen.queryByText(/0 \/ 0/)).toBeNull();
+  // A card answered on the skipped day counts again, alone.
+  fireEvent.change(box('Sleep'), { target: { value: '7' } });
+  expect(count()!.textContent).toBe('1 / 1 done');
+});
+
 test('with a list open, "Skip the whole day" says it is the whole day, and skips every metric', async () => {
   await repo.createList({ name: 'Morning', metrics: [metricId('sleep')] });
   putLists((await repo.getDefinitions()).lists);

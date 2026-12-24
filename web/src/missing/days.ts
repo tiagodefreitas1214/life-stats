@@ -97,14 +97,21 @@ export function nothingLoggedRuns(): DayRun[] {
 }
 
 /**
- * Stats' line for a range (Clarification 10): its days with nothing logged at all, as the correlations leave them out,
- * and how many of those are skipped whole or with everything paused, which Missing data doesn't list.
+ * Stats' line for a range (Clarification 10): of the range's days from where the data starts to yesterday, the days
+ * Missing data looks at, how many have nothing logged at all (as the correlations leave them out), and how many of
+ * those are skipped whole or with everything paused, which Missing data doesn't list. Today isn't counted until it's
+ * over, nor a day before the data starts: on the first day of a new log, `of` is 0 and Stats shows no line.
  */
 export function nothingLoggedIn(from: Day, to: Day): { nothing: number; of: number; quiet: number } {
   let nothing = 0;
   let of = 0;
   let quiet = 0;
-  for (let day = from; day <= to; day = addDays(day, 1)) {
+  const start = dataStartDay();
+  if (start === null) return { nothing, of, quiet };
+  const yesterday = addDays(today(), -1);
+  const first = from > start ? from : start;
+  const last = to < yesterday ? to : yesterday;
+  for (let day = first; day <= last; day = addDays(day, 1)) {
     of++;
     if (loggedAtAll(day)) continue;
     nothing++;

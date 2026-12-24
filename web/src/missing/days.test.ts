@@ -164,3 +164,22 @@ test("Stats' count of days with nothing logged is the correlations' count of day
   expect(nothingLoggedIn('2026-12-01', '2026-12-06')).toEqual({ nothing: leftOut, of: 6, quiet: 1 });
   expect(days.filter((d) => !loggedAtAll(d))).toEqual(['2026-12-01', '2026-12-03', '2026-12-06']);
 });
+
+test("Stats' count covers only the range's days from where the data starts to yesterday, as Missing data does", () => {
+  setLog([logged('2026-12-04', { mood: 5 })]);
+  // A range from before the data starts (the 1st) to today (the 7th): the 1st to the 6th count, and the 4th is logged.
+  expect(nothingLoggedIn('2026-11-20', '2026-12-07')).toEqual({ nothing: 5, of: 6, quiet: 0 });
+  expect(nothingLoggedRuns().reduce((n, run) => n + run.days, 0)).toBe(5);
+  // Only today, or only days before the data starts: nothing to count, so Stats shows no line.
+  expect(nothingLoggedIn('2026-12-07', '2026-12-07')).toEqual({ nothing: 0, of: 0, quiet: 0 });
+  expect(nothingLoggedIn('2026-11-20', '2026-11-30')).toEqual({ nothing: 0, of: 0, quiet: 0 });
+  // Before 4 am the 6th is still today, so it doesn't count yet.
+  vi.setSystemTime(new Date(2026, 11, 7, 3));
+  expect(nothingLoggedIn('2026-11-20', '2026-12-07')).toEqual({ nothing: 4, of: 5, quiet: 0 });
+});
+
+test('on the first day of a new log, nothing is counted', () => {
+  seedStore({ defs: { ...DEFS, start: '2026-12-07' } });
+  expect(dataStartDay()).toBe('2026-12-07');
+  expect(nothingLoggedIn('2026-12-01', '2026-12-07')).toEqual({ nothing: 0, of: 0, quiet: 0 });
+});

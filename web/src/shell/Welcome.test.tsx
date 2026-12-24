@@ -13,6 +13,7 @@ import { SETTING_OPTIONS } from '../settings/options';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
 import { DEFAULT_SETTINGS, TEST_PROFILE, testRows } from '../testing/fixtures';
+import { UNTIL_LOADED } from '../testing/page';
 
 test('a new database opens on the welcome screen; its language and a template lead to the first card', async () => {
   fakeToday('2026-12-08');
@@ -30,7 +31,12 @@ test('a new database opens on the welcome screen; its language and a template le
   registerNav({ showView: vi.fn(), saveHash: () => {} });
   render(<App repo={repo} />);
 
-  expect(await screen.findByRole('heading', { name: 'Welcome', level: 1 })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Welcome', level: 1 }, UNTIL_LOADED)).toBeTruthy();
+  // The app's own buttons, not the browser's: the demo's and the import's are secondary buttons, the creator's primary.
+  const welcome = within(document.querySelector<HTMLElement>('section.welcome')!);
+  expect(welcome.getByRole('button', { name: 'Open the demo' }).className).toBe('textbtn');
+  expect(welcome.getByText('Choose an export…').closest('label')!.className).toBe('textbtn filepick');
+  expect(welcome.getByRole('button', { name: '+ Create your own' }).className).toBe('primary');
   expect(screen.queryByRole('tablist')).toBeNull();
   expect(screen.queryByRole('note')).toBeNull(); // not the demo
   for (const group of ['Body', 'Mind', 'Habits', 'Cut down'])
@@ -54,6 +60,6 @@ test('a new database opens on the welcome screen; its language and a template le
   const card = document.getElementById('card-' + made!.metric.id)!;
   expect(card.closest('[hidden]')).toBeNull();
   expect(card.textContent).toContain('Sueño');
-  await vi.waitFor(() => expect(card.contains(document.activeElement)).toBe(true)); // the Log opens on it
+  await vi.waitFor(() => expect(card.contains(document.activeElement)).toBe(true), UNTIL_LOADED); // the Log opens on it
   act(() => setLanguage('en'));
 });

@@ -209,3 +209,20 @@ test('with something logged on every day of the range, the line is not there', (
   act(() => putLogDay(quiet!, logged(quiet!, { sleep: 7 })));
   expect(document.getElementById('range-nothing')).toBeNull();
 });
+
+test('the line counts only the days from where the data starts to yesterday, as Missing data does', () => {
+  open();
+  // This week: today isn't over, and Monday is logged, so there is no line.
+  expect(document.getElementById('range-nothing')).toBeNull();
+  // This year starts long before the data (1 November): only 1 November to yesterday count, and only the 1st is empty.
+  fireEvent.click(screen.getByRole('button', { name: 'This year' }));
+  expect(document.getElementById('range-nothing')!.textContent).toBe('Days with nothing logged: 1 of 37 Missing data');
+});
+
+test('on the first day of a new log, there is no line', () => {
+  seedStore({ defs: { ...statsLog().defs!, start: '2026-12-08' } });
+  open();
+  expect(document.getElementById('range-nothing')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Last month' }));
+  expect(document.getElementById('range-nothing')).toBeNull();
+});

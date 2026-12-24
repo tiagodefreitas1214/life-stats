@@ -754,13 +754,16 @@ was built.
   due, or couldn't" while nothing is logged that day and it is still asked for (not paused), or "Ask again" for its
   own skip; its title says "No or 0 means you didn't do it. Skip means it wasn't due, or you couldn't: it counts
   neither way." A skipped card says "Skipped: it wasn't due, or you couldn't" with Ask again, or "Skipped with the
-  whole day", taken back only with the day; it counts in "x / y done" only once answered. Each is done at once and
+  whole day", taken back only with the day; it counts in "x / y done" only once answered (a category with nothing
+  to answer shows no count; #210). Each is done at once and
   said with Undo. Missing data lists "Days with nothing logged" from where the data starts to yesterday, in runs,
   newest first ("4 Dec to 6 Dec, 3 days"), leaving out a day skipped whole and one with every metric in use paused
   (one metric skipped alone still has nothing logged); "Fill in" opens the run's last day, "Nothing to add" skips
   the run whole, and each day skipped whole is listed once under Skipped with "Ask again". Stats shows, under the
   range and only when there are any, "Days with nothing logged: 3 of 30 · 1 skipped or paused" with a way to Missing
-  data: the same days the correlations leave out (`loggedAtAll`, Clarification 10), today included, and how many of
+  data: of the range's days from where the data starts to yesterday, the days Missing data looks at (not today
+  until it's over, nor a day before the data starts: on the first day of a new log there is no line; #210), those
+  with nothing logged at all, as the correlations leave them out (`loggedAtAll`, Clarification 10), and how many of
   them Missing data doesn't ask for. A Stats card with a goal says "3 skipped" beside the goal's words when the
   range has skipped days, with no judgement.
 - "Next: Journal", when the list filter hides Journal, switches to "All" first.
