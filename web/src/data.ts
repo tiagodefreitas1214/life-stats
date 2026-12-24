@@ -451,11 +451,6 @@ export function repository(): Repository {
   return repo;
 }
 
-/** Load every logged day again (Stats and Records read saved data). */
-export async function reloadLog() {
-  setLog(await repository().getLog());
-}
-
 /** True when `id` names a metric in the definitions: what an address may point to. */
 export const isMetric = (id: string) => DEFS?.metrics.some((d) => d.metric.id === id) ?? false;
 

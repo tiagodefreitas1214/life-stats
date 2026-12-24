@@ -813,3 +813,15 @@ was built.
   below the Repository, on the driver, in one transaction (`repository/start.ts`), keep this device's look and the
   language (not the Log's list, which names a list of the database that goes), and reload the page. An import fills
   a new database as it fills an empty one.
+
+**The closing check** (step 5.14)
+
+- A template's name, description or level that an edit (or a create) changes to words of the user's own stops
+  following the template in the repository itself, whatever the draft's flags or keys say; the form already did so.
+  Words that are the template's in either language still follow it, and words left as they were keep their flag, so
+  a row written with older template words doesn't lose it through an edit of something else. A level follows only
+  while it has no description, as in the form.
+- "Today", for every plan (a pause from today, a Resume that ends it yesterday, the checks of a day), is the user's
+  day: before the day-start hour it is still the day before, as the page says. Found at 00:17 with the demo's day
+  starting at 4: Resume left the card paused, and "Resume everything" left every card greyed (PR #205).
+- Each view's panel is `aria-busy` until the data has loaded.

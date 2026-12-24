@@ -143,9 +143,12 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     fake for tests, on the same rows), what both share (`definitions.ts` reads the rows, `save.ts` plans a save as rows
     to write, `edit.ts` and `undo.ts` plan a metric's create, edit and undo the same way: presentation in place, the
     rest from a day, reaching later versions field by field except what each owns (`versions.ts`), goals kept on
-    each range (`goals.ts`), the history entry from a working copy of the rows (`rowset.ts`, `history.ts`); `rules.ts`
-    checks what comes in, with the messages) and `contract.test.ts` and `editing.test.ts` (what both pass, on
-    `testing/repositories.ts`). In a browser the database is SQLite WASM on OPFS in a worker
+    each range (`goals.ts`), the history entry from a working copy of the rows (`rowset.ts`, `history.ts`); a
+    template's name, description or level changed to words of the user's own stops following it, whatever the
+    draft's flags say (`ownWords`); `rules.ts` checks what comes in, with the messages, and gives the plans' today
+    from the day-start hour, as the page's `today()` does, `userToday`) and `contract.test.ts`, `editing.test.ts` and
+    `combinations.test.ts` (what both pass, on `testing/repositories.ts`; the last, step 5.14, the steps together
+    and 120 of them in a seeded random order). In a browser the database is SQLite WASM on OPFS in a worker
     (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused; in the app it is the native file
     (`db/native.ts`, through the two commands), picked in `main.tsx`.
     `data.ts` is the store, read by views through `useStore.ts`: the definitions (`DEFS` as the page shows them, a
@@ -270,8 +273,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
   `web/src/testing/` (the tests' metrics in the model's own form, `definitions.ts`, with ids derived from their
   keys, categories' too; `seedStore()`, `logged()`, `defOf()`, `localRepository()`, `fakeToday()`, and what is undone after each
-  test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`
-  and `choose()` in `fixtures.ts`); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
+  test); end to end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`
+  and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`; `sweep.spec.ts`:
+  every tab and dialog in light and dark at 390 px and full width, nothing sideways, every control named, Tab
+  never into something hidden); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
   random definitions the validator accepts (a fixed seed), with values that fit and values that don't: nothing may
   throw and no boundary may show. Most rules above have a test that checks them.
   Each suite's command and what it covers: `docs/dev-setup.md`.
