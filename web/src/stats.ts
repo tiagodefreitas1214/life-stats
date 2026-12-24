@@ -7,8 +7,18 @@
    starts afresh, so an average never mixes them. */
 import type { MeterInput } from './components/meter';
 import type { UiIconName } from './icons/interface';
-import { catOf, colorOf, judgedOf, readingsIn, shortName, storeVersion, today, type CategoryWithSlot } from './data';
-import { t } from './i18n';
+import {
+  catOf,
+  colorOf,
+  dataStartDay,
+  judgedOf,
+  readingsIn,
+  shortName,
+  storeVersion,
+  today,
+  type CategoryWithSlot,
+} from './data';
+import { locale, t } from './i18n';
 import { daysFrom } from './metrics/calendar';
 import {
   firstDay,
@@ -24,6 +34,8 @@ import {
   type MetricDef,
 } from './metrics/defs';
 import { goalKind, goalValue, inGoalUnit, judgedOver, whichDays, type Judged } from './metrics/goals';
+import { isJudgedByTotal, totalOver, type RangeTotal, type TotalState } from './metrics/total';
+import { isLimit } from './metrics/ring';
 import type { Reading } from './metrics/reading';
 import { convert } from './metrics/scale';
 import { streaksOf, yesDays } from './metrics/streaks';
@@ -48,8 +60,14 @@ import {
   type Counted,
 } from './util';
 
-/** How a value compares with its goal: ideal reached, goal met, goal missed, no goal, nothing counted. */
-export type Status = 'good' | 'ok' | 'low' | 'neutral' | 'empty';
+/**
+ * How a value or a range did against its goal: the ideal reached, the goal met, below it (or over a limit), half of it
+ * or less (or a limit passed by half or more); 'missed', one day or period alone that wasn't reached; no goal or
+ * nothing judged; nothing counted.
+ */
+export type Status = 'good' | 'ok' | 'low' | 'far' | 'missed' | 'neutral' | 'empty';
+/** Which way it fell short, for its words: below a goal, over a limit, or neither ("stay between", "every N days"). */
+export type Side = 'below' | 'over' | 'off';
 export type Gran = 'day' | 'week' | 'month';
 /** How a metric is summed up: a total, an average, the days with a yes, or the days above its "none" level. */
 export type Summary = 'total' | 'average' | 'yes' | 'level';
@@ -254,18 +272,24 @@ function streakText(s: Shown, dv: DayValues, from: Day, to: Day): string {
 
 // ------------------------------------------------------------ how the goal did
 
-/** A goal over a range, as the cards, the months and the Timeline say it (the spec's "Goal status in Stats"). */
+/**
+ * A goal over a range, as the cards, the months and the Timeline say it (ADR 0022; design.md, "A period that is over, in
+ * Stats").
+ */
 export interface GoalSummary {
   /** The goal in force on the range's last day (or today), and the version its numbers are in. */
   goal: MetricGoalRow;
   version: MetricVersionRow;
-  /** "Goal met in 3 of 4 weeks", "1 of 3 days so far", "No slips". */
+  /** "12 of 12 days · goal met in 3 of 4 weeks", "1 of 3 days so far", "No slips". */
   text: string;
   status: Status;
-  /** True while the range sits inside one period still running: its progress so far, not yet decided. */
+  side: Side;
+  /** True while nothing is decided and a period still running could: its progress so far. */
   open: boolean;
-  /** The bar: the share of periods met, or the progress so far; null when there is nothing to draw. */
+  /** The bar: what was reached against what was asked, or the share of periods met; null with nothing to draw. */
   meter: MeterInput | null;
+  /** What was reached and asked, for a range judged by its total. */
+  total: RangeTotal | null;
 }
 
 /** The results that overlap [from, to], oldest first. They are sorted by their last day (judgeGoal). */
@@ -287,12 +311,26 @@ function overlapping(results: readonly Judged[], from: Day, to: Day): Judged[] {
 
 const DECIDED = new Set(['met', 'missed', 'undecided']);
 
+const sideOf = (g: MetricGoalRow): Side =>
+  g.direction === 'between' || g.direction === 'none' || g.every_days !== null ? 'off' : isLimit(g) ? 'over' : 'below';
+
+/** "Stay between", "every N days" and "none at all" don't add up: they are read by their own periods. */
+const addsUp = (g: MetricGoalRow): boolean => sideOf(g) !== 'off';
+
+const OF_TOTAL: Record<TotalState, Status> = { ideal: 'good', met: 'ok', below: 'low', far: 'far' };
+
 /**
- * How the goal did over [from, to], never scaled to the range's length: every period it overlaps that was judged
- * met, missed or undecided counts once ("goal met in 3 of 4 weeks"), in the unit of the goal at the range's end and
- * only since that unit last changed; open periods and those with nothing to judge don't. ★ when the ideal was reached
- * in at least half of them, ✓ when the goal was met in at least half, ! when not.
- * A range inside one period still running shows its progress so far, and says "missed" only once that is certain.
+ * How the goal did over [from, to], in one of two views (ADR 0022).
+ *
+ * Close up, a week or a part of a month: each period it touches that was judged counts once ("goal met in 3 of 4
+ * weeks"), in the unit of the goal at the range's end and only since that unit last changed. The ideal or the goal is
+ * reached when at least half of them did; one period alone says its own result.
+ *
+ * From far away, a calendar month or longer: by its total, however it was spread (metrics/total.ts), with the periods
+ * after it.
+ *
+ * In both, a range inside one period still running shows its progress so far, and says it was missed only once that is
+ * certain; and one with no finished period missed never falls short: it is met, or not judged yet.
  */
 export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
   const now = today();
@@ -307,16 +345,34 @@ export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
   if (running && (judgedOver(only.goal) !== 'day' || only.goal.every_days !== null)) {
     return progressSummary(s, only, version);
   }
+  const byTotal = isJudgedByTotal(from, to, now, dataStartDay());
+  if (byTotal && addsUp(goal)) {
+    const readings = readingsIn(s.def, from, judgeDay);
+    const total = totalOver({ def: s.def, from, to: judgeDay, today: now, goal, version, periods: results, readings });
+    return totalSummary(s, goal, version, total, to >= now);
+  }
   const judged = results.filter((j) => DECIDED.has(j.verdict));
   const met = judged.filter((j) => j.verdict === 'met').length;
   const ideal = judged.filter((j) => j.ideal).length;
-  if (!judged.length) return { goal, version, text: t('goal.notJudged'), status: 'neutral', open: false, meter: null };
-  const status: Status =
-    goal.ideal !== null && ideal * 2 >= judged.length ? 'good' : met * 2 >= judged.length ? 'ok' : 'low';
-  const unit = goal.every_days !== null ? 'time' : judgedOver(goal);
-  const text =
-    t('goal.met.' + unit, { met, count: judged.length }) +
-    (goal.ideal !== null ? ' · ' + t('goal.idealIn', { count: ideal }) : '');
+  const base = { goal, version, side: sideOf(goal), total: null };
+  const open = results.some((j) => j.end >= now);
+  const nothing = { ...base, status: 'neutral', open, meter: null } as const;
+  if (!judged.length) return { ...nothing, text: notJudged(open) };
+  const text = periodsText(goal, judged);
+  // One day or period alone is as the Log says it: reached or not. More of them, and a month of them, fall short.
+  const missed = judged.length === 1 && !byTotal ? judged[0]!.verdict === 'missed' : false;
+  const short = judged.some((j) => j.verdict === 'missed' && j.end < now);
+  const status: Status | null =
+    goal.ideal !== null && ideal * 2 >= judged.length
+      ? 'good'
+      : met * 2 >= judged.length
+        ? 'ok'
+        : missed
+          ? 'missed'
+          : short
+            ? 'low'
+            : null;
+  if (!status) return { ...nothing, text: text + ' · ' + uncapital(notJudged(open)) };
   const meter: MeterInput = {
     value: met,
     goal: judged.length / 2,
@@ -326,16 +382,85 @@ export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
     max: judged.length,
     label: () => '',
   };
-  return { goal, version, text, status, open: false, meter };
+  return { ...base, text, status, open: false, meter };
+}
+
+/** "Not judged yet" while a period could still decide it, "Not judged" once all are over. */
+const notJudged = (open: boolean): string => t(open ? 'goal.notJudged' : 'goal.neverJudged');
+/** A sentence said after another one: "· goal met in 3 of 4 weeks". */
+const uncapital = (text: string): string => text.charAt(0).toLocaleLowerCase(locale()) + text.slice(1);
+
+/** "Goal met in 3 of 4 weeks · ideal in 1": the goal's own periods, each judged alone. */
+function periodsText(goal: MetricGoalRow, judged: readonly Judged[]): string {
+  const unit = goal.every_days !== null ? 'time' : judgedOver(goal);
+  const met = judged.filter((j) => j.verdict === 'met').length;
+  const ideal = goal.ideal === null ? '' : ' · ' + t('goal.idealIn', { count: judged.filter((j) => j.ideal).length });
+  return t('goal.met.' + unit, { met, count: judged.length }) + ideal;
+}
+
+/** A month or longer: its total first, then its periods: "12 of 12 days · goal met in 3 of 4 weeks". */
+function totalSummary(
+  s: Shown,
+  goal: MetricGoalRow,
+  version: MetricVersionRow,
+  total: RangeTotal,
+  soFar: boolean,
+): GoalSummary {
+  const { measure, state, value, asked, limit } = total;
+  const unit = judgedOver(goal);
+  const open = state === null && total.running;
+  const status = state === null ? 'neutral' : OF_TOTAL[state];
+  // The goal's numbers are in its version's measure; the page shows them on the range shown.
+  const shown = (n: number) => (measure === 'days' ? n : onShown(s, version, n));
+  const words = (n: number) => (measure === 'days' ? plural(n, 'day') : numText(s.version, shown(n)));
+  const parts: string[] = [];
+  if (value !== null && measure === 'average') {
+    const days = plural(total.days, 'day');
+    parts.push(
+      t(soFar && total.whole === null ? 'goal.averageOverSoFar' : 'goal.averageOver', { v: words(value), days }),
+    );
+  } else if (value !== null && asked !== null) {
+    const v = limit
+      ? words(value)
+      : measure === 'days'
+        ? fmt(value)
+        : numText({ ...s.version, unit: null }, shown(value));
+    const of = { v, of: words(asked) };
+    const running = soFar && total.whole === null;
+    parts.push(
+      limit ? t(running ? 'goal.soFarAtMost' : 'goal.sumAtMost', of) : t(running ? 'goal.soFar' : 'goal.sum', of),
+    );
+  }
+  if (parts.length && total.whole !== null) parts[0] += ' ' + t('goal.whole.' + unit, { count: total.whole });
+  const judged = total.periods.filter((j) => DECIDED.has(j.verdict));
+  // Its days are the periods of a yes or no asked for each day: they are said once.
+  if (judged.length && !(unit === 'day' && measure === 'days' && parts.length)) parts.push(periodsText(goal, judged));
+  if (total.unanswered) parts.push(t('goal.unanswered', { count: total.unanswered }));
+  if (state === null) parts.push(notJudged(total.running));
+  const meter: MeterInput | null =
+    value === null || asked === null
+      ? null
+      : {
+          value: shown(value),
+          goal: shown(asked),
+          ideal: total.ideal === null ? null : shown(total.ideal),
+          lower: limit,
+          status,
+          label: (n) => fmt(n),
+        };
+  const text = parts.map((x, i) => (i ? uncapital(x) : x)).join(' · ');
+  // The days that met a daily limit are counted to reach them all, so fewer are below it, not over.
+  return { goal, version, text, status, side: limit ? 'over' : 'below', open, meter, total };
 }
 
 /** A period still running: how far it got, against the whole goal. */
 function progressSummary(s: Shown, j: Judged, version: MetricVersionRow): GoalSummary {
   const goal = j.goal;
   const kind = goalKind(goal);
-  const status: Status = j.verdict === 'met' ? (j.ideal ? 'good' : 'ok') : j.verdict === 'missed' ? 'low' : 'neutral';
+  const status: Status =
+    j.verdict === 'met' ? (j.ideal ? 'good' : 'ok') : j.verdict === 'missed' ? 'missed' : 'neutral';
   const open = j.verdict === 'open' || j.verdict === 'undecided';
-  const base = { goal, version, status, open };
+  const base = { goal, version, status, side: sideOf(goal), open, total: null };
   if (goal.every_days !== null) return { ...base, text: t('goal.dueBy', { date: shortDate(j.end) }), meter: null };
   const lower = goal.direction === 'at_most' || goal.days_limit === 'at_most';
   const done = j.value ?? 0;
@@ -371,7 +496,8 @@ function slipsSummary(s: Shown, goal: MetricGoalRow, version: MetricVersionRow, 
   let text = count ? t('goal.slips', { count }) : t('goal.noSlips');
   if (to === today() && slips?.daysSinceSlip != null)
     text += ' · ' + t('goal.sinceSlip', { count: slips.daysSinceSlip });
-  return { goal, version, text, status: broke ? 'low' : 'ok', open: false, meter: null };
+  const status = broke ? 'low' : 'ok';
+  return { goal, version, text, status, side: 'off', open: false, meter: null, total: null };
 }
 
 /** A goal's number on the shown version: a rating's by percentage, on the range shown. */
@@ -451,13 +577,20 @@ export function goalWords(s: Shown, goal: MetricGoalRow, goalVersion: MetricVers
   return text;
 }
 
-/** "Ideal", "Goal met", "Goal missed", "In progress", "Logged", "No data". */
-export const statusWord = (status: Status, open = false): string => t(open ? 'status.open' : 'status.' + status);
+/** "Ideal", "Goal met", "Below the goal", "Far over the limit", "Not reached", "In progress", "Logged", "No data". */
+export function statusWord(status: Status, open = false, side: Side = 'below'): string {
+  if (open) return t('status.open');
+  if (status === 'low') return t('status.low.' + side);
+  if (status === 'far') return t(side === 'over' ? 'status.far.over' : 'status.far.below');
+  return t('status.' + status);
+}
 
 const STATUS_ICONS: Record<Status, UiIconName | null> = {
   good: 'star',
   ok: 'circle-check',
-  low: 'circle-exclamation-point',
+  low: 'arrow-down',
+  far: 'chevrons-down',
+  missed: 'minus',
   neutral: null,
   empty: 'circle-dashed',
 };

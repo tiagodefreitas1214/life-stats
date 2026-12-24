@@ -302,13 +302,15 @@ Numbered as in the plan round.
 - This holds wherever results are counted or streaks shown: the Stats cards, Months at a glance, the Timeline's
   month numbers, Records and the Log's week line. Records count with the goal at the end of the range, so a past
   year counts in that year's unit.
+- Since ADR 0022, a card or a month of a calendar month or longer is judged by its total, in that same unit, and says
+  its periods after it.
 
 **A chart's periods, as the goal judged them** (agreed after step 5.3)
 
 - When a bucket is the goal's own period (a week of a goal judged by the week, a day of a daily one), its colour,
   its status words and its place in "N of M at the goal or better" come from the goal's judgement, finished or not:
   - met, or met with the ideal: its colour, counted as a hit;
-  - missed: its colour, counted;
+  - missed: grey, as on the Log, counted;
   - undecided (a required day left unanswered): no goal colour, counted in M but not as a hit, as the card does; the
     tooltip says why;
   - open, or nothing to judge (such as a first week that wasn't met): no goal colour, not counted.

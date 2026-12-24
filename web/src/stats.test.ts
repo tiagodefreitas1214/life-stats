@@ -1,6 +1,6 @@
 // One metric over a range, as the Stats cards say it: defaults count and a kept last value doesn't, a rating by
 // percentage on today's range, an average kept apart on each side of a unit of another size, and a goal judged in its
-// own periods, never scaled to the range's length (the spec's "Goal status in Stats").
+// own periods close up, and by its total over a month or longer (ADR 0022; the rule itself: metrics/total.test.ts).
 import { beforeEach, expect, test } from 'vitest';
 import { changesIn, goalSummary, measuredBefore, shownOf, statOf, type Shown } from './stats';
 import { chartSeries } from './stats/series';
@@ -86,7 +86,7 @@ test('a week still open shows its progress against the whole goal, and "missed" 
   // Two takeaways by Tuesday: this week can no longer meet "at most 1 day".
   const missed = goalSummary(shown(takeaway, '2026-12-09'), '2026-12-07', '2026-12-09')!;
   expect(missed.text).toBe('2 days so far, at most 1 day');
-  expect([missed.status, missed.open]).toEqual(['low', false]);
+  expect([missed.status, missed.open]).toEqual(['missed', false]);
 });
 
 test('"3 days a week": met and missed weeks, and the streak counted in weeks', () => {
@@ -111,8 +111,9 @@ test('"3 days a week": met and missed weeks, and the streak counted in weeks', (
   const stat = statOf(shown(gym, '2026-12-13'), '2026-11-02', '2026-12-13');
   expect(stat.main).toBe('16 of 42 days');
   expect(stat.sub).toBe('Best streak 3 weeks · current 2');
-  expect(stat.goal?.text).toBe('Goal met in 5 of 6 weeks');
-  expect(stat.status).toBe('ok');
+  // Six weeks: 16 days of the 18 asked for, so it is just below, though most of its weeks were met.
+  expect(stat.goal?.text).toBe('16 of 18 days · goal met in 5 of 6 weeks');
+  expect([stat.status, stat.goal?.side]).toEqual(['low', 'below']);
 });
 
 // ------------------------------------------------------------ a goal whose unit changed
@@ -133,9 +134,13 @@ function pagesThenWeekly() {
 test('a goal whose unit changed counts in its new unit only: on 22 Dec, 3 weeks since 1 Dec, not 64 weeks', () => {
   fakeToday('2026-12-22');
   const m = pagesThenWeekly();
-  expect(goalSummary(shown(m, '2026-12-22'), '2026-10-01', '2026-12-22')?.text).toBe('Goal met in 3 of 3 weeks');
+  expect(goalSummary(shown(m, '2026-12-22'), '2026-10-01', '2026-12-22')?.text).toBe(
+    '86 of 60 pages so far · goal met in 3 of 3 weeks',
+  );
   // A range that ends before the change counts in days, and leaves out the week that ends under the new goal.
-  expect(goalSummary(shown(m, '2026-11-30'), '2026-10-01', '2026-11-30')?.text).toBe('Goal met on 61 of 61 days');
+  expect(goalSummary(shown(m, '2026-11-30'), '2026-10-01', '2026-11-30')?.text).toBe(
+    'Average 2 pages over 61 days · goal met on 61 of 61 days',
+  );
 });
 
 test('Months at a glance and the month in numbers count each month in the unit of its own goal', () => {
@@ -145,10 +150,12 @@ test('Months at a glance and the month in numbers count each month in the unit o
   const dv = dayValues(s, '2026-10-01', '2026-12-22');
   const [, november, december] = bucketsOf('2026-10-01', '2026-12-22', 'month');
   expect(monthCell(s, november!, dv)).toMatchObject({ kind: 'value', status: 'ok' });
-  expect(monthCell(s, november!, dv).title).toContain('Goal met on 30 of 30 days');
-  expect(monthCell(s, december!, dv).title).toContain('Goal met in 3 of 3 weeks');
+  expect(monthCell(s, november!, dv).title).toContain('Average 2 pages over 30 days · goal met on 30 of 30 days');
+  expect(monthCell(s, december!, dv).title).toContain('84 of 60 pages so far · goal met in 3 of 3 weeks');
   // The Timeline's month numbers are statOf over the month.
-  expect(statOf(shown(m, '2026-11-30'), '2026-11-01', '2026-11-30').goal?.text).toBe('Goal met on 30 of 30 days');
+  expect(statOf(shown(m, '2026-11-30'), '2026-11-01', '2026-11-30').goal?.text).toBe(
+    'Average 2 pages over 30 days · goal met on 30 of 30 days',
+  );
 });
 
 test('a streak starts again when the unit changes: "every day", then "3 days a week"', () => {
@@ -168,7 +175,7 @@ test('a streak starts again when the unit changes: "every day", then "3 days a w
   // 61 days in a row, then the weeks of 30 Nov, 7 Dec and 14 Dec: the weeks alone make the streak.
   const stat = statOf(shown(gym, '2026-12-22'), '2026-10-01', '2026-12-22');
   expect(stat.sub).toBe('Best streak 3 weeks · current 3');
-  expect(stat.goal?.text).toBe('Goal met in 3 of 3 weeks');
+  expect(stat.goal?.text).toBe('10 of 9 days so far · goal met in 3 of 3 weeks');
 });
 
 // ------------------------------------------------------------ what counts

@@ -1,17 +1,19 @@
 // How a goal did: its sign and its word, always together, never the colour alone (design.md).
 import { UiIcon } from '../icons/UiIcon';
-import { statusIcon, statusWord, type Status } from '../stats';
+import { statusIcon, statusWord, type Side, type Status } from '../stats';
 
 interface Props {
   status: Status;
   open?: boolean;
+  /** Which way it fell short: below its goal, or over its limit. */
+  side?: Side;
 }
 
-export function StatusMark({ status, open }: Props) {
+export function StatusMark({ status, open, side }: Props) {
   return (
     <>
       <StatusSign status={status} open={open} />
-      {statusWord(status, open)}
+      {statusWord(status, open, side)}
     </>
   );
 }

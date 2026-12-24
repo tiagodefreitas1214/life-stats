@@ -73,7 +73,7 @@ test('one week of sleep: the summary, the goal colours and the legend', () => {
   );
   expect(legendItems([series], 'day')).toEqual([
     { sw: 'f-ok', sign: 'circle-check', text: 'Goal met' },
-    { sw: 'f-low', sign: 'circle-exclamation-point', text: 'Goal missed' },
+    { sw: 'f-low', sign: 'arrow-down', text: 'Below the goal' },
     { sw: 'weekend', text: 'weekend' },
   ]);
 });
@@ -105,15 +105,16 @@ test('the week still running has no goal colour and isn’t counted, unless it i
 
   // An average can still move: this week is drawn, in progress, and left out of both.
   const w = chart(water);
-  expect(w.pts.map((p) => p.status)).toEqual(['ok', 'low', 'ok', 'ok', 'low', 'neutral']);
+  expect(w.pts.map((p) => p.status)).toEqual(['ok', 'missed', 'ok', 'ok', 'missed', 'neutral']);
   expect(w.pts.at(-1)).toMatchObject({ v: 3, tally: null, statusStr: 'In progress' });
-  expect(card(water)).toBe('Goal met in 3 of 5 weeks');
+  // 21 days of 2.5 L and 14 of 1.5, with today's 3 left out: it would only help.
+  expect(card(water)).toBe('Average 2.13 L so far, over 36 days · goal met in 3 of 5 weeks');
   expect(seriesSummary(w, 'week')).toContain('3 of 5 weeks at the goal or better');
 
   // "At least 20 a week" reached on Monday is certain: met on the chart and on the card.
   const p = chart(pages);
   expect(p.pts.at(-1)).toMatchObject({ status: 'ok', tally: 'hit', statusStr: 'Goal met' });
-  expect(card(pages)).toBe('Goal met in 4 of 6 weeks');
+  expect(card(pages)).toBe('137 of 100 pages so far · goal met in 4 of 6 weeks');
   expect(seriesSummary(p, 'week')).toContain('4 of 6 weeks at the goal or better');
 });
 
@@ -162,10 +163,10 @@ test('missed, as the goal judged the week: its colour, and counted, though the w
   );
   const chart = byWeek(m);
   expect(tally(chart).slice(0, 2)).toEqual([
-    ['low', 'miss'],
+    ['missed', 'miss'],
     ['ok', 'hit'],
   ]);
-  expect(chart.pts[0]?.statusStr).toBe('Goal missed');
+  expect(chart.pts[0]?.statusStr).toBe('Not reached');
   expect(cardOf(m)).toBe('Goal met in 1 of 2 weeks');
   expect(seriesSummary(chart, 'week')).toContain('1 of 2 weeks at the goal or better');
 });
@@ -223,7 +224,7 @@ test('a goal that counts days: no daily line on the week chart, the days in its 
   expect(chart.pts.map((p) => p.line)).toEqual([null, null, null]);
   expect(tally(chart).slice(0, 2)).toEqual([
     ['ok', 'hit'],
-    ['low', 'miss'],
+    ['missed', 'miss'],
   ]);
   expect(chart.pts[0]?.extra).toContain('5 of 5 days at 7.5 h or more');
   expect(chart.pts[1]?.extra).toContain('4 of 5 days at 7.5 h or more');
@@ -262,7 +263,6 @@ test('a week of yes/no habits: its days, its goal and ideal lines, and the days 
   expect(legendItems([gym], 'week').map((x) => x.text)).toEqual([
     'Ideal',
     'Goal met',
-    'Goal missed',
     'Rates count the days with a value: logged, or a default once the day is over.',
   ]);
 });
@@ -340,7 +340,8 @@ test('a month cell: not tracked yet, or the month’s value with how its goal di
     kind: 'value',
     status: 'ok',
     text: '2.2',
-    title: 'Gym, November 2026: 2.2 days / week · Goal met in 5 of 5 weeks · ideal in 0 · 29 of 30 days counted',
+    title:
+      'Gym, November 2026: 2.2 days / week · 9 of 8 days · goal met in 5 of 5 weeks · ideal in 0 · 1 day never answered · 29 of 30 days counted',
   });
 });
 

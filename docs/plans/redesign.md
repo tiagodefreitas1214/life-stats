@@ -27,7 +27,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.4c** Log: rows and answering, and from the ring to Stats
 - [x] **R.4d** Log: around the rows
 - [x] **R.4e** A new user's first days
-- [ ] **R.5a** A month judged by its total
+- [x] **R.5a** A month judged by its total
 - [ ] **R.5b** Stats: range and main chart
 - [ ] **R.5c** Stats: cards and records
 
@@ -48,7 +48,7 @@ user's word.
 | Number | What it decides |
 | --- | --- |
 | Half of the pace | “Far behind” in the ring |
-| Half of what was asked | Red in Stats |
+| Half of what was asked, or a limit passed by half | Red in Stats |
 | A second slip within 7 days, or a third within 30 | The end of a “none at all” streak, unless the goal is strict |
 | 4:00 | When a day starts, unless a setting says otherwise |
 | Up to 7 values | A rating starts with buttons |
@@ -104,8 +104,6 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 
 **R.2, one look and weeks from Monday**
 
-- Until R.5a, a missed goal in Stats and in Months at a glance uses the amber “behind” colour: red and grey need the
-  new rule.
 - Correlations use the palette's main colour (together) and its second one (opposite), never past 42% so their text
   stays readable. How sure a pair is never uses a goal colour.
 - Links and text buttons use the text colour with a line in the main colour under them: in light, the main colour as
@@ -282,6 +280,22 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **There is no “before you started” message.** Any past day can be filled in, so no day is before the start.
 - **A part of Stats without enough days is one line** that says what it needs: two months in the range, one more week,
   or a second metric. With “Next day” chosen, “How your metrics move together” stays, so there is a way back.
+
+**R.5a, a month judged by its total** (ADR 0022)
+
+- **Which ranges:** a calendar month, its days so far, or 28 days or more. The first week of a month is read as a week,
+  because “This month” and “This week” can then be the same days. A first month, cut where the data starts, is a month.
+- **A single day or week that wasn't reached is grey, “Not reached”,** as on the Log. Several of them, less than half
+  met, are amber. So are the days and weeks of the main chart that were missed: grey, until R.5b draws it again.
+- **The words:** “Below the goal” and “Far below the goal”; for a limit, “Over the limit” and “Far over the limit”; for
+  “stay between”, “every N days” and “none at all”, “Goal not met”.
+- **A limit of 0 is amber at most.** There is no half of nothing, and one day over shouldn't be red.
+- **Every period at its ideal** makes the range ideal too, as every period met makes it met.
+- **A goal by month over several months** says how many it adds up: “105 of 100 km in 2 whole months”. The month still
+  running is left out of that total.
+- **A day that nobody was asked about** is said once: “2 days never answered”.
+- **The days of a yes or no asked for each day** are the total, so they aren't said again as periods.
+- **Too short to judge** (a metric that began 5 days before the month ended): “Not judged”, with no colour.
 
 ## To check by hand
 

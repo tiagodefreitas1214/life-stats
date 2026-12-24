@@ -1513,6 +1513,14 @@ details[open] > .fold .ui-icon {
 .sw.f-low {
   background: var(--behind);
 }
+.meter .fill.f-far,
+.sw.f-far {
+  background: var(--far);
+}
+.meter .fill.f-missed,
+.sw.f-missed {
+  background: var(--missed);
+}
 .meter .fill.f-empty {
   background: transparent;
 }
@@ -1550,7 +1558,9 @@ details[open] > .fold .ui-icon {
 /* A status: its colour is only a tint, and its sign and word are written on it. */
 .s-good,
 .s-ok,
-.s-low {
+.s-low,
+.s-far,
+.s-missed {
   background: color-mix(in srgb, var(--state) 18%, var(--card));
   color: var(--text);
 }
@@ -1562,6 +1572,12 @@ details[open] > .fold .ui-icon {
 }
 .s-low {
   --state: var(--behind);
+}
+.s-far {
+  --state: var(--far);
+}
+.s-missed {
+  --state: var(--missed);
 }
 .s-neutral {
   background: var(--control);

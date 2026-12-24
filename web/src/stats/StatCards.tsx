@@ -87,7 +87,7 @@ function StatCard(p: {
         <ArchivedMark def={p.def} />
       </div>
       <span className={'sc-status pill s-' + (inProgress ? 'neutral' : s.status)}>
-        <StatusMark status={s.status} open={inProgress} />
+        <StatusMark status={s.status} open={inProgress} side={goal?.side} />
       </span>
       <div className="sc-value">
         <strong>{figure}</strong>

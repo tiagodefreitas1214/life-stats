@@ -1,5 +1,5 @@
 // The card and the chart say the same of a goal: on the demo, over all time, every metric whose goal is judged by
-// the day, the week or the month gives the same two numbers on its card ("Goal met in 15 of 22 weeks") and on its
+// the day, the week or the month gives the same two numbers on its card ("goal met in 15 of 22 weeks") and on its
 // chart grouped by that period ("15 of 22 weeks at the goal or better"), with weeks from Monday and from Sunday.
 import { expect, test } from 'vitest';
 import { DEFS, dataStartDay, setDefinitions, setLog } from '../data';
@@ -43,7 +43,9 @@ test(
         expect(s.summary).toBe('yes'); // a yes/no is never charted day by day
         continue;
       }
-      const card = numbers(goalSummary(s, from, TODAY)!.text, /Goal met (?:in|on) (\d+) of (\d+)/);
+      // The days of a yes or no asked for each day are said once: "19 of 21 days".
+      const text = goalSummary(s, from, TODAY)!.text;
+      const card = numbers(text, /goal met (?:in|on) (\d+) of (\d+)/i) ?? numbers(text, /^(\d+) of (\d+) days/);
       const said = numbers(seriesSummary(chart.list[0]!, chart.gran), /(\d+) of (\d+) \w+ at the goal or better/);
       expect([def.metric.name, said]).toEqual([def.metric.name, card]);
       compared.push(def.metric.name);

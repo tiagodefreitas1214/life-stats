@@ -188,7 +188,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and Water's goal goes up; Water is on a bar, and a few days were filled in later (no `logged_days` row).
   - Calculations with no DOM: `stats.ts` (a metric as Stats shows it, `Shown`: as measured at the range's end, its
     ratings on today's range; its counted values per day, `dayValues`, read once per range; `statOf`; how its goal
-    did, `goalSummary`, in its own periods, never scaled to the range; the chart's goal and ideal lines and the days
+    did, `goalSummary`: a month or longer by its total, a week by its own periods, ADR 0022; the chart's goal and ideal lines and the days
     its measurement changed), `util.ts` (dates and numbers), and `metrics/` (ADR 0015; every view reads through
     it): a metric's definition and what is in force on a day (`defs.ts`), the one check of a definition
     (`validate.ts`: the spec's "Checks before saving", each problem naming its field and row, with a `code` that is
@@ -199,7 +199,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     logged then counts in averages and toward its period, while a daily goal, a streak, "every N days" and Records'
     runs leave the day out, and a "none at all" slip on it still counts), ratings by percentage (`scale.ts`), goals judged by day
     or period and counted only in the unit of the goal at a range's end since it last changed (`goals.ts`,
-    `inGoalUnit`), streaks (`streaks.ts`), the "none at all" slips (`slips.ts`) and the goal ring (`ring.ts`, `ringOf`:
+    `inGoalUnit`), a month or longer judged by its total, for Stats alone (`total.ts`, `totalOver`, its own numbers in
+    `TOTAL`), streaks (`streaks.ts`), the "none at all" slips (`slips.ts`) and the goal ring (`ring.ts`, `ringOf`:
     the fill, the second ring, the state against an even pace and the numbers its words need, for any goal on any day; a
     hint that reads the judgements and that no streak, record or result reads; its own numbers in `RING`); its tests
     build definitions with `testing/metric.ts`, every goal the creator can make with
