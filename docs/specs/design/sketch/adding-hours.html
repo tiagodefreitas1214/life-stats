@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Life Stats, How each metric is answered</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#4DB2FF}a:hover{color:#A88BFF}
+</style>
+</helmet>
+<div style="width: 1120px; height: 921px; box-sizing: border-box; background: #0C0C0E; color: #F4F4F6; font-family: Inter, sans-serif; font-variant-numeric: tabular-nums; padding: 40px; display: flex; flex-direction: column; gap: 26px">
+<div style=""><h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; color: #F4F4F6">How each metric is answered</h1>
+<div style="font-size: 15px; font-weight: 400; color: #A3A3AB; line-height: 1.35; margin-top: 4px; ">Every metric has its own button at the end of the row</div>
+</div>
+<div style="background: #1A1A1E; border: 1px solid #2C2C32; border-radius: 24px; box-shadow: none; padding: 8px 24px; box-sizing: border-box; "><div style="display: grid; grid-template-columns: 210px 130px minmax(0, 1fr) 150px; gap: 24px; align-items: center; padding: 14px 0"><div style="font-size: 14px; font-weight: 500; color: #A3A3AB; line-height: 1.35; ">How it is measured</div>
+<div style="font-size: 14px; font-weight: 500; color: #A3A3AB; line-height: 1.35; ">Not answered yet</div>
+<div style="font-size: 14px; font-weight: 500; color: #A3A3AB; line-height: 1.35; ">Press it, and this opens in the row</div>
+<div style="font-size: 14px; font-weight: 500; color: #A3A3AB; line-height: 1.35; ">Answered</div>
+</div>
+<div style="display: grid; grid-template-columns: 210px 130px minmax(0, 1fr) 150px; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid #2C2C32"><div style=""><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">Hours</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Sleep, study, phone</div>
+</div>
+<div style=""><button type="button" aria-label="Add hours" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 15px 0 12px; font-size: 15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4DB2FF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path> <path d="M12 5v14"></path></svg>Add</button>
+</div>
+<div style="display: flex; max-width: 400px; width: 100%"><div style="width: 100%"><div style="display: flex; align-items: center; gap: 10px"><button type="button" aria-label="15 minutes less" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0; width: 44px; "><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path></svg></button>
+<div style="flex: 1; text-align: center"><div style="font-size: 30px; font-weight: 600; color: #F4F4F6; line-height: 1.35; letter-spacing: -0.02em; ">7 h 45</div>
+</div>
+<button type="button" aria-label="15 minutes more" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0; width: 44px; "><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path> <path d="M12 5v14"></path></svg></button>
+</div>
+<div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap"><button type="button" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid #2C2C32; background: #1A1A1E; color: #F4F4F6; font: 500 14px Inter, sans-serif; white-space: nowrap; flex: none">7 h</button><button type="button" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid #2C2C32; background: #1A1A1E; color: #F4F4F6; font: 500 14px Inter, sans-serif; white-space: nowrap; flex: none">7 h 30</button><button type="button" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid #2C2C32; background: #1A1A1E; color: #F4F4F6; font: 500 14px Inter, sans-serif; white-space: nowrap; flex: none">8 h</button><button type="button" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid #2C2C32; background: #1A1A1E; color: #F4F4F6; font: 500 14px Inter, sans-serif; white-space: nowrap; flex: none">8 h 30</button></div>
+</div>
+</div>
+<div style=""><button type="button" aria-label="Change the hours" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 13px 0 15px; font-size: 15px; font-weight: 600">7 h 45<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A3AB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path> <path d="m15 5 4 4"></path></svg></button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 210px 130px minmax(0, 1fr) 150px; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid #2C2C32"><div style=""><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">Amount</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Kilometres, litres, steps</div>
+</div>
+<div style=""><button type="button" aria-label="Add an amount" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 15px 0 12px; font-size: 15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4DB2FF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path> <path d="M12 5v14"></path></svg>Add</button>
+</div>
+<div style="display: flex; max-width: 400px; width: 100%"><div style="width: 100%"><div style="display: flex; align-items: center; gap: 10px"><button type="button" aria-label="Less" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0; width: 44px; "><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path></svg></button>
+<div style="flex: 1; height: 48px; border: 2px solid #4DB2FF; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 20px; font-weight: 600">6.5<span style="font-size: 15px; font-weight: 400; color: #A3A3AB">km</span></div>
+<button type="button" aria-label="More" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0; width: 44px; "><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path> <path d="M12 5v14"></path></svg></button>
+</div>
+</div>
+</div>
+<div style=""><button type="button" aria-label="Change the amount" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 13px 0 15px; font-size: 15px; font-weight: 600">6.5 km<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A3AB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path> <path d="m15 5 4 4"></path></svg></button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 210px 130px minmax(0, 1fr) 150px; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid #2C2C32"><div style=""><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">Last value kept</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Weight</div>
+</div>
+<div style=""><button type="button" style="background: transparent; color: #F4F4F6; border: 1px solid #777781; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; ">72.8 kg?</button>
+</div>
+<div style="display: flex; max-width: 400px; width: 100%"><div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Last logged on 21 December. Press it if it is still right, or type a new one.</div>
+</div>
+<div style=""><button type="button" aria-label="Change the weight" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 13px 0 15px; font-size: 15px; font-weight: 600">72.8 kg<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A3AB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path> <path d="m15 5 4 4"></path></svg></button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 210px 130px minmax(0, 1fr) 150px; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid #2C2C32"><div style=""><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">+1</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Coffee, toilet</div>
+</div>
+<div style=""><button type="button" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; ">+1</button>
+</div>
+<div style="display: flex; max-width: 400px; width: 100%"><div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">One tap, one more. Nothing opens.</div>
+</div>
+<div style=""><div style="display: flex; gap: 6px"><button type="button" aria-label="Take back the last one" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0; width: 44px; "><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M9 14 4 9l5-5"></path> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"></path></svg></button>
+<button type="button" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; ">+1</button>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 210px 130px minmax(0, 1fr) 150px; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid #2C2C32"><div style=""><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">Yes or no</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Reading, journal</div>
+</div>
+<div style=""><button type="button" aria-label="Not done" aria-pressed="false" style="width: 44px; height: 44px; border-radius: 50%; border: 2px solid #777781; background: transparent; color: #141416; display: flex; align-items: center; justify-content: center; flex: none"></button></div>
+<div style="display: flex; max-width: 400px; width: 100%"><div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">One tap. Another tap takes it back.</div>
+</div>
+<div style=""><button type="button" aria-label="Done" aria-pressed="true" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #4DB2FF; color: #141416; display: flex; align-items: center; justify-content: center; flex: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#141416" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M20 6 9 17l-5-5"></path></svg></button></div>
+</div>
+<div style="display: grid; grid-template-columns: 210px 130px minmax(0, 1fr) 150px; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid #2C2C32"><div style=""><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">Bar</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Happiness, stress: any lowest and highest</div>
+</div>
+<div style=""><button type="button" aria-label="Rate" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 15px 0 12px; font-size: 15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4DB2FF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path> <path d="M12 5v14"></path></svg>Rate</button>
+</div>
+<div style="display: flex; max-width: 400px; width: 100%"><div style="width: 100%"><div style="display: flex; align-items: center; gap: 10px; max-width: 280px"><span style="font-size: 12px; color: #A3A3AB">0</span><div role="img" aria-label="Bar from 0 to 10" style="position: relative; flex: 1; height: 44px"><div style="position: absolute; top: 20px; left: 0; right: 0; height: 4px; border-radius: 99px; background: #36363D"></div>
+<div style="position: absolute; top: 20px; left: 0; width: calc(8px + (100% - 16px) * 0.7); height: 4px; border-radius: 99px; background: #4DB2FF"></div>
+<div style="position: absolute; top: 14px; left: calc((100% - 16px) * 0.7); width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: #1A1A1E; border: 4px solid #4DB2FF"></div>
+</div><span style="font-size: 12px; color: #A3A3AB">10</span></div>
+</div>
+</div>
+<div style=""><button type="button" aria-label="Change the rating" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 13px 0 15px; font-size: 15px; font-weight: 600">7<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A3AB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path> <path d="m15 5 4 4"></path></svg></button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 210px 130px minmax(0, 1fr) 150px; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid #2C2C32"><div style=""><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">Buttons</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Ratings of up to 7 values</div>
+</div>
+<div style=""><button type="button" aria-label="Rate" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 15px 0 12px; font-size: 15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4DB2FF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path> <path d="M12 5v14"></path></svg>Rate</button>
+</div>
+<div style="display: flex; max-width: 400px; width: 100%"><div style="display: flex; gap: 6px"><button type="button" aria-pressed="false" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #2A2A30; color: #F4F4F6; font: 600 15px Inter, sans-serif">1</button><button type="button" aria-pressed="false" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #2A2A30; color: #F4F4F6; font: 600 15px Inter, sans-serif">2</button><button type="button" aria-pressed="false" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #2A2A30; color: #F4F4F6; font: 600 15px Inter, sans-serif">3</button><button type="button" aria-pressed="true" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #4DB2FF; color: #141416; font: 600 15px Inter, sans-serif">4</button><button type="button" aria-pressed="false" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #2A2A30; color: #F4F4F6; font: 600 15px Inter, sans-serif">5</button></div>
+</div>
+<div style=""><button type="button" aria-label="Change the rating" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 13px 0 15px; font-size: 15px; font-weight: 600">4<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A3AB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path> <path d="m15 5 4 4"></path></svg></button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 210px 130px minmax(0, 1fr) 150px; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid #2C2C32"><div style=""><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">Levels</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Sleep quality, alcohol</div>
+</div>
+<div style=""><button type="button" aria-label="Pick a level" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 15px 0 12px; font-size: 15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4DB2FF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path> <path d="M12 5v14"></path></svg>Pick</button>
+</div>
+<div style="display: flex; max-width: 400px; width: 100%"><div style="display: flex; gap: 6px"><button type="button" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; ">Bad</button>
+<button type="button" style="background: #4DB2FF; color: #141416; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; ">OK</button>
+<button type="button" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; ">Good</button>
+</div>
+</div>
+<div style=""><button type="button" aria-label="Change the level" style="background: #2A2A30; color: #F4F4F6; border: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 99px; font: 500 14px Inter, sans-serif; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0 13px 0 15px; font-size: 15px; font-weight: 600">OK<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A3AB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path> <path d="m15 5 4 4"></path></svg></button>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":921}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

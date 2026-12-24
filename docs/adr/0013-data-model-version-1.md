@@ -1,7 +1,8 @@
 # 0013. The data model, schema version 1
 
 - **Status:** Accepted; its metric columns changed by [0015](0015-goals-defaults-and-schema-version-2.md); its
-  separate erase superseded by [0019](0019-deleting-asks-for-the-erase.md)
+  separate erase superseded by [0019](0019-deleting-asks-for-the-erase.md); its look settings and `weekStart` replaced
+  by [0020](0020-one-look-four-palettes.md)
 - **Date:** 2026-12-20
 - **Extends** 0011 and replaces the parts listed under "What changes from 0011". Built on 0012 (a native SQLite file
   and SQLite WASM, PowerSync's client rules).

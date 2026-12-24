@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Life Stats, Goal states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#4DB2FF}a:hover{color:#A88BFF}
+</style>
+</helmet>
+<div style="width: 900px; height: 506px; box-sizing: border-box; background: #0C0C0E; color: #F4F4F6; font-family: Inter, sans-serif; font-variant-numeric: tabular-nums; display: flex">
+<div style="flex: 1; background: #F4F4F6; color: #17171A; padding: 40px; display: flex; flex-direction: column; gap: 16px; min-width: 0; box-sizing: border-box"><h2 style="margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; color: #17171A; ">How a goal is going, light</h2>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#DEDEE4" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#C9372C" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="40 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #17171A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #17171A; line-height: 1.35; ">− Not reached, #C9372C</div>
+<div style="font-size: 14px; font-weight: 400; color: #5E5E66; line-height: 1.35; ">The period is over and the goal was missed</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#DEDEE4" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#A86400" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="30 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #17171A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M12 5v14"></path> <path d="m19 12-7 7-7-7"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #17171A; line-height: 1.35; ">↓ Behind, #A86400</div>
+<div style="font-size: 14px; font-weight: 400; color: #5E5E66; line-height: 1.35; ">Still time, but below the even pace</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#DEDEE4" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#3F9A63" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="65 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #17171A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="m5 12 7-7 7 7"></path> <path d="M12 19V5"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #17171A; line-height: 1.35; ">↑ Going well, #3F9A63</div>
+<div style="font-size: 14px; font-weight: 400; color: #5E5E66; line-height: 1.35; ">On the way</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#DEDEE4" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#1A7A45" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #17171A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M20 6 9 17l-5-5"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #17171A; line-height: 1.35; ">✓ Goal met, #1A7A45</div>
+<div style="font-size: 14px; font-weight: 400; color: #5E5E66; line-height: 1.35; ">The ring closes</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="26.0" fill="none" stroke="#DEDEE4" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="26.0" fill="none" stroke="#6A3FE0" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 32.0 32.0)"></circle><circle cx="32.0" cy="32.0" r="31.0" fill="none" stroke="#6A3FE0" stroke-width="1.8" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #17171A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #17171A; line-height: 1.35; ">★ Ideal, #6A3FE0</div>
+<div style="font-size: 14px; font-weight: 400; color: #5E5E66; line-height: 1.35; ">A second ring closes round the first</div>
+</div>
+</div>
+</div>
+<div style="flex: 1; background: #0C0C0E; color: #F4F4F6; padding: 40px; display: flex; flex-direction: column; gap: 16px; min-width: 0; box-sizing: border-box"><h2 style="margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; color: #F4F4F6; ">How a goal is going, dark</h2>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#36363D" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#FF6B6B" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="40 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #F4F4F6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F4F6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M5 12h14"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">− Not reached, #FF6B6B</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">The period is over and the goal was missed</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#36363D" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#FFB547" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="30 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #F4F4F6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F4F6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M12 5v14"></path> <path d="m19 12-7 7-7-7"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">↓ Behind, #FFB547</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">Still time, but below the even pace</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#36363D" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#7FD6A0" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="65 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #F4F4F6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F4F6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="m5 12 7-7 7 7"></path> <path d="M12 19V5"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">↑ Going well, #7FD6A0</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">On the way</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#36363D" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="28.0" fill="none" stroke="#2FBF71" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #F4F4F6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F4F6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M20 6 9 17l-5-5"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">✓ Goal met, #2FBF71</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">The ring closes</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 18px"><div style="position: relative; width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="32.0" cy="32.0" r="26.0" fill="none" stroke="#36363D" stroke-width="6"></circle><circle cx="32.0" cy="32.0" r="26.0" fill="none" stroke="#A88BFF" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 32.0 32.0)"></circle><circle cx="32.0" cy="32.0" r="31.0" fill="none" stroke="#A88BFF" stroke-width="1.8" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 32.0 32.0)"></circle></svg><div style="position: relative; display: flex; font-size: 13px; font-weight: 600; color: #F4F4F6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F4F6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; "><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"></path></svg></div>
+</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600; color: #F4F4F6; line-height: 1.35; ">★ Ideal, #A88BFF</div>
+<div style="font-size: 14px; font-weight: 400; color: #A3A3AB; line-height: 1.35; ">A second ring closes round the first</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":506}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
