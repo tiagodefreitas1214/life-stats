@@ -5,10 +5,8 @@
 // page's style sheets declare (colors.test.ts ties them to colors.ts); they draw icons and dots, never text.
 import type { Page } from '@playwright/test';
 import { expect, openView, test } from './fixtures';
+import { contrast, GRAPHIC, TEXT } from './contrast';
 import { MODES, PALETTES } from './views';
-
-const TEXT = 4.5;
-const GRAPHIC = 3;
 
 const v = (token: string) => `var(--${token})`;
 const mix = (over: string, percent: number, under: string) => `color-mix(in srgb, ${over} ${percent}%, ${under})`;
@@ -49,16 +47,6 @@ const read = (page: Page, values: string[]) =>
     probe.remove();
     return out;
   }, values);
-
-const channel = (c: number) => {
-  const s = c / 255;
-  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-};
-const luminance = ([r, g, b]: number[]) => 0.2126 * channel(r!) + 0.7152 * channel(g!) + 0.0722 * channel(b!);
-const contrast = (a: number[], b: number[]) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-};
 
 /** What is drawn on what, in one mode: [colour, what is under it, the contrast it needs]. */
 function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, number][] {

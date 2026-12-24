@@ -1,0 +1,51 @@
+/* The developers' page only: how the looks and the states are laid out. */
+.look {
+  padding: 24px clamp(16px, 4vw, 40px) 40px;
+  background: var(--page);
+  color: var(--text);
+}
+.look h1 {
+  margin: 0 0 8px;
+  font-size: calc(28px * var(--text-scale));
+}
+.group h2 {
+  margin: 24px 0 10px;
+  font-size: calc(17px * var(--text-scale));
+}
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 22px;
+}
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.state.wide {
+  align-items: stretch;
+  flex: 1 1 250px;
+  max-width: 420px;
+}
+.statename {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.pair {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.menu-shown {
+  position: relative;
+  min-height: 300px;
+}
+.menu-shown .menu-items {
+  position: static;
+  max-width: 220px;
+}

@@ -53,8 +53,8 @@ npm run check                      # types, lint, formatting, unit tests (Vitest
 npm run e2e                        # build, then end-to-end tests (Playwright) on `vite preview` (port 8790), each on
                                    # a new database filled with the demo (fixtures.ts opens ?demo-days=150 first;
                                    # welcome.spec.ts starts empty); Edge on Windows, Chromium elsewhere;
-                                   # screenshots in test-results/screenshots/; and e2e/dev.spec.ts on the Vite dev
-                                   # server (port 8792), where StrictMode runs each effect twice
+                                   # screenshots in test-results/screenshots/; and e2e/dev.spec.ts and parts.spec.ts on the
+                                   # Vite dev server (port 8792), where StrictMode runs each effect twice
 npm run perf                       # speed on 5 years of made-up days (port 8791): a table and test-results/perf.json
 
 cd desktop; npm ci                 # once: the pinned Tauri CLI
@@ -270,6 +270,14 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     0013, 0015, 0018: "Other" is a row, key 'other', with a derived id, one live per profile; a metric in it keeps
     `category_id` null; every new database gets it), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
+  - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,
+    switch, chips, choice; `Bar.tsx`, `surfaces.tsx`: card, message, chart frame; `Menu.tsx`, `Sheet.tsx`, and
+    `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered), with their
+    styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,
+    `.textbtn`, `.iconbtn`, `.chip`) go with the last old screen. `web/parts.html` (`parts/page/`, under `npm run dev`
+    at `/parts.html`, `?palette=ink-mint&mode=dark` for one look) shows every part in every state and look, in English
+    only; a new part or state goes there too, and `e2e/parts.spec.ts` reads its contrast and size from it. The built app
+    doesn't have the page.
   - Words: `i18n.ts` (`t()`, `locale()`, `useLanguage()`) and `locales/en.json`, `es.json`. Every word the page shows,
     `aria-label`, `title` and `placeholder` included, goes through `t()`, plurals with `count`. Names the user wrote
     are never translated and carry `data-user-text`; a default event tag and the "Other" category or a template's group with no

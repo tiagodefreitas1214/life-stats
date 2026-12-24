@@ -512,6 +512,14 @@
     "nothing": "Aún no hay nada registrado en este periodo.",
     "edit": "Editar {{date}}"
   },
+  "row": {
+    "add": "Añadir",
+    "rate": "Valorar",
+    "pick": "Elegir",
+    "named": "{{word}}: {{metric}}",
+    "addStep": "Añadir {{step}}: {{metric}}",
+    "change": "{{answer}}, cambiarlo: {{metric}}"
+  },
   "log": {
     "done": "Hecho",
     "notDone": "No hecho",

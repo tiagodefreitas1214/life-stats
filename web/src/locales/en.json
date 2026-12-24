@@ -512,6 +512,14 @@
     "nothing": "Nothing logged in this range yet.",
     "edit": "Edit {{date}}"
   },
+  "row": {
+    "add": "Add",
+    "rate": "Rate",
+    "pick": "Pick",
+    "named": "{{word}}: {{metric}}",
+    "addStep": "Add {{step}}: {{metric}}",
+    "change": "{{answer}}, change it: {{metric}}"
+  },
   "log": {
     "done": "Done",
     "notDone": "Not done",
