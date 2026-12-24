@@ -116,7 +116,7 @@ export function OverTime(p: {
   }
 
   return (
-    <div className="panel" id="chart-panel">
+    <div className="panel" id="chart-panel" tabIndex={-1}>
       <div className="panelhead">
         <h2>{t('overTime.heading')}</h2>
         <div className="chartctl">

@@ -1,10 +1,11 @@
 // Where the Stats tab is: the range, the chart's grouping and the charted metrics. A small store (like data.ts), so
 // the view redraws when it changes and the correlation panel and the address can read it.
 import { dataStartDay, DEFS, groupedDefs, isMetric, today } from '../data';
-import type { MetricDef } from '../metrics/defs';
+import { goalOn, type MetricDef } from '../metrics/defs';
+import type { Day } from '../model/types';
 import type { Gran } from '../stats';
 import type { Place } from '../shell/hash';
-import { isPreset, shownRange, type RangeChoice } from './range';
+import { isPreset, rangeAround, shownRange, type RangeChoice } from './range';
 
 export interface StatsPlace {
   range: RangeChoice;
@@ -68,6 +69,14 @@ export const choosePreset = (range: RangeChoice) => update({ range, gran: null }
 export function chooseDates(from: string, to: string) {
   const r = rangeFor({ ...place, range: 'custom', from, to });
   update({ range: 'custom', from: r ? r[0] : from, to: r ? r[1] : to, gran: null });
+}
+
+/** A metric opened from its ring on the Log, on the days around `day` that its goal is read in, and alone. */
+export function openAround(def: MetricDef, day: Day) {
+  const { range, from, to } = rangeAround(goalOn(def, day), day, today());
+  update({ metric: def.metric.id, compare: '' });
+  if (range === 'custom') chooseDates(from, to);
+  else choosePreset(range);
 }
 
 /** One month of one metric, from Months at a glance. */

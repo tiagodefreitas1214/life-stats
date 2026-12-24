@@ -525,6 +525,7 @@
     }
   },
   "row": {
+    "inStats": "See {{name}} in Stats",
     "add": "Add",
     "rate": "Rate",
     "pick": "Pick",

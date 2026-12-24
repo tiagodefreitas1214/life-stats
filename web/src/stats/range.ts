@@ -1,6 +1,9 @@
 // The Stats tab's range, with no DOM: the preset buttons, the days each one covers, the custom range kept between
 // where the data starts and today, the period it is compared with, and the line that sums it up.
 import { t } from '../i18n';
+import { periodOf } from '../metrics/calendar';
+import { judgedOver } from '../metrics/goals';
+import type { Day, MetricGoalRow } from '../model/types';
 import { addDays, daysInclusive, firstOfMonth, fromMs, lastOfMonth, longDate, plural, weekStartOf } from '../util';
 
 /** The preset buttons, in order; each one's name is `presets.<key>` in the locales. */
@@ -19,6 +22,24 @@ export const isPreset = (s: string | undefined): s is Preset => PRESETS.some((p)
 export function monthsBack(s: string, k: number): string {
   const [y = 0, m = 1] = s.split('-').map(Number);
   return fromMs(Date.UTC(y, m - 1 - k, 1));
+}
+
+/**
+ * The days Stats opens on from a metric's ring on the Log: the ones its goal is read in, around the open day. Its week
+ * for a goal by day or by week; its month for a goal by month, every N days, "none at all" or no goal; its year for a
+ * goal by year. The one still running is its preset.
+ */
+export function rangeAround(
+  goal: MetricGoalRow | null,
+  day: Day,
+  today: Day,
+): { range: RangeChoice; from: string; to: string } {
+  const unit = !goal || goal.direction === 'none' || goal.every_days !== null ? 'month' : judgedOver(goal);
+  const period = unit === 'day' ? 'week' : unit;
+  const { start, end } = periodOf(day, period);
+  return today >= start && today <= end
+    ? { range: period, from: '', to: '' }
+    : { range: 'custom', from: start, to: end };
 }
 
 /**

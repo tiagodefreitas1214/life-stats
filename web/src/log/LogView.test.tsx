@@ -5,7 +5,7 @@
 // "Next: Gym" once the metric it comes after is answered (5.12).
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { loggedDay, putLists, putMetric, readingOn, setDefinitions, setSkipped } from '../data';
+import { activeGroups, loggedDay, putLists, putMetric, readingOn, setDefinitions, setSkipped } from '../data';
 import { makeRows } from '../model/rows';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
@@ -30,6 +30,7 @@ import { EditorHost } from '../editor/Creator';
 import { closeEditor } from '../editor/open';
 import { closeNotice } from '../shell/notice';
 import { NoticeBar } from '../shell/NoticeBar';
+import { getPlace } from '../stats/place';
 import { LogView } from './LogView';
 import { flushSave, loadDay, setDayUi } from './session';
 
@@ -48,6 +49,7 @@ beforeEach(async () => {
   });
   seedStore({ log: await repo.getLog(), repository: repo });
   confirm.mockClear();
+  showView.mockClear();
   confirm.mockReturnValue(true);
   setDayUi({ confirm, present: (apply) => apply() });
   registerNav({ showView, saveHash: () => {} });
@@ -976,4 +978,50 @@ test('Next is not offered for Gym skipped, paused or archived; a list that hides
     putMetric(await repo.setArchived(metricId('gym'), true));
   });
   expect(next()).toBeNull();
+});
+
+const ring = (name: string) => screen.getByRole('button', { name: `See ${name} in Stats` });
+
+test('a ring, or the small drawing of a metric without a goal, opens its metric in Stats and logs nothing', async () => {
+  const saved = vi.spyOn(repo, 'saveValues');
+  render(<LogView />);
+  for (const def of activeGroups().flatMap((g) => g.metrics)) {
+    const { id, name } = def.metric;
+    showView.mockClear();
+    await settle(() => fireEvent.click(ring(name)));
+    expect(getPlace()).toMatchObject({ metric: id, compare: '' });
+    expect(showView.mock.calls).toEqual([['stats', { from: { day: '2026-12-08', y: 0, metric: id } }]]);
+  }
+  expect(saved).not.toHaveBeenCalled();
+});
+
+test('what is being typed is saved before Stats opens; pressing the ring twice is one step', async () => {
+  render(<LogView />);
+  fireEvent.change(box('Sleep'), { target: { value: '6.5' } });
+  await settle(() => {
+    fireEvent.click(ring('Sleep'));
+    fireEvent.click(ring('Sleep'));
+  });
+  expect(held('2026-12-08', 'sleep')).toBe(6.5);
+  expect(showView).toHaveBeenCalledTimes(1);
+});
+
+test('when it can’t be saved the Log stays open and says so, and Retry goes on once it is', async () => {
+  vi.spyOn(repo, 'saveValues').mockRejectedValueOnce(new Error('the disk is full'));
+  render(
+    <>
+      <LogView />
+      <NoticeBar />
+    </>,
+  );
+  fireEvent.change(box('Sleep'), { target: { value: '6.5' } });
+  await settle(() => fireEvent.click(ring('Sleep')));
+  expect(showView).not.toHaveBeenCalled();
+  expect(box('Sleep').value).toBe('6.5');
+  const notice = document.querySelector<HTMLElement>('.noticebar')!;
+  expect(notice.textContent).toContain('Not saved: the disk is full');
+  await settle(() => fireEvent.click(within(notice).getByRole('button', { name: 'Retry' })));
+  expect(held('2026-12-08', 'sleep')).toBe(6.5);
+  expect(showView).toHaveBeenCalledTimes(1);
+  expect(notice.textContent).toBe('');
 });

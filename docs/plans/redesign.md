@@ -24,7 +24,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.3d** The goal ring: its drawing
 - [x] **R.4a** The bar
 - [x] **R.4b** New data: schema version 4
-- [ ] **R.4c** Log: rows and answering, and from the ring to Stats
+- [x] **R.4c** Log: rows and answering, and from the ring to Stats
 - [ ] **R.4d** Log: around the rows
 - [ ] **R.4e** A new user's first days
 - [ ] **R.5a** A month judged by its total
@@ -226,6 +226,14 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **“Next: Journal”** also opens Journal's row.
 - **Times read “7 h 45”** in the rows only. The rest of the app keeps 7:45 until its screens are drawn again.
 - **In the creator,** screen 2 shows open what opens in the row, and screen 4's preview is the closed row.
+- **From a ring, Stats shows that metric alone:** a comparison picked before goes, and the chart groups its days for the
+  new range.
+- **A ring on a past day** opens the week, month or year of that day by its two dates. The one still running is “This
+  week”, “This month” or “This year”.
+- **If the value can't be saved,** a message says so with Retry. Once it is saved, Retry goes on to Stats.
+- **Back also gives the focus back to the ring.** The row left open is still open, except after a reload. Going to
+  another day by hand and then forward and back returns to that day.
+- **A reload on the Log opens today,** as before, also on a page reached with Back.
 - Two columns, folding, the count of each category and its new head come in R.4d.
 
 ## To check by hand

@@ -209,7 +209,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     small drawing, its name, which opens its menu, how its goal is going in words, `line.ts`, read from the store or
     from a log of its own, and how it is answered, `answers.tsx`: a tick, two words, "+1", or a button that opens the
     row, one at a time, on its buttons, its bar or its number, with the quick values of `quick.ts`; opening stores
-    nothing; in each
+    nothing; pressing the ring or the drawing opens the metric in Stats on the days around the open one, `toStats.ts`
+    and `rangeAround`, once what is typed is saved, and is the one change of view that adds a step to the browser's
+    history: Back, in `App.tsx`, returns to the day and the place kept in that entry, `shell/logPlace.ts`; in each
     category the important ones first (priority 'high', screen 4's "Important"; `importantFirst` in `metrics/defs.ts`),
     marked "Important" with a pin (`components/ImportantMark.tsx`), each part in the user's order; the draft
     holds only what was touched; a default shows quiet, and is stored only when kept or changed; a rating or an amount is

@@ -16,7 +16,7 @@ Every notable change to Life Stats, newest first. The format follows
   One comes already picked: buttons up to 7 values, the bar up to 41, a number above that.
 - The Log is made of rows in place of cards. Each has the ring of its goal, or a small drawing of its last seven days,
   one line that says how it is going, and its answer at the end; what needs more room opens the row, one at a time.
-  Press a metric's name for its menu.
+  Press a metric's name for its menu, and its ring to see it in Stats; Back returns to the same day and place.
 - An amount offers the values you use most, and a number set on a bar can be typed too.
 - The day starts at 4:00 for everyone: a log at 1:00 still counts for the day before.
 - Drawn icons in place of typed symbols. An important metric has a pin: the star is only for a goal's ideal.

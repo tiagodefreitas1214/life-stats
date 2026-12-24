@@ -602,6 +602,18 @@ textarea {
 .metric .place {
   grid-area: place;
   display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round);
+  background: none;
+  color: inherit;
+}
+/* Pressed, it opens the metric in Stats: a soft glow of its category's colour around it says it can be. */
+.metric button.place {
+  cursor: pointer;
+}
+.metric button.place:is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--cat) 14%, transparent);
 }
 .metric .words {
   grid-area: words;
