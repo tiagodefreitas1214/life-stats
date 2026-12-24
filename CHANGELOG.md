@@ -10,6 +10,8 @@ Every notable change to Life Stats, newest first. The format follows
 - One look instead of three styles, in four palettes (Blue & violet, Coral & indigo, Green & amber, Ink & mint), each
   light and dark, with Inter for every text and number.
 - Weeks always run Monday to Sunday.
+- The bar has four sections, Log, Stats, Timeline and Settings, each with its icon: at the top on a laptop, always in
+  view, and along the bottom on a phone. Records opens from a link in Stats, and Missing data from the Log's reminder.
 - Drawn icons in place of typed symbols. An important metric has a pin: the star is only for a goal's ideal.
 - The gamepad, monitor and timer icons show the lines they were missing.
 

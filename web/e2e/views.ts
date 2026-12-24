@@ -1,7 +1,7 @@
-// The views that screenshots.spec.ts saves for CI: every tab, the creator's screens, the editor's and History, on the
+// The views that screenshots.spec.ts saves for CI: every view, the creator's screens, the editor's and History, on the
 // demo's made-up data, and the four palettes they are drawn in.
 import type { Page } from '@playwright/test';
-import { TABS, expect, openView, useSettings } from './fixtures';
+import { VIEWS, expect, openView, useSettings } from './fixtures';
 
 export const PALETTES = ['blue-violet', 'coral-indigo', 'green-amber', 'ink-mint'] as const;
 export const MODES = ['light', 'dark'] as const;
@@ -11,11 +11,11 @@ export async function useLook(page: Page, palette: string, mode: string, more: R
   await useSettings(page, { palette, mode, ...more });
 }
 
-/** Open each tab in turn (or the ones named), Stats on its 3-month range, and hand it over once it has loaded. */
+/** Open each view in turn (or the ones named), Stats on its 3-month range, and hand it over once it has loaded. */
 export async function forEachView(
   page: Page,
   picture: (view: string) => Promise<void>,
-  views: readonly string[] = TABS.map((t) => t.view),
+  views: readonly string[] = VIEWS.map((v) => v.view),
 ) {
   for (const view of views) {
     await openView(page, view === 'stats' ? 'stats&range=3m' : view);

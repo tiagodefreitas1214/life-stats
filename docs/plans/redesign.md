@@ -22,7 +22,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.3b** Parts, and the developers' page
 - [x] **R.3c** The goal ring: its calculation
 - [x] **R.3d** The goal ring: its drawing
-- [ ] **R.4a** The bar
+- [x] **R.4a** The bar
 - [ ] **R.4b** New data: schema version 4
 - [ ] **R.4c** Log: rows and answering, and from the ring to Stats
 - [ ] **R.4d** Log: around the rows
@@ -172,6 +172,21 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   dot in its colour.
 - **A metric without a goal keeps its icon,** above its small drawing. With no icon the drawing has the whole place.
 - The “extremes” profile is `web/src/testing/extremes.ts`: 17 metrics at the limits of what the app allows.
+
+**R.4a, the bar**
+
+- **From 641 px wide it is at the top,** and up to 640 px at the bottom, where a sheet also comes from the bottom edge.
+- **On a laptop** the pill is in the middle and the gear at the end of the line, inside the 1160 px of the content. The
+  gear is the one icon that stands alone without being in the list of design.md: its name shows when it is pointed at,
+  and screen readers say it.
+- **Icons are 20 px beside a word** at the top, and 24 px for the gear and on a phone.
+- **On a phone the app's name isn't shown** once there is a bar, as in the pictures: each screen has its own title.
+  Stats has got its own, “Stats”, with the link to Records at its right.
+- **Records keeps Stats chosen** in the bar, and Missing data the Log. Pressing the chosen section goes back to it.
+- **Profile's place:** five words fit at 360 px in both languages at the usual text size. With the large text and in
+  Spanish they don't, so its step has to look at that.
+- The bar changes at once when a section opens; its movement comes with R.7.
+- The speed table's “Tab, Missing data” has no button to press any more, and “Tab, Records” presses its link in Stats.
 
 ## To check by hand
 

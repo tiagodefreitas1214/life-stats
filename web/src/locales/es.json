@@ -408,6 +408,7 @@
     "days_other": "los {{count}} días anteriores"
   },
   "stats": {
+    "heading": "Estadísticas",
     "summary": "{{from}} – {{to}} · {{days}}, {{logged}} registrados. Cada métrica cuenta desde su primer día.",
     "from": "Desde",
     "to": "Hasta",

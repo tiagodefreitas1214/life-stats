@@ -1,4 +1,4 @@
-// The page: the header with the tab bar and the six sections. It loads the data through the repository, starts the
+// The page: the header with the bar, and the views its sections open. It loads the data through the repository, starts the
 // views, and keeps the open tab in the address. Data that can't be read is said in a notice under the header.
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
@@ -15,8 +15,8 @@ import { registerNav } from './nav';
 import type { Repository } from './repository/types';
 import { RecordsView } from './records/RecordsView';
 import { SettingsView } from './settings/SettingsView';
-import { BrandLogo } from './shell/BrandLogo';
 import { DemoLine } from './shell/DemoLine';
+import { Header } from './shell/Header';
 import { NoticeBar } from './shell/NoticeBar';
 import { hashFor, readHash } from './shell/hash';
 import { Panel } from './shell/Panel';
@@ -113,28 +113,24 @@ export function App({ repo }: { repo: Repository }) {
   const welcome = origin() === 'new';
   return (
     <>
-      <header className="top">
-        <div className="brand">
-          <BrandLogo />
-          <span>{t('app.title')}</span>
+      <Header>{welcome ? null : <Tabs open={open} onOpen={(v) => void showView(v)} />}</Header>
+      <main className="wrap">
+        {origin() === 'demo' ? <DemoLine /> : null}
+        {welcome ? <Welcome /> : null}
+
+        <div className="notice error" role="alert" hidden={!problem}>
+          {problem}
         </div>
-        {welcome ? null : <Tabs open={open} onOpen={(v) => void showView(v)} />}
-      </header>
-      {origin() === 'demo' ? <DemoLine /> : null}
-      {welcome ? <Welcome /> : null}
 
-      <div className="notice error" role="alert" hidden={!problem}>
-        {problem}
-      </div>
-
-      {VIEWS.map(({ view }) => {
-        const Drawn = VIEW_OF[view];
-        return (
-          <Panel key={view} view={view} hidden={welcome || view !== open} aria-busy={DEFS ? undefined : true}>
-            <Drawn open={view === open} />
-          </Panel>
-        );
-      })}
+        {VIEWS.map((view) => {
+          const Drawn = VIEW_OF[view];
+          return (
+            <Panel key={view} view={view} hidden={welcome || view !== open} aria-busy={DEFS ? undefined : true}>
+              <Drawn open={view === open} />
+            </Panel>
+          );
+        })}
+      </main>
       <TipLayer />
       <EditorHost />
       <NoticeBar />

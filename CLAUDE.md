@@ -98,8 +98,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     icons, edges and chart lines, never text: `e2e/colors.spec.ts` checks 3:1 against `--page`, `--card`
     and `--control` in all 8 looks, and every text, goal sign and outline where it is used.
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
-    settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, tabs, the address,
-    loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/` (with the message bar, `NoticeBar.tsx`
+    settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, bar, the address,
+    loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/` (`views.ts`: the four sections of the bar, and the views opened
+    from inside one, Records in Stats and Missing data in the Log, until R.5c and R.4d; `Tabs.tsx`, the bar, at the top, or
+    at the bottom up to 640 px wide: `--bar-top` and `--bar-bottom` are the room it takes, which whatever sticks or stands
+    at an edge keeps clear of; and the message bar, `NoticeBar.tsx`
     on `notice.ts`: one message after an action done at once, with Undo; `Welcome.tsx`, in place of the tabs while
     the store's `origin()` is 'new'; `DemoLine.tsx`, above every tab while it is 'demo', with "Start my own"), and
     `nav.ts` (tab switching for views).
@@ -300,7 +303,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   test; the files of a worker share their modules, but a file that draws `<App>`, which starts the page once per module
   load, runs on fresh ones: list it in `WHOLE_PAGE_TESTS`, `web/vite.config.ts`, as `project.test.ts` checks); end to
   end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`
-  and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`; `sweep.spec.ts`:
+  and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`, with `TABS`, the bar's sections, and
+  `VIEWS`, every view; `sweep.spec.ts`:
   every tab and dialog in light and dark at 390 px and full width, nothing sideways, every control named, Tab
   never into something hidden); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
   random definitions the validator accepts (a fixed seed), with values that fit and values that don't: nothing may
@@ -345,5 +349,5 @@ The user may hand over a whole phase of the engineering plan in one prompt. Do e
 - **One plan step = one issue = one branch = one PR.**
   - Issue: label `plan-step`, milestone = the phase.
   - PR: tests green, body says `Closes #N`, **squash merge**.
-- Code style follows what is there: small functions with a docstring or comment saying *why*; plain-language
+- Code style follows what is there: small functions with a docstring or comment saying _why_; plain-language
   error messages a user can act on; no new dependencies without an ADR.

@@ -153,16 +153,15 @@ test('switching tabs', async ({ page }, testInfo) => {
   await open(page, '', FIRST.log!);
   const order: [string, string][] = [
     ['Stats', 'stats'],
-    ['Records', 'records'],
+    ['Records', 'records'], // its link in Stats, open by then
     ['Timeline', 'timeline'],
-    ['Missing data', 'missing'],
     ['Settings', 'settings'],
     ['Log', 'today'],
   ];
   const samples: Record<string, Sample[]> = Object.fromEntries(order.map(([name]) => [name, []]));
   for (let i = 0; i < RUNS; i++) {
     for (const [name, view] of order) {
-      samples[name]!.push(await timed(page, tab(view), shown(view), 400));
+      samples[name]!.push(await timed(page, view === 'records' ? { css: '#to-records' } : tab(view), shown(view), 400));
       await page.waitForTimeout(500); // the view transition
     }
   }

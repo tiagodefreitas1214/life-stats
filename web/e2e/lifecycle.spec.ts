@@ -4,13 +4,16 @@
 // leaves every tab clean; restored, every value is back. A category is archived and deleted with its metrics, and
 // comes back with exactly those.
 import type { Page } from '@playwright/test';
-import { expect, openView, TABS, test } from './fixtures';
+import { expect, openTab as tab, openView, TABS, test } from './fixtures';
 
 /** A Stats card by its metric's name. */
 const statCard = (page: Page, name: string) =>
   page.locator('.statcard').filter({ has: page.getByText(name, { exact: true }) });
-/** Open a tab from the tab bar, as a person would. */
-const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
+/** Records, by the link at the top of Stats. */
+const records = async (page: Page) => {
+  await tab(page, 'Stats');
+  await page.getByRole('button', { name: 'Records', exact: true }).click();
+};
 /** Every card boundary that says something failed. */
 const failed = (page: Page) => page.locator('[data-boundary]');
 
@@ -19,17 +22,18 @@ async function energyNumbers(page: Page) {
   await tab(page, 'Stats');
   await page.locator('#presets button', { hasText: 'All time' }).click();
   const stats = await statCard(page, 'Energy').locator('.sc-value, .sc-sub').allTextContents();
-  await tab(page, 'Records');
-  const records = await page
+  await records(page);
+  const best = await page
     .locator('.rec')
     .filter({ has: page.getByText('Energy', { exact: true }) })
     .textContent();
-  return { stats, records };
+  return { stats, best };
 }
 
 test('Energy deleted while charted, compared and paired: every tab opens clean; restored, every value is back', async ({
   page,
 }) => {
+  test.slow(); // every view, before the delete, after it and after the restore
   await openView(page, 'stats');
   const before = await energyNumbers(page);
   await tab(page, 'Stats');
@@ -67,6 +71,13 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
     await tab(page, t.name);
     await expect(failed(page)).toHaveCount(0);
   }
+  await records(page);
+  await expect(page.locator('.rec').first()).toBeVisible();
+  await expect(failed(page)).toHaveCount(0);
+  await tab(page, 'Stats'); // still on all time, where the demo has days with nothing logged
+  await page.locator('#range-nothing').getByRole('button', { name: 'Missing data' }).click();
+  await expect(page.getByRole('heading', { name: 'Missing data' })).toBeVisible();
+  await expect(failed(page)).toHaveCount(0);
   await tab(page, 'Stats');
   await expect(statCard(page, 'Energy')).toHaveCount(0);
   await expect(page.locator('#chart svg:not(.icon)').first()).toBeVisible();
@@ -103,7 +114,7 @@ test('archived from its card: off the Log, marked in Stats, Records and the Time
 
   await tab(page, 'Stats');
   await expect(statCard(page, 'Water').locator('.statemark')).toHaveText('Archived');
-  await tab(page, 'Records');
+  await records(page);
   await expect(page.locator('.rec').filter({ has: page.getByText('Water', { exact: true }) })).toContainText(
     'Archived',
   );

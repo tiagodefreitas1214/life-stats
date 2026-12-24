@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import es from '../src/locales/es.json' with { type: 'json' };
-import { TABS, choose, expect, openView, test } from './fixtures';
+import { VIEWS, choose, expect, openView, test } from './fixtures';
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ''): [string, string][] =>
@@ -61,8 +61,8 @@ async function englishOn(page: Page): Promise<string[]> {
   return found;
 }
 
-test('in Spanish no English is left on any tab, and the choice stays after a reload', async ({ page }) => {
-  test.slow(); // every tab, reloaded, then the creator's four screens
+test('in Spanish no English is left on any view, and the choice stays after a reload', async ({ page }) => {
+  test.slow(); // every view, reloaded, then the creator's four screens
   await openView(page, 'settings');
   await page.evaluate(() => Object.assign(window, { notReloaded: true }));
   await choose(page, 'Language', 'Español');
@@ -80,7 +80,7 @@ test('in Spanish no English is left on any tab, and the choice stays after a rel
   await expect(page.getByRole('tab', { selected: true })).toHaveText('Ajustes');
 
   const left: string[] = [];
-  for (const { view } of TABS) {
+  for (const { view } of VIEWS) {
     await page.goto('/#' + (view === 'stats' ? 'stats&range=3m' : view));
     await page.reload();
     await page.waitForLoadState('networkidle');

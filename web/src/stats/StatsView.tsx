@@ -9,6 +9,7 @@ import { t, useLanguage, type Language } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { saveHash, showView } from '../nav';
 import { nothingLoggedIn } from '../missing/days';
+import { viewName } from '../shell/views';
 import { useStore } from '../useStore';
 import { listDays, scrollToView } from '../util';
 import { OverTime } from './OverTime';
@@ -65,6 +66,13 @@ export function StatsView({ open }: { open: boolean }) {
   if (!drawn || !DEFS) return null;
   return (
     <>
+      <div className="viewhead">
+        <h2>{t('stats.heading')}</h2>
+        {/* until each metric's records are on the back of its card (R.5c) */}
+        <button type="button" className="linkbtn" id="to-records" onClick={() => void showView('records')}>
+          {viewName('records')}
+        </button>
+      </div>
       <RangeBar place={place} from={drawn.from} to={drawn.to} start={dataStartDay() ?? undefined} />
       <Body drawn={drawn} />
     </>
