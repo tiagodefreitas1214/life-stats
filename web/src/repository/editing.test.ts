@@ -388,6 +388,32 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(read.versions.map((v) => v.yes_label)).toEqual(['Read a book']);
     });
 
+    test('how a rating looks on the Log changes in place: no new version, a History entry, and Undo', async () => {
+      // Its range changed on 10 December, so the metric has two versions: the look is the same on both.
+      await edit('happy', (d) => {
+        d.answer.min = 1;
+        d.goal = null;
+      });
+      const before = await def('happy');
+      const looks = async () => (await def('happy')).versions.map((v) => v.log_control);
+      await edit('happy', (d) => (d.answer.log_control = 'number'));
+      expect(await looks()).toEqual(['number', 'number']);
+      const [entry] = await history('happy');
+      expect(entry).toMatchObject({ kind: 'edit', fields: [{ field: 'log_control', before: null, after: 'number' }] });
+      await repo.undoChange(entry!.id);
+      const after = await def('happy');
+      expect(await looks()).toEqual([null, null]);
+      const plain = (d: MetricDef) => d.versions.map((v) => ({ ...v, updated_at: '' }));
+      expect(plain(after)).toEqual(plain(before)); // the same versions, and nothing else of them changed
+      expect(after.goals).toEqual(before.goals);
+    });
+
+    test('an amount can look like a bar; a yes/no has no such choice, and is refused at it', async () => {
+      const sleep = await edit('sleep', (d) => (d.answer.log_control = 'bar'));
+      expect(sleep.versions.map((v) => v.log_control)).toEqual(['bar']);
+      expect(await refusedAt(edit('gym', (d) => (d.answer.log_control = 'bar')))).toEqual(['log_control']);
+    });
+
     test('a new unit text needs to say whether it is the same unit or another size', async () => {
       expect(await refusedAt(edit('coffee', (d) => (d.answer.unit = 'mugs')))).toEqual(['unit']);
     });

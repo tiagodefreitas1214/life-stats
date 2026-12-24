@@ -12,6 +12,9 @@ Every notable change to Life Stats, newest first. The format follows
 - Weeks always run Monday to Sunday.
 - The bar has four sections, Log, Stats, Timeline and Settings, each with its icon: at the top on a laptop, always in
   view, and along the bottom on a phone. Records opens from a link in Stats, and Missing data from the Log's reminder.
+- A rating, or an amount between two limits, says how it looks on the Log: a bar, a number, or a button for each value.
+  One comes already picked: buttons up to 7 values, the bar up to 41, a number above that.
+- The day starts at 4:00 for everyone: a log at 1:00 still counts for the day before.
 - Drawn icons in place of typed symbols. An important metric has a pin: the star is only for a goal's ideal.
 - The gamepad, monitor and timer icons show the lines they were missing.
 

@@ -1,6 +1,6 @@
 # 0018. Schema version 3: categories as rows, and room for archive, delete, pause, templates and the welcome
 
-- **Status:** Accepted
+- **Status:** Accepted; extended by [0021](0021-schema-version-4.md)
 - **Date:** 2026-12-23
 - **Extends** 0013 and 0015 and changes only the parts listed below. It serves steps 5.9 to 5.13 of
   [`docs/specs/metric-creator.md`](../specs/metric-creator.md), whose "Clarifications" are part of it.

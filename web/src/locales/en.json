@@ -866,7 +866,12 @@
       "high": "Highest",
       "step": "Step",
       "stepHint": "How much − and + change it. You can still type any number.",
-      "ratingHint": "Up to 7 values get a button each; more get a slider.",
+      "control": "How it looks on the Log",
+      "controls": {
+        "bar": "Bar",
+        "number": "Number",
+        "buttons": "Buttons"
+      },
       "lowLabel": "Word at the lowest",
       "highLabel": "Word at the highest",
       "optional": "optional",
@@ -1101,6 +1106,9 @@
       "name_from_template": "Name in the app’s language",
       "hint_from_template": "Description in the app’s language"
     },
+    "control": {
+      "auto": "automatic"
+    },
     "timeFormat": {
       "hm": "hours and minutes (3:45)",
       "decimal": "a number (3.75)"
@@ -1163,6 +1171,7 @@
     "whenBlankIncrement": "An optional +1 amount shows 0 on a day with nothing logged.",
     "whenBlankNumber": "An amount shows 0, a blank or its last value on a day with nothing logged.",
     "whenBlankScale": "An optional rating stays blank on a day with nothing logged.",
+    "logControl": "Only an amount or a rating has a choice of how it looks on the Log.",
     "whenBlankLevel": "Optional levels show the first level, or a blank, on a day with nothing logged.",
     "levelsCount": "A levels metric has {{min}} to {{max}} levels.",
     "levelName": "Each level needs a name.",
@@ -1225,6 +1234,7 @@
   "effect": {
     "name": "The new name shows everywhere, past days too.",
     "words": "The new words show on every day, past days too.",
+    "control": "Only how the question looks on the Log changes, past days too. No logged value and no goal changes.",
     "measure": "From {{day}}: a new measurement. Charts show the break, and averages are separate before and after.",
     "measureLogged_one": "1 day from {{day}} was logged the old way. It keeps its value, shown with a mark, but counts in neither measurement.",
     "measureLogged_other": "{{count}} days from {{day}} were logged the old way. They keep their value, shown with a mark, but count in neither measurement.",

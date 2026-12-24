@@ -143,6 +143,7 @@ export type AnswerFields = Pick<
   | 'yes_label'
   | 'no_label'
   | 'time_format'
+  | 'log_control'
   | 'required'
   | 'when_blank'
   | 'empty_value'
@@ -332,6 +333,14 @@ export interface Repository {
    * metric's values that day stay, so restoring it brings every one of them back.
    */
   deleteDay(day: string): Promise<void>;
+
+  /**
+   * The days on which something was logged that same day, oldest first: what the logging streak counts (ADR 0021).
+   * `saveValues`, `tap`, `undoTap` and `deleteDay` keep it, in their own transaction and only for the user's today: the
+   * first thing logged adds the day, and taking everything back that same day removes it. Filling in or deleting a
+   * past day changes nothing here.
+   */
+  getSameDayLogs(): Promise<Day[]>;
 
   /** Timeline events, by day, then in the order they were added. */
   listEvents(): Promise<TimelineEvent[]>;

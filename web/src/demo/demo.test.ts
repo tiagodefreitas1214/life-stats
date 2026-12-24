@@ -79,13 +79,25 @@ test('its metrics, categories, tags and events, as the page reads them', async (
     ['', null, 'other'],
   ]);
   expect(defs.settings.eventMarkersOn).toEqual([defs.categories[3]?.id]);
-  expect(defs.settings.dayStartsAtHour).toBe(4);
+  expect(defs.settings).not.toHaveProperty('dayStartsAtHour'); // 4:00 for everyone, unless stored (ADR 0021)
   expect(defs.settings).not.toHaveProperty('startDate'); // the first day is each metric's own (ADR 0015)
   expect(defs.tags.map((t) => t.key)).toEqual(['milestone', 'change', 'health', 'travel', 'work', 'social']);
   const events = await repo.listEvents();
   expect(events.map((e) => [e.title, e.tags])).toEqual(
     EVENTS.map(([, title, , tags]) => [title, tags.slice().sort((a, b) => order(a) - order(b))]),
   );
+});
+
+test('most days were logged that same day, some filled in later, and Water’s maker chose the bar (ADR 0021)', async () => {
+  const { defs, days, repo } = await demo();
+  const same = await repo.getSameDayLogs();
+  const logged = days.map((d) => d.day);
+  expect(same.filter((day) => !logged.includes(day))).toEqual([]); // only a day with something logged can count
+  expect(same.length).toBeLessThan(logged.length);
+  expect(same.length).toBeGreaterThan(logged.length * 0.85);
+  expect(same.at(-1)).toBe('2026-12-14'); // yesterday: the streak is going
+  const looks = defs.metrics.flatMap((m) => m.versions.map((v) => [m.metric.name, v.log_control]));
+  expect(looks.filter(([, control]) => control !== null)).toEqual([['Water', 'bar']]);
 });
 
 const TAG_ORDER = ['milestone', 'change', 'health', 'travel', 'work', 'social'];

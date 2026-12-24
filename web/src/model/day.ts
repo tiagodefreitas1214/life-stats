@@ -2,6 +2,9 @@
 // chosen when the value is logged and stored as it is. It is never derived from a UTC timestamp (created_at and the
 // like), so moving to another time zone or a clock change never moves a logged day.
 
+/** The hour the user's day starts, unless the `dayStartsAtHour` setting says another: a log at 1:00 is the night's. */
+export const DAY_START = 4;
+
 /** The day `instant` belongs to on a clock in `timeZone` (the device's own by default): before `dayStartsAtHour`
  *  it still counts as the day before. Only the wall clock's date and hour are read, so a clock change can't shift it. */
 export function dayOf(instant: Date, dayStartsAtHour: number, timeZone?: string): string {

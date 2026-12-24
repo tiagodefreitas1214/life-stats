@@ -105,6 +105,8 @@ async function everyKindOfRow(): Promise<TestModel> {
     ['metric_increments', r.increment(water.id, '2026-03-02', water1.id, 1, { deleted_at: DELETED })],
     ['day_marks', r.mark('2026-03-03', null, 'skipped')],
     ['day_marks', r.mark('2026-03-04', sleep.id, 'skipped')],
+    ['logged_days', r.loggedDay('2026-03-01')],
+    ['logged_days', { ...r.loggedDay('2026-03-02'), deleted_at: DELETED }],
     ['events', relapse],
     ['events', note],
     ['events', deletedNote],
@@ -214,7 +216,7 @@ describe('an export imported into an empty database exports as the same file', (
       );
     }
     const info = (await readInfo(copy))!;
-    expect(info).toMatchObject({ origin: 'user', profile_id: m.info.profile_id, schema_version: 3 });
+    expect(info).toMatchObject({ origin: 'user', profile_id: m.info.profile_id, schema_version: 4 });
     expect(info.device_id, 'the device id stays with the device').not.toBe(m.info.device_id);
   });
 });
@@ -235,7 +237,7 @@ describe('the file', () => {
     const backup = await exportBackup(m.db, new Date(NOW));
     const text = backupJson(backup);
     expect(JSON.parse(text)).toEqual(backup);
-    expect(backup).toMatchObject({ format: 'life-stats', schema_version: 3, origin: 'user', exported_at: NOW });
+    expect(backup).toMatchObject({ format: 'life-stats', schema_version: 4, origin: 'user', exported_at: NOW });
     expect(backup.profile_id).toBe(m.info.profile_id);
     expect(Object.keys(backup.tables)).toEqual(EXPORTED);
     expect(Object.keys(backup.tables)).not.toContain('database_info');
@@ -344,7 +346,7 @@ describe('a file the import refuses before writing anything', () => {
   });
 
   test.each([
-    ['another schema version', (d) => (d.schema_version = 1), 'schema version 1, and this app reads version 3'],
+    ['another schema version', (d) => (d.schema_version = 1), 'schema version 1, and this app reads version 4'],
     ['no origin', (d) => delete d.origin, 'demo or a log'],
     ['a profile id that is not a UUID', (d) => (d.profile_id = 'me'), 'profile id'],
     ['no tables', (d) => Reflect.deleteProperty(d, 'tables'), 'no tables'],

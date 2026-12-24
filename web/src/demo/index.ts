@@ -1,4 +1,4 @@
-// The demo: made-up days for trying the app and for testing it, as rows of schema version 3 (ADR 0015, 0018). The same seed
+// The demo: made-up days for trying the app and for testing it, as rows of schema version 4 (ADR 0015, 0021). The same seed
 // and days always give the same values. Like the page, it stores only what was logged: a day left at its default (a
 // No, no coffee, no anger) has no row, because a default is worked out when a day is read. Its database says origin = 'demo' (database_info), written in the same
 // transaction as its rows, so no later code can mistake it for the user's data. Nothing of the user's is ever read.
@@ -143,18 +143,21 @@ export function demoDatabase({ today, days = DEMO_DAYS, metrics: count, seed = 7
   });
 
   const markedIds = MARKED_CATEGORIES.map((key) => categoryIds.get(key) ?? '');
-  out.push(
-    insert('user_settings', setUp.userSetting('dayStartsAtHour', 4)),
-    insert('user_settings', setUp.userSetting('eventMarkersOn', markedIds)),
-  );
+  out.push(insert('user_settings', setUp.userSetting('eventMarkersOn', markedIds)));
 
   const rnd = seeded(seed);
+  // Which days were filled in later, from a sequence of its own: the days' values stay the ones the seed always gave.
+  const late = seeded(seed + 1);
   for (let ago = days; ago >= 1; ago--) {
     const day = addDays(today, -ago);
     if (rnd.next() < 0.04) continue; // now and then a day isn't logged at all
     const values = dayValues(rnd, day, ago);
     if (rnd.next() < 0.05) values.energy = null; // or a rating is left blank
-    const rows = makeRows(info.profile_id, evening(day));
+    // Now and then a day was filled in the evening after: its values count, and the logging streak breaks there. Never
+    // the last one, whose evening after hasn't come.
+    const filledLater = late.next() < 0.05 && ago > 1;
+    const rows = makeRows(info.profile_id, evening(filledLater ? addDays(day, 1) : day));
+    const before = out.length;
     for (const { key, def } of metrics) {
       const version = versionOn(def, day)!;
       const value = onVersion(values[key], version, liveVersions(def).at(-1)!);
@@ -173,6 +176,7 @@ export function demoDatabase({ today, days = DEMO_DAYS, metrics: count, seed = 7
         insert('metric_values', rows.value(def.metric.id, day, version.id, number, { level_id: level?.id ?? null })),
       );
     }
+    if (out.length > before && !filledLater) out.push(insert('logged_days', rows.loggedDay(day)));
   }
 
   for (const [ago, title, text, tags] of EVENTS) {

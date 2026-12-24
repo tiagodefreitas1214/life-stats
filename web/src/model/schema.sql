@@ -1,4 +1,4 @@
--- The Life Stats data model, schema version 3 (ADR 0018, which extends 0015, 0013 and 0011): the tables of every
+-- The Life Stats data model, schema version 4 (ADR 0021, which extends 0018, 0015, 0013 and 0011): the tables of every
 -- device's SQLite database (ADR 0012). Until 0.7.0 it may change freely: the demo is rebuilt, nothing is migrated.
 --
 -- PowerSync's client rules hold from day one (ADR 0012), so Phase 10 syncs these same tables:
@@ -122,7 +122,7 @@ CREATE INDEX metric_pauses_metric ON metric_pauses (metric_id);
 --   - a new version from a day: type, input, a unit of another size, a rating's min and max, required, when_blank,
 --     empty_value;
 --   - edited in place, on every version with the same type and unit: the unit's spelling, the words, decimals, step,
---     increment, an amount's limits, time_format.
+--     increment, an amount's limits, time_format, log_control.
 -- A version replaced on the day it starts is soft-deleted and stays readable: values logged under it point to it.
 CREATE TABLE metric_versions (
   id             TEXT NOT NULL PRIMARY KEY,
@@ -143,6 +143,9 @@ CREATE TABLE metric_versions (
   yes_label      TEXT,                       -- for 'bool': the words for yes and no
   no_label       TEXT,
   time_format    TEXT,                       -- 'hm': shown as hours and minutes
+  log_control    TEXT,                       -- how a rating or a typed amount is answered on the Log: 'bar', 'number'
+                                             -- or 'buttons'; null: the automatic one (metrics/control.ts), which is
+                                             -- also shown where the chosen one doesn't fit
   required       INTEGER NOT NULL DEFAULT 0, -- 1: every day needs an answer, and Missing data asks for it
   when_blank     TEXT NOT NULL DEFAULT 'blank',  -- an optional day with nothing logged: 'default' (empty_value, or a
                                              -- level metric's lowest level in use that day), 'blank' or 'last'
@@ -283,6 +286,20 @@ CREATE TABLE day_marks (
   deleted_at  TEXT
 );
 CREATE INDEX day_marks_day ON day_marks (day);
+
+-- A day on which the user logged something that same day (a value, a +1, a "no" pressed on purpose): what the logging
+-- streak counts. A day filled in later has no row, and a skip is not a log. It is stored because nothing else says
+-- when something was written: created_at is never read as a day (ADR 0013). Written with the save, never on its own.
+-- id = derivedId('logged_day', user_id, day), so two devices that log the same day write one row.
+CREATE TABLE logged_days (
+  id          TEXT NOT NULL PRIMARY KEY,
+  user_id     TEXT NOT NULL,
+  day         TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL,
+  deleted_at  TEXT                           -- everything logged that day was taken back that same day
+);
+CREATE INDEX logged_days_day ON logged_days (day);
 
 -- ── Quitting (Phase 6) ────────────────────────────────────────────────────────────────────────────────────────────
 

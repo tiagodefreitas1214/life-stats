@@ -10,15 +10,13 @@
 import type { Row, SqlDriver, Statement } from '../db/driver';
 import { DEMO_DAYS, demoDatabase, demoStatements } from '../demo';
 import { newDatabaseStatements, newInfo, readInfo } from '../model/database';
-import { dayOf } from '../model/day';
+import { DAY_START, dayOf } from '../model/day';
 import { makeRows } from '../model/rows';
 import { insert, SCHEMA_VERSION } from '../model/schema';
 import type { DatabaseInfoRow, Origin } from '../model/types';
 import { SETTING_OPTIONS } from '../settings/options';
 import { LocalRepository } from './local';
 
-/** The demo's day start, so its last day is the one before today's. */
-const DEMO_DAY_START = 4;
 const MAX_DEMO_DAYS = 3650;
 const MAX_DEMO_METRICS = 200;
 
@@ -58,7 +56,7 @@ export async function openLocal(
   now = new Date(),
 ): Promise<LocalRepository> {
   const info = await readInfo(db);
-  const options = { today: dayOf(now, DEMO_DAY_START), days: demo?.days ?? DEMO_DAYS, metrics: demo?.metrics };
+  const options = { today: dayOf(now, DAY_START), days: demo?.days ?? DEMO_DAYS, metrics: demo?.metrics };
   if (!info && demo) await db.batch(demoStatements(options));
   else if (info && info.schema_version !== SCHEMA_VERSION && info.origin === 'demo')
     await db.batch([...(await dropping(db)), ...demoStatements(options)]);
@@ -101,7 +99,7 @@ export async function startDemo(db: SqlDriver, now = new Date()): Promise<void> 
   const origin = await originOf(db);
   if (origin !== 'new')
     throw new StartRefused(`The demo opens only in an empty app, and this one holds ${said(origin)}.`);
-  const { info, statements } = demoDatabase({ today: dayOf(now, DEMO_DAY_START), days: DEMO_DAYS });
+  const { info, statements } = demoDatabase({ today: dayOf(now, DAY_START), days: DEMO_DAYS });
   await db.batch([...(await dropping(db)), ...statements, ...(await kept(db, info, now.toISOString()))]);
 }
 

@@ -374,6 +374,37 @@ test('one archived or deleted with that word is offered back: Restore brings it 
 
 // ------------------------------------------------------------ editing
 
+test('a rating says how it looks on the Log: one comes picked, and the control to try and the preview follow the choice', async () => {
+  await open();
+  type('Name', 'Focus');
+  next();
+  pick(/^Rating/);
+  const question = () => within(screen.getByRole('group', { name: 'How it looks on the Log' }));
+  const looks = () => question().getAllByRole('radio') as HTMLInputElement[];
+  const picked = () =>
+    looks()
+      .find((r) => r.checked)
+      ?.closest('label')?.textContent;
+  const tryIt = () => document.querySelector('.ed-answer.on .ed-try')!;
+  // 0 to 10 in 0.25s: 41 values, so the bar, and no buttons to choose.
+  expect(looks().map((r) => r.closest('label')?.textContent)).toEqual(['Bar', 'Number']);
+  expect(picked()).toBe('Bar');
+  expect(tryIt().querySelector('input[type="range"]')).toBeTruthy();
+  type('Highest', '5');
+  type('Step', '1');
+  expect(looks()).toHaveLength(3);
+  expect(picked()).toBe('Buttons');
+  fireEvent.click(question().getByRole('radio', { name: 'Number' }));
+  expect(picked()).toBe('Number');
+  expect(tryIt().querySelector('.stepper')).toBeTruthy();
+  next();
+  next();
+  expect(document.querySelector('.ed-preview .stepper, [aria-label="Preview"] .stepper')).toBeTruthy();
+  await act(async () => press('Save'));
+  const saved = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Focus')!;
+  expect(saved.versions[0]!.log_control).toBe('number');
+});
+
 /** Open the editor of a test metric, as its card's menu does. */
 const openEdit = async (key: string) => {
   render(<EditorHost />);

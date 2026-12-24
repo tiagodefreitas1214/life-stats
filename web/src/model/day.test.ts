@@ -1,6 +1,9 @@
 // A value's day (ADR 0013): the local date under the day start (4:00), on the wall clock of the user's time zone, the
 // same across zones and clock changes, and never computed from a UTC time. The plan's failure row "Any: the wrong day".
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { today } from '../data';
+import { userToday } from '../repository/rules';
+import { seedStore } from '../testing/fixtures';
 import { testModel } from '../testing/model';
 import { addDays, dayOf } from './day';
 
@@ -23,6 +26,18 @@ function at(local: string, zone: string): Date {
   }
   throw new Error(`${local} never shows in ${zone}`);
 }
+
+test('the user’s day starts at 4:00 unless a setting says otherwise: on the page and in the repository (ADR 0021)', () => {
+  const at = (hour: number, minute: number) => new Date(2026, 11, 24, hour, minute);
+  expect([userToday(undefined, at(3, 59)), userToday(undefined, at(4, 0))]).toEqual(['2026-12-23', '2026-12-24']);
+  expect([userToday(0, at(0, 1)), userToday(6, at(5, 59))]).toEqual(['2026-12-24', '2026-12-23']);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  seedStore();
+  vi.setSystemTime(at(3, 59));
+  expect(today()).toBe('2026-12-23');
+  vi.setSystemTime(at(4, 0));
+  expect(today()).toBe('2026-12-24');
+});
 
 describe('03:59 belongs to the day before, 04:00 to the day itself', () => {
   test.each(['Europe/Madrid', 'America/New_York', 'Asia/Tokyo', 'Pacific/Kiritimati', 'Pacific/Pago_Pago', 'UTC'])(

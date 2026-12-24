@@ -129,7 +129,8 @@ value you logged.
   2. **How you answer:**
      - yes / no, with your own word for each;
      - an amount, with its unit, decimals and limits, typed (with the step of its − and +) or tapped +1;
-     - a rating, with its lowest, highest and step (up to 7 values get a button each; more get a slider);
+     - a rating, with its lowest, highest and step, and how it looks on the Log: a bar, a number,
+       or a button for each of up to 7 values. An amount between two limits can be a bar too;
      - levels: 2 to 10 named steps, the lowest first.
   3. **A goal, or none:** reach, stay under, stay between, a total, an average, a number of days, or "none at all".
      Each has its period and an optional ideal, and shows an example in your own unit.
@@ -290,8 +291,9 @@ value you logged.
 - `web/` is the page, built by [Vite](https://vite.dev) into `web/dist/`
   ([ADR 0010](docs/adr/0010-frontend-toolchain.md)). It keeps its data in its own SQLite database
   ([ADR 0012](docs/adr/0012-where-the-database-lives.md)), in the data model of
-  [ADR 0013](docs/adr/0013-data-model-version-1.md), schema version 3 since
-  [ADR 0018](docs/adr/0018-schema-version-3.md) (version 2 in [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md)), through `src/repository/`. In it: `index.html`, `src/style.css` (every colour and font is a
+  [ADR 0013](docs/adr/0013-data-model-version-1.md), schema version 4 since
+  [ADR 0021](docs/adr/0021-schema-version-4.md) (version 3 in [ADR 0018](docs/adr/0018-schema-version-3.md), version 2 in
+  [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md)), through `src/repository/`. In it: `index.html`, `src/style.css` (every colour and font is a
   token; the four palettes, light and dark, are token sets chosen by attributes on `<html>`, ADR 0020), the
   modules in `src/`, with the calculations (`stats.ts`, `correlations/maths.ts`, `records/calc.ts`, typed) kept free
   of the DOM, and the font and icons in `public/`. A new setting value goes in `web/src/settings/options.ts`,

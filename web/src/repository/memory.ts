@@ -13,6 +13,7 @@ import type {
   Day,
   EraseRequestRow,
   MetricChangeRow,
+  LoggedDayRow,
   MetricIncrementRow,
   MetricValueRow,
   Origin,
@@ -71,7 +72,7 @@ import {
   logListOf,
   userToday,
 } from './rules';
-import { planAnswer, planTap, planUndoTap, plusOnesOf, tidy, type Held, type RowChange } from './save';
+import { planAnswer, planSameDay, planTap, planUndoTap, plusOnesOf, tidy, type Held, type RowChange } from './save';
 import type {
   Answer,
   DeleteSummary,
@@ -123,6 +124,7 @@ export class MemoryRepository implements Repository {
   private readonly changes: MetricChangeRow[] = [];
   private readonly values: MetricValueRow[];
   private readonly increments: MetricIncrementRow[];
+  private readonly sameDay: LoggedDayRow[] = [];
   private events: TimelineEvent[];
   private skipped: Skip[];
   private readonly eraseRequests: EraseRequestRow[] = [];
@@ -225,7 +227,7 @@ export class MemoryRepository implements Repository {
     const changes: RowChange[] = Object.keys(answers).flatMap((id) =>
       planAnswer(metricToSave(defs, id), day, this.held(day, id), answers[id]!, rows, now),
     );
-    this.applyDay(changes);
+    this.applyDay(day, changes, now);
     const [saved] = await this.getLog({ from: day, to: day });
     return saved ?? null;
   }
@@ -234,7 +236,7 @@ export class MemoryRepository implements Repository {
     checkDay(day);
     const def = metricToSave(await this.getDefinitions(), metricId);
     const now = this.stamp();
-    this.applyDay(planTap(def, day, this.held(day, metricId), makeRows(this.profileId, now)));
+    this.applyDay(day, planTap(def, day, this.held(day, metricId), makeRows(this.profileId, now)), now);
     const [saved] = await this.getLog({ from: day, to: day });
     return saved!;
   }
@@ -242,7 +244,8 @@ export class MemoryRepository implements Repository {
   async undoTap(day: string, metricId: string) {
     checkDay(day);
     metricToSave(await this.getDefinitions(), metricId);
-    this.applyDay(planUndoTap(this.held(day, metricId), this.stamp()));
+    const now = this.stamp();
+    this.applyDay(day, planUndoTap(this.held(day, metricId), now), now);
     const [saved] = await this.getLog({ from: day, to: day });
     return saved ?? null;
   }
@@ -255,18 +258,34 @@ export class MemoryRepository implements Repository {
     };
   }
 
-  /** Planned day rows written to the lists, in order. */
-  private applyDay(changes: readonly RowChange[]) {
-    for (const c of changes) {
-      if ('insert' in c) {
-        if (c.table === 'metric_values') this.values.push(c.insert);
-        else this.increments.push(c.insert);
-      } else {
-        const list: { id: string }[] = c.table === 'metric_values' ? this.values : this.increments;
-        const row = list.find((r) => r.id === c.id);
-        if (row) Object.assign(row, c.set);
-      }
+  /** Planned day rows written to the lists, in order, and with them the day's own row in `logged_days`. */
+  private applyDay(day: string, changes: readonly RowChange[], now: string) {
+    const live = [...this.values, ...this.increments].filter((r) => r.day === day && r.deleted_at === null);
+    const row = this.sameDay.find((r) => r.day === day) ?? null;
+    const known = { day, today: this.today(), row, live: live.map((r) => r.id) };
+    const lists: Record<string, { id: string }[]> = {
+      metric_values: this.values,
+      metric_increments: this.increments,
+      logged_days: this.sameDay,
+    };
+    for (const c of [...changes, ...planSameDay(known, changes, makeRows(this.profileId, now), now)]) {
+      const list = lists[c.table]!;
+      if ('insert' in c) list.push(c.insert);
+      else Object.assign(list.find((r) => r.id === c.id) ?? {}, c.set);
     }
+  }
+
+  /** Today as the user counts days. */
+  private today(): Day {
+    const start = this.definitions.settings.find((s) => s.key === 'dayStartsAtHour' && s.deleted_at === null);
+    return userToday(start && JSON.parse(start.value));
+  }
+
+  async getSameDayLogs() {
+    return this.sameDay
+      .filter((r) => r.deleted_at === null)
+      .map((r) => r.day)
+      .sort();
   }
 
   async deleteDay(day: string) {
@@ -276,10 +295,14 @@ export class MemoryRepository implements Repository {
     const inUse = new Set(
       this.definitions.metrics.filter((m) => m.deleted_at === null && m.state !== 'archived').map((m) => m.id),
     );
-    for (const r of [...this.values, ...this.increments]) {
-      if (r.day === day && r.deleted_at === null && inUse.has(r.metric_id))
-        Object.assign(r, { deleted_at: now, updated_at: now });
-    }
+    const set = { updated_at: now, deleted_at: now };
+    const going = (r: { day: string; deleted_at: string | null; metric_id: string }) =>
+      r.day === day && r.deleted_at === null && inUse.has(r.metric_id);
+    const changes: RowChange[] = [
+      ...this.values.filter(going).map(({ id }): RowChange => ({ table: 'metric_values', id, set })),
+      ...this.increments.filter(going).map(({ id }): RowChange => ({ table: 'metric_increments', id, set })),
+    ];
+    this.applyDay(day, changes, now);
   }
 
   async listEvents() {
@@ -326,7 +349,7 @@ export class MemoryRepository implements Repository {
   }
 
   async skipDays(days: string[]) {
-    checkSkipDays(days, localStamp().slice(0, 10));
+    checkSkipDays(days, this.today());
     for (const day of days) this.addSkip({ day, metric: null });
     return structuredClone(this.skipped);
   }
@@ -668,9 +691,8 @@ export class MemoryRepository implements Repository {
 
   private context(id: string | null): PlanContext {
     const logged = (r: { metric_id: string; deleted_at: string | null }) => r.metric_id === id && r.deleted_at === null;
-    const start = this.definitions.settings.find((s) => s.key === 'dayStartsAtHour' && s.deleted_at === null);
     return {
-      today: userToday(start && JSON.parse(start.value)),
+      today: this.today(),
       now: this.stamp(),
       profileId: this.profileId,
       deviceId: this.deviceId,
@@ -723,6 +745,7 @@ export class MemoryRepository implements Repository {
       list_metrics: d.listMetrics,
       metric_values: this.values,
       metric_increments: this.increments,
+      logged_days: this.sameDay,
       erase_requests: this.eraseRequests,
     };
     return new Map(TABLE_NAMES.map((t) => [t, structuredClone((held[t] ?? []) as Row[])]));

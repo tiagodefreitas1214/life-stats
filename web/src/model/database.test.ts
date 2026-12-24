@@ -42,9 +42,9 @@ test('the demo marks its database demo in the same transaction as its rows, or n
 
 test('a database of another schema version is refused, with what to do, and the user’s is told nothing changed', async () => {
   for (const [origin, version] of [
-    ['user', 2],
-    ['user', 4],
-    ['demo', 2],
+    ['user', 3],
+    ['user', 5],
+    ['demo', 3],
   ] as const) {
     const db = await memoryDriver();
     await openDatabase(db, origin);
@@ -52,7 +52,7 @@ test('a database of another schema version is refused, with what to do, and the 
     const refused = openDatabase(db, origin);
     await expect(refused).rejects.toBeInstanceOf(OtherSchema);
     await expect(refused).rejects.toThrow(
-      new RegExp(`schema version ${version}, and this app reads version 3.*start again`),
+      new RegExp(`schema version ${version}, and this app reads version 4.*start again`),
     );
     if (origin === 'user') await expect(refused).rejects.toThrow('It holds your own data, so nothing was changed');
   }

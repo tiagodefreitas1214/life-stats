@@ -11,7 +11,7 @@ import type { MetricDef } from './metrics/defs';
 import { judgeGoal, type Judged } from './metrics/goals';
 import { readDays, type DayLog, type Reading } from './metrics/reading';
 import { judgeSlips, type Slips } from './metrics/slips';
-import { dayOf } from './model/day';
+import { DAY_START, dayOf } from './model/day';
 import { OTHER_KEY } from './model/schema';
 import type { CategoryRow, Day, Origin } from './model/types';
 import type { ListDef } from './repository/lists';
@@ -444,10 +444,10 @@ export function repository(): Repository {
 /** True when `id` names a metric in the definitions: what an address may point to. */
 export const isMetric = (id: string) => DEFS?.metrics.some((d) => d.metric.id === id) ?? false;
 
-/** The day you are logging. Before the day start (the dayStartsAtHour setting) it still counts as yesterday. */
+/** The day you are logging. Before the hour the day starts (4:00, or dayStartsAtHour) it still counts as yesterday. */
 export function today(): string {
   const hour = DEFS?.settings.dayStartsAtHour;
-  return dayOf(new Date(), typeof hour === 'number' ? hour : 0);
+  return dayOf(new Date(), typeof hour === 'number' ? hour : DAY_START);
 }
 
 // ------------------------------------------------------------ the metrics, grouped

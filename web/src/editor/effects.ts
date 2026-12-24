@@ -54,6 +54,7 @@ function fieldOf(column: AnswerColumn, type: MetricVersionRow['type']): string {
     max_label: 'highLabel',
     yes_label: 'yesLabel',
     no_label: 'noLabel',
+    log_control: 'control',
   };
   return fields[column] ?? column;
 }
@@ -171,6 +172,7 @@ export function effectsOf(i: EditInput): Effect[] {
     for (const c of ['min_label', 'max_label', 'yes_label', 'no_label'] as const) {
       if (!same(b[c], d[c])) add({ field: fieldOf(c, d.type), key: 'effect.words' });
     }
+    if (!same(b.log_control, d.log_control)) add({ field: 'control', key: 'effect.control' });
     if (d.input !== b.input) add({ field: 'plusOne', key: 'effect.input.' + d.input, values: { day: from } });
     if (d.type === 'number') narrower(add, b, d, logged, inForce);
     if (d.type === 'scale' && (d.min !== b.min || d.max !== b.max)) {

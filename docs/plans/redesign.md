@@ -23,7 +23,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.3c** The goal ring: its calculation
 - [x] **R.3d** The goal ring: its drawing
 - [x] **R.4a** The bar
-- [ ] **R.4b** New data: schema version 4
+- [x] **R.4b** New data: schema version 4
 - [ ] **R.4c** Log: rows and answering, and from the ring to Stats
 - [ ] **R.4d** Log: around the rows
 - [ ] **R.4e** A new user's first days
@@ -187,6 +187,19 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   Spanish they don't, so its step has to look at that.
 - The bar changes at once when a section opens; its movement comes with R.7.
 - The speed table's “Tab, Missing data” has no button to press any more, and “Tab, Records” presses its link in Stats.
+
+**R.4b, new data**
+
+- **Picking the choice that comes already picked stores nothing.** A rating from 1 to 5 later made 0 to 10 then starts
+  with the bar, as any rating of that size does.
+- **A choice that no longer fits** is drawn as the automatic one, and goes when the metric is saved. An example: an
+  amount on a bar that loses its upper limit.
+- **The question isn't shown where there is only one way:** an amount without both limits, a +1, a yes/no and levels.
+- **A rating answered with a number** moves what is typed onto its nearest step, because it accepts no other value.
+- **Deleting a metric, or the whole of a past day, never changes the logging streak.** Deleting all of today does,
+  while it is still today.
+- **Water has the bar in the demo.** About one day in twenty was filled in later, so the streak has breaks to show.
+- The Log still draws today's controls with the new rule. The new bar, rows and streak come in R.4c and R.4d.
 
 ## To check by hand
 

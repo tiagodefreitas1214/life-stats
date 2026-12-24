@@ -866,7 +866,12 @@
       "high": "Máximo",
       "step": "Paso",
       "stepHint": "Cuánto cambian − y +. Puedes seguir escribiendo cualquier número.",
-      "ratingHint": "Hasta 7 valores tienen un botón cada uno; con más, un control deslizante.",
+      "control": "Cómo se ve en el Registro",
+      "controls": {
+        "bar": "Barra",
+        "number": "Número",
+        "buttons": "Botones"
+      },
       "lowLabel": "Palabra en el mínimo",
       "highLabel": "Palabra en el máximo",
       "optional": "opcional",
@@ -1101,6 +1106,9 @@
       "name_from_template": "Nombre en el idioma de la app",
       "hint_from_template": "Descripción en el idioma de la app"
     },
+    "control": {
+      "auto": "automático"
+    },
     "timeFormat": {
       "hm": "horas y minutos (3:45)",
       "decimal": "un número (3,75)"
@@ -1163,6 +1171,7 @@
     "whenBlankIncrement": "Una cantidad +1 opcional muestra 0 en un día sin nada anotado.",
     "whenBlankNumber": "Una cantidad muestra 0, un blanco o su último valor en un día sin nada anotado.",
     "whenBlankScale": "Una valoración opcional queda en blanco en un día sin nada anotado.",
+    "logControl": "Solo una cantidad o una valoración puede elegir cómo se ve en el Registro.",
     "whenBlankLevel": "Unos niveles opcionales muestran el primer nivel, o un blanco, en un día sin nada anotado.",
     "levelsCount": "Una métrica de niveles tiene de {{min}} a {{max}} niveles.",
     "levelName": "Cada nivel necesita un nombre.",
@@ -1225,6 +1234,7 @@
   "effect": {
     "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",
     "words": "Las nuevas palabras se ven en todos los días, también en los pasados.",
+    "control": "Solo cambia cómo se ve la pregunta en el Registro, también en los días pasados. No cambia ningún valor registrado ni ninguna meta.",
     "measure": "Desde el {{day}}: una nueva medida. Los gráficos muestran el corte y las medias van por separado antes y después.",
     "measureLogged_one": "1 día desde el {{day}} se registró de la forma anterior. Conserva su valor, con una marca, pero no cuenta en ninguna de las dos medidas.",
     "measureLogged_other": "{{count}} días desde el {{day}} se registraron de la forma anterior. Conservan su valor, con una marca, pero no cuentan en ninguna de las dos medidas.",

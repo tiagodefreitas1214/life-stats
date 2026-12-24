@@ -9,11 +9,13 @@
 // - A +1 metric's answer is the day's total: one 'manual' row for the difference, so taps from other devices are
 //   never overwritten. A typed value replaces the day's taps: they are deleted in the same transaction, so going
 //   back to +1 later doesn't add them again.
+// - The first thing logged for the user's today adds the day to `logged_days`, what the logging streak counts, and
+//   taking everything back that same day removes it (ADR 0021): in the save's own transaction, and never for a past day.
 // - A tap is one 'plus_one' row of the metric's step; Undo +1 deletes the newest one since the last hand correction.
 import { sameMeasurement, versionOn, type MetricDef } from '../metrics/defs';
 import { readDay } from '../metrics/reading';
 import type { RowMaker } from '../model/rows';
-import type { Day, Instant, MetricIncrementRow, MetricValueRow, MetricVersionRow } from '../model/types';
+import type { Day, Instant, LoggedDayRow, MetricIncrementRow, MetricValueRow, MetricVersionRow } from '../model/types';
 import type { Answer } from './types';
 
 /** What a day already holds for one metric: its value row (live or deleted: its id is derived) and its live taps. */
@@ -26,6 +28,50 @@ export type RowChange =
   | { table: 'metric_values'; insert: MetricValueRow }
   | { table: 'metric_increments'; insert: MetricIncrementRow }
   | { table: 'metric_values' | 'metric_increments'; id: string; set: Partial<MetricValueRow & MetricIncrementRow> };
+
+/** The change of the day's row in `logged_days`. */
+export type SameDayChange =
+  { table: 'logged_days'; insert: LoggedDayRow } | { table: 'logged_days'; id: string; set: Partial<LoggedDayRow> };
+
+/** What a plan of `logged_days` needs to know of the day: whose today it is, its row, and the ids of all it holds. */
+export interface SameDay {
+  day: Day;
+  /** The user's today (rules.ts, `userToday`). */
+  today: Day;
+  /** The day's own row, live or deleted: its id is derived. */
+  row: LoggedDayRow | null;
+  /** The ids of every live value and +1 of the day, any metric's, before `changes`. */
+  live: readonly string[];
+}
+
+/**
+ * The day's row in `logged_days` after `changes` are written with it: the day counts once something was logged for it
+ * on that very day, however little ("no" too), and stops only when all of it is taken back while it is still today.
+ * Any other day is left as it is: filling in the past counts for no day, and deleting it breaks nothing.
+ */
+export function planSameDay(
+  { day, today, row, live }: SameDay,
+  changes: readonly RowChange[],
+  rows: RowMaker,
+  now: Instant,
+): SameDayChange[] {
+  if (day !== today || !changes.length) return [];
+  const holds = new Set(live);
+  let logs = false;
+  for (const c of changes) {
+    const id = 'insert' in c ? c.insert.id : c.id;
+    if ('insert' in c || c.set.deleted_at === null) {
+      holds.add(id);
+      logs = true;
+    } else if (c.set.deleted_at) holds.delete(id);
+  }
+  const counted = row !== null && row.deleted_at === null;
+  if (!holds.size && counted) return [{ table: 'logged_days', id: row.id, set: { updated_at: now, deleted_at: now } }];
+  if (!logs || !holds.size || counted) return [];
+  return row
+    ? [{ table: 'logged_days', id: row.id, set: { updated_at: now, deleted_at: null } }]
+    : [{ table: 'logged_days', insert: rows.loggedDay(day) }];
+}
 
 /** A sum of taps and a correction, rounded so 0.1 + 0.2 makes 0.3, not 0.30000000000000004. */
 export const tidy = (n: number) => Math.round(n * 1e9) / 1e9;

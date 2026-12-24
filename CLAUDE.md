@@ -110,7 +110,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     (`types.ts`: `getDefinitions`, every live metric, active or archived, with every version, goal, level and pause it
     ever had, and apart the deleted ones (`deleted`) and the deleted categories with the metrics that went with them
     (`deletedCategories`); `getLog`, the logged days as stored, deleted metrics' values
-    included; `deleteDay`, the values of the metrics the Log shows; `saveValues(day, answers)`, only the metrics named, under the version
+    included; `getSameDayLogs`, the days on which something was logged that same day (`logged_days`, ADR 0021: what the
+    logging streak counts), kept by `planSameDay` in `save.ts` within each save, for the user's today only;
+    `deleteDay`, the values of the metrics the Log shows; `saveValues(day, answers)`, only the metrics named, under the version
     in force that day; `tap` and `undoTap`, a +1 metric's one row per tap and the take-back of the newest since the
     last hand correction (`LoggedTap.plusOnes`); settings, events and skips (`skip`, any metric in use that day;
     `skipDays` and `unskipDay`, the whole day as one mark, `Skip.metric` null, step 5.11b); `createMetric`, `editMetric(id, draft, choices)` (a goal from
@@ -151,7 +153,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     each range (`goals.ts`), the history entry from a working copy of the rows (`rowset.ts`, `history.ts`); a
     template's name, description or level changed to words of the user's own stops following it, whatever the
     draft's flags say (`ownWords`); `rules.ts` checks what comes in, with the messages, and gives the plans' today
-    from the day-start hour, as the page's `today()` does, `userToday`) and `contract.test.ts`, `editing.test.ts` and
+    from the day-start hour (4:00, `DAY_START` in `model/day.ts`, unless `dayStartsAtHour` is stored), as the page's
+    `today()` does, `userToday`) and `contract.test.ts`, `editing.test.ts` and
     `combinations.test.ts` (what both pass, on `testing/repositories.ts`; the last, step 5.14, the steps together
     and 120 of them in a seeded random order). In a browser the database is SQLite WASM on OPFS in a worker
     (`db/browser.ts`, `db/worker.ts`), which holds a lock so a second tab is refused; in the app it is the native file
@@ -181,14 +184,16 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `demo/`: the demo's made-up days as the data model's rows, seeded (150 days, or five years for the records snapshot
     and the speed tests): 23 metrics that between them show every kind of goal, of "which days" and of a day with
     nothing logged, and only what was logged is stored (no defaults); halfway, Energy's range goes from 0–5 to 0–10
-    and Water's goal goes up.
+    and Water's goal goes up; Water is on a bar, and a few days were filled in later (no `logged_days` row).
   - Calculations with no DOM: `stats.ts` (a metric as Stats shows it, `Shown`: as measured at the range's end, its
     ratings on today's range; its counted values per day, `dayValues`, read once per range; `statOf`; how its goal
     did, `goalSummary`, in its own periods, never scaled to the range; the chart's goal and ideal lines and the days
     its measurement changed), `util.ts` (dates and numbers), and `metrics/` (ADR 0015; every view reads through
     it): a metric's definition and what is in force on a day (`defs.ts`), the one check of a definition
     (`validate.ts`: the spec's "Checks before saving", each problem naming its field and row, with a `code` that is
-    the key of its words on the page, `issue.*`; the import, `checkModel` and the editor use it), what it says on each day, logged or not, never throwing (`reading.ts`: what can't be
+    the key of its words on the page, `issue.*`; the import, `checkModel` and the editor use it), how a rating or a typed amount is answered on the Log (`control.ts`, `controlOf`: its maker's choice, `log_control`, or
+    the automatic one: buttons up to 7 values, a bar up to 41, else a number; presentation, never a new version), what it
+    says on each day, logged or not, never throwing (`reading.ts`: what can't be
     read is logged, marked `unreadable` and never counted; `paused` on a day a pause covers, logged or not: a value
     logged then counts in averages and toward its period, while a daily goal, a streak, "every N days" and Records'
     runs leave the day out, and a "none at all" slip on it still counts), ratings by percentage (`scale.ts`), goals judged by day
@@ -203,9 +208,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; in each
     category the important ones first (priority 'high', screen 4's "Important"; `importantFirst` in `metrics/defs.ts`),
     marked "Important" with a pin (`components/ImportantMark.tsx`), each part in the user's order; the draft
-    holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating with up to 7
-    values gets a button per value, more get the slider, whose number shows its step's decimals (`readout`) in a box
-    as wide as the range's ends; the week line from `metrics/goals.ts`, in `week.ts`, read
+    holds only what was touched; a default is a dashed suggestion, stored only when pressed; a rating or an amount is
+    drawn as `controlOf` says, a button per value, the slider, whose number shows its step's decimals (`readout`) in a
+    box as wide as the range's ends, or a number box; the week line from `metrics/goals.ts`, in `week.ts`, read
     from the store or from a log of its own; each card's menu holds Edit, History, Skip (or Ask again), Pause… (or Resume), Archive and Delete (so do each
     metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4, but for
     the skip and the pause); Skip, while nothing is logged that day, and "Skip this day" in the Log's foot ("Skip the
@@ -273,8 +278,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `LICENSE` (also in `web/public/third-party-notices.txt`, which ships in `web/dist`; `icons.test.ts` checks both),
     `icons.ts` (the offered list in screen 4's order, each file read once, the search in both languages) and
     `Icon.tsx` (drawn inline in `currentColor`, hidden from screen readers beside the name; a name it doesn't offer
-    draws nothing); screen 4's field is `editor/IconField.tsx`. `model/`: the data model, schema version 3 (ADR
-    0013, 0015, 0018: "Other" is a row, key 'other', with a derived id, one live per profile; a metric in it keeps
+    draws nothing); screen 4's field is `editor/IconField.tsx`. `model/`: the data model, schema version 4 (ADR
+    0013, 0015, 0018, 0021: "Other" is a row, key 'other', with a derived id, one live per profile; a metric in it keeps
     `category_id` null; every new database gets it), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,

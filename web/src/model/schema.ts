@@ -1,6 +1,6 @@
-// Schema version 3 (ADR 0018, extending 0015 and 0013) as code: its SQL, and what SQL doesn't enforce under PowerSync's client rules
-// (ADR 0012), declared so checkModel (check.ts) and the tests can: each table's scope, every link, every closed set of
-// values, and every id derived from its row's parts.
+// Schema version 4 (ADR 0021, extending 0018, 0015 and 0013) as code: its SQL, and what SQL doesn't enforce under
+// PowerSync's client rules (ADR 0012), declared so checkModel (check.ts) and the tests can: each table's scope, every
+// link, every closed set of values, and every id derived from its row's parts.
 import type { Statement } from '../db/driver';
 import { derivedId } from './ids';
 
@@ -15,7 +15,7 @@ import type { Rows, TableName } from './types';
  * Until 0.7.0 the schema changes freely with no migration: an older demo database is rebuilt, and an older one of
  * the user's is refused (repository/start.ts).
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** schema.sql as statements, one per CREATE (a driver runs one statement at a time). */
 export function schemaStatements(): Statement[] {
@@ -42,6 +42,7 @@ export const TABLES: Record<TableName, { scope: 'synced' | 'local'; deletable: b
   metric_values: { scope: 'synced', deletable: true },
   metric_increments: { scope: 'synced', deletable: true },
   day_marks: { scope: 'synced', deletable: true },
+  logged_days: { scope: 'synced', deletable: true },
   quit_periods: { scope: 'synced', deletable: true },
   metric_costs: { scope: 'synced', deletable: true },
   events: { scope: 'synced', deletable: true },
@@ -135,6 +136,7 @@ export const ALLOWED: { table: TableName; column: string; values: readonly (stri
   { table: 'metric_versions', column: 'type', values: ['bool', 'number', 'scale', 'level'] },
   { table: 'metric_versions', column: 'input', values: ['value', 'increment'] },
   { table: 'metric_versions', column: 'time_format', values: ['hm', null] },
+  { table: 'metric_versions', column: 'log_control', values: ['bar', 'number', 'buttons', null] },
   { table: 'metric_versions', column: 'when_blank', values: ['default', 'blank', 'last'] },
   { table: 'metric_goals', column: 'measure', values: ['day', 'total', 'average'] },
   { table: 'metric_goals', column: 'direction', values: ['at_least', 'at_most', 'between', 'none'] },
@@ -164,6 +166,7 @@ export const DERIVED: { [K in TableName]?: (row: Rows[K]) => string | null } = {
   metric_chains: (r) => derivedId('chain', r.metric_id),
   metric_values: (r) => derivedId('value', r.metric_id, r.day),
   day_marks: (r) => (r.metric_id ? derivedId('mark', r.metric_id, r.day) : derivedId('day_mark', r.user_id, r.day)),
+  logged_days: (r) => derivedId('logged_day', r.user_id, r.day),
   events: (r) => (r.kind === 'goal_reached' && r.goal_id ? derivedId('goal_reached', r.goal_id) : null),
   event_tags: (r) => derivedId('event_tag', r.event_id, r.tag_id),
   goal_tags: (r) => derivedId('goal_tag', r.goal_id, r.tag_id),

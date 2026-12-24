@@ -1,5 +1,5 @@
 // What the demo tracks: its groups, metrics and tags, and the life events its days follow. Written as the model's rows
-// (schema version 3, ADR 0015, 0018), so the demo needs no config file. Between them its metrics show every kind of goal,
+// (schema version 4, ADR 0015, 0021), so the demo needs no config file. Between them its metrics show every kind of goal,
 // every "which days" rule and every rule for a day with nothing logged; coffee is a +1 metric, each cup its own row.
 // Halfway through its days Energy's range goes from 0–5 to 0–10 and Water's goal goes up.
 import type { ColorName } from '../colors';
@@ -208,7 +208,8 @@ export const METRICS: DemoMetric[] = [
       summary: 'average',
       better: 'higher',
     },
-    version: { type: 'number', unit: 'L', step: 0.25, min: 0, max: 6 },
+    // An amount between two limits whose maker chose the bar; every other question looks as the app picks.
+    version: { type: 'number', unit: 'L', step: 0.25, min: 0, max: 6, log_control: 'bar' },
     goal: average('at_least', 2, 2.5),
     // Raised halfway: each week is judged by the goal it had, so the goal line steps up.
     change: { goal: { target: 2.5, ideal: 3 } },
