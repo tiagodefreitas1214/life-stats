@@ -69,6 +69,7 @@ import {
   undoTapMetric,
   type DayState,
 } from './session';
+import { openInStats } from './toStats';
 
 export function LogView() {
   useStore();
@@ -279,6 +280,7 @@ function LogRow({ card, day, s, open, setOpenRow }: LogRowProps) {
     card,
     open,
     onOpen: (to: boolean) => setOpenRow(to ? id : null),
+    onStats: () => void openInStats(def),
     menu: (name: ReactNode, head: ReactNode, title: string) => (
       <RowMenu card={card} day={day} head={head} title={title}>
         {name}

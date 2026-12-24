@@ -20,7 +20,8 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
   button that opens the row, one at a time, on its buttons, its bar or its number. Changes save as you go.
   - **The ring** beside the name shows how the goal is going, with a sign and a word (a check for met, "Behind", "Not
     reached"), and the line under the name says it in numbers: "1 of 5 h this week". A metric without a goal has a
-    small drawing of its last seven days there.
+    small drawing of its last seven days there. Press either to see the metric in Stats, on that week, month or year;
+    Back returns to where you were.
   - What a day with nothing logged would count as (a 0, a "No", the lowest level) shows quiet, and is stored only
     once you keep or change it. Opening a row stores nothing.
   - A number offers up to four of the values you use most, once there are enough to choose from.

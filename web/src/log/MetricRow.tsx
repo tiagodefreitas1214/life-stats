@@ -38,6 +38,8 @@ export interface MetricRowProps {
   id?: string;
   /** The metric's menu, opened by its name: given the name to show and what to say above the choices. */
   menu?: (name: ReactNode, head: ReactNode, tooltip: string) => ReactNode;
+  /** Open it in Stats, by its ring or its small drawing; without it they are only drawings. */
+  onStats?: () => void;
   /** A +1 metric on the Log: its taps not written yet, and what +1 and Undo +1 do. */
   tapping?: TapControl;
   /** Its colour as CSS, in place of the metric's: the preview's, for a category not saved yet. */
@@ -125,13 +127,7 @@ export function MetricRow(p: MetricRowProps) {
     >
       {line ? (
         <>
-          <div className="place">
-            {'ring' in line.place ? (
-              <GoalRing ring={line.place.ring} icon={m.icon} />
-            ) : (
-              <SmallDrawing days={line.place.days} icon={m.icon} />
-            )}
-          </div>
+          <Place line={line} def={card.def} onStats={p.onStats} />
           <div className="words">
             {menu ? (
               menu(
@@ -191,6 +187,24 @@ export function MetricRow(p: MetricRowProps) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The ring, or the last days of a metric without a goal: pressed on the Log, it opens the metric in Stats. */
+function Place({ line, def, onStats }: { line: RowLine; def: Card['def']; onStats?: () => void }) {
+  const { name, icon } = def.metric;
+  const drawn =
+    'ring' in line.place ? (
+      <GoalRing ring={line.place.ring} icon={icon} />
+    ) : (
+      <SmallDrawing days={line.place.days} icon={icon} />
+    );
+  if (!onStats) return <div className="place">{drawn}</div>;
+  const label = t('row.inStats', { name });
+  return (
+    <button type="button" className="place" aria-label={label} title={label} onClick={onStats}>
+      {drawn}
+    </button>
   );
 }
 

@@ -525,6 +525,7 @@
     }
   },
   "row": {
+    "inStats": "Ver {{name}} en Estadísticas",
     "add": "Añadir",
     "rate": "Valorar",
     "pick": "Elegir",

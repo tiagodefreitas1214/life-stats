@@ -17,6 +17,7 @@ import {
   currentRange,
   forgetChartMetric,
   getPlace,
+  openAround,
   startStatsPlace,
   statsHashParts,
 } from './place';
@@ -103,4 +104,14 @@ test('a metric deleted while Stats is open is charted, compared and written in t
   // At start, an address naming a deleted metric is read as if it named none.
   startStatsPlace({ view: 'stats', metric: id('happy'), compare: id('coffee') });
   expect(getPlace()).toMatchObject({ metric: '', compare: '' });
+});
+
+test('a ring opens its metric alone, on the days around the open one, within the log', () => {
+  startStatsPlace({ view: 'stats', range: '3m', metric: id('happy'), compare: id('coffee'), gran: 'month' });
+  openAround(defOf('sleep'), '2026-12-08'); // 7 h or more a day
+  expect(getPlace()).toEqual({ range: 'week', from: '', to: '', gran: null, metric: id('sleep'), compare: '' });
+  openAround(defOf('sleep'), '2026-11-03'); // a Tuesday; the log starts on Sunday 1 November
+  expect(currentRange()).toEqual(['2026-11-02', '2026-11-08']);
+  openAround(defOf('sleep'), '2026-11-01');
+  expect(currentRange()).toEqual(['2026-11-01', '2026-11-01']);
 });

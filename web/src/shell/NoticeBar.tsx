@@ -53,7 +53,7 @@ export function NoticeBar() {
                 void run().finally(() => setBusy(false));
               }}
             >
-              {t('lifecycle.undo')}
+              {n.undo.word ?? t('lifecycle.undo')}
             </button>
           ) : null}
           <button

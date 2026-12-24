@@ -9,9 +9,20 @@ import { EditorHost } from './editor/Creator';
 import { editorUnsaved, getEditorState } from './editor/open';
 import { t, useLanguage } from './i18n';
 import { LogView } from './log/LogView';
-import { flushSave, isDirty, isSaving, loadDay, newDayStarted, setDayUi } from './log/session';
+import {
+  flushSave,
+  getDayState,
+  goDay,
+  isDirty,
+  isSaving,
+  loadDay,
+  newDayStarted,
+  setDayUi,
+  subscribeDay,
+} from './log/session';
+import { focusRing } from './log/showCard';
 import { MissingView } from './missing/MissingView';
-import { registerNav } from './nav';
+import { registerNav, type Showing, type ShowView } from './nav';
 import type { Repository } from './repository/types';
 import { RecordsView } from './records/RecordsView';
 import { SettingsView } from './settings/SettingsView';
@@ -19,6 +30,7 @@ import { DemoLine } from './shell/DemoLine';
 import { Header } from './shell/Header';
 import { NoticeBar } from './shell/NoticeBar';
 import { hashFor, readHash } from './shell/hash';
+import { placeIn, stateOf } from './shell/logPlace';
 import { Panel } from './shell/Panel';
 import { Tabs } from './shell/Tabs';
 import { TimelineView } from './timeline/TimelineView';
@@ -57,15 +69,29 @@ export function App({ repo }: { repo: Repository }) {
     if (location.hash !== hash) history.replaceState(null, '', hash);
   }, []);
 
-  /** Switch tabs. What the new tab reads is saved and loaded first, so it fades in complete. */
+  /**
+   * Switch tabs. What the new tab reads is saved and loaded first, so it fades in complete. A tab takes the place of the
+   * last one in the browser's history; only a ring on the Log makes a step of its own (`from`), and Back undoes it
+   * (`back`).
+   */
   const showView = useCallback(
-    async (to: string, animate = true) => {
+    async (to: string, { animate = true, from, back }: Showing = {}) => {
       const v = isView(to) ? to : 'today';
-      if (v !== 'today') await flushSave(); // these views read saved data; each save is in the store already
+      if (v !== 'today')
+        await flushSave(); // these views read saved data; each save is in the store already
+      else if (back) await goDay(back.day);
       const show = () => {
-        flushSync(() => setOpen(v));
+        if (from) {
+          history.scrollRestoration = 'manual'; // the page goes back to its place itself, once the Log is drawn
+          history.replaceState(stateOf(from), '');
+          history.pushState(null, '');
+        }
         openNow.current = v;
-        if (window.scrollY > 0) window.scrollTo(0, 0); // a new tab starts at its top
+        flushSync(() => setOpen(v));
+        if (back) {
+          window.scrollTo(0, back.y);
+          focusRing(back.metric);
+        } else if (window.scrollY > 0) window.scrollTo(0, 0); // a new tab starts at its top
         saveHash();
       };
       return animate ? transition(show, ['tab']) : show();
@@ -103,8 +129,9 @@ export function App({ repo }: { repo: Repository }) {
       });
       keepUnsavedWork(() => openNow.current);
       followTheDay();
+      followTheHistory(() => openNow.current, showView);
       loadDay(today());
-      if (at.view !== 'today') void showView(at.view, false);
+      if (at.view !== 'today') void showView(at.view, { animate: false });
       else saveHash(); // a tab opened while the data loaded goes in the address now, as it couldn't before
     })();
   }, [repo, showView, saveHash]);
@@ -157,6 +184,27 @@ function keepUnsavedWork(openView: () => View) {
       e.preventDefault();
       e.returnValue = ''; // what older browsers look for
     }
+  });
+}
+
+/**
+ * Back and Forward, also the phone's: the view of the address they go to, with its range and metrics, and the Log at the
+ * day and the place it was left. The day kept with the Log follows the one open, so going forward and back again is right
+ * too.
+ */
+function followTheHistory(openView: () => View, showView: ShowView) {
+  window.addEventListener('popstate', (e) => {
+    const at = readHash(location.hash);
+    if (at.view === 'stats') {
+      startStatsPlace(at);
+      startCorr(at);
+    }
+    void showView(at.view, { back: at.view === 'today' ? placeIn(e.state) : null });
+  });
+  subscribeDay(() => {
+    const kept = openView() === 'today' ? placeIn(history.state) : null;
+    const { day } = getDayState();
+    if (kept && day && day !== kept.day) history.replaceState(stateOf({ ...kept, day, y: 0 }), '');
   });
 }
 
