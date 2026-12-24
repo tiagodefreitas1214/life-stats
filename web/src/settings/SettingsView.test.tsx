@@ -85,7 +85,7 @@ test('a choice goes on <html> at once, is checked, and is saved', async () => {
   await choose('Colours', /Ink & mint/);
   expect(root.getAttribute('data-palette')).toBe('ink-mint');
   expect(checked('Colours').textContent).toContain('Ink & mint');
-  expect(status().textContent).toBe('✓ Saved');
+  expect(status().textContent).toBe('Saved');
   expect((await repo.getSettings()).palette).toBe('ink-mint');
 });
 

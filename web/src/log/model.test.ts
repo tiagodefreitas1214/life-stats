@@ -22,7 +22,7 @@ import {
   ratingValues,
   readout,
   readoutEnds,
-  saveStateText,
+  saveOutcome,
   shownOf,
   sliderStart,
   snap,
@@ -266,15 +266,15 @@ test('a +1 metric’s card shows the day’s taps added up, plus a typed value o
 });
 
 test("the status line's words", () => {
-  expect(saveStateText({ kind: 'none' })).toBe('Not logged yet');
-  expect(saveStateText({ kind: 'stored', at: '2026-12-07T10:15:00' })).toBe('✓ Saved on 7 Dec at 10:15');
-  expect(saveStateText({ kind: 'saving' })).toBe('Saving…');
-  expect(saveStateText({ kind: 'saved', day: '2026-12-06', at: '2026-12-08T09:05:00' })).toBe(
-    '✓ Saved for 6 Dec at 09:05',
+  expect(saveOutcome({ kind: 'none' }).text).toBe('Not logged yet');
+  expect(saveOutcome({ kind: 'stored', at: '2026-12-07T10:15:00' }).text).toBe('Saved on 7 Dec at 10:15');
+  expect(saveOutcome({ kind: 'saving' }).text).toBe('Saving…');
+  expect(saveOutcome({ kind: 'saved', day: '2026-12-06', at: '2026-12-08T09:05:00' }).text).toBe(
+    'Saved for 6 Dec at 09:05',
   );
-  expect(saveStateText({ kind: 'failed', message: "can't reach the tracker server" })).toBe(
+  expect(saveOutcome({ kind: 'failed', message: "can't reach the tracker server" }).text).toBe(
     "Not saved: can't reach the tracker server",
   );
-  expect(saveStateText({ kind: 'deleted' })).toBe('Deleted');
-  expect(saveStateText({ kind: 'deleteFailed', message: 'busy' })).toBe('Not deleted: busy');
+  expect(saveOutcome({ kind: 'deleted' }).text).toBe('Deleted');
+  expect(saveOutcome({ kind: 'deleteFailed', message: 'busy' }).text).toBe('Not deleted: busy');
 });

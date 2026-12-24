@@ -71,7 +71,7 @@ test('the first question says what goes; Cancel, Back and Escape delete nothing'
   expect(del.disabled).toBe(true);
   fireEvent.submit(name);
   expect(isDeleted('sleep')).toBe(false);
-  await press('← Back');
+  await press('Back');
   expect(screen.getByRole('dialog', { name: 'Delete Sleep?' })).toBeTruthy();
   fireEvent(screen.getByRole('dialog'), new Event('cancel')); // Escape
   expect(screen.queryByRole('dialog')).toBeNull();

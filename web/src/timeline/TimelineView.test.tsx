@@ -106,7 +106,7 @@ test('a new event is checked, saved, shown, and the form is cleared', async () =
   expect(tagButton('Tags for the new event', 'Milestone').getAttribute('aria-pressed')).toBe('true');
   fireEvent.change(field('What happened, and how it affected you'), { target: { value: 'Lessons on Thursdays.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add to the timeline' }));
-  await waitFor(() => expect(status()).toBe('✓ Saved'));
+  await waitFor(() => expect(status()).toBe('Saved'));
 
   const card = cardOf('Started the cello');
   expect(within(card).getByText('Lessons on Thursdays.')).toBeTruthy();
@@ -177,7 +177,7 @@ test('an open edit keeps its draft while another event is added, and while the t
   fireEvent.change(screen.getByRole('textbox', { name: 'Description' }), { target: { value: 'Draft words' } });
   fireEvent.change(newTitle(), { target: { value: 'Another event' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add to the timeline' }));
-  await waitFor(() => expect(status()).toBe('✓ Saved'));
+  await waitFor(() => expect(status()).toBe('Saved'));
   rerender(<TimelineView open={false} />);
   rerender(<TimelineView open />);
   expect((screen.getByRole('textbox', { name: 'Description' }) as HTMLTextAreaElement).value).toBe('Draft words');

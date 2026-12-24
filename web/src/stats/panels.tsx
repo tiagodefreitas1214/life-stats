@@ -2,6 +2,7 @@
 // links. (How the metrics move together is in correlations/.)
 import { memo } from 'react';
 import { CatDot } from '../components/CatDot';
+import { StatusSign } from '../components/StatusMark';
 import { catVars, groupedDefs, loggedDay, shortName } from '../data';
 import { t, type Language } from '../i18n';
 import { goDay } from '../log/session';
@@ -84,6 +85,7 @@ export function MonthsPanel(p: {
                                 aria-label={c.title}
                                 onClick={() => p.onMonth(s.def, b.days[0]!, b.days[b.days.length - 1]!)}
                               >
+                                {c.status === 'empty' ? null : <StatusSign status={c.status} />}
                                 {c.text}
                               </button>
                             )}

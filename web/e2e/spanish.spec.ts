@@ -70,7 +70,7 @@ test('in Spanish no English is left on any tab, and the choice stays after a rel
   // At once, without a reload: the tabs, <html lang> and the status line.
   await expect(page.getByRole('tab', { name: 'Registro' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-  await expect(page.locator('#settings-status')).toHaveText('✓ Guardado');
+  await expect(page.locator('#settings-status')).toHaveText('Guardado');
   expect(await page.evaluate(() => 'notReloaded' in window)).toBe(true);
 
   // Saved: a reload comes back in Spanish.
@@ -99,7 +99,7 @@ test('in Spanish no English is left on any tab, and the choice stays after a rel
   // The creator's last screen, in Spanish too; and an icon found by a Spanish word.
   await page.goto('/#settings');
   await page.reload();
-  await page.locator('#setting-metrics').getByRole('button', { name: '+ Nueva métrica' }).click();
+  await page.locator('#setting-metrics').getByRole('button', { name: 'Nueva métrica' }).click();
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Nombre' }).fill('Descanso');
   await d.getByRole('button', { name: 'Crear «Descanso»' }).click();
@@ -126,7 +126,7 @@ test('in Spanish no English is left on any tab, and the choice stays after a rel
 test('in Spanish, "gimnasio" finds Exercise: made as "Ejercicio", it reads "Exercise" in English', async ({ page }) => {
   await openView(page, 'settings');
   await choose(page, 'Language', 'Español');
-  await page.locator('#setting-metrics').getByRole('button', { name: '+ Nueva métrica' }).click();
+  await page.locator('#setting-metrics').getByRole('button', { name: 'Nueva métrica' }).click();
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Nombre' }).fill('gimnasio');
   await d.getByRole('button', { name: 'Elegir la plantilla Ejercicio' }).click();

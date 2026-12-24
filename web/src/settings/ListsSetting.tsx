@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ArchivedMark } from '../components/ArchivedMark';
 import { DEFS, groupedDefs, listsOf } from '../data';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { Icon } from '../icons/Icon';
 import { MAX_NAME } from '../metrics/validate';
 import type { ListDef, ListDraft } from '../repository/lists';
@@ -103,6 +104,7 @@ export function ListsSetting() {
       ) : (
         <div className="setbtns">
           <button className="textbtn" type="button" id="new-list" disabled={!DEFS} onClick={() => setEditing('new')}>
+            <UiIcon name="plus" lead />
             {t('settings.lists.new')}
           </button>
         </div>
@@ -147,7 +149,7 @@ function ListRow(props: {
           disabled={first}
           onClick={() => move(-1)}
         >
-          ↑
+          <UiIcon name="arrow-up" />
         </button>
         <button
           className="iconbtn"
@@ -158,7 +160,7 @@ function ListRow(props: {
           disabled={last}
           onClick={() => move(1)}
         >
-          ↓
+          <UiIcon name="arrow-down" />
         </button>
         <button
           className="textbtn"
@@ -297,7 +299,7 @@ function ListForm(props: {
                     disabled={i === 0}
                     onClick={() => shift(m, -1)}
                   >
-                    ↑
+                    <UiIcon name="arrow-up" />
                   </button>
                   <button
                     className="iconbtn"
@@ -309,7 +311,7 @@ function ListForm(props: {
                     disabled={i === draft.metrics.length - 1}
                     onClick={() => shift(m, 1)}
                   >
-                    ↓
+                    <UiIcon name="arrow-down" />
                   </button>
                 </li>
               );

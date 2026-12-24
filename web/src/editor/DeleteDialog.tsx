@@ -7,6 +7,7 @@
 import type { Piece } from './entries';
 import { useEffect, useId, useRef, useState } from 'react';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import type { DeleteSummary } from '../repository/types';
 import { exportNow } from '../settings/YourData';
 import { DEFS } from '../data';
@@ -126,7 +127,7 @@ export function DeleteDialog({ open }: { open: DeleteOpen }) {
           <span className="hint">{t('deleting.step', { step })}</span>
         </div>
         <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={closeEditor}>
-          ×
+          <UiIcon name="x" />
         </button>
       </div>
       {step === 1 ? (
@@ -214,6 +215,7 @@ export function DeleteDialog({ open }: { open: DeleteOpen }) {
           </p>
           <div className="del-actions">
             <button className="textbtn" type="button" onClick={() => setStep(1)}>
+              <UiIcon name="arrow-left" lead />
               {t('deleting.back')}
             </button>
             <button className="primary danger" type="submit" disabled={!ok || busy}>

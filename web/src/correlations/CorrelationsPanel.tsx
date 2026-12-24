@@ -3,6 +3,7 @@
 // maths.ts and words.ts; the picked pair and the lag are in selection.ts.
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { groupedDefs } from '../data';
+import { Summary } from '../components/Summary';
 import { t, useLanguage } from '../i18n';
 import { saveHash } from '../nav';
 import { shownOf, type Shown } from '../stats';
@@ -72,11 +73,9 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
         {all.findings && <FindingList findings={all.findings} cols={all.cols} lag={lag} sel={sel} pick={pick} />}
       </div>
       <details className="allpairs">
-        <summary>
-          {/* One text node with its space: two nodes shift the hint by a sub-pixel. */}
-          {`${t('corr.allPairs')} `}
-          <span className="hint">{t('corr.allPairsHint')}</span>
-        </summary>
+        <Summary>
+          {t('corr.allPairs')} <span className="hint">{t('corr.allPairsHint')}</span>
+        </Summary>
         <div className="scroll" id="corr-matrix">
           <PairMatrix ms={all.ms} cells={all.cells} lag={lag} sel={sel} pick={pick} />
         </div>

@@ -27,7 +27,7 @@ export async function forEachView(
 /** The creator's screens 2 to 4 for an amount with a goal, then screen 4 in a narrow window, each as a picture. */
 export async function creatorScreens(page: Page, path: (screen: string) => string) {
   await openView(page, 'today');
-  await page.getByRole('button', { name: '+ New metric' }).click();
+  await page.getByRole('button', { name: 'New metric' }).click();
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Name' }).fill('Reading');
   await d.getByRole('button', { name: 'Create “Reading”' }).click();

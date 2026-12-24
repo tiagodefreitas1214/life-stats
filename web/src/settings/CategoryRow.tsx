@@ -7,6 +7,7 @@ import { ColorChoice } from '../components/ColorChoice';
 import { catVars, DEFS, isOther, nextCategoryColor, nextSlotColor, type CategoryWithSlot } from '../data';
 import { issueText } from '../editor/say';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { MAX_NAME } from '../metrics/validate';
 import { MetricRefused } from '../repository/edit';
 import type { CategoryDraft } from '../repository/categories';
@@ -101,7 +102,7 @@ export function CategoryRow({ list, index, onFailed, handle }: RowProps) {
           disabled={index === 0 || !cat.id}
           onClick={() => move(-1)}
         >
-          ↑
+          <UiIcon name="arrow-up" />
         </button>
         <button
           className="iconbtn"
@@ -112,7 +113,7 @@ export function CategoryRow({ list, index, onFailed, handle }: RowProps) {
           disabled={index === list.length - 1 || !cat.id}
           onClick={() => move(1)}
         >
-          ↓
+          <UiIcon name="arrow-down" />
         </button>
         <button
           className="textbtn"
@@ -262,6 +263,7 @@ export function NewCategory() {
         id="new-category"
         onClick={() => setOpen(true)}
       >
+        <UiIcon name="plus" lead />
         {t('settings.categories.new')}
       </button>
     );

@@ -565,7 +565,7 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 
 **Archive, delete, restore** (step 5.6a)
 
-- Archive and Delete, in each Log card's ⋯ menu, happen at once. A message at the bottom of the page says what
+- Archive and Delete, in each Log card's menu, happen at once. A message at the bottom of the page says what
   happened, with Undo, and takes the focus, as the card is gone; it goes on its own after 12 seconds unless the
   pointer or the focus is on it. Undo is the opposite action (unarchive, restore), not History's Undo: archiving,
   deleting and bringing back are each an entry in History, which offers no Undo on them, and the repository refuses
@@ -702,7 +702,7 @@ was built.
   live lists, capitals and spaces aside). `createList` takes the name and the metrics together, so a new list is one
   transaction. A deleted metric keeps its place in its lists: an edit of the list leaves it, Restore brings it back
   there, and its erase removes it. "Skip this day" (step 5.11b) follows the same rule as "Delete the whole day".
-- Built (5.9d): in Settings → Metrics each metric and each category has a handle (⠿). A drag starts once the pointer
+- Built (5.9d): in Settings → Metrics each metric and each category has a handle. A drag starts once the pointer
   has moved 6 px, so a tap is nothing, and works the same by mouse and by touch (Pointer Events; the handle is in
   `touch-action: none`, so a finger on it drags instead of scrolling; no library). The handle is hidden from screen
   readers: the ↑ ↓ buttons stay, for the keyboard. A metric dropped in its own category only moves, with no History,
@@ -713,7 +713,7 @@ was built.
 - Built (5.10): "Important" on screen 4 writes `priority` 'high' when on and 'normal' when off; a 'low' one (nothing
   writes it yet) stays 'low' until the switch is turned on. On the Log the important metrics come first in each
   category, each part in the user's order; with a list open, in the list's order. Missing data lists them first in
-  each day, and hides nothing. The mark is "★ Important": the star hidden from screen readers, the word read, never
+  each day, and hides nothing. The mark is "Important" with a pin (a star until step R.3a): the pin hidden from screen readers, the word read, never
   inside the user's text. The sentence counts the other important metrics still in use (archived ones aside, the
   one being edited too) and shows from five of them, next to the switch and in its description; it never blocks.
   History says "Important: no → yes". Stats, Records and the Timeline keep the categories' order.
@@ -721,7 +721,7 @@ was built.
 - Built (5.14a): each metric in use has Archive and Delete in its row in Settings → Metrics, in the same place and
   with the same words as a category's, and the editor of a metric in use ends screen 4 with "Archive this metric" and
   "Delete this metric"; with changes not saved, it asks first whether to go on without them, and No keeps the editor
-  and the changes. All of them, and the card's ⋯ menu, ask the same questions. A metric's buttons wrap at 390 px.
+  and the changes. All of them, and the card's menu, ask the same questions. A metric's buttons wrap at 390 px.
 
 **Pause, skip and chains** (steps 5.11 and 5.12)
 
@@ -833,7 +833,7 @@ was built.
   day: before the day-start hour it is still the day before, as the page says. Found at 00:17 with the demo's day
   starting at 4: Resume left the card paused, and "Resume everything" left every card greyed (PR #205).
 - Each view's panel is `aria-busy` until the data has loaded.
-- A dialog that closes gives the focus back to what opened it (for a choice in a card's menu, its ⋯), unless that is
+- A dialog that closes gives the focus back to what opened it (for a choice in a card's menu, the menu's button), unless that is
   gone or something else took the focus meanwhile; Esc and Cancel included. After a save the Log opens on the card,
   its control focused, once it is drawn: the first metric, saved on the welcome screen, is drawn a moment after the
   tabs come.

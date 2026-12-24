@@ -4,6 +4,7 @@
 import { useId, useRef, useState } from 'react';
 import { today } from '../data';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { named } from '../shell/notice';
 import { Words } from './History';
 import { closeEditor, getEditorState, type PauseOpen } from './open';
@@ -44,7 +45,7 @@ export function PauseDialog({ open }: { open: PauseOpen }) {
       <div className="ed-top">
         <div className="ed-where">{kind === 'metric' ? <span data-user-text>{name}</span> : null}</div>
         <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={closeEditor}>
-          ×
+          <UiIcon name="x" />
         </button>
       </div>
       <form

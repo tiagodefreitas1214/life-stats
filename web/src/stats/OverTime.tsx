@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
 import { CardBoundary } from '../components/CardBoundary';
+import { Summary } from '../components/Summary';
 import { activeGroups, groupedDefs, isArchived } from '../data';
 import { t } from '../i18n';
 import { TimeSeries, type TimeSeriesProps } from '../charts/TimeSeries';
@@ -18,6 +19,7 @@ import { chooseCompare, chooseDates, chooseGran, chooseMetric, type StatsPlace }
 import { UNIT_WORD, chartGran, legendItems, overTime, seriesSummary, type Series } from './series';
 import { ArchivedMark } from '../components/ArchivedMark';
 import { Icon } from '../icons/Icon';
+import { UiIcon } from '../icons/UiIcon';
 
 const GRANS: Gran[] = ['day', 'week', 'month'];
 /** "Day", "Week", "Month": a grouping's button, and the table's first column. */
@@ -168,6 +170,7 @@ export function OverTime(p: {
             item.sw ? (
               <span key={item.text}>
                 <i className={'sw ' + item.sw} style={item.background ? { background: item.background } : undefined} />
+                {item.sign ? <UiIcon name={item.sign} lead /> : null}
                 {item.text}
               </span>
             ) : (
@@ -272,7 +275,10 @@ function ChartTip({ list, i }: { list: Series[]; i: number }) {
               {pt.statusStr && (
                 <>
                   {' '}
-                  <span className={'pill s-' + pt.status}>{pt.statusStr}</span>
+                  <span className={'pill s-' + pt.status}>
+                    {pt.sign ? <UiIcon name={pt.sign} lead /> : null}
+                    {pt.statusStr}
+                  </span>
                 </>
               )}
             </div>
@@ -353,7 +359,12 @@ function ChartTable({ list, gran }: { list: Series[]; gran: Gran }) {
         return (
           <td key={s.s.key} className={q.v === null ? 'none' : ''}>
             {name ? <span data-user-text>{q.valueStr}</span> : q.valueStr}
-            {q.statusStr ? '  ' + q.statusStr : ''}
+            {q.statusStr ? (
+              <span className="tablemark">
+                {q.sign ? <UiIcon name={q.sign} lead /> : null}
+                {q.statusStr}
+              </span>
+            ) : null}
           </td>
         );
       })}
@@ -361,7 +372,7 @@ function ChartTable({ list, gran }: { list: Series[]; gran: Gran }) {
   ));
   return (
     <details>
-      <summary>{t('overTime.table')}</summary>
+      <Summary>{t('overTime.table')}</Summary>
       <div className="scroll">
         <table className="log charttable">
           <thead>

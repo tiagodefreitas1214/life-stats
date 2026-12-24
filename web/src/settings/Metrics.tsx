@@ -27,6 +27,7 @@ import { dropCategory, dropMetric, moveMetricBy } from './moves';
 import { askDelete, changeCategoryNow, changeNow, type Lifecycle } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory } from '../editor/open';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { versionOn, type MetricDef } from '../metrics/defs';
 import { goalLine } from '../editor/preview';
 import { useStore } from '../useStore';
@@ -146,7 +147,7 @@ export function Metrics() {
                         disabled={i === 0}
                         onClick={() => moveOr(d.metric.id, -1)}
                       >
-                        ↑
+                        <UiIcon name="arrow-up" />
                       </button>
                       <button
                         className="iconbtn"
@@ -157,7 +158,7 @@ export function Metrics() {
                         disabled={i === g.metrics.length - 1}
                         onClick={() => moveOr(d.metric.id, 1)}
                       >
-                        ↓
+                        <UiIcon name="arrow-down" />
                       </button>
                       <button
                         className="textbtn"
@@ -191,6 +192,7 @@ export function Metrics() {
         ) : null}
         <div className="setbtns">
           <button className="textbtn" type="button" disabled={!DEFS} onClick={() => void openCreator()}>
+            <UiIcon name="plus" lead />
             {t('editor.newMetric')}
           </button>
           <NewCategory />

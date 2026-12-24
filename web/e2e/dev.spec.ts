@@ -29,7 +29,7 @@ test('the creator, the editor and History open and stay open under the dev serve
 }) => {
   test.slow(); // the dev server compiles each module the first time it is asked for
   await openView(page, 'today');
-  await page.getByRole('button', { name: '+ New metric' }).click();
+  await page.getByRole('button', { name: 'New metric' }).click();
   await staysOpen(page);
   await expect(dialog(page).getByRole('textbox', { name: 'Name' })).toBeFocused(); // StrictMode's second run keeps it
   await page.keyboard.press('Escape'); // nothing typed: it closes at once
@@ -53,7 +53,7 @@ test('the creator, the editor and History open and stay open under the dev serve
 
   await openView(page, 'settings');
   const list = page.locator('#setting-metrics');
-  await list.getByRole('button', { name: '+ New metric' }).click();
+  await list.getByRole('button', { name: 'New metric' }).click();
   await staysOpen(page);
   await page.keyboard.press('Escape');
   await list.getByRole('button', { name: 'Edit Sleep', exact: true }).click();
@@ -86,7 +86,7 @@ test('categories under the dev server: the focus comes back to the row after a s
 }) => {
   test.slow();
   await openView(page, 'settings');
-  await page.getByRole('button', { name: '+ New category' }).click();
+  await page.getByRole('button', { name: 'New category' }).click();
   await page.getByRole('form', { name: 'New category' }).getByLabel('Name').fill('Work');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Edit the category Work' })).toBeFocused();
@@ -94,9 +94,9 @@ test('categories under the dev server: the focus comes back to the row after a s
   await page.getByRole('form', { name: 'Edit the category Work' }).getByLabel('Name').fill('Job');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Edit the category Job' })).toBeFocused();
-  await page.getByRole('button', { name: '+ New category' }).click();
+  await page.getByRole('button', { name: 'New category' }).click();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: '+ New category' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'New category' })).toBeFocused();
   // Two presses in a row, the second before the first is saved: Job moves two places.
   await page.getByRole('button', { name: 'Move the category Job up' }).focus();
   await page.keyboard.press('Enter');
@@ -140,7 +140,7 @@ test('a list under the dev server: the focus stays on ↑ as a metric moves, and
 }) => {
   test.slow();
   await openView(page, 'settings');
-  await page.getByRole('button', { name: '+ New list' }).click();
+  await page.getByRole('button', { name: 'New list' }).click();
   const form = page.getByRole('form', { name: 'New list' });
   await expect(form.getByRole('textbox', { name: 'Name' })).toBeFocused();
   await page.keyboard.type('Morning');

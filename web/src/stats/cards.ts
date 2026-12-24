@@ -21,9 +21,10 @@ export function splitMain(s: Shown, text: string): [string, string] {
   return m ? [m[1]!, m[2]!] : [text, ''];
 }
 
-/** "▲ +1.5 h" against the period before. The arrow stays neutral: up isn't good for every metric. */
+/** "+1.5 h" against the period before. The arrow stays neutral: up isn't good for every metric. */
 export interface Delta {
   text: string;
+  icon: 'trending-up' | 'trending-down' | null;
   /** " vs same days last week" */
   against: string;
 }
@@ -39,8 +40,10 @@ export function deltaOf(s: Shown, stat: Stat, prev: Previous | null): Delta | nu
   const p = statOf(s, prev.from, prev.to);
   if (p.value === null) return null;
   const d = stat.value - p.value;
-  const text = Math.abs(d) < 0.005 ? t('stats.noChange') : (d > 0 ? '▲ +' : '▼ −') + differenceText(s, Math.abs(d));
-  return { text, against: ' ' + t('stats.vs', { label: prev.label }) };
+  const same = Math.abs(d) < 0.005;
+  const text = same ? t('stats.noChange') : (d > 0 ? '+' : '−') + differenceText(s, Math.abs(d));
+  const icon = same ? null : d > 0 ? 'trending-up' : 'trending-down';
+  return { text, icon, against: ' ' + t('stats.vs', { label: prev.label }) };
 }
 
 /** The small trend: a line or columns per bucket, or for yes/no and levels over single days one square per day. */

@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { repository } from '../data';
+import { StatusLine, said, wentThrough } from '../components/StatusLine';
 import { t } from '../i18n';
 import { BrandLogo } from '../shell/BrandLogo';
 import { fmt, transition } from '../util';
@@ -33,7 +34,7 @@ const readSettings = (): Values => Object.fromEntries(ALL_SETTINGS.map((item) =>
 
 export function SettingsView() {
   const [values, setValues] = useState(readSettings);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(said(''));
 
   async function choose(item: Setting, value: string) {
     const before = valueOf(item); // <html>, not this render's values: two quick clicks must not undo each other
@@ -45,14 +46,14 @@ export function SettingsView() {
         setValues((old) => ({ ...old, [item.key]: v }));
       });
     await transition(show(value), ['theme']);
-    setStatus(t('common.saving')); // after the change, so a new language writes it in its own words
+    setStatus(said(t('common.saving'))); // after the change, so a new language writes it in its own words
     try {
       await repository().saveSettings({ [item.key]: value });
       rememberLook();
-      setStatus(t('common.saved'));
+      setStatus(wentThrough(t('common.saved')));
     } catch (e) {
       void transition(show(before), ['theme']);
-      setStatus(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) }));
+      setStatus(said(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) })));
     }
   }
 
@@ -60,9 +61,7 @@ export function SettingsView() {
     <>
       <div className="viewhead">
         <h2>{t('settings.heading')}</h2>
-        <span className="savestate" id="settings-status" role="status">
-          {status}
-        </span>
+        <StatusLine id="settings-status" outcome={status} />
       </div>
       <div className="settings">
         {SETTINGS.map((g) => (
@@ -80,7 +79,7 @@ export function SettingsView() {
           </section>
         ))}
         <Metrics />
-        <YourData onStatus={setStatus} />
+        <YourData onStatus={(text) => setStatus(said(text))} />
       </div>
     </>
   );

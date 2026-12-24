@@ -99,7 +99,7 @@ reaches its database through the Windows app's two storage commands, or through 
 - The installed 0.2.0 app keeps its log in `%APPDATA%\LifeStats`. Nothing built from this repository opens that folder,
   a copy of it, or a folder holding its `tracker.db`, before 0.7.0.
 - One window at a time: a second browser tab finds the app open in the first and leaves the database alone.
-- Each save is one transaction, written before the page says **✓ Saved**; a failed save says so and offers **Retry**.
+- Each save is one transaction, written before the page says **Saved**; a failed save says so and offers **Retry**.
 - An import fills an empty database (the welcome screen's "Import a copy"), or replaces the demo once you say yes; it
   never overwrites a log of your own.
   The whole file is checked before anything is written, and it is written in one transaction. To move to another
@@ -137,7 +137,7 @@ value you logged.
      day with nothing logged shows, its category (or "New category…", a name and a colour, made with the metric
      when you save), an icon (about 60, found by a word in English or Spanish), a
      colour (one of 8, or its category's), whether it is **Important** (it comes first in its category on the Log and
-     in Missing data, marked "★ Important"; from the sixth one a sentence says that if everything is important,
+     in Missing data, marked "Important" with a pin; from the sixth one a sentence says that if everything is important,
      nothing is, and never stops the save), and under "More" its short name, hint, which way is good, how it sums up
      and its first day.
 - **Icons** show beside the metric's name on its Log card, its Stats card and chart, the Timeline's month in numbers
@@ -147,7 +147,7 @@ value you logged.
   name. A metric without one takes its category's: the category's own, else one of the first five by its place;
   "Other" is grey. The 8 colours have one shade in light mode and one in dark, each at least 3:1 against the page,
   the cards and the controls in every palette (a test checks all 8 looks); they never colour text.
-- **Change one** with Edit, in each Log card's ⋯ menu or in Settings → Metrics. From the editor, a metric can also be
+- **Change one** with Edit, in each Log card's menu or in Settings → Metrics. From the editor, a metric can also be
   archived or deleted; with changes not saved, it asks about those first.
   - The editor opens on the last screen, and the step bar reaches every screen.
   - Before you save, it says what will change, with counts from your log ("22 days from 1 Dec were logged on 0 to
@@ -163,7 +163,7 @@ value you logged.
     met, and the records that change. The same shows when levels are ranked again, since goals follow their level.
   - **Levels** can be renamed, reordered, added and retired. Once something is logged, a new order asks whether
     only the order on screen changes, or the ranking too (goals follow their level).
-- **Order:** in Settings → Metrics, drag a metric or a category by its handle (⠿), with the mouse or a finger, or
+- **Order:** in Settings → Metrics, drag a metric or a category by its handle, with the mouse or a finger, or
   use Move up and Move down. A metric dropped in another category moves there, where it was dropped, and that change
   of category is in History; the order itself is not. Near the top or the bottom of the window the page scrolls; Esc
   puts the row back.
@@ -179,21 +179,21 @@ value you logged.
   how many required metrics the list hides that are still to answer, with "Show all" (no line when none are). With a list open, "Delete the whole day"
   still deletes every metric's values that day, and its question says how many are not on screen. Deleting a list
   never touches a metric: it happens at once, with Undo. A metric deleted and then restored is back in its lists.
-- **History,** in each card's ⋯ menu and in Settings → Metrics: every change, newest first, each field before and
+- **History,** in each card's menu and in Settings → Metrics: every change, newest first, each field before and
   after.
   - **Undo** first says what it will do, with the same counts as an edit, and names what stays because a later
     change set it again.
   - An undo is a change of its own, so it can be undone too.
   - An undo that would no longer fit (a later change built on it) says which change to undo first, and writes
     nothing.
-- **Archive,** in each card's ⋯ menu, in each metric's and category's row in Settings → Metrics and at the end of
+- **Archive,** in each card's menu, in each metric's and category's row in Settings → Metrics and at the end of
   the editor ("Archive this metric"), happens at once: a message says what happened, with
   **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in Missing data; it stays in
   Stats, Records and the Timeline (marked "Archived") and in the exports. Settings → Metrics → Archived lists it, with
   Unarchive.
   - **A category** is archived with its metrics, and Unarchive brings back exactly those, not one archived on its own
     before. Unarchiving one of its metrics alone brings the category back with only that one.
-- **Pause,** in each card's ⋯ menu ("Pause…"), on each category's head on the Log, and "Pause everything…" under the
+- **Pause,** in each card's menu ("Pause…"), on each category's head on the Log, and "Pause everything…" under the
   Log's cards and in Settings → Metrics: from today or a past day, until a day you choose (it may be a later one) or
   until you resume it. A paused card is greyed, says "Paused until 5 Jan" (or "Paused"), and has **Resume** while
   the pause covers today; it can still be answered. A paused day is never asked for, in Missing data either, and
@@ -245,8 +245,8 @@ value you logged.
 - **Goals and ideals.** A goal has its own period (a day, a week, a month, a year, or every N days) and may have an
   ideal beyond it. Stats never scales a goal to the range's length: it says how many of the periods the range
   touches met it ("goal met in 3 of 4 weeks", "on 20 of 30 days", "4 of 5 times"), counting only periods already
-  judged. **★** when the ideal was reached in at least half of them, **✓** when the goal was met in at least half,
-  **!** when not; never colour alone. A range inside a period still running (this week) shows its progress so far
+  judged. A star when the ideal was reached in at least half of them, a check when the goal was met in at least half,
+  an exclamation mark when not; never colour alone. A range inside a period still running (this week) shows its progress so far
   against the whole goal ("1 of 3 days so far"), and says "missed" only once that is certain. "None at all" shows
   the slips and the days since the last one. When a goal's unit changes ("1 a day", then "20 a week"), only the
   periods since then count, in the new unit, and its streak starts again; a new target alone changes nothing.
@@ -278,7 +278,7 @@ value you logged.
   nothing logged at all, in runs ("4 Dec to 6 Dec, 3 days"), from where your data starts to yesterday; **Nothing to
   add** skips a run whole, and **Ask again** under Skipped brings a day back. A day skipped whole, or with
   everything paused, isn't listed.
-- **Skip** means "it wasn't due, or I couldn't"; No or 0 means "I didn't do it". Each card's ⋯ menu has **Skip**
+- **Skip** means "it wasn't due, or I couldn't"; No or 0 means "I didn't do it". Each card's menu has **Skip**
   while nothing is logged that day, and the Log's foot has **Skip this day** (with a list open, "Skip the whole
   day": every metric, not only the list's). A skipped day neither adds to nor breaks a goal or a streak, and a value
   logged on it always wins. Stats says under the range how many of its days, from where your data starts to
@@ -371,6 +371,6 @@ using, copying, modifying or distributing it needs written permission. See [LICE
 
 The typeface in `web/public/fonts/`, Inter, is under the SIL Open Font License; its licence text is next to it.
 
-The metric icons in `web/src/icons/lucide/` are [Lucide](https://lucide.dev)'s, copied unchanged from its release
-1.96.0, under the ISC licence (those derived from Feather also under MIT). Their licence is next to them and in
+The metric icons in `web/src/icons/lucide/` and the interface's in `web/src/icons/interface/` are
+[Lucide](https://lucide.dev)'s, copied unchanged from its release 1.96.0, under the ISC licence (those derived from Feather also under MIT). Their licence is next to them and in
 `web/public/third-party-notices.txt`, which ships with the page (ADR 0017).

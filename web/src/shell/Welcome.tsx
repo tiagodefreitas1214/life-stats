@@ -6,6 +6,7 @@ import { useState, type ChangeEvent } from 'react';
 import { dataFiles } from '../backup/files';
 import { openCreator } from '../editor/open';
 import { t, useLanguage } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { Icon } from '../icons/Icon';
 import { applySetting, rememberLook } from '../settings/look';
 import { ALL_SETTINGS, settingLabel } from '../settings/options';
@@ -93,6 +94,7 @@ export function Welcome({ reload = () => location.reload() }: { reload?: () => v
           </div>
         ))}
         <button type="button" className="primary" disabled={busy} onClick={() => void openCreator()}>
+          <UiIcon name="plus" lead />
           {t('welcome.own')}
         </button>
       </section>

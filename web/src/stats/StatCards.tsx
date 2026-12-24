@@ -2,17 +2,19 @@
 // before, a small trend and the goal bar. A click charts that metric.
 import { CatDot } from '../components/CatDot';
 import { CardBoundary } from '../components/CardBoundary';
+import { StatusMark } from '../components/StatusMark';
 import { CatHead } from '../components/CatHead';
 import { ProgressBar } from '../components/ProgressBar';
 import { Sparkline } from '../charts/Sparkline';
 import { catVars, groupedDefs, metricVars, readingsIn } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
-import { goalText, granFor, shownOf, statOf, statusWord, type Gran } from '../stats';
+import { goalText, granFor, shownOf, statOf, type Gran } from '../stats';
 import { deltaOf, sparkOf, splitMain } from './cards';
 import type { Previous } from './range';
 import { ArchivedMark } from '../components/ArchivedMark';
 import { Icon } from '../icons/Icon';
+import { UiIcon } from '../icons/UiIcon';
 
 export function StatCards(p: {
   from: string;
@@ -85,7 +87,7 @@ function StatCard(p: {
         <ArchivedMark def={p.def} />
       </div>
       <span className={'sc-status pill s-' + (inProgress ? 'neutral' : s.status)}>
-        {statusWord(s.status, inProgress)}
+        <StatusMark status={s.status} open={inProgress} />
       </span>
       <div className="sc-value">
         <strong>{figure}</strong>
@@ -95,6 +97,7 @@ function StatCard(p: {
       <div className="sc-delta">
         {delta && (
           <div className="delta">
+            {delta.icon ? <UiIcon name={delta.icon} lead /> : null}
             {delta.text}
             <span>{delta.against}</span>
           </div>

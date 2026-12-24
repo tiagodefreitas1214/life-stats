@@ -106,7 +106,7 @@ export const iconFiles = (): string[] => Object.keys(FILES).map((f) => f.slice('
 export function shapesOf(svg: string): Shape[] {
   return [...svg.matchAll(/<(path|circle|line|rect)\s([^>]*?)\/>/g)].map((m) => ({
     tag: m[1] as Shape['tag'],
-    attrs: Object.fromEntries([...m[2]!.matchAll(/([a-z-]+)="([^"]*)"/g)].map((a) => [a[1]!, a[2]!])),
+    attrs: Object.fromEntries([...m[2]!.matchAll(/([a-z][a-z0-9-]*)="([^"]*)"/g)].map((a) => [a[1]!, a[2]!])),
   }));
 }
 

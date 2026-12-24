@@ -1,6 +1,7 @@
 // The Log tab's rules, with no DOM: each card as measured on the open day, what its control shows, how the controls
 // change a value, the category counts, and the status line's words. The draft holds only what was touched, so a
 // save sends nothing else: no default is ever stored, and a value no one touched keeps its own version.
+import type { Outcome } from '../components/StatusLine';
 import { loggedDay, readingOn } from '../data';
 import { t } from '../i18n';
 import { levelsOn, versionOn, type MetricDef } from '../metrics/defs';
@@ -220,8 +221,13 @@ export function doneCount(cards: readonly Card[], draft: Draft): { done: number;
   return { done, total: counted.length };
 }
 
-/** The status line's words. */
-export function saveStateText(s: SaveState): string {
+/** What the status line says: its words, with a check once the day is saved. */
+export const saveOutcome = (s: SaveState): Outcome => ({
+  text: saveStateText(s),
+  done: s.kind === 'stored' || s.kind === 'saved',
+});
+
+function saveStateText(s: SaveState): string {
   switch (s.kind) {
     case 'none':
       return t('log.notLogged');

@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { metricLog, putMetric, repository, today as todayOf } from '../data';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import type { MetricDef } from '../metrics/defs';
 import { MetricRefused } from '../repository/edit';
 import type { MetricChange } from '../repository/types';
@@ -68,7 +69,7 @@ export function History({ open, def }: { open: HistoryOpen; def: MetricDef }) {
           <span className="hint">{t('history.entries', { count: open.changes.length })}</span>
         </div>
         <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={closeEditor}>
-          ×
+          <UiIcon name="x" />
         </button>
       </div>
       <div className="ed-body">

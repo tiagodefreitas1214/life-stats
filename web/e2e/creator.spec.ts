@@ -18,7 +18,7 @@ async function create(
   goal: (d: Locator) => Promise<void> = async () => {},
   look: (d: Locator) => Promise<void> = async () => {},
 ) {
-  await page.getByRole('button', { name: '+ New metric' }).click();
+  await page.getByRole('button', { name: 'New metric' }).click();
   const d = dialog(page);
   await d.getByRole('textbox', { name: 'Name' }).fill(name);
   await d.getByRole('button', { name: `Create “${name}”` }).click();
@@ -113,7 +113,7 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats, i
 
 test('the keyboard makes a metric from Settings; Escape asks before closing with something typed', async ({ page }) => {
   await openView(page, 'settings');
-  await page.locator('#setting-metrics').getByRole('button', { name: '+ New metric' }).click();
+  await page.locator('#setting-metrics').getByRole('button', { name: 'New metric' }).click();
   const d = dialog(page);
   const name = d.getByRole('textbox', { name: 'Name' });
   await expect(name).toBeFocused();
@@ -152,7 +152,7 @@ test('the keyboard makes a metric from Settings; Escape asks before closing with
 
 test('Escape with nothing typed closes at once', async ({ page }) => {
   await openView(page, 'today');
-  await page.getByRole('button', { name: '+ New metric' }).click();
+  await page.getByRole('button', { name: 'New metric' }).click();
   await expect(dialog(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
@@ -306,7 +306,7 @@ test('each answer changed from a day and for every day, then the older change un
   await create(page, 'Noise', /^Levels/);
   await edit(page, 'Noise', async (d) => {
     await onScreen(d, '2 Answer');
-    await d.getByRole('button', { name: '+ Add a level' }).click();
+    await d.getByRole('button', { name: 'Add a level' }).click();
     await d.getByRole('textbox', { name: 'Name of level 5' }).fill('Loud');
   });
   await edit(page, 'Noise', async (d) => {
@@ -380,7 +380,7 @@ test('a template: "gym" finds Exercise; Meditation, chosen, opens on screen 4 an
   page,
 }) => {
   await openView(page, 'today');
-  await page.getByRole('button', { name: '+ New metric' }).click();
+  await page.getByRole('button', { name: 'New metric' }).click();
   const d = dialog(page);
   // With nothing typed, the four groups.
   for (const group of ['Body', 'Mind', 'Habits', 'Cut down'])

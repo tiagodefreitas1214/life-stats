@@ -38,7 +38,7 @@ test('an important metric comes first in its category, marked in words, after a 
   const last = before.at(-1)!;
   await setImportant(page, last, true);
   await expect(names).toHaveText([last, ...before.slice(0, -1)]);
-  await expect(card(page, last).locator('.importantmark')).toHaveText('★ Important');
+  await expect(card(page, last).locator('.importantmark')).toHaveText('Important');
   await expect(page.locator('#metrics .importantmark')).toHaveCount(1);
   await page.reload();
   await expect(names).toHaveText([last, ...before.slice(0, -1)]);

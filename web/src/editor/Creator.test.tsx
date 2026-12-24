@@ -565,7 +565,7 @@ test('screen 4: "Important" shows on the preview, says what it does, and is save
   const card = () => screen.getByRole('region', { name: 'Preview' }).querySelector<HTMLElement>('.metric')!;
   expect(card().querySelector('.importantmark')).toBeNull();
   fireEvent.click(important);
-  expect(card().querySelector('.importantmark')!.textContent).toBe('★ Important');
+  expect(card().querySelector('.importantmark')!.textContent).toBe('Important');
   expect(hint.textContent).not.toContain('already'); // no other important metric
   await act(async () => press('Save'));
   expect((await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Walks')!.metric.priority).toBe('high');

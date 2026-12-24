@@ -145,7 +145,7 @@ test('the delete question: Cancel and Esc delete nothing; "Archive instead" arch
   await expect(ask).toBeHidden();
   await openAsk();
   await ask.getByRole('button', { name: 'Continue to delete…' }).click();
-  await page.getByRole('button', { name: '← Back' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
   await ask.getByRole('button', { name: 'Archive instead' }).click();
   await expect(ask).toBeHidden();
   await expect(card).toHaveCount(0);

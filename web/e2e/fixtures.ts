@@ -38,7 +38,7 @@ export const selectedTab = (page: Page) => page.locator('[role="tab"][id^="tab-"
 /** Choose on the Settings tab, by the group's and the choice's visible names, and wait until it is saved. */
 export async function choose(page: Page, group: string, choice: string | RegExp) {
   await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: choice, exact: true }).click();
-  await expect(page.locator('#settings-status')).toHaveText(/^✓/); // in the page's language
+  await expect(page.locator('#settings-status [data-icon="check"]')).toBeVisible(); // in any language
 }
 
 /**
@@ -52,7 +52,7 @@ export async function useSettings(page: Page, settings: Record<string, string>) 
     if ((await radio.getAttribute('aria-checked')) === 'true') continue;
     await radio.click();
     await expect(radio).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('#settings-status')).toHaveText(/^✓/);
+    await expect(page.locator('#settings-status [data-icon="check"]')).toBeVisible();
   }
   await page.reload();
   for (const [key, value] of Object.entries(settings)) {

@@ -54,7 +54,7 @@ test('a square of the grid picks its pair; a yes/no habit is drawn as rows of do
   fireEvent.click(screen.getByRole('button', { name: /^Sleep × Gym: / }));
   expect(getCorr().pair).toEqual([id('sleep'), id('gym')]);
   expect(within(detail()).getByRole('img', { name: 'Sleep on days with and without Gym' })).toBeTruthy();
-  expect(detail().textContent).toContain('Days with Gym ✓: Sleep averages');
+  expect(detail().textContent).toContain('Days with Gym: Sleep averages');
 });
 
 test('a pair that never changed, or with too few days, says so', () => {

@@ -130,7 +130,7 @@ test('a change in the store from elsewhere (a day saved on the Log tab) redraws 
   expect(rows().map((r) => r.day)).toEqual([longDate('2026-12-05'), longDate('2026-12-04')]);
 });
 
-test('an important metric is listed first in its day, marked "★ Important"; nothing is hidden', () => {
+test('an important metric is listed first in its day, marked "Important"; nothing is hidden', () => {
   const important = (rows: EditableRows) => {
     define(rows);
     rows.metrics.find((m) => m.name === 'Gym')!.priority = 'high';
@@ -139,7 +139,7 @@ test('an important metric is listed first in its day, marked "★ Important"; no
   render(<MissingView />);
   expect(rows().map((r) => r.chips)).toEqual([['Gym', 'Sleep'], ['Sleep'], ['Sleep']]);
   const chip = screen.getByText('Gym', { selector: '[data-user-text]' }).closest('.misschip')!;
-  expect(chip.querySelector('.importantmark')!.textContent).toBe('★ Important');
+  expect(chip.querySelector('.importantmark')!.textContent).toBe('Important');
   expect(document.querySelectorAll('.importantmark')).toHaveLength(1);
 });
 

@@ -91,7 +91,7 @@ async function dialogs(page: Page, label: string, keyboard: boolean) {
   const menu = (name: string): Locator => page.getByLabel(`Options for ${name}`);
 
   await openView(page, 'today');
-  await page.getByRole('button', { name: '+ New metric' }).click();
+  await page.getByRole('button', { name: 'New metric' }).click();
   await seen('the creator, screen 1');
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Walks');
   await dialog.getByRole('button', { name: 'Create “Walks”' }).click();

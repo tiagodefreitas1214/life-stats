@@ -17,7 +17,7 @@
   },
   "common": {
     "saving": "Guardando…",
-    "saved": "✓ Guardado",
+    "saved": "Guardado",
     "notSaved": "No guardado: {{message}}",
     "notDeleted": "No eliminado: {{message}}",
     "save": "Guardar",
@@ -73,9 +73,9 @@
     }
   },
   "status": {
-    "good": "★ Ideal",
-    "ok": "✓ Objetivo cumplido",
-    "low": "! Objetivo no cumplido",
+    "good": "Ideal",
+    "ok": "Objetivo cumplido",
+    "low": "Objetivo no cumplido",
     "neutral": "Registrado",
     "empty": "Sin datos",
     "open": "En curso"
@@ -298,6 +298,7 @@
     "caution": "Correlación no es causalidad. Esto describe cómo se movieron juntas dos cosas en tu registro. No puede demostrar que una causara la otra.",
     "cautionOver": "Correlación no es causalidad. Esto describe cómo se movieron juntas dos cosas en tu registro durante {{days}}. No puede demostrar que una causara la otra.",
     "howSure": "¿Hasta qué punto es seguro?",
+    "withName": "Con {{name}}",
     "withoutName": "Sin {{name}}",
     "shareWith": "% con {{name}}",
     "strength": {
@@ -372,7 +373,7 @@
       "onePoint": "1 punto"
     },
     "group": {
-      "sentence": "Días con {{g}} ✓: {{v}} tiene una media de {{yes}}. Días sin: {{no}}.",
+      "sentence": "Días con {{g}}: {{v}} tiene una media de {{yes}}. Días sin: {{no}}.",
       "part": "{{v}} ({{days}})",
       "noDays": "ningún día",
       "gap": "Una diferencia de {{v}}."
@@ -525,9 +526,9 @@
     "nothingYet": "aún no hay nada registrado",
     "doneCount": "{{done}} / {{total}} hechas",
     "notLogged": "Aún sin registrar",
-    "savedOn": "✓ Guardado el {{date}} a las {{time}}",
-    "savedFor": "✓ Guardado para el {{date}}",
-    "savedForAt": "✓ Guardado para el {{date}} a las {{time}}",
+    "savedOn": "Guardado el {{date}} a las {{time}}",
+    "savedFor": "Guardado para el {{date}}",
+    "savedForAt": "Guardado para el {{date}} a las {{time}}",
     "deleted": "Eliminado",
     "discard": "No se pudieron guardar los cambios del {{date}}. ¿Descartarlos?",
     "confirmDelete": "¿Eliminar todo lo registrado el {{date}}?",
@@ -705,7 +706,7 @@
       "drag": "Arrastra para moverla"
     },
     "categories": {
-      "new": "+ Nueva categoría",
+      "new": "Nueva categoría",
       "newTitle": "Nueva categoría",
       "editTitle": "Editar la categoría {{name}}",
       "editLabel": "Editar la categoría {{name}}",
@@ -724,7 +725,7 @@
       "label": "Listas",
       "help": "Tus propias selecciones de métricas, para mostrar solo esas en el Registro: «Mañana», «Día de gimnasio». Una métrica puede estar en varias listas; eliminar una lista nunca cambia una métrica.",
       "none": "Aún no hay listas.",
-      "new": "+ Nueva lista",
+      "new": "Nueva lista",
       "newTitle": "Nueva lista",
       "editTitle": "Editar la lista {{name}}",
       "editLabel": "Editar la lista {{name}}",
@@ -755,7 +756,7 @@
       "days": "Días (CSV)",
       "timeline": "Cronología (CSV)",
       "notEncrypted": "Estos archivos no están cifrados: cualquiera que abra uno puede leer tu registro. Guárdalos donde solo tú puedas llegar.",
-      "done": "✓ Exportado {{file}}",
+      "done": "Exportado {{file}}",
       "failed": "No exportado: {{message}}"
     },
     "import": {
@@ -765,7 +766,7 @@
       "replaceDemo": "¿Sustituir la demo por esta exportación? Se borran los días inventados de la demo.",
       "refused": "No importado: esta app ya tiene tu propio registro, y una importación nunca lo sobrescribe.",
       "importing": "Importando…",
-      "done": "✓ Importado. Abriéndolo…",
+      "done": "Importado. Abriéndolo…",
       "failed": "No importado: {{message}}"
     },
     "csv": {
@@ -781,7 +782,7 @@
     }
   },
   "editor": {
-    "newMetric": "+ Nueva métrica",
+    "newMetric": "Nueva métrica",
     "discard": "¿Cerrar sin guardar lo que has escrito?",
     "back": "Atrás",
     "close": "Cerrar",
@@ -857,7 +858,7 @@
       "levelUp": "Subir el nivel {{n}}",
       "levelDown": "Bajar el nivel {{n}}",
       "levelRemove": "Quitar el nivel {{n}}",
-      "addLevel": "+ Añadir un nivel",
+      "addLevel": "Añadir un nivel",
       "levelRetire": "Retirar",
       "levelRetireN": "Retirar el nivel {{n}}",
       "levelBack": "Ofrecer de nuevo",
@@ -1606,7 +1607,7 @@
     "typeCategory_one": "Escribe el nombre de la categoría para eliminarla junto con su métrica.",
     "typeCategory_other": "Escribe el nombre de la categoría para eliminarla junto con sus {{count}} métricas.",
     "erasedOn": "Se borra para siempre el {{day}}. Hasta entonces: Ajustes → Métricas → Eliminadas → Restaurar.",
-    "back": "← Atrás",
+    "back": "Atrás",
     "chainItem": "{{name}} después de {{cue}}"
   },
   "pause": {
@@ -1793,7 +1794,7 @@
     "lead": "Un registro privado de tus días, guardado en este dispositivo.",
     "track": "Elige qué registrar",
     "trackHint": "Con una o dos cosas basta para empezar. Puedes cambiarlo todo después.",
-    "own": "+ Crear la tuya",
+    "own": "Crear la tuya",
     "demo": "Echa un vistazo con la demo",
     "demoHint": "150 días inventados en todas las pestañas. No hay nada tuyo en ella.",
     "openDemo": "Abrir la demo",

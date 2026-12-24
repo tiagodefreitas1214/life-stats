@@ -19,6 +19,7 @@ import {
   nextSlotColor,
   ownLabel,
 } from '../data';
+import { Summary } from '../components/Summary';
 import { t } from '../i18n';
 import { MetricCard } from '../log/MetricCard';
 import { cardOf, shownOf } from '../log/model';
@@ -138,7 +139,7 @@ export function SaveScreen(props: SaveProps) {
       />
 
       <details className="ed-more">
-        <summary>{t('editor.save.more')}</summary>
+        <Summary>{t('editor.save.more')}</Summary>
         <fieldset className="ed-field">
           <legend>{t('editor.save.betterLabel')}</legend>
           <div className="ed-inline">

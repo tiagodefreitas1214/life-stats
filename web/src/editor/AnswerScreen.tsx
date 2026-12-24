@@ -5,6 +5,7 @@
 // another order, once something is logged, ask whether only their order on screen changes or their ranking too.
 import { useState, type ReactNode } from 'react';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { Control } from '../log/controls';
 import { cardOf, shownOf } from '../log/model';
 import type { MetricDef } from '../metrics/defs';
@@ -417,7 +418,7 @@ function LevelDetails({ form, change, problems, edit: editing }: DetailsProps) {
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                 >
-                  ↑
+                  <UiIcon name="arrow-up" />
                 </button>
                 <button
                   className="iconbtn"
@@ -426,7 +427,7 @@ function LevelDetails({ form, change, problems, edit: editing }: DetailsProps) {
                   disabled={i === levels.length - 1}
                   onClick={() => move(i, 1)}
                 >
-                  ↓
+                  <UiIcon name="arrow-down" />
                 </button>
                 {!stored.has(l.id) ? (
                   <button
@@ -436,7 +437,7 @@ function LevelDetails({ form, change, problems, edit: editing }: DetailsProps) {
                     disabled={offered <= LEVELS.min}
                     onClick={() => set(levels.filter((_, j) => j !== i))}
                   >
-                    ×
+                    <UiIcon name="x" />
                   </button>
                 ) : l.retired ? (
                   <button
@@ -472,6 +473,7 @@ function LevelDetails({ form, change, problems, edit: editing }: DetailsProps) {
         disabled={offered >= LEVELS.max}
         onClick={() => set([...levels, { id: newId(), name: '', hint: '', retired: false, key: null }])}
       >
+        <UiIcon name="plus" lead />
         {t('editor.answer.addLevel')}
       </button>
       {editing?.hasValues && reordered(form) ? (
