@@ -193,7 +193,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `inGoalUnit`), streaks (`streaks.ts`), the "none at all" slips (`slips.ts`) and the goal ring (`ring.ts`, `ringOf`:
     the fill, the second ring, the state against an even pace and the numbers its words need, for any goal on any day; a
     hint that reads the judgements and that no streak, record or result reads; its own numbers in `RING`); its tests
-    build definitions with `testing/metric.ts`, and every goal the creator can make with `testing/goals.ts`.
+    build definitions with `testing/metric.ts`, every goal the creator can make with
+    `testing/goals.ts`, and `testing/extremes.ts` is a profile at the limits of what the app allows (the longest names,
+    the largest numbers, 10 levels). `lastDays.ts`: the last seven days of a metric without a goal, for its small drawing.
   - One folder per view, its rules (no DOM) next to its components: `log/` (a card per metric drawn with the version
     in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; in each
     category the important ones first (priority 'high', screen 4's "Important"; `importantFirst` in `metrics/defs.ts`),
@@ -274,8 +276,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,
     switch, chips, choice; `Bar.tsx`, `surfaces.tsx`: card, message, chart frame; `Menu.tsx`, `Sheet.tsx`, and
-    `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered), with their
-    styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,
+    `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered; and in
+    `components/`, `Ring.tsx`: the goal ring, its sign and word, and the small drawings, all in one 44 px place, on the
+    arcs of `ringArcs.ts`), with their styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,
     `.textbtn`, `.iconbtn`, `.chip`) go with the last old screen. `web/parts.html` (`parts/page/`, under `npm run dev`
     at `/parts.html`, `?palette=ink-mint&mode=dark` for one look) shows every part in every state and look, in English
     only; a new part or state goes there too, and `e2e/parts.spec.ts` reads its contrast and size from it. The built app

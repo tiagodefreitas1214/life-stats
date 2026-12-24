@@ -21,7 +21,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.3a** Interface icons
 - [x] **R.3b** Parts, and the developers' page
 - [x] **R.3c** The goal ring: its calculation
-- [ ] **R.3d** The goal ring: its drawing
+- [x] **R.3d** The goal ring: its drawing
 - [ ] **R.4a** The bar
 - [ ] **R.4b** New data: schema version 4
 - [ ] **R.4c** Log: rows and answering, and from the ring to Stats
@@ -157,6 +157,21 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   amounts and ratings are behind when they are outside.
 - **A goal that changes unit inside a week** (from a week's total to each day) leaves that week with no sign, because
   nobody judges it. A pause already set for later in the week breaks it from now.
+
+**R.3d, the ring's drawing**
+
+- **The icon stays in the middle** of every ring, “stay between” too: its needle is a short pointer across the arc. The
+  numbers some pictures have inside the ring are in the row's text.
+- **The signs** are the ones of the icon list: Goal met is `circle-check`, as in the rest of the app, and Not reached
+  is `minus`.
+- **The ideal's ring** comes once the goal is met, and shows how far the ideal is. Before that it would be one more
+  thing to read.
+- **A limit opens from the top** as it is used, the other way round from a ring that fills. Past it, a thin grey ring.
+- **A missed day of a daily goal** is grey and thinner, so its colour isn't the only difference from a day to come.
+- **A ring never looks closed when it isn't:** it always leaves an opening. Behind or far behind with nothing done is a
+  dot in its colour.
+- **A metric without a goal keeps its icon,** above its small drawing. With no icon the drawing has the whole place.
+- The “extremes” profile is `web/src/testing/extremes.ts`: 17 metrics at the limits of what the app allows.
 
 ## To check by hand
 

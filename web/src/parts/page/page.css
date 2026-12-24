@@ -49,3 +49,30 @@
   position: static;
   max-width: 220px;
 }
+.on-card {
+  padding: 18px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.ring-shown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(13px * var(--text-scale));
+}
+.extremes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px 24px;
+}
+.extreme {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.extreme .statename {
+  overflow-wrap: anywhere;
+}
