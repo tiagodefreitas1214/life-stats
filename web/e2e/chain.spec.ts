@@ -2,7 +2,7 @@
 // "Next: Water" on Coffee's card once Coffee has a +1, which puts the focus on Water's control when pressed, and goes
 // once Water is answered. With the keyboard, at 390 px with nothing sideways. A circle is said at the field.
 import type { Page } from '@playwright/test';
-import { expect, openView, test } from './fixtures';
+import { emptyDay, expect, openView, test } from './fixtures';
 
 const card = (page: Page, name: string) =>
   page.locator('.metric').filter({ has: page.locator('.name', { hasText: new RegExp(`^${name}$`) }) });
@@ -18,19 +18,6 @@ async function comesAfter(page: Page, name: string, cue: string) {
   await d.locator('summary', { hasText: 'More' }).click();
   await d.getByRole('combobox', { name: 'Comes after' }).selectOption({ label: cue });
   await expect(d.getByRole('region', { name: 'What changes' })).toContainText('Comes after: none → ' + cue);
-}
-
-/** A day 20 days ago on the Log, with nothing logged on it. */
-async function emptyDay(page: Page) {
-  const day = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
-  await page.getByLabel('Pick a day').fill(day);
-  await expect(page.locator('#day-eyebrow')).toHaveText(/days ago$/);
-  const del = page.getByRole('button', { name: 'Delete this day' });
-  if (await del.isVisible()) {
-    page.once('dialog', (dialog) => void dialog.accept());
-    await del.click();
-    await expect(page.getByRole('status')).toHaveText('Deleted');
-  }
 }
 
 test('Water after Coffee: once Coffee has a +1, "Next: Water" takes the focus to Water; it goes once answered', async ({

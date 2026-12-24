@@ -1,14 +1,14 @@
-// Missing data: required values still blank, and the ones skipped on purpose, from each metric's readings
+// The days to fill in: required values still blank, and the ones skipped on purpose, from each metric's readings
 // (metrics/reading.ts). Each version's `required` is the only rule: the "Required from" setting is gone, and a day
 // before a metric's first day, or paused, is never asked for. Then the days with nothing logged at all (step 5.11b,
 // Clarification 10), in runs, from where the data starts to yesterday, but a day skipped whole or with every metric
-// in use paused. No DOM: the Missing data tab, the Log tab's reminder and Stats' line draw from here.
+// in use paused. No DOM: the days to fill in on the Log and Stats' line draw from here.
 import { addDays } from '../metrics/calendar';
 import { DEFS, dataStartDay, isArchived, isDaySkipped, isSkippedAlone, loggedAtAll, readingsOf, today } from '../data';
 import { firstDay, importantFirst, isImportant, pausedOn } from '../metrics/defs';
 import type { Day } from '../model/types';
 
-/** A metric as Missing data names it. */
+/** A metric as the days to fill in name it. */
 export interface BlankMetric {
   /** Its id. */
   key: string;
@@ -98,9 +98,9 @@ export function nothingLoggedRuns(): DayRun[] {
 
 /**
  * Stats' line for a range (Clarification 10): of the range's days from where the data starts to yesterday, the days
- * Missing data looks at, how many have nothing logged at all (as the correlations leave them out), and how many of
- * those are skipped whole or with everything paused, which Missing data doesn't list. Today isn't counted until it's
- * over, nor a day before the data starts: on the first day of a new log, `of` is 0 and Stats shows no line.
+ * the list on the Log looks at, how many have nothing logged at all (as the correlations leave them out), and how many of
+ * those are skipped whole or with everything paused, which the list on the Log leaves out. Today isn't counted until
+ * it's over, nor a day before the data starts: on the first day of a new log, `of` is 0 and Stats shows no line.
  */
 export function nothingLoggedIn(from: Day, to: Day): { nothing: number; of: number; quiet: number } {
   let nothing = 0;

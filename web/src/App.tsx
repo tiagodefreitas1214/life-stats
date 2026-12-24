@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import { flushSync } from 'react-dom';
 import { TipLayer } from './charts/tip';
 import { corrHashParts, startCorr } from './correlations/selection';
-import { DEFS, origin, setDefinitions, setEvents, setLog, setSkipped, today } from './data';
+import { DEFS, origin, setDefinitions, setEvents, setLog, setSameDayLogs, setSkipped, today } from './data';
 import { EditorHost } from './editor/Creator';
 import { editorUnsaved, getEditorState } from './editor/open';
 import { t, useLanguage } from './i18n';
@@ -21,7 +21,9 @@ import {
   subscribeDay,
 } from './log/session';
 import { focusRing } from './log/showCard';
-import { MissingView } from './missing/MissingView';
+import { SaveStatus } from './log/SaveStatus';
+import { setFillOpen } from './missing/panel';
+import { useWide } from './components/useWide';
 import { registerNav, type Showing, type ShowView } from './nav';
 import type { Repository } from './repository/types';
 import { RecordsView } from './records/RecordsView';
@@ -29,7 +31,7 @@ import { SettingsView } from './settings/SettingsView';
 import { DemoLine } from './shell/DemoLine';
 import { Header } from './shell/Header';
 import { NoticeBar } from './shell/NoticeBar';
-import { hashFor, readHash } from './shell/hash';
+import { asksToFill, hashFor, readHash } from './shell/hash';
 import { placeIn, stateOf } from './shell/logPlace';
 import { Panel } from './shell/Panel';
 import { Tabs } from './shell/Tabs';
@@ -47,7 +49,6 @@ const VIEW_OF: Record<View, ComponentType<{ open: boolean }>> = {
   stats: StatsView,
   records: RecordsView,
   timeline: TimelineView,
-  missing: MissingView,
   settings: SettingsView,
 };
 
@@ -59,6 +60,7 @@ export function App({ repo }: { repo: Repository }) {
   useStore(); // the first metric saved on the welcome screen brings the tabs
   const [open, setOpen] = useState<View>('today');
   const [problem, setProblem] = useState('');
+  const wide = useWide();
   const openNow = useRef<View>('today'); // for saveHash, which views call between renders
 
   /** Keep the open tab, range and charted metrics in the address, so a reload comes back to the same place. */
@@ -105,14 +107,16 @@ export function App({ repo }: { repo: Repository }) {
     started = true;
     void (async () => {
       try {
-        const [defs, log, list, skips] = await Promise.all([
+        const [defs, log, list, skips, sameDay] = await Promise.all([
           repo.getDefinitions(),
           repo.getLog(),
           repo.listEvents(),
           repo.listSkipped(),
+          repo.getSameDayLogs(),
         ]);
         setDefinitions(defs);
         setSkipped(skips);
+        setSameDayLogs(sameDay);
         setLog(log);
         setEvents(list);
       } catch (e) {
@@ -121,6 +125,7 @@ export function App({ repo }: { repo: Repository }) {
       }
       // Come back to where the address says we were (tab, range, charted metrics, selected pair).
       const at = readHash(location.hash);
+      if (asksToFill(location.hash)) setFillOpen(true);
       startStatsPlace(at);
       startCorr(at);
       setDayUi({
@@ -140,7 +145,9 @@ export function App({ repo }: { repo: Repository }) {
   const welcome = origin() === 'new';
   return (
     <>
-      <Header>{welcome ? null : <Tabs open={open} onOpen={(v) => void showView(v)} />}</Header>
+      <Header note={open === 'today' && wide && !welcome ? <SaveStatus /> : null}>
+        {welcome ? null : <Tabs open={open} onOpen={(v) => void showView(v)} />}
+      </Header>
       <main className="wrap">
         {origin() === 'demo' ? <DemoLine /> : null}
         {welcome ? <Welcome /> : null}
@@ -195,6 +202,7 @@ function keepUnsavedWork(openView: () => View) {
 function followTheHistory(openView: () => View, showView: ShowView) {
   window.addEventListener('popstate', (e) => {
     const at = readHash(location.hash);
+    if (asksToFill(location.hash)) setFillOpen(true);
     if (at.view === 'stats') {
       startStatsPlace(at);
       startCorr(at);

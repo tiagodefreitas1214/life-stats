@@ -1,4 +1,4 @@
-// Which days count as missing data, from each metric's readings: a day before today on which the version in force is
+// Which days are to fill in, from each metric's readings: a day before today on which the version in force is
 // required and nothing is logged, newest first. A metric counts from its own first day, never on a paused day, and
 // never while its version is optional; skipped values move to their own list. There is no start date setting. The days
 // with nothing logged at all, in runs, and their count for a range (step 5.11b, Clarification 10).
@@ -165,7 +165,7 @@ test("Stats' count of days with nothing logged is the correlations' count of day
   expect(days.filter((d) => !loggedAtAll(d))).toEqual(['2026-12-01', '2026-12-03', '2026-12-06']);
 });
 
-test("Stats' count covers only the range's days from where the data starts to yesterday, as Missing data does", () => {
+test("Stats' count covers only the range's days from where the data starts to yesterday, as the list on the Log does", () => {
   setLog([logged('2026-12-04', { mood: 5 })]);
   // A range from before the data starts (the 1st) to today (the 7th): the 1st to the 6th count, and the 4th is logged.
   expect(nothingLoggedIn('2026-11-20', '2026-12-07')).toEqual({ nothing: 5, of: 6, quiet: 0 });

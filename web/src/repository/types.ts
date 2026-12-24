@@ -105,7 +105,7 @@ export interface EventDraft {
 }
 
 /**
- * A value left blank on purpose, so Missing data stops asking for it: one metric's, or, with `metric` null, the whole
+ * A value left blank on purpose, so it is no longer to fill in: one metric's, or, with `metric` null, the whole
  * day's (step 5.11b), which every metric with nothing logged that day reads as skipped. A logged value always wins.
  */
 export interface Skip {

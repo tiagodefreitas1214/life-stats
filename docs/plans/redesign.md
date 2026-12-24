@@ -25,7 +25,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.4a** The bar
 - [x] **R.4b** New data: schema version 4
 - [x] **R.4c** Log: rows and answering, and from the ring to Stats
-- [ ] **R.4d** Log: around the rows
+- [x] **R.4d** Log: around the rows
 - [ ] **R.4e** A new user's first days
 - [ ] **R.5a** A month judged by its total
 - [ ] **R.5b** Stats: range and main chart
@@ -39,7 +39,6 @@ Session 3: Timeline, Settings, creator, History, delete (R.6), movement (R.7) an
 | Bridge | Goes in |
 | --- | --- |
 | Records keeps its address, with a plain link in Stats | R.5c |
-| Missing data keeps its page without a button in the bar, opened from the Log's reminder | R.4d |
 
 ## The app's own numbers
 
@@ -65,19 +64,19 @@ user's word.
 
 Every row must be reachable at the end of R.4e.
 
-- [ ] Any past day, arrows and date
-- [ ] Lists, and the line “Morning hides 2 still to answer” with Show all
-- [ ] Important metrics first, with their mark
-- [ ] The menu: Edit, History, Skip, Pause, Archive, Delete
-- [ ] Pause a category or everything; Resume
-- [ ] Skip this day, and ask for it again
-- [ ] “Next: Journal”, after a habit
-- [ ] Delete this day
-- [ ] Typing the total of a +1 metric
-- [ ] Hints: undo +1, taps still being saved, kept from another day, outside its limits
-- [ ] Saved, not saved, Retry
-- [ ] Days to fill in, Skip, Skip all, Nothing to add
-- [ ] Skipped days, to ask for them again
+- [x] Any past day, arrows and date
+- [x] Lists, and the line “Morning hides 2 still to answer” with Show all
+- [x] Important metrics first, with their mark
+- [x] The menu: Edit, History, Skip, Pause, Archive, Delete
+- [x] Pause a category or everything; Resume
+- [x] Skip this day, and ask for it again
+- [x] “Next: Journal”, after a habit
+- [x] Delete this day
+- [x] Typing the total of a +1 metric
+- [x] Hints: undo +1, taps still being saved, kept from another day, outside its limits
+- [x] Saved, not saved, Retry
+- [x] Days to fill in, Skip, Skip all, Nothing to add
+- [x] Skipped days, to ask for them again
 
 ## Safety list: Stats and Records, the part of session 1
 
@@ -181,7 +180,7 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **Icons are 20 px beside a word** at the top, and 24 px for the gear and on a phone.
 - **On a phone the app's name isn't shown** once there is a bar, as in the pictures: each screen has its own title.
   Stats has got its own, “Stats”, with the link to Records at its right.
-- **Records keeps Stats chosen** in the bar, and Missing data the Log. Pressing the chosen section goes back to it.
+- **Records keeps Stats chosen** in the bar. Pressing the chosen section goes back to it.
 - **Profile's place:** five words fit at 360 px in both languages at the usual text size. With the large text and in
   Spanish they don't, so its step has to look at that.
 - The bar changes at once when a section opens; its movement comes with R.7.
@@ -230,11 +229,35 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   new range.
 - **A ring on a past day** opens the week, month or year of that day by its two dates. The one still running is “This
   week”, “This month” or “This year”.
-- **If the value can't be saved,** a message says so with Retry. Once it is saved, Retry goes on to Stats.
+- **If the value can't be saved,** the Log stays open and says so with Retry (R.4d: the same message as any other save).
 - **Back also gives the focus back to the ring.** The row left open is still open, except after a reload. Going to
   another day by hand and then forward and back returns to that day.
 - **A reload on the Log opens today,** as before, also on a page reached with Back.
-- Two columns, folding, the count of each category and its new head come in R.4d.
+
+**R.4d, around the rows**
+
+- **The day's menu** (the three dots at the top) has “Days to fill in, and skipped” and “Delete this day”. “Skip this
+  day” and “Pause everything…” stay in view at the foot.
+- **“Next day” stays in its place on today, turned off,** so nothing beside it moves. “Back to today” shows only on
+  another day.
+- **The calendar** is the browser's own, under its icon. With the keyboard the date itself shows, to be typed.
+- **The category's name is inside its card,** as in the first drawings, which are newer than the sketch. The name opens
+  the menu, with Pause; the rest of the line folds it. Folded, the whole line opens it.
+- **A category folds by itself only on today's Log,** once its open row is closed and everything is saved. The choice
+  made by hand lasts while that day is open, and nothing is stored. Today's finished categories are already folded when
+  the Log opens again.
+- **Two columns from 1000 px wide.** Each category goes to the shorter column so far, by its rows and in your order.
+  Folding one never moves another to the other column.
+- **The streak and “This week” are only on today's Log.** A streak shorter than the best one says the best too.
+  “This week” counts each goal once, by the state of its ring; a paused metric isn't counted.
+- **A day with everything paused** has the pause sign in the streak's week.
+- **“Days to fill in” counts days,** and a day with nothing logged at all is said once, in its run, not again metric by
+  metric. The first day that is over is there the next morning.
+- **Each answer can be skipped alone** as well as all together, as the old page did.
+- **The save's words** are in the top bar on a laptop, and at the foot on a phone. When it fails, a message with Retry
+  stays at the bottom of the window until it is saved.
+- **In light, a grey button on the page itself is as light as a card,** with a thin edge: that grey is almost the page's.
+- **The dot of a category is round,** everywhere it shows.
 
 ## To check by hand
 

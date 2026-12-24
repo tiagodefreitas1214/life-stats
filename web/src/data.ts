@@ -86,8 +86,16 @@ let START: Day | null | undefined;
 
 /** Timeline events, oldest first. */
 export let events: TimelineEvent[] = [];
-let skipped = new Set<string>(); // 'YYYY-MM-DD|metric' left out of Missing data on purpose
+let skipped = new Set<string>(); // 'YYYY-MM-DD|metric' left out of the days to fill in on purpose
 let skippedWhole = new Set<Day>(); // whole days skipped (step 5.11b): every metric with nothing logged reads skipped
+
+/** The days on which something was logged that same day: what the logging streak counts (ADR 0021). */
+let SAME_DAY: Set<Day> = new Set();
+export const sameDayLogs = (): ReadonlySet<Day> => SAME_DAY;
+export function setSameDayLogs(days: readonly Day[]) {
+  SAME_DAY = new Set(days);
+  changed();
+}
 
 // ------------------------------------------------------------ changes
 const listeners = new Set<() => void>();
@@ -240,6 +248,11 @@ export function putLogDay(day: Day, saved: LoggedDay | null) {
   const startBefore = dataStartDay();
   if (saved) LOG.set(day, saved);
   else LOG.delete(day);
+  // As the repository keeps it (planSameDay): today counts while something is logged on it, and no other day changes.
+  if (day === today()) {
+    if (saved) SAME_DAY.add(day);
+    else SAME_DAY.delete(day);
+  }
   START = undefined;
   if (dataStartDay() !== startBefore) KEPT.clear();
   const touched = new Set([...(before ? metricsOf(before) : []), ...(saved ? metricsOf(saved) : [])]);
@@ -285,7 +298,7 @@ export const metricLog = (id: string): ReadonlyMap<Day, DayLog> => entryOf(id);
 
 /**
  * True when anything at all was logged on `day`: a value or a +1 of any metric (Clarification 10; skips and events
- * don't count). The correlations leave the other days out, and Stats and Missing data count them.
+ * don't count). The correlations leave the other days out, and Stats and the days to fill in count them.
  */
 export const loggedAtAll = (day: Day): boolean => LOG.has(day);
 /** True when the whole day was skipped (step 5.11b). */

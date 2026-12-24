@@ -1,6 +1,6 @@
 // The address: which tab is open and, on Stats, the parts its views keep there.
 import { expect, test } from 'vitest';
-import { hashFor, readHash } from './hash';
+import { asksToFill, hashFor, readHash } from './hash';
 
 test('the address names the open tab and the parts of its view', () => {
   expect(readHash('#stats&range=3m&metric=sleep')).toEqual({ view: 'stats', range: '3m', metric: 'sleep' });
@@ -10,6 +10,12 @@ test('the address names the open tab and the parts of its view', () => {
 test('an unknown or missing tab opens the Log', () => {
   expect(readHash('')).toEqual({ view: 'today' });
   expect(readHash('#nowhere&range=3m')).toEqual({ view: 'today', range: '3m' });
+});
+
+test('the address of Missing data, a page until R.4d, opens the Log on the days to fill in; no other does', () => {
+  expect(readHash('#missing')).toEqual({ view: 'today' });
+  expect(['#missing', '#missing&x=1'].map(asksToFill)).toEqual([true, true]);
+  expect(['', '#today', '#stats&missing=1', '#missingdays'].map(asksToFill)).toEqual([false, false, false, false]);
 });
 
 test('parts are decoded, and a part without a value is left out', () => {

@@ -34,7 +34,7 @@ export type ReadingKind =
   | 'last'
   /** Optional, nothing logged, stays blank. */
   | 'blank'
-  /** Required, nothing logged: listed in Missing data until it is answered or skipped. */
+  /** Required, nothing logged: listed in the days to fill in until it is answered or skipped. */
   | 'unanswered'
   /** Left blank on purpose. */
   | 'skipped'

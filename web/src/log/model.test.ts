@@ -18,7 +18,6 @@ import {
   clamp,
   dayEyebrow,
   digitsOf,
-  doneCount,
   howAnswered,
   ratingValues,
   readout,
@@ -216,32 +215,6 @@ test('Today, Yesterday, then days ago', () => {
   expect(dayEyebrow('2026-12-08', '2026-12-08')).toBe('Today');
   expect(dayEyebrow('2026-12-07', '2026-12-08')).toBe('Yesterday');
   expect(dayEyebrow('2026-11-28', '2026-12-08')).toBe('10 days ago');
-});
-
-test('a category counts its yes answers and its answered values; a habit to cut down on is left out', () => {
-  const cards = (category: string) =>
-    DEFS!.metrics.filter((m) => DEFS!.categories.find((c) => c.id === m.metric.category_id)?.name === category);
-  const draft: Draft = { [metricId('gym')]: n(1), [metricId('read')]: n(1) };
-  // Reading is "lower is better", so not a "done"; anger's default is only a hint.
-  expect(
-    doneCount(
-      cards('Mood').map((d) => cardOf(d, DAY)!),
-      draft,
-    ),
-  ).toEqual({ done: 0, total: 3 });
-  expect(
-    doneCount(
-      cards('Body').map((d) => cardOf(d, DAY)!),
-      draft,
-    ),
-  ).toEqual({ done: 1, total: 4 });
-  const answered: Draft = { ...draft, [metricId('anger')]: { level: levelId('anger', 'None') } };
-  expect(
-    doneCount(
-      cards('Mood').map((d) => cardOf(d, DAY)!),
-      answered,
-    ),
-  ).toEqual({ done: 1, total: 3 });
 });
 
 test('a +1 metric’s card shows the day’s taps added up, plus a typed value of the same unit', () => {

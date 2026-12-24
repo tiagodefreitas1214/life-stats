@@ -1,6 +1,7 @@
 // The message bar at the bottom of the page (notice.ts): drawn once by App, always there and empty when there is no
-// message, so a screen reader hears each new one (a polite live region; each view's own status is its "status"). Undo runs what the message offers; the cross closes it. It goes on its own
-// after a while, but never while the pointer or the focus is on it.
+// message, so a screen reader hears each new one (a polite live region; each view's own status is its "status"). Undo runs
+// what the message offers; the cross closes it. It goes on its own after a while, but never while the pointer or the
+// focus is on it.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Words } from '../editor/History';
 import { t } from '../i18n';
@@ -53,7 +54,7 @@ export function NoticeBar() {
                 void run().finally(() => setBusy(false));
               }}
             >
-              {n.undo.word ?? t('lifecycle.undo')}
+              {t('lifecycle.undo')}
             </button>
           ) : null}
           <button

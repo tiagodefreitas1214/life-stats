@@ -3,7 +3,7 @@
 // that don't (outside the limits, under another metric's version, a level that isn't there, a number that isn't one,
 // +1 taps of either), skips and events; then every view draws them: the Log on many days, Stats in every range with
 // every metric charted alone and compared and the correlations with pairs opened, Records in every period, the
-// Timeline with every month's numbers open, and Missing data. Nothing may throw, no card's boundary may show and
+// Timeline with every month's numbers open, and the days to fill in. Nothing may throw, no card's boundary may show and
 // nothing may be logged as an error. The seed is fixed, so a failure comes back on every run: change SEED to look
 // at other definitions.
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
@@ -25,7 +25,8 @@ import type { LoggedTap, LoggedValue } from './metrics/reading';
 import { hasWords, validateMetric } from './metrics/validate';
 import { ICONS, isIcon } from './icons/icons';
 import { COLORS, isColor } from './colors';
-import { MissingView } from './missing/MissingView';
+import { DaysToFill } from './missing/DaysToFill';
+import { setFillOpen } from './missing/panel';
 import { makeRows } from './model/rows';
 import type { MetricGoalRow, MetricLevelRow, MetricRow, MetricVersionRow } from './model/types';
 import { registerNav } from './nav';
@@ -530,7 +531,8 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     }
   });
 
-  test('Missing data', () => {
-    render(<MissingView />);
+  test('the days to fill in, open', () => {
+    setFillOpen(true);
+    render(<DaysToFill />);
   });
 });

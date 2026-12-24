@@ -55,6 +55,9 @@ export const fmtDate = (s: string, o?: Intl.DateTimeFormatOptions): string => {
 };
 export const longDate = (s: string): string =>
   fmtDate(s, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+/** A day in full, with its year only when it isn't the one of `now`: "Wednesday 23 December". */
+export const dayDate = (s: string, now: string): string =>
+  s.slice(0, 4) === now.slice(0, 4) ? fmtDate(s, { weekday: 'long', day: 'numeric', month: 'long' }) : longDate(s);
 export const shortDate = (s: string): string => fmtDate(s, { day: 'numeric', month: 'short' });
 export const weekdayShort = (s: string): string => fmtDate(s, { weekday: 'short' });
 export const monthName = (m: string): string => fmtDate(m + '-01', { month: 'long', year: 'numeric' });

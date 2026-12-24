@@ -8,6 +8,9 @@ export interface Place {
   [part: string]: string;
 }
 
+/** An address of Missing data, a page until its days went to a notice on the Log (R.4d): the Log, with them open. */
+export const asksToFill = (hash: string): boolean => /^#missing(&|$)/.test(hash);
+
 /** Where an address points. An unknown or missing tab is the Log. */
 export function readHash(hash: string): Place {
   const parts = hash.replace(/^#/, '').split('&');

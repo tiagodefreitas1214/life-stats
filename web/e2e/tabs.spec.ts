@@ -67,12 +67,13 @@ test('Records opens from its link in Stats, which stays chosen; its old address 
   await expect(page.getByRole('heading', { name: 'Stats', exact: true })).toBeVisible();
 });
 
-test('the address of Missing data still opens it, with the Log chosen', async ({ page }) => {
-  await openView(page, 'missing');
-  await expect(page.getByRole('heading', { name: 'Missing data' })).toBeVisible();
+test('the address of Missing data opens the Log on its days to fill in', async ({ page }) => {
+  await page.goto('/#missing');
+  await page.reload();
+  await loaded(page);
   await expect(selectedTab(page)).toHaveText('Log');
-  await openTab(page, 'Log');
-  await expect(page.locator('#view-today')).toBeVisible();
+  await expect(page.locator('#fill-head')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page).toHaveURL(/#today$/);
 });
 
 test('on a laptop the bar is at the top and stays there; Settings is a gear apart', async ({ page }) => {
@@ -122,7 +123,7 @@ for (const width of [360, 390]) {
 
     // A control that takes the focus is never left under it.
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.locator('#metrics button').first().focus();
+    await page.locator('#metrics .catfold').first().focus();
     for (let i = 0; i < 25; i++) {
       await page.keyboard.press('Tab');
       const under = await page.evaluate(() => {
