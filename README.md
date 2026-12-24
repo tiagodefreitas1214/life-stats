@@ -285,9 +285,9 @@ value you logged.
 - **Skip** means "it wasn't due, or I couldn't"; No or 0 means "I didn't do it". Each card's ⋯ menu has **Skip**
   while nothing is logged that day, and the Log's foot has **Skip this day** (with a list open, "Skip the whole
   day": every metric, not only the list's). A skipped day neither adds to nor breaks a goal or a streak, and a value
-  logged on it always wins. Stats says under the range how many days had nothing logged ("Days with nothing
-  logged: 3 of 30 · 1 skipped or paused"), the days the correlations leave out, and a metric with a goal says how
-  many of the range's days were skipped.
+  logged on it always wins. Stats says under the range how many of its days, from where your data starts to
+  yesterday, had nothing logged ("Days with nothing logged: 3 of 30 · 1 skipped or paused"), the days the
+  correlations leave out, and a metric with a goal says how many of the range's days were skipped.
 
 ## Development
 

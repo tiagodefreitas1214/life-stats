@@ -17,6 +17,15 @@ test('there are modules to check', () => {
   expect(Object.keys(modules).length).toBeGreaterThan(10);
 });
 
-test.each(Object.keys(modules))('%s does nothing to the page when imported', async (path) => {
-  await expect(modules[path]?.()).resolves.toBeDefined();
-});
+// The first module imported loads and transforms most of the page's: seconds alone, and 14 s at a slowed-down
+// processor with every other file loading too, close to the 20 s a test has. So 30 s, as lint.test.ts gives its first
+// run of ESLint.
+const COLD_START_MS = 30_000;
+
+test.each(Object.keys(modules))(
+  '%s does nothing to the page when imported',
+  async (path) => {
+    await expect(modules[path]?.()).resolves.toBeDefined();
+  },
+  COLD_START_MS,
+);

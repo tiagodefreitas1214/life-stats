@@ -55,8 +55,15 @@ test('its days end yesterday and go back as far as asked, now and then one left 
   expect((days[0]?.day ?? '') >= '2026-07-18').toBe(true);
   expect(days.length).toBeGreaterThan(130);
   expect(days.length).toBeLessThan(150);
+});
+
+// Five years of rows, written and read back, take seconds, and more when every test file runs at once: a minute, not
+// 20 s, as the other five-year tests (records/pinned.test.ts, stats/agree.test.ts).
+test('five years when asked', { timeout: 60_000 }, async () => {
+  fakeToday(TODAY);
   const five = await demo({ days: 1825 });
   expect(five.start).toBe('2021-12-16');
+  expect(five.days.at(-1)?.day).toBe('2026-12-14');
   expect(five.days.length).toBeGreaterThan(1700);
 });
 

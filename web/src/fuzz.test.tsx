@@ -416,13 +416,17 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     expect(made.some((m) => m.levels.some((l) => l.key && templateOf(m.metric.template_key!)))).toBe(true);
   });
 
-  test('the Log, on days with values that fit, values that don’t, and nothing', () => {
-    render(<LogView />);
-    for (const day of [TODAY, ...DAYS.filter((_, i) => i % 9 === 0), addDays(FIRST, -5)]) {
-      act(() => loadDay(day));
-      expect(document.querySelectorAll('.metric').length).toBeGreaterThan(0);
-    }
-  });
+  // The Log on 27 days, in three tests of 9 (every third day of the list each): at a slowed-down processor, with every
+  // other file competing for it, the 27 together passed the 20 s a test has.
+  const LOG_DAYS = [TODAY, ...DAYS.filter((_, i) => i % 9 === 0), addDays(FIRST, -5)];
+  for (const part of [0, 1, 2])
+    test(`the Log, on days with values that fit, values that don’t, and nothing (${part + 1} of 3)`, () => {
+      render(<LogView />);
+      for (const day of LOG_DAYS.filter((_, i) => i % 3 === part)) {
+        act(() => loadDay(day));
+        expect(document.querySelectorAll('.metric').length).toBeGreaterThan(0);
+      }
+    });
 
   // Two tests, not one: together they took 20 s in a full run, with every other file competing for the processor.
   const drawStats = () => {
@@ -442,32 +446,43 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     expect(document.querySelectorAll('.statcard').length).toBeGreaterThan(0);
   });
 
-  test('pairs opened, same day and next, over a range from before the data starts', () => {
-    drawStats();
-    act(() => chooseDates(addDays(FIRST, -30), TODAY));
-    const ids = metrics.map((m) => m.metric.id);
-    for (let i = 0; i < 12; i++) {
-      act(() => {
-        pickPair(ids[(i * 5) % ids.length]!, ids[(i * 7 + 3) % ids.length]!);
-        chooseLag(i % 2 ? 1 : 0);
-      });
-    }
-    expect(document.querySelectorAll('.statcard').length).toBeGreaterThan(0);
-  });
-
-  // The chart alone: drawing the whole tab again for each metric takes a second in jsdom.
-  test('every metric’s chart over all its days, alone and compared, by day, week and month', () => {
-    startStatsPlace({ view: 'stats', range: 'all' });
-    const [from, to] = currentRange();
-    const defs = DEFS!.metrics;
-    (['day', 'week', 'month'] as const).forEach((gran, g) => {
-      act(() => chooseGran(gran));
-      defs.forEach((m, i) => {
-        // Alone and compared in turn, so every metric is drawn both ways.
-        const m2 = (i + g) % 2 ? defs[(i + 1) % defs.length]! : null;
-        render(<OverTime draw={1} from={from} to={to} place={getPlace()} m={m} m2={m2} />).unmount();
-      });
+  // Twelve pairs, each opened under both lags: one test per lag, the lag changed once with a pair open. A change of lag
+  // works out every pair of the grid again, so changing it at every pick (as this did) cost seconds, not coverage.
+  for (const [lag, name] of [
+    [0, 'same day'],
+    [1, 'next day'],
+  ] as const) {
+    test(`pairs opened, ${name}, over a range from before the data starts`, () => {
+      drawStats();
+      act(() => chooseDates(addDays(FIRST, -30), TODAY));
+      const ids = metrics.map((m) => m.metric.id);
+      const pairs = Array.from({ length: 12 }, (_, i) => [ids[(i * 5) % ids.length]!, ids[(i * 7 + 3) % ids.length]!]);
+      act(() => pickPair(pairs[0]![0]!, pairs[0]![1]!));
+      act(() => chooseLag(lag));
+      for (const [a, b] of pairs.slice(1)) act(() => pickPair(a!, b!));
+      expect(document.querySelectorAll('.statcard').length).toBeGreaterThan(0);
     });
+  }
+
+  // The chart alone: drawing the whole tab again for each metric takes a second in jsdom. Every metric's chart in each
+  // grouping, split by the time it takes (a day's chart has 30 times a month's points): by day in four tests, by week
+  // in two, by month in one, each a share of the metrics. The same drawings as one test, each well inside its 20 s at
+  // a slowed-down processor with every other file competing for it.
+  const PARTS = { day: 4, week: 2, month: 1 } as const;
+  (['day', 'week', 'month'] as const).forEach((gran, g) => {
+    for (let part = 0; part < PARTS[gran]; part++)
+      test(`every metric’s chart over all its days, alone and compared, by ${gran} (${part + 1} of ${PARTS[gran]})`, () => {
+        startStatsPlace({ view: 'stats', range: 'all' });
+        const [from, to] = currentRange();
+        const defs = DEFS!.metrics;
+        act(() => chooseGran(gran));
+        defs.forEach((m, i) => {
+          if (i % PARTS[gran] !== part) return;
+          // Alone and compared in turn, so every metric is drawn both ways.
+          const m2 = (i + g) % 2 ? defs[(i + 1) % defs.length]! : null;
+          render(<OverTime draw={1} from={from} to={to} place={getPlace()} m={m} m2={m2} />).unmount();
+        });
+      });
   });
 
   test('Records in every period', () => {

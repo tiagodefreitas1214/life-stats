@@ -100,7 +100,7 @@ export function Welcome({ reload = () => location.reload() }: { reload?: () => v
       <section className="welcome-way" aria-labelledby="welcome-demo">
         <h2 id="welcome-demo">{t('welcome.demo')}</h2>
         <p className="hint">{t('welcome.demoHint')}</p>
-        <button type="button" disabled={busy} onClick={() => void openDemo()}>
+        <button type="button" className="textbtn" disabled={busy} onClick={() => void openDemo()}>
           {t('welcome.openDemo')}
         </button>
       </section>
