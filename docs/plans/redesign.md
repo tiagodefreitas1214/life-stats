@@ -20,7 +20,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.2** One look in code, and weeks from Monday
 - [x] **R.3a** Interface icons
 - [x] **R.3b** Parts, and the developers' page
-- [ ] **R.3c** The goal ring: its calculation
+- [x] **R.3c** The goal ring: its calculation
 - [ ] **R.3d** The goal ring: its drawing
 - [ ] **R.4a** The bar
 - [ ] **R.4b** New data: schema version 4
@@ -137,6 +137,26 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   to 640 px wide, and sits in the middle above that.
 - The old screens keep their old buttons until each is drawn again: the Log and Stats in this session, the rest in
   session 3.
+
+**R.3c, the ring's calculation**
+
+- **A week, month or year** shows as it stands today, or as it ended, whichever of its days is open on the Log. “Every N
+  days”, “none at all” and “stay between” show the open day as it was.
+- **A skipped day** lowers the pace of a goal to reach. It never makes a limit tighter: what was left is still left.
+- **What is logged today stands,** for a yes or no, a rating and a level: a “no” on the last day needed is “Not reached”,
+  as the judgement says. An amount can still grow until the day ends, so 1.2 of 2 L is on its way, never missed.
+- **A daily limit** is met as soon as a value under it is logged today, as the app already judges it.
+- **A required day nobody answered** leaves its finished period with no sign, in the main colour, because its answer
+  could still change it. The same for “none at all” and a late “every N days”: the app never says “40 days without”
+  over a day it knows nothing about.
+- **A total or an average with a highest value a day** is “Not reached” as soon as the days left aren't enough, also
+  from the first day: 100 a week with at most 10 a day.
+- **“None at all”** closes its ring on each mark (1, 7, 30, 90 and 365 days) and then goes towards the next one. On the
+  day of a slip it has no sign.
+- **“Stay between” with an amount added in taps** starts each day at 0, so below the zone it is only on its way. Typed
+  amounts and ratings are behind when they are outside.
+- **A goal that changes unit inside a week** (from a week's total to each day) leaves that week with no sign, because
+  nobody judges it. A pause already set for later in the week breaks it from now.
 
 ## To check by hand
 

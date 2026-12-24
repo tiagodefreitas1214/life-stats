@@ -190,8 +190,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     logged then counts in averages and toward its period, while a daily goal, a streak, "every N days" and Records'
     runs leave the day out, and a "none at all" slip on it still counts), ratings by percentage (`scale.ts`), goals judged by day
     or period and counted only in the unit of the goal at a range's end since it last changed (`goals.ts`,
-    `inGoalUnit`), streaks (`streaks.ts`) and the "none at all" slips (`slips.ts`); its tests build definitions with
-    `testing/metric.ts`.
+    `inGoalUnit`), streaks (`streaks.ts`), the "none at all" slips (`slips.ts`) and the goal ring (`ring.ts`, `ringOf`:
+    the fill, the second ring, the state against an even pace and the numbers its words need, for any goal on any day; a
+    hint that reads the judgements and that no streak, record or result reads; its own numbers in `RING`); its tests
+    build definitions with `testing/metric.ts`, and every goal the creator can make with `testing/goals.ts`.
   - One folder per view, its rules (no DOM) next to its components: `log/` (a card per metric drawn with the version
     in force on the open day, `MetricCard.tsx`, fed by props so the creator's preview draws the same card; in each
     category the important ones first (priority 'high', screen 4's "Important"; `importantFirst` in `metrics/defs.ts`),
