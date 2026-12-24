@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // A metric counted with +1 on the Log, on the fake repository: quick taps all count, even with another metric saved in
 // the middle; the box is the hand correction; Undo +1 takes back only the taps after it; taps still being written
-// show beside the total, never in it; at the highest value, +1 is off.
+// show beside the total, never in it, in a box that keeps its width; at the highest value, +1 is off.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { loggedDay } from '../data';
@@ -95,6 +95,9 @@ test('taps still being written show beside the total, never in it', async () => 
   fireEvent.click(plus());
   expect(box('Coffee').value).toBe(''); // nothing stored yet: the default 0 is only the placeholder
   expect(within(card('Coffee')).getByText('+2…')).toBeTruthy();
+  // Its box is as wide as 99 taps' count, drawn unseen in its place, so "+1" beside it doesn't move as it grows.
+  const pending = card('Coffee').querySelector('.pending') as HTMLElement;
+  expect([pending.classList.contains('steady'), pending.dataset.widest]).toEqual([true, '+99…']);
   expect(screen.getByRole('status').textContent).toBe('Saving…');
   await act(async () => {
     open();

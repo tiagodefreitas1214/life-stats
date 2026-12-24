@@ -8,7 +8,7 @@ import type { Reading } from '../metrics/reading';
 import type { Day, MetricLevelRow, MetricVersionRow } from '../model/types';
 import type { Answer } from '../repository/types';
 import { tidy } from '../repository/save';
-import { daysInclusive, fmtTime, shortDate } from '../util';
+import { daysInclusive, decimalsNeeded, fmt, fmtFixed, fmtTime, shortDate } from '../util';
 
 /** The open day's changes, by metric id: only the metrics touched since it was loaded or saved. */
 export type Draft = Record<string, Answer>;
@@ -147,6 +147,23 @@ export const snap = (v: MetricVersionRow, x: number): number => {
 
 /** Where an unrated slider's thumb waits: the middle step. Nothing is stored until it is touched. */
 export const sliderStart = (v: MetricVersionRow): number => snap(v, ((v.min ?? 0) + (v.max ?? 10)) / 2);
+
+/**
+ * The slider's number while it moves: always its step's decimals, at most 3 (7.00 and 7.25 in 0.25s; 7.0 and 7.5 in
+ * halves; 7 in whole steps), so its digits don't jump as `fmt` would make them (7, 7.25, 7.5). Only this readout:
+ * averages, Stats, Records and "This week" keep `fmt`.
+ */
+export const readout = (v: MetricVersionRow, n: number): string =>
+  fmtFixed(n, Math.min(decimalsNeeded(v.step || 1), 3));
+
+/** The range's ends as the readout writes them: the widest value is one of them, so its box is as wide as both. */
+export const readoutEnds = (v: MetricVersionRow): [string, string] => [readout(v, v.min ?? 0), readout(v, v.max ?? 10)];
+
+/**
+ * The widest a +1's count of taps still being saved shows, for 99 of them ("+99…", "+24.75…"; "−" is as wide), so
+ * "+1" beside it never moves under a finger tapping quickly, whatever the step.
+ */
+export const pendingWidest = (step: number): string => '+' + fmt(tidy(99 * step), 3) + '…';
 
 /** The most values a rating shows as buttons, one each; a rating with more gets the slider. */
 export const MAX_BUTTONS = 7;

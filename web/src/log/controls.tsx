@@ -9,13 +9,17 @@ import { hasWords } from '../metrics/validate';
 import type { MetricLevelRow } from '../model/types';
 import type { Answer } from '../repository/types';
 import { tidy } from '../repository/save';
+import { Steady } from '../components/Steady';
 import { fmt, fmtClock, inputNumber, parseNumber } from '../util';
 import {
   answerWords,
   clamp,
   isSlider,
   isTapped,
+  pendingWidest,
   ratingValues,
+  readout,
+  readoutEnds,
   sliderStart,
   snap,
   stepBy,
@@ -165,8 +169,11 @@ function Slider({ card, shown, onChange }: ControlProps) {
       {/* Unrated, a card shows the hint in place of "/ 10" and Clear; compact rows keep "/ 10" and Clear's place, so
           the bar beside them never changes length, and show the hint only as the slider's tooltip (style.css). */}
       <div className="sliderhead">
-        <span className="readout">{unset ? '–' : fmt(at)}</span>
-        <span className="of">{'/ ' + v.max}</span>
+        {/* As wide as the range's widest value and aligned to its end, so the digits, "/ 10" and Clear never move. */}
+        <Steady className="readout" widest={readoutEnds(v)}>
+          {unset ? '–' : readout(v, at)}
+        </Steady>
+        <span className="of">{'/ ' + fmt(v.max ?? 10)}</span>
         {unset ? <span className="notrated">{t('log.notRated')}</span> : null}
         <span className="spacer" />
         <button className="textbtn" type="button" onClick={() => onChange(null)}>
@@ -306,10 +313,14 @@ function PlusOne({ card, shown, onChange, tapping }: ControlProps) {
       <span className="unit" data-user-text>
         {v.unit || ''}
       </span>
-      {/* Always there, so "+1" never moves under a finger tapping quickly. */}
-      <span className="pending" title={pending === 0 ? undefined : t('log.tapsPending')}>
+      {/* Always there, and as wide as it can get, so "+1" never moves under a finger tapping quickly. */}
+      <Steady
+        className="pending"
+        widest={[pendingWidest(step)]}
+        title={pending === 0 ? undefined : t('log.tapsPending')}
+      >
         {pending === 0 ? '' : (pending > 0 ? '+' : '−') + fmt(tidy(Math.abs(pending) * step), 3) + '…'}
-      </span>
+      </Steady>
       <button
         ref={plus}
         className="plusbtn"

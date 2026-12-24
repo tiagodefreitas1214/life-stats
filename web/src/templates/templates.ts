@@ -86,7 +86,7 @@ export const TEMPLATES: readonly Template[] = [
     icon: 'face-slightly-smiling',
     better: 'higher',
     summary: null,
-    answer: { type: 'scale', min: 1, max: 5, step: 1, when_blank: 'blank' },
+    answer: { type: 'scale', min: 1, max: 10, step: 0.25, when_blank: 'blank' },
   },
   {
     key: 'energy',
@@ -94,7 +94,7 @@ export const TEMPLATES: readonly Template[] = [
     icon: 'zap',
     better: 'higher',
     summary: null,
-    answer: { type: 'scale', min: 1, max: 5, step: 1, when_blank: 'blank' },
+    answer: { type: 'scale', min: 1, max: 10, step: 0.25, when_blank: 'blank' },
   },
   {
     key: 'stress',
@@ -102,7 +102,7 @@ export const TEMPLATES: readonly Template[] = [
     icon: 'brain',
     better: 'lower',
     summary: null,
-    answer: { type: 'scale', min: 1, max: 5, step: 1, when_blank: 'blank' },
+    answer: { type: 'scale', min: 1, max: 10, step: 0.25, when_blank: 'blank' },
   },
   {
     key: 'meditation',
