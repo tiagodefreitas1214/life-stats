@@ -3,9 +3,16 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+/** The log measured, in words: "five years of made-up days", or "365 made-up days of 200 metrics". */
+export function logIn({ days, metrics }) {
+  const span = days === 1825 ? 'five years of made-up days' : `${days} made-up days`;
+  return metrics ? `${days} made-up days of ${metrics} metrics` : span;
+}
+
 export default class PerfReporter {
   rows = [];
   runs = 0;
+  log = { days: 1825, metrics: 0 }; // which made-up log was measured: the demo's five years, unless asked otherwise
 
   onBegin(config) {
     this.out = join(dirname(config.configFile), 'test-results', 'perf.json');
@@ -16,6 +23,7 @@ export default class PerfReporter {
       if (a.name !== 'perf' || !a.body) continue;
       const part = JSON.parse(a.body.toString('utf8'));
       this.runs = part.runs;
+      this.log = { days: part.days, metrics: part.metrics };
       this.rows.push(...part.rows);
     }
   }
@@ -29,10 +37,16 @@ export default class PerfReporter {
     const widths = table[0].map((_, i) => Math.max(...table.map((row) => String(row[i]).length)));
     const line = (row) =>
       row.map((cell, i) => (i < 2 ? String(cell).padEnd(widths[i]) : String(cell).padStart(widths[i]))).join('  ');
-    console.log(`\nMedians of ${this.runs} runs, five years of made-up days:\n`);
+    console.log(`\nMedians of ${this.runs} runs, ${logIn(this.log)}:\n`);
     for (const row of table) console.log('  ' + line(row));
     mkdirSync(dirname(this.out), { recursive: true });
-    const saved = { date: new Date().toISOString(), status: result.status, runs: this.runs, rows: this.rows };
+    const saved = {
+      date: new Date().toISOString(),
+      status: result.status,
+      runs: this.runs,
+      ...this.log,
+      rows: this.rows,
+    };
     writeFileSync(this.out, JSON.stringify(saved, null, 2) + '\n');
     console.log(`\nSaved in ${this.out}\n`);
   }
