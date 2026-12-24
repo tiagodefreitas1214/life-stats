@@ -3,7 +3,7 @@
 // the new views keep, rather than by the old views' ids and classes.
 import { TABS, choose, expect, openView, selectedTab, test, useSettings } from './fixtures';
 
-test('every tab opens, and the address brings you back to it after a reload', async ({ page }) => {
+test('every section opens, and the address brings you back to it after a reload', async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Sections' });
   for (const { view, name } of TABS) {

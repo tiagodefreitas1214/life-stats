@@ -186,6 +186,13 @@ test('Everything logged is drawn again when what it shows can change, not for a 
   }
 });
 
+test('the screen has its name, and a plain link to Records', () => {
+  open();
+  expect(screen.getByRole('heading', { name: 'Stats' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Records' }));
+  expect(showView).toHaveBeenCalledWith('records', undefined);
+});
+
 test('"Days with nothing logged: 1 of 30" under the range, with the ones skipped whole, and a way to Missing data', async () => {
   open();
   fireEvent.click(screen.getByRole('button', { name: 'Last month' }));

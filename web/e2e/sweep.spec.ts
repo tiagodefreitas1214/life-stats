@@ -1,9 +1,9 @@
-// The closing check of Phase 5 (step 5.14), on the demo: every tab and every dialog, in light and in dark, at 390 px
+// The closing check of Phase 5 (step 5.14), on the demo: every view and every dialog, in light and in dark, at 390 px
 // and at full width. Nothing is wider than the window, so the page only scrolls up and down; every button, link and
 // field has a name a screen reader can say; and with the keyboard alone, Tab goes through each view and each dialog
 // without the focus landing on something hidden or getting stuck.
 import type { Locator, Page } from '@playwright/test';
-import { TABS, expect, openView, test, useSettings } from './fixtures';
+import { VIEWS, expect, openView, selectedTab, test, useSettings } from './fixtures';
 
 const WIDTHS = [390, 1280] as const;
 const MODES = ['light', 'dark'] as const;
@@ -126,11 +126,11 @@ async function dialogs(page: Page, label: string, keyboard: boolean) {
 
 for (const mode of MODES) {
   for (const width of WIDTHS) {
-    test(`every tab and dialog in ${mode} at ${width} px: nothing sideways, every control named`, async ({ page }) => {
+    test(`every view and dialog in ${mode} at ${width} px: nothing sideways, every control named`, async ({ page }) => {
       test.setTimeout(300_000);
       await page.setViewportSize({ width, height: 900 });
       if (mode === 'dark') await useSettings(page, { mode });
-      for (const { view, name } of TABS) {
+      for (const { view, name } of VIEWS) {
         await openView(page, view === 'stats' ? 'stats&range=3m' : view);
         await check(page, `${name}, ${mode}, ${width} px`, '#view-' + view);
       }
@@ -144,9 +144,9 @@ test('with the keyboard alone: Tab goes through every view and every dialog, nev
 }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const { view } of TABS) {
+  for (const { view } of VIEWS) {
     await openView(page, view);
-    await page.locator('#tab-' + view).focus();
+    await selectedTab(page).focus();
     await tabThrough(page, 'body', 40);
   }
   await dialogs(page, 'keyboard', true);

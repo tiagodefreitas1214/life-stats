@@ -308,7 +308,7 @@ value you logged.
   npm run build         # web/dist/, the built page
   npm run check         # types, lint, formatting, unit tests and build, as CI runs them
   npm run e2e           # end-to-end tests on the built page (port 8790), each on a new database filled with
-                        # the demo, in Edge on Windows; they also save screenshots of every tab in each style to
+                        # the demo, in Edge on Windows; they also save screenshots of every view in each palette to
                         # test-results/screenshots/
   ```
 

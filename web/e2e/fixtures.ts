@@ -23,16 +23,25 @@ export const test = base.extend<{ demoDays: number | null; page: Page }>({
 });
 export { expect };
 
+/** The sections of the bar, in its order. */
 export const TABS = [
   { view: 'today', name: 'Log' },
   { view: 'stats', name: 'Stats' },
-  { view: 'records', name: 'Records' },
   { view: 'timeline', name: 'Timeline' },
-  { view: 'missing', name: 'Missing data' },
   { view: 'settings', name: 'Settings' },
 ] as const;
 
-/** The tab that is open: the one the tab bar marks with aria-selected. */
+/** Every view: the sections, and the two that are opened from inside one of them. */
+export const VIEWS = [
+  ...TABS,
+  { view: 'records', name: 'Records' },
+  { view: 'missing', name: 'Missing data' },
+] as const;
+
+/** Press a section's button in the bar, as a person would. */
+export const openTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
+
+/** The section that is open: the one the bar marks with aria-selected. */
 export const selectedTab = (page: Page) => page.locator('[role="tab"][id^="tab-"][aria-selected="true"]');
 
 /** Choose on the Settings tab, by the group's and the choice's visible names, and wait until it is saved. */
@@ -60,12 +69,12 @@ export async function useSettings(page: Page, settings: Record<string, string>) 
   }
 }
 
-/** Open a tab by its address, as a reload or a bookmark would, and wait until its data has loaded. */
+/** Open a view by its address, as a reload or a bookmark would, and wait until its data has loaded. */
 export async function openView(page: Page, view: string) {
   await page.goto('/#' + view);
   await page.reload(); // a change of hash alone doesn't reload the page, and the page reads the hash as it loads
   const name = view.split('&')[0]!;
-  await expect(selectedTab(page)).toHaveAttribute('id', 'tab-' + name); // by its id: the page may be in Spanish
+  await expect(page.locator('#view-' + name)).toBeVisible();
   await loaded(page, name);
 }
 

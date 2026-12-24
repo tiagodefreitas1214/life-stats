@@ -215,7 +215,7 @@ body {
 .wrap {
   max-width: 1160px;
   margin: 0 auto;
-  padding: 24px 16px 64px;
+  padding: 24px 16px calc(64px + var(--bar-bottom));
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -268,12 +268,33 @@ code {
 }
 
 /* header + tabs */
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+/* The room the bar takes: at the top on a laptop, at the bottom on a phone. What sticks, scrolls into view or stands
+   at an edge of the window keeps clear of it. */
+:root {
+  --bar-top: 64px;
+  --bar-bottom: 0px;
+}
+html {
+  scroll-padding: calc(var(--bar-top) + 8px) 0 calc(var(--bar-bottom) + 8px);
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--page) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+.topbar-in {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 14px 20px;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 1160px;
+  height: calc(var(--bar-top) - 1px); /* its line below is the last pixel */
+  margin: 0 auto;
+  padding: 0 16px;
 }
 .brand {
   display: inline-flex;
@@ -281,37 +302,53 @@ code {
   gap: 10px;
 }
 .brand svg {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex: none;
   color: var(--main);
 }
 .brand span {
-  font-size: calc(24px * var(--text-scale));
+  font-size: calc(17px * var(--text-scale));
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.2;
+  white-space: nowrap;
 }
+/* On a laptop: the sections in a pill in the middle of the window, and the gear at the end of the line. */
 .tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  background: var(--card);
-  border: 1px solid var(--edge);
-  border-radius: calc(var(--radius-field) + 4px);
-  padding: 4px;
-  box-shadow: var(--shadow);
+  grid-column: 2 / 4;
+}
+.tabs,
+.tablist {
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
 }
 .tablist {
-  display: contents;
-} /* the tab list's role, without a box: the nav still lays out the tabs */
+  grid-column: 1 / -1;
+}
+.tabs-pill {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
 .tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 18px;
   border: 0;
+  border-radius: var(--round);
   background: transparent;
-  border-radius: var(--radius-field);
-  padding: 7px 13px;
-  font-weight: 600;
-  font-size: calc(14px * var(--text-scale));
   color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
 }
 .tabs button:hover {
   color: var(--text);
@@ -320,6 +357,110 @@ code {
   background: var(--lit);
   color: var(--on-main);
   box-shadow: var(--lit-shadow);
+}
+.tab-icon {
+  display: grid;
+  place-items: center;
+}
+.tab-icon .ui-icon {
+  width: 20px;
+  height: 20px;
+}
+.tablist > button {
+  justify-self: end;
+  padding: 0;
+}
+.tablist > button .tab-icon .ui-icon {
+  width: 24px;
+  height: 24px;
+}
+.tablist > button .tab-word {
+  display: none;
+}
+/* On a phone: a card along the bottom, each section an icon over its word. */
+@media (max-width: 640px) {
+  :root {
+    --bar-top: 0px;
+    --bar-bottom: 80px;
+  }
+  .topbar {
+    position: static;
+    border: 0;
+    background: none;
+    backdrop-filter: none; /* a blur here would hold the fixed bar inside the header */
+  }
+  .topbar-in {
+    height: auto;
+    padding-top: 16px;
+  }
+  .topbar.with-tabs .topbar-in {
+    display: contents;
+  }
+  .topbar.with-tabs .brand {
+    display: none;
+  }
+  .wrap {
+    padding-top: 16px;
+    padding-bottom: calc(24px + var(--bar-bottom));
+  }
+  .tabs {
+    display: block;
+    position: fixed;
+    inset: auto 8px 8px;
+    z-index: 20;
+    padding: 6px 2px;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow-raised);
+  }
+  .tablist {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+  .tabs-pill {
+    display: contents;
+  }
+  .tabs button,
+  .tablist > button {
+    flex-direction: column;
+    justify-self: stretch;
+    gap: 2px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0;
+    border-radius: var(--radius-field);
+    font-size: calc(12px * var(--text-scale));
+    line-height: 1.35;
+  }
+  .tabs button[aria-selected='true'] {
+    background: none;
+    box-shadow: none;
+    color: var(--main);
+    font-weight: 600;
+  }
+  .tab-icon {
+    width: 52px;
+    height: 32px;
+    border-radius: var(--round);
+  }
+  .tab-icon .ui-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .tabs button[aria-selected='true'] .tab-icon {
+    background: var(--lit);
+    color: var(--on-main);
+    box-shadow: var(--lit-shadow);
+  }
+  .tablist > button .tab-word {
+    display: inline;
+  }
+  .tab-word {
+    letter-spacing: -0.02em; /* so “Estadísticas” still fits at 360 px once there are five */
+    white-space: nowrap;
+  }
 }
 .view {
   display: flex;
@@ -456,8 +597,7 @@ textarea {
   box-shadow: var(--shadow);
 }
 .metric .top {
-  display: flex;
-  flex-wrap: nowrap; /* not the header's wrap: the card's menu stays at its top right, however long the hint */
+  display: flex; /* on one line: the card's menu stays at its top right, however long the hint */
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
@@ -737,10 +877,10 @@ details[open] > .fold .ui-icon {
   background: color-mix(in srgb, var(--met) 18%, var(--card));
   border-color: transparent;
 }
-/* The category bar sticks to the top. The page shows through it until it is stuck over the cards. */
+/* The category bar sticks under the sections. The page shows through it until it is stuck over the cards. */
 .catnav {
   position: sticky;
-  top: 0;
+  top: var(--bar-top);
   z-index: 5;
   container-type: scroll-state;
   margin: -10px -16px;
@@ -2412,6 +2552,27 @@ html:active-view-transition-type(tab) .view:not([hidden]) {
 html:active-view-transition-type(day-back, day-forward) #metrics {
   view-transition-name: daygrid;
 }
+/* The bar is a layer of its own while something under it moves, or that would be drawn over it. */
+html:active-view-transition-type(tab, day-back, day-forward) .topbar {
+  view-transition-name: bar;
+}
+@media (max-width: 640px) {
+  html:active-view-transition-type(tab, day-back, day-forward) .topbar {
+    view-transition-name: none;
+  }
+  html:active-view-transition-type(tab, day-back, day-forward) .tabs {
+    view-transition-name: bar;
+  }
+}
+::view-transition-group(bar) {
+  animation: none;
+}
+::view-transition-old(bar) {
+  display: none;
+}
+::view-transition-new(bar) {
+  animation: none;
+}
 ::view-transition-group(page),
 ::view-transition-group(daygrid) {
   animation-duration: 0s;
@@ -3389,7 +3550,7 @@ form.ed-body .del-actions {
 .noticebar {
   position: fixed;
   left: 50%;
-  bottom: 16px;
+  bottom: calc(16px + var(--bar-bottom));
   z-index: 30;
   transform: translateX(-50%);
   width: min(560px, calc(100vw - 24px));
@@ -3420,13 +3581,13 @@ form.ed-body .del-actions {
   /* The range stays reachable while you scroll through the charts. */
   .rangebar {
     position: sticky;
-    top: 8px;
+    top: calc(var(--bar-top) + 8px);
     z-index: 6;
   }
   #chart-panel,
   #corr-panel,
   #corr-detail {
-    scroll-margin-top: 150px;
+    scroll-margin-top: 142px;
   }
 }
 @media (max-width: 520px) {
@@ -3435,9 +3596,6 @@ form.ed-body .del-actions {
   }
   .panel {
     padding: 14px 12px;
-  }
-  .brand span {
-    font-size: calc(21px * var(--text-scale));
   }
 }
 

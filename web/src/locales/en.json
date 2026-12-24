@@ -408,6 +408,7 @@
     "days_other": "previous {{count}} days"
   },
   "stats": {
+    "heading": "Stats",
     "summary": "{{from}} – {{to}} · {{days}}, {{logged}} logged. Each metric counts from its own first day.",
     "from": "From",
     "to": "To",

@@ -218,7 +218,8 @@ test('the category bar lets the page show at the top, and has a background only 
   expect(await hasBackground()).toBe(false);
 
   await page.evaluate(() => window.scrollTo(0, 1500));
-  await expect.poll(async () => (await bar.boundingBox())?.y).toBeLessThan(1); // stuck at the top
+  const sections = (await page.locator('.topbar').boundingBox())!;
+  await expect.poll(async () => (await bar.boundingBox())?.y).toBeCloseTo(sections.y + sections.height, 0); // stuck under the sections
   await expect.poll(hasBackground).toBe(true);
 
   await page.evaluate(() => window.scrollTo(0, 0));

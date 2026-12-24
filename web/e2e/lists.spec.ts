@@ -3,9 +3,8 @@
 // open, "Delete the whole day" says how many values are not on screen, and deletes them too; a list deleted at once
 // comes back with Undo.
 import type { Page } from '@playwright/test';
-import { expect, openView, test } from './fixtures';
+import { expect, openTab as tab, openView, test } from './fixtures';
 
-const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
 const chips = (page: Page) => page.getByRole('group', { name: 'Which metrics to show' });
 const body = (page: Page) =>
   page.locator('#metrics section.cat').filter({ has: page.locator('.cathead', { hasText: 'Body & health' }) });
