@@ -112,7 +112,6 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - The logo's line and dot are both in the main colour.
 - Already here instead of later: the content is 1160 px wide at most, and cards have no coloured edge. The coloured
   edges of the list in Settings stay until session 3.
-- The “Jump to a category” chips stay until the Log is rebuilt (R.4c).
 
 **R.3a, interface icons**
 
@@ -199,7 +198,35 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **Deleting a metric, or the whole of a past day, never changes the logging streak.** Deleting all of today does,
   while it is still today.
 - **Water has the bar in the demo.** About one day in twenty was filled in later, so the streak has breaks to show.
-- The Log still draws today's controls with the new rule. The new bar, rows and streak come in R.4c and R.4d.
+- The Log kept its old controls, with the new rule, until R.4c.
+
+**R.4c, rows and answering**
+
+- **Built in two parts:** the rows and how they are answered first, then from the ring to Stats.
+- **One press answers** a tick, two words, “+1”, a button per value and a level; the last two close their row. Pressing
+  the chosen one again takes the answer back.
+- **In an open row,** the check keeps what is shown and closes. A default or the last value is stored that way, only
+  when kept. The cross closes with nothing stored.
+- **Clear is only for numbers and bars.** It has its own place in the open row, kept while there is nothing to clear, so
+  nothing moves under the finger.
+- **A +1 metric** has its total and “+1” in one pill. The total is quiet while it is only the default, and pressing it
+  opens the row to type it. Undo is an icon before them, only while there is a tap to undo. Taps still being saved
+  show as a turning circle after 0.4 seconds.
+- **“+1” is for steps of one.** Another step says its size and unit: “+250 ml”.
+- **Two words** take a line of their own on a phone, under the name.
+- **The menu opens from the name,** with the metric's description and its whole line at the top.
+- **What is cut first:** the state's sign and word are always whole. What is only said besides (“this month”) goes
+  first, whole, and then the numbers are cut with “…”.
+- **An average with a limit** says the average and “at most 4 h”, in place of what is left, which nobody can read in an
+  average.
+- **A mark in place of the numbers** when the day can't be read as the rest: another unit, outside its limits, or not
+  readable.
+- **The focus goes into the opened box** with a mouse or a pen. With a finger it doesn't, so the keyboard doesn't cover
+  the quick values.
+- **“Next: Journal”** also opens Journal's row.
+- **Times read “7 h 45”** in the rows only. The rest of the app keeps 7:45 until its screens are drawn again.
+- **In the creator,** screen 2 shows open what opens in the row, and screen 4's preview is the closed row.
+- Two columns, folding, the count of each category and its new head come in R.4d.
 
 ## To check by hand
 

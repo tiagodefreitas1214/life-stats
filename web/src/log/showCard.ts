@@ -1,11 +1,12 @@
-// Going to a metric's card on the Log: after the creator or the editor saves it, and from "Next" on another card.
+// Going to a metric's row on the Log: after the creator or the editor saves it, and from "Next" on another row.
 import { scrollToView } from '../util';
 
-/** A card's control: its value box, its buttons, its slider. Not its ⋯ menu, whose choices a closed menu hides. */
-export const CARD_CONTROL = '.answer :is(input, button, select, textarea)';
+/** What answers a row: the button at its end, or its number while it is open. Not its menu, whose choices are hidden. */
+export const rowControl = (row: ParentNode): HTMLElement | null =>
+  row.querySelector<HTMLElement>('.answer .tap-add') ?? row.querySelector<HTMLElement>('.answer :is(input, button)');
 
 /**
- * After saving a metric: once its card is drawn, scroll to it and put the focus on its control. The Log may draw it a
+ * After saving a metric: once its row is drawn, scroll to it and put the focus on its control. The Log may draw it a
  * few frames later (the first metric, saved on the welcome screen, brings the tabs first), so it looks again each frame
  * for up to two seconds; a card drawn but hidden (the Log not open, an edit from Settings) is left alone.
  */
@@ -18,6 +19,6 @@ export function showCard(id: string, until = performance.now() + 2000): void {
     }
     if (node.closest('[hidden]')) return;
     scrollToView(node, 'center');
-    node.querySelector<HTMLElement>(CARD_CONTROL)?.focus({ preventScroll: true });
+    rowControl(node)?.focus({ preventScroll: true });
   });
 }

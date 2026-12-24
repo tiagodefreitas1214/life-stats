@@ -91,21 +91,24 @@ test('Choose fills every screen and opens screen 4; Save makes it in its groupâ€
   expect(categories.find((c) => c.id === made.metric.category_id)).toMatchObject({ key: 'mind', name: '' });
 });
 
-test('Mood opens with the slider, 1 to 10 in 0.25s; its range and step can still change before saving', async () => {
+test('Mood opens with the bar, 1 to 10 in 0.25s; its range and step can still change before saving', async () => {
   await act(() => openCreator());
   type('mood');
   press('Choose the template Mood');
   const preview = () => within(screen.getByRole('region', { name: 'Preview' }));
+  const rate = () => fireEvent.click(preview().getByRole('button', { name: 'Rate: Mood' }));
+  rate();
   const slider = preview().getByRole('slider', { name: 'Mood' }) as HTMLInputElement;
   expect([slider.min, slider.max, slider.step]).toEqual(['1', '10', '0.25']);
   fireEvent.click(preview().getByRole('button', { name: 'Increase Mood' })); // from the middle, 5.5
-  expect(preview().getByText('5.75')).toBeTruthy();
+  expect((preview().getByRole('textbox', { name: 'Mood' }) as HTMLInputElement).value).toBe('5.75');
 
   press('2 Answer');
   const box = (name: string) => screen.getByRole('textbox', { name }) as HTMLInputElement;
   fireEvent.change(box('Highest'), { target: { value: '5' } });
   fireEvent.change(box('Step'), { target: { value: '1' } });
   press('4 Save');
+  rate();
   expect(preview().queryByRole('slider')).toBeNull();
   expect(preview().getAllByRole('button', { name: /^[1-5]$/ })).toHaveLength(5);
   await save();

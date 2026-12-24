@@ -4,7 +4,7 @@
 // other way in: open the demo, then "Start my own", which asks once and comes back to the welcome screen, in the
 // language chosen before.
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, numberIn, rowSays, test } from './fixtures';
 
 test.use({ demoDays: null }); // a new database, as a new user's
 
@@ -21,13 +21,12 @@ async function firstValue(page: Page, words: { group: string; metric: string; sa
   // The Log opens on the new card, which it draws a moment after the tabs come: the focus is on its control.
   await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[id^="card-"] .answer'))).toBe(true);
 
-  const box = page.getByRole('textbox', { name: words.metric, exact: true });
-  await expect(box).toBeVisible();
+  const box = await numberIn(page, words.metric);
   await box.fill('6000');
   await expect(page.getByRole('status').filter({ hasText: words.saved })).toBeVisible();
   await page.reload();
   await expect(tabs(page)).toBeVisible();
-  await expect(page.getByRole('textbox', { name: words.metric, exact: true })).toHaveValue('6000');
+  await expect(rowSays(page, words.metric)).toHaveText(/^6,?000 (steps|pasos)$/);
 }
 
 test('an empty app opens on the welcome screen; a template leads to a first value, kept after a reload', async ({

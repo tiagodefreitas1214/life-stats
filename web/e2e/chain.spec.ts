@@ -46,14 +46,16 @@ test('Water after Coffee: once Coffee has a +1, "Next: Water" takes the focus to
   const coffee = card(page, 'Coffee');
   const next = coffee.getByRole('button', { name: 'Next: Water' });
   await expect(next).toHaveCount(0);
-  await coffee.getByRole('button', { name: 'Add 1 to Coffee' }).click();
+  await coffee.getByRole('button', { name: 'Add 1: Coffee' }).click();
   await expect(next).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await next.focus();
   await page.keyboard.press('Enter');
   const water = card(page, 'Water');
-  await expect.poll(() => water.locator('.answer').evaluate((n) => n.contains(document.activeElement))).toBe(true);
-  await water.locator('.answer input').first().fill('2');
+  // Its row opens, ready to answer.
+  await expect(water).toHaveClass(/is-open/);
+  await expect.poll(() => water.evaluate((n) => n.contains(document.activeElement))).toBe(true);
+  await water.getByRole('textbox').fill('2');
   await expect(next).toHaveCount(0);
 });
 

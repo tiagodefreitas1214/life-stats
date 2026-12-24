@@ -16,13 +16,17 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
 
 ## What it does
 
-- **Log** — one short entry per day, grouped by category: yes/no habits, counters, hours, and ratings on a
-  slider. Changes save as you go, with this week's progress against your goal under each metric. A day with
-  nothing logged shows what it would count as (a 0, a "Not done", the lowest level) as a dashed suggestion, stored
-  only once you press it.
-  - A metric counted with **+1** (cups of coffee, glasses of water) shows the day's total and a **+1** button: each
-    tap is saved on its own, so quick taps all count, and taps still being saved show beside the total ("+2…").
-    Typing a total in the box corrects it, and **Undo +1** takes back the taps made since the last correction.
+- **Log** — one row per metric, grouped by category, each answered in place: a tick, two words, **+1**, or a
+  button that opens the row, one at a time, on its buttons, its bar or its number. Changes save as you go.
+  - **The ring** beside the name shows how the goal is going, with a sign and a word (a check for met, "Behind", "Not
+    reached"), and the line under the name says it in numbers: "1 of 5 h this week". A metric without a goal has a
+    small drawing of its last seven days there.
+  - What a day with nothing logged would count as (a 0, a "No", the lowest level) shows quiet, and is stored only
+    once you keep or change it. Opening a row stores nothing.
+  - A number offers up to four of the values you use most, once there are enough to choose from.
+  - A metric counted with **+1** (cups of coffee, glasses of water) shows the day's total beside the **+1** button:
+    each tap is saved on its own, so quick taps all count. Pressing the total corrects it, and the undo button beside
+    it takes back the taps made since the last correction.
 - **Stats** — any range, from this week to all time: every metric over time (and two side by side), a card
   per metric with its change against the previous period, months and weekdays at a glance, and
   **how your metrics move together**, with the honest caveats a correlation needs.
@@ -134,21 +138,21 @@ value you logged.
      - levels: 2 to 10 named steps, the lowest first.
   3. **A goal, or none:** reach, stay under, stay between, a total, an average, a number of days, or "none at all".
      Each has its period and an optional ideal, and shows an example in your own unit.
-  4. **Preview and save:** the card as the Log will draw it and a line of Stats. Then whether it is required, what a
+  4. **Preview and save:** the row as the Log will draw it and a line of Stats. Then whether it is required, what a
      day with nothing logged shows, its category (or "New category…", a name and a colour, made with the metric
      when you save), an icon (about 60, found by a word in English or Spanish), a
      colour (one of 8, or its category's), whether it is **Important** (it comes first in its category on the Log and
      in Missing data, marked "Important" with a pin; from the sixth one a sentence says that if everything is important,
      nothing is, and never stops the save), and under "More" its short name, hint, which way is good, how it sums up
      and its first day.
-- **Icons** show beside the metric's name on its Log card, its Stats card and chart, the Timeline's month in numbers
+- **Icons** show beside the metric's name on its Log row, its Stats card and chart, the Timeline's month in numbers
   and Settings → Metrics. A level's name can be an emoji ("😀"); one with no letter or digit needs a description,
   which a screen reader reads.
 - **Colours** draw the metric's icon, its card's edge, its chart line and its row in Settings, always beside its
   name. A metric without one takes its category's: the category's own, else one of the first five by its place;
   "Other" is grey. The 8 colours have one shade in light mode and one in dark, each at least 3:1 against the page,
   the cards and the controls in every palette (a test checks all 8 looks); they never colour text.
-- **Change one** with Edit, in each Log card's menu or in Settings → Metrics. From the editor, a metric can also be
+- **Change one** with Edit, in each Log row's menu (press its name) or in Settings → Metrics. From the editor, a metric can also be
   archived or deleted; with changes not saved, it asks about those first.
   - The editor opens on the last screen, and the step bar reaches every screen.
   - Before you save, it says what will change, with counts from your log ("22 days from 1 Dec were logged on 0 to
@@ -180,23 +184,23 @@ value you logged.
   how many required metrics the list hides that are still to answer, with "Show all" (no line when none are). With a list open, "Delete the whole day"
   still deletes every metric's values that day, and its question says how many are not on screen. Deleting a list
   never touches a metric: it happens at once, with Undo. A metric deleted and then restored is back in its lists.
-- **History,** in each card's menu and in Settings → Metrics: every change, newest first, each field before and
+- **History,** in each row's menu and in Settings → Metrics: every change, newest first, each field before and
   after.
   - **Undo** first says what it will do, with the same counts as an edit, and names what stays because a later
     change set it again.
   - An undo is a change of its own, so it can be undone too.
   - An undo that would no longer fit (a later change built on it) says which change to undo first, and writes
     nothing.
-- **Archive,** in each card's menu, in each metric's and category's row in Settings → Metrics and at the end of
+- **Archive,** in each Log row's menu, in each metric's and category's row in Settings → Metrics and at the end of
   the editor ("Archive this metric"), happens at once: a message says what happened, with
   **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in Missing data; it stays in
   Stats, Records and the Timeline (marked "Archived") and in the exports. Settings → Metrics → Archived lists it, with
   Unarchive.
   - **A category** is archived with its metrics, and Unarchive brings back exactly those, not one archived on its own
     before. Unarchiving one of its metrics alone brings the category back with only that one.
-- **Pause,** in each card's menu ("Pause…"), on each category's head on the Log, and "Pause everything…" under the
-  Log's cards and in Settings → Metrics: from today or a past day, until a day you choose (it may be a later one) or
-  until you resume it. A paused card is greyed, says "Paused until 5 Jan" (or "Paused"), and has **Resume** while
+- **Pause,** in each Log row's menu ("Pause…"), on each category's head on the Log, and "Pause everything…" under the
+  Log's rows and in Settings → Metrics: from today or a past day, until a day you choose (it may be a later one) or
+  until you resume it. A paused row is greyed, says "Paused until 5 Jan" (or "Paused"), and has **Resume** while
   the pause covers today; it can still be answered. A paused day is never asked for, in Missing data either, and
   goals and streaks neither add nor break on it. A value you log on one stays, and counts in averages, totals and
   charts, and toward its week or month, which then counts only if met. For a "none at all" goal, a slip logged on a
@@ -204,7 +208,7 @@ value you logged.
   how many. Resume makes yesterday the last paused day. The message offers **Undo**; Pause and Resume are each an
   entry in History. Pausing past days never touches a value.
 - **After…** (screen 4, under More, "Comes after"): one metric this one follows, such as Journal after Coffee. Once
-  Coffee has a value or a Yes on the Log, its card says **Next: Journal**, which takes you to Journal's card. It
+  Coffee has a value or a Yes on the Log, its row says **Next: Journal**, which opens Journal's row. It
   never moves the page or opens anything by itself, and doesn't show when Journal is answered, skipped, paused or
   archived. A metric can't come after itself, and a circle is refused with the metrics on it named. Deleting either
   hides the chain until it is restored; erasing either removes it.
@@ -279,7 +283,7 @@ value you logged.
   nothing logged at all, in runs ("4 Dec to 6 Dec, 3 days"), from where your data starts to yesterday; **Nothing to
   add** skips a run whole, and **Ask again** under Skipped brings a day back. A day skipped whole, or with
   everything paused, isn't listed.
-- **Skip** means "it wasn't due, or I couldn't"; No or 0 means "I didn't do it". Each card's menu has **Skip**
+- **Skip** means "it wasn't due, or I couldn't"; No or 0 means "I didn't do it". Each row's menu has **Skip**
   while nothing is logged that day, and the Log's foot has **Skip this day** (with a list open, "Skip the whole
   day": every metric, not only the list's). A skipped day neither adds to nor breaks a goal or a streak, and a value
   logged on it always wins. Stats says under the range how many of its days, from where your data starts to

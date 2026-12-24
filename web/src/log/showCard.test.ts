@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 // After a save, the focus goes to the card's control once the card is drawn, even some frames later (the first metric
-// on the welcome screen brings the tabs first); never to a choice its closed ⋯ menu hides; and not to a hidden card.
+// on the welcome screen brings the tabs first); never to a choice its closed menu hides; and not to a hidden card.
 import { afterEach, expect, test, vi } from 'vitest';
 import { showCard } from './showCard';
 
 const CARD = `
   <div class="metric" id="card-walks">
-    <details class="cardmenu"><summary>Menu</summary><div><button type="button">Edit</button></div></details>
-    <div class="answer"><input aria-label="Walks" /></div>
+    <details class="menu"><summary>Walks</summary><div><button type="button">Edit</button></div></details>
+    <div class="answer"><button type="button" aria-label="Add: Walks">Add</button></div>
   </div>`;
 
 afterEach(() => (document.body.innerHTML = ''));
@@ -20,7 +20,7 @@ test('a card drawn some frames after the save takes the focus on its control, no
   await new Promise((done) => setTimeout(done, 150)); // several frames, as the Log takes to draw a first metric
   expect(document.activeElement).toBe(document.body);
   document.getElementById('log')!.innerHTML = CARD;
-  await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Walks'));
+  await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Add: Walks'));
 });
 
 test('a card the Log draws hidden (another tab open) is left alone', async () => {

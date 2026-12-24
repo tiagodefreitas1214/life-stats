@@ -209,7 +209,7 @@ test('a change on the Log, and its save', async ({ page }, testInfo) => {
   await open(page, '', FIRST.log!);
   const samples: Record<string, Sample[]> = { 'Coffee +1 or Undo +1, with the save': [] };
   for (let i = 0; i < RUNS; i++) {
-    const label = i % 2 ? 'Undo the last +1 of Coffee' : 'Add 1 to Coffee';
+    const label = i % 2 ? 'Undo the last +1 of Coffee' : 'Add 1: Coffee';
     // 1.5 s: a tap is written at once, but the window stays the one of the typed values' autosave (600 ms) and its
     // redraw, so the rows compare
     samples['Coffee +1 or Undo +1, with the save']!.push(

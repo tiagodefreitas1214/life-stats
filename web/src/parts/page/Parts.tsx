@@ -1,7 +1,7 @@
 // Every part of the interface in every state it has (design.md, "Parts and movement"). What the mouse or the keyboard
 // would show is drawn with data-show, which parts.css answers for this page alone; everything else is the real part,
 // and works.
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { TestMetric } from '../../testing/metric';
 import type { MetricVersionRow } from '../../model/types';
 import { Bar } from '../Bar';
@@ -9,10 +9,11 @@ import { Button, IconButton } from '../Button';
 import { Chip, Choice, Switch, Tick } from '../choices';
 import { Field } from '../Field';
 import { Menu, MenuItems, type MenuItem } from '../Menu';
-import { RowButton } from '../RowButton';
+import { RowButton, TapButtons } from '../RowButton';
 import { Sheet } from '../Sheet';
 import { Card, ChartFrame, Message } from '../surfaces';
 import { Rings } from './Rings';
+import { Rows } from './Rows';
 
 const nothing = () => {};
 
@@ -44,14 +45,22 @@ const STATES = [
 ] as const;
 
 const version = (p: Partial<MetricVersionRow>) => new TestMetric().version('2026-01-01', p);
-/** One metric for each way to answer, with an answer of its own. */
+/** One metric for each way to answer with a button that opens the row, with an answer of its own. */
 const ROWS: [string, MetricVersionRow, string][] = [
   ['Amount', version({ type: 'number', unit: 'km' }), '6.5 km'],
-  ['Time', version({ type: 'number', unit: 'h', time_format: 'hm' }), '7 h 45 min'],
-  ['+1', version({ type: 'number', input: 'increment', increment: 1 }), '3'],
-  ['+1 of a step', version({ type: 'number', input: 'increment', increment: 250, unit: 'ml' }), '1,250 ml'],
+  ['Time', version({ type: 'number', unit: 'h', time_format: 'hm' }), '7 h 45'],
   ['Rating', version({ type: 'scale', min: 0, max: 10, step: 1 }), '7'],
   ['Levels', version({ type: 'level' }), 'OK'],
+];
+const KEPT = version({ type: 'number', unit: 'kg', decimals: 1 });
+/** A metric counted with +1, in its own step: today's total, logged or only the default, and what +1 can say. */
+const TAPS: [string, Partial<MetricVersionRow>, Partial<ComponentProps<typeof TapButtons>>][] = [
+  ['+1, none yet', { increment: 1 }, { total: '0', logged: false }],
+  ['+1', { increment: 1 }, {}],
+  ['+1 of a step', { increment: 250, unit: 'ml' }, { total: '1,250', widest: ['8,888'] }],
+  ['+1, its row open', { increment: 1 }, { open: true }],
+  ['+1, saving', { increment: 1 }, { saving: 'Saving' }],
+  ['+1, at its highest', { increment: 1 }, { full: 'At its highest' }],
 ];
 
 const MENU: readonly MenuItem[] = [
@@ -101,6 +110,29 @@ export function Parts() {
               <RowButton metric={name} version={v} answer={null} />
               <RowButton metric={name} version={v} answer={answer} />
             </span>
+          </State>
+        ))}
+        <State name="A default or the last value">
+          <RowButton metric="Weight" version={KEPT} answer={null} shows="72.8 kg" />
+        </State>
+        <State name="Its row open">
+          <span className="pair">
+            <RowButton metric="Weight" version={KEPT} answer={null} open />
+            <RowButton metric="Weight" version={KEPT} answer="72.8 kg" open widest={['888.8 kg']} />
+          </span>
+        </State>
+        {TAPS.map(([name, v, props]) => (
+          <State key={name} name={name}>
+            <TapButtons
+              metric={name}
+              version={version({ type: 'number', input: 'increment', ...v })}
+              total="3"
+              logged
+              widest={['88']}
+              onTotal={nothing}
+              onAdd={nothing}
+              {...props}
+            />
           </State>
         ))}
         <State name="A long name">
@@ -240,6 +272,7 @@ export function Parts() {
         </State>
       </Group>
       <Rings />
+      <Rows />
       {sheet ? (
         <Sheet
           title="A sheet"

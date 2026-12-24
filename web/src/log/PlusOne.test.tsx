@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // A metric counted with +1 on the Log, on the fake repository: quick taps all count, even with another metric saved in
-// the middle; the box is the hand correction; Undo +1 takes back only the taps after it; taps still being written
-// show beside the total, never in it, in a box that keeps its width; at the highest value, +1 is off.
+// the middle; the total, pressed, opens the row to type it, which is the hand correction; Undo +1 takes back only the
+// taps after it; taps still being written are said apart, never in the total, which keeps its width; at the highest
+// value, +1 is off.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { loggedDay } from '../data';
@@ -9,6 +10,7 @@ import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
 import { memoryRepository, seedStore, versionOf, type EditableRows } from '../testing/fixtures';
 import { metricId } from '../testing/local';
+import { box, rowOf as card, says } from '../testing/rows';
 import { LogView } from './LogView';
 import { flushSave, getDayState, loadDay, setDayUi } from './session';
 
@@ -28,9 +30,7 @@ afterEach(async () => {
 });
 
 const save = () => act(() => flushSave());
-const card = (name: string) => screen.getByText(name, { selector: '.name' }).closest('.metric') as HTMLElement;
-const box = (name: string) => screen.getByRole('textbox', { name }) as HTMLInputElement;
-const plus = () => screen.getByRole('button', { name: 'Add 1 to Coffee' });
+const plus = () => screen.getByRole('button', { name: 'Add 1: Coffee' });
 const undo = () => screen.queryByRole('button', { name: 'Undo the last +1 of Coffee' });
 /** The day's Coffee as stored: its taps and corrections summed. */
 const stored = async () =>
@@ -39,7 +39,9 @@ const stored = async () =>
 test('20 quick taps make 20, with another metric saved in the middle, and +1 replaces − and +', async () => {
   render(<LogView />);
   expect(within(card('Coffee')).queryByRole('button', { name: 'Increase Coffee' })).toBeNull();
-  expect(plus().textContent).toBe('+1');
+  expect(plus().textContent).toBe('1'); // its plus is an icon
+  expect(says('Coffee')).toBe('0'); // the default, in quiet text
+  expect(card('Coffee').querySelector('.tap-total')!.classList.contains('is-default')).toBe(true);
   expect(undo()).toBeNull(); // nothing to take back yet
   await act(async () => {
     for (let i = 0; i < 10; i++) fireEvent.click(plus());
@@ -48,7 +50,8 @@ test('20 quick taps make 20, with another metric saved in the middle, and +1 rep
     for (let i = 0; i < 10; i++) fireEvent.click(plus());
   });
   await save();
-  expect(box('Coffee').value).toBe('20');
+  expect(says('Coffee')).toBe('20');
+  expect(card('Coffee').classList.contains('is-open')).toBe(false); // a tap opens nothing
   expect(await stored()).toBe(20);
   expect(loggedDay('2026-12-08')?.values[metricId('gym')]?.value).toBe(1);
   expect(getDayState().draft).toEqual({}); // a +1 metric never enters the draft
@@ -62,6 +65,8 @@ test('3 taps, a correction to 5, one tap: 6; Undo +1 gives 5 and goes, and the f
   render(<LogView />);
   for (let i = 0; i < 3; i++) fireEvent.click(plus());
   await save();
+  expect(says('Coffee')).toBe('3');
+  // The total opens the row to type it, as the hand correction.
   expect(box('Coffee').value).toBe('3');
   expect(undo()).not.toBeNull();
   fireEvent.focus(box('Coffee'));
@@ -82,7 +87,7 @@ test('3 taps, a correction to 5, one tap: 6; Undo +1 gives 5 and goes, and the f
   expect(await stored()).toBe(5);
 });
 
-test('taps still being written show beside the total, never in it', async () => {
+test('taps still being written are said apart, never in the total, and nothing beside it moves', async () => {
   let open: () => void = () => {};
   const gate = new Promise<void>((resolve) => (open = resolve));
   const real = repo.tap.bind(repo);
@@ -93,17 +98,16 @@ test('taps still being written show beside the total, never in it', async () => 
   render(<LogView />);
   fireEvent.click(plus());
   fireEvent.click(plus());
-  expect(box('Coffee').value).toBe(''); // nothing stored yet: the default 0 is only the placeholder
-  expect(within(card('Coffee')).getByText('+2…')).toBeTruthy();
-  // Its box is as wide as 99 taps' count, drawn unseen in its place, so "+1" beside it doesn't move as it grows.
-  const pending = card('Coffee').querySelector('.pending') as HTMLElement;
-  expect([pending.classList.contains('steady'), pending.dataset.widest]).toEqual([true, '+99…']);
+  expect(says('Coffee')).toBe('0'); // nothing stored yet: still the default
+  expect(plus().title).toBe('Taps still being saved');
+  expect(plus().querySelector('.is-saving [data-icon="loader-circle"]')).not.toBeNull();
+  // The total has the room of every total it can reach (20 cups at most), so "+1" beside it never moves.
+  expect((card('Coffee').querySelector('.tap-total .steady') as HTMLElement).dataset.widest).toBe('88');
   expect(screen.getByRole('status').textContent).toBe('Saving…');
   await act(async () => {
     open();
     await flushSave();
   });
-  expect(box('Coffee').value).toBe('2');
-  // No count still being written (the menu's "Pause…" ends with an ellipsis too: only the count's is looked for).
-  expect(within(card('Coffee')).queryByText(/^[+−-]\d+…$/)).toBeNull();
+  expect(says('Coffee')).toBe('2');
+  expect([plus().title, plus().querySelector('.is-saving')]).toEqual(['', null]);
 });

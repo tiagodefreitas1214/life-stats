@@ -149,7 +149,7 @@ test('each problem shows at its field, and Next waits until it is fixed', async 
   expect(heading()).toBe('Do you have a goal?');
 });
 
-test('the preview draws the Log’s own control; Save stores the metric, its "created" entry, and puts it on the Log', async () => {
+test('the preview draws the Log’s own row; Save stores the metric, its "created" entry, and puts it on the Log', async () => {
   await open();
   type('Name', 'Focus');
   next();
@@ -164,10 +164,12 @@ test('the preview draws the Log’s own control; Save stores the metric, its "cr
     within(group)
       .getAllByRole('button')
       .map((b) => b.textContent);
+  fireEvent.click(preview.getByRole('button', { name: 'Rate: Focus' }));
   expect(buttons(preview.getByRole('group', { name: 'Focus' }))).toEqual(['1', '2', '3', '4', '5']);
   expect(preview.getByText('Example: average 4 of 5')).toBeTruthy();
   // Trying the preview stores nothing.
   fireEvent.click(preview.getByRole('button', { name: '4' }));
+  expect(preview.getByRole('button', { name: '4, change it: Focus' })).toBeTruthy();
   expect((await repo.getDefinitions()).metrics.some((d) => d.metric.name === 'Focus')).toBe(false);
   expect(await repo.getLog()).toEqual([]);
 
@@ -182,6 +184,7 @@ test('the preview draws the Log’s own control; Save stores the metric, its "cr
   loadDay(TODAY);
   render(<LogView />);
   const card = document.getElementById('card-' + saved.metric.id)!;
+  fireEvent.click(within(card).getByRole('button', { name: 'Rate: Focus' }));
   expect(buttons(within(card).getByRole('group', { name: 'Focus' }))).toEqual(['1', '2', '3', '4', '5']);
 });
 
@@ -209,7 +212,7 @@ test('screen 4: an icon found by a word in either language, shown on the preview
   expect((icons.getByRole('radio', { name: 'Moon' }) as HTMLInputElement).checked).toBe(true);
   expect(screen.getByText('No icon for “zzz”. Try another word.')).toBeTruthy();
   const preview = screen.getByRole('region', { name: 'Preview' });
-  expect(preview.querySelector('.metric .name svg.icon')?.getAttribute('aria-hidden')).toBe('true');
+  expect(preview.querySelector('.metric .place svg.icon')).not.toBeNull();
   expect(within(preview).getByText('Rest')).toBeTruthy();
 
   await act(async () => press('Save'));
@@ -396,10 +399,14 @@ test('a rating says how it looks on the Log: one comes picked, and the control t
   expect(picked()).toBe('Buttons');
   fireEvent.click(question().getByRole('radio', { name: 'Number' }));
   expect(picked()).toBe('Number');
-  expect(tryIt().querySelector('.stepper')).toBeTruthy();
+  expect(tryIt().querySelector('.figure input')).toBeTruthy();
   next();
   next();
-  expect(document.querySelector('.ed-preview .stepper, [aria-label="Preview"] .stepper')).toBeTruthy();
+  // The preview is the row as the Log draws it: closed until it is pressed.
+  const preview = within(screen.getByRole('region', { name: 'Preview' }));
+  expect(preview.queryByRole('textbox', { name: 'Focus' })).toBeNull();
+  fireEvent.click(preview.getByRole('button', { name: 'Rate: Focus' }));
+  expect(preview.getByRole('textbox', { name: 'Focus' })).toBeTruthy();
   await act(async () => press('Save'));
   const saved = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Focus')!;
   expect(saved.versions[0]!.log_control).toBe('number');

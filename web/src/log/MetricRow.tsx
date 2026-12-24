@@ -1,0 +1,252 @@
+// One metric's row on the Log (design.md, "Answering on the Log"): how its goal is going, or its last days, in the place
+// at its start; its name, which opens its menu; one line under it, never two and never wrapped; and at its end the
+// button that answers it. What the button opens is drawn in the row, one row at a time. Under it, only where there is
+// something to do besides: Resume on a paused day, Ask again on a skipped one, and "Next: Journal" once it is answered.
+// It never says that it wasn't answered. It draws what it is given, so the Log (from the store and the open day's
+// draft) and the creator's preview (from a definition not saved yet) show the same row.
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { ImportantMark } from '../components/ImportantMark';
+import { GoalRing, RING_SIGNS, SmallDrawing } from '../components/Ring';
+import { metricVars } from '../data';
+import { Words } from '../editor/History';
+import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
+import { isImportant } from '../metrics/defs';
+import type { ReadingMark } from '../metrics/reading';
+import { Button } from '../parts/Button';
+import type { Answer } from '../repository/types';
+import { named } from '../shell/notice';
+import { finePointer, shortDate } from '../util';
+import { Clear, FIRST, RowEnd, RowPanel, type AnswerProps } from './answers';
+import { lineText, type RowLine } from './line';
+import { howAnswered, type Card, type Shown, type TapControl } from './model';
+
+export interface MetricRowProps {
+  card: Card;
+  shown: Shown;
+  /** True once the day's answer was touched: the marks of what was logged no longer apply. */
+  touched: boolean;
+  /** Its ring and the line under its name; null leaves only the answer, for the creator's "try it". */
+  line: RowLine | null;
+  onChange: (answer: Answer) => void;
+  /** Whether its answer is open, and how to open or close it: one row at a time, so whoever draws the rows knows. */
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  /** The user's usual values, for an amount that is typed. */
+  quick?: readonly number[];
+  /** The row's id on the page; the Log's is 'card-' and the metric's id. */
+  id?: string;
+  /** The metric's menu, opened by its name: given the name to show and what to say above the choices. */
+  menu?: (name: ReactNode, head: ReactNode, tooltip: string) => ReactNode;
+  /** A +1 metric on the Log: its taps not written yet, and what +1 and Undo +1 do. */
+  tapping?: TapControl;
+  /** Its colour as CSS, in place of the metric's: the preview's, for a category not saved yet. */
+  color?: string;
+  /** On a paused day: what to say ("Paused until 5 Jan"), and Resume while the pause covers today. */
+  paused?: { text: string; resume?: () => void };
+  /** On a skipped day with nothing logged: what to say, and Ask again for its own skip (step 5.11b). */
+  skipped?: { text: string; askAgain?: () => void };
+  /** The metrics that come after this one, still to answer: each a "Next: Journal" that goes to its row. */
+  next?: readonly { id: string; name: string; go: () => void }[];
+}
+
+export function MetricRow(p: MetricRowProps) {
+  const { card, shown, touched, line, open, onOpen, onChange, menu, paused, skipped, next } = p;
+  const m = card.def.metric;
+  const root = useRef<HTMLDivElement>(null);
+  /** The row was closed from inside it, or answered with one press: the focus goes back to its button. */
+  const refocus = useRef(false);
+  const how = howAnswered(card);
+  const mark = markKey(touched ? [] : card.reading.marks);
+  const keptFrom = !touched && card.reading.kind === 'last' ? card.reading.from : null;
+
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open === wasOpen.current) return;
+    wasOpen.current = open;
+    if (!open) return;
+    // With a mouse or a keyboard the control is ready to use. A finger gets no keyboard over the page unasked.
+    if (finePointer()) root.current?.querySelector<HTMLElement>(FIRST)?.focus({ preventScroll: true });
+    root.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [open]);
+  useEffect(() => {
+    if (!refocus.current || open) return;
+    refocus.current = false;
+    const row = root.current;
+    const opener =
+      row?.querySelector<HTMLElement>('.answer [aria-expanded]') ?? row?.querySelector<HTMLElement>('.answer button');
+    opener?.focus({ preventScroll: true });
+  });
+
+  const close = () => {
+    refocus.current = true;
+    onOpen(false);
+  };
+  const answers: AnswerProps = {
+    card,
+    how,
+    shown,
+    touched,
+    open,
+    tapping: p.tapping,
+    onChange,
+    onOpen: () => onOpen(true),
+    onClose: close,
+    onPick: (answer) => {
+      onChange(answer);
+      close();
+    },
+  };
+  const escape = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !open) return;
+    e.preventDefault(); // not the dialog's around a preview
+    e.stopPropagation();
+    close();
+  };
+
+  const name = (
+    <>
+      <span className="name" data-user-text>
+        {m.name}
+      </span>
+      <ImportantMark on={isImportant(card.def)} />
+    </>
+  );
+  const whole = line ? lineText(line) : '';
+  const state = paused?.text ?? skipped?.text ?? (mark && t(mark));
+  return (
+    <div
+      ref={root}
+      className={'metric' + (paused ? ' is-paused' : '') + (open ? ' is-open' : '')}
+      data-how={how}
+      id={p.id}
+      style={p.color ? { '--cat': p.color } : metricVars(card.def)}
+      onKeyDown={escape}
+    >
+      {line ? (
+        <>
+          <div className="place">
+            {'ring' in line.place ? (
+              <GoalRing ring={line.place.ring} icon={m.icon} />
+            ) : (
+              <SmallDrawing days={line.place.days} icon={m.icon} />
+            )}
+          </div>
+          <div className="words">
+            {menu ? (
+              menu(
+                name,
+                m.hint || whole ? (
+                  <>
+                    {m.hint ? <p data-user-text>{m.hint}</p> : null}
+                    {whole ? <p>{whole}</p> : null}
+                  </>
+                ) : null,
+                whole,
+              )
+            ) : (
+              <div className="namebtn">{name}</div>
+            )}
+            <Line line={line} instead={state} from={keptFrom && t('row.from', { date: shortDate(keptFrom) })} />
+          </div>
+        </>
+      ) : null}
+      <div className="answer">
+        <RowEnd {...answers} />
+      </div>
+      {open ? (
+        <div className="metric-panel">
+          <div className="panel-head">
+            {m.hint ? (
+              <p className="question" data-user-text>
+                {m.hint}
+              </p>
+            ) : null}
+            <Clear {...answers} />
+          </div>
+          {mark ? <p className="hint">{t(mark)}</p> : null}
+          {keptFrom ? <p className="hint">{t('row.keepFrom', { date: shortDate(keptFrom) })}</p> : null}
+          <RowPanel {...answers} quick={p.quick ?? []} />
+        </div>
+      ) : null}
+      {paused?.resume || skipped?.askAgain || next?.length ? (
+        <div className="metric-more">
+          {paused?.resume ? (
+            <Button icon="circle-play" aria-label={t('pause.resumeLabel', { name: m.name })} onClick={paused.resume}>
+              {t('pause.resume')}
+            </Button>
+          ) : null}
+          {skipped?.askAgain ? (
+            <Button aria-label={t('log.askAgainLabel', { name: m.name })} onClick={skipped.askAgain}>
+              {t('log.askAgain')}
+            </Button>
+          ) : null}
+          {next?.map((n) => (
+            <Button key={n.id} icon="corner-down-right" title={t('log.nextHint', { name: n.name })} onClick={n.go}>
+              <span>
+                <Words pieces={named('log.next', n.name)} />
+              </span>
+            </Button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The line under the name. The state's sign and word always show whole: when there is less room it is the numbers that
+ * end in "…", and what is said besides goes away whole. `instead` is what a paused or a skipped day says, or a value
+ * logged another way, in place of the numbers.
+ */
+function Line({ line, instead, from }: { line: RowLine; instead?: string | null; from?: string | null }) {
+  const { state, word, text, change } = line;
+  if (instead)
+    return (
+      <p className="line">
+        <span className="line-main ring-status" data-state={state ?? undefined}>
+          {state ? <UiIcon name={RING_SIGNS[state]} lead /> : null}
+          {word ? <span className="line-state">{word + ' · '}</span> : null}
+          <span className="line-numbers" title={instead}>
+            {instead}
+          </span>
+        </span>
+      </p>
+    );
+  const besides = from ? [from, ...line.besides] : line.besides;
+  if (!text.length && !word && !besides.length) return null;
+  return (
+    <p className="line">
+      <span className="line-main ring-status" data-state={state ?? undefined}>
+        {state ? <UiIcon name={RING_SIGNS[state]} lead /> : null}
+        {/* The comma goes with the numbers, so it is cut with them. */}
+        <span className="line-numbers">
+          <Words pieces={text} />
+          {text.length && (change || word) ? ',' : null}
+        </span>
+        {change ? (
+          <span className="line-state">
+            {' '}
+            <UiIcon name={change.up ? 'arrow-up' : 'arrow-down'} />
+            <span className="vh">{t(change.up ? 'row.up' : 'row.down')} </span>
+            {change.text}
+          </span>
+        ) : null}
+        {word ? <span className="line-state">{' ' + word}</span> : null}
+      </span>
+      {besides.map((s) => (
+        <span key={s} className="line-besides">
+          {' · ' + s}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** What a row says about its logged value: unreadable first, since nothing else about it can be known. */
+function markKey(marks: readonly ReadingMark[]): string | null {
+  if (marks.includes('unreadable')) return 'log.unreadable';
+  if (marks.includes('other_version')) return 'log.otherVersion';
+  if (marks.includes('out_of_range')) return 'log.outOfRange';
+  return null;
+}

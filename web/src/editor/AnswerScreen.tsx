@@ -7,8 +7,8 @@
 import { useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
-import { Control } from '../log/controls';
-import { cardOf, shownOf } from '../log/model';
+import { MetricRow } from '../log/MetricRow';
+import { cardOf, howAnswered, opensInRow, shownOf } from '../log/model';
 import type { MetricDef } from '../metrics/defs';
 import { readDays } from '../metrics/reading';
 import { LEVELS, MAX_DECIMALS, MAX_UNIT } from '../metrics/validate';
@@ -132,13 +132,25 @@ function AnswerOption({ kind, form, today, onPick, children }: OptionProps) {
   );
 }
 
-/** The Log's control for a metric not saved yet: it can be pressed and typed in, and nothing is stored. */
+/** How a metric not saved yet is answered on the Log: it can be pressed and typed in, and nothing is stored. */
 export function TryControl({ def, today }: { def: MetricDef; today: Day }) {
   const [answer, setAnswer] = useState<Answer | undefined>(undefined);
+  const [open, setOpen] = useState<boolean | null>(null);
   const card = cardOf(def, today, readDays(def, today, today, new Map(), today)[0]);
   if (!card) return null;
   const draft = answer === undefined ? {} : { [def.metric.id]: answer };
-  return <Control card={card} shown={shownOf(card, draft)} onChange={setAnswer} />;
+  return (
+    <MetricRow
+      card={card}
+      shown={shownOf(card, draft)}
+      touched={answer !== undefined}
+      line={null}
+      // What opens in the row starts open here: it is what the question looks like.
+      open={open ?? opensInRow(howAnswered(card))}
+      onOpen={setOpen}
+      onChange={setAnswer}
+    />
+  );
 }
 
 interface DetailsProps {
