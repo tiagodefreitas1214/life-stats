@@ -8,8 +8,19 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { useWide } from '../components/useWide';
-import { activeGroups, DEFS, isDaySkipped, isSkippedAlone, listsOf, readingsOf, shownList, today } from '../data';
+import {
+  activeGroups,
+  DEFS,
+  isDaySkipped,
+  isSkippedAlone,
+  listsOf,
+  loggedYet,
+  readingsOf,
+  shownList,
+  today,
+} from '../data';
 import { t } from '../i18n';
+import { showView } from '../nav';
 import { useStore } from '../useStore';
 import { askDelete, changeNow } from '../editor/lifecycle';
 import { openCreator, openEditor, openHistory, openPause } from '../editor/open';
@@ -20,10 +31,12 @@ import type { ReadingKind } from '../metrics/reading';
 import { DaysToFill } from '../missing/DaysToFill';
 import { Button } from '../parts/Button';
 import { Chip } from '../parts/choices';
-import { shortDate } from '../util';
+import { Empty } from '../parts/surfaces';
+import { scrollToView, shortDate } from '../util';
 import { Menu, type MenuItem } from '../parts/Menu';
 import { Category } from './Category';
 import { DayHead } from './DayHead';
+import { explainsYesNo, hasFew, noRows, type NoRows } from './first';
 import { countOf, isFinished } from './folds';
 import { MetricRow } from './MetricRow';
 import { cardOf, howAnswered, isTapped, opensInRow, shownOf, tappingOf, type Card, type Shown } from './model';
@@ -44,6 +57,9 @@ import { openInStats } from './toStats';
 export function LogView() {
   useStore();
   const wide = useWide();
+  // With one or two metrics, the first days, one column in the middle of a laptop and not two half empty ones.
+  const few = !!DEFS && hasFew();
+  const two = wide && !few;
   const s = useSyncExternalStore(subscribeDay, getDayState);
   // One row is open at a time; a day that loads starts with none.
   const [opened, setOpened] = useState<{ id: string; loads: number } | null>(null);
@@ -70,12 +86,13 @@ export function LogView() {
 
   /**
    * A finished category folds by itself on today's Log, never on a past day opened to correct, and never under a finger:
-   * once its open row is closed and what was answered is saved.
+   * once its open row is closed and what was answered is saved. With one or two metrics nothing folds by itself: the Log
+   * would look empty.
    */
   const settled = !Object.keys(s.draft).length && !s.writes.length && !Object.keys(s.typing).length;
   const folded = (g: LogGroup): boolean =>
     folds[g.cat.key] ??
-    (day === now && settled && !g.cards.some((c) => c.def.metric.id === openRow) && isFinished(g.all, s.draft));
+    (!few && day === now && settled && !g.cards.some((c) => c.def.metric.id === openRow) && isFinished(g.all, s.draft));
 
   const setOpenRow: OpenRow = (id) => {
     const inside = id && groups.find((g) => g.cards.some((c) => c.def.metric.id === id));
@@ -98,16 +115,19 @@ export function LogView() {
       ))}
     </Category>
   );
-  const columns = wide && groups.length > 1 ? twoColumns(groups) : [groups];
+  const columns = two && groups.length > 1 ? twoColumns(groups) : [groups];
+  const none = day && !groups.length ? noRows(!!list) : null;
+  // With no metric to log, only what says so and how to get one.
+  const empty = !!none && none !== 'list';
 
   return (
-    <>
-      <DayHead day={day} now={now} list={list} wide={wide} />
+    <div className={'logview' + (few ? ' is-few' : '')}>
+      <DayHead day={day} now={now} list={list} wide={two} />
       <DaysToFill />
-      {day && day === now ? (
+      {day && day === now && !empty ? (
         <div className="log-top">
           <StreakCard />
-          {wide ? <WeekCard /> : null}
+          {two && loggedYet() ? <WeekCard /> : null}
         </div>
       ) : null}
 
@@ -133,8 +153,9 @@ export function LogView() {
             ))
           : null}
       </div>
+      {none ? <Nothing none={none} /> : null}
 
-      {day && !wide ? (
+      {day && !two && !empty ? (
         <Button icon="plus" className="newmetric" onClick={() => void openCreator()}>
           {t('editor.newMetric')}
         </Button>
@@ -143,11 +164,48 @@ export function LogView() {
       <div className="logfoot">
         {wide ? null : <SaveStatus />}
         <span className="spacer" />
-        {day ? <PauseEverything /> : null}
-        {day ? <SkipDay day={day} whole={!!list} /> : null}
+        {day && !empty ? <PauseEverything /> : null}
+        {day && !empty ? <SkipDay day={day} whole={!!list} /> : null}
       </div>
       <SaveFailed />
-    </>
+    </div>
+  );
+}
+
+/** In place of the rows, why there are none; with no metric to log, how to make one or bring one back. */
+function Nothing({ none }: { none: NoRows }) {
+  if (none === 'list')
+    return (
+      <p className="hint" id="log-nothing">
+        {t('log.nothing.list')}
+      </p>
+    );
+  const restore = async (part: 'archived' | 'deleted') => {
+    await showView('settings');
+    const list = document.getElementById('setting-' + part);
+    if (list) scrollToView(list);
+    list?.querySelector<HTMLElement>('[data-state]')?.focus({ preventScroll: true });
+  };
+  return (
+    <div id="log-nothing">
+      <Empty
+        icon="notebook-pen"
+        actions={
+          <>
+            {none !== 'none' ? (
+              <Button icon={none === 'archived' ? 'archive' : 'rotate-ccw'} onClick={() => void restore(none)}>
+                {t('log.nothing.' + none)}
+              </Button>
+            ) : null}
+            <Button kind="main" icon="plus" onClick={() => void openCreator()}>
+              {t('editor.newMetric')}
+            </Button>
+          </>
+        }
+      >
+        {t(none === 'none' ? 'log.nothing.none' : 'log.nothing.gone')}
+      </Empty>
+    </div>
   );
 }
 
@@ -220,6 +278,7 @@ function LogRow({ card, day, s, open, setOpenRow }: LogRowProps) {
       </RowMenu>
     ),
     paused: pausedOf(def, day),
+    help: explainsYesNo(card, day) ? t('log.yesNoHelp') : undefined,
   };
   if (isTapped(card)) {
     const { shown, touched, answer, tapping } = tappingOf(card, s.writes, s.typing);

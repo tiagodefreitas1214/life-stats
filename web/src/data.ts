@@ -301,6 +301,14 @@ export const metricLog = (id: string): ReadonlyMap<Day, DayLog> => entryOf(id);
  * don't count). The correlations leave the other days out, and Stats and the days to fill in count them.
  */
 export const loggedAtAll = (day: Day): boolean => LOG.has(day);
+/** True when a metric has something logged, on any day or before `before`: a value or a +1, not a skip. */
+export function everLogged(id: string, before?: Day): boolean {
+  for (const [day, { value, taps }] of metricLog(id))
+    if ((before === undefined || day < before) && (value || taps?.length)) return true;
+  return false;
+}
+/** True once any metric still here, archived ones too, has something logged: before that there is nothing to show. */
+export const loggedYet = (): boolean => !!DEFS?.metrics.some((d) => everLogged(d.metric.id));
 /** True when the whole day was skipped (step 5.11b). */
 export const isDaySkipped = (day: Day): boolean => skippedWhole.has(day);
 /** True when the metric's own skip covers the day (not only the whole day's). */

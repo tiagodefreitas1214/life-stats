@@ -1,15 +1,11 @@
-// The Settings tab: how the app looks and reads, and which language it speaks (the list is in options.ts). The values
-// live on <html>, where the CSS reads them (look.ts puts the saved ones there at start). A choice shows at once
-// (cross-faded), then is saved; if saving fails, the old value comes back.
+// The Settings tab: how the app looks and reads, and which language it speaks (the list is in options.ts; a choice is
+// made and saved by choose.ts). The welcome screen ends with some of the same choices, drawn by the same SettingRow.
 import { useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
-import { repository } from '../data';
-import { StatusLine, said, wentThrough } from '../components/StatusLine';
+import { StatusLine, said } from '../components/StatusLine';
 import { t } from '../i18n';
 import { BrandLogo } from '../shell/BrandLogo';
-import { fmt, transition } from '../util';
+import { fmt } from '../util';
 import {
-  ALL_SETTINGS,
   SETTINGS,
   optionLabel,
   optionNote,
@@ -19,44 +15,12 @@ import {
   type Setting,
   type SettingOption,
 } from './options';
-import { applySetting, rememberLook } from './look';
+import { chooseSetting, useSettingValues } from './choose';
 import { Metrics } from './Metrics';
 import { YourData } from './YourData';
 
-type Values = Record<string, string>;
-
-/** A setting's value as <html> has it now, or its default. */
-export const valueOf = (item: Setting): string =>
-  document.documentElement.getAttribute(item.attr) || item.options[0]?.value || '';
-
-/** Every setting's value as <html> has it now. */
-const readSettings = (): Values => Object.fromEntries(ALL_SETTINGS.map((item) => [item.key, valueOf(item)]));
-
 export function SettingsView() {
-  const [values, setValues] = useState(readSettings);
   const [status, setStatus] = useState(said(''));
-
-  async function choose(item: Setting, value: string) {
-    const before = valueOf(item); // <html>, not this render's values: two quick clicks must not undo each other
-    if (value === before) return;
-    // flushSync: the page is fully redrawn inside the transition's update, so the cross-fade ends on the new look.
-    const show = (v: string) => () =>
-      flushSync(() => {
-        applySetting(item, v);
-        setValues((old) => ({ ...old, [item.key]: v }));
-      });
-    await transition(show(value), ['theme']);
-    setStatus(said(t('common.saving'))); // after the change, so a new language writes it in its own words
-    try {
-      await repository().saveSettings({ [item.key]: value });
-      rememberLook();
-      setStatus(wentThrough(t('common.saved')));
-    } catch (e) {
-      void transition(show(before), ['theme']);
-      setStatus(said(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) })));
-    }
-  }
-
   return (
     <>
       <div className="viewhead">
@@ -68,13 +32,12 @@ export function SettingsView() {
           <section key={g.group} className="setgroup" aria-label={t('settings.group.' + g.group)}>
             <div className="eyebrow">{t('settings.group.' + g.group)}</div>
             {g.items.map((item) => (
-              <div key={item.key} className="setting" id={'setting-' + item.key}>
-                <div className="sethead">
-                  <b id={'label-' + item.key}>{settingLabel(item)}</b>
-                  <span className="hint">{settingHelp(item)}</span>
-                </div>
-                <Choices item={item} values={values} onChoose={(v) => void choose(item, v)} />
-              </div>
+              <SettingRow
+                key={item.key}
+                item={item}
+                help={settingHelp(item)}
+                onChoose={(v) => void chooseSetting(item, v, setStatus)}
+              />
             ))}
           </section>
         ))}
@@ -85,16 +48,31 @@ export function SettingsView() {
   );
 }
 
-/** A setting's choices: a radio group named by the setting's label (the element `label-<key>`). */
-export function Choices({
-  item,
-  values,
-  onChoose,
-}: {
+interface SettingRowProps {
   item: Setting;
-  values: Values;
+  /** The line beside its name. */
+  help?: string;
+  /** Before its ids, where it is offered besides Settings: both can be on the page at once. */
+  prefix?: string;
   onChoose: (value: string) => void;
-}) {
+}
+
+/** A setting: its name, and its choices as a radio group with that name. */
+export function SettingRow({ item, help, prefix = '', onChoose }: SettingRowProps) {
+  const label = prefix + 'label-' + item.key;
+  return (
+    <div className="setting" id={prefix + 'setting-' + item.key}>
+      <div className="sethead">
+        <b id={label}>{settingLabel(item)}</b>
+        {help ? <span className="hint">{help}</span> : null}
+      </div>
+      <Choices item={item} label={label} onChoose={onChoose} />
+    </div>
+  );
+}
+
+function Choices({ item, label, onChoose }: { item: Setting; label: string; onChoose: (value: string) => void }) {
+  const values = useSettingValues();
   const radio = (o: SettingOption, className: string | undefined, children: ReactNode) => (
     <button
       key={o.value}
@@ -109,7 +87,7 @@ export function Choices({
     </button>
   );
   const group = (className: string, children: ReactNode) => (
-    <div className={className} role="radiogroup" aria-labelledby={'label-' + item.key}>
+    <div className={className} role="radiogroup" aria-labelledby={label}>
       {children}
     </div>
   );

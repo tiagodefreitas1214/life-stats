@@ -6,12 +6,13 @@ import { groupedDefs } from '../data';
 import { Summary } from '../components/Summary';
 import { t, useLanguage } from '../i18n';
 import { saveHash } from '../nav';
+import { NeedsMore } from '../stats/NeedsMore';
 import { shownOf, type Shown } from '../stats';
 import { listDays, scrollToView } from '../util';
 import { FindingList } from './Findings';
 import { PairMatrix } from './Matrix';
 import { PairDetail } from './PairDetail';
-import { cellsFor, columnsOf, findingsOf, realCells, selectedCell, type Cell } from './pairs';
+import { cellsFor, columnsOf, findingsOf, pairsNeed, realCells, selectedCell, type Cell } from './pairs';
 import { chooseLag, getCorr, pickPair, subscribeCorr } from './selection';
 
 const LAGS = [
@@ -40,7 +41,7 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
       .filter((s): s is Shown => s !== null);
     const cells = cellsFor(ms, cols, lag);
     const real = realCells(cells);
-    return { version, language, cols, ms, cells, real, findings: findingsOf(real) };
+    return { version, language, cols, ms, cells, real, findings: findingsOf(real), need: pairsNeed(ms, cells) };
   }, [from, to, lag, version, language]);
   const sel = selectedCell(all.cells, all.real, pair);
 
@@ -48,6 +49,15 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
     saveHash();
   }, [pair, lag]);
 
+  // Not with a pair to explain, nor the next day against this one: there the way back to "Same day" has to stay.
+  if (all.need && !lag && !sel) {
+    const part = t('corr.heading');
+    return (
+      <NeedsMore>
+        {'metrics' in all.need ? t('corr.needMetrics', { part }) : t('corr.needMore', { part, count: all.need.days })}
+      </NeedsMore>
+    );
+  }
   return (
     <div className="panel" id="corr-panel">
       <div className="panelhead">

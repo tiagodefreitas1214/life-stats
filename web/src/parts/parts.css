@@ -447,6 +447,31 @@
   background: var(--card-face);
   box-shadow: var(--shadow);
 }
+/* A screen with nothing in it yet. */
+.nothingyet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 20px;
+  text-align: center;
+}
+.nothingyet > .ui-icon {
+  width: calc(28px * var(--text-scale));
+  height: calc(28px * var(--text-scale));
+  color: var(--main);
+}
+.nothingyet p {
+  max-width: 44ch;
+  margin: 0;
+  text-wrap: balance;
+}
+.nothingyet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
 .message {
   display: flex;
   flex-wrap: wrap;
@@ -767,6 +792,12 @@
   top: calc(-11px * var(--text-scale));
   width: calc(16px * var(--text-scale));
   height: calc(16px * var(--text-scale));
+}
+/* No day to draw yet: the icon stands in the middle, as large as in a ring. */
+.ring.small[data-none] .in-place {
+  top: 0;
+  width: calc(18px * var(--text-scale));
+  height: calc(18px * var(--text-scale));
 }
 .ring .day {
   fill: var(--main);

@@ -610,13 +610,71 @@ test('the days to fill in: one line above the rows, on every day; the day’s me
   expect(line()).toBeNull();
 });
 
-test('with no metrics at all the day still opens, with no cards and no categories', () => {
+test('with no metric to log the day still opens, and says how to get one; nothing to pause or to skip', async () => {
   seedStore({ defs: { metrics: [] } });
   loadDay('2026-12-08');
-  render(<LogView />);
+  const { unmount } = render(<LogView />);
   expect(document.getElementById('day-label')?.textContent).toBe('Tuesday 8 December');
   expect(document.querySelectorAll('.metric')).toHaveLength(0);
   expect(document.querySelectorAll('section.cat')).toHaveLength(0);
+  const nothing = () => within(document.getElementById('log-nothing')!);
+  expect(nothing().getByText('There are no metrics to log.')).toBeTruthy();
+  expect(
+    nothing()
+      .getAllByRole('button')
+      .map((b) => b.textContent),
+  ).toEqual(['New metric']);
+  expect(screen.getAllByRole('button', { name: 'New metric' })).toHaveLength(1);
+  expect(screen.queryByRole('heading', { name: 'Log one thing to start' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^(Pause everything|Skip this day)/ })).toBeNull();
+  unmount();
+
+  // Every one archived: the way to bring them back is in Settings, and the button goes there.
+  seedStore({ define: (rows) => rows.metrics.forEach((m) => (m.state = 'archived')) });
+  loadDay('2026-12-08');
+  render(<LogView />);
+  expect(nothing().getByText('Every metric is archived or deleted.')).toBeTruthy();
+  await settle(() => fireEvent.click(nothing().getByRole('button', { name: 'See the archived ones' })));
+  expect(showView.mock.lastCall?.[0]).toBe('settings');
+});
+
+test('the first days: with one or two metrics, one column in the middle, no count of goals, and nothing folds', async () => {
+  window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList); // a laptop
+  const few = {
+    ...TEST_DEFS,
+    start: '2026-12-08',
+    metrics: TEST_DEFS.metrics.filter((m) => ['read', 'coffee'].includes(m.key)),
+  };
+  repo = memoryRepository(few);
+  seedStore({ defs: few, repository: repo });
+  loadDay('2026-12-08');
+  render(<LogView />);
+  const columns = () => document.querySelectorAll('.cats-column').length;
+  expect(columns()).toBe(1);
+  expect(document.querySelector('.logview')!.className).toContain('is-few');
+  expect(screen.getByRole('heading', { name: 'Log one thing to start' })).toBeTruthy();
+  expect(document.querySelector('.weekcard')).toBeNull();
+  expect(document.querySelector('.fill')).toBeNull();
+  // The first yes or no says how it works, also while it is being tapped for the first time.
+  expect(card('Reading').textContent).toContain('Tap when you did it. A day you don’t tap counts as no.');
+  fireEvent.click(card('Reading').querySelector('.tickbtn')!);
+  await save();
+  expect(card('Reading').textContent).toContain('A day you don’t tap counts as no.');
+  expect(document.querySelectorAll('.cat.is-folded')).toHaveLength(0);
+});
+
+test('on a laptop the goals are counted by state once something is logged, not before', () => {
+  window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList);
+  seedStore();
+  loadDay('2026-12-08');
+  const { unmount } = render(<LogView />);
+  expect(document.querySelectorAll('.cats-column')).toHaveLength(2);
+  expect(document.querySelector('.weekcard')).toBeNull();
+  unmount();
+  seedStore({ log: [logged('2026-12-07', { sleep: 8 })] });
+  loadDay('2026-12-08');
+  render(<LogView />);
+  expect(document.querySelector('.weekcard')).toBeTruthy();
 });
 
 test('each row’s menu opens the editor of its metric, the open day saved first', async () => {

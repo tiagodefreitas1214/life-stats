@@ -137,11 +137,32 @@ test('a day in Everything logged opens on the Log tab', async () => {
   await waitFor(() => expect(getDayState().day).toBe('2026-12-07'));
 });
 
-test('with no metrics at all the tab says so, with its range and nothing else', () => {
-  seedStore({ defs: { metrics: [] } });
+test('with nothing logged yet, one message and the way to the Log: no range, chart, card or table', () => {
+  for (const defs of [statsLog().defs!, { metrics: [] }]) {
+    seedStore({ defs });
+    const { unmount } = open();
+    expect(screen.getByText('Nothing logged yet. Your numbers show here once you log something.')).toBeTruthy();
+    for (const part of ['.rangebar', '#chart-panel', '#stat-cards', 'table', '.needsmore'])
+      expect(document.querySelector(part)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Go to the Log' }));
+    expect(showView.mock.lastCall?.[0]).toBe('today');
+    unmount();
+  }
+});
+
+test('the first days: a part that needs more of them is one line that says what is missing', () => {
+  const lines = () => [...document.querySelectorAll('.needsmore')].map((p) => p.textContent);
+  const start = '2026-12-07';
+  const first = logged('2026-12-07', { sleep: 7, happy: 6 });
+  seedStore({ defs: { ...statsLog().defs!, start }, log: [first] });
   open();
-  expect(screen.getByText('No metrics yet.')).toBeTruthy();
-  expect(document.getElementById('chart-panel')).toBeNull();
+  expect(lines()).toEqual([
+    'Months at a glance needs a range that covers two months or more.',
+    'By weekday needs 1 more week in this range.',
+    'How your metrics move together needs 6 more days in this range with two metrics logged.',
+  ]);
+  expect(card('sleep').textContent).toContain('7 h');
+  expect(card('sleep').querySelector('.delta')).toBeNull(); // no period before to compare with
 });
 
 test('Everything logged is drawn again when what it shows can change, not for a new grouping or charted metric', () => {
@@ -232,7 +253,7 @@ test('the line counts only the days from where the data starts to yesterday, as 
 });
 
 test('on the first day of a new log, there is no line', () => {
-  seedStore({ defs: { ...statsLog().defs!, start: '2026-12-08' } });
+  seedStore({ defs: { ...statsLog().defs!, start: '2026-12-08' }, log: [logged('2026-12-08', { sleep: 7 })] });
   open();
   expect(document.getElementById('range-nothing')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Last month' }));

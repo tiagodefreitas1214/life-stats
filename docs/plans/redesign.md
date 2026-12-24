@@ -26,7 +26,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.4b** New data: schema version 4
 - [x] **R.4c** Log: rows and answering, and from the ring to Stats
 - [x] **R.4d** Log: around the rows
-- [ ] **R.4e** A new user's first days
+- [x] **R.4e** A new user's first days
 - [ ] **R.5a** A month judged by its total
 - [ ] **R.5b** Stats: range and main chart
 - [ ] **R.5c** Stats: cards and records
@@ -59,6 +59,8 @@ user's word.
 | 4 values from the last 30 days, once 3 differ | Quick values of an amount |
 | 4 days | The first average line on a chart |
 | 7 days | The small drawings of a metric without a goal |
+| Up to 2 metrics | The Log stays one column on a laptop, and nothing folds by itself |
+| A weekday logged twice | “By weekday” shows in Stats (the page's own rule before the redesign) |
 
 ## Safety list: the Log and missing days
 
@@ -258,6 +260,28 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   stays at the bottom of the window until it is saved.
 - **In light, a grey button on the page itself is as light as a card,** with a thin edge: that grey is almost the page's.
 - **The dot of a category is round,** everywhere it shows.
+
+**R.4e, a new user's first days**
+
+- **The welcome screen's title** is the sketch's, “What would you like to understand?”. The top bar already says the
+  app's name, so it isn't said twice. The demo and the import are plain text, so the first metric stays the main thing.
+- **Language, palette, and light or dark** close the welcome screen, as in Settings. What is chosen there shows in
+  Settings too. On a laptop the four palettes are two by two.
+- **With one or two metrics** the Log is one narrow column in the middle, has no count of goals, and folds nothing by
+  itself. “New metric” is right under the rows.
+- **The count of goals by state** waits until something is logged.
+- **“Tap when you did it. A day you don't tap counts as no.”** is under the first yes or no answered with one tap, on
+  today's Log, until the day after its first tap. It isn't on a required one or one with two words of its own, where it
+  wouldn't be true. The creator says the same behind an “i”.
+- **A metric with no day to draw yet** has its icon alone, in the middle of its place.
+- **An empty screen is a plain card** with one line and its button, not a warning: Stats with nothing logged (“Go to the
+  Log”), the Timeline without events (“Add the first event”, which opens the form; no search and no filters until then),
+  and the Log with every metric archived or deleted.
+- **With every metric archived or deleted,** the Log says so, with “New metric” and the way to the archived ones, or to
+  the deleted ones. It has no streak, pause or skip then. A list with nothing in use says so in one line.
+- **There is no “before you started” message.** Any past day can be filled in, so no day is before the start.
+- **A part of Stats without enough days is one line** that says what it needs: two months in the range, one more week,
+  or a second metric. With “Next day” chosen, “How your metrics move together” stays, so there is a way back.
 
 ## To check by hand
 

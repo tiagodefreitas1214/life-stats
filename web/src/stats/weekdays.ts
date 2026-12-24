@@ -6,6 +6,9 @@ import { t } from '../i18n';
 import { dayValues, shownOf, startIn, type Shown } from '../stats';
 import { fmt, mean, numText, plural, weekdayIndex } from '../util';
 
+/** An average of a weekday needs that weekday logged this many times. */
+export const MIN_WEEKS = 2;
+
 const yesNoLike = (s: Shown) => s.summary === 'yes' || s.summary === 'level';
 
 /** A weekday average in the metric's own words: "70%" for yes/no, "7.5 h", "3 h 45 min", "6.8". */
@@ -13,7 +16,7 @@ const weekdayText = (s: Shown, v: number) =>
   yesNoLike(s) ? Math.round(v * 100) + '%' : s.version.unit ? numText(s.version, v) : fmt(v);
 
 interface WeekdayCell {
-  /** null with fewer than 2 days logged on that weekday. */
+  /** null with fewer than MIN_WEEKS days logged on that weekday. */
   v: number | null;
   text: string;
   title: string;
@@ -38,6 +41,8 @@ export interface Weekdays {
   groups: { cat: CategoryWithSlot; rows: WeekdayRow[] }[];
   notes: WeekdayNote[];
   hint: string;
+  /** The most any metric has of one weekday: under MIN_WEEKS there is no average to show yet. */
+  weeks: number;
 }
 
 interface Standout {
@@ -68,7 +73,7 @@ export function weekdays(from: string, to: string): Weekdays | null {
       const all = byDay.flat();
       if (!all.length) continue;
       most = Math.max(most, ...byDay.map((a) => a.length));
-      const means = byDay.map((a) => (a.length >= 2 ? mean(a) : null));
+      const means = byDay.map((a) => (a.length >= MIN_WEEKS ? mean(a) : null));
       const shown = means.filter((v): v is number => v !== null);
       const lo = Math.min(...shown),
         hi = Math.max(...shown);
@@ -122,5 +127,5 @@ export function weekdays(from: string, to: string): Weekdays | null {
     };
   });
   const hint = (most < 6 ? t('weekdays.early', { weeks: plural(most, 'week') }) + ' ' : '') + t('weekdays.read');
-  return { groups, notes, hint };
+  return { groups, notes, hint, weeks: most };
 }

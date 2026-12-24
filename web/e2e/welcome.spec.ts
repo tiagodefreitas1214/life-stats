@@ -1,10 +1,10 @@
 // The first use (step 5.13b), from a new, empty database: the page opens on the welcome screen, without the tabs;
-// a template's chip opens the creator filled in, its Save brings the tabs and the Log on the new card, and a value
+// a template's card opens the creator filled in, its Save brings the tabs and the Log on the new row, and a value
 // typed there is still there after a reload. In English, and in Spanish chosen on the welcome screen itself. And the
 // other way in: open the demo, then "Start my own", which asks once and comes back to the welcome screen, in the
-// language chosen before.
+// language chosen before. first-days.spec.ts goes on from there.
 import type { Page } from '@playwright/test';
-import { expect, numberIn, rowSays, test, unfoldAll } from './fixtures';
+import { expect, numberIn, rowSays, test } from './fixtures';
 
 test.use({ demoDays: null }); // a new database, as a new user's
 
@@ -26,7 +26,6 @@ async function firstValue(page: Page, words: { group: string; metric: string; sa
   await expect(page.getByRole('status').filter({ hasText: words.saved })).toBeVisible();
   await page.reload();
   await expect(tabs(page)).toBeVisible();
-  await unfoldAll(page); // its category has nothing left to answer today
   await expect(rowSays(page, words.metric)).toHaveText(/^6,?000 (steps|pasos)$/);
 }
 
@@ -34,17 +33,17 @@ test('an empty app opens on the welcome screen; a template leads to a first valu
   page,
 }) => {
   await page.goto('/');
-  await expect(welcome(page, 'Welcome')).toBeVisible();
+  await expect(welcome(page, 'What would you like to understand?')).toBeVisible();
   await expect(tabs(page)).toHaveCount(0);
   await expect(page.getByRole('note')).toHaveCount(0);
   await firstValue(page, { group: 'Body', metric: 'Steps', save: 'Save', saved: /Saved for/ });
-  await expect(welcome(page, 'Welcome')).toHaveCount(0);
+  await expect(welcome(page, 'What would you like to understand?')).toHaveCount(0);
 });
 
 test('the same in Spanish, chosen on the welcome screen', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('radio', { name: 'Español' }).click();
-  await expect(welcome(page, 'Bienvenida')).toBeVisible();
+  await expect(welcome(page, '¿Qué te gustaría entender?')).toBeVisible();
   await firstValue(page, { group: 'Cuerpo', metric: 'Pasos', save: 'Guardar', saved: /Guardado para/ });
 });
 
@@ -52,7 +51,7 @@ test('the demo, then "Start my own": one question, and the welcome screen again'
   await page.goto('/');
   await page.getByRole('radio', { name: 'Español' }).click();
   await page.getByRole('radio', { name: 'English' }).click();
-  await page.getByRole('button', { name: 'Open the demo' }).click();
+  await page.getByRole('button', { name: 'Look around with made-up days' }).click();
   await expect(tabs(page)).toBeVisible({ timeout: 60_000 });
   const line = page.getByRole('note').filter({ hasText: 'This is the demo' });
   await expect(line).toBeVisible();
@@ -66,7 +65,7 @@ test('the demo, then "Start my own": one question, and the welcome screen again'
 
   await line.getByRole('button', { name: 'Start my own' }).click();
   await dialog.getByRole('button', { name: 'Start my own' }).click();
-  await expect(welcome(page, 'Welcome')).toBeVisible({ timeout: 60_000 });
+  await expect(welcome(page, 'What would you like to understand?')).toBeVisible({ timeout: 60_000 });
   await expect(tabs(page)).toHaveCount(0);
   await expect(page.getByRole('note')).toHaveCount(0);
 });

@@ -131,11 +131,21 @@ test('the search and the tag filter narrow the list, and say when nothing matche
   expect(within(cards()[0]!).getByText('Ran my first 10 km.')).toBeTruthy();
 });
 
-test('with no events yet, it says how to start', () => {
+test('with no events yet: one line and the button that opens the form; the first event brings the rest', async () => {
   act(() => setEvents([]));
   render(<TimelineView open />);
-  expect(screen.getByText(/^Nothing recorded yet\. Add the first event above/)).toBeTruthy();
-  expect(document.getElementById('ev-count')?.textContent).toBe('0 events');
+  expect(screen.getByText(/^Nothing here yet\. A new job/)).toBeTruthy();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Add the first event' }));
+  expect(document.activeElement).toBe(newTitle());
+  expect(dateField().value).toBe('2026-12-07');
+  expect(screen.queryByRole('searchbox')).toBeNull(); // nothing to search yet
+  fireEvent.change(newTitle(), { target: { value: 'New flat' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add to the timeline' }));
+  await waitFor(() => expect(cards()).toHaveLength(1));
+  expect(screen.getByRole('searchbox', { name: 'Search events' })).toBeTruthy();
+  expect(document.getElementById('ev-count')?.textContent).toBe('1 event');
 });
 
 test('a tag no longer there shows its key, in grey, and stays pickable on that event', () => {

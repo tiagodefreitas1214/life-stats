@@ -376,7 +376,10 @@
       "part": "{{v}} ({{days}})",
       "noDays": "no days",
       "gap": "A difference of {{v}}."
-    }
+    },
+    "needMetrics": "{{part}} needs two metrics or more.",
+    "needMore_one": "{{part}} needs {{count}} more day in this range with two metrics logged.",
+    "needMore_other": "{{part}} needs {{count}} more days in this range with two metrics logged."
   },
   "chart": {
     "scatter": "{{b}} against {{a}}, one dot per day",
@@ -421,14 +424,15 @@
     "no": "no",
     "done": "done",
     "notDone": "not done",
-    "noMetrics": "No metrics yet.",
     "nothingLogged_one": "Days with nothing logged: {{count}} of {{of}}",
     "nothingLogged_other": "Days with nothing logged: {{count}} of {{of}}",
     "nothingQuiet_one": "{{count}} skipped or paused",
     "nothingQuiet_other": "{{count}} skipped or paused",
     "toMissing": "Days to fill in",
     "skipped_one": "{{count}} skipped",
-    "skipped_other": "{{count}} skipped"
+    "skipped_other": "{{count}} skipped",
+    "nothingYet": "Nothing logged yet. Your numbers show here once you log something.",
+    "toLog": "Go to the Log"
   },
   "series": {
     "notTracked": "Not tracked yet",
@@ -488,14 +492,13 @@
   "months": {
     "heading": "Months at a glance",
     "hint": "Click a month to open it in the chart",
-    "needTwo": "Pick a range that covers two or more months (3 months, 6 months or All time) to compare months side by side.",
+    "needTwo": "{{part}} needs a range that covers two months or more.",
     "notYet": "{{name}} was not tracked yet in {{month}}",
     "nothing": "nothing logged"
   },
   "weekdays": {
     "heading": "By weekday",
     "hint": "Each metric's average on each day of the week",
-    "nothing": "Nothing logged in this range yet.",
     "cell": "{{name}} {{on}}: {{v}} on average over {{days}}",
     "cellFew": "{{name}} {{on}}: fewer than 2 days logged",
     "highest": "has been highest {{on}} so far: {{v}} against {{avg}} overall ({{days}}).",
@@ -503,7 +506,9 @@
     "mostCommon": "has been most common {{on}} so far: {{v}} against {{avg}} overall ({{days}}).",
     "leastCommon": "has been least common {{on}} so far: {{v}} against {{avg}} overall ({{days}}).",
     "early": "With only {{weeks}} of data, one unusual day can move a weekday average a lot — read these as early hints.",
-    "read": "Darker cells are that metric's higher weekdays; yes/no habits show the share of days done. Click a name to chart it."
+    "read": "Darker cells are that metric's higher weekdays; yes/no habits show the share of days done. Click a name to chart it.",
+    "needMore_one": "{{part}} needs {{count}} more week in this range.",
+    "needMore_other": "{{part}} needs {{count}} more weeks in this range."
   },
   "logged": {
     "heading": "Everything logged in this range",
@@ -703,6 +708,14 @@
         "missed_one": "{{count}} not reached",
         "missed_other": "{{count}} not reached"
       }
+    },
+    "yesNoHelp": "Tap when you did it. A day you don’t tap counts as no.",
+    "nothing": {
+      "gone": "Every metric is archived or deleted.",
+      "none": "There are no metrics to log.",
+      "archived": "See the archived ones",
+      "deleted": "See the deleted ones",
+      "list": "This list has nothing to log on this day."
     }
   },
   "timeline": {
@@ -724,13 +737,14 @@
     "searchLabel": "Search events",
     "filter": "Show events with these tags",
     "noMatch": "No events match the search or the tags.",
-    "empty": "Nothing recorded yet. Add the first event above: a new job, a move, an illness, a trip — anything that might explain your numbers later.",
+    "empty": "Nothing here yet. A new job, a move, an illness, a trip: what happened explains your numbers later.",
     "inNumbers": "The month in numbers",
     "confirmDelete": "Delete \"{{name}}\" from the timeline?",
     "titleOptional": "Title (optional)",
     "description": "Description",
     "nothingThisMonth": "Nothing logged this month.",
-    "perDay": "{{v}} per day"
+    "perDay": "{{v}} per day",
+    "addFirst": "Add the first event"
   },
   "tags": {
     "milestone": "Milestone",
@@ -979,7 +993,8 @@
       "levelBack": "Offer again",
       "levelBackN": "Offer level {{n}} again",
       "levelRetired": "Retired: the days that used it keep it.",
-      "decimalsAny": "As typed"
+      "decimalsAny": "As typed",
+      "how": "How a yes or no is answered"
     },
     "level": {
       "none": "None",
@@ -1910,18 +1925,15 @@
     }
   },
   "welcome": {
-    "title": "Welcome",
-    "lead": "A private log of your days, kept on this device.",
-    "track": "Choose what to track",
-    "trackHint": "One or two are enough to start. You can change everything later.",
+    "title": "What would you like to understand?",
+    "lead": "Pick one thing to start. You can add more on any day. Everything stays on this device.",
     "own": "Create your own",
-    "demo": "Look around with the demo",
-    "demoHint": "150 made-up days on every tab. Nothing of yours is in it.",
-    "openDemo": "Open the demo",
-    "opening": "Opening the demo…",
+    "openDemo": "Look around with made-up days",
+    "opening": "Getting the made-up days ready…",
     "failed": "Not done: {{message}}",
     "import": "Import a copy",
-    "importHint": "A Life Stats export (.json), from this device or another."
+    "look": "How it looks",
+    "lookHint": "You can change this on any day, in Settings."
   },
   "demo": {
     "line": "This is the demo: made-up days.",

@@ -583,6 +583,17 @@ textarea {
 }
 
 /* ---------------------------------------------------------------- log: the day, and what goes above the rows */
+.logview {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+/* The first days, with one or two metrics: one column in the middle of a laptop. */
+.logview.is-few {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
 .dayhead {
   display: flex;
   align-items: flex-start;
@@ -988,7 +999,7 @@ textarea {
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) fit-content(60%);
-  grid-template-areas: 'place words answer' 'panel panel panel' '. more more';
+  grid-template-areas: 'place words answer' '. help help' 'panel panel panel' '. more more';
   align-items: center;
   column-gap: 12px;
   padding: 12px 0;
@@ -1056,6 +1067,12 @@ textarea {
 }
 .panel-head .clear {
   margin: calc((20px * var(--text-scale) - 44px) / 2) 0 calc((20px * var(--text-scale) - 44px) / 2) auto;
+}
+/* How a yes or no is answered, once, under the first one. */
+.metric-help {
+  grid-area: help;
+  margin: 6px 0 0;
+  text-wrap: pretty;
 }
 .metric-more {
   grid-area: more;
@@ -1621,6 +1638,16 @@ details[open] > .fold .ui-icon {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+/* In place of a part with too few days: one line, as quiet as a hint. */
+.needsmore {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  text-wrap: pretty;
 }
 .rangesum {
   color: var(--quiet);
@@ -3978,38 +4005,102 @@ form.ed-body .del-actions {
 }
 
 /* ---------------------------------------------------------------- the welcome screen and the demo line (shell/) */
-/* Step 5.13b, built from the parts there are: the Redesign gives them their look. */
 .welcome {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 640px;
+  gap: 24px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.welcome-words {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.welcome-words :is(h1, h2, p) {
+  margin: 0;
+  text-wrap: pretty;
 }
 .welcome h1 {
-  margin: 0;
+  font-size: calc(28px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
 }
-.welcome-way {
+.welcome-look h2 {
+  font-size: calc(17px * var(--text-scale));
+  font-weight: 600;
+}
+.welcome-words p {
+  color: var(--quiet);
+}
+.welcome-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.welcome-group h2 {
+  margin: 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+}
+/* Two cards beside each other on a phone, four or five on a laptop; one, where the text is too large for two. */
+.welcome-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(136px * var(--text-scale))), 1fr));
+  gap: 12px;
+}
+.welcome-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--edge);
-}
-.welcome-way h2,
-.welcome-way p {
-  margin: 0;
-}
-.welcome-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 6px 0 4px;
-}
-.welcome-chips .chip {
-  cursor: pointer;
+  gap: 12px;
   color: inherit;
   font: inherit;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.welcome-card .icon {
+  width: calc(22px * var(--text-scale));
+  height: calc(22px * var(--text-scale));
+  color: var(--quiet);
+}
+.welcome-card:is(:hover, :focus-visible) {
+  border-color: var(--main);
+}
+.welcome-card:is(:hover, :focus-visible) .icon {
+  color: var(--main);
+}
+.welcome-card:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.welcome-ways {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.welcome-ways .btn-main {
+  align-self: stretch;
+  margin-bottom: 4px;
+}
+.welcome-ways .filepick {
+  align-self: center;
+}
+/* Four palettes, two by two. */
+.welcome-look .choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.welcome-look {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--edge);
 }
 .demoline {
   display: flex;

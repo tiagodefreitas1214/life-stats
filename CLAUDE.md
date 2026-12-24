@@ -52,7 +52,7 @@ npm run build                      # web/dist/, the built page
 npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
 npm run e2e                        # build, then end-to-end tests (Playwright) on `vite preview` (port 8790), each on
                                    # a new database filled with the demo (fixtures.ts opens ?demo-days=150 first;
-                                   # welcome.spec.ts starts empty); Edge on Windows, Chromium elsewhere;
+                                   # welcome and first-days start empty); Edge on Windows, Chromium elsewhere;
                                    # screenshots in test-results/screenshots/; and e2e/dev.spec.ts and parts.spec.ts on the
                                    # Vite dev server (port 8792), where StrictMode runs each effect twice
 npm run perf                       # speed on 5 years of made-up days (port 8791): a table and test-results/perf.json
@@ -104,7 +104,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     at the bottom up to 640 px wide: `--bar-top` and `--bar-bottom` are the room it takes, which whatever sticks or stands
     at an edge keeps clear of; and the message bar, `NoticeBar.tsx`
     on `notice.ts`: one message after an action done at once, with Undo; `Welcome.tsx`, in place of the tabs while
-    the store's `origin()` is 'new'; `DemoLine.tsx`, above every tab while it is 'demo', with "Start my own"), and
+    the store's `origin()` is 'new': the templates by group, the demo, the import, then the language, the palette and the
+    mode, through `settings/choose.ts`, which Settings uses too; `DemoLine.tsx`, above every tab while it is 'demo', with "Start my own"), and
     `nav.ts` (tab switching for views).
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
     (`types.ts`: `getDefinitions`, every live metric, active or archived, with every version, goal, level and pause it
@@ -165,7 +166,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and goal judgements (`judgedOf`), worked out when first asked for and kept: a save, a skip or a metric created or
     changed (`putMetric`) drops only that metric, a new day or a moved start
     everything; readings are found by
-    their day (`readingsIn`, `readingOn`), never by place alone. `loggedAtAll(day)`: a value or a +1 of any metric
+    their day (`readingsIn`, `readingOn`), never by place alone. `everLogged(id)` and `loggedYet()`: whether a metric, or any, has something logged; `loggedAtAll(day)`: a value or a +1 of any metric
     (Clarification 10), the days the correlations keep and Stats and the days to fill in count; `sameDayLogs()`, the days the streak counts, kept as the repository keeps them; `isDaySkipped`,
     `isSkippedAlone`. Where the data starts is derived (the earliest first
     day or logged day), never a setting. Views list the metrics with `groupedDefs()` (by category, archived ones too:
@@ -209,7 +210,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `streak.ts` and `StreakCard.tsx`, with, on a laptop, how many goals are in each state; the lists' chips; a card per category, `Category.tsx`: its name opens
     its menu, its count is of the metrics that wait for an answer (`folds.ts`: required, or blank without one), and it
     folds to one line by hand, or by itself on today's Log once nothing in it is left to answer, no row of it is open and
-    everything is saved, nothing stored; two columns from 1000 px wide, `components/useWide.ts`; and how the save went,
+    everything is saved, nothing stored; two columns from 1000 px wide, `components/useWide.ts`; with one or two metrics,
+    `first.ts`, one column, nothing folding by itself, and what the Log says with no row to show or under the first yes or no; and how the save went,
     `SaveStatus.tsx`, in the top bar on a laptop and at the foot on a phone, a failed one a message that stays in view,
     with Retry; a row per metric drawn with the version
     in force on the open day, `MetricRow.tsx`, fed by props so the creator's preview draws the same row: its ring or
@@ -263,7 +265,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     Restore for an archived or deleted one, and the templates by group, `NameScreen.tsx`: Choose fills the form,
     `formOfTemplate`, and opens screen 4; the form follows a template's words while each box reads as them in the
     page's language, `followsTemplate`), `stats/` (a deleted metric leaves the charted place and the address,
-    `forgetChartMetric`), `correlations/` (inside Stats:
+    `forgetChartMetric`; a part with too few days is one line that says what it needs, `NeedsMore.tsx`), `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (the days to fill in, `DaysToFill.tsx`: one
@@ -297,7 +299,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `category_id` null; every new database gets it), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,
-    switch, chips, choice; `Bar.tsx`, `surfaces.tsx`: card, message, chart frame; `Menu.tsx`, `Sheet.tsx`, and
+    switch, chips, choice; `Bar.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Menu.tsx`, `Sheet.tsx`, and
     `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered; and in
     `components/`, `Ring.tsx`: the goal ring, its sign and word, and the small drawings, all in one 44 px place, on the
     arcs of `ringArcs.ts`), with their styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,

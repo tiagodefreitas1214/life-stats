@@ -48,6 +48,8 @@ export interface MetricRowProps {
   paused?: { text: string; resume?: () => void };
   /** On a skipped day with nothing logged: what to say, and Ask again for its own skip (step 5.11b). */
   skipped?: { text: string; askAgain?: () => void };
+  /** How it is answered, under the user's first yes or no. */
+  help?: string;
   /** The metrics that come after this one, still to answer: each a "Next: Journal" that goes to its row. */
   next?: readonly { id: string; name: string; go: () => void }[];
 }
@@ -165,6 +167,7 @@ export function MetricRow(p: MetricRowProps) {
           <RowPanel {...answers} quick={p.quick ?? []} />
         </div>
       ) : null}
+      {p.help ? <p className="metric-help hint">{p.help}</p> : null}
       {paused?.resume || skipped?.askAgain || next?.length ? (
         <div className="metric-more">
           {paused?.resume ? (

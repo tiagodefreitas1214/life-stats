@@ -8,11 +8,19 @@ import { ALL_SETTINGS, type Setting } from './options';
 /** Where the copy of the look is kept: index.html reads the same key. */
 export const LOOK_KEY = 'life-stats.look';
 
+const listeners = new Set<() => void>();
+/** Hear about every setting put on the page. */
+export function subscribeLook(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 /** Put one setting on the page: its attribute, for the mode the one in use (index.html), for a language every word. */
 export function applySetting(item: Setting, value: string) {
   document.documentElement.setAttribute(item.attr, value);
   if (item.key === 'mode') window.applyMode?.();
   if (item.key === 'language') setLanguage(value);
+  for (const listener of listeners) listener();
 }
 
 /** Put every saved setting on the page, and keep the copy for the next start; the Log's list too (no attribute). */
