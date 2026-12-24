@@ -1,10 +1,11 @@
 // The line on every tab while the page shows the demo (step 5.13b): it says so, with "Start my own". That asks once,
 // in a dialog that also offers the export (someone may have used the demo as their real log), then removes the demo
 // below the Repository (repository/start.ts, which refuses on anything but the demo) and reloads on the welcome screen.
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { dataFiles } from '../backup/files';
 import { t } from '../i18n';
 import { exportNow } from '../settings/YourData';
+import { useModal } from '../components/useModal';
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -26,15 +27,7 @@ function StartOwnDialog({ onClose, reload }: { onClose: () => void; reload: () =
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    if (typeof node.showModal === 'function') node.showModal();
-    else node.setAttribute('open', '');
-    return () => {
-      if (node.open && typeof node.close === 'function') node.close();
-    };
-  }, []);
+  useModal(dialog);
 
   async function start() {
     setBusy(true);

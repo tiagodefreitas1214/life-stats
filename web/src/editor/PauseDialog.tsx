@@ -1,13 +1,14 @@
 // The pause's questions (step 5.11a), in one <dialog>: from which day (today, or a past day) and until which (none:
 // until resumed; it may be a later day), what a paused day does, and, when a metric in it has a "None at all" goal,
 // that a slip logged on a paused day still counts. Pause does it at once; the message that says so offers Undo.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { today } from '../data';
 import { t } from '../i18n';
 import { named } from '../shell/notice';
 import { Words } from './History';
 import { closeEditor, getEditorState, type PauseOpen } from './open';
 import { hasSlipGoal, metricsIn, pauseNow } from './pause';
+import { useModal } from '../components/useModal';
 
 export function PauseDialog({ open }: { open: PauseOpen }) {
   const { scope, name } = open.for;
@@ -23,16 +24,7 @@ export function PauseDialog({ open }: { open: PauseOpen }) {
   const badFrom = !from || from > now;
   const badTo = !!to && !badFrom && to < from;
 
-  useEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    if (typeof node.showModal === 'function') node.showModal();
-    else node.setAttribute('open', '');
-    heading.current?.focus();
-    return () => {
-      if (node.open && typeof node.close === 'function') node.close();
-    };
-  }, []);
+  useModal(dialog, heading);
 
   const title = kind === 'everything' ? [{ text: t('pause.title.everything') }] : named('pause.title.' + kind, name);
   return (

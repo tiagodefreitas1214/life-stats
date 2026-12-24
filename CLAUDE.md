@@ -245,7 +245,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
     name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `dragOrder.ts`, where a dragged
     row lands and how fast the page scrolls at an edge, with no DOM, run by `useDragOrder.ts` on Pointer Events with
-    no library: a handle in `touch-action: none`, a drag only past 6 px, Esc puts it back). `templates/` (step
+    no library: a handle in `touch-action: none`, a drag only past 6 px, Esc puts it back; `useModal.ts`, how every
+    `<dialog>` opens and closes: the focus back on what opened it, which a card's menu makes its ⋯; after a save,
+    `log/showCard.ts` waits for the card to be drawn and focuses its control). `templates/` (step
     5.13a, no DOM): the 16 templates in four groups, `templates.ts` (each one's answer, icon and which way is good;
     their words in the locales, `templates.<key>.*`, `templates.group.*`), `names.ts` (their words in either
     language read from the locales themselves, so the repository accepts a delete's typed name in both, `namesOf`;

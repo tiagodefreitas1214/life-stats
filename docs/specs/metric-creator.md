@@ -827,3 +827,7 @@ was built.
   day: before the day-start hour it is still the day before, as the page says. Found at 00:17 with the demo's day
   starting at 4: Resume left the card paused, and "Resume everything" left every card greyed (PR #205).
 - Each view's panel is `aria-busy` until the data has loaded.
+- A dialog that closes gives the focus back to what opened it (for a choice in a card's menu, its ⋯), unless that is
+  gone or something else took the focus meanwhile; Esc and Cancel included. After a save the Log opens on the card,
+  its control focused, once it is drawn: the first metric, saved on the welcome screen, is drawn a moment after the
+  tabs come.

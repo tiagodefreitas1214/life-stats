@@ -196,3 +196,27 @@ test('the category bar lets the page show at the top, and has a background only 
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(hasBackground).toBe(false);
 });
+
+test('a dialog opened from a card’s menu and closed with Esc gives the focus back to the menu’s ⋯', async ({
+  page,
+}) => {
+  await openView(page, 'today');
+  const water = page.locator('.metric').filter({ has: page.locator('.name', { hasText: /^Water$/ }) });
+  const menu = water.getByLabel('Options for Water');
+  for (const [choice, title] of [
+    ['Edit', 'Water'],
+    ['History', 'History'],
+    ['Pause…', 'Pause Water'],
+    ['Delete', 'Delete Water?'],
+  ]) {
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    await water.getByRole('button', { name: choice, exact: true }).focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(title!);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(menu, choice).toBeFocused();
+  }
+});
