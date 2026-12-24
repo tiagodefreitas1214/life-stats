@@ -9,8 +9,17 @@ import { fillDemo } from '../demo';
 import { checkModel } from '../model/check';
 import { openDatabase, readInfo } from '../model/database';
 import { derivedId, newId } from '../model/ids';
-import { COLUMNS } from '../model/schema';
+import { COLUMNS, TABLE_NAMES } from '../model/schema';
+import { draftOfForm, formOfTemplate } from '../editor/form';
+import { draftOf } from '../repository/edit';
+import { LocalRepository } from '../repository/local';
+import { SETTING_OPTIONS } from '../settings/options';
+import { onlyMetrics } from '../testing/definitions';
+import { localRepository } from '../testing/local';
 import { NOW, testModel, type TestModel } from '../testing/model';
+import { groupCategory } from '../templates/choose';
+import { asShown, templateText } from '../templates/names';
+import { templateOf } from '../templates/templates';
 import { EXPORTED, backupJson, exportBackup, type Backup } from './export';
 import { ImportRefused, importBackup, importTarget, readBackup } from './import';
 
@@ -146,11 +155,48 @@ async function roundTrip(db: SqlDriver) {
 
 describe('an export imported into an empty database exports as the same file', () => {
   test('the demo, which stays marked as the demo', async () => {
-    const { first, second, copy } = await roundTrip(await demoDatabase());
+    const demo = await demoDatabase();
+    const { first, second, copy } = await roundTrip(demo);
     expect(first.origin).toBe('demo');
     expect(first.tables.metric_values.length).toBeGreaterThan(500);
     expect(timeless(second)).toBe(timeless(first));
     expect((await readInfo(copy))?.origin).toBe('demo');
+    expect(await checkModel(copy)).toEqual([]);
+    // Every table row for row, column for column (step 5.14). Only database_info is not in the file: it is this
+    // device's (its id, its first day); the look in device_settings goes with the file, and comes back with it.
+    expect([...EXPORTED].sort()).toEqual(TABLE_NAMES.filter((t) => t !== 'database_info').sort());
+    for (const table of EXPORTED) {
+      expect(await copy.query(`SELECT * FROM ${table} ORDER BY id`), table).toEqual(
+        await demo.query(`SELECT * FROM ${table} ORDER BY id`),
+      );
+    }
+  });
+
+  test('a template’s metric renamed keeps its own name, and the template’s words the rest, through the file', async () => {
+    const { repo, db } = await localRepository(onlyMetrics('sleep'));
+    const tpl = templateOf('meditation')!;
+    const { draft } = draftOfForm(formOfTemplate(tpl, '2026-12-01', groupCategory(tpl.group, [])));
+    const made = await repo.createMetric(draft!);
+    const own = draftOf(made);
+    await repo.editMetric(
+      made.metric.id,
+      { ...own, metric: { ...own.metric, name: 'Sitting' } },
+      { from: '2026-12-05' },
+    );
+    await repo.saveValues('2026-12-05', { [made.metric.id]: { value: 1 } });
+
+    const { copy } = await roundTrip(db);
+    const back = (
+      await (await LocalRepository.open(copy, { settingOptions: SETTING_OPTIONS })).getDefinitions()
+    ).metrics.find((d) => d.metric.id === made.metric.id)!;
+    expect(back.metric).toMatchObject({
+      name: 'Sitting',
+      template_key: 'meditation',
+      name_from_template: 0,
+      hint_from_template: 1,
+    });
+    expect(asShown(back, 'es').metric.name).toBe('Sitting');
+    expect(asShown(back, 'es').metric.hint).toBe(templateText('es', 'meditation', 'hint'));
     expect(await checkModel(copy)).toEqual([]);
   });
 

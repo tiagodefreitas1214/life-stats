@@ -44,6 +44,7 @@ import {
 import { chainIssues, writeCue } from './chains';
 import { changeRow, inHistoryOrder, type ParsedChange } from './history';
 import { checkDay } from './rules';
+import { TEMPLATE_LANGUAGES, templateText } from '../templates/names';
 import { RowSet, rowKey, same, type RowWrite } from './rowset';
 import type {
   AnswerFields,
@@ -289,7 +290,44 @@ function checkPast(metricId: string, field: string, day: Day, today: Day) {
 // ------------------------------------------------------------------ create
 
 /** A new metric: its row, its first version on its first day, its levels and its goal, and its "created" entry. */
+/** A template's text (its name, its hint, a level's) in each language the page has. */
+const inEveryLanguage = (key: string, path: string) =>
+  TEMPLATE_LANGUAGES.map((lng) => templateText(lng, key, path)).filter((w) => w !== null);
+
+/**
+ * What the user writes is never translated (step 5.13a): a name, a description or a level that the draft changes to
+ * words that are not its template's, in any language, stops following the template, whatever the draft's flags say.
+ * Words left as they were keep following, so a row written in a release whose template words have since changed
+ * doesn't lose its flag through an edit of something else. `base` is the metric as it is; none for a new one.
+ */
+function ownWords(draft: MetricDraft, base?: MetricDraft): MetricDraft {
+  const m = draft.metric;
+  const key = m.template_key;
+  if (!key) return draft;
+  /** Words of the user's own: changed (or new) and none of the template's; nothing where the template has nothing. */
+  const own = (now: string | null, was: { text: string | null } | null, path: string) => {
+    if (was && (now ?? null) === (was.text ?? null)) return false;
+    const words = inEveryLanguage(key, path);
+    return words.length ? !words.includes(now ?? '') : !!now;
+  };
+  const metric = { ...m };
+  if (metric.name_from_template && own(m.name, base ? { text: base.metric.name } : null, 'name'))
+    metric.name_from_template = 0;
+  if (metric.hint_from_template && own(m.hint, base ? { text: base.metric.hint } : null, 'hint'))
+    metric.hint_from_template = 0;
+  const levels = draft.levels.map((l) => {
+    if (!l.key) return l;
+    const was = base?.levels.find((b) => b.id === l.id);
+    const changed =
+      own(l.name, was ? { text: was.name } : null, `levels.${l.key}`) ||
+      own(l.hint, was ? { text: was.hint } : null, `levels.${l.key}.hint`); // none: a description is the user's
+    return changed ? { ...l, key: null } : l;
+  });
+  return { ...draft, metric, levels };
+}
+
 export function planCreate(draft: MetricDraft, ctx: PlanContext): Plan {
+  draft = ownWords(draft);
   const rows = makeRows(ctx.profileId, ctx.now);
   const metric = rows.metric({ ...draft.metric, position: nextPosition(ctx.metrics) });
   checkPast(metric.id, 'first_day', draft.firstDay, ctx.today);
@@ -380,6 +418,7 @@ export function planEdit(def: MetricDef, draft: MetricDraft, choices: EditChoice
     const keyOf = (id: string) => base.levels.find((l) => l.id === id)?.key ?? null;
     draft = { ...draft, levels: draft.levels.map((l) => (l.key === undefined ? { ...l, key: keyOf(l.id) } : l)) };
   }
+  draft = ownWords(draft, base);
   const rows = makeRows(ctx.profileId, ctx.now);
   const changeId = newId();
   const set = new RowSet(def, ctx.now);

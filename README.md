@@ -1,9 +1,9 @@
 # Life Stats
 
 > **Rebuild in progress (since 18 Dec 2026).** Life Stats is being rebuilt around a local database, a metric
-> creator, year goals and more. Until the first usable version, `main` may not run as described below. The last
-> usable version is [0.2.0](https://github.com/tiagodefreitas1214/life-stats/releases/tag/v0.2.0), and everything
-> below describes it.
+> creator, year goals and more. Until the first usable version, `main` is the rebuild as it stands, and the sections
+> below describe it, except **Install on Windows**, which is the last usable version,
+> [0.2.0](https://github.com/tiagodefreitas1214/life-stats/releases/tag/v0.2.0).
 
 A private log of the numbers behind your days, with the statistics to make sense of them over months and
 years. Each evening you log what you track (sleep, habits, study, mood, anything you define), and Life Stats
