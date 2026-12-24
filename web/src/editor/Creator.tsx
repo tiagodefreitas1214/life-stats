@@ -27,10 +27,11 @@ import { newCategoryIssues } from '../repository/categories';
 import { draftOf, fieldsChanged, MetricRefused } from '../repository/edit';
 import type { EditChoices } from '../repository/types';
 import { useStore } from '../useStore';
-import { scrollToView } from '../util';
 import { AnswerScreen } from './AnswerScreen';
 import { effectsOf, isDated, type Effect } from './effects';
 import { inputId, NotesContext, type Problems } from './fields';
+import { useModal } from '../components/useModal';
+import { showCard } from '../log/showCard';
 import {
   draftOfForm,
   fieldOfIssue,
@@ -179,17 +180,8 @@ function Creator({
   const onScreen = (n: Screen) => [...all.keys()].filter((field) => screenOf(field) === n);
   const shown: Problems = new Map([...all].filter(([field]) => checked.has(screenOf(field))));
 
-  useEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    if (typeof node.showModal === 'function') node.showModal();
-    else node.setAttribute('open', '');
-    // showModal() focuses the dialog's first control (✕): React's autoFocus doesn't write the attribute it looks for.
-    document.getElementById(inputId('name'))?.focus();
-    return () => {
-      if (node.open && typeof node.close === 'function') node.close();
-    };
-  }, []);
+  // The name box first: React's autoFocus doesn't write the attribute showModal() looks for.
+  useModal(dialog, inputId('name'));
   useEffect(() => setEditorUnsaved(touched), [touched]);
   useEffect(() => {
     // Each new screen says where it is: its heading takes the focus (the first one's name box has it already). The
@@ -242,7 +234,7 @@ function Creator({
       if (drafted.draft.newCategory) putCategories((await repository().getDefinitions()).categories);
       putMetric(def);
       closeEditor();
-      showCard(def);
+      showCard(def.metric.id);
     } catch (e) {
       setSaving(false);
       setFailed(
@@ -413,14 +405,4 @@ function Creator({
       </div>
     </dialog>
   );
-}
-
-/** After creating: its card on the Log, when the Log shows it. */
-function showCard(def: MetricDef) {
-  requestAnimationFrame(() => {
-    const node = document.getElementById('card-' + def.metric.id);
-    if (!node || node.closest('[hidden]')) return;
-    scrollToView(node, 'center');
-    node.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true });
-  });
 }

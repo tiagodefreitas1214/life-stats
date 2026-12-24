@@ -14,6 +14,7 @@ import { changeCategoryNow, changeNow, eraseDay } from './lifecycle';
 import { closeEditor, getEditorState, type DeleteOpen } from './open';
 import { Words } from './History';
 import { named } from '../shell/notice';
+import { useModal } from '../components/useModal';
 
 /** How many names to list before "…". */
 const NAMES_SHOWN = 4;
@@ -79,16 +80,7 @@ export function DeleteDialog({ open }: { open: DeleteOpen }) {
   const day = eraseDay();
   const ok = typed.trim() === name.trim();
 
-  useEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    if (typeof node.showModal === 'function') node.showModal();
-    else node.setAttribute('open', '');
-    heading.current?.focus();
-    return () => {
-      if (node.open && typeof node.close === 'function') node.close();
-    };
-  }, []);
+  useModal(dialog, heading);
 
   // Each question starts with its heading, so a screen reader hears it first.
   useEffect(() => {

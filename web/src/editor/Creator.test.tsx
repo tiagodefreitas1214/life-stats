@@ -28,6 +28,9 @@ const confirm = vi.fn<(question?: string) => boolean>(() => true);
 
 beforeEach(() => {
   fakeToday(TODAY);
+  // After a save the Log scrolls to the card (log/showCard.ts); jsdom has neither of these.
+  Element.prototype.scrollIntoView = vi.fn();
+  window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList); // less motion
   repo = memoryRepository();
   seedStore({ repository: repo });
   registerNav({ showView, saveHash: () => {} });

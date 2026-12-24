@@ -11,6 +11,7 @@ import { useStore } from '../useStore';
 import { canUndo, labelOf, linesOf, previewUndo, titleOf, whenOf, type Piece } from './entries';
 import { closeEditor, getEditorState, refreshHistory, type HistoryOpen } from './open';
 import { categoryName, categoryOf, issueText, say } from './say';
+import { useModal } from '../components/useModal';
 
 /**
  * Pieces of words, the user's own marked so they are never translated. The page's own words are plain text, so the
@@ -39,16 +40,7 @@ export function History({ open, def }: { open: HistoryOpen; def: MetricDef }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    if (typeof node.showModal === 'function') node.showModal();
-    else node.setAttribute('open', '');
-    heading.current?.focus();
-    return () => {
-      if (node.open && typeof node.close === 'function') node.close();
-    };
-  }, []);
+  useModal(dialog, heading);
 
   const undone = async () => {
     setAsking(null);

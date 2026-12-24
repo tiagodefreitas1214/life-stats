@@ -49,6 +49,7 @@ import { Reminder } from './Reminder';
 import { chooseList, filterGroups, loggedNotShown, stillToAnswer } from './lists';
 import { askDayAgain, askMetricAgain, skipDayNow, skipMetricNow } from './skipping';
 import { cues, nextAfter } from './next';
+import { CARD_CONTROL } from './showCard';
 import {
   deleteDay,
   flushSave,
@@ -325,9 +326,7 @@ function goToCard(id: string) {
   const list = shownList();
   if (list && !list.metrics.includes(id)) chooseList(ALL_LISTS);
   requestAnimationFrame(() =>
-    document
-      .querySelector<HTMLElement>('#card-' + CSS.escape(id) + ' .answer :is(input, button, select, textarea)')
-      ?.focus(),
+    document.querySelector<HTMLElement>('#card-' + CSS.escape(id) + ' ' + CARD_CONTROL)?.focus(),
   );
 }
 
@@ -396,7 +395,14 @@ function CardMenu({ card, day }: { card: Card; day: string }) {
   const skippedAlone = isSkippedAlone(day, id);
   // A logged value wins over a skip, and a paused day isn't asked for: Skip is offered only on a day still asked for.
   const canSkip = !skippedAlone && ASKED.has(card.reading.kind);
-  const close = (e: { currentTarget: HTMLElement }) => e.currentTarget.closest('details')?.removeAttribute('open');
+  // Closed for a choice, the menu gives the focus to its ⋯ first: a dialog the choice opens (Edit, History, Pause…,
+  // Delete) gives it back to what had it when it closes, and a button the closed menu hides can't take it, so the
+  // focus would fall to the page's top. A choice that moves it elsewhere (a message's Undo) does so after this.
+  const close = (e: { currentTarget: HTMLElement }) => {
+    const menu = e.currentTarget.closest('details');
+    menu?.removeAttribute('open');
+    menu?.querySelector('summary')?.focus();
+  };
   return (
     <details
       className="cardmenu"

@@ -433,6 +433,21 @@ test('each card’s menu opens the editor of its metric, the open day saved firs
   act(() => closeEditor());
 });
 
+test('a choice in a card’s menu leaves the focus on its ⋯, where a dialog it opens gives it back on closing', async () => {
+  render(<LogView />); // no dialog drawn: the focus as the menu leaves it
+  const card = document.getElementById('card-' + metricId('sleep'))!;
+  const menu = within(card).getByLabelText('Options for Sleep');
+  for (const choice of ['Edit', 'History', 'Pause…', 'Delete']) {
+    fireEvent.click(menu);
+    const button = within(card).getByRole('button', { name: choice });
+    button.focus();
+    await act(async () => fireEvent.click(button));
+    expect(document.activeElement, choice).toBe(menu);
+    expect((card.querySelector('details.cardmenu') as HTMLDetailsElement).open).toBe(false);
+  }
+  act(() => closeEditor());
+});
+
 test('each card’s menu opens its metric’s History', async () => {
   render(
     <>

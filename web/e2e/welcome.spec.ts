@@ -1,5 +1,5 @@
 // The first use (step 5.13b), from a new, empty database: the page opens on the welcome screen, without the tabs;
-// a template's chip opens the creator filled in, its Save brings the tabs and the Log with the new card, and a value
+// a template's chip opens the creator filled in, its Save brings the tabs and the Log on the new card, and a value
 // typed there is still there after a reload. In English, and in Spanish chosen on the welcome screen itself. And the
 // other way in: open the demo, then "Start my own", which asks once and comes back to the welcome screen, in the
 // language chosen before.
@@ -18,6 +18,8 @@ async function firstValue(page: Page, words: { group: string; metric: string; sa
   await dialog.getByRole('button', { name: words.save, exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(tabs(page)).toBeVisible();
+  // The Log opens on the new card, which it draws a moment after the tabs come: the focus is on its control.
+  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[id^="card-"] .answer'))).toBe(true);
 
   const box = page.getByRole('textbox', { name: words.metric, exact: true });
   await expect(box).toBeVisible();
