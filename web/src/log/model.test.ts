@@ -90,6 +90,20 @@ test('− and + move one step, blank counts as 0, decimals stay exact, and min a
   expect(stepOf({ ...water, input: 'increment', increment: 2 })).toBe(2);
 });
 
+test('three presses of a step of 0.125 or 0.001 give exact values; a typed value keeps its own decimals', () => {
+  const rows = makeRows(TEST_PROFILE, NOW);
+  const press = (step: number, from: number | null, times: number) => {
+    const v = rows.version('fine', DAY, { step, decimals: 3 });
+    let value = from;
+    for (let i = 0; i < times; i++) value = stepBy(v, value, 1);
+    return value;
+  };
+  expect(press(0.125, null, 3)).toBe(0.375);
+  expect(press(0.001, null, 3)).toBe(0.003);
+  expect(press(0.001, 1.999, 3)).toBe(2.002);
+  expect(press(0.5, 7.3, 1)).toBe(7.8);
+});
+
 test.each([
   [1, 5, null, false],
   [1, 5, 1, false],

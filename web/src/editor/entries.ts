@@ -16,7 +16,7 @@ import { draftOf, fieldsChanged, goalColumns, MetricRefused } from '../repositor
 import type { EditChoices, EditContext, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
 import { planUndo } from '../repository/undo';
 import { goalWords, shownOf } from '../stats';
-import { fmt, fmtTime, localDayOf, shortDate } from '../util';
+import { fmt, fmtClock, fmtTime, localDayOf, shortDate } from '../util';
 import { effectsOf, type Effect } from './effects';
 import { contextOf } from './preview';
 
@@ -218,6 +218,13 @@ function valueOf(
     case 'min':
     case 'max':
       return typeof value === 'number' ? said(fmt(value)) : said(t('editor.answer.noLimit'));
+    case 'step':
+    case 'increment': {
+      // How much − and + (or a +1) move a value: a time's as a time ("0:15"), else to its third decimal; no step is 1.
+      if (typeof value !== 'number' && (field === 'increment' || value !== null)) return none();
+      const n = typeof value === 'number' ? value : 1;
+      return said(versionOn(def, day)?.time_format === 'hm' ? fmtClock(n) : fmt(n, 3));
+    }
     case 'decimals':
       return typeof value === 'number'
         ? said(t('editor.answer.decimalsN', { count: value }))

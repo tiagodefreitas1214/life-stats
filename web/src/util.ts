@@ -5,7 +5,7 @@ import { dayOf } from './model/day';
 import type { MetricVersionRow } from './model/types';
 
 /** What writing an amount needs from the version it is measured with: its unit and its time format. */
-export type Spelling = Partial<Pick<MetricVersionRow, 'unit' | 'time_format'>>;
+export type Spelling = Partial<Pick<MetricVersionRow, 'unit' | 'time_format' | 'decimals'>>;
 
 const DAY_MS = 86400000;
 
@@ -71,14 +71,16 @@ export const fmtTime = (iso: string): string =>
   new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 /**
- * At most two decimals; from 1,000 on, whole numbers with thousands grouped. English writes "2.5" and "12,500";
- * Spanish "2,5" and "12.500" (and "4500": Spanish groups only from five digits).
+ * At most two decimals (or `digits`: 3 for a metric that has 3, and for a step); from 1,000 on, whole numbers with
+ * thousands grouped. English writes "2.5" and "12,500"; Spanish "2,5" and "12.500" (and "4500": Spanish groups only
+ * from five digits).
  */
-export const fmt = (v: number): string => {
-  const r = Math.round(v * 100) / 100 + 0; // + 0 turns -0 into 0
+export const fmt = (v: number, digits = 2): string => {
+  const k = 10 ** digits;
+  const r = Math.round(v * k) / k + 0; // + 0 turns -0 into 0
   return Math.abs(r) >= 1000
     ? numberFormat('grouped').format(Math.round(r))
-    : numberFormat('2 decimals', { maximumFractionDigits: 2, useGrouping: false }).format(r);
+    : numberFormat(digits + ' decimals', { maximumFractionDigits: digits, useGrouping: false }).format(r);
 };
 export const fmt1 = (v: number): string => fmt(Math.round(v * 10) / 10);
 /** A number for an input box: no grouping, the language's decimal mark ("7.5", "7,5"). */
@@ -103,8 +105,9 @@ export const fmtClock = (v: number): string => {
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
 };
 export const isHM = (v: Spelling): boolean => v.time_format === 'hm';
-/** An amount with the version's unit: "7.5 h", "3 h 45 min", "7.25". */
-export const numText = (v: Spelling, n: number): string => (isHM(v) ? fmtHM(n) : fmt(n) + (v.unit ? ' ' + v.unit : ''));
+/** An amount with the version's unit: "7.5 h", "3 h 45 min", "7.25"; "1.125 kg" for a metric with 3 decimals. */
+export const numText = (v: Spelling, n: number): string =>
+  isHM(v) ? fmtHM(n) : fmt(n, v.decimals === 3 ? 3 : 2) + (v.unit ? ' ' + v.unit : '');
 
 /** What was typed into a number box, or null. Time metrics also take 3:45, 3h45, 3h 45m and 45m. */
 export function parseNumber(text: string, m: Spelling): number | null {

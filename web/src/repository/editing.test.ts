@@ -9,9 +9,13 @@ import type { Row } from '../db/driver';
 import { newId } from '../model/ids';
 import { metricId } from '../testing/local';
 import { REPOSITORIES, type Subject } from '../testing/repositories';
+import { draftOfForm, formOfTemplate } from '../editor/form';
+import { templateText } from '../templates/names';
+import { TEMPLATES } from '../templates/templates';
 import { answerWith, draftOf, MetricRefused, planEdit } from './edit';
 import { ENDING } from './goals';
 import type { AnswerFields, EditChoices, GoalDraft, MetricDraft, Repository } from './types';
+import { ANSWER_COLUMNS } from './versions';
 
 const START = '2026-11-01';
 const id = metricId;
@@ -109,6 +113,21 @@ for (const [name, makeRepository] of REPOSITORIES) {
     });
 
     // ------------------------------------------------------------ creating
+
+    test('a metric made from each template, through the creator, keeps every field of its template’s answer', async () => {
+      for (const tpl of TEMPLATES) {
+        const { draft } = draftOfForm(formOfTemplate(tpl, '2026-12-08', { id: null, made: null }));
+        // Its own name: the tests' metrics already have some of the templates' (Sleep, Coffee).
+        const made = await repo.createMetric({
+          ...draft!,
+          metric: { ...draft!.metric, name: tpl.key + ' (template)' },
+        });
+        const unit = tpl.unit ? templateText('en', tpl.key, 'unit') : null;
+        const want = answerWith({ ...tpl.answer, unit, required: 0 });
+        const saved = made.versions.at(-1)!;
+        for (const c of ANSWER_COLUMNS) expect(saved[c], tpl.key + ': ' + c).toEqual(want[c]);
+      }
+    });
 
     test('a metric of each answer is created whole, at the end, with "created" as its history', async () => {
       const levels = threeLevels();

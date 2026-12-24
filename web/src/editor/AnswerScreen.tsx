@@ -18,7 +18,9 @@ import {
   ANSWERS,
   blankChoices,
   blankStart,
+  decimalsToFit,
   draftOfForm,
+  isTimeAmount,
   liveLevels,
   newForm,
   type AnswerKind,
@@ -200,6 +202,12 @@ function YesNoDetails({ form, change, problems }: DetailsProps) {
 
 function AmountDetails(props: DetailsProps) {
   const { form, change, problems } = props;
+  const hm = isTimeAmount(form);
+  // Leaving the step or "Each +1 adds", Decimals rises to what it needs: every value − and + reach can be saved.
+  const leave = () => {
+    const fit = decimalsToFit(form);
+    if (fit) change(fit);
+  };
   // "As typed" only for a metric stored so: a new one picks how many.
   const asTyped = form.decimals === null || form.base?.answer.decimals === null;
   const decimals = [
@@ -231,6 +239,25 @@ function AmountDetails(props: DetailsProps) {
             onChange={(v) => change({ decimals: v === '' ? null : Number(v) })}
           />
         </Field>
+        {form.plusOne ? null : (
+          <Field
+            field="amountStep"
+            label={t('editor.answer.step')}
+            problems={problems}
+            hint={t('editor.answer.stepHint')}
+          >
+            <TextBox
+              field="amountStep"
+              number
+              time={hm}
+              value={form.amountStep}
+              onChange={(amountStep) => change({ amountStep })}
+              onLeave={leave}
+              problems={problems}
+              placeholder={hm ? '1:00' : '1'}
+            />
+          </Field>
+        )}
       </div>
       <UnitQuestion {...props} />
       <fieldset className="ed-field">
@@ -254,6 +281,7 @@ function AmountDetails(props: DetailsProps) {
             number
             value={form.increment}
             onChange={(increment) => change({ increment })}
+            onLeave={leave}
             problems={problems}
           />
         </Field>

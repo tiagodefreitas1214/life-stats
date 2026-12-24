@@ -18,7 +18,7 @@ Fields on screen 4: required, if nothing is logged, category, icon and colour. U
 | Answer | Type in the model | Details it asks | Starts as |
 |---|---|---|---|
 | Yes / no | `bool` | Its two words | Done, Not done |
-| Amount | `number` | Unit; decimals (0 to 3); typed or with a +1 button and its step; limits | No unit, whole numbers, typed, from 0 up |
+| Amount | `number` | Unit; decimals (0 to 3); typed, with the step of its − and +, or with a +1 button and what each +1 adds; limits | No unit, whole numbers, typed, a step of 1, from 0 up |
 | Rating | `scale` | Lowest, highest, step; a word at each end (optional) | 0 to 10 in steps of 0.25 |
 | Levels | `level` | 2 to 10 names in order, each with an optional description and colour | None, Low, Moderate, High |
 
@@ -147,7 +147,9 @@ Erasing is only possible from Deleted metrics. The app offers an export, says ho
 The creator, the import and later sync use the same checks. A definition that fails is never stored, and the message names the field and the reason.
 
 - **Name:** 1 to 60 characters, not only spaces. A second active metric with the same name gets a warning, not a refusal.
-- **Amount:** a unit of up to 12 characters, 0 to 3 decimals, a +1 step above 0, the lower limit below the upper one.
+- **Amount:** a unit of up to 12 characters, 0 to 3 decimals, a step and a +1 step above 0, the lower limit below the
+  upper one. In the creator and the editor only, so that nothing already saved becomes invalid: the step (or what each
+  +1 adds) has at most 3 decimals, and no more than the decimals allow.
 - **Rating:** lowest below highest, a step above 0 that fits the range.
 - **Levels:** 2 to 10, with different names.
 - **Goal:** a kind the answer allows; inside the rating's range; "between" goes from low to high; no more days than the period has; at least one weekday; every 2 to 365 days.
@@ -834,3 +836,15 @@ was built.
   gone or something else took the focus meanwhile; Esc and Cancel included. After a save the Log opens on the card,
   its control focused, once it is drawn: the first metric, saved on the welcome screen, is drawn a moment after the
   tabs come.
+- **An amount's step** (24 Dec 2026). A typed amount has a step, the size of its − and +: screen 2's "Step", beside
+  Decimals, hidden with "Tapping +1", where "Each +1 adds" does that job. It starts at 1, and empty means 1; it is
+  kept apart from the rating's step in the form. On a metric whose time format is hours and minutes, it is shown and
+  read as a time (0:15). The step never limits what is typed: with a step of 0.5, 7.3 is saved as 7.3. Leaving Step
+  or "Each +1 adds" with more decimals than Decimals allows raises Decimals to fit; Decimals lowered below that is
+  said at its field and not saved, and a step with more than 3 decimals is refused in plain words. That rule is the
+  editor's, not the model's: a metric saved before it, unchanged in these four fields, is not held back. − and +
+  round finely enough for 3 decimals, and the card, the preview and "This week" show the third decimal of a metric
+  that has 3. A metric made from a template keeps every field its template's answer sets (the step, the time format,
+  what a day with nothing logged counts as), through Back, Next and changes on other screens; another kind of answer
+  drops the old kind's fields. Found: Sleep made from its template took a step of 1, not 0.5, and Screen time no
+  longer read 3:45. Metrics made so before this keep a step of 1, which the user can now change (no migration).

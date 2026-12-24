@@ -69,6 +69,10 @@ describe('numbers', () => {
 
   it('shows a value with its unit, and hours as hours and minutes', () => {
     expect(numText(litres, 0.1)).toBe('0.1 L');
+    // A metric with 3 decimals shows its third; the others round to two.
+    expect(numText({ unit: 'kg', decimals: 3 }, 1.125)).toBe('1.125 kg');
+    expect(numText({ unit: 'kg', decimals: 2 }, 1.125)).toBe('1.13 kg');
+    expect(fmt(0.125, 3)).toBe('0.125');
     expect(numText(hours, 3.75)).toBe('3 h 45 min');
     expect(numText(hours, 0.5)).toBe('30 min');
   });
@@ -89,7 +93,7 @@ describe('formatters kept per language', () => {
   const numbers = [0, -0, 0.005, 2.5, 7.256, -3.333, 999.995, 1000, 4500.4, 45000, 1234567.891, 1e-7];
   const days = ['2026-01-01', '2026-03-29', '2026-10-25', '2028-02-29', '2026-12-31'];
   const written = () => ({
-    fmt: numbers.map(fmt),
+    fmt: numbers.map((n) => fmt(n)),
     input: numbers.map(inputNumber),
     days: days.map((d) => [fmtDate(d), longDate(d), monthName(d.slice(0, 7)), fmtDate(d, { weekday: 'short' })]),
   });

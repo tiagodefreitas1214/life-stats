@@ -215,7 +215,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     which it never enters), `editor/` (the creator,
     the editor and History: one `<dialog>`, `Creator.tsx`, with four screens over one form, `form.ts`: its defaults
     per answer, the goals each answer offers, a metric's draft as a form and back, keeping what the form doesn't
-    show, the draft it sends; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its
+    show (a template's or the metric's own answer, `answerFrom`, while the answer keeps its kind), the draft it sends,
+    and the editor's own rule that an amount's step fits its decimals (`stepProblems`); `preview.ts` runs the repository's own planner on the draft, so each issue shows at its
     field, and gives the preview's Stats line and each goal's example; editing opens on screen 4, and `effects.ts`
     says before saving what the edit changes, with counts from the log, each sentence under its field and again
     above Save, and `goalPreview.ts` judges the past again with a goal set since the start or levels ranked again
