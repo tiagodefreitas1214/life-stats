@@ -131,7 +131,7 @@ value you logged.
      and the same for a metric of yours by that name; one archived or deleted, to restore it, with every value.
   2. **How you answer:**
      - yes / no, with your own word for each;
-     - an amount, with its unit, decimals and limits, typed or tapped +1;
+     - an amount, with its unit, decimals and limits, typed (with the step of its − and +) or tapped +1;
      - a rating, with its lowest, highest and step (up to 7 values get a button each; more get a slider);
      - levels: 2 to 10 named steps, the lowest first.
   3. **A goal, or none:** reach, stay under, stay between, a total, an average, a number of days, or "none at all".

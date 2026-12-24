@@ -308,28 +308,28 @@ function PlusOne({ card, shown, onChange, tapping }: ControlProps) {
       </span>
       {/* Always there, so "+1" never moves under a finger tapping quickly. */}
       <span className="pending" title={pending === 0 ? undefined : t('log.tapsPending')}>
-        {pending === 0 ? '' : (pending > 0 ? '+' : '−') + fmt(tidy(Math.abs(pending) * step)) + '…'}
+        {pending === 0 ? '' : (pending > 0 ? '+' : '−') + fmt(tidy(Math.abs(pending) * step), 3) + '…'}
       </span>
       <button
         ref={plus}
         className="plusbtn"
         type="button"
-        aria-label={t('log.tap', { step: fmt(step), name })}
+        aria-label={t('log.tap', { step: fmt(step, 3), name })}
         title={full ? t('log.tapFull', { max: fmt(v.max!) }) : undefined}
         // Off, but still focusable: the focus of a quick run of taps stays on it.
         aria-disabled={full || undefined}
         onClick={tap}
       >
-        {'+' + fmt(step)}
+        {'+' + fmt(step, 3)}
       </button>
       {tapping && tapping.undoable > 0 ? (
         <button
           className="textbtn"
           type="button"
-          aria-label={t('log.undoTapLabel', { step: fmt(step), name })}
+          aria-label={t('log.undoTapLabel', { step: fmt(step, 3), name })}
           onClick={undo}
         >
-          {t('log.undoTap', { step: fmt(step) })}
+          {t('log.undoTap', { step: fmt(step, 3) })}
         </button>
       ) : null}
     </div>

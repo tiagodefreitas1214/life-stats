@@ -905,6 +905,7 @@
       "low": "Mínimo",
       "high": "Máximo",
       "step": "Paso",
+      "stepHint": "Cuánto cambian − y +. Puedes seguir escribiendo cualquier número.",
       "ratingHint": "Hasta 7 valores tienen un botón cada uno; con más, un control deslizante.",
       "lowLabel": "Palabra en el mínimo",
       "highLabel": "Palabra en el máximo",
@@ -1072,7 +1073,10 @@
       "whole": "Escribe un número entero.",
       "answer": "Elige cómo responderás.",
       "level": "Elige un nivel.",
-      "weekdays": "Elige al menos un día de la semana."
+      "weekdays": "Elige al menos un día de la semana.",
+      "stepDecimals_one": "El paso tiene {{count}} decimal: permite al menos {{count}} aquí, o cambia el paso.",
+      "stepDecimals_other": "El paso tiene {{count}} decimales: permite al menos {{count}} aquí, o cambia el paso.",
+      "stepTooFine": "Un paso puede tener como máximo {{max}} decimales."
     },
     "edit": {
       "unitQuestion": "La unidad era «{{was}}» y ahora es «{{now}}». ¿Es:",

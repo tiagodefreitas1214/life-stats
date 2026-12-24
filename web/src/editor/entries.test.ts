@@ -167,6 +167,20 @@ describe('entries', () => {
     expect(await linesSaid('sleep', undo!)).toEqual(['Name: «Night sleep» → «Sleep»']);
     expect([canUndo(undo!), canUndo(undone!)]).toEqual([true, false]);
   });
+
+  test('an amount’s step in History: no step reads as 1, a time’s as a time, and Undo puts it back as stored', async () => {
+    expect((await def('coffee')).versions.at(-1)!.step).toBeNull();
+    await edit('coffee', (d) => (d.answer.step = 0.5));
+    await edit('screen', (d) => (d.answer.step = 0.25));
+    const [coffee] = await history('coffee');
+    const [screenTime] = await history('screen');
+    expect(await linesSaid('coffee', coffee!)).toEqual(['Step: 1 → 0.5']);
+    expect(await linesSaid('screen', screenTime!)).toEqual(['Step: 1:00 → 0:15']);
+    expect(canUndo(coffee!)).toBe(true);
+    await repo.undoChange(coffee!.id);
+    expect((await def('coffee')).versions.map((v) => v.step)).toEqual([null]);
+    expect(await linesSaid('coffee', (await history('coffee'))[0]!)).toEqual(['Step: 0.5 → 1']);
+  });
 });
 
 describe('an undo, before it is written', () => {

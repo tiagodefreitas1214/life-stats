@@ -5,7 +5,9 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { liveVersions } from '../metrics/defs';
 import type { Issue } from '../metrics/validate';
 import { DEFS } from '../data';
-import { draftOf as storedDraft } from '../repository/edit';
+import { draftOf as storedDraft, fieldsChanged } from '../repository/edit';
+import type { MetricDraft } from '../repository/types';
+import { TEMPLATES, templateOf } from '../templates/templates';
 import { fakeToday } from '../testing/clock';
 import { TEST_DEFS, TEST_METRICS } from '../testing/definitions';
 import { defOf, seedStore } from '../testing/fixtures';
@@ -13,9 +15,12 @@ import {
   ANSWERS,
   betterConflict,
   betterOf,
+  decimalsToFit,
   draftOfForm,
+  draftOfTemplate,
   fieldOfIssue,
   formOfDraft,
+  formOfNew,
   GOALS_OF,
   liveLevels,
   newForm,
@@ -458,5 +463,132 @@ describe('a goal never overwrites a choice silently', () => {
     // A number of days: its ideal counts days, so it doesn't carry over to a goal per day.
     const days = withChange(picked('number'), { goal: 'days', target: '2', ideal: '5' });
     expect(withChange(days, { goal: 'reach' }).ideal).toBe('');
+  });
+});
+
+describe('a template’s metric keeps every field its template sets', () => {
+  const tpl = (key: string) => templateOf(key)!;
+  const formOf = (d: MetricDraft) => formOfNew(d, TODAY, null);
+
+  test('untouched, the form gives back the template’s whole draft: the metric, the answer and the levels', () => {
+    for (const t of TEMPLATES) {
+      const d = draftOfTemplate(t, TODAY, null);
+      expect(draftOf(formOf(d)), t.key).toEqual(d);
+    }
+    // What the bug lost: an amount's step, a time's format and what a day with nothing logged reads as.
+    expect(draftOfTemplate(tpl('sleep'), TODAY, null).answer).toMatchObject({ step: 0.5 });
+    expect(draftOfTemplate(tpl('screenTime'), TODAY, null).answer).toMatchObject({ step: 0.25, time_format: 'hm' });
+    expect(draftOfTemplate(tpl('exercise'), TODAY, null).answer).toMatchObject({ empty_value: 0 });
+  });
+
+  test('after Back, Next and changes on other screens, and another answer and back', () => {
+    for (const key of ['sleep', 'screenTime', 'coffee', 'exercise', 'mood', 'alcohol']) {
+      const d = draftOfTemplate(tpl(key), TODAY, null);
+      let f = formOf(d);
+      f = withChange(f, { name: 'Mine', goal: f.answer === 'level' ? 'days' : 'reach', target: '3' });
+      f = withChange(f, { goal: null, required: true, icon: null, important: true });
+      f = withChange(f, { answer: f.answer === 'bool' ? 'number' : 'bool' });
+      f = withChange(f, { answer: d.answer.type });
+      expect(draftOf(f).answer, key).toEqual({ ...d.answer, required: 1 });
+    }
+  });
+
+  test('another kind of answer drops the fields of the old kind', () => {
+    const sleep = formOf(draftOfTemplate(tpl('screenTime'), TODAY, null));
+    const rating = draftOf(withChange(sleep, { answer: 'scale' })).answer;
+    expect(rating).toMatchObject({ type: 'scale', time_format: null, empty_value: null, step: 0.25 });
+    const yesNo = draftOf(withChange(sleep, { answer: 'bool' })).answer;
+    expect(yesNo).toMatchObject({ type: 'bool', time_format: null, step: null, unit: null });
+  });
+});
+
+describe('an amount’s step', () => {
+  const amount = (patch: Partial<Form> = {}) => picked('number', patch);
+
+  test('starts at 1, stored as none; blank is 1; apart from the rating’s, which starts at 0.25', () => {
+    expect(amount().amountStep).toBe('1');
+    expect(amount().step).toBe('0.25');
+    expect(draftOf(amount()).answer.step).toBeNull();
+    expect(draftOf(amount({ amountStep: '' })).answer.step).toBeNull();
+    expect(draftOf(amount({ amountStep: '0.5', decimals: 1 })).answer.step).toBe(0.5);
+    expect(draftOf(amount({ amountStep: '0,5', decimals: 1 })).answer.step).toBe(0.5);
+    // A rating keeps its own step, and the amount's never reaches it.
+    const rating = withChange(amount({ amountStep: '5' }), { answer: 'scale' });
+    expect(draftOf(rating).answer.step).toBe(0.25);
+    expect(draftOfForm(amount({ amountStep: 'half' })).problems).toEqual([
+      { field: 'amountStep', key: 'editor.problem.number' },
+    ]);
+  });
+
+  test('with +1, “Each +1 adds” moves it: the step is hidden and stays as it was', () => {
+    const coffee = formOfNew(draftOfTemplate(templateOf('coffee')!, TODAY, null), TODAY, null);
+    expect(draftOf(withChange(coffee, { amountStep: '7' })).answer.step).toBe(1);
+    expect(draftOf(withChange(amount({ amountStep: '7' }), { plusOne: true })).answer.step).toBeNull();
+  });
+
+  test('a time’s step is shown and read as a time', () => {
+    const screen = formOfNew(draftOfTemplate(templateOf('screenTime')!, TODAY, null), TODAY, null);
+    expect(screen.amountStep).toBe('0:15');
+    expect(draftOf(withChange(screen, { amountStep: '0:30' })).answer.step).toBe(0.5);
+    expect(draftOf(withChange(screen, { amountStep: '1:00' })).answer.step).toBe(1);
+  });
+
+  test('leaving the step or “Each +1 adds” raises Decimals to what it needs, up to 3; “as typed” has no limit', () => {
+    expect(decimalsToFit(amount({ decimals: 0, amountStep: '0.5' }))).toEqual({ decimals: 1 });
+    expect(decimalsToFit(amount({ decimals: 1, amountStep: '0.125' }))).toEqual({ decimals: 3 });
+    expect(decimalsToFit(amount({ decimals: 2, amountStep: '0.5' }))).toBeNull();
+    expect(decimalsToFit(amount({ decimals: null, amountStep: '0.125' }))).toBeNull();
+    expect(decimalsToFit(amount({ decimals: 0, amountStep: '0.0001' }))).toBeNull();
+    expect(decimalsToFit(amount({ decimals: 0, plusOne: true, increment: '0.5' }))).toEqual({ decimals: 1 });
+  });
+
+  test('Decimals lowered below the step’s, or a step finer than 3 decimals: said at the field, and not saved', () => {
+    expect(draftOfForm(amount({ decimals: 0, amountStep: '0.5' })).problems).toEqual([
+      { field: 'decimals', key: 'editor.problem.stepDecimals', values: { count: 1 } },
+    ]);
+    expect(draftOfForm(amount({ decimals: 1, amountStep: '0.25' })).problems).toEqual([
+      { field: 'decimals', key: 'editor.problem.stepDecimals', values: { count: 2 } },
+    ]);
+    // "Each +1 adds 0.5" with whole numbers: a total of 1.5 couldn't be typed on its card.
+    expect(draftOfForm(amount({ decimals: 0, plusOne: true, increment: '0.5' })).problems).toEqual([
+      { field: 'decimals', key: 'editor.problem.stepDecimals', values: { count: 1 } },
+    ]);
+    expect(draftOfForm(amount({ decimals: null, amountStep: '0.0001' })).problems).toEqual([
+      { field: 'amountStep', key: 'editor.problem.stepTooFine', values: { max: 3 } },
+    ]);
+    expect(draftOfForm(amount({ decimals: 3, plusOne: true, increment: '0.0005' })).problems).toEqual([
+      { field: 'increment', key: 'editor.problem.stepTooFine', values: { max: 3 } },
+    ]);
+    expect(draftOfForm(amount({ decimals: 3, amountStep: '0.125' })).problems).toEqual([]);
+    expect(draftOfForm(amount({ decimals: null, amountStep: '0.125' })).problems).toEqual([]);
+  });
+
+  test('a metric saved before the rule, left as it was, is not held back by it', () => {
+    const stored = storedDraft(defOf('coffee'));
+    const before = {
+      ...stored,
+      answer: { ...stored.answer, input: 'increment' as const, increment: 0.5, decimals: 0 },
+    };
+    const f = formOfDraft(before, TODAY);
+    expect(draftOfForm(withChange(f, { name: 'Coffees' })).problems).toEqual([]);
+    expect(draftOfForm(withChange(f, { increment: '0.25' })).problems).toMatchObject([{ field: 'decimals' }]);
+  });
+
+  test('editing only the name of a metric with a step, a time format and a default’s value changes nothing else', () => {
+    const stored = storedDraft(defOf('screen'));
+    const before: MetricDraft = {
+      ...stored,
+      answer: { ...stored.answer, step: 0.25, time_format: 'hm', empty_value: 0, when_blank: 'default', decimals: 2 },
+    };
+    const renamed = draftOf(withChange(formOfDraft(before, TODAY), { name: 'Screens' }));
+    expect(fieldsChanged(before, renamed).map((c) => c.field)).toEqual(['name']);
+    // A step of none (1) stays none.
+    const plain = storedDraft(defOf('coffee'));
+    expect(plain.answer.step).toBeNull();
+    const kept = draftOf(withChange(formOfDraft(plain, TODAY), { name: 'Rest' }));
+    expect(fieldsChanged(plain, kept).map((c) => c.field)).toEqual(['name']);
+    // Its step changed: only the step.
+    const stepped = draftOf(withChange(formOfDraft(before, TODAY), { amountStep: '0:30' }));
+    expect(fieldsChanged(before, stepped)).toEqual([{ field: 'step', before: 0.25, after: 0.5 }]);
   });
 });

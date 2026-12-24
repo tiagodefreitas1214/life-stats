@@ -79,6 +79,10 @@ interface TextProps {
   userText?: boolean;
   autoFocus?: boolean;
   onEnter?: () => void;
+  /** When the focus leaves it: what follows from the value as typed (a step raises the decimals). */
+  onLeave?: () => void;
+  /** The keyboard a phone offers: decimal for a number, text for a time ("0:15"). */
+  time?: boolean;
   label?: string;
 }
 
@@ -89,7 +93,7 @@ export function TextBox(p: TextProps) {
       className={'text' + (p.number ? ' ed-num' : '')}
       id={inputId(p.field)}
       type="text"
-      inputMode={p.number ? 'decimal' : undefined}
+      inputMode={p.number && !p.time ? 'decimal' : undefined}
       value={p.value}
       maxLength={p.maxLength}
       placeholder={p.placeholder}
@@ -98,6 +102,7 @@ export function TextBox(p: TextProps) {
       autoFocus={p.autoFocus}
       autoComplete="off"
       onChange={(e) => p.onChange(e.currentTarget.value)}
+      onBlur={p.onLeave}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && p.onEnter) {
           e.preventDefault();

@@ -7,6 +7,7 @@ import { levelsOn, versionOn, type MetricDef } from '../metrics/defs';
 import type { Reading } from '../metrics/reading';
 import type { Day, MetricLevelRow, MetricVersionRow } from '../model/types';
 import type { Answer } from '../repository/types';
+import { tidy } from '../repository/save';
 import { daysInclusive, fmtTime, shortDate } from '../util';
 
 /** The open day's changes, by metric id: only the metrics touched since it was loaded or saved. */
@@ -130,9 +131,12 @@ export const clamp = (v: number, version: MetricVersionRow): number =>
 /** The step of − and +: a +1 metric's own step, else the version's step, else 1. */
 export const stepOf = (v: MetricVersionRow): number => (v.input === 'increment' ? v.increment : v.step) || v.step || 1;
 
-/** The value one step up or down from `current` (blank counts as 0), rounded so 0.1 steps stay exact. */
+/**
+ * The value one step up or down from `current` (blank counts as 0), rid of the float's noise only (`tidy`), so steps of
+ * 0.1, 0.125 or 0.001 stay exact and a value typed with more decimals than the step keeps them.
+ */
 export const stepBy = (v: MetricVersionRow, current: number | null, dir: 1 | -1): number =>
-  clamp(Math.round(((current ?? 0) + dir * stepOf(v)) * 100) / 100, v);
+  clamp(tidy((current ?? 0) + dir * stepOf(v)), v);
 
 /** A fine-grained rating (0–10 in 0.25 steps) moved onto its nearest step. */
 export const snap = (v: MetricVersionRow, x: number): number => {

@@ -905,6 +905,7 @@
       "low": "Lowest",
       "high": "Highest",
       "step": "Step",
+      "stepHint": "How much − and + change it. You can still type any number.",
       "ratingHint": "Up to 7 values get a button each; more get a slider.",
       "lowLabel": "Word at the lowest",
       "highLabel": "Word at the highest",
@@ -1072,7 +1073,10 @@
       "whole": "Write a whole number.",
       "answer": "Pick how you will answer.",
       "level": "Pick a level.",
-      "weekdays": "Pick at least one weekday."
+      "weekdays": "Pick at least one weekday.",
+      "stepDecimals_one": "The step has {{count}} decimal: allow at least {{count}} here, or change the step.",
+      "stepDecimals_other": "The step has {{count}} decimals: allow at least {{count}} here, or change the step.",
+      "stepTooFine": "A step can have at most {{max}} decimals."
     },
     "edit": {
       "unitQuestion": "The unit was “{{was}}” and is now “{{now}}”. Is it:",

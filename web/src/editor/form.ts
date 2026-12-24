@@ -1,12 +1,13 @@
 // The creator's and the editor's form, with no DOM: what its screens hold as typed (numbers as text, so "7," can be
 // typed on the way to "7,5"), the defaults of each answer (the spec's table), the goals each answer offers, and the
 // draft it sends to the Repository. Each answer keeps its own fields, so going back to another answer and returning
-// loses nothing. Editing, the form starts from the metric as it is (formOfDraft) and keeps it as `base`: what the
-// screens don't show (a time format) goes back as it was, and a rating's new range proposes the same
-// goal on it. Problems that need no planner (a number that isn't one, a goal without its number) are found here; the
+// loses nothing. Editing, the form starts from the metric as it is (formOfDraft) and keeps it as `base`; from a
+// template, from the template's metric, with no base. Either way what the screens don't show (a time format, what a
+// day with nothing logged reads as) goes into the draft as it was, while the answer is of the same kind, and editing,
+// a rating's new range proposes the same goal on it. Problems that need no planner (a number that isn't one, a goal without its number) are found here; the
 // rest come from the validator, through the planner the repository runs (preview.ts), each at its field.
 import { language, t } from '../i18n';
-import { MAX_NAME, WHEN_BLANK, type Issue } from '../metrics/validate';
+import { MAX_DECIMALS, MAX_NAME, WHEN_BLANK, type Issue } from '../metrics/validate';
 import { newId } from '../model/ids';
 import type { Better, Day, DaysLimit, MetricType, Priority, WhenBlank } from '../model/types';
 import { answerWith } from '../repository/edit';
@@ -15,7 +16,7 @@ import type { NewCategory } from '../repository/categories';
 import type { AnswerFields, GoalDraft, GoalFields, MetricDraft } from '../repository/types';
 import { templateText } from '../templates/names';
 import type { Template } from '../templates/templates';
-import { inputNumber } from '../util';
+import { fmtClock, inputNumber, parseNumber } from '../util';
 
 /** The four answers of screen 2, as the model types them. */
 export type AnswerKind = MetricType;
@@ -54,6 +55,11 @@ export interface Form {
   /** Editing: the metric as it was when the editor opened. Null for a new metric. */
   base: MetricDraft | null;
   /**
+   * The answer the form started from: the metric's own while editing, its template's for a new metric made from one
+   * (step 5.13a), else none. What the screens don't show goes into the draft from it while the answer is of its kind.
+   */
+  answerFrom: AnswerFields | null;
+  /**
    * The template it came from (step 5.13a), or none: while the name, the description or a level reads as the
    * template's words in the page's language, it follows the language (ADR 0018).
    */
@@ -71,6 +77,11 @@ export interface Form {
   decimals: number | null;
   plusOne: boolean;
   increment: string;
+  /**
+   * How much − and + change a typed amount: blank is 1; for a time ('hm'), as a time ("0:15"). Apart from the rating's
+   * `step`, which starts at 0.25.
+   */
+  amountStep: string;
   min: string;
   max: string;
   // rating
@@ -145,6 +156,7 @@ export interface Problem {
 export function newForm(name: string, today: Day): Form {
   return {
     base: null,
+    answerFrom: null,
     templateKey: null,
     name,
     answer: 'bool',
@@ -155,6 +167,7 @@ export function newForm(name: string, today: Day): Form {
     decimals: 0,
     plusOne: false,
     increment: '1',
+    amountStep: '1',
     min: '0',
     max: '',
     low: '0',
@@ -207,6 +220,13 @@ export function newForm(name: string, today: Day): Form {
 /** A number as the form shows it: as typed in this language ("7,5"); blank for none. */
 const shownNumber = (n: number | null | undefined): string => (n === null || n === undefined ? '' : inputNumber(n));
 
+/** An amount's step as the form shows it: "0.5" ("0,5"), or for a time, "0:15". */
+const stepText = (n: number, hm: boolean): string => (hm ? fmtClock(n) : inputNumber(n));
+
+/** True when the form's amount is a time ('hm'): a template's or the metric's own, never chosen on a screen. */
+export const isTimeAmount = (f: Pick<Form, 'answer' | 'answerFrom'>): boolean =>
+  f.answer === 'number' && f.answerFrom?.type === 'number' && f.answerFrom.time_format === 'hm';
+
 /** Which days a goal row asks for, as screen 3 says it. */
 function whichOf(g: GoalFields): Pick<Form, 'which' | 'weekdays' | 'everyDays'> {
   if (g.weekdays !== null) return { which: 'weekdays', weekdays: g.weekdays, everyDays: '7' };
@@ -256,6 +276,7 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
   const form: Form = {
     ...start,
     base: d,
+    answerFrom: a,
     templateKey: key,
     answer: a.type,
     answerPicked: true,
@@ -265,6 +286,7 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     decimals: a.type === 'number' ? a.decimals : 0,
     plusOne: a.type === 'number' && a.input === 'increment',
     increment: a.type === 'number' && a.increment !== null ? shownNumber(a.increment) : start.increment,
+    amountStep: a.type === 'number' ? stepText(a.step ?? 1, a.time_format === 'hm') : start.amountStep,
     min: a.type === 'number' ? shownNumber(a.min) : start.min,
     max: a.type === 'number' ? shownNumber(a.max) : start.max,
     low: a.type === 'scale' ? shownNumber(a.min) : start.low,
@@ -311,6 +333,21 @@ export function formOfTemplate(
   today: Day,
   category: { id: string | null; made: NewCategory | null },
 ): Form {
+  return formOfNew(draftOfTemplate(tpl, today, category.id), today, category.made);
+}
+
+/**
+ * A new metric's form from a whole draft (a template's): every screen filled in from it, and what the screens don't
+ * show kept to go back into the draft, with no base (nothing to edit).
+ */
+export const formOfNew = (draft: MetricDraft, today: Day, made: NewCategory | null): Form => ({
+  ...formOfDraft(draft, today),
+  base: null,
+  newCategory: made,
+});
+
+/** The metric a template makes, as the creator would save it untouched, in the category `categoryId`. */
+export function draftOfTemplate(tpl: Template, today: Day, categoryId: string | null): MetricDraft {
   const words = (path: string) => templateText(language(), tpl.key, path) ?? '';
   const hint = words('hint');
   const draft: MetricDraft = {
@@ -320,7 +357,7 @@ export function formOfTemplate(
       short_name: null,
       hint: hint || null,
       icon: tpl.icon,
-      category_id: category.id,
+      category_id: categoryId,
       better: tpl.better,
       summary: tpl.summary,
       template_key: tpl.key,
@@ -341,7 +378,7 @@ export function formOfTemplate(
     goal: null,
     after: null,
   };
-  return { ...formOfDraft(draft, today), base: null, newCategory: category.made };
+  return draft;
 }
 
 /**
@@ -513,6 +550,42 @@ export function typed(text: string): number | undefined {
   return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(raw) ? Number(raw) : NaN;
 }
 
+/** The amount's step as typed: blank is 1; a time as the Log reads one ("0:15", "15m"); undefined when not a number. */
+export function typedStep(f: Pick<Form, 'amountStep' | 'answer' | 'answerFrom'>): number | undefined {
+  const text = f.amountStep.trim();
+  if (text === '') return 1;
+  if (isTimeAmount(f)) return parseNumber(text, { time_format: 'hm' }) ?? undefined;
+  const n = typed(text);
+  return n === undefined || Number.isNaN(n) ? undefined : n;
+}
+
+/** How many decimals a number needs: 0.5 one, 0.125 three, 500 none; more than 3 for 0.0001. */
+export function decimalsNeeded(n: number): number {
+  for (let d = 0; d <= 10; d++) {
+    const k = n * 10 ** d;
+    if (Math.abs(Math.round(k) - k) < 1e-6) return d;
+  }
+  return 11;
+}
+
+/** The step − and + (or a +1) move an amount by, as typed: undefined while it isn't a number above 0. */
+function movedBy(f: Form): number | undefined {
+  const n = f.plusOne ? typed(f.increment) : typedStep(f);
+  return n !== undefined && n > 0 ? n : undefined;
+}
+
+/**
+ * Leaving the step or "Each +1 adds": Decimals rises to what the step needs (0.5 with whole numbers: 1 decimal), up to
+ * 3, so every value − and + reach can be saved. "As typed" has no limit to raise. Null: nothing to change.
+ */
+export function decimalsToFit(f: Form): Partial<Form> | null {
+  if (f.answer !== 'number' || f.decimals === null) return null;
+  const step = movedBy(f);
+  if (step === undefined) return null;
+  const need = decimalsNeeded(step);
+  return need > f.decimals && need <= MAX_DECIMALS ? { decimals: need } : null;
+}
+
 /** The form's numbers, each read once, with a problem where one isn't a number or is missing. */
 class Numbers {
   readonly problems: Problem[] = [];
@@ -570,14 +643,17 @@ export function draftOfForm(f: Form): Drafted {
   const goal = f.goal === null ? null : goalOfForm(f, n);
   if (!f.name.trim()) n.problems.push({ field: 'name', key: 'issue.nameLength', values: { max: MAX_NAME } });
   if (!f.answerPicked) n.problems.push({ field: 'answer', key: 'editor.problem.answer' });
+  // What the screens don't show goes back as it was (the metric's own, or its template's): the same answer keeps its
+  // other columns. Another kind of answer starts from the model's defaults.
+  const same = f.answerFrom?.type === f.answer ? f.answerFrom : null;
+  const answer = same ? { ...same, ...parts } : answerWith(parts);
+  if (typeof parts.step === 'number' && answer.type === 'number') answer.step = stepAsStored(parts.step, same);
+  n.problems.push(...stepProblems(answer, same));
   if (n.problems.length) return { draft: null, problems: n.problems };
   const base = f.base;
   // Editing, a text that reads as it was stays exactly as stored, spaces around it included: saving changes nothing.
   const text = (s: string, stored?: string | null) =>
     base && stored !== undefined && s.trim() === (stored ?? '').trim() ? stored : s.trim() || null;
-  // Editing, what the screens don't show stays as it was: the same answer keeps its other columns.
-  const same = base && base.answer.type === f.answer ? base.answer : null;
-  const answer = same ? { ...same, ...parts } : answerWith(parts);
   if (same) {
     for (const c of ['unit', 'min_label', 'max_label', 'yes_label', 'no_label'] as const) {
       answer[c] = text(answer[c] ?? '', same[c]);
@@ -622,8 +698,8 @@ export function draftOfForm(f: Form): Drafted {
         // averaged, and stays so while the form says "average".
         summary:
           f.answer !== 'number'
-            ? same
-              ? base!.metric.summary
+            ? same && base
+              ? base.metric.summary
               : null
             : f.summary === 'average' && same && base?.metric.summary === null
               ? null
@@ -666,6 +742,35 @@ function sameGoalForm(f: Form, base: MetricDraft): boolean {
   );
 }
 
+/**
+ * A typed step as stored: as it was when it reads the same (blank reads as 1); on a new metric of no template, 1 is
+ * none (null), the model's "1".
+ */
+const stepAsStored = (step: number, same: AnswerFields | null): number | null =>
+  same ? (step === (same.step ?? 1) ? same.step : step) : step === 1 ? null : step;
+
+/**
+ * An amount's step and decimals agree: the step − and + (or +1) move by has at most 3 decimals, and no more than
+ * Decimals allows, or a value they reach couldn't be saved (0.5 with whole numbers). Only the editor's rule: an answer
+ * left as it was stored is never held back by it, so nothing already saved becomes invalid.
+ */
+function stepProblems(answer: AnswerFields, same: AnswerFields | null): Problem[] {
+  if (answer.type !== 'number') return [];
+  const plusOne = answer.input === 'increment';
+  const step = plusOne ? answer.increment : (answer.step ?? 1);
+  if (step === null || !(step > 0)) return []; // the validator says so, at its field
+  const columns = ['input', 'increment', 'step', 'decimals'] as const;
+  if (same && columns.every((c) => same[c] === answer[c])) return [];
+  const need = decimalsNeeded(step);
+  if (need > MAX_DECIMALS) {
+    return [
+      { field: plusOne ? 'increment' : 'amountStep', key: 'editor.problem.stepTooFine', values: { max: MAX_DECIMALS } },
+    ];
+  }
+  if (answer.decimals === null || need <= answer.decimals) return [];
+  return [{ field: 'decimals', key: 'editor.problem.stepDecimals', values: { count: need } }];
+}
+
 /** The version's fields that the answer picked shows: its own details and screen 4's two. */
 function answerOfForm(f: Form, n: Numbers): Partial<AnswerFields> & Pick<AnswerFields, 'type'> {
   const text = (s: string) => s.trim() || null;
@@ -673,17 +778,22 @@ function answerOfForm(f: Form, n: Numbers): Partial<AnswerFields> & Pick<AnswerF
   switch (f.answer) {
     case 'bool':
       return { type: 'bool', yes_label: text(f.yesLabel), no_label: text(f.noLabel), ...common };
-    case 'number':
+    case 'number': {
+      // Typed, − and + move by the step; with +1, "Each +1 adds" does, and the step (hidden) stays as it was.
+      const step = f.plusOne ? undefined : typedStep(f);
+      if (!f.plusOne && step === undefined) n.problems.push({ field: 'amountStep', key: 'editor.problem.number' });
       return {
         type: 'number',
         unit: text(f.unit),
         decimals: f.decimals,
         input: f.plusOne ? 'increment' : 'value',
         increment: f.plusOne ? n.needed('increment', f.increment) : null,
+        ...(step === undefined ? {} : { step }),
         min: n.optional('min', f.min),
         max: n.optional('max', f.max),
         ...common,
       };
+    }
     case 'scale':
       return {
         type: 'scale',
@@ -786,6 +896,7 @@ export function fieldOfIssue(issue: Issue, f: Pick<Form, 'answer'>): string {
       return issue.field === 'hint' ? 'level:' + issue.id + '-hint' : 'levels';
     case 'metric_versions':
       if (issue.field === 'min') return scale ? 'low' : 'min';
+      if (issue.field === 'step' && f.answer === 'number') return 'amountStep';
       if (issue.field === 'when_blank') return 'whenBlank';
       return issue.field;
     case 'metric_goals': {
@@ -810,7 +921,19 @@ export function fieldOfIssue(issue: Issue, f: Pick<Form, 'answer'>): string {
 export function screenOf(field: string): 1 | 2 | 3 | 4 {
   if (field === 'name') return 1;
   if (field.startsWith('level:')) return 2;
-  const answer = ['answer', 'unit', 'decimals', 'increment', 'step', 'min', 'max', 'low', 'high', 'levels'];
+  const answer = [
+    'answer',
+    'unit',
+    'decimals',
+    'increment',
+    'amountStep',
+    'step',
+    'min',
+    'max',
+    'low',
+    'high',
+    'levels',
+  ];
   if (answer.includes(field)) return 2;
   const goal = ['goal', 'target', 'targetHigh', 'ideal', 'level', 'daysCount', 'everyDays', 'weekdays'];
   if (goal.includes(field)) return 3;
