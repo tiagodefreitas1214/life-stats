@@ -40,6 +40,7 @@ import { StatsView } from './stats/StatsView';
 import { fakeToday } from './testing/clock';
 import { memoryRepository } from './testing/fixtures';
 import { TestMetric } from './testing/metric';
+import { templateOf, TEMPLATES } from './templates/templates';
 import { NOW } from './testing/model';
 import { TimelineView } from './timeline/TimelineView';
 
@@ -208,7 +209,25 @@ function randomMetric(position: number): TestMetric {
     const pause = r.pick(DAYS);
     m.pause(pause, chance(0.5) ? r.pick(DAYS.filter((d) => d >= pause)) : null);
   }
+  fromTemplate(m, position);
   return m;
+}
+
+/**
+ * Every fourth metric made from a template (step 5.13a), worked out from its place so the seeded draws stay the same:
+ * its name and description following the template or not, its levels with the template's keys, none, or one from a
+ * later version; and now and then a template from a later version, whose words the page doesn't have.
+ */
+function fromTemplate(m: TestMetric, position: number) {
+  if (position % 4 !== 1) return;
+  const key = position % 12 === 9 ? 'a-template-from-a-later-version' : TEMPLATES[position % TEMPLATES.length]!.key;
+  Object.assign(m.metric, {
+    template_key: key,
+    name_from_template: position % 8 === 1 ? 0 : 1,
+    hint_from_template: position % 3 === 0 ? 1 : 0,
+  });
+  const keys = ['none', 'low', 'moderate', 'high', null, 'a-level-from-a-later-version'];
+  m.levels.forEach((l, i) => (l.key = keys[(i + position) % keys.length]!));
 }
 
 /** 1 to 8 levels, some retired, deleted or offered from a later day; now and then two of the same score or name. */
@@ -390,6 +409,11 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     ).toBe(true);
     const live = metrics.flatMap((m) => (m.versions.at(-1)?.type === 'level' ? m.levels : []));
     expect(live.some((l) => !hasWords(l.name) && l.retired_from === null && !l.deleted_at)).toBe(true);
+    // Templates: followed and not, a key from a later version, and level keys.
+    const made = metrics.filter((m) => m.metric.template_key);
+    expect(made.some((m) => m.metric.name_from_template) && made.some((m) => !m.metric.name_from_template)).toBe(true);
+    expect(made.some((m) => !templateOf(m.metric.template_key!))).toBe(true);
+    expect(made.some((m) => m.levels.some((l) => l.key && templateOf(m.metric.template_key!)))).toBe(true);
   });
 
   test('the Log, on days with values that fit, values that don’t, and nothing', () => {

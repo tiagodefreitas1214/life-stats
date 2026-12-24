@@ -275,6 +275,50 @@ describe('editing', () => {
     }
   });
 
+  test('a template’s level stored with a description (from a file) keeps its key when left as it was; typed, it is the user’s', () => {
+    // Anger as the Alcohol template's levels, the "Low" one with a name and a description of its own.
+    seedStore({
+      define: (rows) => {
+        rows.metrics.find((m) => m.name === 'Anger')!.template_key = 'alcohol';
+        const keys = ['none', 'low', 'moderate', 'high'];
+        rows.levels.filter((l) => l.name !== '').forEach((l, i) => (l.key = keys[i] ?? null));
+      },
+    });
+    const before = storedDraft(defOf('anger'));
+    expect(before.levels.map((l) => [l.key, l.hint])).toContainEqual(['low', 'Brief']);
+    expect(draftOf(opened('anger')), 'opened and saved, nothing changes').toEqual(before);
+    const form = opened('anger');
+    const typedHint = withChange(form, {
+      levels: form.levels.map((l) => (l.key === 'low' ? { ...l, hint: 'A drink or two' } : l)),
+    });
+    expect(draftOf(typedHint).levels.find((l) => l.id === before.levels[1]!.id)).toMatchObject({
+      key: null,
+      hint: 'A drink or two',
+    });
+  });
+
+  test('a template from a later version, its description following it with none stored: opened and saved, nothing changes', () => {
+    seedStore({
+      define: (rows) => {
+        Object.assign(
+          rows.metrics.find((m) => m.name === 'Anger')!,
+          {
+            template_key: 'a-template-from-a-later-version',
+            hint: null,
+            hint_from_template: 1,
+          },
+        );
+      },
+    });
+    const before = storedDraft(defOf('anger'));
+    expect(before.metric).toMatchObject({ hint: null, hint_from_template: 1 });
+    expect(draftOf(opened('anger'))).toEqual(before);
+    expect(draftOf(withChange(opened('anger'), { hint: 'Mine' })).metric).toMatchObject({
+      hint: 'Mine',
+      hint_from_template: 0,
+    });
+  });
+
   test('what the screens don’t show goes back as it was: a time format, a level’s colour', () => {
     seedStore({
       define: (rows) => {

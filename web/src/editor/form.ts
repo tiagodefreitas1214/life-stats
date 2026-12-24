@@ -345,13 +345,15 @@ export function formOfTemplate(
 }
 
 /**
- * True while a text reads as its template's words in the page's language: it follows the language. With a template
- * this version doesn't know, while it reads as stored and followed before.
+ * True while a text reads as its template's words in the page's language: it follows the language. With words this
+ * version doesn't know (a template or a level from a later one), while it reads as stored and followed before, an
+ * empty one too: left as it was, it changes nothing.
  */
 function followsTemplate(f: Form, text: string, path: string, before: { follows: boolean; stored: string | null }) {
-  if (!f.templateKey || !text.trim()) return false;
+  if (!f.templateKey) return false;
   const words = templateText(language(), f.templateKey, path);
-  return words !== null ? text.trim() === words.trim() : before.follows && text.trim() === (before.stored ?? '').trim();
+  if (words !== null) return !!text.trim() && text.trim() === words.trim();
+  return before.follows && text.trim() === (before.stored ?? '').trim();
 }
 
 /**
@@ -589,12 +591,13 @@ export function draftOfForm(f: Form): Drafted {
   // changes nothing.
   const level = (l: LevelForm) => {
     const was = levelOf(l.id);
+    const following = !!was?.key && was.key === l.key;
+    // A template's level has no description: one typed makes the level the user's. One already stored (from a file,
+    // say) and left as it was changes nothing, as any text read as it was.
+    const hintAsStored = following && l.hint.trim() === (was.hint ?? '').trim();
     const follows =
-      !l.hint.trim() &&
-      followsTemplate(f, l.name, 'levels.' + l.key, {
-        follows: !!was?.key && was.key === l.key,
-        stored: was?.name ?? null,
-      });
+      (!l.hint.trim() || hintAsStored) &&
+      followsTemplate(f, l.name, 'levels.' + l.key, { follows: following, stored: was?.name ?? null });
     return {
       name: follows && was?.key === l.key ? was.name : (text(l.name, was?.name) ?? ''),
       key: follows ? l.key : null,
