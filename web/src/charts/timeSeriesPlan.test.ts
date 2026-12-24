@@ -91,8 +91,8 @@ test('the goal and the ideal are dashed lines that step where the goal changed, 
     }),
   );
   const [goal, ideal] = dashedPaths(plan);
-  expect(goal?.attrs.stroke).toBe('var(--ok-mark)');
-  expect(ideal?.attrs.stroke).toBe('var(--good-mark)');
+  expect(goal?.attrs.stroke).toBe('var(--met)');
+  expect(ideal?.attrs.stroke).toBe('var(--ideal)');
   // One run each, with one step up where the goal changed.
   expect(String(goal?.attrs.d).match(/M/g)).toHaveLength(1);
   expect(String(goal?.attrs.d).match(/V/g)).toHaveLength(1);

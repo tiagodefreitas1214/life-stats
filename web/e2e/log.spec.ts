@@ -4,7 +4,6 @@
 // demo log.
 import { expect, loaded, openView, test, useSettings } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
-import { STYLES, useLook } from './views';
 
 const coffee = (page: Page) => page.getByRole('textbox', { name: 'Coffee', exact: true });
 const happiness = (page: Page) => page.getByRole('slider', { name: 'Happiness & enjoyment' });
@@ -99,40 +98,16 @@ test('cards: an unrated slider shows the hint and no Clear; a rated one shows "/
   await expect(card.getByText(HINT)).toBeHidden();
 });
 
-test.describe('compact rows', () => {
-  // Each style draws the numbers in its own font, so each gets the check.
-  for (const style of STYLES) {
-    test(`a slider and a number box keep their place whatever they show: ${style}`, async ({ page }) => {
-      await useLook(page, style, 'light', { metricView: 'rows' });
-      await openView(page, 'today');
-      const slider = happiness(page);
-      const more = page.getByRole('button', { name: 'Increase Happiness & enjoyment' });
-      const controls = [slider, page.getByRole('button', { name: 'Decrease Happiness & enjoyment' }), more];
-
-      await unrate(page);
-      // Unrated, a row shows "– / 10" like a rated one; the hint is the slider's tooltip.
-      await expect(happinessCard(page).getByText(HINT)).toBeHidden();
-      await expect(slider).toHaveAttribute('title', HINT);
-      const unrated = await places(controls);
-      await more.click(); // + rates it
-      await expect(slider).not.toHaveAttribute('title');
-      expect(await places(controls), 'Happiness rated with +').toEqual(unrated);
-      for (const value of ['7', '10', '7.25']) {
-        await slider.fill(value);
-        await expect(slider).toHaveValue(value);
-        expect(await places(controls), `Happiness at ${value}`).toEqual(unrated);
-      }
-
-      const box = coffee(page);
-      const steppers = [box, plusOne(page)];
-      await box.fill('');
-      const blank = await places(steppers);
-      for (const value of ['1', '12']) {
-        await box.fill(value);
-        await expect(box).toHaveValue(value);
-        expect(await places(steppers), `Coffee at ${value}`).toEqual(blank);
-      }
-    });
+test('a number box and its +1 keep their place whatever the total', async ({ page }) => {
+  await openView(page, 'today');
+  const box = coffee(page);
+  const controls = [box, plusOne(page)];
+  await box.fill('');
+  const blank = await places(controls);
+  for (const value of ['1', '12']) {
+    await box.fill(value);
+    await expect(box).toHaveValue(value);
+    expect(await places(controls), `Coffee at ${value}`).toEqual(blank);
   }
 });
 
@@ -157,39 +132,36 @@ test.describe('the slider’s number keeps its place over the whole range', () =
   // Every value from 0 to 10 in 0.25s: the number shows its step's decimals in a box as wide as "10.00", so "/ 10",
   // Clear, the bar and the card's height never move, rated or not.
   for (const language of ['en', 'es'] as const)
-    for (const metricView of ['cards', 'rows'] as const)
-      for (const width of [390, 0])
-        test(`${language}, ${metricView}, ${width ? width + ' px' : 'full width'}`, async ({ page }) => {
-          test.slow(); // 41 values, each saved
-          if (width) await page.setViewportSize({ width, height: 900 });
-          await useSettings(page, { language, metricView });
-          await page.goto('/#today'); // the Log, in either language
-          await page.reload();
-          await loaded(page);
-          const slider = happiness(page);
-          const card = happinessCard(page);
-          const clear = card.locator('.sliderhead .textbtn'); // "Clear", "Borrar"
-          if (await clear.isVisible()) await clear.click();
-          await expect(card.locator('.slider.unset')).toBeVisible();
-          const unrated = await sliderCard(card);
+    for (const width of [390, 0])
+      test(`${language}, ${width ? width + ' px' : 'full width'}`, async ({ page }) => {
+        test.slow(); // 41 values, each saved
+        if (width) await page.setViewportSize({ width, height: 900 });
+        await useSettings(page, { language });
+        await page.goto('/#today'); // the Log, in either language
+        await page.reload();
+        await loaded(page);
+        const slider = happiness(page);
+        const card = happinessCard(page);
+        const clear = card.locator('.sliderhead .textbtn'); // "Clear", "Borrar"
+        if (await clear.isVisible()) await clear.click();
+        await expect(card.locator('.slider.unset')).toBeVisible();
+        const unrated = await sliderCard(card);
 
-          await slider.focus();
-          await page.keyboard.press('Home'); // rates it at 0
-          await expect(slider).toHaveValue('0');
-          const { edges } = await sliderCard(card);
-          // Compact rows keep "/ 10" and Clear's place while unrated; cards hide them.
-          if (metricView === 'rows') expect(edges, 'unrated, then 0').toEqual(unrated.edges);
-          for (let i = 0; i <= 40; i++) {
-            if (i > 0) await page.keyboard.press('ArrowRight');
-            const value = i / 4;
-            await expect(slider).toHaveValue(String(value));
-            const now = await sliderCard(card);
-            const said = value.toFixed(2);
-            expect(now.number).toBe(language === 'es' ? said.replace('.', ',') : said);
-            expect(now.edges, `"/ 10" and Clear at ${value}`).toEqual(edges);
-            expect(now.size, `the card and the bar at ${value}, as unrated`).toEqual(unrated.size);
-          }
-        });
+        await slider.focus();
+        await page.keyboard.press('Home'); // rates it at 0
+        await expect(slider).toHaveValue('0');
+        const { edges } = await sliderCard(card);
+        for (let i = 0; i <= 40; i++) {
+          if (i > 0) await page.keyboard.press('ArrowRight');
+          const value = i / 4;
+          await expect(slider).toHaveValue(String(value));
+          const now = await sliderCard(card);
+          const said = value.toFixed(2);
+          expect(now.number).toBe(language === 'es' ? said.replace('.', ',') : said);
+          expect(now.edges, `"/ 10" and Clear at ${value}`).toEqual(edges);
+          expect(now.size, `the card and the bar at ${value}, as unrated`).toEqual(unrated.size);
+        }
+      });
 });
 
 test('20 quick taps on +1 make 20, with another value saved in the middle, and are still there after a reload', async ({

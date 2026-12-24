@@ -82,15 +82,15 @@ for (const [name, makeRepository] of REPOSITORIES) {
     });
 
     test('a setting is saved, and every setting comes back', async () => {
-      const saved = await repo.saveSettings({ style: 'graphite' });
-      expect(saved).toEqual({ ...DEFAULT_SETTINGS, style: 'graphite' });
+      const saved = await repo.saveSettings({ palette: 'green-amber' });
+      expect(saved).toEqual({ ...DEFAULT_SETTINGS, palette: 'green-amber' });
       expect(await repo.getSettings()).toEqual(saved);
     });
 
     test('a setting that does not exist, or a value it does not accept, is refused', async () => {
       await expect(repo.saveSettings({ colour: 'red' })).rejects.toThrow('unknown setting: colour');
-      await expect(repo.saveSettings({ style: 'neon' })).rejects.toThrow(
-        'style must be one of: ' + SETTING_OPTIONS.style?.join(', '),
+      await expect(repo.saveSettings({ palette: 'neon' })).rejects.toThrow(
+        'palette must be one of: ' + SETTING_OPTIONS.palette?.join(', '),
       );
       expect(await repo.getSettings()).toEqual(DEFAULT_SETTINGS);
     });

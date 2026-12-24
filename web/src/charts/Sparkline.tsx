@@ -29,7 +29,7 @@ export function Sparkline({ spark }: { spark: Spark }) {
           y={y(p.v)}
           width={bw * 0.7}
           height={H - y(p.v)}
-          fill="var(--cat, var(--accent))"
+          fill="var(--cat, var(--main))"
           opacity=".75"
         />
       ),
@@ -46,7 +46,7 @@ export function Sparkline({ spark }: { spark: Spark }) {
       <path
         d={d}
         fill="none"
-        stroke="var(--cat, var(--accent))"
+        stroke="var(--cat, var(--main))"
         strokeWidth="2"
         strokeLinejoin="round"
         strokeLinecap="round"

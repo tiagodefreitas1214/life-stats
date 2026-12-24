@@ -1,18 +1,23 @@
-// Screenshots of every tab, the Log in compact rows, the creator's screens, the editor's (wide and narrow) and History,
-// in each style, light and dark, on the demo: CI keeps them with each pull request (the "screenshots" artifact), so a change to
-// the look can be checked without installing anything.
-// They are pictures to look at, not comparisons: fonts render a little differently on each system.
+// Screenshots on the demo, which CI keeps with each pull request (the "screenshots" artifact), so a change to the look
+// can be checked without installing anything: every tab, the creator's screens, the editor's (wide and narrow) and
+// History in the first palette, light and dark; and in the other three, which change only colours, the Log, Stats and
+// Settings. They are pictures to look at, not comparisons: fonts render a little differently on each system.
 import { test } from './fixtures';
-import { LOOKS, creatorScreens, editorScreens, forEachView, useLook } from './views';
+import { MODES, PALETTES, creatorScreens, editorScreens, forEachView, useLook } from './views';
 
-for (const { style, mode } of LOOKS) {
-  test(`screenshots: ${style}, ${mode}`, async ({ page }) => {
-    test.slow(); // 7 views: on a busy PC they take more than the usual 30 s
-    await useLook(page, style, mode);
-    await forEachView(page, style, async (view) => {
-      await page.screenshot({ path: `test-results/screenshots/${style}-${mode}-${view}.png`, fullPage: true });
+PALETTES.forEach((palette, i) => {
+  for (const mode of MODES) {
+    test(`screenshots: ${palette}, ${mode}`, async ({ page }) => {
+      test.slow(); // up to 6 views: on a busy PC they take more than the usual 30 s
+      const path = (name: string) => `test-results/screenshots/${palette}-${mode}-${name}.png`;
+      const picture = async (view: string) => {
+        await page.screenshot({ path: path(view), fullPage: true });
+      };
+      await useLook(page, palette, mode);
+      if (i > 0) return forEachView(page, picture, ['today', 'stats', 'settings']);
+      await forEachView(page, picture);
+      await creatorScreens(page, (screen) => path('creator-' + screen));
+      await editorScreens(page, (screen) => path('editor-' + screen));
     });
-    await creatorScreens(page, (screen) => `test-results/screenshots/${style}-${mode}-creator-${screen}.png`);
-    await editorScreens(page, (screen) => `test-results/screenshots/${style}-${mode}-editor-${screen}.png`);
-  });
-}
+  }
+});

@@ -17,6 +17,7 @@ import { SETTING_OPTIONS } from '../settings/options';
 import { onlyMetrics } from '../testing/definitions';
 import { localRepository } from '../testing/local';
 import { NOW, testModel, type TestModel } from '../testing/model';
+import { OLD_KEYS, oldSettingRows } from '../testing/oldSettings';
 import { groupCategory } from '../templates/choose';
 import { asShown, templateText } from '../templates/names';
 import { templateOf } from '../templates/templates';
@@ -216,6 +217,16 @@ describe('an export imported into an empty database exports as the same file', (
     expect(info).toMatchObject({ origin: 'user', profile_id: m.info.profile_id, schema_version: 3 });
     expect(info.device_id, 'the device id stays with the device').not.toBe(m.info.device_id);
   });
+});
+
+test('an export from before the four palettes, with every old look setting and weeks from Sunday, comes in', async () => {
+  const m = await everyKindOfRow();
+  await m.write(...(oldSettingRows(m.rows) as never[]));
+  const { first, second, copy } = await roundTrip(m.db);
+  expect(timeless(second)).toBe(timeless(first)); // its old settings too: a copy loses nothing
+  const settings = await (await LocalRepository.open(copy, { settingOptions: SETTING_OPTIONS })).getSettings();
+  expect(settings).toMatchObject({ palette: 'blue-violet', language: 'es', textSize: 'large' });
+  for (const key of OLD_KEYS) expect(Object.keys(settings)).not.toContain(key);
 });
 
 describe('the file', () => {

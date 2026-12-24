@@ -6,7 +6,14 @@ Every notable change to Life Stats, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+- One look instead of three styles, in four palettes (Blue & violet, Coral & indigo, Green & amber, Ink & mint), each
+  light and dark, with Inter for every text and number.
+- Weeks always run Monday to Sunday.
+
 ### Removed
+- The styles Field Notes, Graphite and Daylight, their light and dark palettes, the accents, the choice of cards or
+  compact rows, the choice of font, and "Week starts on".
 - `tools/upgrade_config_phase1.py`, which brought a config from before Phase 1 up to date (Anger's levels, Sadness):
   it has done its job. A config that still needs it can be updated with 0.2.0's copy of the script.
 - A `config.json` next to `lifestats.py`, where the config lived before `data/`, is no longer copied into a new data

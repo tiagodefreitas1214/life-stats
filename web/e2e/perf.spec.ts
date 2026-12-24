@@ -123,7 +123,7 @@ test.beforeEach(async ({ page }) => {
   // The five years are made on the first load, before anything is timed.
   await page.goto('/?demo-days=' + DAYS + (METRICS ? '&demo-metrics=' + METRICS : ''));
   await page.locator(FIRST.log!).first().waitFor({ state: 'attached', timeout: 120_000 });
-  await useLook(page, 'fieldnotes', 'light');
+  await useLook(page, 'blue-violet', 'light');
   await page.addInitScript(watch, FIRST);
 });
 

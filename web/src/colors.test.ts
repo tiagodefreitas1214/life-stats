@@ -30,7 +30,7 @@ describe('the set', () => {
     for (const name of COLORS) {
       expect(light, name).toMatch(new RegExp(`--color-${name}: #[0-9a-f]{6};`));
       expect(dark, name).toMatch(new RegExp(`--color-${name}: #[0-9a-f]{6};`));
-      // One shade per mode: no style or palette sets its own.
+      // One shade per mode: no palette sets its own.
       expect(css.match(new RegExp(`--color-${name}:`, 'g')), name).toHaveLength(2);
     }
     // And no colour beyond the set: e2e/colors.spec.ts checks every colour the style sheet declares.
@@ -38,11 +38,10 @@ describe('the set', () => {
     expect([...declared].sort()).toEqual([...COLORS].sort());
   });
 
-  test('a category’s colour by its place is one of the first five, in both modes', () => {
-    for (const mode of [rule(":root,\n[data-mode='light']"), rule("[data-mode='dark']")]) {
-      COLORS.slice(0, 5).forEach((name, i) => expect(mode).toContain(`--cat-${i + 1}: var(--color-${name});`));
-    }
-    expect(css.match(/--cat-[1-5]:/g)).toHaveLength(10);
+  test('a category’s colour by its place is one of the first five, whatever the mode', () => {
+    const both = rule(':root,\n[data-mode]');
+    COLORS.slice(0, 5).forEach((name, i) => expect(both).toContain(`--cat-${i + 1}: var(--color-${name});`));
+    expect(css.match(/--cat-[1-5]:/g)).toHaveLength(5);
   });
 
   test('each has its name in English and Spanish; a name is a token, never a hex value', () => {
@@ -71,8 +70,8 @@ describe('a metric’s colour', () => {
     expect(colorOf(defOf('happy'))).toBe('var(--color-gold)'); // Mood's own
     expect(colorOf(defOf('gym'))).toBe(catVars(catOf(defOf('gym')))['--cat']);
     expect(colorOf(defOf('gym'))).toMatch(/^var\(--cat-[1-5]\)$/);
-    expect(colorOf(defOf('coffee'))).toBe('var(--muted)'); // in "Other"
-    expect(categoryColor(null)).toBe('var(--muted)');
+    expect(colorOf(defOf('coffee'))).toBe('var(--quiet)'); // in "Other"
+    expect(categoryColor(null)).toBe('var(--quiet)');
   });
 
   test('a name this version doesn’t know falls back to the category’s colour', () => {

@@ -141,13 +141,16 @@ export function findingsOf(real: RealCell[]): Findings | null {
   };
 }
 
-/** A square's colour: blue-ish or red-ish by direction, deeper when stronger, faded when it could be chance. */
+/**
+ * A square's colour: the palette's main one when they move together, its second one when they move opposite; deeper
+ * when stronger, faded when it could be chance. Never past 42%, so the number on it reads (e2e/colors.spec.ts).
+ */
 export const corrFill = (r: number, faded: boolean) =>
   'color-mix(in oklab, var(--' +
-  (r < 0 ? 'neg' : 'pos') +
+  (r < 0 ? 'second' : 'main') +
   ') ' +
-  Math.round(Math.abs(r) * (faded ? 20 : 55)) +
-  '%, var(--surface))';
+  Math.round(Math.abs(r) * (faded ? 17 : 42)) +
+  '%, var(--card))';
 
 /** The grid's columns grouped by category: each category's name spans its own metrics. */
 export function catSpans(cols: Shown[]): { cat: CategoryWithSlot; n: number }[] {

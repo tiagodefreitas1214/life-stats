@@ -41,22 +41,6 @@ test('the most in a week uses calendar weeks, Monday to Sunday, never a window a
   expect(tie.from).toBe(day(7));
 });
 
-test('with weeks starting on Sunday, a week runs Sunday to Saturday', () => {
-  // 2 Nov 2026 is a Monday: Sunday-start weeks are 1-7 Nov (day 0..5 here) and 8-14 Nov (day 6..12)
-  const s = ser([0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]);
-  const w = present(bestPeriod(s, 'week', 'sum', 'high', 1, 'sunday'));
-  expect(w.value).toBe(4); // Sun 8 to Wed 11 Nov; Thu to Sat of the week before hold 3
-  expect(w.from).toBe(day(6)); // Sunday 8 Nov
-  expect(w.to).toBe(day(12)); // Saturday 14 Nov
-  expect(w.key).toBe('2026-11-08');
-  // the open week of a weekly goal is the one holding today, Sunday to Saturday
-  const yes = [T, T, T, F, F, F, T, T, T]; // Mon 2 .. Tue 10 Nov
-  const r = weekRuns(ser(yes), (total) => total >= 3, day(8), 'sunday'); // today Tue 10 Nov
-  expect(r.current.len).toBe(2); // 1-7 Nov met (3 of the days here), 8-14 Nov met by Tuesday
-  expect(present(r.longest).from).toBe(day(0));
-  expect(present(r.longest).to).toBe(day(8));
-});
-
 test('a week that starts in one month and ends in the next is one week', () => {
   const w = present(bestPeriod(ser([1, 1, 1, 1, 1, 1, 1], '2026-11-30'), 'week', 'sum', 'high')); // Mon 30 Nov - Sun 6 Dec
   expect(w.value).toBe(7);

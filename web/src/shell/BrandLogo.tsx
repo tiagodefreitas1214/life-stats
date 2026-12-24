@@ -1,4 +1,4 @@
-// The Notebook line: a line of days rising across graph paper to today's dot. web/public/icon.svg is the same mark
+// The Notebook line: a line of days rising across graph paper to today's dot, all in the main colour. web/public/icon.svg is the same mark
 // on its tile. The header draws it, and so do the small previews on the Settings tab.
 
 export function BrandLogo() {
@@ -29,7 +29,7 @@ export function BrandLogo() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="50" cy="20" r="5" style={{ fill: 'var(--logo-dot)' }} />
+      <circle cx="50" cy="20" r="5" style={{ fill: 'var(--main)' }} />
     </svg>
   );
 }

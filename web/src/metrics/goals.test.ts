@@ -8,7 +8,7 @@ const TODAY = '2026-12-22';
 type Entries = Record<string, LoggedValue | DayLog>;
 
 function judge(m: TestMetric, entries: Entries, from = '2026-11-30', to = TODAY): Judged[] {
-  return judgeGoal(m.def, readDays(m.def, from, to, logOf(entries), TODAY), TODAY, 'monday');
+  return judgeGoal(m.def, readDays(m.def, from, to, logOf(entries), TODAY), TODAY);
 }
 const verdicts = (results: Judged[]) => results.map((r) => [r.start, r.verdict]);
 
@@ -224,7 +224,6 @@ describe('which days', () => {
       m.def,
       readDays(m.def, '2027-02-01', '2027-02-28', logOf(everyDay('2027-02-01', 28, () => typed(v, 1))), '2027-03-02'),
       '2027-03-02',
-      'monday',
     );
     expect(r.map((x) => [x.start, x.verdict, x.value])).toEqual([['2027-02-01', 'met', 28]]);
   });

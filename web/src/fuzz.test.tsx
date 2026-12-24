@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { TipLayer } from './charts/tip';
 import { chooseLag, pickPair } from './correlations/selection';
 import { CardBoundary } from './components/CardBoundary';
-import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped, setWeekStart } from './data';
+import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped } from './data';
 import { effectsOf } from './editor/effects';
 import { draftOfForm, formOfDraft, GOALS_OF } from './editor/form';
 import { exampleText, goalLine, previewEdit, statsLine } from './editor/preview';
@@ -375,7 +375,6 @@ beforeEach(() => {
   setSkipped(skipped);
   setLog(log);
   setEvents(events);
-  setWeekStart('monday');
   registerNav({ showView: vi.fn(), saveHash: vi.fn() });
   setDayUi({ confirm: () => true, present: (apply) => apply() });
 });

@@ -1,10 +1,10 @@
 // By weekday, with no DOM: each metric's average on each day of the week, from its first day on, and the weekdays
 // that stand out. Yes/no habits and levels show the share of days done (a level counts as a day with any above
 // "none"); a default counts once its day is over, as everywhere in Stats.
-import { groupedDefs, weekStart, type CategoryWithSlot } from '../data';
+import { groupedDefs, type CategoryWithSlot } from '../data';
 import { t } from '../i18n';
 import { dayValues, shownOf, startIn, type Shown } from '../stats';
-import { fmt, mean, numText, plural, weekdayIndex, weekdayOrder } from '../util';
+import { fmt, mean, numText, plural, weekdayIndex } from '../util';
 
 const yesNoLike = (s: Shown) => s.summary === 'yes' || s.summary === 'level';
 
@@ -23,7 +23,7 @@ interface WeekdayCell {
 
 interface WeekdayRow {
   s: Shown;
-  /** By weekday index, 0 = Monday; shown in `Weekdays.order`. */
+  /** By weekday index, 0 = Monday (util.ts, WEEKDAYS). */
   cells: WeekdayCell[];
 }
 
@@ -35,8 +35,6 @@ interface WeekdayNote {
 }
 
 export interface Weekdays {
-  /** The weekday indices in the order the columns go: the week as the weekStart setting starts it. */
-  order: number[];
   groups: { cat: CategoryWithSlot; rows: WeekdayRow[] }[];
   notes: WeekdayNote[];
   hint: string;
@@ -124,5 +122,5 @@ export function weekdays(from: string, to: string): Weekdays | null {
     };
   });
   const hint = (most < 6 ? t('weekdays.early', { weeks: plural(most, 'week') }) + ' ' : '') + t('weekdays.read');
-  return { order: weekdayOrder(weekStart()), groups, notes, hint };
+  return { groups, notes, hint };
 }

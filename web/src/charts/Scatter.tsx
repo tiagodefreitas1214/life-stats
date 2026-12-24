@@ -14,7 +14,7 @@ function Dot({ cx, cy, n, tip, color }: { cx: number; cy: number; n: number; tip
   return (
     <g data-tip={tip}>
       <circle cx={cx} cy={cy} r={Math.max(12, rad + 4)} fill="transparent" />
-      <circle cx={cx} cy={cy} r={rad} fill={color || 'var(--accent)'} stroke="var(--surface)" strokeWidth="2" />
+      <circle cx={cx} cy={cy} r={rad} fill={color || 'var(--main)'} stroke="var(--card)" strokeWidth="2" />
     </g>
   );
 }
@@ -59,7 +59,7 @@ export function Scatter(p: {
         x2={px(x1)}
         y1={py(at(x0))}
         y2={py(at(x1))}
-        stroke="var(--muted)"
+        stroke="var(--quiet)"
         strokeWidth="1.5"
         strokeDasharray="5 4"
       />
@@ -69,7 +69,7 @@ export function Scatter(p: {
     <div className="chartbox" {...tipProps()}>
       <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('chart.scatter', { a: a.name, b: b.name })}>
         {ay.ticks.map((tick) => [
-          <line key={'l' + tick} x1={L} x2={W - R} y1={py(tick)} y2={py(tick)} stroke="var(--line)" />,
+          <line key={'l' + tick} x1={L} x2={W - R} y1={py(tick)} y2={py(tick)} stroke="var(--edge)" />,
           <text
             key={'t' + tick}
             x={L - 8}
@@ -77,7 +77,7 @@ export function Scatter(p: {
             textAnchor="end"
             style={{ fontSize: textPx(11) }}
             className="num"
-            fill="var(--muted)"
+            fill="var(--quiet)"
           >
             {fmt(tick)}
           </text>,
@@ -90,16 +90,16 @@ export function Scatter(p: {
             textAnchor="middle"
             style={{ fontSize: textPx(11) }}
             className="num"
-            fill="var(--muted)"
+            fill="var(--quiet)"
           >
             {fmt(tick)}
           </text>
         ))}
-        <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="var(--muted)" />
-        <text x={W - R} y={H - 6} textAnchor="end" style={{ fontSize: textPx(12) }} fill="var(--muted)">
+        <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="var(--quiet)" />
+        <text x={W - R} y={H - 6} textAnchor="end" style={{ fontSize: textPx(12) }} fill="var(--quiet)">
           {axisTitle(a) + ' →'}
         </text>
-        <text x={L} y="14" style={{ fontSize: textPx(12) }} fill="var(--muted)">
+        <text x={L} y="14" style={{ fontSize: textPx(12) }} fill="var(--quiet)">
           {'↑ ' + axisTitle(b)}
         </text>
         {trend}
@@ -110,11 +110,11 @@ export function Scatter(p: {
               x2={px(median)}
               y1={T}
               y2={H - B}
-              stroke="var(--muted)"
+              stroke="var(--quiet)"
               strokeWidth="1"
               opacity=".6"
             />
-            <text x={px(median) + 5} y={T + 11} style={{ fontSize: textPx(11) }} fill="var(--muted)">
+            <text x={px(median) + 5} y={T + 11} style={{ fontSize: textPx(11) }} fill="var(--quiet)">
               {t('chart.higher', { name: a.short })}
             </text>
           </>
@@ -149,7 +149,7 @@ export function Strip(p: { g: Shown; v: Shown; gs: number[]; vs: number[]; color
     <div className="chartbox" {...tipProps()}>
       <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('chart.strip', { v: v.name, g: g.name })}>
         {ax.ticks.map((tick) => [
-          <line key={'l' + tick} x1={px(tick)} x2={px(tick)} y1={T} y2={H - B} stroke="var(--line)" />,
+          <line key={'l' + tick} x1={px(tick)} x2={px(tick)} y1={T} y2={H - B} stroke="var(--edge)" />,
           <text
             key={'t' + tick}
             x={px(tick)}
@@ -157,12 +157,12 @@ export function Strip(p: { g: Shown; v: Shown; gs: number[]; vs: number[]; color
             textAnchor="middle"
             style={{ fontSize: textPx(11) }}
             className="num"
-            fill="var(--muted)"
+            fill="var(--quiet)"
           >
             {fmt(tick)}
           </text>,
         ])}
-        <text x={W - R} y={H - 6} textAnchor="end" style={{ fontSize: textPx(12) }} fill="var(--muted)">
+        <text x={W - R} y={H - 6} textAnchor="end" style={{ fontSize: textPx(12) }} fill="var(--quiet)">
           {axisTitle(v) + ' →'}
         </text>
         {[1, 0].map((yes) => {
@@ -176,7 +176,7 @@ export function Strip(p: { g: Shown; v: Shown; gs: number[]; vs: number[]; color
               y={y + 4}
               textAnchor="end"
               style={{ fontSize: textPx(12.5) }}
-              fill="var(--fg)"
+              fill="var(--text)"
             >
               {t(yes ? 'chart.yes' : 'chart.no', { name: g.short })}
             </text>,
@@ -200,7 +200,7 @@ export function Strip(p: { g: Shown; v: Shown; gs: number[]; vs: number[]; color
                 x2={px(avg)}
                 y1={y - 18}
                 y2={y + 18}
-                stroke="var(--fg)"
+                stroke="var(--text)"
                 strokeWidth="2"
               />
             ),
@@ -212,7 +212,7 @@ export function Strip(p: { g: Shown; v: Shown; gs: number[]; vs: number[]; color
                 textAnchor="middle"
                 style={{ fontSize: textPx(11) }}
                 className="num"
-                fill="var(--fg)"
+                fill="var(--text)"
               >
                 {t('chart.avg', { v: fmt(avg) })}
               </text>

@@ -13,7 +13,7 @@ import { streaksOf } from '../metrics/streaks';
 import type { Day, MetricGoalRow } from '../model/types';
 import { metricRows, rangeOf, type RecordSource } from '../records/rows';
 import { GOAL_COLUMNS } from '../repository/goals';
-import { plural, type Counted, type WeekStart } from '../util';
+import { plural, type Counted } from '../util';
 
 /** How one goal did over the logged days. */
 export interface GoalSide {
@@ -55,11 +55,11 @@ const unitOf = (goal: MetricGoalRow): Counted =>
   goal.direction === 'none' ? 'day' : goal.every_days !== null ? 'time' : judgedOver(goal);
 
 /** A metric's days from where they start to `now`, read with this definition, and its goal judged over them. */
-function judged(def: MetricDef, log: MetricLog, now: Day, start: WeekStart) {
+function judged(def: MetricDef, log: MetricLog, now: Day) {
   let from = firstDay(def) ?? now;
   for (const day of log.keys()) if (day < from) from = day;
   const readings = readDays(def, from < now ? from : now, now, log, now);
-  return { readings, judgements: judgementsOf(def, readings, now, start) };
+  return { readings, judgements: judgementsOf(def, readings, now) };
 }
 
 function sideOf(def: MetricDef, judgements: Judgements, now: Day): GoalSide | null {
@@ -90,24 +90,18 @@ const streakLabels = () =>
     t('records.streak'),
   ]);
 
-let last: { key: string; log: MetricLog; now: Day; start: WeekStart; value: GoalPreview | null } | null = null;
+let last: { key: string; log: MetricLog; now: Day; value: GoalPreview | null } | null = null;
 
 /**
  * The goal as it is and as the edit leaves it, judged over the metric's log; null when nothing is logged, or when
  * the edit judges no day differently (a goal from today) and so changes none of the numbers. Worked out once per change of goals or scores: the editor asks on every render.
  */
-export function goalPreview(
-  before: MetricDef,
-  after: MetricDef,
-  log: MetricLog,
-  now: Day,
-  start: WeekStart,
-): GoalPreview | null {
+export function goalPreview(before: MetricDef, after: MetricDef, log: MetricLog, now: Day): GoalPreview | null {
   if (!log.size || !judgedAgain(before, after)) return null;
   const key = [before.metric.id, goalKey(before), scoreKey(before), goalKey(after), scoreKey(after)].join('|');
-  if (last && last.key === key && last.log === log && last.now === now && last.start === start) return last.value;
-  const was = judged(before, log, now, start);
-  const will = judged(after, log, now, start);
+  if (last && last.key === key && last.log === log && last.now === now) return last.value;
+  const was = judged(before, log, now);
+  const will = judged(after, log, now);
   const b = sideOf(before, was.judgements, now);
   const a = sideOf(after, will.judgements, now);
   const restarts = !!b && !!a && b.unit !== a.unit && unitChanges(after, now);
@@ -117,7 +111,7 @@ export function goalPreview(
   const unjudged = !b && !!a && !a.current && !a.best && !a.judged && !records.length;
   const same = (JSON.stringify(b) === JSON.stringify(a) && !records.length && !restarts) || unjudged;
   const value: GoalPreview | null = same ? null : { before: b, after: a, restarts, records };
-  last = { key, log, now, start, value };
+  last = { key, log, now, value };
   return value;
 }
 

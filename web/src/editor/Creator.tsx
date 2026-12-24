@@ -14,7 +14,6 @@ import {
   rawDefOf,
   repository,
   today as todayOf,
-  weekStart,
 } from '../data';
 import { language, t } from '../i18n';
 import { groupCategory } from '../templates/choose';
@@ -291,7 +290,7 @@ function Creator({
     before && preview?.def && preview.changed
       ? changedLines(asShown(before, language()), asShown(preview.def, language()), today, namedCategory)
       : [];
-  const judged = before && preview?.def ? goalPreview(before, preview.def, log, today, weekStart()) : null;
+  const judged = before && preview?.def ? goalPreview(before, preview.def, log, today) : null;
   const goalEdited = !!(
     form.base &&
     drafted.draft &&

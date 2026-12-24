@@ -35,12 +35,8 @@ const toMs = (s: string): number => {
 export const fromMs = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 export const addDays = (s: string, n: number): string => fromMs(toMs(s) + n * DAY_MS);
 export const daysInclusive = (a: string, b: string): number => Math.round((toMs(b) - toMs(a)) / DAY_MS) + 1;
-/** The day a week starts on: a setting, Monday unless the user picks Sunday. */
-export type WeekStart = 'monday' | 'sunday';
-export const asWeekStart = (s: string | null | undefined): WeekStart => (s === 'sunday' ? 'sunday' : 'monday');
-/** The first day of the calendar week `s` is in. */
-export const weekStartOf = (s: string, start: WeekStart): string =>
-  addDays(s, -((new Date(toMs(s)).getUTCDay() + (start === 'monday' ? 6 : 0)) % 7));
+/** The Monday of the calendar week `s` is in: weeks always run Monday to Sunday (ADR 0020). */
+export const weekStartOf = (s: string): string => addDays(s, -weekdayIndex(s));
 export const monthOf = (s: string): string => s.slice(0, 7);
 export const firstOfMonth = (s: string): string => s.slice(0, 7) + '-01';
 export const lastOfMonth = (s: string): string => {
@@ -158,9 +154,8 @@ export const isWeekend = (day: string): boolean => new Date(toMs(day)).getUTCDay
 export const weekdayIndex = (day: string): number => (new Date(toMs(day)).getUTCDay() + 6) % 7;
 /** "Mon", "lun": a weekday's short name, from its index (Monday is 0). 2024-01-01 was a Monday. */
 export const weekdayAbbr = (i: number): string => weekdayShort(addDays('2024-01-01', i));
-/** The weekday indices (0 = Monday) in the order a week runs. */
-export const weekdayOrder = (start: WeekStart): number[] =>
-  start === 'monday' ? [0, 1, 2, 3, 4, 5, 6] : [6, 0, 1, 2, 3, 4, 5];
+/** The weekday indices, Monday 0 to Sunday 6, in the order a week runs. */
+export const WEEKDAYS: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
 
 // ------------------------------------------------------------ motion
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

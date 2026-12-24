@@ -1,10 +1,10 @@
 // Every metric's records, pinned word for word: what rows.ts says for each metric of the demo's five years (made for
 // a fixed day by demo/, read through LocalRepository into the store) and of the tests' metrics with every kind,
-// over all time and single years, with weeks starting on Monday and on Sunday. A metric is named by its name: the
+// over all time and single years. A metric is named by its name: the
 // demo's ids are new each time. A change meant to alter the records updates the two files in __snapshots__/ on
 // purpose: npx vitest run -u, then read their diff.
 import { expect, test } from 'vitest';
-import { DEFS, dataStartDay, setDefinitions, setLog, setWeekStart } from '../data';
+import { DEFS, dataStartDay, setDefinitions, setLog } from '../data';
 import { memoryDriver } from '../db/memory';
 import { fillDemo } from '../demo';
 import { LocalRepository } from '../repository/local';
@@ -13,7 +13,6 @@ import { fakeToday } from '../testing/clock';
 import { TEST_DEFS, TEST_METRICS, type TestDefs } from '../testing/definitions';
 import { logged, seedStore } from '../testing/fixtures';
 import type { LoggedDay } from '../repository/types';
-import type { WeekStart } from '../util';
 import { addDays } from '../util';
 import { loggingRow, metricRows, rangeOf } from './rows';
 
@@ -21,12 +20,11 @@ import { loggingRow, metricRows, rangeOf } from './rows';
 const DEMO_TODAY = '2026-12-15';
 
 /** Each scope's records, metric by metric, one line per record: "label | value | when". */
-function recordsText(scopes: [string, WeekStart][], today: string): string {
+function recordsText(scopes: string[], today: string): string {
   const lines: string[] = [];
-  for (const [scope, weekStart] of scopes) {
-    setWeekStart(weekStart);
+  for (const scope of scopes) {
     const range = rangeOf(scope, dataStartDay(), today);
-    lines.push(`== ${scope}, weeks from ${weekStart}`);
+    lines.push(`== ${scope}, weeks from monday`);
     const logging = loggingRow(range);
     lines.push(logging ? [logging.label, logging.value, logging.when].join(' | ') : '(no logging row)');
     for (const def of DEFS!.metrics) {
@@ -48,11 +46,10 @@ test('the records of every metric in five years of the demo', { timeout: 60_000 
   setLog(await repo.getLog());
   const text = recordsText(
     [
-      ['all', 'monday'],
-      ['all', 'sunday'],
-      ['2021', 'monday'], // only its last two weeks
-      ['2024', 'monday'], // a whole past year, with 29 February
-      ['2026', 'monday'], // this year, up to today
+      'all',
+      '2021', // only its last two weeks
+      '2024', // a whole past year, with 29 February
+      '2026', // this year, up to today
     ],
     DEMO_TODAY,
   );
@@ -116,14 +113,6 @@ test('the records of every kind of metric in the test config', async () => {
   const today = '2026-12-07'; // a Monday, not logged yet
   fakeToday(today);
   seedStore({ defs: KINDS, log: kindsLog() });
-  const text = recordsText(
-    [
-      ['all', 'monday'],
-      ['all', 'sunday'],
-      ['2025', 'monday'],
-      ['2026', 'monday'],
-    ],
-    today,
-  );
+  const text = recordsText(['all', '2025', '2026'], today);
   await expect(text).toMatchFileSnapshot('./__snapshots__/test-config.txt');
 });

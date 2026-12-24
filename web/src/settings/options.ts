@@ -1,26 +1,23 @@
-// Settings: how the app looks, is laid out and reads, and which language it speaks.
+// Settings: how the app looks and reads, and which language it speaks.
 // Each setting is one entry in SETTINGS: the repository accepts these values (repository/rules.ts) and look.ts puts the
-// saved ones on <html>; a palette or an accent also needs its colours in style.css, and every setting its scope in
-// model/settings.ts (style.test.ts and the settings tests check both). The words are in the locales:
-// `settings.<key>.label` and `.help`, each choice's name `settings.<key>.<value>`, and for choices with a line under the
-// name `settings.<key>.<value>Note`.
+// saved ones on <html>; a palette also needs its colours in style.css, and every setting its scope in model/settings.ts
+// (style.test.ts and the settings tests check both). The words are in the locales: `settings.<key>.label` and `.help`,
+// each choice's name `settings.<key>.<value>`, and for a palette the line under it `settings.<key>.<value>Note`.
 import { t } from '../i18n';
 
 export interface SettingOption {
   value: string;
 }
 
-/** How a setting is shown: what its choices look like. A font's choices are segmented, each in its own font. */
-type SettingKind = 'style' | 'segmented' | 'font' | 'palette' | 'accent' | 'layout';
+/** How a setting is shown: words in a row, or a preview of each palette. */
+type SettingKind = 'segmented' | 'palette';
 
 export interface Setting {
   key: string;
   /** The attribute on <html> that holds the value, where the CSS reads it. */
   attr: string;
   kind: SettingKind;
-  /** For a palette: the mode it colours. */
-  mode?: 'light' | 'dark';
-  /** The default first, as in the server's SETTINGS. */
+  /** The default first. */
   options: SettingOption[];
   /** The values in the order they are shown, when that isn't the order above (small, normal, large). */
   shown?: string[];
@@ -37,10 +34,10 @@ export const SETTINGS: SettingGroup[] = [
     group: 'appearance',
     items: [
       {
-        key: 'style',
-        attr: 'data-style',
-        kind: 'style',
-        options: [{ value: 'fieldnotes' }, { value: 'graphite' }, { value: 'daylight' }],
+        key: 'palette',
+        attr: 'data-palette',
+        kind: 'palette',
+        options: [{ value: 'blue-violet' }, { value: 'coral-indigo' }, { value: 'green-amber' }, { value: 'ink-mint' }],
       },
       {
         key: 'mode',
@@ -48,71 +45,11 @@ export const SETTINGS: SettingGroup[] = [
         kind: 'segmented',
         options: [{ value: 'system' }, { value: 'light' }, { value: 'dark' }],
       },
-      {
-        key: 'lightPalette',
-        attr: 'data-light-palette',
-        kind: 'palette',
-        mode: 'light',
-        options: [{ value: 'default' }, { value: 'cream' }, { value: 'sand' }],
-      },
-      {
-        key: 'darkPalette',
-        attr: 'data-dark-palette',
-        kind: 'palette',
-        mode: 'dark',
-        options: [{ value: 'default' }, { value: 'midnight' }, { value: 'espresso' }, { value: 'plum' }],
-      },
-      {
-        key: 'accent',
-        attr: 'data-accent',
-        kind: 'accent',
-        options: [
-          { value: 'classic' },
-          { value: 'royal' },
-          { value: 'teal' },
-          { value: 'forest' },
-          { value: 'amber' },
-          { value: 'terracotta' },
-          { value: 'rose' },
-          { value: 'plum' },
-          { value: 'ink' },
-        ],
-      },
-    ],
-  },
-  {
-    group: 'layout',
-    items: [
-      {
-        key: 'metricView',
-        attr: 'data-metric-view',
-        kind: 'layout',
-        options: [{ value: 'cards' }, { value: 'rows' }],
-      },
     ],
   },
   {
     group: 'reading',
     items: [
-      {
-        key: 'weekStart',
-        attr: 'data-week-start',
-        kind: 'segmented',
-        options: [{ value: 'monday' }, { value: 'sunday' }],
-      },
-      {
-        key: 'font',
-        attr: 'data-font',
-        kind: 'font',
-        options: [
-          { value: 'default' },
-          { value: 'geist' },
-          { value: 'ibm-plex' },
-          { value: 'inter' },
-          { value: 'newsreader' },
-          { value: 'plus-jakarta-sans' },
-        ],
-      },
       {
         key: 'textSize',
         attr: 'data-text-size',
@@ -138,12 +75,10 @@ export const SETTINGS: SettingGroup[] = [
 /** A setting's name and the line under it. */
 export const settingLabel = (item: Setting): string => t('settings.' + item.key + '.label');
 export const settingHelp = (item: Setting): string => t('settings.' + item.key + '.help');
-/** A choice's name, and the line under it (segmented, font and accent choices have none). */
+/** A choice's name, and the line under it (a word in a row has none). */
 export const optionLabel = (item: Setting, o: SettingOption): string => t('settings.' + item.key + '.' + o.value);
 export const optionNote = (item: Setting, o: SettingOption): string | undefined =>
-  item.kind === 'segmented' || item.kind === 'font' || item.kind === 'accent'
-    ? undefined
-    : t('settings.' + item.key + '.' + o.value + 'Note');
+  item.kind === 'segmented' ? undefined : t('settings.' + item.key + '.' + o.value + 'Note');
 
 /** A setting's choices in the order they are shown. */
 export const shownOptions = (item: Setting): SettingOption[] =>

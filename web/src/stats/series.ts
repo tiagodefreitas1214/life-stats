@@ -302,7 +302,7 @@ export function legendItems(list: Series[], gran: Gran): LegendItem[] {
   if (trended)
     items.push({
       sw: 'trend',
-      background: isAverage(trended.s) ? trended.s.color : 'var(--fg)',
+      background: isAverage(trended.s) ? trended.s.color : 'var(--text)',
       text: t('series.trend'),
     });
   if (gran !== 'day' && shown.some(isAverage)) items.push({ sw: 'band', text: t('series.band') });

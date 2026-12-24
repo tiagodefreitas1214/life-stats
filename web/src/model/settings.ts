@@ -9,22 +9,16 @@ export type SettingScope = 'user' | 'device';
 export const SETTING_SCOPES: Record<string, SettingScope> = {
   // What the data means, or how the user reads it anywhere: the same on every device.
   language: 'user',
-  weekStart: 'user',
   dayStartsAtHour: 'user',
   eventMarkersOn: 'user',
   // How this screen shows it: a phone and a desktop may differ.
   textSize: 'device',
-  metricView: 'device',
   // The list the Log shows (step 5.9c): 'all' or a live list's id, checked by the repository, not in Settings.
   logList: 'device',
   mode: 'device',
-  // The theme: device-wide in version 1 (a dark desktop and a light phone, say). Moving it to 'user' later only
-  // changes this list, not the schema.
-  style: 'device',
-  lightPalette: 'device',
-  darkPalette: 'device',
-  accent: 'device',
-  font: 'device',
+  // The palette too (ADR 0020). Moving it to 'user' later only changes this list, not the schema. A database or an
+  // export from before still opens with the keys it held then (style, accent, weekStart…): nothing reads them.
+  palette: 'device',
 };
 
 /** A setting as the row of the table its scope says. An unknown key is refused, so none lands in the wrong place. */

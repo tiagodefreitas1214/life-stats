@@ -6,17 +6,7 @@
    range shown (today's). Only the days measured like the shown version count: a new type or a unit of another size
    starts afresh, so an average never mixes them. */
 import type { MeterInput } from './components/meter';
-import {
-  catOf,
-  colorOf,
-  judgedOf,
-  readingsIn,
-  shortName,
-  storeVersion,
-  today,
-  weekStart,
-  type CategoryWithSlot,
-} from './data';
+import { catOf, colorOf, judgedOf, readingsIn, shortName, storeVersion, today, type CategoryWithSlot } from './data';
 import { t } from './i18n';
 import { daysFrom } from './metrics/calendar';
 import {
@@ -52,10 +42,9 @@ import {
   plural,
   shortDate,
   weekdayAbbr,
-  weekdayOrder,
+  WEEKDAYS,
   weekStartOf,
   type Counted,
-  type WeekStart,
 } from './util';
 
 /** How a value compares with its goal: ideal reached, goal met, goal missed, no goal, nothing counted. */
@@ -410,9 +399,8 @@ export function conditionText(s: Shown, goal: MetricGoalRow, goalVersion: Metric
 }
 
 /** The weekdays a goal asks for, in the week's order: "Mon, Wed, Fri". */
-function weekdaysText(bits: number, start: WeekStart): string {
-  return weekdayOrder(start)
-    .filter((i) => (bits & (1 << i)) !== 0)
+function weekdaysText(bits: number): string {
+  return WEEKDAYS.filter((i) => (bits & (1 << i)) !== 0)
     .map(weekdayAbbr)
     .join(', ');
 }
@@ -449,7 +437,7 @@ export function goalWords(s: Shown, goal: MetricGoalRow, goalVersion: MetricVers
       which === 'every_n'
         ? t('goal.everyDays', { count: goal.every_days ?? 0 })
         : which === 'weekdays'
-          ? t('goal.onWeekdays', { days: weekdaysText(goal.weekdays ?? 0, weekStart()) })
+          ? t('goal.onWeekdays', { days: weekdaysText(goal.weekdays ?? 0) })
           : bool
             ? t('goal.everyDay')
             : per('day');
@@ -477,12 +465,12 @@ export interface Bucket {
   days: string[];
 }
 
-/** Weeks start on the weekStart setting unless `start` says otherwise. */
-export function bucketsOf(from: string, to: string, gran: Gran, start: WeekStart = weekStart()): Bucket[] {
+/** The days from `from` to `to` by day, calendar week or month. */
+export function bucketsOf(from: string, to: string, gran: Gran): Bucket[] {
   const out: Bucket[] = [],
     index = new Map<string, Bucket>();
   for (const d of listDays(from, to)) {
-    const k = gran === 'day' ? d : gran === 'week' ? weekStartOf(d, start) : monthOf(d);
+    const k = gran === 'day' ? d : gran === 'week' ? weekStartOf(d) : monthOf(d);
     let b = index.get(k);
     if (!b) {
       b = { key: k, days: [] };

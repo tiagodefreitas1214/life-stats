@@ -16,6 +16,7 @@ import { readDay } from '../metrics/reading';
 import { TEST_DEFS, TEST_METRICS, TEST_START } from '../testing/definitions';
 import { categoryId, localRepository, metricId, type LocalTest } from '../testing/local';
 import { NOW } from '../testing/model';
+import { OLD_KEYS, oldSettingRows } from '../testing/oldSettings';
 import { draftOf } from './edit';
 import { LocalRepository } from './local';
 import type { Answer } from './types';
@@ -332,6 +333,23 @@ test('each setting is saved in the table of its scope', async () => {
       key,
     ).toContain(key);
   }
+});
+
+test('a database that holds every setting of the old looks, and weeks from Sunday, opens and keeps working', async () => {
+  const { db, info } = await withInfo();
+  const kept = oldSettingRows(makeRows(info.profile_id, NOW));
+  await db.batch(kept.map(([table, row]) => insert(table, row as never)));
+  const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
+  const settings = await repo.getSettings();
+  expect(settings).toMatchObject({ palette: 'blue-violet', mode: 'system' });
+  for (const key of OLD_KEYS) expect(Object.keys(settings)).not.toContain(key);
+  await repo.getDefinitions();
+  // A choice made now is saved beside them; the old rows stay as they were.
+  expect(await repo.saveSettings({ palette: 'ink-mint' })).toMatchObject({ palette: 'ink-mint' });
+  for (const [table, row] of kept) {
+    expect(await db.query(`SELECT value FROM ${table} WHERE key = ?`, [row.key])).toEqual([{ value: row.value }]);
+  }
+  await expect(repo.saveSettings({ weekStart: 'sunday' })).rejects.toThrow('unknown setting: weekStart');
 });
 
 test('every row it writes carries the profile id', async () => {

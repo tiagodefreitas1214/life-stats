@@ -1,17 +1,7 @@
 // The Stats tab's range, with no DOM: the preset buttons, the days each one covers, the custom range kept between
 // where the data starts and today, the period it is compared with, and the line that sums it up.
 import { t } from '../i18n';
-import {
-  addDays,
-  daysInclusive,
-  firstOfMonth,
-  fromMs,
-  lastOfMonth,
-  longDate,
-  plural,
-  weekStartOf,
-  type WeekStart,
-} from '../util';
+import { addDays, daysInclusive, firstOfMonth, fromMs, lastOfMonth, longDate, plural, weekStartOf } from '../util';
 
 /** The preset buttons, in order; each one's name is `presets.<key>` in the locales. */
 export const PRESETS = ['week', 'lastweek', 'month', 'lastmonth', '3m', '6m', '12m', 'year', 'all'] as const;
@@ -33,14 +23,14 @@ export function monthsBack(s: string, k: number): string {
 
 /**
  * The days a preset covers, up to today. "All time" starts on `start`, where the data starts. This and last week are
- * calendar weeks starting on `weekStart`.
+ * calendar weeks, from Monday.
  */
-export function presetRange(p: Preset, today: string, start: string, weekStart: WeekStart): [string, string] {
+export function presetRange(p: Preset, today: string, start: string): [string, string] {
   switch (p) {
     case 'week':
-      return [weekStartOf(today, weekStart), today];
+      return [weekStartOf(today), today];
     case 'lastweek': {
-      const first = addDays(weekStartOf(today, weekStart), -7);
+      const first = addDays(weekStartOf(today), -7);
       return [first, addDays(first, 6)];
     }
     case 'month':
@@ -70,7 +60,6 @@ export interface RangeInputs {
   today: string;
   /** Where the data starts (derived: the earliest first day or logged day), for "All time" and as the earliest. */
   start: string;
-  weekStart: WeekStart;
 }
 
 /**
@@ -83,7 +72,7 @@ export function shownRange(r: RangeInputs): [string, string] | null {
     if (!r.from || !r.to) return null;
     [from, to] = r.from > r.to ? [r.to, r.from] : [r.from, r.to];
   } else {
-    [from, to] = presetRange(r.choice, r.today, r.start, r.weekStart);
+    [from, to] = presetRange(r.choice, r.today, r.start);
   }
   if (to > r.today) to = r.today;
   if (from < r.start) from = r.start;

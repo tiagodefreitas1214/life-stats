@@ -50,26 +50,36 @@ const sources = import.meta.glob(['./**/*.ts', './**/*.tsx', '!./**/*.test.ts', 
 
 test('every value of a look setting has its rules in style.css', () => {
   // A new value needs its entry in settings/options.ts and its block here; the first value of each is the default,
-  // which the style or the mode provides. Prettier writes attribute selectors with single quotes.
-  const sheet = css.replace(/'/g, '"');
-  const values = (key: string) => SETTING_OPTIONS[key] ?? [];
+  // which the mode provides. Prettier writes attribute selectors with single quotes.
+  const values = (key: string) => SETTING_OPTIONS[key]?.slice(1) ?? [];
   const missing = [
-    ...values('style').map((v) => `[data-style="${v}"]`),
-    ...[...values('lightPalette').slice(1), ...values('darkPalette').slice(1)].map(
-      (v) => `[data-style][data-palette="${v}"]`,
-    ),
-    ...values('accent')
-      .slice(1)
-      .flatMap((v) => ['light', 'dark'].map((mode) => `[data-accent="${v}"][data-mode="${mode}"]`)),
-    ...values('font')
-      .slice(1)
-      .map((v) => `[data-font="${v}"]`),
-    ...values('textSize')
-      .slice(1)
-      .map((v) => `[data-text-size="${v}"]`),
-  ].filter((selector) => !sheet.includes(selector));
-  expect(values('style').length).toBeGreaterThan(0);
+    ...values('palette').flatMap((v) => ['light', 'dark'].map((mode) => `[data-palette='${v}'][data-mode='${mode}']`)),
+    ...values('textSize').map((v) => `[data-text-size='${v}']`),
+  ].filter((selector) => !css.includes(selector));
+  expect(values('palette')).toHaveLength(3);
   expect(missing).toEqual([]);
+});
+
+test('every colour outside the token blocks is a token, and every token used is declared', () => {
+  const base = css.indexOf('/* ---------------------------------------------------------------- base */');
+  expect(base).toBeGreaterThan(0);
+  const rules = css.slice(base).replace(/\/\*[\s\S]*?\*\//g, '');
+  // Black alone, see-through, may dim what is behind a dialog or under a bar: it is the same in every palette.
+  expect(rules.match(/#[0-9a-f]{3,8}\b|\brgba?\((?!0, 0, 0, )|\bhsla?\(/gi) ?? []).toEqual([]);
+  const inline = ['--n', '--cat', '--tag', '--swatch']; // set on an element by the page's code
+  const declared = new Set([...inline, ...[...css.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]!)]);
+  const code = Object.values(sources).join('\n');
+  const used = [...css.matchAll(/var\((--[\w-]+)/g), ...code.matchAll(/var\((--[a-z0-9-]+)[),]/g)].map((m) => m[1]!);
+  expect([...new Set(used)].filter((v) => !declared.has(v))).toEqual([]);
+});
+
+test('Inter is the only typeface, with figures that line up everywhere', () => {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  expect([...plain.matchAll(/@font-face \{[^}]*font-family: '([^']+)'/g)].map((m) => m[1])).toEqual(['Inter']);
+  expect(plain.match(/font-family:/g)).toHaveLength(1); // the @font-face itself: nothing else picks a family
+  // The font shorthand puts font-variant-numeric back to normal, so only the page itself may use it.
+  expect([...plain.matchAll(/^\s*font: ([^;]+);/gm)].map((m) => m[1]).filter((v) => v !== 'inherit')).toHaveLength(1);
+  expect(plain).toMatch(/body \{[^}]*font-variant-numeric: tabular-nums;/);
 });
 
 test('chart text and inline styles size their fonts with textPx, never a bare number', () => {

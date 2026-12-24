@@ -35,7 +35,7 @@ const userText = (key: string) => (isDefaultTag(key) ? undefined : true);
 /** Tags take the category colours in turn; a tag no longer there is grey. */
 function tagVars(key: string) {
   const i = tagList().findIndex((x) => x.key === key);
-  return { '--tag': i < 0 ? 'var(--muted)' : `var(--cat-${(i % 5) + 1})` };
+  return { '--tag': i < 0 ? 'var(--quiet)' : `var(--cat-${(i % 5) + 1})` };
 }
 
 export function TagChip({ tag }: { tag: string }) {

@@ -25,17 +25,7 @@ test('each setting sits in the table of its scope', async () => {
   }
   const user = await m.db.query<{ key: string }>('SELECT key FROM user_settings ORDER BY key');
   const device = await m.db.query<{ key: string }>('SELECT key FROM device_settings ORDER BY key');
-  expect(user.map((r) => r.key)).toEqual(['dayStartsAtHour', 'eventMarkersOn', 'language', 'weekStart']);
-  expect(device.map((r) => r.key)).toEqual([
-    'accent',
-    'darkPalette',
-    'font',
-    'lightPalette',
-    'logList',
-    'metricView',
-    'mode',
-    'style',
-    'textSize',
-  ]);
+  expect(user.map((r) => r.key)).toEqual(['dayStartsAtHour', 'eventMarkersOn', 'language']);
+  expect(device.map((r) => r.key)).toEqual(['logList', 'mode', 'palette', 'textSize']);
   expect(() => settingRow(m.rows, 'colour', 'red')).toThrow(/not a setting/);
 });

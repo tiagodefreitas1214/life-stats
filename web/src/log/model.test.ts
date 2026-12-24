@@ -1,7 +1,7 @@
 // The Log tab's rules: what each card shows on the open day (a value logged, a touched answer, a default as a hint),
 // the controls' arithmetic, the "This week" line judged by the goal in force, the counts, and the status words.
 import { beforeEach, expect, test } from 'vitest';
-import { DEFS, setLog, setWeekStart } from '../data';
+import { DEFS, setLog } from '../data';
 import { setLanguage } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
@@ -228,17 +228,6 @@ test('on its first day a daily goal says it starts today, with its goal; an open
   // The Monday after, still open: no "0 of 0 days".
   fakeToday('2026-12-14');
   expect(weekLine(walk.def, '2026-12-14', undefined).text).toBe('This week: no day judged yet · goal 5 km or more');
-});
-
-test('with weeks starting on Sunday, the This week line counts from the Sunday', () => {
-  setWeekStart('sunday');
-  setLog([
-    logged('2026-12-06', { sleep: 4, gym: 1, coffee: 9 }), // Sunday: now this week
-    logged('2026-12-07', { sleep: 7, gym: 1, coffee: 3 }),
-  ]);
-  expect(weekLine(def('sleep'), DAY, n(10)).text).toBe('This week: average 7 h · goal 8 h or more');
-  expect(weekLine(def('gym'), DAY, n(1)).text).toBe('This week: 3 of 2 days · ideal 3 days');
-  expect(weekLine(def('coffee'), DAY, n(2)).text).toBe('This week: 14 cups · goal at most 14 cups');
 });
 
 test('a category counts its yes answers and its answered values; a habit to cut down on is left out', () => {

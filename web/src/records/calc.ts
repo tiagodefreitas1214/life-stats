@@ -5,14 +5,14 @@
      in an average or a total. A run of days skips blank, skipped, paused and kept-last days (they neither add nor
      break it); an unanswered day ends it;
    - today, while it doesn't count yet, doesn't end a current run (the run is then "through yesterday");
-   - weeks are calendar weeks (starting on the weekStart setting) and months calendar months. The only running
+   - weeks are calendar weeks, Monday to Sunday, and months calendar months. The only running
      windows are the slips of "none at all" (7 and 30 days, metrics/slips.ts);
    - an average over a week or month needs most of its days counted (MIN_WEEK of 7 days, MIN_MONTH days in a month);
    - of equal records the most recent is shown, with how many times it was reached;
    - "best" and "worst" where the metric says which way is better, otherwise "highest" and "lowest".
    A goal's streaks are counted in its own period from its judgements (metrics/goals.ts, streaks.ts). What each record
    says, in words, is in rows.ts. */
-import { isSet, listDays, mean, monthOf, weekStartOf, type WeekStart } from '../util';
+import { isSet, listDays, mean, monthOf, weekStartOf } from '../util';
 
 /** An average over a calendar week needs this many of its days logged. */
 export const MIN_WEEK = 5;
@@ -112,11 +112,11 @@ interface Period<V> {
   days: Series<V>;
 }
 
-/** Calendar weeks (starting on `weekStart`) or months, each with its days and logged values. */
-export function periodsOf<V>(series: Series<V>, unit: 'week' | 'month', weekStart: WeekStart): Period<V>[] {
+/** Calendar weeks or months, each with its days and logged values. */
+export function periodsOf<V>(series: Series<V>, unit: 'week' | 'month'): Period<V>[] {
   const out: Period<V>[] = [];
   for (const x of series) {
-    const key = unit === 'week' ? weekStartOf(x.day, weekStart) : monthOf(x.day);
+    const key = unit === 'week' ? weekStartOf(x.day) : monthOf(x.day);
     let p = out[out.length - 1];
     if (!p || p.key !== key) {
       p = { key, from: x.day, to: x.day, days: [] };
@@ -136,7 +136,7 @@ export interface BestPeriod extends Candidate {
 }
 
 /**
- * The best calendar week (starting on `weekStart`) or month. agg 'sum' adds what was logged (a yes counts 1); 'mean'
+ * The best calendar week or month. agg 'sum' adds what was logged (a yes counts 1); 'mean'
  * averages it and needs at least `minLogged` logged days. dir 'high' or 'low'. A week or month cut short by the
  * start or end of the series counts with the days it has.
  */
@@ -146,10 +146,9 @@ export function bestPeriod(
   agg: 'sum' | 'mean',
   dir: Dir,
   minLogged = 1,
-  weekStart: WeekStart = 'monday',
 ): BestPeriod | null {
   let best: BestPeriod | null = null;
-  for (const p of periodsOf(series, unit, weekStart)) {
+  for (const p of periodsOf(series, unit)) {
     const vals = valuesIn(p.days);
     if (vals.length < Math.max(1, minLogged)) continue;
     best = keepBest(
@@ -190,10 +189,9 @@ export function mostFrequent(series: Series<number>): { values: number[]; count:
 export function steadiestWeek(
   series: Series<Logged>,
   minLogged = MIN_WEEK,
-  weekStart: WeekStart = 'monday',
 ): (Candidate & { ties: number; lo: number; hi: number; logged: number }) | null {
   let best: (Candidate & { ties: number; lo: number; hi: number; logged: number }) | null = null;
-  for (const p of periodsOf(series, 'week', weekStart)) {
+  for (const p of periodsOf(series, 'week')) {
     const vals = valuesIn(p.days);
     if (vals.length < minLogged) continue;
     const m = mean(vals)!;
@@ -212,14 +210,9 @@ export function steadiestWeek(
  * run. The week of `todayDay` is still open: it joins the current run once it meets the goal, and otherwise
  * neither ends nor extends it.
  */
-export function weekRuns(
-  series: Series<Logged>,
-  meets: (total: number) => boolean,
-  todayDay: string | null,
-  weekStart: WeekStart = 'monday',
-): Streaks {
-  const thisWeek = todayDay ? weekStartOf(todayDay, weekStart) : null;
-  const marks = periodsOf(series, 'week', weekStart).map((p) => {
+export function weekRuns(series: Series<Logged>, meets: (total: number) => boolean, todayDay: string | null): Streaks {
+  const thisWeek = todayDay ? weekStartOf(todayDay) : null;
+  const marks = periodsOf(series, 'week').map((p) => {
     const vals = valuesIn(p.days);
     const ok = vals.length > 0 && meets(aggregate(vals, 'sum'));
     return { day: p.key, from: p.from, to: p.to, v: vals.length ? ok : undefined, open: p.key === thisWeek };
