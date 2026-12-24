@@ -4,7 +4,9 @@ A private, local log of daily numbers (sleep, habits, mood, anything the user de
 streaks and a timeline of life events, on the user's own computer. Elsewhere, each in one place: what it does for
 the user (features, config format, how the numbers work, the API) in `README.md`; the tools on this PC and every
 test suite in `docs/dev-setup.md`; the decisions in `docs/adr/README.md`; the designs of features being built in
-`docs/specs/`; plans in progress in `docs/plans/`.
+`docs/specs/`; plans in progress in `docs/plans/`. **The Redesign is in progress:** the look, the goal ring and every
+screen are in `docs/specs/design.md` (its text wins over its pictures), one look with four palettes is ADR 0020, and
+what is built, decided on the way and still open is in `docs/plans/redesign.md`. Read both before changing a screen.
 
 ## Hard rules
 

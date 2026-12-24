@@ -1,0 +1,135 @@
+# Redesign
+
+**Status:** session 1 of 3 in progress, started on 24 December 2026.
+
+The design is [`docs/specs/design.md`](../specs/design.md); why there is one look is in
+[ADR 0020](../adr/0020-one-look-four-palettes.md). This file says what is built, what was decided on the way, and what
+the user has to check by hand.
+
+## Resuming in a new session
+
+Read `CLAUDE.md`, `docs/specs/design.md` and this file, then
+`gh issue list --milestone "Redesign (after Phase 5)" --state all`. The first step below without a tick is the next one.
+If its issue is closed, it only needs its tick.
+
+## Session 1: the base, the Log and the first half of Stats
+
+One issue, one branch and one PR each, in this order.
+
+- [x] **R.1** The design in the repository
+- [ ] **R.2** One look in code, and weeks from Monday
+- [ ] **R.3a** Interface icons
+- [ ] **R.3b** Parts, and the developers' page
+- [ ] **R.3c** The goal ring: its calculation
+- [ ] **R.3d** The goal ring: its drawing
+- [ ] **R.4a** The bar
+- [ ] **R.4b** New data: schema version 4
+- [ ] **R.4c** Log: rows and answering, and from the ring to Stats
+- [ ] **R.4d** Log: around the rows
+- [ ] **R.4e** A new user's first days
+- [ ] **R.5a** A month judged by its total
+- [ ] **R.5b** Stats: range and main chart
+- [ ] **R.5c** Stats: cards and records
+
+Session 2: Months at a glance, By weekday, How your metrics move together, and what the check by hand found.
+Session 3: Timeline, Settings, creator, History, delete (R.6), movement (R.7) and the final check (R.8).
+
+## Bridges, each with the step that removes it
+
+| Bridge | Goes in |
+| --- | --- |
+| Records keeps its address, with a plain link in Stats | R.5c |
+| Missing data keeps its page without a button in the bar, opened from the Log's reminder | R.4d |
+
+## The app's own numbers
+
+The same for everyone, each in one named place in the code. Everything else belongs to the user. A new one needs the
+user's word.
+
+| Number | What it decides |
+| --- | --- |
+| Half of the pace | “Far behind” in the ring |
+| Half of what was asked | Red in Stats |
+| A second slip within 7 days, or a third within 30 | The end of a “none at all” streak, unless the goal is strict |
+| 4:00 | When a day starts, unless a setting says otherwise |
+| Up to 7 values | A rating starts with buttons |
+| 8 to 41 values | A rating starts with the bar |
+| 1, 7, 30, 90 and 365 days | The marks of a “none at all” ring |
+| Half of N | “Far behind” for a goal of every N days |
+| Half over | “Far behind” for an average over its limit |
+| 4 values from the last 30 days, once 3 differ | Quick values of an amount |
+| 4 days | The first average line on a chart |
+| 7 days | The small drawings of a metric without a goal |
+
+## Safety list: the Log and missing days
+
+Every row must be reachable at the end of R.4e.
+
+- [ ] Any past day, arrows and date
+- [ ] Lists, and the line “Morning hides 2 still to answer” with Show all
+- [ ] Important metrics first, with their mark
+- [ ] The menu: Edit, History, Skip, Pause, Archive, Delete
+- [ ] Pause a category or everything; Resume
+- [ ] Skip this day, and ask for it again
+- [ ] “Next: Journal”, after a habit
+- [ ] Delete this day
+- [ ] Typing the total of a +1 metric
+- [ ] Hints: undo +1, taps still being saved, kept from another day, outside its limits
+- [ ] Saved, not saved, Retry
+- [ ] Days to fill in, Skip, Skip all, Nothing to add
+- [ ] Skipped days, to ask for them again
+
+## Safety list: Stats and Records, the part of session 1
+
+- [ ] Chart over time, 7-day average, goal and ideal lines, events
+- [ ] Every range, with arrows and dates: week, month, 3, 6 and 12 months, this year, all time, two dates
+- [ ] Group by day, week or month
+- [ ] Compare two metrics, and explain the pair
+- [ ] Lowest and highest day as a band, weekends shaded
+- [ ] Reading one day: value, average, skipped, paused, left blank
+- [ ] A metric measured another way before: the mark and “show those days”
+- [ ] Show as table, with a way to edit each day
+- [ ] Card per metric: figure, goal, small chart, change against the period before, periods met
+- [ ] Days with nothing logged, and how many were skipped
+- [ ] Archived metrics, last, with the word
+- [ ] Best and worst day, week and month; days in a row; periods at the goal and the ideal
+- [ ] Slips, last time, days without, days by level, steadiest week, most in a week or month
+- [ ] Records of one year or of all time
+- [ ] Days fully logged in a row
+
+## Decided on the way
+
+What `design.md` left open, and what was chosen. The user checks these at the end of the session.
+
+*(Nothing yet.)*
+
+## To check by hand
+
+*(Filled at the end of the session.)*
+
+## Speed before the redesign
+
+`npm run perf` on `main` at 7c9b095, on this PC, medians of 5 runs. The check loop of `docs/dev-setup.md` read
+113, 113, 111 and 111 ms before and after, so the CPU was at full speed. “No slower” means within 10% of these numbers.
+
+| Part | What | 5 years, 23 metrics (ms) | 1 year, 200 metrics (ms) |
+| --- | --- | ---: | ---: |
+| Load | Log | 718.6 | 1310.1 |
+| Load | Stats, all time | 1357.2 | 3428.5 |
+| Load | Records | 869.4 | 1809.5 |
+| Tab | Stats | 181.7 | 385.4 |
+| Tab | Records | 179.2 | 370 |
+| Tab | Timeline | 170.5 | 309.5 |
+| Tab | Missing data | 176.9 | 300.1 |
+| Tab | Settings | 184.4 | 319.8 |
+| Tab | Log | 175.9 | 329.3 |
+| Stats | 12 months | 139.6 | 1809.3 |
+| Stats | All time | 545.6 | 1297.5 |
+| Stats | Day | 579.4 | 405.6 |
+| Stats | Week | 221.2 | 345.5 |
+| Stats | Month | 147 | 276.6 |
+| Stats | 3 months | 93.6 | 1027.8 |
+| Correlations | pick a pair | 53.4 | 90.8 |
+| Correlations | Next day | 104.6 | 1488.8 |
+| Correlations | Same day | 73.2 | 908.5 |
+| Log | Coffee +1 or Undo +1, with the save | 11 | 41.2 |

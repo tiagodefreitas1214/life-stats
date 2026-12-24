@@ -1,6 +1,6 @@
 # 0003. React + TypeScript for the UI, keeping the current look
 
-- **Status:** Accepted (target, not built yet)
+- **Status:** Accepted; built (Phase 3); the look it keeps superseded by [0020](0020-one-look-four-palettes.md)
 - **Date:** 2026-12-01
 
 ## Context
