@@ -927,6 +927,10 @@ textarea {
 .catfold:focus-visible {
   outline-offset: -3px;
 }
+/* A pressed button shrinks, and one that shrinks would hold what covers its line: the press would end outside it. */
+.cathead .catfold:active {
+  scale: none;
+}
 .is-folded .catfold::before {
   content: '';
   position: absolute;
