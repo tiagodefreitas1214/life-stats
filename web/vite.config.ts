@@ -37,8 +37,8 @@ export default defineConfig({
     testTimeout: 20_000,
     // After each test, the real clock again and a component test's drawing taken away.
     setupFiles: ['src/testing/setup.ts'],
-    // Vitest empties style sheets it isn't told to process; style.test.ts reads style.css's text (?raw).
-    css: { include: [/style\.css/] },
+    // Vitest empties style sheets it isn't told to process; style.test.ts reads the text (?raw) of these.
+    css: { include: [/(style|parts)\.css/] },
     // Two projects, each with the options above (extends: true).
     projects: [
       {

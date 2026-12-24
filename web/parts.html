@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- For developers: every part of the interface, in every state and every look (src/parts/page/). `npm run dev` serves it
+     at /parts.html; the build starts from index.html alone, so the app never has it (e2e/parts.spec.ts checks). -->
+<html lang="en" data-mode="light" data-palette="blue-violet">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Life Stats: parts</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/parts/parts.css" />
+    <link rel="stylesheet" href="/src/parts/page/page.css" />
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="/src/parts/page/main.tsx"></script>
+  </body>
+</html>

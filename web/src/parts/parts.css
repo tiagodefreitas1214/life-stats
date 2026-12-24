@@ -1,0 +1,586 @@
+/* The parts every screen is made of (docs/specs/design.md, "Parts and movement"): one version of each, all on the
+   developers' page (parts.html). Tokens only, as style.css, which comes first. [data-show] draws a state the mouse or
+   the keyboard would give, for that page alone. */
+
+/* ---------------------------------------------------------------- buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--round);
+  background: transparent;
+  color: var(--text);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    filter 0.12s var(--ease),
+    scale 0.12s var(--ease),
+    opacity 0.12s var(--ease);
+}
+.btn .ui-icon {
+  width: calc(18px * var(--text-scale));
+  height: calc(18px * var(--text-scale));
+}
+.btn-main {
+  background: var(--lit);
+  box-shadow: var(--lit-shadow);
+  color: var(--on-main);
+}
+.btn-soft {
+  background: var(--control);
+}
+/* Outside a card the main colour is too light to read over the page's glow: there only the icon has it. */
+.btn-text .ui-icon,
+.btn-row .plus,
+:is(.surface, .sheet) .btn-text {
+  color: var(--main);
+}
+.btn-danger {
+  background: var(--card);
+  color: var(--far);
+  box-shadow: inset 0 0 0 1px var(--far);
+}
+.btn-icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.btn-icon .ui-icon {
+  width: calc(20px * var(--text-scale));
+  height: calc(20px * var(--text-scale));
+}
+.btn-row {
+  font-weight: 600;
+  max-width: 100%;
+}
+.btn-row .pen {
+  color: var(--quiet);
+}
+:is(.btn, .chip-btn, .tickbtn, .switch):is(:hover, [data-show='hover']):not(:disabled, [aria-disabled]) {
+  filter: brightness(1.12);
+}
+/* In light, white words on a main colour made 1.12 brighter fall under 4.5:1, so it brightens by half; and a soft grey
+   made brighter would only get closer to the page, so everything else goes a little darker instead. */
+[data-mode='light'] :is(.btn, .chip-btn, .tickbtn, .switch):is(:hover, [data-show='hover']):not(:disabled) {
+  filter: brightness(0.96);
+}
+[data-mode='light']
+  :is(.btn-main, [aria-pressed='true'], [aria-checked='true']):is(:hover, [data-show='hover']):not(:disabled) {
+  filter: brightness(1.06);
+}
+:is(.btn, .chip-btn, .tickbtn, .switch):is(:active, [data-show='press']):not(:disabled, [aria-disabled]) {
+  scale: 0.97;
+}
+:is(.btn, .chip-btn, .tickbtn, .switch):disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+:is(.btn, .chip-btn, .tickbtn, .switch):is(:focus-visible, [data-show='focus']),
+.menu summary:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 3px;
+}
+.turning {
+  animation: turning 0.9s linear infinite;
+}
+@keyframes turning {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* ---------------------------------------------------------------- field */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.field label {
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+}
+.field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--text-scale));
+}
+.field input:is(:focus, [data-show='focus']) {
+  outline: none;
+  border-color: var(--main);
+  box-shadow: inset 0 0 0 1px var(--main);
+}
+.field input[aria-invalid='true'] {
+  border-color: var(--far);
+  box-shadow: inset 0 0 0 1px var(--far);
+}
+.field input:disabled {
+  opacity: 0.4;
+}
+.field p {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale));
+  color: var(--quiet);
+}
+.field .field-problem {
+  color: var(--text);
+  font-weight: 500;
+}
+.field-problem .ui-icon {
+  color: var(--far);
+}
+
+/* ---------------------------------------------------------------- tick, switch, chips, choice */
+.tickbtn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--outline);
+  border-radius: var(--round);
+  background: transparent;
+  color: var(--on-main);
+  cursor: pointer;
+  transition:
+    filter 0.12s var(--ease),
+    scale 0.12s var(--ease),
+    background-color 0.12s var(--ease);
+}
+.tickbtn .ui-icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.6;
+  visibility: hidden;
+}
+.tickbtn[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--lit) border-box;
+  box-shadow: var(--lit-shadow);
+}
+.tickbtn[aria-pressed='true'] .ui-icon {
+  visibility: visible;
+}
+.switch {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round);
+  background: transparent;
+  cursor: pointer;
+}
+.switch span {
+  display: block;
+  width: 52px;
+  height: 32px;
+  border: 2px solid var(--outline);
+  border-radius: var(--round);
+}
+.switch span::before {
+  content: '';
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 3px;
+  border-radius: var(--round);
+  background: var(--outline);
+  transition: translate 0.12s var(--ease);
+}
+.switch[aria-checked='true'] span {
+  border-color: transparent;
+  background: var(--lit) border-box;
+}
+.switch[aria-checked='true'] span::before {
+  translate: 20px 0;
+  background: var(--on-main);
+}
+/* Drawn 38 px high; the button round it is the 44 px to press. */
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.chip-btn > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+  background: var(--card);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+}
+.chip-btn[aria-pressed='true'] > span {
+  border-color: transparent;
+  background: var(--lit) border-box;
+  box-shadow: var(--lit-shadow);
+  color: var(--on-main);
+}
+.segment {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: calc(var(--radius-field) + 6px);
+  background: var(--control);
+}
+.segment label {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 38px;
+  padding: 4px 14px;
+  border-radius: calc(var(--radius-field) + 3px);
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+/* 44 px to press: the choice's own padding counts. */
+.segment label::before {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
+.segment input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.segment label:hover {
+  color: var(--text);
+}
+.segment label:has(:checked) {
+  background: var(--lit);
+  box-shadow: var(--lit-shadow);
+  color: var(--on-main);
+}
+.segment label:has(:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+.segment label:is(:has(:focus-visible), [data-show='focus']) {
+  outline: 2px solid var(--main);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- bar */
+.slide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.slide-end {
+  flex: none;
+  color: var(--quiet);
+  font-size: calc(12px * var(--text-scale));
+}
+.slide input {
+  --knob: 16px;
+  appearance: none;
+  flex: 1;
+  width: 100%;
+  min-width: 60px;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.slide input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--round);
+  background: linear-gradient(
+    to right,
+    var(--main) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--at)),
+    var(--track) 0
+  );
+}
+.slide input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--knob);
+  height: var(--knob);
+  margin-top: -6px;
+  border: 4px solid var(--main);
+  border-radius: var(--round);
+  background: var(--card);
+}
+.slide.is-untouched input::-webkit-slider-runnable-track {
+  background: var(--track);
+}
+.slide.is-untouched input::-webkit-slider-thumb {
+  border: 2px solid var(--outline);
+}
+.slide input:focus-visible,
+.slide input[data-show='focus'] {
+  outline: none;
+}
+.slide input:is(:focus-visible, [data-show='focus'])::-webkit-slider-thumb {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+.slide:has(:disabled) {
+  opacity: 0.4;
+}
+.slide input:disabled {
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- card, message, chart frame */
+.surface {
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--card-face);
+  box-shadow: var(--shadow);
+}
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 52px;
+  padding: 6px 16px;
+  border-radius: var(--radius-field);
+  font-size: calc(15px * var(--text-scale));
+}
+.message > .ui-icon {
+  width: calc(20px * var(--text-scale));
+  height: calc(20px * var(--text-scale));
+}
+.message-words {
+  flex: 1 1 9em;
+  min-width: 0;
+}
+.message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.message-notice {
+  background: var(--notice-face);
+  color: var(--notice);
+}
+.message-done {
+  background: var(--control);
+}
+/* The page's own colours the other way round, so it stands over anything. */
+.message-undo {
+  background: var(--text);
+  color: var(--page);
+}
+.message-wrong {
+  background: color-mix(in srgb, var(--far) 14%, var(--card));
+}
+.message-wrong > .ui-icon {
+  color: var(--far);
+}
+.message :is(.btn-text, .btn-text .ui-icon) {
+  color: inherit;
+}
+.message .btn-text {
+  padding-inline: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chartframe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.chartframe-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.chartframe figcaption {
+  font-size: calc(17px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.chartframe-figure {
+  font-size: calc(32px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.15;
+}
+.chartframe-about,
+.chartframe-legend {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.chartframe-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.chartframe-chart {
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- menu */
+.menu {
+  position: relative;
+  flex: none;
+}
+.menu summary {
+  list-style: none;
+  border-radius: var(--round);
+  cursor: pointer;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menu-items {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-raised);
+  transform-origin: top right;
+  animation: menu-open 0.3s var(--ease);
+}
+.menu-items button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: calc(var(--radius) - 6px);
+  background: none;
+  color: var(--text);
+  font-size: calc(15px * var(--text-scale));
+  text-align: left;
+  cursor: pointer;
+}
+.menu-items button:is(:hover, :focus-visible, [data-show='hover']) {
+  background: var(--control);
+}
+.menu-items .is-danger {
+  color: var(--far);
+}
+.menu-items .is-danger:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--far) 14%, var(--card));
+  color: var(--text);
+}
+.menu-items .is-danger:is(:hover, :focus-visible) .ui-icon {
+  color: var(--far);
+}
+@keyframes menu-open {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+/* ---------------------------------------------------------------- sheet */
+.sheet {
+  display: none;
+  flex-direction: column;
+  width: min(520px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(760px, calc(100dvh - 48px));
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sheet);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+.sheet[open] {
+  display: flex;
+  animation: sheet-open 0.3s var(--ease);
+}
+.sheet::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 8px 24px;
+}
+.sheet-head h2 {
+  min-width: 0;
+  font-size: calc(17px * var(--text-scale));
+  font-weight: 600;
+  outline: none;
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 24px 24px;
+}
+.sheet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--edge);
+}
+@media (max-width: 640px) {
+  .sheet {
+    width: 100vw;
+    max-height: calc(100dvh - 32px);
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  }
+}
+@keyframes sheet-open {
+  from {
+    opacity: 0;
+    translate: 0 32px;
+  }
+}

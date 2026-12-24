@@ -104,3 +104,14 @@ test('a second tab finds the app open in the first, and the first keeps working'
   await page.getByRole('button', { name: 'Add 1 to Coffee' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
 });
+
+test('the developers’ page of parts is not in the built app', async ({ page, request }) => {
+  await page.goto('/');
+  // The preview answers an address it doesn't have with the app's own page: the parts page's title is never served.
+  expect(await (await request.get('/parts.html')).text()).not.toContain('Life Stats: parts');
+  const files = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map((s) => s.src),
+  );
+  expect(files.length).toBeGreaterThan(0);
+  for (const file of files) expect(await (await request.get(file)).text()).not.toContain('Before it is touched');
+});

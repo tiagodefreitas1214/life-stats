@@ -1,8 +1,12 @@
-// Every font size follows the text size setting (Small 90 %, Normal, Large 115 %): in style.css and in the charts'
+// Every font size follows the text size setting (Small 90 %, Normal, Large 115 %): in style.css, parts.css and the charts'
 // SVG text, a size is calc(Npx * var(--text-scale)) (textPx in util.ts), never a bare px size that would stay put.
 import { expect, test } from 'vitest';
 import { SETTING_OPTIONS } from './settings/options';
-import css from './style.css?raw';
+import parts from './parts/parts.css?raw';
+import base from './style.css?raw';
+
+/** Every style of the app, in the order index.html loads them. */
+const css = base + parts;
 
 const SCALED = /calc\(\s*[0-9.]+px\s*\*\s*var\(--text-scale\)\s*\)/g;
 const BARE_PX = /(^|[^\w.-])[0-9.]+px/;
@@ -36,7 +40,7 @@ test('the check catches a bare px font size, in a declaration, a shorthand or a 
   expect(barePxFontSizes('a { padding: 12px; font-size: 0.9em; }')).toEqual([]);
 });
 
-test('every font size in style.css scales with the text size', () => {
+test('every font size in the style sheets scales with the text size', () => {
   expect(barePxFontSizes(css)).toEqual([]);
   expect(css).toMatch(/:root\[data-text-size='small'\] \{\s*--text-scale: 0\.9;/);
   expect(css).toMatch(/:root\[data-text-size='large'\] \{\s*--text-scale: 1\.15;/);
@@ -61,12 +65,13 @@ test('every value of a look setting has its rules in style.css', () => {
 });
 
 test('every colour outside the token blocks is a token, and every token used is declared', () => {
-  const base = css.indexOf('/* ---------------------------------------------------------------- base */');
-  expect(base).toBeGreaterThan(0);
-  const rules = css.slice(base).replace(/\/\*[\s\S]*?\*\//g, '');
+  const start = css.indexOf('/* ---------------------------------------------------------------- base */');
+  expect(start).toBeGreaterThan(0);
+  expect(parts.length).toBeGreaterThan(1000);
+  const rules = css.slice(start).replace(/\/\*[\s\S]*?\*\//g, '');
   // Black alone, see-through, may dim what is behind a dialog or under a bar: it is the same in every palette.
   expect(rules.match(/#[0-9a-f]{3,8}\b|\brgba?\((?!0, 0, 0, )|\bhsla?\(/gi) ?? []).toEqual([]);
-  const inline = ['--n', '--cat', '--tag', '--swatch']; // set on an element by the page's code
+  const inline = ['--n', '--at', '--cat', '--tag', '--swatch']; // set on an element by the page's code
   const declared = new Set([...inline, ...[...css.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]!)]);
   const code = Object.values(sources).join('\n');
   const used = [...css.matchAll(/var\((--[\w-]+)/g), ...code.matchAll(/var\((--[a-z0-9-]+)[),]/g)].map((m) => m[1]!);

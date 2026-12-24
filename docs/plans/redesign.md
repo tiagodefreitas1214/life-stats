@@ -19,7 +19,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.1** The design in the repository
 - [x] **R.2** One look in code, and weeks from Monday
 - [x] **R.3a** Interface icons
-- [ ] **R.3b** Parts, and the developers' page
+- [x] **R.3b** Parts, and the developers' page
 - [ ] **R.3c** The goal ring: its calculation
 - [ ] **R.3d** The goal ring: its drawing
 - [ ] **R.4a** The bar
@@ -126,6 +126,17 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - A chevron takes the place of the browser's triangle: down while closed, up while open.
 - Edit, History, Skip, Pause, Archive, Delete and the like get their icon beside the word when their button or menu is
   drawn again, with the parts (R.3b) and the Log (R.4c).
+
+**R.3b, parts**
+
+- In light, a main button pointed at gets brighter by 1.06, not 1.12: at 1.12 its white words fall to 4.28:1. A soft
+  button goes a little darker instead, since a brighter grey is closer to the page. Dark keeps 1.12.
+- What is wrong with a field is written in the text colour, with the red sign before it; the picture has it in red.
+- The fourth tone of a message is “something is wrong”, with `triangle-alert`.
+- A menu shows one at a time and closes with Escape, a press outside or a choice. A sheet comes from the bottom edge up
+  to 640 px wide, and sits in the middle above that.
+- The old screens keep their old buttons until each is drawn again: the Log and Stats in this session, the rest in
+  session 3.
 
 ## To check by hand
 

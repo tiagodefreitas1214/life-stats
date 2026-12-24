@@ -1,0 +1,259 @@
+// Every part of the interface in every state it has (design.md, "Parts and movement"). What the mouse or the keyboard
+// would show is drawn with data-show, which parts.css answers for this page alone; everything else is the real part,
+// and works.
+import { useState, type ReactNode } from 'react';
+import { TestMetric } from '../../testing/metric';
+import type { MetricVersionRow } from '../../model/types';
+import { Bar } from '../Bar';
+import { Button, IconButton } from '../Button';
+import { Chip, Choice, Switch, Tick } from '../choices';
+import { Field } from '../Field';
+import { Menu, MenuItems, type MenuItem } from '../Menu';
+import { RowButton } from '../RowButton';
+import { Sheet } from '../Sheet';
+import { Card, ChartFrame, Message } from '../surfaces';
+
+const nothing = () => {};
+
+/** A group of one part, each state with its name under it. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="group" aria-label={title}>
+      <h2>{title}</h2>
+      <div className="states">{children}</div>
+    </section>
+  );
+}
+function State({ name, wide, children }: { name: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <div className={'state' + (wide ? ' wide' : '')}>
+      {children}
+      <span className="statename">{name}</span>
+    </div>
+  );
+}
+
+const STATES = [
+  ['Resting', {}],
+  ['Pointed at', { 'data-show': 'hover' }],
+  ['Pressed', { 'data-show': 'press' }],
+  ['Keyboard focus', { 'data-show': 'focus' }],
+  ['Off', { disabled: true }],
+  ['Saving', { saving: true }],
+] as const;
+
+const version = (p: Partial<MetricVersionRow>) => new TestMetric().version('2026-01-01', p);
+/** One metric for each way to answer, with an answer of its own. */
+const ROWS: [string, MetricVersionRow, string][] = [
+  ['Amount', version({ type: 'number', unit: 'km' }), '6.5 km'],
+  ['Time', version({ type: 'number', unit: 'h', time_format: 'hm' }), '7 h 45 min'],
+  ['+1', version({ type: 'number', input: 'increment', increment: 1 }), '3'],
+  ['+1 of a step', version({ type: 'number', input: 'increment', increment: 250, unit: 'ml' }), '1,250 ml'],
+  ['Rating', version({ type: 'scale', min: 0, max: 10, step: 1 }), '7'],
+  ['Levels', version({ type: 'level' }), 'OK'],
+];
+
+const MENU: readonly MenuItem[] = [
+  { icon: 'square-pen', text: 'Edit', onPick: nothing },
+  { icon: 'rotate-ccw-clock', text: 'History', onPick: nothing },
+  { icon: 'skip-forward', text: 'Skip', onPick: nothing },
+  { icon: 'circle-pause', text: 'Pause…', onPick: nothing },
+  { icon: 'archive', text: 'Archive', onPick: nothing },
+  { icon: 'trash', text: 'Delete', danger: true, onPick: nothing },
+];
+
+export function Parts() {
+  const [on, setOn] = useState(true);
+  const [period, setPeriod] = useState('month');
+  const [value, setValue] = useState<number | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const say = (unit: string) => (n: number) => n + unit;
+  return (
+    <>
+      {(['main', 'soft', 'text', 'danger'] as const).map((kind) => (
+        <Group key={kind} title={'Button: ' + kind}>
+          {STATES.map(([name, state]) => (
+            <State key={name} name={name}>
+              <Button kind={kind} {...state}>
+                {name === 'Saving' ? 'Saving' : 'Done'}
+              </Button>
+            </State>
+          ))}
+          <State name="With an icon">
+            <Button kind={kind} icon="plus">
+              New metric
+            </Button>
+          </State>
+        </Group>
+      ))}
+      <Group title="A sign alone">
+        {STATES.filter(([, state]) => !('saving' in state)).map(([name, state]) => (
+          <State key={name} name={name}>
+            <IconButton icon="chevron-left" label="Previous day" {...state} />
+          </State>
+        ))}
+      </Group>
+      <Group title="A row's end button">
+        {ROWS.map(([name, v, answer]) => (
+          <State key={name} name={name}>
+            <span className="pair">
+              <RowButton metric={name} version={v} answer={null} />
+              <RowButton metric={name} version={v} answer={answer} />
+            </span>
+          </State>
+        ))}
+        <State name="A long name">
+          <RowButton
+            metric="Levels"
+            version={version({ type: 'level' })}
+            answer="A level whose name takes all the forty letters"
+          />
+        </State>
+      </Group>
+      <Group title="Field">
+        <State name="Resting" wide>
+          <Field label="Unit" defaultValue="km" />
+        </State>
+        <State name="Focused" wide>
+          <Field label="Unit" defaultValue="km" data-show="focus" />
+        </State>
+        <State name="Wrong" wide>
+          <Field label="Highest" defaultValue="300" problem="Between 0 and 100" />
+        </State>
+        <State name="Off, with a hint" wide>
+          <Field label="Unit" defaultValue="km" disabled hint="It can't change here" />
+        </State>
+      </Group>
+      <Group title="Tick, switch, chips and choice">
+        <State name="Tick, empty">
+          <Tick on={false} onChange={nothing} label="Exercise: Done" />
+        </State>
+        <State name="Tick, full">
+          <Tick on={on} onChange={setOn} label="Reading: Done" />
+        </State>
+        <State name="Tick, off">
+          <Tick on={false} onChange={nothing} label="Journal: Done" disabled />
+        </State>
+        <State name="Switch, off">
+          <Switch on={false} onChange={nothing} label="Required" />
+        </State>
+        <State name="Switch, on">
+          <Switch on={on} onChange={setOn} label="Important" />
+        </State>
+        <State name="Chips">
+          <span className="pair">
+            <Chip on onClick={nothing}>
+              All
+            </Chip>
+            <Chip on={false} onClick={nothing}>
+              Morning
+            </Chip>
+          </span>
+        </State>
+        <State name="Choice">
+          <Choice
+            label="Period"
+            options={[
+              { value: 'week', text: 'Week' },
+              { value: 'month', text: 'Month' },
+              { value: 'year', text: 'Year' },
+              { value: 'none', text: 'Off', disabled: true },
+            ]}
+            value={period}
+            onChange={setPeriod}
+          />
+        </State>
+      </Group>
+      <Group title="Bar">
+        <State name="With a value" wide>
+          <Bar label="Diet" min={0} max={10} step={1} value={7} start={5} onChange={nothing} say={say('')} />
+        </State>
+        <State name="Before it is touched: this one moves" wide>
+          <Bar label="Stress" min={0} max={10} step={1} value={value} start={5} onChange={setValue} say={say('')} />
+        </State>
+        <State name="Another range" wide>
+          <Bar label="Water" min={-2} max={4} step={0.5} value={1.5} start={1} onChange={nothing} say={say(' L')} />
+        </State>
+        <State name="Off" wide>
+          <Bar label="Energy" min={1} max={5} step={1} value={2} start={3} onChange={nothing} say={say('')} disabled />
+        </State>
+      </Group>
+      <Group title="Messages">
+        <State name="Something waiting" wide>
+          <Message tone="notice" icon="calendar-search" actions={<Button kind="text">Fill in</Button>}>
+            2 days to fill in
+          </Message>
+        </State>
+        <State name="All done" wide>
+          <Message tone="done">All caught up</Message>
+        </State>
+        <State name="Done, with Undo" wide>
+          <Message tone="undo" actions={<Button kind="text">Undo</Button>}>
+            Running is archived.
+          </Message>
+        </State>
+        <State name="Something wrong" wide>
+          <Message tone="wrong" actions={<Button kind="text">Retry</Button>}>
+            Not saved: the disk is full.
+          </Message>
+        </State>
+      </Group>
+      <Group title="Card, menu and sheet">
+        <State name="Card" wide>
+          <Card>
+            <strong>Mind &amp; learning</strong>
+            <p>A quiet line of text on a card.</p>
+            <Button kind="text">See all</Button>
+          </Card>
+        </State>
+        <State name="What a menu holds" wide>
+          <div className="menu-shown">
+            <MenuItems items={MENU} />
+          </div>
+        </State>
+        <State name="A menu and a sheet">
+          <span className="pair">
+            <Menu label="Sleep: options" items={MENU} />
+            <Button onClick={() => setSheet(true)}>Open the sheet</Button>
+          </span>
+        </State>
+      </Group>
+      <Group title="Chart frame">
+        <State name="Title, number, drawing, legend" wide>
+          <ChartFrame
+            title="Sleep"
+            figure="7 h 32 min"
+            about="Average of 30 days"
+            controls={<Button kind="soft">Compare</Button>}
+            legend={<span>Average</span>}
+          >
+            <svg viewBox="0 0 300 80" role="img" aria-label="A line">
+              <path
+                d="M0 60 L60 30 L120 44 L180 18 L240 36 L300 12"
+                fill="none"
+                stroke="var(--main)"
+                strokeWidth="2.4"
+              />
+            </svg>
+          </ChartFrame>
+        </State>
+      </Group>
+      {sheet ? (
+        <Sheet
+          title="A sheet"
+          onClose={() => setSheet(false)}
+          foot={
+            <>
+              <Button onClick={() => setSheet(false)}>Cancel</Button>
+              <Button kind="main" onClick={() => setSheet(false)}>
+                Save
+              </Button>
+            </>
+          }
+        >
+          <Field label="Name" defaultValue="Sleep" />
+        </Sheet>
+      ) : null}
+    </>
+  );
+}

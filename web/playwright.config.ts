@@ -57,15 +57,15 @@ export default defineConfig({
     {
       name: 'chromium',
       // A project's testIgnore replaces the config's, so both are here: the speed runs on this computer only
-      // (playwright.perf.config.ts), and dev.spec.ts in the project below.
-      testIgnore: ['perf.spec.ts', 'dev.spec.ts'],
+      // (playwright.perf.config.ts), and dev.spec.ts and parts.spec.ts in the project below.
+      testIgnore: ['perf.spec.ts', 'dev.spec.ts', 'parts.spec.ts'],
       use: browser,
     },
     {
       // The page as `npm run dev` serves it, where the user checks by hand: what only development mode does (StrictMode
-      // runs each effect twice) must not break it.
+      // runs each effect twice) must not break it. The developers' page (parts.html) is only there.
       name: 'dev',
-      testMatch: ['dev.spec.ts'],
+      testMatch: ['dev.spec.ts', 'parts.spec.ts'],
       use: { ...browser, baseURL: `http://127.0.0.1:${DEV_PORT}` },
     },
   ],
