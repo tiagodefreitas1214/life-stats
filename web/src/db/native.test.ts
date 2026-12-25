@@ -1,7 +1,6 @@
 // The Windows app's driver passes each call to its command as Rust reads it (desktop/src-tauri/src/db.rs, whose own
 // tests run the commands on a real file), and turns the commands' errors into the page's. The command function is a
-// stand-in passed to nativeDriver, never a module mock: the test files of a worker share their modules, so a mock
-// works only when its file happens to load the module first (eslint.config.js refuses vi.mock).
+// stand-in passed to nativeDriver, never a module mock (eslint.config.js refuses vi.mock, and says why).
 import { beforeEach, expect, test, vi } from 'vitest';
 import { DatabaseTaken } from './driver';
 import { nativeDriver, type Send } from './native';

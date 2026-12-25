@@ -37,7 +37,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 [`docs/specs/design/session-2/`](../specs/design/session-2/README.md).
 
 - [x] **S2.1** The design in the repository
-- [ ] **S2.2** Tests that don't disturb each other
+- [x] **S2.2** Tests that don't disturb each other
 - [ ] **S2.3** Faults of the page and the window: the bar under the mouse, a card pressed while it turns, the window's size
 - [ ] **S2.4** Faults of the look: buttons, fields, the second line, rows that cut their numbers, the calendar's numbers
 - [ ] **S2.5** A database from another version
@@ -463,6 +463,15 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **Changing the chart's metric or grouping draws only the chart.** The cards, the months, the weekdays and the
   correlations stay as they are until the range, the log or the language changes.
 - **A row's line on the Log is kept** until its own metric changes, so a tap works out one line and not all of them.
+
+**S2.2, tests that don't disturb each other**
+
+- **Every test file has its own modules.** The whole suite takes about 13% longer on this PC: 142 and 161 s, against 126
+  and 139 s before.
+- **A test may take 60 s before it counts as stuck** (it was 20): those that judge every goal take 8 s alone, and more
+  than 20 with every core busy on this PC.
+- **The linter still refuses a module mock,** now for another reason: it changes the module for everything the test
+  loads, out of sight. A stand-in is passed as a parameter.
 
 ## To check by hand, session 2
 

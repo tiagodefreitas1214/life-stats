@@ -334,8 +334,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
   `web/src/testing/` (the tests' metrics in the model's own form, `definitions.ts`, with ids derived from their
   keys, categories' too; `seedStore()`, `logged()`, `defOf()`, a Log row opened and read with `rows.ts`, `localRepository()`, `fakeToday()`, and what is undone after each
-  test; the files of a worker share their modules, but a file that draws `<App>`, which starts the page once per module
-  load, runs on fresh ones: list it in `WHOLE_PAGE_TESTS`, `web/vite.config.ts`, as `project.test.ts` checks); end to
+  test; each file loads its own modules, `isolate: true` in `web/vite.config.ts`, as `project.test.ts` checks, and one
+  that draws `<App>`, which starts the page once per module load, has one test); end to
   end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`
   and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`, with `TABS`, the bar's sections, `turnCard()`
   and `allRecords()`, a card of Stats turned or opened; `sweep.spec.ts`:
