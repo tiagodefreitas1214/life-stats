@@ -56,7 +56,7 @@ test('"at most 1 day a week" over 3 days with that one allowed day: the week is 
   expect(goal.text).toBe('Goal met in 1 of 1 week');
   expect(goal.status).toBe('ok');
   expect(goal.open).toBe(false);
-  expect(goal.meter).toMatchObject({ value: 1, max: 1 });
+  expect(goal.period).toMatchObject({ start: '2026-11-30', end: '2026-12-06', verdict: 'met' });
 });
 
 test('a 10-day range over two weeks, each with its 1 allowed day: both weeks met', () => {
@@ -65,7 +65,9 @@ test('a 10-day range over two weeks, each with its 1 allowed day: both weeks met
   const goal = goalSummary(shown(m, '2026-12-10'), '2026-12-01', '2026-12-10')!;
   expect(goal.text).toBe('Goal met in 2 of 2 weeks');
   expect(goal.status).toBe('ok');
-  expect(goal.meter).toMatchObject({ value: 2, goal: 1, max: 2 });
+  expect(goal.period).toBeNull();
+  // Two weeks met, of the one of them that the word "met" takes.
+  expect(goal.reached).toMatchObject({ value: 2, asked: 1, limit: false, from: 0 });
 });
 
 test('a week still open shows its progress against the whole goal, and "missed" only once it is certain', () => {
@@ -92,7 +94,7 @@ test('a week still open shows its progress against the whole goal, and "missed" 
   const open = goalSummary(shown(gym, '2026-12-09'), '2026-12-07', '2026-12-09')!;
   expect(open.text).toBe('1 of 3 days so far');
   expect([open.status, open.open]).toEqual(['neutral', true]);
-  expect(open.meter).toMatchObject({ value: 1, goal: 3, ideal: 5 });
+  expect(open.period).toMatchObject({ start: '2026-12-07', end: '2026-12-13', value: 1 });
   // Two takeaways by Tuesday: this week can no longer meet "at most 1 day".
   const missed = goalSummary(shown(takeaway, '2026-12-09'), '2026-12-07', '2026-12-09')!;
   expect(missed.text).toBe('2 days so far, at most 1 day');

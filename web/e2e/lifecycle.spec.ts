@@ -4,30 +4,33 @@
 // leaves every tab clean; restored, every value is back. A category is archived and deleted with its metrics, and
 // comes back with exactly those.
 import type { Page } from '@playwright/test';
-import { expect, mainChart, openTab as tab, openView, range, TABS, test } from './fixtures';
+import {
+  allRecords,
+  expect,
+  mainChart,
+  openTab as tab,
+  openView,
+  range,
+  statCard,
+  TABS,
+  test,
+  turnCard,
+} from './fixtures';
 
-/** A Stats card by its metric's name. */
-const statCard = (page: Page, name: string) =>
-  page.locator('.statcard').filter({ has: page.getByText(name, { exact: true }) });
-/** Records, by the link at the top of Stats. */
-const records = async (page: Page) => {
-  await tab(page, 'Stats');
-  await page.getByRole('button', { name: 'Records', exact: true }).click();
-};
 /** Every card boundary that says something failed. */
 const failed = (page: Page) => page.locator('[data-boundary]');
 
-/** Energy's numbers over all time, in Stats and in Records: what a value lost or changed would change. */
+/** Energy's numbers over all time, on its card and behind it: what a value lost or changed would change. */
 async function energyNumbers(page: Page) {
   await tab(page, 'Stats');
   await range(page, 'All').click();
-  const stats = await statCard(page, 'Energy').locator('.sc-value, .sc-sub').allTextContents();
-  await records(page);
-  const best = await page
-    .locator('.rec')
-    .filter({ has: page.getByText('Energy', { exact: true }) })
-    .textContent();
-  return { stats, best };
+  const card = statCard(page, 'Energy');
+  const stats = await card.locator('.sc-front :is(.sc-value, .sc-quiet, .sc-how)').allTextContents();
+  const back = await allRecords(page, 'Energy');
+  const records = await back.locator('.sc-records > div').allTextContents();
+  await back.getByRole('button', { name: 'Energy, back to this range' }).click();
+  expect(records.length).toBeGreaterThan(3);
+  return { stats, records };
 }
 
 test('Energy deleted while charted, compared and paired: every tab opens clean; restored, every value is back', async ({
@@ -36,9 +39,8 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
   test.slow(); // every view, before the delete, after it and after the restore
   await openView(page, 'stats');
   const before = await energyNumbers(page);
-  await tab(page, 'Stats');
   const energy = (await statCard(page, 'Energy').getAttribute('data-key'))!;
-  await statCard(page, 'Energy').click();
+  await (await turnCard(page, 'Energy')).getByRole('button', { name: 'Chart it' }).click();
   const second = page.getByRole('combobox', { name: 'Second metric to compare with' });
   await second.selectOption({ label: 'Sleep' });
   await page.locator('details.allpairs > summary').click();
@@ -71,8 +73,8 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
     await tab(page, t.name);
     await expect(failed(page)).toHaveCount(0);
   }
-  await records(page);
-  await expect(page.locator('.rec').first()).toBeVisible();
+  await tab(page, 'Stats');
+  await expect((await turnCard(page, 'Sleep')).getByRole('term').first()).toBeVisible();
   await expect(failed(page)).toHaveCount(0);
   await tab(page, 'Stats'); // still on all time, where the demo has days with nothing logged
   await page.locator('#range-nothing').getByRole('button', { name: 'Days to fill in' }).click();
@@ -101,7 +103,7 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
   await expect(page.locator('#card-' + energy)).toBeVisible();
 });
 
-test('archived from its card: off the Log, marked in Stats, Records and the Timeline; Undo brings it back', async ({
+test('archived from its card: off the Log, marked and last in Stats, marked in the Timeline; Undo brings it back', async ({
   page,
 }) => {
   await openView(page, 'today');
@@ -114,14 +116,13 @@ test('archived from its card: off the Log, marked in Stats, Records and the Time
 
   await tab(page, 'Stats');
   await expect(statCard(page, 'Water').locator('.statemark')).toHaveText('Archived');
-  await records(page);
-  await expect(page.locator('.rec').filter({ has: page.getByText('Water', { exact: true }) })).toContainText(
-    'Archived',
-  );
+  await expect(page.locator('#stat-cards > section').last()).toContainText('Water');
+  await expect((await turnCard(page, 'Water')).getByRole('term').first()).toBeVisible(); // its records stay
   await tab(page, 'Timeline');
+  await page.locator('#view-timeline details.ev-numbers > summary').first().click();
   await expect(
     page
-      .locator('tr')
+      .locator('#view-timeline tr')
       .filter({ has: page.getByText('Water', { exact: true }) })
       .first(),
   ).toContainText('Archived');

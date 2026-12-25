@@ -16,25 +16,18 @@ test('the section is the tab panel of its button, with its view inside', () => {
   expect(panel.querySelector('#months')).not.toBeNull();
 });
 
-test('a view without a button in the bar says its own name', () => {
-  render(<Panel view="records" hidden={false} />);
-  const panel = screen.getByRole('tabpanel', { name: 'Records' });
-  expect(panel.id).toBe('view-records');
-  expect(panel.hasAttribute('aria-labelledby')).toBe(false);
-});
-
 test('a hidden section keeps what is inside it', () => {
   const { rerender, container } = render(
-    <Panel view="records" hidden={false}>
-      <div id="records-list" />
+    <Panel view="timeline" hidden={false}>
+      <div id="months" />
     </Panel>,
   );
-  const list = container.querySelector('#records-list');
+  const months = container.querySelector('#months');
   rerender(
-    <Panel view="records" hidden={true}>
-      <div id="records-list" />
+    <Panel view="timeline" hidden={true}>
+      <div id="months" />
     </Panel>,
   );
   expect(container.querySelector('section')?.hidden).toBe(true);
-  expect(container.querySelector('#records-list')).toBe(list);
+  expect(container.querySelector('#months')).toBe(months);
 });

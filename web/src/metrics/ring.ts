@@ -137,6 +137,9 @@ export interface RingSource {
   slips?: readonly Day[];
 }
 
+/** What a drawing of a ring needs of it. */
+export type RingDrawing = Pick<Ring, 'shape' | 'state' | 'fill' | 'closed' | 'ideal' | 'parts' | 'needle'>;
+
 const EPSILON = 1e-9;
 const clamp = (n: number): number => (n > 0 ? Math.min(1, n) : 0);
 const isMet = (state: RingState | null): boolean => state === 'met' || state === 'ideal';
@@ -366,11 +369,11 @@ const canChange = (v: MetricVersionRow, g: MetricGoalRow, t: Tally): boolean =>
   grows(v) && (g.days_count === null || !t.doneToday);
 
 /** What is left of a budget: all of an empty one until something is used, never a division by 0. */
-const leftOf = (budget: number, used: number): number =>
+export const leftOf = (budget: number, used: number): number =>
   budget > EPSILON ? clamp((budget - used) / budget) : used > EPSILON ? 0 : 1;
 
 /** How far `n` got towards `target` from `from`; a target that asks for nothing is a full ring. */
-const shareOf = (n: number, target: number, from = 0): number =>
+export const shareOf = (n: number, target: number, from = 0): number =>
   target - from > EPSILON ? clamp((n - from) / (target - from)) : n >= target - EPSILON ? 1 : 0;
 
 /** At the pace or above, going well; half of it or less, far behind; a pace below 0 is never far. */

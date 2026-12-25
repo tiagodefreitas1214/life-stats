@@ -1,5 +1,5 @@
-// The Stats tab: the range, the main chart, every metric as a card, months, weekdays, how metrics move together and
-// everything logged. Where it is (range, grouping, charted metrics) lives in place.ts and in the address; the numbers
+// The Stats tab: the range, the main chart, every metric as a card with its records behind, months, weekdays and how
+// metrics move together. Where it is (range, grouping, charted metrics) lives in place.ts and in the address; the numbers
 // come from stats.ts and the modules next to this one.
 import { memo, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { CorrelationsPanel } from '../correlations/CorrelationsPanel';
@@ -13,11 +13,10 @@ import { nothingLoggedIn } from '../missing/days';
 import { setFillOpen } from '../missing/panel';
 import { Button } from '../parts/Button';
 import { Empty } from '../parts/surfaces';
-import { viewName } from '../shell/views';
 import { useStore } from '../useStore';
 import { scrollToView } from '../util';
 import { chartedOver, MainChart, type Charted } from './MainChart';
-import { LoggedPanel, MonthsPanel, WeekdaysPanel } from './panels';
+import { MonthsPanel, WeekdaysPanel } from './panels';
 import {
   chartedMetric,
   chooseMetric,
@@ -92,10 +91,6 @@ export function StatsView({ open }: { open: boolean }) {
     <>
       <div className="viewhead">
         <h2>{t('stats.heading')}</h2>
-        {/* until each metric's records are on the back of its card (R.5c) */}
-        <button type="button" className="linkbtn" id="to-records" onClick={() => void showView('records')}>
-          {viewName('records')}
-        </button>
       </div>
       <RangeBar
         place={place}
@@ -104,7 +99,7 @@ export function StatsView({ open }: { open: boolean }) {
         narrow={narrow}
       />
       {/* something is logged, so there is a metric */}
-      {charted ? <Body drawn={drawn} charted={charted} /> : null}
+      {charted ? <Body drawn={drawn} charted={charted} narrow={narrow} /> : null}
     </>
   );
 }
@@ -154,7 +149,7 @@ function NothingLogged({ from, to }: { from: string; to: string }) {
 }
 
 /** Everything under the range bar, drawn again only for a new drawing (not while the tab is hidden). */
-const Body = memo(function Body({ drawn, charted }: { drawn: Drawn; charted: Charted }) {
+const Body = memo(function Body({ drawn, charted, narrow }: { drawn: Drawn; charted: Charted; narrow: boolean }) {
   const { range } = drawn;
   const { from, to } = range;
   const prev = previousRange(range, today(), dataStartDay());
@@ -165,9 +160,9 @@ const Body = memo(function Body({ drawn, charted }: { drawn: Drawn; charted: Cha
       </CardBoundary>
       <div className="sectionhead">
         <h2>{t('stats.everyMetric')}</h2>
-        <span className="hint">{t('stats.clickMetric')}</span>
+        <span className="hint">{t('cards.hint')}</span>
       </div>
-      <StatCards from={from} to={to} prev={prev} charted={charted.m.metric.id} onChart={chartMetric} />
+      <StatCards range={range} prev={prev} narrow={narrow} onChart={chartMetric} />
       <CardBoundary name="stats">
         <MonthsPanel
           from={from}
@@ -183,9 +178,6 @@ const Body = memo(function Body({ drawn, charted }: { drawn: Drawn; charted: Cha
       </CardBoundary>
       <CardBoundary name="correlations">
         <CorrelationsPanel from={from} to={to} version={drawn.version} />
-      </CardBoundary>
-      <CardBoundary name="stats">
-        <LoggedPanel from={from} to={to} version={drawn.version} language={drawn.language} />
       </CardBoundary>
     </>
   );

@@ -107,9 +107,11 @@ for (const { when, day, next } of STARTS)
 
         // Stats with one day: its figure, nothing to compare with, and a line for each part that needs more.
         await tab(page, 'stats').click();
-        await expect(stats.locator('.statcard')).toHaveCount(1);
-        await expect(stats.locator('.statcard .sc-value strong')).toHaveText('1');
-        await expect(stats.locator('.delta')).toHaveCount(0);
+        await expect(stats.locator('.statcard .sc-value strong')).toHaveText(['1', '1']); // and the days fully logged
+        await expect(stats.locator('.sc-change')).toHaveCount(0);
+        for (const press of await stats.locator('.sc-front .sc-press').all()) await press.click();
+        await expect(stats.locator('.sc-back .sc-records')).toHaveCount(2); // each has its first record already
+        await expect(stats.locator('.sc-back').first()).not.toContainText(/NaN|undefined|null/);
         const needs = stats.locator('.needsmore');
         await expect(needs).toHaveCount(w.needs.length);
         for (const [i, words] of w.needs.entries()) await expect(needs.nth(i)).toContainText(words);

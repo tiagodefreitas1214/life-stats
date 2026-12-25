@@ -2,12 +2,14 @@
 import { beforeEach, expect, test } from 'vitest';
 import { bucketsOf, dayValues, shownOf, startIn, statOf, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
-import { ANGER_FACES, defOf, logged, seedStore, wordlessLevels } from '../testing/fixtures';
+import { ANGER_FACES, defOf, seedMetrics, seedStore, wordlessLevels } from '../testing/fixtures';
 import { metricId } from '../testing/local';
-import { deltaOf, sparkOf, splitMain } from './cards';
+import { loggedOn, TestMetric, typed } from '../testing/metric';
+import { listDays } from '../util';
+import { daysChange, deltaOf, loggingSpark, sparkOf, splitMain } from './cards';
 import { statsLog } from './fixtures';
 import { previousRange, shownRange } from './range';
-import { loggedCell, monthCell } from './tables';
+import { monthCell } from './tables';
 import { weekdays } from './weekdays';
 
 const TODAY = '2026-12-08'; // a Tuesday
@@ -31,20 +33,54 @@ test('a card’s figure, its change against the period before, and its small tre
     against: ' vs the same days last week',
   });
   expect(deltaOf(sleep, s, null)).toBeNull();
+  // A yes or no and levels, day by day: the dots of the main chart's calendar.
   expect(sparkOf(shown('gym'), '2026-12-07', TODAY, 'day')).toEqual({
     kind: 'dots',
-    points: [
-      { v: 1, tip: '7 Dec: done' },
-      { v: undefined, tip: '8 Dec: not logged' },
-    ],
+    dots: [expect.objectContaining({ dot: 'full' }), expect.objectContaining({ dot: 'none' })],
   });
-  expect(sparkOf(shown('anger'), '2026-12-06', '2026-12-07', 'day')?.points).toEqual([
-    { v: 0, tip: '6 Dec: None' },
-    { v: 1, tip: '7 Dec: Moderate' },
-  ]);
+  expect(sparkOf(shown('anger'), '2026-12-06', '2026-12-07', 'day')?.kind).toBe('dots');
+  expect(sparkOf(shown('gym'), '2026-11-02', '2026-12-07', 'week')?.kind).toBe('cols');
   expect(sparkOf(shown('happy'), '2026-11-02', '2026-12-07', 'week')?.kind).toBe('line');
   expect(sparkOf(shown('coffee'), '2026-11-02', '2026-12-07', 'week')?.kind).toBe('cols');
   expect(sparkOf(shown('screen'), '2026-11-02', '2026-12-07', 'week')).toBeNull();
+});
+
+test('a line breaks where nothing was logged, unless the metric keeps its last value', () => {
+  const spark = (when_blank: 'blank' | 'last') => {
+    const m = new TestMetric({ name: 'Weight', summary: 'average' });
+    const v = m.version('2026-12-01', { type: 'number', when_blank });
+    seedMetrics([m], [loggedOn('2026-12-01', [m, typed(v, 70)]), loggedOn('2026-12-05', [m, typed(v, 72)])]);
+    return sparkOf(shownOf(m.def, TODAY)!, '2026-12-01', '2026-12-05', 'day');
+  };
+  expect(spark('blank')).toEqual({ kind: 'line', values: [70, null, null, null, 72], joined: false });
+  expect(spark('last')).toEqual({ kind: 'line', values: [70, null, null, null, 72], joined: true });
+});
+
+test('the change waits for a period the metric was there for, and a figure written whole has a whole change', () => {
+  /** A metric that starts on this day, with this value each day. */
+  const change = (start: string, value: (i: number) => number) => {
+    const m = new TestMetric({ name: 'Steps', summary: 'average' });
+    const v = m.version(start, { type: 'number' });
+    seedMetrics(
+      [m],
+      listDays(start, TODAY).map((d, i) => loggedOn(d, [m, typed(v, value(i))])),
+    );
+    const s = shownOf(m.def, TODAY)!;
+    return deltaOf(s, statOf(s, THIS_WEEK.from, TODAY), previousRange(THIS_WEEK, TODAY));
+  };
+  // Last Monday and Tuesday against this one's: a metric from last Tuesday would be compared with half of them.
+  expect(change('2026-12-01', () => 5)).toBeNull();
+  expect(change('2026-11-30', () => 5)).toMatchObject({ text: '= no change', icon: null });
+  expect(change('2026-11-30', (i) => 6000 + i * 100.37)?.text).toBe('+703');
+});
+
+test('the Logging card: a dot a day, then how many a week, and its change in days', () => {
+  const days = [true, false, undefined, ...Array<boolean>(11).fill(true)];
+  const byDay = loggingSpark(days, '2026-11-30', 'day');
+  expect(byDay.kind === 'dots' && byDay.dots.map((d) => d.dot).slice(0, 4)).toEqual(['full', 'tiny', 'none', 'full']);
+  expect(loggingSpark(days, '2026-11-30', 'week')).toEqual({ kind: 'cols', values: [5, 7] });
+  const prev = previousRange(THIS_WEEK, TODAY)!;
+  expect([daysChange(1, prev).text, daysChange(-3, prev).text]).toEqual(['+1 day', '−3 days']);
 });
 
 test('by weekday: the share of days done, shaded within the row, and the weekday that stands out', () => {
@@ -91,22 +127,8 @@ test('a month cell: not tracked yet, or the month’s value with how its goal di
   });
 });
 
-test('a day in Everything logged: ✓ for yes, the level’s name, the number; – for no and a default, · for blank', () => {
-  expect(loggedCell(shown('gym'), '2026-12-07')).toEqual({ cls: 'yes', text: '✓' });
-  expect(loggedCell(shown('gym'), '2026-12-06')).toEqual({ cls: 'none', text: '–' });
-  expect(loggedCell(shown('gym'), TODAY)).toEqual({ cls: 'none', text: '·' });
-  expect(loggedCell(shown('coffee'), '2026-11-01')).toEqual({ cls: 'none', text: '–' }); // its default 0
-  expect(loggedCell(shown('anger'), '2026-12-07')).toEqual({ cls: 'yes', text: 'Moderate', name: true }); // the user's
-  expect(loggedCell(shown('anger'), '2026-12-06')).toEqual({ cls: 'none', text: '–' });
-  expect(loggedCell(shown('screen'), '2026-12-07')).toEqual({ cls: 'none', text: '·' });
-  expect(loggedCell(shown('sleep'), '2026-12-07')).toEqual({ cls: '', text: '8' });
-  seedStore({ log: [logged('2026-12-07', { screen: 3.75 })] });
-  expect(loggedCell(shown('screen'), '2026-12-07')).toEqual({ cls: '', text: '3:45' });
-});
-
-test('a level named only with an emoji: the card’s count and the table say it as it is', () => {
+test('a level named only with an emoji: the card’s count says it as it is', () => {
   seedStore({ ...statsLog(), define: (rows) => wordlessLevels(rows, 'anger', ANGER_FACES) });
-  expect(loggedCell(shown('anger'), '2026-12-07')).toEqual({ cls: 'yes', text: '😠', name: true });
-  // The Stats card's count of each level: "2 🙂 · 1 😠 · 0 🤬".
+  // "2 🙂 · 1 😠 · 0 🤬".
   expect(statOf(shown('anger'), '2026-11-02', '2026-12-07').sub).toMatch(/^\d+ 🙂 · \d+ 😠 · \d+ 🤬$/);
 });

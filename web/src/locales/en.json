@@ -10,7 +10,6 @@
     "label": "Sections",
     "today": "Log",
     "stats": "Stats",
-    "records": "Records",
     "timeline": "Timeline",
     "settings": "Settings"
   },
@@ -208,17 +207,13 @@
     "averageUnit": "average {{unit}}"
   },
   "records": {
-    "heading": "Records",
     "period": "Period",
     "allTime": "All time",
     "logging": "Logging",
-    "loggingHint": "a day counts when it was saved with every required value, or that value skipped on purpose",
+    "loggingHint": "A day counts when every required answer is there, or was skipped on purpose.",
     "fullDays": "Fully logged days in a row",
-    "since": "since {{span}}",
-    "nothingYet": "Nothing logged yet.",
     "nothingIn": "Nothing logged in {{year}}.",
-    "note": "{{scope}}, {{span}}. Where a metric has a default (no, 0, its lowest level), a day with nothing logged counts as it once the day is over; a day left blank, unanswered, skipped or paused is unknown and never counts as zero. Streaks count in the goal's own days, weeks or months. {{weeks}} and months follow the calendar; a week's average needs at least 5 of its days, a month's 20. Of equal records the most recent is shown.",
-    "weeks": "Weeks run Monday to Sunday",
+    "note": "Where a metric has a default (no, 0, its lowest level), a day with nothing logged counts as it once the day is over; a day left blank, unanswered, skipped or paused is unknown and never counts as zero. Streaks count in the goal's own days, weeks or months. Weeks run Monday to Sunday and months follow the calendar; a week's average needs at least 5 of its days, a month's 20. Of equal records the most recent is shown.",
     "reached": "reached {{times}}",
     "nowBest": "now {{now}} · best {{best}}",
     "bestWhen": "best: {{span}}",
@@ -281,7 +276,26 @@
     "daysAgo_one": "{{count}} day ago",
     "daysAgo_other": "{{count}} days ago",
     "broke_one": "{{count}} broke the streak",
-    "broke_other": "{{count}} broke a streak"
+    "broke_other": "{{count}} broke a streak",
+    "of": "{{name}} records",
+    "ofLogging": "Logging records",
+    "yourLog": "Your log",
+    "fullyLogged": "fully logged, with every required answer",
+    "all": "All {{count}}",
+    "more": "See more",
+    "less": "See less",
+    "chartIt": "Chart it",
+    "how": "How records are counted",
+    "sinceDay": "Since {{span}}",
+    "inYear": "Best in {{year}}",
+    "needsDay_one": "Its first record needs {{count}} more day logged.",
+    "needsDay_other": "Its first record needs {{count}} more days logged.",
+    "needsDone_one": "Its first record needs {{count}} day with it done.",
+    "needsDone_other": "Its first record needs {{count}} days with it done.",
+    "needsFull_one": "Its first record needs {{count}} day with every required answer.",
+    "needsFull_other": "Its first record needs {{count}} days with every required answer.",
+    "weekNeeds_one": "Its best week needs {{count}} more day logged in the same week.",
+    "weekNeeds_other": "Its best week needs {{count}} more days logged in the same week."
   },
   "corr": {
     "heading": "How your metrics move together",
@@ -463,15 +477,9 @@
   "stats": {
     "heading": "Stats",
     "everyMetric": "Every metric in this range",
-    "clickMetric": "Click a metric to chart it",
-    "showInChart": "Show {{name}} in the chart",
     "noChange": "= no change",
+    "showInChart": "Show {{name}} in the chart",
     "vs": "vs {{label}}",
-    "notLogged": "not logged",
-    "yes": "yes",
-    "no": "no",
-    "done": "done",
-    "notDone": "not done",
     "nothingLogged_one": "Days with nothing logged: {{count}} of {{of}}",
     "nothingLogged_other": "Days with nothing logged: {{count}} of {{of}}",
     "nothingQuiet_one": "{{count}} skipped or paused",
@@ -481,6 +489,12 @@
     "skipped_other": "{{count}} skipped",
     "nothingYet": "Nothing logged yet. Your numbers show here once you log something.",
     "toLog": "Go to the Log"
+  },
+  "cards": {
+    "hint": "Press a card to turn it. It stays turned until you press it again",
+    "show": "{{name}}, show records",
+    "chart": "{{name}}, show in the main chart",
+    "back": "{{name}}, back to this range"
   },
   "series": {
     "notTracked": "Not tracked yet",
@@ -593,13 +607,6 @@
     "read": "Darker cells are that metric's higher weekdays; yes/no habits show the share of days done. Click a name to chart it.",
     "needMore_one": "{{part}} needs {{count}} more week in this range.",
     "needMore_other": "{{part}} needs {{count}} more weeks in this range."
-  },
-  "logged": {
-    "heading": "Everything logged in this range",
-    "hint": "Click a day to edit it",
-    "day": "Day",
-    "nothing": "Nothing logged in this range yet.",
-    "edit": "Edit {{date}}"
   },
   "ring": {
     "idealSoFar": "At the ideal so far",
@@ -1288,7 +1295,7 @@
       "icon": "Icon",
       "color": "Colour",
       "priority": "Important",
-      "in_records": "In Records",
+      "in_records": "Records",
       "state": "State",
       "with": "With its category",
       "pause": "Pause",
@@ -1483,7 +1490,7 @@
     "deleteLabel": "Delete {{name}}",
     "restoreLabel": "Restore {{name}}",
     "did": {
-      "archive": "Archived {{name}}: no longer asked for on the Log, still in Stats, Records and the Timeline.",
+      "archive": "Archived {{name}}: no longer asked for on the Log, still in Stats and the Timeline.",
       "unarchive": "{{name}} is back on the Log.",
       "delete": "Deleted {{name}}: erased for good on {{day}}, unless you restore it in Settings → Metrics.",
       "restore": "{{name}} is back, with every value."
@@ -1493,7 +1500,7 @@
     "close": "Close the message",
     "notChanged": "Not changed: {{message}}",
     "archivedGroup": "Archived",
-    "archivedHelp": "No longer asked for on the Log; still in Stats, Records, the Timeline and the exports.",
+    "archivedHelp": "No longer asked for on the Log; still in Stats, the Timeline and the exports.",
     "deletedGroup": "Deleted",
     "deletedHelp": "Kept with every value until the day each one is erased for good. Restore brings one back as it was.",
     "deletedOn": "Deleted {{day}}",

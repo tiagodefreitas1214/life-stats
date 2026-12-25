@@ -1,16 +1,13 @@
-// The Stats panels under the cards: Months at a glance, By weekday, Everything logged in this range, and the export
-// links. (How the metrics move together is in correlations/.)
-import { memo } from 'react';
+// The Stats panels under the cards: Months at a glance and By weekday. (How the metrics move together is in
+// correlations/.)
 import { CatDot } from '../components/CatDot';
 import { StatusSign } from '../components/StatusMark';
-import { catVars, groupedDefs, loggedDay, shortName } from '../data';
-import { t, type Language } from '../i18n';
-import { goDay } from '../log/session';
+import { catVars, groupedDefs } from '../data';
+import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
-import { showView } from '../nav';
-import { bucketsOf, dayValues, shownOf, startIn, unitShort, type Shown } from '../stats';
-import { WEEKDAYS, listDays, longDate, monthShort, shortDate, weekdayAbbr, weekdayShort } from '../util';
-import { loggedCell, monthCell } from './tables';
+import { bucketsOf, dayValues, shownOf, startIn, unitShort } from '../stats';
+import { WEEKDAYS, monthShort, weekdayAbbr } from '../util';
+import { monthCell } from './tables';
 import { MIN_WEEKS, weekdays } from './weekdays';
 import { ArchivedMark } from '../components/ArchivedMark';
 import { NeedsMore } from './NeedsMore';
@@ -188,96 +185,3 @@ export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: Metr
     </div>
   );
 }
-
-/**
- * Every day logged in the range, newest first; a click opens the day in the Log. It reads every metric on every
- * logged day (40,000 cells in five years), so it is drawn again only when what it shows can change: the range, the
- * store (`version`: the log, the definitions, a skip, the week start) or the language. A new grouping or charted
- * metric leaves it as it is.
- */
-export const LoggedPanel = memo(function LoggedPanel({
-  from,
-  to,
-}: {
-  from: string;
-  to: string;
-  version: number;
-  language: Language;
-}) {
-  const days = listDays(from, to)
-    .reverse()
-    .filter((d) => loggedDay(d) !== undefined);
-  // Each column as measured at the range's end; the cells show each day as it was logged.
-  const groups = groupedDefs()
-    .map((g) => ({ cat: g.cat, metrics: g.metrics.map((def) => shownOf(def, to)).filter((s): s is Shown => !!s) }))
-    .filter((g) => g.metrics.length);
-  const ms = groups.flatMap((g) => g.metrics);
-  return (
-    <div className="panel">
-      <div className="panelhead">
-        <h2>{t('logged.heading')}</h2>
-        <span className="hint">{t('logged.hint')}</span>
-      </div>
-      <div className="scroll">
-        <table className="log" id="log">
-          <thead>
-            <tr className="catrow">
-              <th className="daycol" />
-              {groups.map((g) => (
-                <th
-                  key={g.cat.key}
-                  scope="colgroup"
-                  colSpan={g.metrics.length}
-                  style={catVars(g.cat)}
-                  data-user-text={g.cat.own || undefined}
-                >
-                  <CatDot />
-                  {g.cat.label}
-                </th>
-              ))}
-            </tr>
-            <tr>
-              <th className="daycol">{t('logged.day')}</th>
-              {ms.map((s) => (
-                <th key={s.key}>
-                  <span data-user-text>{shortName(s.def)}</span>
-                  <ArchivedMark def={s.def} />
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {!days.length && (
-              <tr>
-                <td colSpan={ms.length + 1} className="none">
-                  {t('logged.nothing')}
-                </td>
-              </tr>
-            )}
-            {days.map((d) => (
-              <tr
-                key={d}
-                className="row"
-                title={t('logged.edit', { date: longDate(d) })}
-                onClick={() => {
-                  void showView('today');
-                  void goDay(d);
-                }}
-              >
-                <td className="daycol">{weekdayShort(d) + ' ' + shortDate(d)}</td>
-                {ms.map((s) => {
-                  const c = loggedCell(s, d);
-                  return (
-                    <td key={s.key} className={c.cls} data-user-text={c.name}>
-                      {c.text}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-});

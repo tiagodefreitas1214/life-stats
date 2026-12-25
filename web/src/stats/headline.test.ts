@@ -38,6 +38,9 @@ describe('the number', () => {
     expect(coffee.about).toMatch(/^November 2026 · in total, /);
     const gym = head(shown('gym'), NOVEMBER);
     expect([gym.figure, gym.rest]).toEqual(['9', 'of 29 days']);
+    // Its streak is with the records on a card, and beside the chart where there are none.
+    expect(gym.sub).toBe('');
+    expect(gym.about).toContain('best streak 5 weeks');
   });
 
   test('the change is against the same days while a range still runs, and is not there for all time', () => {
@@ -80,7 +83,7 @@ describe('the goal', () => {
   });
 
   test('without a goal there is none, and one that can’t be told has no sign', () => {
-    expect(head(shown('happy'), NOVEMBER).goal).toBeNull();
+    expect(head(shown('happy'), NOVEMBER)).toMatchObject({ goal: null, ring: null });
     const monthly = metric({ measure: 'total', period: 'month', target: 1000 }, Array(8).fill(2));
     const h = head(monthly, range({ range: 'custom', from: '2026-11-24', to: '2026-11-29' })).goal!;
     expect(h.mark).toBeNull();

@@ -1471,67 +1471,6 @@ details[open] > .fold .ui-icon {
 /* The head keeps one width whatever the slider shows, so the bar beside it never changes length: "/ 10" stays,
    Clear keeps its place while unrated, and the hint is only the slider's tooltip. */
 
-/* goal meter: bar to 125% of the target, ticks at floor and target */
-.meter {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.meter .track {
-  display: block;
-  position: relative;
-  height: 8px;
-  border-radius: var(--round);
-  background: var(--track);
-}
-.meter .fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  background: var(--main);
-}
-.meter .fill.f-good {
-  background: var(--ideal);
-}
-.meter .fill.f-ok {
-  background: var(--met);
-}
-.meter .fill.f-low {
-  background: var(--behind);
-}
-.meter .fill.f-far {
-  background: var(--far);
-}
-.meter .fill.f-missed {
-  background: var(--missed);
-}
-.meter .fill.f-empty {
-  background: transparent;
-}
-.meter .tick {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--text);
-  box-shadow: 0 0 0 1.5px var(--card);
-}
-.meter .ticks {
-  position: relative;
-  height: 15px;
-  font-size: calc(11px * var(--text-scale));
-  font-weight: 400;
-  line-height: calc(15px * var(--text-scale));
-  color: var(--quiet);
-}
-.meter .ticks span {
-  position: absolute;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
 .pill {
   font-size: calc(12px * var(--text-scale));
   font-weight: 600;
@@ -1616,38 +1555,6 @@ details[open] > .fold .ui-icon {
   font-size: calc(14px * var(--text-scale));
   text-wrap: pretty;
 }
-.delta {
-  font-size: calc(12.5px * var(--text-scale));
-  font-weight: 400;
-  line-height: normal;
-  color: var(--text);
-}
-.delta span {
-  color: var(--quiet);
-}
-.spark {
-  display: block;
-  width: 100%;
-  height: 30px;
-}
-.dotstrip {
-  display: flex;
-  gap: 2px;
-  height: 14px;
-}
-.dotstrip span {
-  flex: 1 1 0;
-  max-width: 16px;
-  border-radius: 3px;
-  background: var(--track);
-}
-.dotstrip span.on {
-  background: var(--cat, var(--main));
-}
-.dotstrip span.off {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--edge);
-}
 .panel {
   background: var(--card-face);
   border: 1px solid var(--edge);
@@ -1678,105 +1585,305 @@ details[open] > .fold .ui-icon {
   display: none;
 }
 
-/* stats: every metric in the range, as tiles. Each tile spans seven rows of the shared grid (subgrid),
-   so name, number, trend and goal line up across a row of tiles whatever the metric type. */
+/* stats: every metric in the range as a card with two sides (stats/TurnCard.tsx). Both share one place, so the card is
+   as tall as the taller one, and the front keeps room for the few records behind it. */
 .statgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(230px * var(--text-scale))), 1fr));
+  grid-auto-flow: dense;
+  gap: 20px;
+}
+@media (min-width: 1000px) {
+  .statgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .statgrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(144px * var(--text-scale))), 1fr));
+    gap: 12px;
+  }
 }
 .statcard {
-  grid-row: span 7;
   display: grid;
-  grid-template-rows: subgrid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  row-gap: 6px;
-  column-gap: 8px;
-  background: var(--card-face);
+  min-width: 0;
+  cursor: pointer;
+}
+/* Only a card that turns is in 3D: two hundred of them stay flat. */
+.statcard[data-moving] {
+  z-index: 1;
+  perspective: 1400px;
+}
+.sc-turn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  transition: transform 0.55s var(--ease);
+}
+.statcard[data-moving] .sc-turn {
+  transform-style: preserve-3d;
+}
+.statcard[data-turned] .sc-turn {
+  transform: rotateY(180deg);
+}
+.sc-face {
+  position: relative;
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: calc(286px * var(--text-scale));
+  padding: 16px;
   border: 1px solid var(--edge);
   border-radius: var(--radius);
-  padding: 13px 15px 12px;
+  background: var(--card-face);
   box-shadow: var(--shadow);
-  cursor: pointer;
-  min-width: 0;
-}
-.statcard > * {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-.statcard .sc-name > span {
-  min-width: 0;
+  transition: box-shadow 0.15s;
   overflow-wrap: anywhere;
 }
-.statcard .sc-name {
-  grid-row: 1;
-  grid-column: 1;
+.statcard[data-moving] .sc-face {
+  backface-visibility: hidden;
+}
+.sc-back {
+  transform: rotateY(180deg);
+}
+@media (hover: hover) {
+  .statcard:hover .sc-face {
+    box-shadow: var(--shadow-raised);
+  }
+}
+/* What is pressed is the whole side, under its other buttons; the words on it stay words for a screen reader. */
+.sc-press {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--quiet);
+}
+.sc-press:active:not(:disabled) {
+  scale: none;
+}
+.sc-press .ui-icon {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+.sc-head {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-weight: 600;
-  font-size: calc(14px * var(--text-scale));
+  gap: 10px;
+  min-height: calc(44px * var(--text-scale));
+  margin-bottom: 4px;
 }
-.statcard .sc-status {
-  grid-row: 1;
-  grid-column: 2;
-  align-self: start;
-  justify-self: end;
+.sc-head > .ring {
+  margin-left: -2px;
 }
-.statcard .sc-value {
-  grid-row: 2;
+.sc-name {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 7px;
-}
-.statcard .sc-sub {
-  grid-row: 3;
-}
-.statcard .sc-delta {
-  grid-row: 4;
-}
-.statcard .sc-trend {
-  grid-row: 5;
-  display: flex;
   align-items: center;
-  min-height: 34px;
-}
-.statcard .sc-trend > * {
-  width: 100%;
-}
-.statcard .sc-goal {
-  grid-row: 6;
-  align-self: center;
-}
-.statcard .sc-goaltext {
-  grid-row: 7;
+  gap: 2px 8px;
+  min-width: 0;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
 }
 .sc-value strong {
   font-size: calc(23px * var(--text-scale));
   font-weight: 600;
-  line-height: 1.05;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
-.sc-value span {
+.sc-value span,
+.sc-quiet {
+  color: var(--quiet);
   font-size: calc(13px * var(--text-scale));
+}
+.sc-quiet,
+.sc-how {
+  text-wrap: pretty;
+}
+.sc-change {
+  color: var(--text);
+}
+.sc-how {
+  font-size: calc(13px * var(--text-scale));
+}
+.sc-how b {
+  font-weight: 600;
+}
+.sc-trend {
+  margin-top: auto;
+  padding-top: 10px;
+}
+.sc-title {
+  display: flex;
+  gap: 8px;
+  margin: 0 28px 4px 0;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sc-title > .ui-icon {
+  flex: none;
+  margin-top: 1px;
   color: var(--quiet);
 }
-.nogoal {
+/* The front has the whole name: small, the back shows two lines of a long one. */
+.statcard:not([data-open]) .sc-title > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.sc-records {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+.statcard[data-open] .sc-records {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(140px * var(--text-scale))), 1fr));
+  gap: 16px;
+  margin-block: 8px;
+}
+.sc-records dt,
+.sc-records dd span {
+  color: var(--quiet);
+  font-size: calc(12.5px * var(--text-scale));
+  line-height: 1.35;
+}
+.sc-records dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.sc-records dd b {
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .sc-face {
+    min-height: calc(302px * var(--text-scale));
+    padding: 14px;
+  }
+  .statcard:not([data-open]) .sc-actions .btn {
+    padding-inline: 8px;
+  }
+  .statcard:not([data-open]) .sc-records {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sc-none {
+  margin: 8px 0;
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  text-wrap: pretty;
+}
+.sc-notes {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.sc-notes p {
+  margin: 4px 0;
+  max-width: 72ch;
+}
+.sc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.sc-actions .btn {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+}
+/* Above the press of the whole side. */
+.sc-back :is(.btn, .segment, details) {
+  position: relative;
+}
+/* "All 9": the card takes the row, or two places of three, and the others close up round it. */
+.statcard[data-open] {
+  grid-column: 1 / -1;
+}
+@media (min-width: 1000px) {
+  .statcard[data-open] {
+    grid-column: span 2;
+  }
+}
+.statcard[data-open] :is(.sc-records, .sc-notes, .segment) {
+  animation: appear 0.3s var(--ease);
+}
+.statcard[data-open] .btn {
+  flex: 0 1 auto;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+/* the small drawing: only a shape, in the palette's main colour */
+.spark {
   display: block;
-  font-size: calc(12px * var(--text-scale));
-  color: var(--quiet);
-  border-top: 1px dashed var(--edge);
-  padding-top: 5px;
+  width: 100%;
+  height: 40px;
 }
-.nogoal:empty {
-  border-top: 0;
+.spark-line {
+  fill: none;
+  stroke: var(--main);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
-.statcard:hover {
-  box-shadow: var(--shadow-raised);
+.spark-line.is-dot {
+  stroke-width: 5;
 }
-.statcard[aria-pressed='true'] {
-  border-color: var(--main);
-  box-shadow: 0 0 0 1px var(--main);
+.spark-top {
+  stop-color: var(--main);
+  stop-opacity: 0.28;
+}
+.spark-foot {
+  stop-color: var(--main);
+  stop-opacity: 0;
+}
+.spark-col {
+  fill: var(--main);
+  opacity: 0.6;
+}
+.spark-dots {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px;
+  height: 24px;
+}
+.spark-dots i {
+  display: grid;
+  flex: 0 1 10px;
+  aspect-ratio: 1;
+}
+.spark-dots i::before {
+  content: '';
+  place-self: center;
+  width: calc(100% * max(var(--share), 0.4));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--main);
+}
+.spark-dots i:is([data-dot='tiny'], [data-dot='notAsked'])::before {
+  width: 36%;
+  background: var(--outline);
+}
+.spark-dots i[data-dot='slip']::before {
+  background: var(--behind);
+}
+.spark-dots i:is([data-dot='none'], [data-dot='paused'], [data-dot='skipped'])::before {
+  content: none;
 }
 
 /* ---------------------------------------------------------------- stats: the range */
@@ -2736,55 +2843,6 @@ table.months tr.catrow th .catdot {
   overflow-x: auto;
 }
 
-/* everything logged */
-table.log {
-  border-collapse: collapse;
-  width: 100%;
-  font-size: calc(13.5px * var(--text-scale));
-  min-width: 640px;
-}
-table.log th,
-table.log td {
-  padding: 7px 8px;
-  border-bottom: 1px solid var(--edge);
-  text-align: center;
-  white-space: nowrap;
-}
-table.log .daycol {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--card);
-}
-table.log tr.catrow th {
-  color: var(--text);
-  font-weight: 600;
-  font-size: calc(12px * var(--text-scale));
-  border-bottom: 2px solid var(--cat, var(--edge));
-}
-table.log tr.catrow th .catdot {
-  margin-right: 6px;
-}
-table.log th {
-  color: var(--quiet);
-  font-weight: 500;
-  font-size: calc(12.5px * var(--text-scale));
-}
-table.log th:first-child,
-table.log td:first-child {
-  text-align: left;
-}
-table.log td {
-}
-table.log td:first-child {
-}
-table.log tbody tr.row {
-  cursor: pointer;
-}
-table.log tbody tr.row:hover,
-table.log tbody tr.row:hover .daycol {
-  background: var(--control);
-}
 td.yes {
   color: var(--text);
   font-weight: 600;
@@ -3609,88 +3667,6 @@ a.textbtn {
   display: none;
 }
 
-/* ---------------------------------------------------------------- records */
-.recgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
-  gap: 12px;
-  align-items: start;
-}
-.rec {
-  background: var(--card-face);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 12px 15px 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.rec-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 10px;
-}
-.rec-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 600;
-}
-.rec-rows {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-}
-.rec-row {
-  display: grid;
-  /* The name never narrower than its longest word: a long note under the value wraps instead of running over it. */
-  grid-template-columns: minmax(min-content, 1fr) auto;
-  align-items: baseline;
-  gap: 2px 14px;
-  padding: 7px 0;
-  border-top: 1px solid var(--edge);
-}
-.rec-row:first-child {
-  border-top: 0;
-}
-.rec-row dt {
-  color: var(--quiet);
-  font-size: calc(13px * var(--text-scale));
-}
-.rec-row dd {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  text-align: right;
-  min-width: 0;
-}
-.rec-row dd b {
-  font-size: calc(16px * var(--text-scale));
-  font-weight: 600;
-  line-height: 1.25;
-}
-.rec-row dd span {
-  font-size: calc(12px * var(--text-scale));
-  color: var(--quiet);
-}
-.rec-empty {
-  margin: 4px 0 8px;
-  color: var(--quiet);
-  font-size: calc(13px * var(--text-scale));
-}
-#records-overview:empty {
-  display: none;
-}
-.rec-wide .rec-head .hint {
-  flex: 1 1 260px;
-  text-align: right;
-}
-
 /* ---------------------------------------------------------------- motion
    Short and purposeful: tabs fade and rise, days slide in the direction you move, charts draw in once,
    new cards settle in, details open smoothly, and controls answer a press. All of it stops for reduced motion. */
@@ -3788,7 +3764,6 @@ html:active-view-transition-type(day-back)::view-transition-new(daygrid) {
 .finding,
 .fill-day,
 .event,
-.rec,
 .choice {
   transition:
     opacity 0.26s ease,
@@ -3802,8 +3777,7 @@ html:active-view-transition-type(day-back)::view-transition-new(daygrid) {
   .statcard,
   .finding,
   .fill-day,
-  .event,
-  .rec {
+  .event {
     opacity: 0;
     translate: 0 5px;
   }
@@ -3821,8 +3795,7 @@ button,
     box-shadow 0.15s,
     scale 0.12s;
 }
-button:not(:disabled):active,
-.statcard:active {
+button:not(:disabled):active {
   scale: 0.98;
 }
 .tabs button:active,

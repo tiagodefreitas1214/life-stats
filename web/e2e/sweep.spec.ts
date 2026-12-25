@@ -3,7 +3,7 @@
 // field has a name a screen reader can say; and with the keyboard alone, Tab goes through each view and each dialog
 // without the focus landing on something hidden or getting stuck.
 import type { Locator, Page } from '@playwright/test';
-import { VIEWS, expect, openView, selectedTab, test, useSettings } from './fixtures';
+import { TABS, expect, openView, selectedTab, test, useSettings } from './fixtures';
 
 const WIDTHS = [390, 1280] as const;
 const MODES = ['light', 'dark'] as const;
@@ -130,9 +130,13 @@ for (const mode of MODES) {
       test.setTimeout(300_000);
       await page.setViewportSize({ width, height: 900 });
       if (mode === 'dark') await useSettings(page, { mode });
-      for (const { view, name } of VIEWS) {
+      for (const { view, name } of TABS) {
         await openView(page, view === 'stats' ? 'stats&range=3m' : view);
         await check(page, `${name}, ${mode}, ${width} px`, '#view-' + view);
+        if (view !== 'stats') continue;
+        for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();
+        await page.locator('.sc-back .sc-actions [aria-expanded="false"]').first().click();
+        await check(page, `the cards turned, ${mode}, ${width} px`, '#stat-cards');
       }
       await dialogs(page, `${mode}, ${width} px`, false);
     });
@@ -144,7 +148,7 @@ test('with the keyboard alone: Tab goes through every view and every dialog, nev
 }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const { view } of VIEWS) {
+  for (const { view } of TABS) {
     await openView(page, view);
     await selectedTab(page).focus();
     await tabThrough(page, 'body', 40);

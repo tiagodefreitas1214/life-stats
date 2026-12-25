@@ -10,7 +10,6 @@
     "label": "Secciones",
     "today": "Registro",
     "stats": "Estadísticas",
-    "records": "Récords",
     "timeline": "Cronología",
     "settings": "Ajustes"
   },
@@ -208,17 +207,13 @@
     "averageUnit": "media {{unit}}"
   },
   "records": {
-    "heading": "Récords",
     "period": "Periodo",
     "allTime": "Todo",
     "logging": "Registro",
-    "loggingHint": "un día cuenta cuando se guardó con todos los valores obligatorios, o con ese valor omitido a propósito",
+    "loggingHint": "Un día cuenta cuando tiene todas las respuestas obligatorias, o las que faltan se omitieron a propósito.",
     "fullDays": "Días completos seguidos",
-    "since": "desde {{span}}",
-    "nothingYet": "Aún no hay nada registrado.",
     "nothingIn": "Nada registrado en {{year}}.",
-    "note": "{{scope}}, {{span}}. Si una métrica tiene un valor por defecto (no, 0, su nivel más bajo), un día sin registrar cuenta con él cuando termina; un día en blanco, sin responder, omitido o en pausa es desconocido y nunca cuenta como cero. Las rachas cuentan en los días, semanas o meses del propio objetivo. {{weeks}} y los meses siguen el calendario; la media de una semana necesita al menos 5 de sus días, y la de un mes, 20. Entre récords iguales se muestra el más reciente.",
-    "weeks": "Las semanas van de lunes a domingo",
+    "note": "Si una métrica tiene un valor por defecto (no, 0, su nivel más bajo), un día sin registrar cuenta con él cuando termina; un día en blanco, sin responder, omitido o en pausa es desconocido y nunca cuenta como cero. Las rachas cuentan en los días, semanas o meses del propio objetivo. Las semanas van de lunes a domingo y los meses siguen el calendario; la media de una semana necesita al menos 5 de sus días, y la de un mes, 20. Entre récords iguales se muestra el más reciente.",
     "reached": "alcanzado {{times}}",
     "nowBest": "ahora {{now}} · mejor {{best}}",
     "bestWhen": "mejor: {{span}}",
@@ -281,7 +276,26 @@
     "daysAgo_one": "hace {{count}} día",
     "daysAgo_other": "hace {{count}} días",
     "broke_one": "{{count}} cortó la racha",
-    "broke_other": "{{count}} cortaron una racha"
+    "broke_other": "{{count}} cortaron una racha",
+    "of": "Récords de {{name}}",
+    "ofLogging": "Récords de registro",
+    "yourLog": "Tu registro",
+    "fullyLogged": "completos, con todas las respuestas obligatorias",
+    "all": "Los {{count}}",
+    "more": "Ver más",
+    "less": "Ver menos",
+    "chartIt": "Al gráfico",
+    "how": "Cómo se cuentan los récords",
+    "sinceDay": "Desde el {{span}}",
+    "inYear": "Mejor de {{year}}",
+    "needsDay_one": "Su primer récord necesita {{count}} día registrado más.",
+    "needsDay_other": "Su primer récord necesita {{count}} días registrados más.",
+    "needsDone_one": "Su primer récord necesita {{count}} día en que lo hagas.",
+    "needsDone_other": "Su primer récord necesita {{count}} días en que lo hagas.",
+    "needsFull_one": "Su primer récord necesita {{count}} día con todas las respuestas obligatorias.",
+    "needsFull_other": "Su primer récord necesita {{count}} días con todas las respuestas obligatorias.",
+    "weekNeeds_one": "Su mejor semana necesita {{count}} día más registrado en la misma semana.",
+    "weekNeeds_other": "Su mejor semana necesita {{count}} días más registrados en la misma semana."
   },
   "corr": {
     "heading": "Cómo se mueven juntas tus métricas",
@@ -463,15 +477,9 @@
   "stats": {
     "heading": "Estadísticas",
     "everyMetric": "Todas las métricas en este periodo",
-    "clickMetric": "Haz clic en una métrica para verla en el gráfico",
-    "showInChart": "Mostrar {{name}} en el gráfico",
     "noChange": "= sin cambios",
+    "showInChart": "Mostrar {{name}} en el gráfico",
     "vs": "frente a {{label}}",
-    "notLogged": "sin registrar",
-    "yes": "sí",
-    "no": "no",
-    "done": "hecho",
-    "notDone": "no hecho",
     "nothingLogged_one": "Días sin nada registrado: {{count}} de {{of}}",
     "nothingLogged_other": "Días sin nada registrado: {{count}} de {{of}}",
     "nothingQuiet_one": "{{count}} omitido o en pausa",
@@ -481,6 +489,12 @@
     "skipped_other": "{{count}} omitidos",
     "nothingYet": "Aún no hay nada registrado. Tus números se verán aquí cuando registres algo.",
     "toLog": "Ir al Registro"
+  },
+  "cards": {
+    "hint": "Pulsa una tarjeta para girarla. Se queda girada hasta que la pulses otra vez",
+    "show": "{{name}}, ver récords",
+    "chart": "{{name}}, ver en el gráfico principal",
+    "back": "{{name}}, volver a este periodo"
   },
   "series": {
     "notTracked": "Aún sin registrar",
@@ -593,13 +607,6 @@
     "read": "Las celdas más oscuras son los días de la semana más altos de esa métrica; los hábitos de sí/no muestran el porcentaje de días hechos. Haz clic en un nombre para verlo en el gráfico.",
     "needMore_one": "{{part}}: falta {{count}} semana más en este rango.",
     "needMore_other": "{{part}}: faltan {{count}} semanas más en este rango."
-  },
-  "logged": {
-    "heading": "Todo lo registrado en este periodo",
-    "hint": "Haz clic en un día para editarlo",
-    "day": "Día",
-    "nothing": "Aún no hay nada registrado en este periodo.",
-    "edit": "Editar {{date}}"
   },
   "ring": {
     "idealSoFar": "En el ideal por ahora",
@@ -1288,7 +1295,7 @@
       "icon": "Icono",
       "color": "Color",
       "priority": "Importante",
-      "in_records": "En Récords",
+      "in_records": "Récords",
       "state": "Estado",
       "with": "Con su categoría",
       "pause": "Pausa",
@@ -1483,7 +1490,7 @@
     "deleteLabel": "Eliminar {{name}}",
     "restoreLabel": "Restaurar {{name}}",
     "did": {
-      "archive": "{{name}} archivada: ya no se pide en el Registro, sigue en Estadísticas, Récords y la Cronología.",
+      "archive": "{{name}} archivada: ya no se pide en el Registro, sigue en Estadísticas y la Cronología.",
       "unarchive": "{{name}} vuelve al Registro.",
       "delete": "{{name}} eliminada: se borra para siempre el {{day}}, salvo que la restaures en Ajustes → Métricas.",
       "restore": "{{name}} ha vuelto, con todos sus valores."
@@ -1493,7 +1500,7 @@
     "close": "Cerrar el mensaje",
     "notChanged": "Sin cambios: {{message}}",
     "archivedGroup": "Archivadas",
-    "archivedHelp": "Ya no se piden en el Registro; siguen en Estadísticas, Récords, la Cronología y las exportaciones.",
+    "archivedHelp": "Ya no se piden en el Registro; siguen en Estadísticas, la Cronología y las exportaciones.",
     "deletedGroup": "Eliminadas",
     "deletedHelp": "Se guardan con cada valor hasta el día en que cada una se borra para siempre. Restaurar devuelve una tal como estaba.",
     "deletedOn": "Eliminada el {{day}}",

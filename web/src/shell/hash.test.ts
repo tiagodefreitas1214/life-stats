@@ -4,7 +4,7 @@ import { asksToFill, hashFor, readHash } from './hash';
 
 test('the address names the open tab and the parts of its view', () => {
   expect(readHash('#stats&range=3m&metric=sleep')).toEqual({ view: 'stats', range: '3m', metric: 'sleep' });
-  expect(readHash('#records')).toEqual({ view: 'records' });
+  expect(readHash('#timeline')).toEqual({ view: 'timeline' });
 });
 
 test('an unknown or missing tab opens the Log', () => {
@@ -16,6 +16,11 @@ test('the address of Missing data, a page until R.4d, opens the Log on the days 
   expect(readHash('#missing')).toEqual({ view: 'today' });
   expect(['#missing', '#missing&x=1'].map(asksToFill)).toEqual([true, true]);
   expect(['', '#today', '#stats&missing=1', '#missingdays'].map(asksToFill)).toEqual([false, false, false, false]);
+});
+
+test('the address of Records, a view until R.5c, opens Stats, where each card has its records', () => {
+  expect(readHash('#records')).toEqual({ view: 'stats' });
+  expect(readHash('#records&range=all')).toEqual({ view: 'stats', range: 'all' });
 });
 
 test('parts are decoded, and a part without a value is left out', () => {

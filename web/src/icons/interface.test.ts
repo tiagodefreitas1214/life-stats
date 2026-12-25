@@ -57,10 +57,6 @@ test('each file is a line drawing in the text’s colour, with nothing but shape
 
 describe('no typed symbol where an icon says it', () => {
   const SYMBOLS = /[⋯✕←↑↓⠿★☆✓✔▲▼‹›]/u;
-  /** Lines that keep one, each with why. */
-  const KEPT: Record<string, RegExp> = {
-    '../stats/tables.ts': /text: '✓'/, // "Everything logged", which goes in step R.5c
-  };
   const code = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../testing/**'], {
     query: '?raw',
     import: 'default',
@@ -78,9 +74,7 @@ describe('no typed symbol where an icon says it', () => {
       bare(text)
         .split('\n')
         .flatMap((line, i) =>
-          (SYMBOLS.test(line) || /^\s*[×+−]\s*$/.test(line)) && !KEPT[file]?.test(line)
-            ? [`${file}:${i + 1}: ${line.trim()}`]
-            : [],
+          SYMBOLS.test(line) || /^\s*[×+−]\s*$/.test(line) ? [`${file}:${i + 1}: ${line.trim()}`] : [],
         ),
     );
     expect(found).toEqual([]);

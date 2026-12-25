@@ -5,7 +5,6 @@
    Defaults count once their day is over; a kept last value is only shown. Ratings are read by percentage on the
    range shown (today's). Only the days measured like the shown version count: a new type or a unit of another size
    starts afresh, so an average never mixes them. */
-import type { MeterInput } from './components/meter';
 import type { UiIconName } from './icons/interface';
 import {
   catOf,
@@ -273,6 +272,16 @@ function streakText(s: Shown, dv: DayValues, from: Day, to: Day): string {
 
 // ------------------------------------------------------------ how the goal did
 
+/** What a range has of what it is asked. A limit's ring empties, any other's fills. */
+export interface Reached {
+  value: number;
+  asked: number;
+  ideal: number | null;
+  limit: boolean;
+  /** Where the counting starts: the lowest a day can be for an average ("−5 to 5"), 0 for anything that adds up. */
+  from: number;
+}
+
 /**
  * A goal over a range, as the cards, the months and the Timeline say it (ADR 0022; design.md, "A period that is over, in
  * Stats").
@@ -287,8 +296,10 @@ export interface GoalSummary {
   side: Side;
   /** True while nothing is decided and a period still running could: its progress so far. */
   open: boolean;
-  /** The bar: what was reached against what was asked, or the share of periods met; null with nothing to draw. */
-  meter: MeterInput | null;
+  /** The goal's one period that covers the whole range, running or over; null for a goal by day, or for several. */
+  period: Judged | null;
+  /** What was reached against what was asked, or the periods met of those it takes: the card's ring. */
+  reached: Reached | null;
   /** What was reached and asked, for a range judged by its total. */
   total: RangeTotal | null;
 }
@@ -342,10 +353,9 @@ export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
   if (goal.direction === 'none') return slipsSummary(s, goal, version, from, to);
   const results = inGoalUnit(s.def, overlapping(judgedOf(s.def).results, from, to), judgeDay);
   const only = results.length === 1 ? results[0]! : null;
-  const running = only && only.start <= from && only.end >= to && only.end >= now;
-  if (running && (judgedOver(only.goal) !== 'day' || only.goal.every_days !== null)) {
-    return progressSummary(s, only, version);
-  }
+  const covers = only && only.start <= from && only.end >= to;
+  const period = covers && (judgedOver(only.goal) !== 'day' || only.goal.every_days !== null) ? only : null;
+  if (period && period.end >= now) return progressSummary(s, period, version);
   const byTotal = isJudgedByTotal(from, to, now, dataStartDay());
   if (byTotal && addsUp(goal)) {
     const readings = readingsIn(s.def, from, judgeDay);
@@ -355,9 +365,9 @@ export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
   const judged = results.filter((j) => DECIDED.has(j.verdict));
   const met = judged.filter((j) => j.verdict === 'met').length;
   const ideal = judged.filter((j) => j.ideal).length;
-  const base = { goal, version, side: sideOf(goal), total: null };
+  const base = { goal, version, side: sideOf(goal), period, total: null };
   const open = results.some((j) => j.end >= now);
-  const nothing = { ...base, status: 'neutral', open, meter: null } as const;
+  const nothing = { ...base, status: 'neutral', open, reached: null } as const;
   if (!judged.length) return { ...nothing, text: notJudged(open) };
   const text = periodsText(goal, judged);
   // One day or period alone is as the Log says it: reached or not. More of them, and a month of them, fall short.
@@ -374,16 +384,9 @@ export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
             ? 'low'
             : null;
   if (!status) return { ...nothing, text: text + ' · ' + uncapital(notJudged(open)) };
-  const meter: MeterInput = {
-    value: met,
-    goal: judged.length / 2,
-    ideal: null,
-    lower: false,
-    status,
-    max: judged.length,
-    label: () => '',
-  };
-  return { ...base, text, status, open: false, meter };
+  // Half of them are enough, so half of them close the ring.
+  const reached = { value: met, asked: judged.length / 2, ideal: null, limit: false, from: 0 };
+  return { ...base, text, status, open: false, reached };
 }
 
 /** "Not judged yet" while a period could still decide it, "Not judged" once all are over. */
@@ -436,20 +439,13 @@ function totalSummary(
   if (judged.length && !(unit === 'day' && measure === 'days' && parts.length)) parts.push(periodsText(goal, judged));
   if (total.unanswered) parts.push(t('goal.unanswered', { count: total.unanswered }));
   if (state === null) parts.push(notJudged(total.running));
-  const meter: MeterInput | null =
+  const reached: Reached | null =
     value === null || asked === null
       ? null
-      : {
-          value: shown(value),
-          goal: shown(asked),
-          ideal: total.ideal === null ? null : shown(total.ideal),
-          lower: limit,
-          status,
-          label: (n) => fmt(n),
-        };
+      : { value, asked, ideal: total.ideal, limit, from: measure === 'average' ? (version.min ?? 0) : 0 };
   const text = parts.map((x, i) => (i ? uncapital(x) : x)).join(' · ');
   // The days that met a daily limit are counted to reach them all, so fewer are below it, not over.
-  return { goal, version, text, status, side: limit ? 'over' : 'below', open, meter, total };
+  return { goal, version, text, status, side: limit ? 'over' : 'below', open, period: null, reached, total };
 }
 
 /** A period still running: how far it got, against the whole goal. */
@@ -459,8 +455,8 @@ function progressSummary(s: Shown, j: Judged, version: MetricVersionRow): GoalSu
   const status: Status =
     j.verdict === 'met' ? (j.ideal ? 'good' : 'ok') : j.verdict === 'missed' ? 'missed' : 'neutral';
   const open = j.verdict === 'open' || j.verdict === 'undecided';
-  const base = { goal, version, status, side: sideOf(goal), open, total: null };
-  if (goal.every_days !== null) return { ...base, text: t('goal.dueBy', { date: shortDate(j.end) }), meter: null };
+  const base = { goal, version, status, side: sideOf(goal), open, period: j, reached: null, total: null };
+  if (goal.every_days !== null) return { ...base, text: t('goal.dueBy', { date: shortDate(j.end) }) };
   const lower = goal.direction === 'at_most' || goal.days_limit === 'at_most';
   const done = j.value ?? 0;
   if (kind === 'days') {
@@ -468,22 +464,17 @@ function progressSummary(s: Shown, j: Judged, version: MetricVersionRow): GoalSu
     const text = lower
       ? t('goal.soFarAtMost', { v: plural(done, 'day'), of: plural(need, 'day') })
       : t('goal.soFar', { v: done, of: plural(need, 'day') });
-    const meter = { value: done, goal: need, ideal: goal.ideal, lower, status, label: (n: number) => fmt(n) };
-    return { ...base, text, meter };
+    return { ...base, text };
   }
   const amount = (n: number) => numText(s.version, onShown(s, version, n));
-  const target = onShown(s, version, goal.target ?? 0);
-  const ideal = goal.ideal === null ? null : onShown(s, version, goal.ideal);
-  const value = onShown(s, version, done);
-  const meter = { value, goal: target, ideal, lower, status, label: (n: number) => fmt(n) };
   if (kind === 'average') {
     const text = j.value === null ? t('goal.nothingYet') : t('goal.averageSoFar', { v: amount(done) });
-    return { ...base, text, meter: j.value === null ? null : meter };
+    return { ...base, text };
   }
   const text = lower
     ? t('goal.soFarAtMost', { v: amount(done), of: amount(goal.target ?? 0) })
     : t('goal.soFar', { v: amount(done), of: amount(goal.target ?? 0) });
-  return { ...base, text, meter };
+  return { ...base, text };
 }
 
 /** "None at all": the slips in the range; ✓ while none of them broke a streak. */
@@ -496,7 +487,9 @@ function slipsSummary(s: Shown, goal: MetricGoalRow, version: MetricVersionRow, 
   if (to === today() && slips?.daysSinceSlip != null)
     text += ' · ' + t('goal.sinceSlip', { count: slips.daysSinceSlip });
   const status = broke ? 'low' : 'ok';
-  return { goal, version, text, status, side: 'off', open: false, meter: null, total: null };
+  const days = daysInclusive(startIn(s.def, from, to) ?? from, to);
+  const reached = { value: days - count, asked: days, ideal: null, limit: false, from: 0 };
+  return { goal, version, text, status, side: 'off', open: false, period: null, reached, total: null };
 }
 
 /** A goal's number on the shown version: a rating's by percentage, on the range shown. */

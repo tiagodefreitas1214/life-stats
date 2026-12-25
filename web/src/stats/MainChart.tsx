@@ -38,6 +38,7 @@ import {
 } from '../util';
 import { calendarOf } from './calendar';
 import { axisWords, dotLegend, lineInput, lineLegend, type LegendItem, type Swatch } from './draw';
+import { GoalHow } from './GoalHow';
 import { headlineOf } from './headline';
 import { chooseCompare, chooseDates, chooseMetric } from './place';
 import type { Previous, RangeShown } from './range';
@@ -192,13 +193,7 @@ function Headline(p: { s: Shown; range: RangeShown; prev: Previous | null; tone:
         {h.goal && !tone ? (
           <>
             <div className="headline-how">
-              {h.goal.mark ? (
-                <b className={'sign s-' + h.goal.mark.status}>
-                  {h.goal.said ? <StatusSign {...h.goal.mark} /> : <StatusMark {...h.goal.mark} />}
-                </b>
-              ) : null}
-              {h.goal.mark && h.goal.how && !h.goal.said ? ' · ' : null}
-              {h.goal.how}
+              <GoalHow goal={h.goal} running={h.ring?.running ?? null} />
             </div>
             <div>{h.goal.text}</div>
           </>

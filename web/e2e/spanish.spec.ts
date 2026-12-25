@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import es from '../src/locales/es.json' with { type: 'json' };
-import { VIEWS, choose, expect, openView, test } from './fixtures';
+import { TABS, choose, expect, openView, test } from './fixtures';
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ''): [string, string][] =>
@@ -80,7 +80,7 @@ test('in Spanish no English is left on any view, and the choice stays after a re
   await expect(page.getByRole('tab', { selected: true })).toHaveText('Ajustes');
 
   const left: string[] = [];
-  for (const { view } of VIEWS) {
+  for (const { view } of TABS) {
     await page.goto('/#' + (view === 'stats' ? 'stats&range=3m' : view));
     await page.reload();
     await page.waitForLoadState('networkidle');
@@ -90,6 +90,10 @@ test('in Spanish no English is left on any view, and the choice stays after a re
       await page.locator('details.allpairs > summary').click();
       await page.locator('#chart-table > summary').click();
       await page.locator('.rangebar-dates').click();
+      // Every card turned, and two of them opened: a metric's records and the days fully logged.
+      for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();
+      await page.locator('.statcard[data-turned] .sc-actions [aria-expanded="false"]').first().click();
+      await page.locator('.statcard[data-open] details > summary').click();
     }
     if (view === 'timeline') await page.locator('details.ev-numbers > summary').first().click();
     if (view === 'today') await page.locator('#fill-head').click();

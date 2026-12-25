@@ -1,10 +1,21 @@
 // The creator, the editor and History in the real page, on the demo: one metric of each answer, made in four screens
-// from the end of the Log, shows on the Log with its own control, in Stats, in Records and in Settings → Metrics, and
+// from the end of the Log, shows on the Log with its own control, in Stats with its records and in Settings → Metrics, and
 // stays after a reload. The keyboard can do all of it, and Escape asks before closing with something typed. Each
 // answer is then changed from a day and for every day, and the older change undone from History; a value logged
 // before a same-day change of type still reads.
 import type { Locator, Page } from '@playwright/test';
-import { expect, numberIn, openRow, openView, row as card, rowSays, test, unfoldAll } from './fixtures';
+import {
+  expect,
+  numberIn,
+  openRow,
+  openView,
+  row as card,
+  rowSays,
+  statCard,
+  test,
+  turnCard,
+  unfoldAll,
+} from './fixtures';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 const next = (page: Page) => dialog(page).getByRole('button', { name: 'Next', exact: true }).click();
@@ -39,10 +50,8 @@ const buttons = (group: Locator) => group.getByRole('button').allTextContents();
 /** The buttons that answer a metric in its row, opened first where they are inside it. */
 const answers = async (page: Page, name: string) => buttons((await openRow(page, name)).getByRole('group', { name }));
 
-test('one metric of each answer: made from the Log, then on the Log, in Stats, in Records and in Settings', async ({
-  page,
-}) => {
-  test.slow(); // four metrics, four screens each, then four tabs
+test('one metric of each answer: made from the Log, then on the Log, in Stats and in Settings', async ({ page }) => {
+  test.slow(); // four metrics, four screens each, then three tabs
   await openView(page, 'today');
   await create(
     page,
@@ -93,12 +102,10 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats, i
   const names = ['Meditated', 'Pages read', 'Calm', 'Noise'];
   await openView(page, 'stats');
   for (const name of names) {
-    await expect(page.locator('.statcard').filter({ has: page.getByText(name, { exact: true }) })).toHaveCount(1);
+    await expect(statCard(page, name)).toHaveCount(1);
   }
-  await openView(page, 'records');
-  for (const name of names) {
-    await expect(page.locator('.rec').filter({ has: page.getByText(name, { exact: true }) })).toHaveCount(1);
-  }
+  await expect((await turnCard(page, 'Calm')).getByText('Highest day')).toBeVisible();
+  await expect(await turnCard(page, 'Pages read')).toContainText('Its first record needs 1 more day logged.');
   await openView(page, 'settings');
   const list = page.locator('#setting-metrics');
   for (const name of names) await expect(list.getByText(name, { exact: true })).toBeVisible();

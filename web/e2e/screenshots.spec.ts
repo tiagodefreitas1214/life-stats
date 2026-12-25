@@ -2,7 +2,7 @@
 // can be checked without installing anything: every tab, the creator's screens, the editor's (wide and narrow) and
 // History in the first palette, light and dark; and in the other three, which change only colours, the Log, Stats and
 // Settings. They are pictures to look at, not comparisons: fonts render a little differently on each system.
-import { test } from './fixtures';
+import { allRecords, test, turnCard } from './fixtures';
 import { MODES, PALETTES, creatorScreens, editorScreens, forEachView, useLook } from './views';
 
 PALETTES.forEach((palette, i) => {
@@ -11,6 +11,8 @@ PALETTES.forEach((palette, i) => {
       test.slow(); // up to 6 views: on a busy PC they take more than the usual 30 s
       const path = (name: string) => `test-results/screenshots/${palette}-${mode}-${name}.png`;
       const picture = async (view: string) => {
+        // In Stats, one card shows its records and another every one of them.
+        if (view === 'stats') await turnCard(page, 'Exercise').then(() => allRecords(page, 'Sleep'));
         await page.screenshot({ path: path(view), fullPage: true });
       };
       await useLook(page, palette, mode);

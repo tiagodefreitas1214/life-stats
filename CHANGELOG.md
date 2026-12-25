@@ -11,7 +11,7 @@ Every notable change to Life Stats, newest first. The format follows
   light and dark, with Inter for every text and number.
 - Weeks always run Monday to Sunday.
 - The bar has four sections, Log, Stats, Timeline and Settings, each with its icon: at the top on a laptop, always in
-  view, and along the bottom on a phone. Records opens from a link in Stats.
+  view, and along the bottom on a phone.
 - A rating, or an amount between two limits, says how it looks on the Log: a bar, a number, or a button for each value.
   One comes already picked: buttons up to 7 values, the bar up to 41, a number above that.
 - The Log is made of rows in place of cards. Each has the ring of its goal, or a small drawing of its last seven days,
@@ -35,6 +35,10 @@ Every notable change to Life Stats, newest first. The format follows
 - The main chart is drawn again. The line is pale below the goal and full once it is met; what is done on days is a
   calendar with a dot per day; two metrics share one chart. A day is read with the mouse, a finger or the arrow keys, and
   opens in the Log.
+- Records have no page of their own: each card of Stats turns to them when it is pressed, and stays turned, so several
+  can be read at once. "All 9" opens every record of a metric, for all time or one year, and "Chart it" sends it to the
+  main chart. The cards show the ring of the goal and follow the range; a new one, Logging, counts the days fully
+  logged, and archived metrics come last.
 - The day starts at 4:00 for everyone: a log at 1:00 still counts for the day before.
 - Drawn icons in place of typed symbols. An important metric has a pin: the star is only for a goal's ideal.
 - The gamepad, monitor and timer icons show the lines they were missing.

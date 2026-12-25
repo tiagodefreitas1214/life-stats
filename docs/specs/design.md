@@ -1055,16 +1055,16 @@ All three are decided.
 | One pair in detail: dots, how sure, what it could mean, the checks for weekends and drift | Tap a pair | Drawn; the checks for weekends and drift to draw |
 | By weekday | By weekday | Drawn |
 | The sentences under By weekday | The sentence above the bars, and the list beside them | Drawn |
-| Archived metrics | Their own cards, last, with the word | To draw |
+| Archived metrics | Their own cards, last, with the word | Built in R.5c |
 
 ### Records
 
 | Today | Where it goes | State |
 | --- | --- | --- |
 | Best and worst day, week and month; days in a row; periods at the goal and the ideal | The back of each card, then “See all” | Drawn |
-| Slips, last time, days without, days by level, steadiest week, most in a week or month | “See all”, by kind of metric | To draw |
-| Records of one year or of all time | A choice on the opened card | To draw |
-| Days fully logged in a row | A card called Logging in Stats | To draw |
+| Slips, last time, days without, days by level, steadiest week, most in a week or month | “See all”, by kind of metric | Built in R.5c |
+| Records of one year or of all time | A choice on the opened card | Built in R.5c |
+| Days fully logged in a row | A card called Logging in Stats | Built in R.5c |
 
 ### Log and missing days
 

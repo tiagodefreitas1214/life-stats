@@ -30,18 +30,20 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
     it takes back the taps made since the last correction.
 - **Stats** — any range, from this week to all time, with arrows to the one before: every metric over time (or two
   together), as a line or as a calendar with a dot per day, a card
-  per metric with its change against the previous period, months and weekdays at a glance, and
+  per metric with its goal's ring and its change against the previous period, months and weekdays at a glance, and
   **how your metrics move together**, with the honest caveats a correlation needs.
-- **Records** — streaks, best calendar weeks (Monday to Sunday) and months, highs and lows, all from the days you actually logged.
+- **Records**, behind each card of Stats: press a card and it turns to its streaks, its best calendar weeks (Monday to
+  Sunday) and months, its highs and lows, all from the days you actually logged. It stays turned until you press it
+  again, so you can read several at once.
 - **Timeline** — the events and circumstances that explain your numbers: a new job, a move, an illness, a
   trip. Tagged, searchable, and shown on the charts, so a dip makes sense years later.
 - **Settings** — one look in four palettes (Blue & violet, Coral & indigo, Green & amber, Ink & mint), each light and
   dark, with text that stays readable in all eight (WCAG AA contrast); the text's size (small, normal or large);
   English or Spanish (Español), or whichever of the two your system prefers.
 
-| Log | Records | Timeline |
-|---|---|---|
-| ![Log](docs/log.png) | ![Records](docs/records.png) | ![Timeline](docs/timeline.png) |
+| Log | Timeline |
+|---|---|
+| ![Log](docs/log.png) | ![Timeline](docs/timeline.png) |
 
 | How your metrics move together | Settings |
 |---|---|
@@ -182,7 +184,7 @@ value you logged.
   and Delete, each with its metrics (below). Each new category gets a colour no other
   category shows yet, or "By its place". "Other" holds every metric with no category: it can be renamed, recoloured
   and moved, never archived or deleted, and with no name of yours it is called "Other" in the app's language. Two categories
-  can't share a name (capitals aside). The Log, Stats, Records and the Timeline follow their order.
+  can't share a name (capitals aside). The Log, Stats and the Timeline follow their order.
 - **Lists,** in Settings → Metrics → Lists: your own selections of metrics ("Morning", "Gym day"), each with its
   metrics ticked and put in order. A metric can be in several lists, and archived ones stay in theirs. On the Log a
   row of chips, "All" then your lists, shows only a list's metrics, in its order within each category; the device
@@ -200,7 +202,7 @@ value you logged.
 - **Archive,** in each Log row's menu, in each metric's and category's row in Settings → Metrics and at the end of
   the editor ("Archive this metric"), happens at once: a message says what happened, with
   **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in the days to fill in; it stays in
-  Stats, Records and the Timeline (marked "Archived") and in the exports. Settings → Metrics → Archived lists it, with
+  Stats, after every other metric and with its records, in the Timeline (marked "Archived" in both) and in the exports. Settings → Metrics → Archived lists it, with
   Unarchive.
   - **A category** is archived with its metrics, and Unarchive brings back exactly those, not one archived on its own
     before. Unarchiving one of its metrics alone brings the category back with only that one.
@@ -288,7 +290,15 @@ value you logged.
   confidence (**Fairly consistent** when its 95% range excludes zero over 14+ days, **Tentative** on fewer,
   otherwise **Could easily be chance**), a chart of the days, checks for a shared trend over the weeks and for
   weekends, and what it could and couldn't mean. A correlation is a pattern in your log, not a cause.
-- **Records** count a metric's default (no, 0, its lowest level) on an optional day you didn't log, once the day
+- **The cards** follow the range too: the figure, the change against the period before, how the goal went and a small
+  drawing of the days, weeks or months. While the range lies inside one period of the goal, its ring is the Log's; over
+  more of them, it is what was reached of what was asked, and it closes only when the goal was met. The last card,
+  Logging, counts the days fully logged: every required answer there, or skipped on purpose.
+- **Records** are behind each card: press it and it turns, and stays turned until you press it again. A small card has
+  its best and worst day and its goal's streak; **All 9** (as many as it has) widens it with every one, for all time or
+  one year, and **Chart it** sends the metric to the main chart. A metric without records yet says what its first one
+  needs. One that you left out of the records has nothing behind it: pressing its card charts it.
+- **How records are counted:** they count a metric's default (no, 0, its lowest level) on an optional day you didn't log, once the day
   is over; a day left blank, unanswered, skipped or paused is unknown and never counts as zero. A rating whose range
   changed is read by percentage on today's range, and only days measured the way they are today count (a new type
   or a unit of another size starts again). A goal's streak counts in its own period: days for "2 L a day", weeks
@@ -305,8 +315,8 @@ value you logged.
   Undo, and **Ask again** under Skipped brings it back later. A day skipped whole, or with everything paused, isn't
   listed. The day's menu (the three dots) opens the list even with nothing left, to see what was skipped.
 - **The streak** at the top of today's Log counts the days on which you logged something that same day, however little.
-  Filling in a past day never repairs it, and a day with everything paused neither adds nor breaks. "Days fully logged
-  in a row" stays in Records.
+  Filling in a past day never repairs it, and a day with everything paused neither adds nor breaks. "Fully
+  logged days in a row" is a record, behind the Logging card in Stats.
 - **Each category** on the Log says how many of the metrics that wait for an answer have one ("2 of 4"): required ones,
   and optional ones with no default. Once nothing in it is left to answer today, it folds to one line; a press opens
   it, and any category can be folded by hand. Nothing is stored for it.
