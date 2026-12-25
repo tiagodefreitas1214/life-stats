@@ -2,8 +2,7 @@
 // The welcome screen (steps 5.13b and R.4e), on the fake repository with nothing in it yet: the page opens on it, without
 // the tabs; the look and the language chosen there are saved, and Settings has them; a template's card opens the creator filled in on
 // its last screen, and its Save makes the database the user's: the tabs come, and the Log shows the new card. The page
-// starts once per module load (as it does in a browser), so this is one test, and the file runs on fresh modules, in
-// vite.config.ts's whole-page project.
+// starts once per module load (as it does in a browser), so this is one test: a second one would find it started.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from '../App';

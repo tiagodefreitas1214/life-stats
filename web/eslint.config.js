@@ -7,12 +7,9 @@ import tseslint from 'typescript-eslint';
 
 /** The page reaches its data only through the Repository (ADR 0002), on its own database: it never goes to the network. */
 const NO_FETCH = 'The page has no server: reach the data through the repository (src/repository), never the network.';
-/**
- * The test files of a Vitest worker share their modules (isolate: false in vite.config.ts), so a module mock works only
- * when its file happens to load the module first: whether it does depends on how files are spread over workers.
- */
+/** A module mock swaps the module for everything the file loads, unseen by the code under test. */
 const NO_MOCK =
-  'Test files share their modules (isolate: false): a module mock works only when its file loads the module first. ' +
+  'A module mock changes the module for everything the test loads, out of sight. ' +
   'Pass the dependency as a parameter instead (see nativeDriver in src/db/native.ts).';
 
 export default tseslint.config(

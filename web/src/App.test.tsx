@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 // The shell around the views, on the fake repository: it loads the data, opens today on the Log tab, and saves the
-// open day on Ctrl+S. The page starts once per module load (as it does in a browser), so this is one test, and the file
-// runs on fresh modules, in vite.config.ts's whole-page project: another file that drew <App> first would have started
-// the page for itself.
+// open day on Ctrl+S. The page starts once per module load (as it does in a browser), so this is one test: a second one
+// in this file would find it already started.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from './App';

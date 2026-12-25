@@ -1,6 +1,6 @@
 // The lint rules with a reason of their own: the page stays off the network (ADR 0002, 0012), since its data is in
-// its own database behind the repository, so no module may fetch; and no test mocks a module, since the test files of
-// a worker share their modules (vite.config.ts).
+// its own database behind the repository, so no module may fetch; and no test mocks a module, which would change it out
+// of sight for everything the test loads: a stand-in is passed as a parameter.
 import { ESLint } from 'eslint';
 import { expect, test } from 'vitest';
 
@@ -30,7 +30,7 @@ test(
 );
 
 test(
-  'a module mock in a test is stopped by the linter: test files share their modules, so it would work only by chance',
+  'a module mock in a test is stopped by the linter: a stand-in is passed as a parameter instead',
   async () => {
     const mock = "import { vi } from 'vitest';\nvi.mock('@tauri-apps/api/core', () => ({}));\n";
     expect(await rulesBroken(mock, 'src/db/native.test.ts')).toContain('no-restricted-properties');

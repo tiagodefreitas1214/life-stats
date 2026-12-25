@@ -23,8 +23,8 @@ export type Send = (command: string, args: Record<string, unknown>) => Promise<u
 
 /**
  * The app's database, opened by its first read: a folder that can't be used, or a file that is taken, says so here.
- * `send` is a parameter, not a module mock, because the test files of a Vitest worker share their modules
- * (`isolate: false`): a file that loaded this module first would keep the real invoke for every file after it.
+ * `send` is a parameter, not a module mock: what the tests replace is then in the signature, and nothing else that
+ * loads Tauri's module changes with it (eslint.config.js refuses vi.mock).
  */
 export async function nativeDriver(send: Send = invoke): Promise<SqlDriver> {
   const call = async <T>(command: 'db_query' | 'db_batch', args: Record<string, unknown>): Promise<T> => {

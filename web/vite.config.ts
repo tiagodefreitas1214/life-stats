@@ -5,14 +5,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-/**
- * The test files that draw the whole page (`<App>`), each run on fresh modules. App.tsx starts the page once per
- * module load (`started`), as a browser loads it once: two of these files sharing their modules would start it only
- * for the first, and the second would never load its data. `src/project.test.ts` checks that every test file that
- * draws `<App>` is listed here.
- */
-export const WHOLE_PAGE_TESTS = ['src/App.test.tsx', 'src/shell/Welcome.test.tsx'];
-
 export default defineConfig({
   plugins: [react()],
   // SQLite WASM finds its .wasm file next to its own module: Vite must serve the package as it is, not pre-bundle it.
@@ -32,32 +24,17 @@ export default defineConfig({
   test: {
     // Node by default; a component test asks for a DOM with a `// @vitest-environment jsdom` first line.
     environment: 'node',
-    // The first test in a component file pays for loading React and jsdom while the other files run alongside: a
-    // second or two alone, more than the default 5 s on a busy machine.
-    testTimeout: 20_000,
+    // The first test in a component file pays for loading React and jsdom while the other files run alongside, and a
+    // test that judges every goal the creator can make takes 8 s alone: both take several times longer when every
+    // core is busy with another file.
+    testTimeout: 60_000,
     // After each test, the real clock again and a component test's drawing taken away.
     setupFiles: ['src/testing/setup.ts'],
     // Vitest empties style sheets it isn't told to process; style.test.ts reads the text (?raw) of these.
     css: { include: [/(style|parts)\.css/] },
-    // Two projects, each with the options above (extends: true).
-    projects: [
-      {
-        extends: true,
-        test: {
-          name: 'shared',
-          include: ['src/**/*.test.{ts,tsx}'],
-          exclude: WHOLE_PAGE_TESTS,
-          // The test files of a worker share their modules instead of loading them again for each file: most of the
-          // time a run took went into loading. So what a module keeps can reach the next file: each set-up puts what
-          // it needs in the store itself (seedStore, testing/), and setup.ts undoes the clock, the drawing and the
-          // language after each test. What a module keeps for good, as App.tsx's `started`, needs the other project.
-          isolate: false,
-        },
-      },
-      {
-        extends: true,
-        test: { name: 'whole-page', include: WHOLE_PAGE_TESTS, isolate: true },
-      },
-    ],
+    include: ['src/**/*.test.{ts,tsx}'],
+    // Each test file loads its own modules, so nothing one file leaves behind reaches the next, however the files are
+    // spread over workers. Sharing them is faster, and made dozens of tests fail together with one or two workers.
+    isolate: true,
   },
 });
