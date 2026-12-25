@@ -2034,6 +2034,31 @@
     "exportFirst": "Guardar copia",
     "exportHint": "¿Anotaste algo tuyo en la demo? Guarda antes una copia.",
     "confirm": "Borrar y empezar",
-    "failed": "No se hizo: {{message}}"
+    "failed": "No se hizo: {{message}}",
+    "inMemory": "Esto es la demo: días inventados. Lo que cambies aquí se pierde al recargar.",
+    "leave": "Salir de la demo"
+  },
+  "otherVersion": {
+    "older": "Tus datos son de una versión anterior",
+    "newer": "Tus datos son de una versión más nueva",
+    "olderText": "Esta versión de Life Stats no puede leerlos. No se ha cambiado ni borrado nada.",
+    "newerText": "Esta versión de Life Stats es anterior a la que los guardó y no puede leerlos. No se ha cambiado ni borrado nada.",
+    "copyHint": "Guarda primero una copia, por si la necesitas más adelante. Esta versión tampoco puede abrir la copia.",
+    "copy": "Guardar copia",
+    "copied": "Guardada como {{file}} en tus descargas. No está cifrada: ponla donde solo tú puedas llegar.",
+    "copyFailed": "No se guardó la copia: {{message}}",
+    "demo": "Ver la demo",
+    "demoHint": "La demo deja tus datos como están. Lo que cambies en ella se pierde al recargar.",
+    "start": "Empezar de cero",
+    "first": "¿Empezar de cero?",
+    "firstText": "Se borran todos los datos que esta versión no puede leer y se abre un registro vacío.",
+    "continue": "Continuar",
+    "second": "¿Borrar tus datos para siempre?",
+    "secondSaved": "La copia que guardaste, {{file}}, será la única que quede. Comprueba que está en tus descargas.",
+    "secondUnsaved": "No has guardado ninguna copia aquí. Sin ella, tus datos se pierden para siempre.",
+    "copyNow": "Guarda una antes de seguir.",
+    "copyAgain": "¿No sabes si la tienes? Guárdala otra vez.",
+    "confirm": "Borrar y empezar",
+    "failed": "No se borró nada: {{message}}"
   }
 }

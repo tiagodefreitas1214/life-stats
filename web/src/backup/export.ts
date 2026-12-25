@@ -43,12 +43,33 @@ export async function exportBackup(db: SqlDriver, now = new Date()): Promise<Bac
   };
 }
 
-/** The file's text: the header, then each table with one row a line, so a person or a diff can read it. */
-export function backupJson(backup: Backup): string {
-  const { tables, ...header } = backup;
+/**
+ * Everything in a database of another schema version, as one file: every table it has, whatever they are, with every
+ * row and its version number. It is a copy to keep, made without understanding it: this version refuses to import it, as
+ * it refuses any export of another version.
+ */
+export async function copyOfOther(db: SqlDriver, now = new Date()): Promise<string> {
+  const info = await readInfo(db);
+  if (!info) throw new Error('There is nothing to copy: this database is empty.');
+  const names = await db.query<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+  );
+  const tables: Record<string, unknown[]> = {};
+  for (const { name } of names) tables[name] = await db.query(`SELECT * FROM "${name}"`);
+  const { schema_version, origin, profile_id } = info;
+  return fileText({ format: FORMAT, schema_version, origin, profile_id, exported_at: now.toISOString() }, tables);
+}
+
+/** The file's text of an export. */
+export function backupJson({ tables, ...header }: Backup): string {
+  return fileText(header, Object.fromEntries(EXPORTED.map((table) => [table, tables[table]])));
+}
+
+/** The header, then each table with one row a line, so a person or a diff can read it. */
+function fileText(header: Record<string, unknown>, tables: Record<string, readonly unknown[]>): string {
   const fields = Object.entries(header).map(([key, value]) => `  ${JSON.stringify(key)}: ${JSON.stringify(value)},`);
-  const lists = EXPORTED.map((table) => {
-    const rows = tables[table].map((row) => '      ' + JSON.stringify(row));
+  const lists = Object.entries(tables).map(([table, all]) => {
+    const rows = all.map((row) => '      ' + JSON.stringify(row));
     return `    ${JSON.stringify(table)}: [` + (rows.length ? '\n' + rows.join(',\n') + '\n    ]' : ']');
   });
   return ['{', ...fields, '  "tables": {', lists.join(',\n'), '  }', '}', ''].join('\n');

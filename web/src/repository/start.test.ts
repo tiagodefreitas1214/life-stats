@@ -9,7 +9,7 @@ import type { SqlDriver } from '../db/driver';
 import { checkModel } from '../model/check';
 import { OtherSchema, openDatabase, readInfo } from '../model/database';
 import { SCHEMA_VERSION } from '../model/schema';
-import { demoIn, openLocal, startDemo, StartRefused, startOwn } from './start';
+import { demoIn, openLocal, startAgain, startDemo, StartRefused, startOwn } from './start';
 
 const NOON = new Date(2026, 11, 15, 12);
 
@@ -194,6 +194,16 @@ test('an older database of the user’s is refused and left exactly as it was', 
   await expect(opened).rejects.toBeInstanceOf(OtherSchema);
   await expect(opened).rejects.toThrow('It holds your own data, so nothing was changed');
   expect(await everything(db)).toEqual(before);
+});
+
+test('"Start from zero" is refused on any database this version can read, which stays as it was', async () => {
+  for (const origin of ['user', 'demo', 'new'] as const) {
+    const db = await memoryDriver();
+    await openDatabase(db, origin);
+    const before = await everything(db);
+    await expect(startAgain(db, {}, NOON)).rejects.toBeInstanceOf(StartRefused);
+    expect(await everything(db)).toEqual(before);
+  }
 });
 
 test('opened once an erase is due, the database carries it out before anything reads it; not before', async () => {

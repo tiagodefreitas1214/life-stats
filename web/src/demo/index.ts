@@ -18,6 +18,8 @@ import type {
   MetricGoalRow,
   MetricRow,
   MetricVersionRow,
+  Rows,
+  TableName,
 } from '../model/types';
 import { answerWith, draftOf, METRIC_COLUMNS, planCreate, planEdit, type PlanContext } from '../repository/edit';
 import { ENDING } from '../repository/goals';
@@ -65,28 +67,37 @@ const evening = (day: Day): Instant => day + 'T20:30:00.000Z';
 export const demoStatements = (options: DemoOptions): Statement[] => demoDatabase(options).statements;
 
 /** The demo's database: its info (its profile, which every row carries), and every statement that makes it. */
-export function demoDatabase({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: DemoOptions): {
+export function demoDatabase(options: DemoOptions): { info: DatabaseInfoRow; statements: Statement[] } {
+  const { info, writes } = demoRows(options);
+  return { info, statements: [...createStatements(info), ...writes.map(statementOf)] };
+}
+
+/** One of the demo's rows, as the planners write them: a new row whole, or some columns of one already there. */
+export type DemoWrite = { [K in TableName]: { table: K; insert: Rows[K] } }[TableName] | RowWrite;
+
+/** The demo as rows, in the order they are written: what the database above holds, and the demo in memory too. */
+export function demoRows({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: DemoOptions): {
   info: DatabaseInfoRow;
-  statements: Statement[];
+  writes: DemoWrite[];
 } {
   const first = addDays(today, -days);
   const info = newInfo('demo', evening(addDays(today, -1)));
-  const out = createStatements(info);
+  const out: DemoWrite[] = [];
   const setUp = makeRows(info.profile_id, evening(first));
 
   const categoryIds = new Map<DemoCategory, string>();
   CATEGORIES.forEach(([key, name, color], position) => {
     const row = setUp.category({ name, color, position });
     categoryIds.set(key, row.id);
-    out.push(insert('categories', row));
+    out.push({ table: 'categories', insert: row });
   });
-  out.push(insert('categories', setUp.otherCategory({ position: CATEGORIES.length })));
+  out.push({ table: 'categories', insert: setUp.otherCategory({ position: CATEGORIES.length }) });
   const tagIds = new Map<string, string>();
   TAGS.forEach(([key, name], position) => {
     // A built-in tag keeps its English name too, so today's page knows it as a default tag and translates it.
     const row = setUp.tag({ key, name, position });
     tagIds.set(key, row.id);
-    out.push(insert('tags', row));
+    out.push({ table: 'tags', insert: row });
   });
 
   // Each metric is created on the first day, and some change halfway (DemoMetric.change): written that evening, through
@@ -121,7 +132,7 @@ export function demoDatabase({ today, days = DEMO_DAYS, metrics: count, seed = 7
       },
       context(evening(first)),
     );
-    out.push(...made.writes.map(statementOf));
+    out.push(...made.writes);
     metricRows.push(made.next.metric);
     let def = made.next;
     if (d.change) {
@@ -136,14 +147,14 @@ export function demoDatabase({ today, days = DEMO_DAYS, metrics: count, seed = 7
         { from: half },
         context(evening(half), made.change ? [made.change] : []),
       );
-      out.push(...changed.writes.map(statementOf));
+      out.push(...changed.writes);
       def = changed.next;
     }
     return { key: d.key, def };
   });
 
   const markedIds = MARKED_CATEGORIES.map((key) => categoryIds.get(key) ?? '');
-  out.push(insert('user_settings', setUp.userSetting('eventMarkersOn', markedIds)));
+  out.push({ table: 'user_settings', insert: setUp.userSetting('eventMarkersOn', markedIds) });
 
   const rnd = seeded(seed);
   // Which days were filled in later, from a sequence of its own: the days' values stay the ones the seed always gave.
@@ -165,18 +176,19 @@ export function demoDatabase({ today, days = DEMO_DAYS, metrics: count, seed = 7
       if (version.input === 'increment') {
         // One row per cup, as tapping +1 writes them.
         for (let cup = 0; cup < Number(value); cup++) {
-          out.push(insert('metric_increments', rows.increment(def.metric.id, day, version.id, 1)));
+          out.push({ table: 'metric_increments', insert: rows.increment(def.metric.id, day, version.id, 1) });
         }
         continue;
       }
       // A level's row holds only its id: its score is read through it.
       const level = version.type === 'level' && typeof value === 'number' ? def.levels[value] : undefined;
       const number = level ? null : typeof value === 'boolean' ? Number(value) : value;
-      out.push(
-        insert('metric_values', rows.value(def.metric.id, day, version.id, number, { level_id: level?.id ?? null })),
-      );
+      out.push({
+        table: 'metric_values',
+        insert: rows.value(def.metric.id, day, version.id, number, { level_id: level?.id ?? null }),
+      });
     }
-    if (out.length > before && !filledLater) out.push(insert('logged_days', rows.loggedDay(day)));
+    if (out.length > before && !filledLater) out.push({ table: 'logged_days', insert: rows.loggedDay(day) });
   }
 
   for (const [ago, title, text, tags] of EVENTS) {
@@ -184,10 +196,10 @@ export function demoDatabase({ today, days = DEMO_DAYS, metrics: count, seed = 7
     const day = addDays(today, -ago);
     const rows = makeRows(info.profile_id, evening(day));
     const event = rows.event(day, { title, text });
-    out.push(insert('events', event));
-    for (const tag of tags) out.push(insert('event_tags', rows.eventTag(event.id, tagIds.get(tag) ?? '')));
+    out.push({ table: 'events', insert: event });
+    for (const tag of tags) out.push({ table: 'event_tags', insert: rows.eventTag(event.id, tagIds.get(tag) ?? '') });
   }
-  return { info, statements: out };
+  return { info, writes: out };
 }
 
 /** A metric's own fields as the data model makes them (rows.ts), for what a demo metric leaves out. */
@@ -208,7 +220,7 @@ function goalDraft(goal: Partial<MetricGoalRow>, type: MetricVersionRow['type'],
 }
 
 /** One planned row as SQL. */
-function statementOf(w: RowWrite): Statement {
+function statementOf(w: DemoWrite): Statement {
   return 'insert' in w ? insert(w.table, w.insert as never) : update(w.table, w.id, w.set as never);
 }
 

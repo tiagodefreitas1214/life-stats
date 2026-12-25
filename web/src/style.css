@@ -4537,6 +4537,16 @@ form.ed-body .del-actions {
 
 /* A question about everything there is ("Start your own log?"): what happens, a copy to save first in a box of its own,
    and two buttons of the same size. */
+.surface.otherversion {
+  width: min(540px, 100%);
+  margin: 24px auto;
+  padding: 0;
+  border-radius: var(--radius-sheet);
+}
+.asking .ed-foot .hint {
+  flex: 1 1 100%;
+  text-align: center;
+}
 dialog.asking {
   width: min(540px, calc(100vw - 32px));
   height: fit-content;
@@ -4571,6 +4581,13 @@ dialog.asking {
   color: var(--quiet);
   font-size: calc(14px * var(--text-scale));
   line-height: 1.45;
+}
+.copybox .copysaid {
+  flex: 1 1 100%;
+  color: var(--text);
+}
+.copysaid:empty {
+  display: none;
 }
 .asking .btn-soft {
   background: var(--control);

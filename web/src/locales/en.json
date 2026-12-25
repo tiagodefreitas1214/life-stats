@@ -2034,6 +2034,31 @@
     "exportFirst": "Save a copy",
     "exportHint": "Did you log anything of your own in the demo? Save a copy first.",
     "confirm": "Delete and start",
-    "failed": "Not done: {{message}}"
+    "failed": "Not done: {{message}}",
+    "inMemory": "This is the demo: made-up days. What you change here is lost when you reload.",
+    "leave": "Leave the demo"
+  },
+  "otherVersion": {
+    "older": "Your data is from an earlier version",
+    "newer": "Your data is from a newer version",
+    "olderText": "This version of Life Stats can't read it. Nothing was changed or deleted.",
+    "newerText": "This version of Life Stats is older than the one that saved it, and can't read it. Nothing was changed or deleted.",
+    "copyHint": "Save a copy first, in case you need it later. This version can't open the copy either.",
+    "copy": "Save a copy",
+    "copied": "Saved as {{file}} in your downloads. It isn't encrypted: keep it somewhere only you can reach.",
+    "copyFailed": "The copy wasn't saved: {{message}}",
+    "demo": "See the demo",
+    "demoHint": "The demo leaves your data as it is. What you change in it is lost when you reload.",
+    "start": "Start from zero",
+    "first": "Start from zero?",
+    "firstText": "This deletes all the data this version can't read, and opens an empty log.",
+    "continue": "Continue",
+    "second": "Delete your data for good?",
+    "secondSaved": "The copy you saved, {{file}}, will be the only one left. Check that it's in your downloads.",
+    "secondUnsaved": "You haven't saved a copy here. Without one, your data is gone for good.",
+    "copyNow": "Save one before you go on.",
+    "copyAgain": "Not sure you have it? Save it again.",
+    "confirm": "Delete and start",
+    "failed": "Nothing was deleted: {{message}}"
   }
 }

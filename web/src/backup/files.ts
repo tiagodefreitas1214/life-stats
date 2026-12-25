@@ -36,11 +36,15 @@ export class DataFiles {
   }
 }
 
-let files: DataFiles | null = null;
+let files: DataFiles | null | undefined;
 
-export function setDataFiles(next: DataFiles): void {
+/** What the page's files are made from; null when there is none: the demo in memory (repository/memoryDemo.ts). */
+export function setDataFiles(next: DataFiles | null): void {
   files = next;
 }
+
+/** False while the page shows the demo in memory: nothing to export or import, and nowhere to start one's own. */
+export const hasDataFiles = (): boolean => files !== null;
 
 export function dataFiles(): DataFiles {
   if (!files) throw new Error('The database is not open yet.');
@@ -52,6 +56,9 @@ export type FileKind = 'json' | 'days' | 'timeline';
 /** The file's name, with the day it was made: life-stats-2026-12-20.json, life-stats-days-2026-12-20.csv… */
 export const fileName = (kind: FileKind, day: string): string =>
   kind === 'json' ? `life-stats-${day}.json` : `life-stats-${kind}-${day}.csv`;
+
+/** The name of a copy of a database of another version: life-stats-version-3-2026-12-20.json. */
+export const copyName = (version: number, day: string): string => `life-stats-version-${version}-${day}.json`;
 
 const TYPES: Record<FileKind, string> = {
   json: 'application/json',
