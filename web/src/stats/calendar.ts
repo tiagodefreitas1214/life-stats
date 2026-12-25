@@ -188,6 +188,10 @@ export function calendarOf(s: Shown, from: Day, to: Day, until: Day): Calendar {
     d.joined = !!before && d.dot === 'full' && before.dot === 'full' && !d.outside && !before.outside;
   });
 
+  // Every amount says its number, or none does: with some of them bare, a dot without one looks like another thing.
+  const amounts = dots.filter((d) => d.dot === 'amount' && !d.outside && !d.off);
+  if (amounts.some((d) => !d.text)) for (const d of dots) d.text = '';
+
   const kinds = new Set<DotKind>();
   const read: Day[] = [];
   let hasEvents = false;

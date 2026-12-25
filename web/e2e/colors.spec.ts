@@ -77,6 +77,9 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   all(states.map(v), [v('card'), v('track')], GRAPHIC);
   all([v('main')], [...surfaces, v('track')], GRAPHIC);
   all([v('outline')], surfaces, GRAPHIC);
+  // Two metrics compared, on the chart's card: the second one's line, and its words.
+  all([v('compared')], [v('card')], GRAPHIC);
+  all([v('compared-words')], [v('card')], TEXT);
   return out;
 }
 

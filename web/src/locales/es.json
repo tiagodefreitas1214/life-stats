@@ -2030,10 +2030,10 @@
     "line": "Esto es la demo: días inventados.",
     "start": "Empezar el mío",
     "question": "¿Empezar tu propio registro?",
-    "questionText": "Esto borra la demo, y todo lo que cambiaste en ella, y abre un registro vacío.",
-    "exportFirst": "Exportar todo antes",
-    "exportHint": "Si registraste algo tuyo en la demo, expórtalo antes: el archivo lo guarda y puedes importarlo después.",
-    "confirm": "Empezar el mío",
+    "questionText": "Se borra la demo, con los cambios que hayas hecho en ella, y se abre un registro vacío.",
+    "exportFirst": "Guardar copia",
+    "exportHint": "¿Anotaste algo tuyo en la demo? Guarda antes una copia.",
+    "confirm": "Borrar y empezar",
     "failed": "No se hizo: {{message}}"
   }
 }

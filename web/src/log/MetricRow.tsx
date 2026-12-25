@@ -1,6 +1,6 @@
 // One metric's row on the Log (design.md, "Answering on the Log"): how its goal is going, or its last days, in the place
-// at its start; its name, which opens its menu; one line under it, never two and never wrapped; and at its end the
-// button that answers it. What the button opens is drawn in the row, one row at a time. Under it, only where there is
+// at its start; its name, which opens its menu; under it how its goal goes in words, on one line or on as many as
+// they need; and at its end the button that answers it. What the button opens is drawn in the row, one row at a time. Under it, only where there is
 // something to do besides: Resume on a paused day, Ask again on a skipped one, and "Next: Journal" once it is answered.
 // It never says that it wasn't answered. It draws what it is given, so the Log (from the store and the open day's
 // draft) and the creator's preview (from a definition not saved yet) show the same row.
@@ -212,8 +212,8 @@ function Place({ line, def, onStats }: { line: RowLine; def: Card['def']; onStat
 }
 
 /**
- * The line under the name. The state's sign and word always show whole: when there is less room it is the numbers that
- * end in "…", and what is said besides goes away whole. `instead` is what a paused or a skipped day says, or a value
+ * The line under the name, whole: where there is less room it goes on below, and the state's word is never split. While
+ * the row is open it keeps the room of a second line (style.css), so nothing moves as its numbers change. `instead` is what a paused or a skipped day says, or a value
  * logged another way, in place of the numbers.
  */
 function Line({ line, instead, from }: { line: RowLine; instead?: string | null; from?: string | null }) {
@@ -223,10 +223,13 @@ function Line({ line, instead, from }: { line: RowLine; instead?: string | null;
       <p className="line">
         <span className="line-main ring-status" data-state={state ?? undefined}>
           {state ? <UiIcon name={RING_SIGNS[state]} lead /> : null}
-          {word ? <span className="line-state">{word + ' · '}</span> : null}
-          <span className="line-numbers" title={instead}>
-            {instead}
-          </span>
+          {word ? (
+            <>
+              <span className="line-state">{word}</span>
+              {' · '}
+            </>
+          ) : null}
+          {instead}
         </span>
       </p>
     );
@@ -236,26 +239,19 @@ function Line({ line, instead, from }: { line: RowLine; instead?: string | null;
     <p className="line">
       <span className="line-main ring-status" data-state={state ?? undefined}>
         {state ? <UiIcon name={RING_SIGNS[state]} lead /> : null}
-        {/* The comma goes with the numbers, so it is cut with them. */}
-        <span className="line-numbers">
-          <Words pieces={text} />
-          {text.length && (change || word) ? ',' : null}
-        </span>
+        <Words pieces={text} />
+        {text.length && (change || word) ? ', ' : null}
         {change ? (
           <span className="line-state">
-            {' '}
             <UiIcon name={change.up ? 'arrow-up' : 'arrow-down'} />
             <span className="vh">{t(change.up ? 'row.up' : 'row.down')} </span>
             {change.text}
           </span>
         ) : null}
-        {word ? <span className="line-state">{' ' + word}</span> : null}
+        {change && word ? ' ' : null}
+        {word ? <span className="line-state">{word}</span> : null}
       </span>
-      {besides.map((s) => (
-        <span key={s} className="line-besides">
-          {' · ' + s}
-        </span>
-      ))}
+      {besides.map((s) => ' · ' + s)}
     </p>
   );
 }

@@ -77,19 +77,25 @@ test('yes days in a row are joined within their week, and never to a day outside
 test('an amount is a bigger dot the more there was, against the most in the range; 0 is a tiny one', () => {
   const m = new TestMetric({ name: 'Coffee', summary: 'total' });
   const v = m.version('2026-11-30', { unit: 'cups' });
-  const cups = [40, 1, 4, 0, 2.5]; // Monday 30 November is out of the range: it doesn't make the others small
-  seedMetrics(
-    [m],
-    cups.map((x, i) => loggedOn(addDays('2026-11-30', i), [m, typed(v, x)])),
-  );
-  const c = month(of(m));
+  const of4 = (cups: number[]) => {
+    seedMetrics(
+      [m],
+      cups.map((x, i) => loggedOn(addDays('2026-11-30', i), [m, typed(v, x)])),
+    );
+    return month(of(m));
+  };
+  // Monday 30 November is out of the range: it doesn't make the others small.
+  const c = of4([40, 1, 4, 0, 3]);
   expect(dot(c, '2026-12-02')).toMatchObject({ dot: 'amount', size: 1, text: '4' });
   expect(dot(c, '2026-12-01').size).toBeCloseTo(0.5); // a quarter of it: half as wide, so a quarter of the ink
   expect(dot(c, '2026-12-03')).toMatchObject({ dot: 'tiny', text: '' });
-  // Its number is in the dot only where there is room for it: 2.5 of 4 is too narrow.
-  expect([dot(c, '2026-12-01').text, dot(c, '2026-12-04').text]).toEqual(['1', '']);
   expect(dot(c, '2026-11-30').size).toBe(1);
-  expect(c.weeks![0]!.tally).toMatchObject({ text: '47.5 cups', short: '47.5' });
+  expect(c.weeks![0]!.tally).toMatchObject({ text: '48 cups', short: '48' });
+
+  // The numbers are in the dots only where every one of them has room: 2.5 of 4 is too narrow, so none is written.
+  const texts = (cal: Calendar) => dots(cal).flatMap((d) => (d.dot === 'amount' && !d.outside ? [d.text] : []));
+  expect(texts(c)).toEqual(['1', '4', '3']);
+  expect(texts(of4([40, 1, 4, 0, 2.5]))).toEqual(['', '', '']);
 });
 
 /** Alcohol: none, low, high; "none at all" or no goal, and what a day with nothing says. */

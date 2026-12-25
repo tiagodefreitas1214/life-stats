@@ -66,7 +66,7 @@ export function axisWords(x: Series, alone: boolean, width: number, text = 1): s
 
 /** What a piece of the legend looks like: a stretch of the curve, or a mark. */
 export type Swatch =
-  | { kind: 'line'; tone: 'main' | 'ideal' | 'text'; pale?: boolean }
+  | { kind: 'line'; tone: 'main' | 'ideal' | 'compared'; pale?: boolean }
   | { kind: 'shape' | 'spread' | 'kept' | 'month' | 'event' | 'change' | 'amounts' }
   | { kind: 'dot'; dot: DotKind; size: number };
 
@@ -91,7 +91,7 @@ export function lineLegend(main: MainSeries, events: boolean): LegendItem[] {
   if (!x) return out;
   if (other) {
     out.push({ text: x.s.name, user: true, swatch: { kind: 'line', tone: 'main' } });
-    out.push({ text: other.s.name, user: true, swatch: { kind: 'line', tone: 'text' } });
+    out.push({ text: other.s.name, user: true, swatch: { kind: 'line', tone: 'compared' } });
   } else {
     const goal = [...x.goals].reverse().find((g) => g !== null);
     const way = goal && (goal.high !== null ? 'between' : goal.lower ? 'atMost' : 'atLeast');

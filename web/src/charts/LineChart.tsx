@@ -7,7 +7,7 @@ import type { LineInput, LinePlan, PlanInput, Tone } from './linePlan';
 import { linePlan } from './linePlan';
 import { Reading } from './Reading';
 
-const COLOR: Record<Tone, string> = { main: 'var(--main)', ideal: 'var(--ideal)', text: 'var(--text)' };
+const COLOR: Record<Tone, string> = { main: 'var(--main)', ideal: 'var(--ideal)', compared: 'var(--compared)' };
 /** How strong the curve is below the goal: seen, and clearly less than where it is met. */
 const PALE = 0.4;
 
@@ -27,7 +27,7 @@ interface Props {
 /** The colour of a curve at one of its values: the ideal's past the ideal. */
 function toneAt(input: LineInput, tone: Tone, i: number, v: number): Tone {
   const g = input.zoned ? input.goals[i] : null;
-  if (tone === 'text' || !g || g.ideal === null) return tone;
+  if (tone === 'compared' || !g || g.ideal === null) return tone;
   return (g.lower ? v <= g.ideal : v >= g.ideal) ? 'ideal' : tone;
 }
 
@@ -139,13 +139,13 @@ const Marks = memo(function Marks(p: { plan: LinePlan; axes: readonly string[]; 
       {plan.ticks.map((q, k) => (
         <g key={k}>
           <line x1={x0} x2={x1} y1={q.y} y2={q.y} stroke="var(--edge)" />
-          <text x={0} y={q.y + 4} fill="var(--quiet)" style={size(12)}>
+          <text x={0} y={q.y + 4} fill={axes[1] ? 'var(--main)' : 'var(--quiet)'} style={size(12)}>
             {q.text}
           </text>
         </g>
       ))}
       {plan.ticks2.map((q, k) => (
-        <text key={k} x={width} y={q.y + 4} textAnchor="end" fill="var(--quiet)" style={size(12)}>
+        <text key={k} x={width} y={q.y + 4} textAnchor="end" fill="var(--compared-words)" style={size(12)}>
           {q.text}
         </text>
       ))}
@@ -213,7 +213,7 @@ const Marks = memo(function Marks(p: { plan: LinePlan; axes: readonly string[]; 
         {axes[0]}
       </text>
       {axes[1] ? (
-        <text className="axis-words" x={width} y={11} textAnchor="end" fill="var(--text)" style={size(12)}>
+        <text className="axis-words" x={width} y={11} textAnchor="end" fill="var(--compared-words)" style={size(12)}>
           {axes[1]}
         </text>
       ) : null}

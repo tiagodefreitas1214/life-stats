@@ -119,6 +119,9 @@
 [data-mode] {
   --lit-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 14px -5px color-mix(in srgb, var(--main) 62%, transparent);
+  /* the second of two metrics compared: its line, and its words, which need a shade that reads as text */
+  --compared: var(--text);
+  --compared-words: var(--compared);
   --cat-1: var(--color-blue);
   --cat-2: var(--color-orange);
   --cat-3: var(--color-green);
@@ -146,21 +149,26 @@
   --main: #14532d;
   --second: #a86400;
   --ideal: #17171a;
+  --compared: #d4602a;
+  --compared-words: #b84d1e;
 }
 [data-palette='green-amber'][data-mode='dark'] {
   --main: #b7f0cf;
   --second: #ffbe55;
   --ideal: #f4f4f6;
+  --compared: #ff8a5c;
 }
 [data-palette='ink-mint'][data-mode='light'] {
   --main: #1c1c1c;
   --second: #00806a;
   --ideal: #007f86;
+  --compared: #00806a;
 }
 [data-palette='ink-mint'][data-mode='dark'] {
   --main: #f1f1f1;
   --second: #38ddb9;
   --ideal: #2fd6d6;
+  --compared: #1fc7a2;
 }
 
 /* ---------------------------------------------------------------- shape, type and reading size */
@@ -1119,43 +1127,36 @@ textarea {
   right: auto;
   transform-origin: top left;
 }
-/* One line, never two: the state's sign and word always whole, the numbers cut with "…" when they must be, and what is
-   said besides wrapping out of sight, whole, where there is no room for it. */
+/* Whole, on as many lines as it needs; the state's word is never split. While the row is open it keeps the room of a
+   second line: its numbers change under a finger, and nothing may move. */
 .metric .line {
-  display: flex;
-  flex-wrap: wrap;
-  height: calc(18px * var(--text-scale));
   margin: 2px 0 0;
-  overflow: hidden;
   color: var(--quiet);
   font-size: calc(13px * var(--text-scale));
   line-height: calc(18px * var(--text-scale));
+  overflow-wrap: anywhere;
 }
-.line-main {
-  display: flex;
-  min-width: 0;
-  max-width: 100%;
+.metric.is-open .line {
+  min-height: calc(36px * var(--text-scale));
+}
+/* That room is under the line: the name, the ring and the button stay where they were in the middle of a closed row. */
+.metric.is-open {
+  align-items: start;
+}
+.metric.is-open .words {
+  padding-top: calc(2px * var(--text-scale));
 }
 .line-main .ui-icon {
-  align-self: center;
   width: calc(14px * var(--text-scale));
   height: calc(14px * var(--text-scale));
+  vertical-align: -0.2em;
 }
-.line-numbers {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.line-state {
   white-space: nowrap;
-}
-.line-state,
-.line-besides {
-  flex: none;
-  white-space: pre;
 }
 .line .line-state .ui-icon {
   margin-right: 1px;
   color: inherit;
-  vertical-align: -0.2em;
 }
 
 /* What answers a row. The buttons of a few choices share a line and wrap where there is no room. */
@@ -2139,7 +2140,13 @@ details[open] > .fold .ui-icon {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-/* Whose number it is beside another metric's: a piece of its own curve. */
+/* Whose number it is beside another metric's: a piece of its own curve, and its name in the same colour. */
+:is(.headline, .read-metric)[data-tone='first'] :is(.headline-name, .read-name) {
+  color: var(--main);
+}
+:is(.headline, .read-metric)[data-tone='second'] :is(.headline-name, .read-name) {
+  color: var(--compared-words);
+}
 :is(.headline, .read-metric)[data-tone] :is(.headline-name, .read-name)::before {
   content: '';
   flex: none;
@@ -2149,7 +2156,7 @@ details[open] > .fold .ui-icon {
   background: var(--main);
 }
 :is(.headline, .read-metric)[data-tone='second'] :is(.headline-name, .read-name)::before {
-  background: var(--text);
+  background: var(--compared);
 }
 .headline-figure {
   color: var(--text);
@@ -2653,8 +2660,8 @@ details[open] > .fold .ui-icon {
 .swatch[data-tone='ideal'] {
   background: var(--ideal);
 }
-.swatch[data-tone='text'] {
-  background: var(--text);
+.swatch[data-tone='compared'] {
+  background: var(--compared);
 }
 .swatch[data-pale] {
   opacity: 0.4;
@@ -3973,8 +3980,18 @@ dialog.editor::backdrop {
 input.text.ed-num {
   width: 7em;
 }
+/* The outline of the field part, and its fill: the card's, also inside a grey box. */
+.ed-body :is(input.text, input[type='search'], input[type='date'], select, textarea) {
+  border-color: var(--outline);
+  background: var(--card);
+}
 .ed-body input[aria-invalid='true'] {
   border-color: var(--far);
+}
+/* A soft button is the grey of these boxes: on them it is the card's, with an edge that can be seen. */
+:is(.ed-question, .hist-undo) .btn-soft {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--outline);
 }
 .ed-problem {
   color: var(--far);
@@ -4516,6 +4533,64 @@ form.ed-body .del-actions {
 .primary.danger {
   background: var(--far);
   color: var(--on-main);
+}
+
+/* A question about everything there is ("Start your own log?"): what happens, a copy to save first in a box of its own,
+   and two buttons of the same size. */
+dialog.asking {
+  width: min(540px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sheet);
+}
+.asking :is(h2, p) {
+  margin: 0;
+}
+.asking h2 {
+  font-size: calc(21px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.asking .hint:empty {
+  display: none;
+}
+.copybox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-field);
+  background: var(--page);
+}
+.copybox p {
+  flex: 1 1 200px;
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.45;
+}
+.asking .btn-soft {
+  background: var(--control);
+  box-shadow: inset 0 0 0 1.5px var(--outline);
+}
+.asking .btn-danger {
+  background: var(--far);
+  box-shadow: none;
+  color: var(--on-main);
+}
+.asking .ed-foot {
+  border-top: 0;
+  padding: 4px 18px 18px;
+}
+.asking .ed-foot .btn {
+  flex: 1 1 140px;
+  padding-inline: 10px;
+  min-height: 50px;
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
 }
 /* "Archived" or "Deleted" beside a metric's name. */
 .statemark {

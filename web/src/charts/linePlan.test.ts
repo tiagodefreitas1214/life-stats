@@ -148,7 +148,7 @@ test('the months of a goal by month: each with its own height, and no words for 
 test('two metrics: one curve in the main colour and one in the text’s, each on its own scale, and no goal', () => {
   const goals = [goal(), goal()];
   const p = plan([metric([5, 6], { goals }), metric([5000, 9000], { goals })]);
-  expect(p.curves.map((c) => c.tone)).toEqual(['main', 'text']);
+  expect(p.curves.map((c) => c.tone)).toEqual(['main', 'compared']);
   expect([p.guides, p.between, p.shape, p.curves[0]!.zones]).toEqual([[], [], '', []]);
   expect(p.ticks2.length).toBeGreaterThan(1);
   for (const [k, v] of [

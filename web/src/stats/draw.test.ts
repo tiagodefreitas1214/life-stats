@@ -62,7 +62,7 @@ describe('what the line’s marks mean', () => {
     const main = chart([shown('sleep'), shown('gym')], '2026-11-16');
     expect(lineLegend(main, false)).toEqual([
       { text: 'Sleep', user: true, swatch: { kind: 'line', tone: 'main' } },
-      { text: 'Gym', user: true, swatch: { kind: 'line', tone: 'text' } },
+      { text: 'Gym', user: true, swatch: { kind: 'line', tone: 'compared' } },
     ]);
     expect(main.list.map((x) => axisWords(x, false, 800))).toEqual(['Sleep, hours', 'Gym, days done a week']);
   });
