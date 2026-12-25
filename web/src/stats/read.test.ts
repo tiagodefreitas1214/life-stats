@@ -8,9 +8,9 @@ import { ANGER_FACES, defOf, logged, seedMetrics, seedStore, versionOf, wordless
 import { metricId } from '../testing/local';
 import { loggedOn, TestMetric, typed } from '../testing/metric';
 import { listDays } from '../util';
-import { statsDays, statsLog } from './fixtures';
+import { between, statsDays, statsLog } from './fixtures';
 import { blankReason, dayPlace, placeRead, spoken, type PlaceRead } from './read';
-import { mainSeries } from './series';
+import { mainSeries, type LineSeries } from './series';
 
 const TODAY = '2026-12-08'; // a Tuesday
 const shown = (key: string): Shown => shownOf(defOf(key), TODAY)!;
@@ -112,8 +112,8 @@ describe('one day', () => {
 /** The two full weeks before TODAY's (23 Nov and 30 Nov), and TODAY's own. */
 const WEEKS = ['2026-11-23', '2026-11-30', '2026-12-07'];
 const byWeek = (m: TestMetric) => {
-  const chart = mainSeries(WEEKS[0]!, TODAY, [shownOf(m.def, TODAY)!], 'week')!;
-  return chart.list[0]!.buckets.map((_, i) => say(placeRead(chart.list, i))[0]!);
+  const chart = mainSeries(between(WEEKS[0]!, TODAY), [shownOf(m.def, TODAY)!], 'week')!;
+  return WEEKS.map((_, i) => say(placeRead(chart, i))[0]!);
 };
 
 describe('one week', () => {
@@ -130,7 +130,7 @@ describe('one week', () => {
     const weeks = byWeek(m);
     expect(weeks[0]![0]).toMatch(/\| Ideal$/);
     expect(weeks[1]![0]).toMatch(/\| Goal met$/);
-    expect(weeks[0]).toContain('goal at most 10 € / week · ideal 6 € / week');
+    expect(weeks[0]).toContain('limit 10 € · ideal 6 €');
     expect(weeks[2]![0]).toBe('Nothing logged | In progress');
   });
 
@@ -178,26 +178,23 @@ describe('one week', () => {
     expect(weeks[1]).toContain('4 of 5 days at 7.5 h or more');
     expect(weeks.slice(0, 2).map((w) => w[0]!.split(' | ')[1])).toEqual(['Goal met', 'Not reached']);
     expect(weeks[0]).toContain('lowest 6 · highest 8');
-    const chart = mainSeries(WEEKS[0]!, TODAY, [shownOf(m.def, TODAY)!], 'week')!;
+    const chart = mainSeries(between(WEEKS[0]!, TODAY), [shownOf(m.def, TODAY)!], 'week') as LineSeries;
     expect(chart.list[0]!.goals).toEqual([null, null, null]);
-    const daily = mainSeries(WEEKS[0]!, TODAY, [shownOf(m.def, TODAY)!], 'day')!;
+    const daily = mainSeries(between(WEEKS[0]!, TODAY), [shownOf(m.def, TODAY)!], 'day') as LineSeries;
     expect(daily.list[0]!.goals[0]).toEqual({ goal: 7.5, high: null, ideal: null, lower: false });
   });
 
   test('a yes or no: its days, and the goal and the ideal it is read against', () => {
-    const chart = mainSeries('2026-11-30', '2026-12-06', [shown('gym')], 'week')!; // one week alone has only days
+    const chart = mainSeries(between('2026-11-30', '2026-12-06'), [shown('gym')], 'week')!; // one week alone has only days
     expect(chart.gran).toBe('day');
-    const weeks = mainSeries('2026-11-23', TODAY, [shown('gym')], 'week')!;
-    expect(say(placeRead(weeks.list, 1))[0]).toEqual([
-      '2 days | Goal met',
-      'goal 2 days / week or more · ideal 3 days / week',
-    ]);
-    expect(placeRead(weeks.list, 1)).toMatchObject({ title: 'Week of 30 Nov', day: null });
+    const weeks = mainSeries(between('2026-11-23', TODAY), [shown('gym')], 'week')!;
+    expect(say(placeRead(weeks, 1))[0]).toEqual(['2 days | Goal met', 'goal 2 days · ideal 3 days']);
+    expect(placeRead(weeks, 1)).toMatchObject({ title: '1st week of December', dates: '30 Nov – 6 Dec', day: null });
   });
 });
 
 test('two metrics are each said by name, and a screen reader hears one sentence', () => {
-  const chart = mainSeries('2026-11-09', TODAY, [shown('sleep'), shown('gym')], null)!;
-  const place = placeRead(chart.list, 3); // Thursday 12 November
+  const chart = mainSeries(between('2026-11-09', TODAY), [shown('sleep'), shown('gym')], null)!;
+  const place = placeRead(chart, 3); // Thursday 12 November
   expect(spoken(place, word)).toMatch(/^Thursday 12 November\. Sleep: \d h.*\. Gym: Done\. Last 7 days: 2 days/);
 });

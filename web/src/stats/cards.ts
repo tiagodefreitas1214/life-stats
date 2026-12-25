@@ -16,7 +16,15 @@ import {
 import { fmt, isHM, numText, plural } from '../util';
 import { firstDay } from '../metrics/defs';
 import { amountGran, amountsOf, grouped, type Amounts } from './amounts';
-import { capsuleLineWords, soFarLineWords, turnWords, valuesOver, wordsUnder, type AxisWord } from './amountWords';
+import {
+  capsuleLineWords,
+  capsulesTitle,
+  soFarLineWords,
+  turnWords,
+  valuesOver,
+  wordsUnder,
+  type AxisWord,
+} from './amountWords';
 import { dotsFor, type DotDrawing } from './dots';
 import { capsulesIn } from '../charts/capsulePlan';
 import type { Previous, RangeShown } from './range';
@@ -104,7 +112,7 @@ export function amountDrawing(s: Shown, range: RangeShown, room: CardRoom): Amou
   const letters = (both ? all - BOX : all) / amounts.capsules.length / LETTER;
   return {
     amounts: drawn,
-    title: t(amounts.each === 'average' ? 'amounts.average' : 'amounts.each.' + amounts.gran),
+    title: capsulesTitle(amounts),
     line: capsuleLineWords(s, amounts, range.to),
     soFar: both ? soFarLineWords(s, amounts.soFar!) : '',
     turn: turnWords(s, amounts.turn, range.range === 'week'),

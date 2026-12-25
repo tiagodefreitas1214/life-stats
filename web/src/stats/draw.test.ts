@@ -7,9 +7,18 @@ import { defOf, seedMetrics, seedStore } from '../testing/fixtures';
 import { loggedOn, picked, TestMetric, typed } from '../testing/metric';
 import { addDays, listDays } from '../util';
 import { calendarOf } from './calendar';
-import { axisWords, dotLegend, lineInput, lineLegend, type LegendItem } from './draw';
-import { statsLog } from './fixtures';
-import { mainSeries } from './series';
+import {
+  amountInput,
+  amountLegend,
+  amountUnit,
+  axisWords,
+  dotLegend,
+  lineInput,
+  lineLegend,
+  type LegendItem,
+} from './draw';
+import { between, statsLog } from './fixtures';
+import { mainSeries, type AmountSeries, type LineSeries } from './series';
 
 const TODAY = '2026-12-08'; // a Tuesday
 const shown = (key: string): Shown => shownOf(defOf(key), TODAY)!;
@@ -32,7 +41,10 @@ function daily(goal: Parameters<TestMetric['goal']>[1] | null, version: Paramete
   );
   return of(m);
 }
-const chart = (list: Shown[], from: Day, gran: 'day' | 'week' = 'day') => mainSeries(from, TODAY, list, gran)!;
+const chart = (list: Shown[], from: Day, gran: 'day' | 'week' = 'day') =>
+  mainSeries(between(from, TODAY), list, gran) as LineSeries;
+const capsules = (s: Shown, from: Day, gran: 'day' | 'week' = 'day') =>
+  mainSeries(between(from, TODAY), [s], gran) as AmountSeries;
 
 describe('what the line’s marks mean', () => {
   test('each kind of goal in its own two words, and the ideal only with one', () => {
@@ -87,8 +99,8 @@ test('over an axis, a long name is cut to its half of the chart, and left out wh
 });
 
 describe('the numbers of the line', () => {
-  test('a rating keeps its own ends, an amount that adds up starts at 0, days in a week are 7 at most', () => {
-    const input = (key: string) => lineInput(chart([shown(key)], '2026-11-16', 'week').list[0]!, true);
+  test('a rating keeps its own ends; beside another, an amount starts at 0 and days in a week are 7 at most', () => {
+    const input = (key: string) => lineInput(chart([shown(key), shown('sleep')], '2026-11-16', 'week').list[0]!, false);
     expect(input('happy')).toMatchObject({ min: 0, max: 10, zero: false });
     expect(input('coffee')).toMatchObject({ min: 0, max: null, zero: true });
     expect(input('gym')).toMatchObject({ min: 0, max: 7, zero: true });
@@ -108,6 +120,59 @@ describe('the numbers of the line', () => {
       high: 'up to 71',
     });
     expect(lineInput(chart([daily(null)], '2026-12-07').list[0]!, true).labels.goal).toBe('');
+  });
+});
+
+describe('what the capsules mean, and their numbers', () => {
+  /** Cups a day since Monday 23 November: 0, 1, 2 and again. */
+  const cups = (goal: Parameters<TestMetric['goal']>[1] | null, unit: string | null = 'cups') => {
+    const m = new TestMetric({ name: 'Coffee', summary: 'total' });
+    const v = m.version('2026-11-23', { unit });
+    if (goal) m.goal('2026-11-23', goal);
+    seedMetrics(
+      [m],
+      listDays('2026-11-23', TODAY).map((d, i) => loggedOn(d, [m, typed(v, i % 3)])),
+    );
+    return of(m);
+  };
+  const legend = (goal: Parameters<TestMetric['goal']>[1] | null, marks = { events: false, changes: false }) =>
+    amountLegend(capsules(cups(goal), '2026-11-23').amounts!, marks);
+  const said = (items: LegendItem[]) => items.filter((i) => i.swatch.kind !== 'zero').map((i) => i.text);
+
+  test('each side of the goal, the strong one last; the ideal’s line only with one', () => {
+    expect(said(legend({ target: 1 }))).toEqual(['Below the goal', 'Goal met']);
+    expect(said(legend({ target: 1, ideal: 2 }))).toEqual(['Below the goal', 'Goal met', 'Ideal']);
+    expect(said(legend({ direction: 'at_most', target: 1 }))).toEqual(['Within the limit', 'Over the limit']);
+    expect(said(legend({ direction: 'between', target: 1, target_high: 2 }))).toEqual(['Where you want to be']);
+    expect(said(legend(null))).toEqual([]);
+    // A goal by week judges no single day: its strong days are only the larger ones, and there is nothing to explain.
+    expect(said(legend({ measure: 'total', period: 'week', target: 5 }))).toEqual([]);
+  });
+
+  test('a 0 is explained only where there is one, and so are the Timeline’s events', () => {
+    expect(texts(legend(null, { events: true, changes: false }))).toEqual([
+      'A 0: an empty day has no mark',
+      'From your Timeline',
+    ]);
+    const weeks = capsules(cups(null), '2026-11-23', 'week').amounts!;
+    expect(texts(amountLegend(weeks, { events: false, changes: false }))).toEqual([]);
+  });
+
+  test('its lines in words, its axis whole where every value is, and what it is measured in', () => {
+    const input = (s: Shown, gran: 'day' | 'week' = 'day') => {
+      const main = capsules(s, '2026-11-23', gran);
+      return amountInput(main, main.amounts!);
+    };
+    expect(input(cups({ target: 1, ideal: 2 }))).toMatchObject({
+      whole: true,
+      most: null,
+      words: { goal: 'goal 1 cups a day', ideal: 'ideal 2 cups' },
+    });
+    const units = [cups(null), cups(null, null), cups(null, 'h')].map((s) => amountUnit(s, TODAY));
+    expect(units).toEqual(['cups', 'times', 'hours']);
+    seedStore(statsLog());
+    expect(input(shown('gym'), 'week')).toMatchObject({ most: 7, words: { goal: 'goal 2 days a week' } });
+    expect(amountUnit(shown('gym'), TODAY)).toBe('days done');
   });
 });
 
@@ -145,8 +210,7 @@ describe('what the dots mean', () => {
     expect(levels(true, 'default').slice(0, 3)).toEqual(['A day without', 'Low', 'High']);
   });
 
-  test('an amount is one mark, and what isn’t in the range isn’t explained', () => {
-    expect(texts(legend(shown('coffee')))).toEqual(['The bigger the dot, the more']);
+  test('what isn’t in the range isn’t explained', () => {
     expect(texts(legend(shown('gym')))).not.toContain('Skipped');
   });
 });

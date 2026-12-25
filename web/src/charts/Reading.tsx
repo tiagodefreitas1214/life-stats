@@ -1,16 +1,9 @@
 // Reading a chart, one place at a time (docs/specs/design.md, "Reading a day"): the mouse, a finger or the arrow keys
 // choose a place, and a label beside it says what it is. The place never jumps: it is always the nearest one, and the
-// label keeps to one side of it. A press holds it still, so the button in the label can be reached; another press on
-// the chart moves it, and Escape or a press outside lets it go.
+// label never covers its mark nor leaves the card. A press holds it still, so the button in the label can be reached;
+// another press on the chart moves it, and Escape or a press outside lets it go.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-
-export interface Anchor {
-  /** The middle of the place, and how far the label keeps from it, in pixels of the chart. */
-  x: number;
-  half: number;
-  /** Where the label's top would be, before it is kept inside. */
-  y: number;
-}
+import { placeLabel, type Spot } from './labelPlace';
 
 interface Props {
   /** What the chart shows, for a screen reader: it is a slider over its places. */
@@ -18,7 +11,8 @@ interface Props {
   count: number;
   /** The place under a point of the chart, or null for none near. */
   at: (box: HTMLElement, x: number, y: number) => number | null;
-  anchor: (box: HTMLElement, i: number) => Anchor | null;
+  /** How far down the label is while it is beside its place; where the place's own mark is, without it. */
+  labelTop?: number;
   /** The place an arrow key goes to from `i`. */
   step?: (i: number, key: string) => number | null;
   spoken: (i: number) => string;
@@ -43,7 +37,7 @@ export function Reading(p: Props) {
   const card = useRef<HTMLDivElement>(null);
   const [i, setI] = useState<number | null>(null);
   const [held, setHeld] = useState(false);
-  const { count, anchor } = p;
+  const { count, labelTop } = p;
   const here = i !== null && i < count ? i : null;
 
   const letGo = useCallback(() => {
@@ -59,15 +53,22 @@ export function Reading(p: Props) {
     return () => document.removeEventListener('pointerdown', outside);
   }, [here, letGo]);
 
-  // Placed once its size is known, before the browser paints: on the side with more room, inside the chart.
+  // Placed once its size is known, before the browser paints: beside the marks of the place (`data-pointed`), or over or
+  // under them where there is no room, up to the edges of the card round the chart.
   useLayoutEffect(() => {
     const [area, label] = [box.current, card.current];
-    const a = area && label && here !== null ? anchor(area, here) : null;
-    if (!area || !label || !a) return;
-    const right = a.x < area.clientWidth / 2;
-    const left = right ? a.x + a.half : a.x - a.half - label.offsetWidth;
-    label.style.left = Math.max(0, Math.min(area.clientWidth - label.offsetWidth, left)) + 'px';
-    label.style.top = Math.max(0, Math.min(area.clientHeight - label.offsetHeight, a.y)) + 'px';
+    if (!area || !label || here === null) return;
+    const at = area.getBoundingClientRect();
+    const round = (area.closest('.mainchart') ?? area).getBoundingClientRect();
+    const marks = [...area.querySelectorAll('[data-pointed]')].map((mark): Spot => {
+      const { left, top, width, height } = mark.getBoundingClientRect();
+      return { left: left - at.left, top: top - round.top, width, height };
+    });
+    const room = { width: area.clientWidth, height: round.height };
+    const beside = labelTop === undefined ? undefined : labelTop + at.top - round.top;
+    const { left, top } = placeLabel(marks, { width: label.offsetWidth, height: label.offsetHeight }, room, beside);
+    label.style.left = left + 'px';
+    label.style.top = top - (at.top - round.top) + 'px';
   });
 
   const nearest = (e: { clientX: number; clientY: number }): number | null => {

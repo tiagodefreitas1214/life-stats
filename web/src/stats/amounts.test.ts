@@ -206,6 +206,14 @@ describe('“So far”', () => {
     expect(soFar!.crossed).toBe(8); // September
   });
 
+  test('a metric that began within the range has no total before it, and grows from its first day', () => {
+    const s = amount({ '2026-12-10': 2, '2026-12-12': 1 }, null, {}, () => {}, '2026-12-10');
+    const { points } = amountsOf(s, DEC(), 'day')!.soFar!;
+    expect(points.slice(7, 12).map((p) => p.total)).toEqual([null, null, 2, 2, 3]);
+    const year = amountsOf(s, YEAR(), 'month')!.soFar!;
+    expect(year.points.map((p) => p.total)).toEqual([...Array<null>(11).fill(null), 3]);
+  });
+
   test('two picked dates about as long as a month have it, and longer or shorter ones don’t', () => {
     const s = amount(on(listDays(START, '2026-12-23'), 1), WEEKLY);
     const has = (from: Day, to: Day) => amountsOf(s, rangeOf('custom', '', from, to), 'day')!.soFar !== null;

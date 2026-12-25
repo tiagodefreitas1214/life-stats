@@ -180,8 +180,7 @@
     "daysRated_one": "{{count}} day rated",
     "daysRated_other": "{{count}} days rated",
     "daysLogged_one": "{{count}} day logged",
-    "daysLogged_other": "{{count}} days logged",
-    "weekOf": "Week of {{date}}"
+    "daysLogged_other": "{{count}} days logged"
   },
   "axis": {
     "level": "level",
@@ -192,6 +191,9 @@
     "daysPerWeek": "days a week",
     "daysDonePerWeek": "days done a week",
     "hours": "hours",
+    "days": "days",
+    "daysDone": "days done",
+    "slips": "slips",
     "averagePerDay": "{{unit}} a day",
     "rating": "{{min}} to {{max}}",
     "averageRating": "average, {{min}} to {{max}}"
@@ -453,7 +455,8 @@
     "by": {
       "day": "Day",
       "week": "Week",
-      "month": "Month"
+      "month": "Month",
+      "year": "Year"
     }
   },
   "previous": {
@@ -608,13 +611,13 @@
     "eachDay": "Each day",
     "spread": "Lowest to highest day",
     "kept": "Last value kept, not measured",
-    "month": "The month",
     "monthAverage": "The month’s average",
     "event": "From your Timeline",
     "change": "Measured another way from here",
     "without": "A day without",
     "none": "None",
-    "amount": "The bigger the dot, the more",
+    "band": "Where you want to be",
+    "zero": "A 0: an empty day has no mark",
     "skipped": "Skipped",
     "notAsked": "Not asked for"
   },

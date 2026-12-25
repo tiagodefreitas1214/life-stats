@@ -57,8 +57,7 @@ function marksOf(d: PlacedDot, layout: DotLayout, most: number): [string, number
   const inner = Math.max(most * 0.28, (most - (week ? most * 0.24 : 1.9)) * d.size);
   switch (d.dot) {
     case 'full':
-    case 'amount':
-      return [['full', most * (d.dot === 'full' ? 1 : Math.max(d.size, 0.4))]];
+      return [['full', most]];
     case 'level':
       if (most < SMALL) return [['full', most * Math.max(0.55, Math.sqrt(d.size))]];
       return d.size >= 1 ? [['full', most]] : [['level', ring], ['full', inner]]; // prettier-ignore

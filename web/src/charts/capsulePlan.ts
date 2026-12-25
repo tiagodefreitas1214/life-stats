@@ -1,7 +1,8 @@
 // Where each capsule of an amount goes, with no DOM (docs/specs/design.md, "Amounts that add up"): from zero, as tall as
 // it is worth, the goal's line of dots across them and the soft band of "stay between". The cards and the main chart
 // draw the same plan, each in its own size.
-import type { Capsule } from '../stats/amounts';
+import type { GoalLine } from '../stats';
+import type { Capsule, SoFar } from '../stats/amounts';
 
 export interface Box {
   x: number;
@@ -20,6 +21,8 @@ export interface CapsulePlan {
   marks: ((Box & { zero: boolean }) | null)[];
   /** The line of dots at the goal, a path; '' without one. */
   line: string;
+  /** The ideal's own, drawn on the main chart only. */
+  ideal: string;
   /** "Stay between", from one value to the other. */
   band: Box[];
 }
@@ -35,13 +38,15 @@ interface Room {
   height: number;
   /** The widest a capsule gets, however few there are. */
   widest: number;
+  /** From where to where the height goes, for a chart with an axis; else as high as its tallest. */
+  scale?: { lo: number; hi: number };
 }
 
-export function capsulePlan(capsules: readonly Capsule[], { width, height, widest }: Room): CapsulePlan {
+export function capsulePlan(capsules: readonly Capsule[], { width, height, widest, scale }: Room): CapsulePlan {
   const step = width / capsules.length;
   const wide = Math.min(widest, Math.max(step * CAPSULE.share, Math.min(CAPSULE.least, step - 1)));
   const all = capsules.flatMap((c) => [c.value ?? 0, c.line?.goal ?? 0, c.line?.high ?? 0]);
-  const [lo, hi] = [Math.min(0, ...all), Math.max(0, ...all)];
+  const { lo, hi } = scale ?? { lo: Math.min(0, ...all), hi: Math.max(0, ...all) };
   const span = hi - lo || 1;
   const y = (v: number) => 1 + (height - 1) * (1 - (v - lo) / span);
   const base = y(0);
@@ -60,25 +65,64 @@ export function capsulePlan(capsules: readonly Capsule[], { width, height, wides
     return { x: middle - wide / 2, y: value > 0 ? base - tall : base, width: wide, height: tall, zero: false };
   });
 
-  let line = '';
-  const band: Box[] = [];
-  let at: number | null = null;
-  capsules.forEach((c, i) => {
-    if (!c.line) {
-      at = null;
-      return;
-    }
-    const [x, top] = [i * step, y(c.line.goal)];
-    // A goal that stays the same is one stretch; one that changes steps.
-    line += at === c.line.goal ? `H${round(x + step)}` : `M${round(x)} ${round(top)}H${round(x + step)}`;
-    at = c.line.goal;
-    if (c.line.high === null) return;
-    const upper = y(c.line.high);
-    line += `M${round(x)} ${round(upper)}H${round(x + step)}`;
-    at = null;
-    band.push({ x, y: upper, width: step, height: top - upper });
-  });
-  return { step, base, y, marks, line, band };
+  /** Across the places that have this number: one that stays the same is one stretch, and one that changes steps. */
+  const across = (pick: (line: GoalLine) => number | null): string => {
+    let d = '';
+    let before: number | null = null;
+    capsules.forEach((c, i) => {
+      const v = c.line && pick(c.line);
+      if (v !== null)
+        d += before === v ? `H${round((i + 1) * step)}` : `M${round(i * step)} ${round(y(v))}H${round((i + 1) * step)}`;
+      before = v;
+    });
+    return d;
+  };
+  const band = capsules.flatMap(({ line }, i): Box[] =>
+    line && line.high !== null
+      ? [{ x: i * step, y: y(line.high), width: step, height: y(line.goal) - y(line.high) }]
+      : [],
+  );
+  return {
+    step,
+    base,
+    y,
+    marks,
+    line: across((l) => l.goal) + across((l) => l.high),
+    ideal: across((l) => l.ideal),
+    band,
+  };
+}
+
+/** "So far", the total growing: its line, what is under it, and where its goal and its ideal are. */
+export interface GrowPlan {
+  step: number;
+  y: (v: number) => number;
+  path: string;
+  area: string;
+  goal: number | null;
+  ideal: number | null;
+}
+
+/** From zero where its first day begins, each day's total at the day's end. */
+export function growPlan({ points, line }: SoFar, { width, height, scale }: Omit<Room, 'widest'>): GrowPlan {
+  const step = width / points.length;
+  const totals = points.flatMap((p) => (p.total === null ? [] : [p.total]));
+  const first = Math.max(
+    0,
+    points.findIndex((p) => p.total !== null),
+  ); // the metric may have begun later than the range
+  const lo = scale?.lo ?? Math.min(0, ...totals);
+  const hi = scale?.hi ?? Math.max(line?.goal ?? 0, ...totals, lo + 1e-9);
+  // With an axis its numbers are where they say; without one, the line keeps clear of the edge.
+  const edge = scale ? 0 : 2;
+  const y = (v: number) => edge + (height - 2 * edge) * (1 - (v - lo) / (hi - lo));
+  const left = round(first * step);
+  const path = totals.reduce(
+    (d, v, i) => d + `L${round((first + i + 1) * step)} ${round(y(v))}`,
+    `M${left} ${round(y(0))}`,
+  );
+  const at = (v: number | null | undefined) => (v === null || v === undefined ? null : round(y(v)));
+  return { step, y, path, area: `${path}V${round(y(lo))}H${left}Z`, goal: at(line?.goal), ideal: at(line?.ideal) };
 }
 
 export const round = (n: number): number => Math.round(n * 100) / 100;

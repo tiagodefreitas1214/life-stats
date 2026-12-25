@@ -90,12 +90,12 @@ export interface LinePlan {
 }
 
 /** Below this width the lines' words lie on the chart, not beside it, as on a phone. */
-const NARROW = 480;
+export const NARROW = 480;
 
 const some = (v: number | null | undefined): v is number => v !== null && v !== undefined;
 
 /** The width a text takes, near enough to leave it room. */
-const widthOf = (text: string, scale: number) => text.length * 6.7 * scale;
+export const widthOf = (text: string, scale: number) => text.length * 6.7 * scale;
 
 export function linePlan(o: PlanInput): LinePlan {
   const { width: W, height: H, text, list, slots } = o;
@@ -356,7 +356,11 @@ function guideWords(g: GoalLine, labels: LineInput['labels']): Word[] {
 }
 
 /** Where the words of two lines go so neither covers the other: beside their line, or on it, one above and one below. */
-function placeWords(words: (Word & { y: number })[], inside: boolean, text: number): (Word & { at: number })[] {
+export function placeWords<T extends { y: number }>(
+  words: readonly T[],
+  inside: boolean,
+  text: number,
+): (T & { at: number })[] {
   const sorted = [...words].sort((a, b) => a.y - b.y);
   const [up, down] = sorted;
   if (!up) return [];

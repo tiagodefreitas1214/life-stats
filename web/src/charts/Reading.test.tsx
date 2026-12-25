@@ -16,7 +16,7 @@ beforeEach(() => {
         name="Sleep"
         count={5}
         at={(_, x) => (x < 0 ? null : Math.min(4, Math.floor(x / 10)))}
-        anchor={(_, i) => ({ x: i * 10, half: 18, y: 0 })}
+        labelTop={0}
         spoken={(i) => 'day ' + (i + 1)}
         label={(i) => (
           <button type="button" onClick={inLabel}>

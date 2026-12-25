@@ -30,7 +30,7 @@ import {
 } from './place';
 import { previousRange, type RangeShown } from './range';
 import { RangeBar } from './RangeBar';
-import { chartGran } from './series';
+import { chartGran, granOffered, type ChartOf } from './series';
 import type { CardRoom } from './cards';
 import { StatCards } from './StatCards';
 
@@ -65,6 +65,7 @@ export function StatsView({ open }: { open: boolean }) {
   const place = useSyncExternalStore(subscribePlace, getPlace);
   const narrow = usePhone();
   const wide = useWide();
+  const room: CardRoom = narrow ? 'phone' : wide ? 'wide' : 'middle';
   const [drawn, setDrawn] = useState<Drawn | null>(null);
 
   // Drawn while the tab is open, when the log, the language or the place changes; while a picked date is still
@@ -83,7 +84,7 @@ export function StatsView({ open }: { open: boolean }) {
   }, [open, drawn]);
 
   // Planned once per drawing: the range's own bar says how the chart groups its days.
-  const charted = useMemo(() => (drawn && loggedYet() ? chartOf(drawn, narrow) : null), [drawn, narrow]);
+  const charted = useMemo(() => (drawn && loggedYet() ? chartOf(drawn, room) : null), [drawn, room]);
 
   if (!drawn || !DEFS) return null;
   const { basis } = drawn;
@@ -106,6 +107,8 @@ export function StatsView({ open }: { open: boolean }) {
         </Empty>
       </>
     );
+  // Before the metric's first day there is no chart, and the bar still says how its days would be.
+  const none: ChartOf = { range: basis.range, alone: null, room };
   return (
     <>
       <div className="viewhead">
@@ -114,23 +117,23 @@ export function StatsView({ open }: { open: boolean }) {
       <RangeBar
         place={place}
         shown={basis.range}
-        gran={charted?.main?.gran ?? chartGran(place.gran, basis.range.from, basis.range.to, narrow)}
-        narrow={narrow}
+        gran={charted?.main?.gran ?? chartGran(place.gran, none)}
+        offered={charted?.main?.offered ?? (['day', 'week', 'month'] as const).filter((g) => granOffered(g, none))}
       />
       {/* something is logged, so there is a metric */}
       {charted ? (
         <>
           <Chart basis={basis} charted={charted} />
-          <UnderChart basis={basis} room={narrow ? 'phone' : wide ? 'wide' : 'middle'} />
+          <UnderChart basis={basis} room={room} />
         </>
       ) : null}
     </>
   );
 }
 
-function chartOf({ basis, place }: Drawn, narrow: boolean): Charted | null {
+function chartOf({ basis, place }: Drawn, room: CardRoom): Charted | null {
   const m = chartedMetric();
-  return m ? chartedOver(basis.range, m, comparedMetric(), place.gran, narrow) : null;
+  return m ? chartedOver(basis.range, m, comparedMetric(), place.gran, room) : null;
 }
 
 /** Show one metric in the main chart and bring the chart into view. */

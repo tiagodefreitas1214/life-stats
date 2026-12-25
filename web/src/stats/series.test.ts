@@ -5,9 +5,12 @@ import { shownOf, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
 import { defOf, seedMetrics, seedStore } from '../testing/fixtures';
 import { loggedOn, TestMetric, typed } from '../testing/metric';
+import type { Day } from '../model/types';
 import { addDays, listDays } from '../util';
-import { statsLog } from './fixtures';
-import { chartGran, granOffered, hasValues, mainSeries, seriesOf } from './series';
+import type { CardRoom } from './cards';
+import { between, statsLog } from './fixtures';
+import { shownRange, type NamedRange } from './range';
+import { chartGran, granOffered, hasValues, mainSeries, seriesOf, type LineSeries } from './series';
 
 const TODAY = '2026-12-08'; // a Tuesday
 const shown = (key: string): Shown => shownOf(defOf(key), TODAY)!;
@@ -19,26 +22,60 @@ beforeEach(() => {
 });
 
 describe('by day, week or month', () => {
+  const over = (from: Day, to: Day, room: CardRoom = 'wide', alone: Shown | null = null) => ({
+    range: between(from, to),
+    alone,
+    room,
+  });
+
   test('a range starts with its days up to three months, its weeks up to a year, its months beyond', () => {
-    expect(chartGran(null, '2026-12-07', TODAY)).toBe('day');
-    expect(chartGran(null, '2026-10-01', '2026-12-31')).toBe('day'); // the longest three months
-    expect(chartGran(null, '2026-07-01', TODAY)).toBe('week');
-    expect(chartGran(null, '2024-01-01', '2024-12-31')).toBe('week'); // a leap year
-    expect(chartGran(null, '2025-01-01', TODAY)).toBe('month');
+    expect(chartGran(null, over('2026-12-07', TODAY))).toBe('day');
+    expect(chartGran(null, over('2026-10-01', '2026-12-31'))).toBe('day'); // the longest three months
+    expect(chartGran(null, over('2026-07-01', TODAY))).toBe('week');
+    expect(chartGran(null, over('2024-01-01', '2024-12-31'))).toBe('week'); // a leap year
+    expect(chartGran(null, over('2025-01-01', TODAY))).toBe('month');
   });
 
   test('a grouping picked stays while the range can show it', () => {
-    expect(chartGran('month', '2026-11-20', TODAY)).toBe('month');
-    expect(chartGran('month', '2026-12-01', TODAY)).toBe('day'); // one month alone
-    expect(chartGran('week', '2026-12-07', TODAY)).toBe('day'); // one week alone
-    expect(chartGran('week', '2026-12-05', TODAY)).toBe('week');
-    expect(granOffered('day', '2020-01-01', TODAY, false)).toBe(true);
+    expect(chartGran('month', over('2026-11-20', TODAY))).toBe('month');
+    expect(chartGran('month', over('2026-12-01', TODAY))).toBe('day'); // one month alone
+    expect(chartGran('week', over('2026-12-07', TODAY))).toBe('day'); // one week alone
+    expect(chartGran('week', over('2026-12-05', TODAY))).toBe('week');
+    expect(granOffered('day', over('2020-01-01', TODAY))).toBe(true);
   });
 
   test('on a phone single days go up to six months, never a year', () => {
-    expect(granOffered('day', '2026-07-01', '2026-12-31', true)).toBe(true);
-    expect(granOffered('day', '2026-01-01', TODAY, true)).toBe(false);
-    expect(chartGran('day', '2026-01-01', TODAY, true)).toBe('week');
+    expect(granOffered('day', over('2026-07-01', '2026-12-31', 'phone'))).toBe(true);
+    expect(granOffered('day', over('2026-01-01', TODAY, 'phone'))).toBe(false);
+    expect(chartGran('day', over('2026-01-01', TODAY, 'phone'))).toBe('week');
+  });
+
+  test('an amount starts by the design’s table; a year is by month from its first day on', () => {
+    const start = (range: NamedRange, from = '2025-01-01', room: CardRoom = 'wide') =>
+      chartGran(null, {
+        range: shownRange({ range, at: '', from: '', to: '' }, TODAY, from)!,
+        alone: shown('coffee'),
+        room,
+      });
+    const ranges: NamedRange[] = ['week', 'month', '3m', '6m', 'year', '12m', 'all'];
+    expect(ranges.map((r) => start(r))).toEqual(['day', 'day', 'week', 'week', 'month', 'month', 'month']);
+    expect(start('year', '2026-12-01')).toBe('month'); // eight days of it
+    expect(start('all', '2026-11-20')).toBe('day'); // a log's first weeks
+  });
+
+  test('no grouping is offered that would make a capsule narrower than 3 px, and the next one takes its place', () => {
+    const chart = (from: Day, room: CardRoom, key = 'coffee') => over(from, TODAY, room, shown(key));
+    const offered = (from: Day, room: CardRoom, key?: string) =>
+      (['day', 'week', 'month'] as const).filter((g) => granOffered(g, chart(from, room, key)));
+    expect(offered('2026-10-01', 'wide')).toEqual(['day', 'week', 'month']);
+    expect(offered('2026-10-01', 'phone')).toEqual(['week', 'month']); // 69 days
+    expect(offered('2026-01-01', 'wide')).toEqual(['week', 'month']);
+    expect(offered('2020-01-01', 'phone')).toEqual([]);
+    expect(chartGran(null, chart('2020-01-01', 'phone'))).toBe('year');
+    expect(chartGran('month', chart('2020-01-01', 'phone'))).toBe('year');
+    // A yes or no has its calendar by day whatever the width, and capsules by week and by month.
+    expect(offered('2026-08-01', 'phone', 'gym')).toEqual(['day', 'week', 'month']);
+    expect(offered('2020-01-01', 'wide', 'gym')).toEqual(['day', 'month']);
   });
 });
 
@@ -153,29 +190,40 @@ test('a goal by month: each month has its own average and result over the chart,
 
 describe('the chart', () => {
   test('starts on the metric’s first day, and there is none before it', () => {
-    const chart = mainSeries('2026-10-01', TODAY, [shown('sleep')], null)!;
+    const chart = mainSeries(between('2026-10-01', TODAY), [shown('sleep')], null)!;
     expect(chart.start).toBe('2026-11-01');
     expect(chart.gran).toBe('day'); // by its own 38 days, not by the range's
-    expect(mainSeries('2026-10-01', TODAY, [shown('screen')], null)?.list.some(hasValues)).toBeFalsy();
-    expect(mainSeries('2026-10-01', '2026-10-31', [shown('sleep')], null)).toBeNull();
+    const none = mainSeries(between('2026-10-01', TODAY), [shown('screen')], null);
+    expect(none && hasValues(none)).toBeFalsy();
+    expect(mainSeries(between('2026-10-01', '2026-10-31'), [shown('sleep')], null)).toBeNull();
   });
 
-  test('things done on days are a calendar by day, a line by week, and averages always a line', () => {
-    const calendar = (key: string, gran: 'day' | 'week') =>
-      mainSeries('2026-11-02', TODAY, [shown(key)], gran)!.calendar;
-    expect(['gym', 'coffee', 'anger', 'sleep', 'happy'].map((k) => calendar(k, 'day'))).toEqual([
-      true,
-      true,
-      true,
-      false,
-      false,
-    ]);
-    expect(calendar('gym', 'week')).toBe(false);
+  test('an amount is in capsules, a yes or no and levels a calendar by day, and an average always a line', () => {
+    const kinds = (gran: 'day' | 'week') =>
+      ['gym', 'coffee', 'anger', 'sleep', 'happy'].map(
+        (key) => mainSeries(between('2026-11-02', TODAY), [shown(key)], gran)!.kind,
+      );
+    expect(kinds('day')).toEqual(['calendar', 'amounts', 'calendar', 'line', 'line']);
+    expect(kinds('week')).toEqual(['amounts', 'amounts', 'amounts', 'line', 'line']);
+  });
+
+  test('all time and 12 months start with the metric; a month and a year keep their whole frame', () => {
+    const first = (range: NamedRange) => {
+      const main = mainSeries(
+        shownRange({ range, at: '', from: '', to: '' }, TODAY, '2025-01-01')!,
+        [shown('coffee')],
+        null,
+      );
+      return main?.kind === 'amounts' ? main.amounts!.capsules[0]!.first : null;
+    };
+    expect(first('all')).toBe('2026-11-01'); // its first day, in a log that is older
+    expect(first('12m')).toBe('2026-11-01');
+    expect(first('year')).toBe('2026-01-01');
   });
 
   test('beside another metric, a yes or no by day is its last 7 days, never single days as a line', () => {
-    const chart = mainSeries('2026-11-09', TODAY, [shown('sleep'), shown('gym')], null)!;
-    expect(chart.calendar).toBe(false);
+    const chart = mainSeries(between('2026-11-09', TODAY), [shown('sleep'), shown('gym')], null) as LineSeries;
+    expect(chart.kind).toBe('line');
     const [sleep, gym] = chart.list;
     expect(sleep!.buckets.map((b) => b.key)).toEqual(gym!.buckets.map((b) => b.key));
     // Mondays and Thursdays: two days in any seven, from the first day on.

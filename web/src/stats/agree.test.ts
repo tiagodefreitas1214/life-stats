@@ -13,6 +13,7 @@ import { SETTING_OPTIONS } from '../settings/options';
 import { goalSummary, shownOf } from '../stats';
 import { fakeToday } from '../testing/clock';
 import { seedStore } from '../testing/fixtures';
+import { between } from './fixtures';
 import { placeRead } from './read';
 import { mainSeries } from './series';
 
@@ -40,12 +41,13 @@ test(
       if (!s || !goal || goal.direction === 'none' || goal.every_days !== null) continue;
       const period = judgedOver(goal);
       if (period === 'year') continue;
-      const chart = mainSeries(from, TODAY, [s], period)!;
+      const chart = mainSeries(between(from, TODAY), [s], period)!;
       expect(chart.gran).toBe(period);
       // The days of a yes or no asked for each day are said once: "19 of 21 days".
       const text = goalSummary(s, from, TODAY)!.text;
       const card = numbers(text, /goal met (?:in|on) (\d+) of (\d+)/i) ?? numbers(text, /^(\d+) of (\d+) days/);
-      const read = chart.list[0]!.buckets.map((_, i) => placeRead(chart.list, i).metrics[0]!);
+      const places = chart.kind === 'amounts' ? chart.amounts!.capsules : chart.list[0]!.buckets;
+      const read = places.map((_, i) => placeRead(chart, i).metrics[0]!);
       const undecided = (l: { text: string }) => l.text === t('series.undecided');
       const over = read.filter((r) => (r.mark ? !r.mark.open : r.lines.some(undecided)));
       const met = (r: (typeof read)[number]) => r.mark?.status === 'ok' || r.mark?.status === 'good';

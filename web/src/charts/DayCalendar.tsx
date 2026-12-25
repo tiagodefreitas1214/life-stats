@@ -1,4 +1,4 @@
-// The main chart of things done on days, by day (stats/calendar.ts plans it): one calendar with a week per row, or a
+// The main chart of a yes or no and of levels, by day (stats/calendar.ts plans it): one calendar with a week per row, or a
 // small month beside another. It is laid out by the browser, so its words grow with the text size and it fits any
 // width; style.css has the sizes of the dots.
 import { memo, type CSSProperties, type ReactNode } from 'react';
@@ -49,12 +49,6 @@ export function DayCalendar({ calendar, name, spoken, label, onOpen }: Props) {
         const day = dayAt(box, x, y);
         const i = day === null ? -1 : days.indexOf(day);
         return i < 0 ? null : i;
-      }}
-      anchor={(box, i) => {
-        const cell = box.querySelector<HTMLElement>(`[data-day="${days[i]}"]`);
-        if (!cell) return null;
-        const [a, b] = [box.getBoundingClientRect(), cell.getBoundingClientRect()];
-        return { x: b.left - a.left + b.width / 2, half: b.width / 2 + 8, y: b.top - a.top - 12 };
       }}
       // Up and down go a week, as the rows do.
       step={(i, key) => (key === 'ArrowUp' ? i - 7 : key === 'ArrowDown' ? i + 7 : null)}
@@ -170,6 +164,7 @@ function Cell({ d, on, dated }: { d: DayDot | null; on: boolean; dated?: boolean
     <span
       className="daycell"
       data-day={d.off ? undefined : d.day}
+      data-pointed={on || undefined}
       data-off={d.off || undefined}
       data-outside={d.outside || undefined}
       data-joined={d.joined || undefined}
@@ -181,14 +176,14 @@ function Cell({ d, on, dated }: { d: DayDot | null; on: boolean; dated?: boolean
           {fmtDate(d.day, first && d.outside ? { day: 'numeric', month: 'short' } : { day: 'numeric' })}
         </span>
       ) : null}
-      <Dot dot={d.dot} size={d.size} text={dated ? d.text : ''} />
+      <Dot dot={d.dot} size={d.size} />
       {d.event ? <span className="diamond" /> : null}
     </span>
   );
 }
 
 /** A day's mark; also in the legend. */
-export function Dot({ dot, size = 0, text = '' }: { dot: DayDot['dot']; size?: number; text?: string }) {
+export function Dot({ dot, size = 0 }: { dot: DayDot['dot']; size?: number }) {
   if (dot === 'none') return <span className="dot" />;
   if (dot === 'paused' || dot === 'skipped')
     return (
@@ -198,9 +193,7 @@ export function Dot({ dot, size = 0, text = '' }: { dot: DayDot['dot']; size?: n
     );
   return (
     <span className="dot" data-dot={dot}>
-      <span className="ink" style={{ '--share': size } as CSSProperties}>
-        {text}
-      </span>
+      <span className="ink" style={{ '--share': size } as CSSProperties} />
     </span>
   );
 }

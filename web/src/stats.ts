@@ -52,9 +52,7 @@ import {
   fmt,
   fmt1,
   listDays,
-  longDate,
   mean,
-  monthName,
   monthOf,
   monthShort,
   numText,
@@ -668,8 +666,6 @@ export function bucketsOf(from: string, to: string, gran: Gran): Bucket[] {
 }
 
 export const bucketShort = (b: Bucket, gran: Gran): string => (gran === 'month' ? monthShort(b.key) : shortDate(b.key));
-export const bucketLong = (b: Bucket, gran: Gran): string =>
-  gran === 'day' ? longDate(b.key) : gran === 'week' ? t('stat.weekOf', { date: shortDate(b.key) }) : monthName(b.key);
 
 export interface BucketValue {
   v: number | null;

@@ -8,22 +8,22 @@ import { UiIcon } from '../icons/UiIcon';
 import { IconButton } from '../parts/Button';
 import { Choice } from '../parts/choices';
 import type { Gran } from '../stats';
+import type { AmountGran } from './amounts';
 import { excerpt, shortDate } from '../util';
 import { chooseDates, chooseGran, chooseRange, goToRange, pickingDates, stepFrom, type StatsPlace } from './place';
 import { RANGES, rangeLabel, type NamedRange, type RangeShown } from './range';
-import { granOffered } from './series';
 
 const GRANS: readonly Gran[] = ['day', 'week', 'month'];
 
 interface Props {
   place: StatsPlace;
   shown: RangeShown;
-  /** The grouping of the chart now, and whether the screen is a phone's. */
-  gran: Gran;
-  narrow: boolean;
+  /** The grouping of the chart now, and those its range has room for. */
+  gran: AmountGran;
+  offered: readonly Gran[];
 }
 
-export function RangeBar({ place, shown, gran, narrow }: Props) {
+export function RangeBar({ place, shown, gran, offered }: Props) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const label = rangeLabel(shown, today());
@@ -64,15 +64,16 @@ export function RangeBar({ place, shown, gran, narrow }: Props) {
         </button>
         {arrow(1)}
       </div>
-      <Choice<Gran>
+      <Choice<AmountGran>
         label={t('range.groupBy')}
-        options={GRANS.map((value) => ({
+        // By year only where even the months have no room: nobody picks it, but it is what the chart shows.
+        options={[...GRANS, ...(gran === 'year' ? [gran] : [])].map((value) => ({
           value,
           text: t('range.by.' + value),
-          disabled: value !== gran && !granOffered(value, shown.from, shown.to, narrow),
+          disabled: value !== gran && !offered.some((g) => g === value),
         }))}
         value={gran}
-        onChange={chooseGran}
+        onChange={(value) => value !== 'year' && chooseGran(value)}
       />
       <div id={panel} className="rangebar-pick" hidden={!open}>
         {open ? <Dates place={place} shown={shown} /> : null}

@@ -222,7 +222,7 @@ export function dotsFor(s: Shown, range: RangeShown): DotDrawing | null {
 export function loggingDots(all: readonly (boolean | undefined)[], range: RangeShown): DotDrawing {
   const running = range.to === today() && all.at(-1) === false;
   const days = running ? [...all.slice(0, -1), undefined] : all;
-  const marks = days.map((v): Dot => ({ dot: v ? 'full' : v === false ? 'tiny' : 'none', size: v ? 1 : 0, text: '' }));
+  const marks = days.map((v): Dot => ({ dot: v ? 'full' : v === false ? 'tiny' : 'none', size: v ? 1 : 0 }));
   const done = days.map((v) => (v === undefined ? null : v ? 1 : 0));
   return drawn({ start: range.from, marks, done, slips: false, step: () => null, waits: true }, range);
 }

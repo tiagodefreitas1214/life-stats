@@ -7,7 +7,8 @@ import { fakeToday } from '../testing/clock';
 import { defOf, seedMetrics, seedStore } from '../testing/fixtures';
 import { loggedOn, picked, TestMetric, typed } from '../testing/metric';
 import { addDays, listDays } from '../util';
-import { calendarOf, type Calendar, type DayDot } from './calendar';
+import { amountsOf } from './amounts';
+import { calendarOf, totalsUnder, type Calendar, type DayDot } from './calendar';
 import { statsLog } from './fixtures';
 
 const TODAY = '2026-12-08'; // a Tuesday
@@ -74,28 +75,57 @@ test('yes days in a row are joined within their week, and never to a day outside
   expect(joined.map((d) => d.day)).toEqual(['2026-12-02', '2026-12-05', '2026-12-06']);
 });
 
-test('an amount is a bigger dot the more there was, against the most in the range; 0 is a tiny one', () => {
-  const m = new TestMetric({ name: 'Coffee', summary: 'total' });
-  const v = m.version('2026-11-30', { unit: 'cups' });
-  const of4 = (cups: number[]) => {
+describe('under the capsules of an amount', () => {
+  /** Cups a day from Monday 26 October, two on each, with a goal. */
+  const cups = (goal: Parameters<TestMetric['goal']>[1] | null) => {
+    const m = new TestMetric({ name: 'Coffee', summary: 'total' });
+    const v = m.version('2026-10-26', { unit: 'cups' });
+    if (goal) m.goal('2026-10-26', goal);
     seedMetrics(
       [m],
-      cups.map((x, i) => loggedOn(addDays('2026-11-30', i), [m, typed(v, x)])),
+      listDays('2026-10-26', TODAY).map((d) => loggedOn(d, [m, typed(v, 2)])),
     );
-    return month(of(m));
+    return of(m);
   };
-  // Monday 30 November is out of the range: it doesn't make the others small.
-  const c = of4([40, 1, 4, 0, 3]);
-  expect(dot(c, '2026-12-02')).toMatchObject({ dot: 'amount', size: 1, text: '4' });
-  expect(dot(c, '2026-12-01').size).toBeCloseTo(0.5); // a quarter of it: half as wide, so a quarter of the ink
-  expect(dot(c, '2026-12-03')).toMatchObject({ dot: 'tiny', text: '' });
-  expect(dot(c, '2026-11-30').size).toBe(1);
-  expect(c.weeks![0]!.tally).toMatchObject({ text: '48 cups', short: '48' });
+  const under = (s: Shown, from: Day, to: Day, gran: 'day' | 'week') =>
+    totalsUnder(s, amountsOf(s, { range: 'custom', from, to, first: from, last: to }, gran)!);
 
-  // The numbers are in the dots only where every one of them has room: 2.5 of 4 is too narrow, so none is written.
-  const texts = (cal: Calendar) => dots(cal).flatMap((d) => (d.dot === 'amount' && !d.outside ? [d.text] : []));
-  expect(texts(c)).toEqual(['1', '4', '3']);
-  expect(texts(of4([40, 1, 4, 0, 2.5]))).toEqual(['', '', '']);
+  test('each week’s total with its sign, whole even where the range cuts the week', () => {
+    const s = cups({ measure: 'total', direction: 'at_most', period: 'week', target: 13 });
+    const [weeks] = under(s, '2026-11-01', '2026-11-30', 'day');
+    expect(weeks!.map((w) => [w.from, w.to, w.cutStart, w.cutEnd])).toEqual([
+      [0, 1, true, false], // Sunday 1 November alone
+      [1, 8, false, false],
+      [8, 15, false, false],
+      [15, 22, false, false],
+      [22, 29, false, false],
+      [29, 30, false, true],
+    ]);
+    expect(weeks![0]!.tally).toMatchObject({ text: '14 cups', short: '14', mark: { status: 'missed', side: 'over' } });
+    // The last one goes on in December, and is still that week's own total.
+    expect(weeks![5]!.tally.text).toBe('14 cups');
+  });
+
+  test('its months too, for when the weeks have no room; a week still to come has nothing', () => {
+    const [weeks, months] = under(cups(null), '2026-10-26', '2026-12-31', 'day');
+    expect(months!.map((x) => [x.tally.text, x.cutStart, x.cutEnd])).toEqual([
+      ['12 cups', true, false],
+      ['60 cups', false, false],
+      ['16 cups', false, false],
+    ]);
+    expect(weeks!.at(-1)!.tally.text).toBe('4 cups'); // Monday and today
+  });
+
+  test('by week, the months of a goal that is judged by them, each week in the month of its Thursday', () => {
+    const monthly = cups({ measure: 'total', period: 'month', target: 50 });
+    const [months] = under(monthly, '2026-10-26', '2026-12-06', 'week');
+    expect(months!.map((x) => [x.from, x.to, x.tally.text, x.tally.mark?.status ?? null])).toEqual([
+      [0, 1, '12 cups', null], // it began in the middle of October
+      [1, 5, '60 cups', 'ok'],
+      [5, 6, '16 cups', null],
+    ]);
+    expect(under(cups(null), '2026-10-26', '2026-12-06', 'week')).toEqual([]);
+  });
 });
 
 /** Alcohol: none, low, high; "none at all" or no goal, and what a day with nothing says. */
