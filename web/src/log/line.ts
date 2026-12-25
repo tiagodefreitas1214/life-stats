@@ -6,7 +6,7 @@
 // again, so no row reads five years on its own. The creator's preview draws the same row from a log of its own
 // (logSource), for a metric the store doesn't hold yet.
 import { judgedOf, judgementsOf, metricLog, readingsOf, today, type Judgements } from '../data';
-import { t } from '../i18n';
+import { language, t, type Language } from '../i18n';
 import { daysFrom } from '../metrics/calendar';
 import { firstDay, levelsOn, versionOn, type MetricDef } from '../metrics/defs';
 import { goalValue } from '../metrics/goals';
@@ -115,6 +115,29 @@ export function rowLine(def: MetricDef, day: Day, draft: Answer | undefined, src
     change: null,
     besides: ring.wholeFrom ? [wholeFrom(ring)] : ring.why === 'undecided' ? [t('row.undecided')] : besides,
   };
+}
+
+/** Each metric's lines on the days they were asked for, kept with its readings (KEPT_LINES). */
+interface KeptLines {
+  def: MetricDef;
+  lng: Language;
+  byDay: Map<Day, RowLine>;
+}
+/**
+ * The store reads again only the metric that changed, and every metric on a new day: a line goes with the readings it
+ * came from, so a tap on Coffee works out Coffee's line and no other.
+ */
+const KEPT_LINES = new WeakMap<readonly Reading[], KeptLines>();
+
+/** The row's line for `day` as the store has it, the same object until its metric or the language changes. */
+export function keptLine(def: MetricDef, day: Day): RowLine {
+  const readings = readingsOf(def);
+  const lng = language();
+  let kept = KEPT_LINES.get(readings);
+  if (kept?.def !== def || kept.lng !== lng) KEPT_LINES.set(readings, (kept = { def, lng, byDay: new Map() }));
+  let line = kept.byDay.get(day);
+  if (!line) kept.byDay.set(day, (line = rowLine(def, day, undefined)));
+  return line;
 }
 
 /** The whole line as one sentence, for a tooltip: what a narrow row has no room to show. */

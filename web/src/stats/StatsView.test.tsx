@@ -8,11 +8,11 @@ import { loggedAtAll, putLogDay, setSkipped } from '../data';
 import { setFillOpen, useFillOpen } from '../missing/panel';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
-import { logged, seedStore } from '../testing/fixtures';
+import { defOf, logged, seedStore } from '../testing/fixtures';
 import { listDays } from '../util';
 import { metricId } from '../testing/local';
 import { statsLog } from './fixtures';
-import { getPlace, startStatsPlace } from './place';
+import { chooseMetric, getPlace, startStatsPlace } from './place';
 import { StatsView } from './StatsView';
 
 const showView = vi.fn();
@@ -69,6 +69,28 @@ test('a range by its name; the chart picks its grouping again', () => {
   expect(dates()).toBe('Oct – Dec 2026');
   expect(getPlace().gran).toBeNull();
   expect(by('Day').checked).toBe(true);
+});
+
+test('the chart’s grouping and metric draw the chart alone, not the cards and tables under it again', () => {
+  open();
+  fireEvent.click(range('3 months'));
+  // Only a card and the months read a metric's goals, while the chart is on another one.
+  const def = defOf('coffee');
+  const { goals } = def;
+  let reads = 0;
+  Object.defineProperty(def, 'goals', { get: () => (reads++, goals) });
+  fireEvent.click(by('Week'));
+  expect(chart().getAttribute('aria-label')).toBe('Sleep, one place at a time');
+  fireEvent.click(by('Month'));
+  act(() => chooseMetric(metricId('happy')));
+  expect(chart().getAttribute('aria-label')).not.toBe('Sleep, one place at a time');
+  expect(reads).toBe(0);
+  // A new range, or something logged, still draws them.
+  fireEvent.click(range('Month'));
+  expect(reads).toBeGreaterThan(0);
+  reads = 0;
+  act(() => putLogDay('2026-12-08', logged('2026-12-08', { coffee: 1 })));
+  expect(reads).toBeGreaterThan(0);
 });
 
 test('the arrows go to the whole month before and back, and the range pressed again returns to today’s', () => {

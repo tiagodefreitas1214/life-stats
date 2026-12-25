@@ -11,7 +11,7 @@ import { allPausedOn } from '../missing/days';
 import { Card } from '../parts/surfaces';
 import { useStore } from '../useStore';
 import { fmtDate, weekdayAbbr, weekdayIndex } from '../util';
-import { rowLine } from './line';
+import { keptLine } from './line';
 import { loggingStreak, type Streak } from './streak';
 
 export function StreakCard() {
@@ -69,7 +69,7 @@ function statesNow(): Map<RingState, number> {
   const count = new Map<RingState, number>();
   for (const def of activeGroups().flatMap((g) => g.metrics)) {
     if (pausedOn(def, now)) continue;
-    const { state } = rowLine(def, now, undefined);
+    const { state } = keptLine(def, now);
     if (state) count.set(state, (count.get(state) ?? 0) + 1);
   }
   return count;

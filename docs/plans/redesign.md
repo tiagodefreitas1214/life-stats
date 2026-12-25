@@ -1,6 +1,6 @@
 # Redesign
 
-**Status:** session 1 of 3 in progress, started on 24 December 2026.
+**Status:** session 1 of 3 is built (24 and 25 December 2026) and waits for the user's check by hand. Session 2 is next.
 
 The design is [`docs/specs/design.md`](../specs/design.md); why there is one look is in
 [ADR 0020](../adr/0020-one-look-four-palettes.md). This file says what is built, what was decided on the way, and what
@@ -386,14 +386,105 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **The archived metrics** are together at the end under “Archived”, each with its word, and turn as the others do.
 - **The old address of Records** opens Stats.
 
+**The end of the session, speed**
+
+- **Changing the chart's metric or grouping draws only the chart.** The cards, the months, the weekdays and the
+  correlations stay as they are until the range, the log or the language changes.
+- **A row's line on the Log is kept** until its own metric changes, so a tap works out one line and not all of them.
+
 ## To check by hand
 
-*(Filled at the end of the session.)*
+**Before starting.** Nothing here is your real log. In `web/`, run `npm run dev` and open
+<http://localhost:5173/?demo-days=150>. For a phone, make the window about 390 px wide, or press F12 and then
+Ctrl+Shift+M. If the page or the development app says that its data is from another version, it holds something you
+logged there before R.4b: delete it yourself, or use a private window. The installed app is not touched by any of this.
 
-## Speed before the redesign
+**The look**
 
-`npm run perf` on `main` at 7c9b095, on this PC, medians of 5 runs. The check loop of `docs/dev-setup.md` read
-113, 113, 111 and 111 ms before and after, so the CPU was at full speed. “No slower” means within 10% of these numbers.
+1. Gear, at the top right → Palette and Mode. Look at the Log and Stats in the four palettes, light and dark.
+2. Gear → Text size, large, and Language, Español. Look at the Log and Stats again, on a phone too.
+
+**The Log**
+
+3. Answer each kind at the end of its row: the tick of Exercise, “Written” or “Not today” of Journal entry, “+1” of
+   Coffee and the arrow that undoes it, “Add” of Sleep (a number, with the values you use most), the bar of Water, and
+   the levels of Sleep quality.
+4. Press a metric's name, for its menu: Skip, then Undo in the message; Pause…; Archive.
+5. Answer everything in one category: it folds to one line. Press the line to open it.
+6. Press “… days to fill in” at the top: Fill in, Skip, and “Nothing to add”, each with Undo.
+7. Press the arrow to yesterday and log something: the streak on today's Log doesn't change.
+8. Make a list in Settings → Metrics → Lists, then press its chip over the categories.
+
+**From a ring to Stats**
+
+9. Press the ring of Focused study: Stats opens on this week. Go back with the browser's Back button: the same day and
+   the same place. Then open a past day and do the same.
+
+**Stats**
+
+10. The range bar: each range, the arrows beside the date, and the date itself for two dates or two events.
+11. The main chart: point at a day, press it, “Open in the Log”; the same with a finger and with the arrow keys. “Compare
+    with…”, and “Show as table”.
+12. Month, then the arrow to last month: read how Exercise and Focused study did, by the month's total.
+13. Press the card of Sleep: it turns, and stays turned. Turn Water too. Then “All 8”, “Chart it”, and Esc. Look at the
+    last cards, Logging and the archived ones (archive one first).
+14. In Windows, Settings → Accessibility → Visual effects, turn the animations off: a card turns at once.
+
+**Old addresses**
+
+15. <http://localhost:5173/#records> opens Stats, and <http://localhost:5173/#missing> opens the Log on its days to fill
+    in. Reload the page after changing the address.
+
+**First days**
+
+16. In a private window, open <http://localhost:5173/>: the welcome screen. Make a first metric, log it, and look at
+    Stats and the Timeline.
+
+**In the app's window** (`npm run dev` in `desktop/`)
+
+17. Press a ring, then go back with Alt+Left, and again with the mouse's back button.
+18. Open the calendar of the Log and the list of metrics over the main chart.
+
+## Speed, before and after session 1
+
+Nothing got slower: at most +4%, where “no slower” means within 10%. Medians of 5 runs of `npm run perf`, on this PC,
+on 25 December 2026.
+
+The PC ran at a third of its speed that day (the check loop of `docs/dev-setup.md` read 317 to 372 ms, where full speed
+is about 113), so the two versions were measured back to back, twice each: 7c9b095, before the redesign, and the page at
+the end of session 1. Compare them with each other, not with a run at full speed.
+
+| Part | What | 5 years, 23 metrics: before (ms) | after | change | 1 year, 200 metrics: before (ms) | after | change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Load | Log | 2083 | 1855 | −11% | 3399 | 2925 | −14% |
+| Load | Stats, all time | 4849 | 2720 | −44% | 10810 | 7300 | −32% |
+| Tab | Stats | 437 | 123 | −72% | 1076 | 420 | −61% |
+| Tab | Timeline | 398 | 96 | −76% | 816 | 239 | −71% |
+| Tab | Settings | 447 | 104 | −77% | 862 | 269 | −69% |
+| Tab | Log | 420 | 107 | −75% | 907 | 349 | −62% |
+| Stats | 12 months | 378 | 272 | −28% | 4392 | 3399 | −23% |
+| Stats | All time | 1585 | 780 | −51% | 3307 | 3246 | −2% |
+| Stats | Day | 1556 | 245 | −84% | 944 | 134 | −86% |
+| Stats | Week | 539 | 109 | −80% | 748 | 92 | −88% |
+| Stats | Month | 407 | 52 | −87% | 718 | 54 | −92% |
+| Stats | 3 months | 250 | 212 | −15% | 2572 | 2643 | +3% |
+| Correlations | pick a pair | 126 | 47 | −63% | 178 | 86 | −52% |
+| Correlations | Next day | 250 | 174 | −30% | 4749 | 4929 | +4% |
+| Correlations | Same day | 187 | 119 | −36% | 2435 | 2488 | +2% |
+| Log | Coffee +1 or Undo +1, with the save | 24 | 21 | −13% | 100 | 93 | −7% |
+| Cards | turn a card | – | 45 | new | – | 36 | new |
+| Cards | all its records | – | 63 | new | – | 59 | new |
+
+- **Records and Missing data** have no page to load any more. “Turn a card” takes the place of the first.
+- **A load** is timed from an empty page until it shows on screen. It was until the first card was in the page, before
+  its styles and layout, and after a change of address that the page now follows by itself: the redesign looked slower
+  than it is. Both versions were measured the new way.
+- **Two things were slower at first,** and were put right in the last step: grouping the chart by week or month drew every
+  card and table under it again, and a “+1” worked out the line of every row.
+
+### At full speed, before the redesign
+
+On `main` at 7c9b095, on 24 December 2026, with the check loop at 111 to 113 ms. Its “Load” rows are timed the old way.
 
 | Part | What | 5 years, 23 metrics (ms) | 1 year, 200 metrics (ms) |
 | --- | --- | ---: | ---: |

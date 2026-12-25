@@ -40,7 +40,7 @@ import { explainsYesNo, hasFew, noRows, type NoRows } from './first';
 import { countOf, isFinished } from './folds';
 import { MetricRow } from './MetricRow';
 import { cardOf, howAnswered, isTapped, opensInRow, shownOf, tappingOf, type Card, type Shown } from './model';
-import { rowLine } from './line';
+import { keptLine, rowLine } from './line';
 import { Words } from '../editor/History';
 import { named } from '../shell/notice';
 import { ALL_LISTS } from '../repository/rules';
@@ -287,7 +287,7 @@ function LogRow({ card, day, s, open, setOpenRow }: LogRowProps) {
         {...common}
         shown={shown}
         touched={touched}
-        line={rowLine(def, day, answer)}
+        line={answer === undefined ? keptLine(def, day) : rowLine(def, day, answer)}
         onChange={(total) => setTotal(id, total)}
         tapping={{ ...tapping, onTap: () => tapMetric(id), onUndo: () => undoTapMetric(id) }}
         skipped={touched ? undefined : skippedOf(card, day)}
@@ -302,7 +302,7 @@ function LogRow({ card, day, s, open, setOpenRow }: LogRowProps) {
       {...common}
       shown={shown}
       touched={touched}
-      line={rowLine(def, day, touched ? (s.draft[id] ?? null) : undefined)}
+      line={touched ? rowLine(def, day, s.draft[id] ?? null) : keptLine(def, day)}
       quick={open ? quickValues(def, readingsOf(def), day, today()) : undefined}
       onChange={(answer) => setValue(id, answer)}
       skipped={touched ? undefined : skippedOf(card, day)}
