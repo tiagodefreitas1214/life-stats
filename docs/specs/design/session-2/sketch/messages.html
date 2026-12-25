@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Avisos y diálogos</title>
+<!-- A sketch with made-up days. It opens by itself. Its colours and shapes are the ones to copy; its code is not. -->
+<style>
+body{margin:0}
+a{color:#4db2ff}a:hover{color:#8accff}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #4db2ff;outline-offset:3px}
+html{font-family:Inter,"Segoe UI",system-ui,sans-serif}</style>
+</head>
+<body>
+<template id="t">
+<div style="width: 1160px; min-height: 350px; box-sizing: border-box; padding: 28px; background: #0b0b0e; color: #f4f4f6; font-family: Inter, sans-serif; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start">
+<section aria-label="Empezar tu propio registro" style="border-radius: 28px; padding: 24px; background: linear-gradient(180deg, #212127, #18181c); border: 1px solid #38526a; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-size: 21px; font-weight: 700">¿Empezar tu propio registro?</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">Se borra la demo, con los cambios que hayas hecho en ella, y se abre un registro vacío.</p>
+<div style="border-radius: 18px; padding: 14px 16px; background: #131317; display: flex; align-items: center; gap: 14px"><span style="flex: 1; font-size: 14px; line-height: 1.45; color: #b0b0ba">¿Anotaste algo tuyo en la demo? Guarda antes una copia.</span><button type="button" style="height: 44px; padding: 0 18px; border-radius: 99px; border: 1.5px solid #777781; background: #2a2a31; font-weight: 600; font-size: 14px; white-space: nowrap">Guardar copia</button></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px"><button type="button" style="height: 50px; border-radius: 99px; border: 1.5px solid #777781; background: #2a2a31; font-weight: 600; font-size: 16px">Cancelar</button><button type="button" style="height: 50px; border: 0; border-radius: 99px; background: #ff6b6b; color: #141416; font-weight: 700; font-size: 16px">Borrar y empezar</button></div>
+</section>
+<section aria-label="Datos de una versión anterior" style="border-radius: 28px; padding: 24px; background: linear-gradient(180deg, #212127, #18181c); border: 1px solid #38526a; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 21px; font-weight: 700">Tus datos son de una versión anterior</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">Esta versión de Life Stats no puede leerlos. No se ha cambiado ni borrado nada.</p>
+<div style="border-radius: 18px; padding: 14px 16px; background: #131317; display: flex; align-items: center; gap: 14px"><span style="flex: 1; font-size: 14px; line-height: 1.45; color: #b0b0ba">Guarda primero una copia, por si la necesitas más adelante.</span><button type="button" style="height: 44px; padding: 0 18px; border-radius: 99px; border: 1.5px solid #777781; background: #2a2a31; font-weight: 600; font-size: 14px; white-space: nowrap">Guardar copia</button></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px"><button type="button" style="height: 50px; border-radius: 99px; border: 1.5px solid #777781; background: #2a2a31; font-weight: 600; font-size: 16px">Ver la demo</button><button type="button" style="height: 50px; border: 0; border-radius: 99px; background: #4db2ff; color: #141416; font-weight: 700; font-size: 16px">Empezar de cero</button></div>
+</section>
+</div>
+</template>
+<div id="r"></div>
+<script>
+const T=document.getElementById('t').content, R=document.getElementById('r');
+const get=(p,s)=>{p=p.trim(); if(p==='true')return true; if(p==='false')return false; let v=s; for(const k of p.split('.')) v=v==null?undefined:v[k]; return v;};
+const fill=(a,s)=>{const m=a.match(/^\s*\{\{([^}]+)\}\}\s*$/); return m?get(m[1],s):a.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'');};
+function put(from,to,s){for(const n of from.childNodes){ if(n.nodeType===3){to.append(document.createTextNode(n.data.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'')));continue;} if(n.nodeType!==1)continue; const g=n.localName;
+ if(g==='sc-for'){(fill(n.getAttribute('list'),s)||[]).forEach((x,i)=>put(n,to,{...s,[n.getAttribute('as')]:x,$index:i}));continue;}
+ if(g==='sc-if'){if(fill(n.getAttribute('value'),s))put(n,to,s);continue;}
+ const e=n.cloneNode(false); for(const a of [...n.attributes]){const v=fill(a.value,s); if(/^on/i.test(a.name)){e.removeAttribute(a.name); if(typeof v==='function')e.addEventListener(a.name.toLowerCase()==='onchange'?'input':a.name.slice(2).toLowerCase(),v);} else if(a.value.includes('{{'))e.setAttribute(a.name,v===undefined||v===null?'':v); }
+ to.append(e); put(n,e,s); if(g==='input'&&n.hasAttribute('value'))e.value=fill(n.getAttribute('value'),s);}}
+let c, busy=false; class DCLogic{constructor(p){this.props=p||{};} setState(p){this.state={...this.state,...p}; draw();}}
+function draw(){const f=document.activeElement?.getAttribute?.('aria-label'); R.replaceChildren(); put(T,R,c.renderVals()); if(f)[...R.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===f&&e.focus)?.focus({preventScroll:true});}
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+c=new Component(Object.fromEntries(new URLSearchParams(location.search))); draw();
+</script>
+</body>
+</html>

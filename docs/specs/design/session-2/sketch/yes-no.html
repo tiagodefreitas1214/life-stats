@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sí o no, en cada periodo</title>
+<!-- A sketch with made-up days. It opens by itself. Its colours and shapes are the ones to copy; its code is not. -->
+<style>
+body{margin:0}
+a{color:#4db2ff}a:hover{color:#8accff}
+html{font-family:Inter,"Segoe UI",system-ui,sans-serif}</style>
+</head>
+<body>
+<template id="t">
+<div style="width: 1160px; height: 640px; box-sizing: border-box; padding: 26px; background: #0b0b0e; color: #f4f4f6; font-family: Inter, sans-serif; font-variant-numeric: tabular-nums">
+<h1 style="margin: 0 0 4px; font-size: 22px; font-weight: 700">Reading session: los mismos puntos en cada periodo</h1>
+<p style="margin: 0 0 18px; font-size: 14px; color: #b0b0ba">Hasta 6 meses, un punto es un día. En un año es una semana y en todo el tiempo, un mes: más grande y más intenso cuanto más leíste.</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+<div style="border-radius: 24px; padding: 18px 20px 14px; background: linear-gradient(180deg, #212127, #18181c); border: 1px solid #2e2e35">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px; font-weight: 600">{{c.name}}</h2><span style="font-size: 12px; color: #b0b0ba">{{c.each}}</span></div>
+<div style="margin: 4px 0 12px"><span style="font-size: 26px; font-weight: 700">{{c.big}}</span> <span style="font-size: 14px; color: #b0b0ba">{{c.rest}}</span></div>
+<svg viewBox="0 0 320 150" style="width: 100%; display: block" role="img" aria-label="{{c.alt}}">
+<sc-for list="{{c.dots}}" as="p" hint-placeholder-count="30"><circle cx="{{p.x}}" cy="{{p.y}}" r="{{p.r}}" fill="{{p.f}}" stroke="{{p.s}}" stroke-width="1.5"></circle></sc-for>
+<sc-for list="{{c.words}}" as="t" hint-placeholder-count="7"><text x="{{t.x}}" y="{{t.y}}" text-anchor="{{t.a}}" fill="#b0b0ba" font-size="11.500" font-family="Inter">{{t.t}}</text></sc-for>
+</svg>
+</div>
+</sc-for>
+</div>
+</div>
+</template>
+<div id="r"></div>
+<script>
+const T=document.getElementById('t').content, R=document.getElementById('r');
+const get=(p,s)=>{p=p.trim(); if(p==='true')return true; if(p==='false')return false; let v=s; for(const k of p.split('.')) v=v==null?undefined:v[k]; return v;};
+const fill=(a,s)=>{const m=a.match(/^\s*\{\{([^}]+)\}\}\s*$/); return m?get(m[1],s):a.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'');};
+function put(from,to,s){for(const n of from.childNodes){ if(n.nodeType===3){to.append(document.createTextNode(n.data.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'')));continue;} if(n.nodeType!==1)continue; const g=n.localName;
+ if(g==='sc-for'){(fill(n.getAttribute('list'),s)||[]).forEach((x,i)=>put(n,to,{...s,[n.getAttribute('as')]:x,$index:i}));continue;}
+ if(g==='sc-if'){if(fill(n.getAttribute('value'),s))put(n,to,s);continue;}
+ const e=n.cloneNode(false); for(const a of [...n.attributes]){const v=fill(a.value,s); if(/^on/i.test(a.name)){e.removeAttribute(a.name); if(typeof v==='function')e.addEventListener(a.name.toLowerCase()==='onchange'?'input':a.name.slice(2).toLowerCase(),v);} else if(a.value.includes('{{'))e.setAttribute(a.name,v===undefined||v===null?'':v); }
+ to.append(e); put(n,e,s); if(g==='input'&&n.hasAttribute('value'))e.value=fill(n.getAttribute('value'),s);}}
+let c, busy=false; class DCLogic{constructor(p){this.props=p||{};} setState(p){this.state={...this.state,...p}; draw();}}
+function draw(){const f=document.activeElement?.getAttribute?.('aria-label'); R.replaceChildren(); put(T,R,c.renderVals()); if(f)[...R.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===f&&e.focus)?.focus({preventScroll:true});}
+
+class Component extends DCLogic {
+  renderVals() {
+    const S = '10101010010010000101001001011001111001011000111110110010100111001100101110010101001011111010000110000011011001011010011000001011101000000111000100101101010000100010000010111000110000001110000011100101001001010010100100000111001100000001000011001001111110001100000100011001011110100001101010100001101010110100111001010000100001110001001010000111000001101011000101000101000100110011101111010000000101100001000010011000110011110001000101111010110000001101100110101000111011101010011111000110101010101000011101000111010011001100000001001101100010001010010101011110111011000100100011010011000100011100001001010001010000100000100011000000001100000011100001110000110001000111110001011100100010001111010001111000010011100001010110111111111001011010110010110011001011100010000100110001000010100100110100111000011100100100000100000111000101010111100100000110011100011100000011101110101001100100100001010010100-';
+    const END = Date.UTC(2026, 11, 25), DAY = 864e5;
+    const all = [...S].map((c, i) => ({ d: new Date(END - (S.length - 1 - i) * DAY), v: c === '-' ? null : Number(c) }));
+    const wd = (d) => (d.getUTCDay() + 6) % 7;
+    const mon = (d) => +d - wd(d) * DAY;
+    const L = ['L', 'M', 'X', 'J', 'V', 'S', 'D'], MS = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], MN = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+    const B = '#4db2ff', G = '#5d5d68', none = 'none';
+    const dot = (x, y, r, v) => ({ x, y, r: v ? r : Math.max(1.6, r * 0.25), f: v ? B : G, s: none });
+    const hex = (q) => [1, 3, 5].map((p) => parseInt(q.slice(p, p + 2), 16));
+    const tone = (u) => { const S = ['#3f7ba6', '#4db2ff', '#c9e9ff'], k = u < 0.55 ? 0 : 1, w = k ? (u - 0.55) / 0.45 : u / 0.55, a = hex(S[k]), z = hex(S[k + 1]); return 'rgb(' + a.map((n, p) => Math.round(n + (z[p] - n) * w)).join(',') + ')'; };
+    const count = (a) => [a.filter((x) => x.v).length, a.filter((x) => x.v !== null).length];
+    const card = (name, each, a, dots, words) => { const [n, of] = count(a); return { name, each, big: String(n), rest: 'de ' + of + ' días', dots, words, alt: name + ': ' + n + ' de ' + of + ' días' }; };
+    const since = (y, m) => all.filter((x) => +x.d >= Date.UTC(y, m, 1));
+    const week = all.filter((x) => +x.d >= mon(new Date(END)));
+    const w = L.map((t, i) => { const v = week[i]?.v; return i < 4 ? { x: 23 + i * 45.6, y: 66, r: 17, f: v ? B : none, s: v ? none : G } : { x: 23 + i * 45.6, y: 66, r: i === 4 ? 17 : 3, f: i === 4 ? none : '#3b3b45', s: i === 4 ? '#f4f4f6' : none }; });
+    const dec = since(2026, 11);
+    const m0 = mon(dec[0].d);
+    const grid = (a, dx, r, x0) => { const o = mon(a[0].d); return a.filter((x) => x.v !== null).map((x) => dot(x0 + ((mon(x.d) - o) / DAY / 7) * dx, 8 + wd(x.d) * 18, r, x.v)); };
+    const labels = (a, dx, x0) => { const o = mon(a[0].d), out = []; a.forEach((x) => { if (x.d.getUTCDate() === 1) out.push({ t: MN[x.d.getUTCMonth()], x: x0 + ((mon(x.d) - o) / DAY / 7) * dx, y: 146, a: 'middle' }); }); return out; };
+    const rows = L.map((t, i) => ({ t, x: 0, y: 12 + i * 18, a: 'start' }));
+    const q = since(2026, 9), h = since(2026, 6), y = since(2026, 0);
+    const wk = {}; y.forEach((x) => { if (x.v === null) return; const k = mon(x.d); (wk[k] ??= { n: 0, k }).n += x.v; });
+    const seen = {}; const yd = Object.values(wk).map((x) => { const d = new Date(Math.max(x.k, Date.UTC(2026, 0, 1))); const m = d.getUTCMonth(); const r = (seen[m] = (seen[m] ?? -1) + 1); return { ...dot(14 + m * 26.5, 14 + r * 24, 3 + 8 * (x.n / 7), x.n), ...(x.n ? { f: tone(x.n / 7) } : {}) }; });
+    const mo = {}; all.forEach((x) => { if (x.v === null) return; const k = x.d.getUTCFullYear() * 12 + x.d.getUTCMonth(); const o = (mo[k] ??= { n: 0, of: 0, y: x.d.getUTCFullYear(), m: x.d.getUTCMonth() }); o.n += x.v; o.of++; });
+    const ad = Object.values(mo).map((x) => ({ ...dot(50 + x.m * 24, 26 + (x.y - 2024) * 40, 2.5 + 9 * (x.n / x.of), 1), f: tone(x.n / x.of) }));
+    return { cards: [
+      card('Semana', 'un punto = un día', week, w, L.map((t, i) => ({ t, x: 23 + i * 45.6, y: 110, a: 'middle' }))),
+      card('Mes', 'un punto = un día', dec, dec.filter((x) => x.v !== null).map((x) => dot(23 + wd(x.d) * 45.6, 30 + ((mon(x.d) - m0) / DAY / 7) * 25, 9.5, x.v)), L.map((t, i) => ({ t, x: 23 + i * 45.6, y: 11, a: 'middle' }))),
+      card('3 meses', 'un punto = un día', q, grid(q, 22.5, 6.8, 30), [...rows, ...labels(q, 22.5, 30)]),
+      card('6 meses', 'un punto = un día', h, grid(h, 11.3, 4.6, 26), [...rows, ...labels(h, 11.3, 26)]),
+      card('Año', 'un punto = una semana', y, yd, MS.map((t, i) => ({ t, x: 14 + i * 26.5, y: 146, a: 'middle' }))),
+      card('Todo', 'un punto = un mes', all, ad, [...MS.map((t, i) => ({ t, x: 50 + i * 24, y: 146, a: 'middle' })), ...[2024, 2025, 2026].map((t, i) => ({ t: String(t), x: 0, y: 30 + i * 40, a: 'start' }))]),
+    ] };
+  }
+}
+
+c=new Component(Object.fromEntries(new URLSearchParams(location.search))); draw();
+</script>
+</body>
+</html>

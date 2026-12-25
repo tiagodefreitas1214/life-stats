@@ -6,6 +6,7 @@ from; what is built and what isn't is in [`docs/plans/redesign.md`](../plans/red
 - **The engineering plan, the sketches and the icon list** it names are private documents. Everything needed is in this file and in `design/`.
 - **Pictures** are in `design/`. The ones of today's app aren't copied: open it on the demo.
 - **Sketches** are in `design/sketch/`, as code to read for exact sizes and colours (see its README).
+- **Session 2’s pictures and sketches** are in [`design/session-2/`](design/session-2/README.md), approved on 25 December. They are newer: where one of them shows a part, it wins over an older picture.
 - **Every number, name, unit and goal in a picture is an example.** The user chooses all of them.
 - **The text wins over any picture or sketch.** Some were drawn before the last decisions: the old green of Green & amber, the bar with Goals, bars over time, dots on a line, stairs for levels, “Days you opened Life Stats”.
 
@@ -86,7 +87,7 @@ The rows of 24 December replace what the earlier design or the sketch says.
 | Sign of the ideal | A star, in the ring, the charts and the months. An important metric gets a pin instead | 24 Dec |
 | Function and design | The plan decides how a part works; the design follows and only makes it clearer. Later features get their design when they are built, and the parts are chosen now with them in mind | 24 Dec |
 | Turned cards | They stay turned until tapped again, so several records can be read at once | 24 Dec |
-| Charts over time | No dots on the line and no bars. Yes or no metrics and counts get a calendar with a dot per day, and a line by week or month. By weekday keeps its bars | 24 Dec |
+| Charts over time | An average is a line, with no dots on it. An amount that adds up is capsules from zero, by day, week or month. A yes or no is a dot per day, and capsules by week or month. By weekday keeps its bars | 25 Dec (it was: no bars, and a line by week or month) |
 | Alcohol, smoking and the like | It depends on the goal. With “none at all”, the clean days stand out. With no goal, the calendar shows when you did it and how much, with no judgement: many people only want to see it | 24 Dec |
 | Finished category on the Log | It folds to one line with “4 of 4” once everything in it is answered. A press opens it again | 24 Dec |
 | Category colours | Each category keeps its colour, as a small touch on the icon, in new shades that sit well with the four palettes, the charts and the shadows | 24 Dec |
@@ -117,6 +118,11 @@ The rows of 24 December replace what the earlier design or the sketch says.
 | First drawings | `first-drawings-*.jpg` are approved, without the dotted “Not logged” mark | 24 Dec, night |
 | Pressing a ring on the Log | It opens that metric in Stats, around the day open on the Log. See “From the ring to Stats” | 24 Dec, night |
 | A month or longer, before anything was missed | Never amber or red while no finished period of the goal was missed. See “A period that is over, in Stats” | 24 Dec, night |
+| Amounts in Stats | Capsules in one hue, stronger with more, with a clear step at the goal or limit. A month and a year also show “So far”. See “Amounts that add up” | 25 Dec |
+| The goal’s line | Only where the scale is the goal’s, and never where it could disagree with the app’s judgement | 25 Dec |
+| Months at a glance | One calendar year, whatever range is picked. Without a goal, a cell fills like water | 25 Dec |
+| An open row on the Log | A panel with large controls across its whole width. See “An open row” | 25 Dec |
+| Two metrics compared | The second line has a colour of its own in Green & amber and in Ink & mint | 25 Dec |
 
 ## When to build it, and what waits
 
@@ -534,7 +540,8 @@ The shape of each line says what it is, so the main chart can be read without a 
 | Part | How it is drawn | Why |
 | --- | --- | --- |
 | Days that connect (sleep, mood, weight) | A soft shadow, the main colour fading into the second | It rises and falls |
-| Things done on days (yes or no, cups, km) | By day, a calendar with a dot per day, bigger with the amount. By week or month, one line | The dots show which days, and the line shows how it changes over time |
+| Amounts that add up (km, cups, hours of study) | Capsules from zero, one per day, week or month. A month and a year also have “So far” | How much, and how much is left |
+| Yes or no, levels, “none at all” | By day, a calendar with a dot per day. By week or month, the days done are capsules | The dots show which days, and the capsules how many |
 | Average | A 3 px curve in the main colour: 7 days, 4 weeks or 3 months | It moves |
 | Goal | A straight line of dots in the text colour | It stays still |
 | Ideal | A straight line of long dashes in the ideal’s colour, with “ideal” and its value at the right end. The shape differs from the goal’s dots, because in Green & amber both lines are black or white | An extra, not a duty |
@@ -546,7 +553,84 @@ The shape of each line says what it is, so the main chart can be read without a 
 - One button picks the metric from a list with icons. Another choice picks Week, Month, Year or All.
 - Arrows move by one week or month, and tapping the date picks one directly. Tapping the chart reads a day.
 - On a phone, a year is shown by weeks. Day by day over a year is for the laptop.
-- **Line or calendar:** the code already decides it. A metric summed up as an average gets a line every day; one summed up as a total gets the calendar by day and the line by week (`stats.ts`). Keep that rule, so Water, an average, stays a line.
+- **Line, capsules or dots:** the code already decides it (`summary`, in `stats.ts`). A metric summed up as an average gets a line; one summed up as a total gets capsules; a yes or no gets dots by day. Keep that rule, so Water, an average, stays a line.
+
+### Two kinds of number, two kinds of drawing
+
+- **An average** (sleep, mood, weight, and any amount whose maker chose the average): the line with its soft shape. See `averages.jpg`.
+- **A total** (study, coffee): capsules that start at zero. A 0 is a small dot on the floor, and a day with no value has nothing at all. An amount that can go below zero, such as a balance, hangs from the zero line.
+- **Yes or no:** dots. A count of days done, by week or month, is a total too: capsules.
+- **Levels, “none at all”, “stay between”** and a metric measured another way before keep their own drawing.
+
+![Sleep, mood and weight as lines with their soft shape](design/session-2/averages.jpg)
+
+### Amounts that add up
+
+The same on the cards and, larger and with axes, in the main chart.
+
+| Range | What it shows |
+| --- | --- |
+| A week | One capsule per day, Monday to Sunday, each with its value |
+| A month | Two charts, clearly apart: “So far”, the total growing day by day, above; “Each day”, one capsule a day, below |
+| 3 and 6 months | One capsule per week |
+| A year | “So far” above; “Each month”, one capsule a month, below |
+| 12 months, All | One capsule per month |
+
+- **The two charts are never mistaken for one:** each has its own box, background and title, and there is a space between them.
+- **A calendar year always goes by month,** however few of its days have passed. Two picked dates follow the row nearest to their length.
+- **The main chart keeps its own choice** of day, week or month, which rules the capsules. This table is only where an amount starts. A yes or no starts as before: by day up to three months, then by week or month.
+- **By day in the main chart,** each week’s total is under its days, with its sign.
+- **A capsule is never narrower than 3 px.** Where it would be, the next grouping takes its place, and that one isn’t offered.
+- **On a phone** a card keeps the capsules, and “So far” only if both read well at 360 px. The main chart always has it.
+- **Comparing two metrics** stays two lines.
+
+![A week, a month and a year of study and of coffee, in capsules](design/session-2/amounts-week-month-year.jpg)
+
+![Study by week from August to December, in four looks, with the label under the mouse](design/session-2/amounts-3-and-6-months.jpg)
+
+### The goal or limit on the chart
+
+- **A line of dots at what is asked,** with its words (“goal 20 h”, “limit 2 a day”), wherever the drawing has the goal’s own scale: a goal for each day on the daily capsules, one by week on the weekly ones, “So far” at what the whole month or year asks, and “Each month” at what each month asks.
+- **Where the scale isn’t the goal’s, there is no line,** only words: “6 of 5 h, met on Friday”. A single day of a weekly goal is never good or bad.
+- **Weekly capsules with a goal or limit for each day** show the average per day, with the user’s own number as the line. A daily limit is never added up over a week.
+- **What is asked** comes only from `metrics/total.ts` (ADR 0022).
+- **It always agrees.** In a finished range, “So far” ends at or past the line exactly when the app says that the goal is met, or that the limit was passed. Where it can’t, there is no line and the words say it. The list is in `docs/plans/redesign.md`.
+- **A range still running** keeps the app’s judgement for its words and colours. The line is what the whole range asks, and the text says what is left: “3 left for 7 days”.
+- **A goal that counts days,** on an amount, has its line only on daily capsules, at the amount that makes a day count. On a yes or no, the capsules count days themselves, so the line is there by week or month. “Stay between” is a soft band. “None at all” and “every N days” have no line. The ideal keeps its line in the main chart only.
+
+### One colour, stronger with more
+
+- **One hue of the palette** in a capsule, with no amber and no violet. More intense means more: brighter in dark, darker in light.
+- **There is a clear step at the goal or limit.** Below it, the pale part of the scale; at the goal or above, or over the limit, the strong part. “So far” does the same past the line.
+- **With no goal,** the whole scale, by the largest one shown.
+- **Three tokens per look,** low, middle and high, at 0, 0.55 and 1 of the scale. Below the goal goes from 0 to 0.20; at the goal or above, from 0.62 to 1. Every tone has 3:1 against the page, the card and the inner box.
+- **Colour is never the only sign:** the height against the line and the words say the same.
+
+| Look | Low | Middle | High |
+| --- | --- | --- | --- |
+| Blue & violet, light | `#4f8ed6` | `#0b63c4` | `#042f5e` |
+| Blue & violet, dark | `#3f7ba6` | `#4db2ff` | `#c9e9ff` |
+| Coral & indigo, light | `#d56f55` | `#c23f22` | `#6a1d0c` |
+| Coral & indigo, dark | `#a8614c` | `#ff8a66` | `#ffd9cc` |
+| Green & amber, light | `#5f9a76` | `#1f6b3c` | `#0a331b` |
+| Green & amber, dark | `#5b8a70` | `#a4e0bd` | `#e6fff1` |
+| Ink & mint, light | `#8c8c92` | `#4a4a50` | `#17171a` |
+| Ink & mint, dark | `#77777f` | `#c4c4cc` | `#ffffff` |
+
+These are where the tokens start; `style.css` has the ones that pass the contrast test.
+
+### Yes or no in each range
+
+The same dots in every range: 7 large ones for a week; the calendar for a month; weeks across and days down for 3 and 6 months; a dot per week, in columns by month, for a year; a dot per month, in rows by year, for 12 months and All. Where a dot is more than one day, more days make it larger and stronger.
+
+![A yes or no over a week, a month, 3 and 6 months, a year and all time](design/session-2/yes-no.jpg)
+
+### Reading a chart with the mouse
+
+- **Pointing at a capsule, a dot or the line shows its label,** on the cards and in the main chart: which day, week or month, the value, the dates, and how the goal went. “1st week of August · 10.5 h · 3–9 Aug · ideal”.
+- **A week belongs to the month of its Thursday.** Its dates go with it, so nobody has to count.
+- **The pointed one gets an outline.** The label never covers it and never leaves the card.
+- **On touch, only the main chart has it:** a tap on a card turns it. The keyboard and screen readers read the days in the main chart.
 
 ### The cards follow the range
 
@@ -568,6 +652,10 @@ Each has a small drawing in the same 44 px place where others have a ring. They 
 ![The small drawing for each way of measuring a metric](design/small-drawings.jpg)
 
 Sketch: the drawing for each kind of metric.
+
+**Their scale is the lowest and the highest value of the last 90 days,** not those of the week, so a calm week looks calm. A day with no value is joined with dots.
+
+![The same seven days with the scale of the week and with the one of 90 days](design/session-2/log-small-drawings.jpg)
 
 ## Every screen in the new look
 
@@ -638,22 +726,31 @@ Working sketch: Stats on a phone, from top to bottom in five strips, with the ba
 | 1. Range | This week, last week, a month, 3 and 6 months, all time, any two dates | Arrows step to the whole week, month or year before, or by the picked days. From “This month”, with its days so far, to the whole month before. The date opens From and To |
 | 2. Main chart | One metric or two, by day, week or month | The new drawing, and what fell short of the goal seen at a glance |
 | 3. Every metric in this range | One card per metric, for the range picked | A tap turns the card to its records, and it stays turned |
-| 4. Months at a glance | Each metric, month by month | A sign and a colour in each month. It no longer depends on the range |
+| 4. Months at a glance | Each metric, month by month | One calendar year. A sign and a colour with a goal, water without one. It no longer depends on the range |
 | 5. By weekday | The average of each day of the week | The chance of each day, in percent, in one sentence and seven bars |
 | 6. How your metrics move together | Pairs, same day or next day, with the honest warnings | The strongest links on one side; on the other, any two metrics you choose, in plain words |
 
 #### Main chart
 
 - **Below the goal is visible without reading.** The line itself says it: pale below the goal, full once it is met, and in the ideal’s colour above the ideal. Behind it, a soft shape shows each day. There are no dots. A week that isn’t complete is left out of the line, because it can’t be judged yet.
-- **Yes or no, cups and other totals, by day:** a calendar with a dot per day. A big dot is yes, a tiny one is no, also when it is the default. A day with no value at all has no dot, and needs no mark or legend. For an amount, the bigger the dot, the more. Yes days in a row are joined by a soft band. A month shows the week’s total and its sign at the end of each row; a longer range shows one small month beside another, each with its total and its sign. This is the monthly calendar per metric of step 7.2 of the plan, agreed on 24 December.
-- **The same metrics by week or month:** one smooth line of days or cups per week, against the goal and the ideal. This is where you see it change over time.
+- **Yes or no, and levels, by day:** a calendar with a dot per day. A big dot is yes, a tiny one is no, also when it is the default. A day with no value at all has no dot, and needs no mark or legend. Yes days in a row are joined by a soft band. A month shows the week’s total and its sign at the end of each row; a longer range shows one small month beside another, each with its total and its sign. This is the monthly calendar per metric of step 7.2 of the plan, agreed on 24 December.
+- **The same metrics by week or month:** a capsule of the days done, against the goal and the ideal. This is where you see it change over time.
+- **Cups, hours and other totals:** capsules by day, week or month. See “Amounts that add up”.
 - **Timeline events** are a diamond on the base line with a thin line up. Pointing at that day, or tapping it, shows what you wrote.
 - **Reading a day:** a line follows the finger or the mouse, with the date, the value, how the goal went, the second metric and the event. A button there opens that day in the Log.
 - **The pointer never jumps:** its circle sits on the line, a smaller dot marks that day’s own value, and the label keeps to one side of the line. It stays on the nearest day, also between two days and past today.
 - **Each axis says what it measures** in two or three words at its end, such as “hours a day”. With two metrics, each axis has the name and the colour of its line.
-- **Comparing two metrics** draws two lines, one in the main colour and one in the text colour, each with its own scale. Goal lines hide meanwhile, so the picture stays clear.
+- **Comparing two metrics** draws two solid lines, each with its own scale: one in the main colour, the other in the palette’s colour for a second line. Goal lines hide meanwhile, so the picture stays clear. The axis, the name and the label have the colour of their line, in a shade that reads as text (4.5:1).
+
+  | Palette | Second line, light | Second line, dark |
+  | --- | --- | --- |
+  | Blue & violet, Coral & indigo | The text colour | The text colour |
+  | Ink & mint | `#00806a` | `#1fc7a2` |
+  | Green & amber, copper | `#d4602a` | `#ff8a5c` |
 - **From one time of your life to another:** besides two dates, the range can go from one Timeline event to another, such as “since the move”. New, a proposal.
 - **A change of metric or range** draws the chart again from left to right in 650 ms.
+
+![Two metrics compared, in the 8 looks](design/session-2/two-metrics.jpg)
 
 ![Six states of the main chart: calendars of dots for reading and coffee, weekly line for exercise, sleep against stress](design/main-chart.jpg)
 
@@ -663,11 +760,18 @@ Working sketch, the main chart: a month of yes or no; a month of cups; three mon
 
 - Months are calendar months, from the 1st to the last day. That is how the app already counts them.
 - **Why it seems to say 26:** today’s headings read “Dec ’26”, and 26 is the year. The new headings show only the month, and the year is written once above the table.
-- Each month shows its number and one sign: a star for the ideal, ✓ for the goal, ↓ for below it, and ⇊ in red for half of the goal or less. The rule is under “A period that is over, in Stats”. A metric without a goal has its number over a small wave, the shape of that month, in the main colour. It never says better or worse.
-- The colours are strong enough to read the table from far away: about half of the state’s colour in dark and 40% in light. The ideal takes the palette’s own colour.
-- The month still running says “so far”.
-- It shows the whole year, whatever range is picked above. Today it stays empty for a week or a month.
-- A tap opens that month of that metric in the main chart.
+- **It shows one calendar year,** January to December, whatever range is picked above. Arrows go to other years with data. Months to come are empty and quiet, and the one still running says “so far”.
+- **Each cell is that month’s average,** so months of different lengths compare: per day, or per week for a goal by week. A yes or no is its share of days, or its days a week for a goal by week; levels, the share of days above the first level. A goal by month shows the month’s total, which is what it asks. A goal by year shows its number with no colour, because a month isn’t judged by it. The card and the main chart give the same number for the same month.
+- **With a goal:** the state’s own colour, strong and solid in light and in dark, with its sign and number, at 4.5:1. A star is the ideal, ✓ the goal, ↓ below it, and ⇊ half of the goal or less. The rule is under “A period that is over, in Stats”. The label says what was reached and asked: “20.5 of 20 h in 4 whole weeks”.
+- **Without a goal, the cell fills like water,** in the category’s colour. The height is the value in the metric’s own range: full at its highest, half in the middle, almost empty at its lowest. The surface is the shape of that month’s real days, smoothed three by three; with fewer than 3 days logged it is flat. The number is in its own strip below, never on the water. It never says better or worse.
+  - A rating goes from its lowest to its highest value. A yes or no and levels: every day is full, and the surface is the share of the last 7 days.
+  - An amount goes from 0 to its upper limit or, with none, to the highest point of the year. A metric that keeps its last value, such as weight, goes from its lowest to its highest of the year, starting at a quarter.
+- **An incomplete month** has 5 days or more with nothing logged at all. Paused and skipped days, days before the first one and days to come don’t count. It keeps its colour and number, gets diagonal lines and a dashed edge, and its heading says how many: “9 empty days”.
+- **Two groups,** with a goal and without, each in the user’s order, and a legend with the states and “incomplete”.
+- **Every cell opens that month in the main chart,** and looks like it can be pressed.
+- **On a phone** it scrolls inside its own box, the names stay in place, and it opens on the current month.
+
+![A year of months: signs and colours with a goal, water without one, and an incomplete March](design/session-2/months-at-a-glance.jpg)
 
 *(Not copied here: The label shown when pointing at a month with a goal, a month without one, a weekday bar and a card.)*
 
@@ -676,13 +780,13 @@ Working sketch, under the mouse: a month with a goal, a month without one, a wee
 #### By weekday
 
 - **One sentence first:** “You study German on 83% of Tuesdays, and on 13% of Fridays.”
-- **Chance or average.** Chance is the share of Mondays, Tuesdays and so on when you did it, or reached the goal. Without a goal, it is the share of days above your own average. Average is the usual amount on that day.
+- **Chance or average.** Chance is the share of Mondays, Tuesdays and so on when it happened. What “it” is depends on the metric, one rule for its seven days, worked out over the whole range, and the sentence says it: a goal for each day, reached; a yes or no, done; “none at all”, a day without; levels, above the first one; an average, above your own average; any other total, done or above your average, whichever splits your days closer to half. Average is the usual amount on that day.
 - **Seven bars and a dotted line** for your average on any day.
 - The bar stands in a pale column that is 100%, so 83% looks like 83%.
 - **Pressing a bar opens that day:** the list beside it becomes “Your Tuesdays”, with the chance of each metric and how it differs from any other day. The numbers are the ones of today’s grid.
-- **“Your clearest weekday habits”** lists the five strongest patterns of all metrics. A tap shows one in the bars.
+- **“Your clearest weekday habits”** lists up to five patterns of all metrics, only the ones that are at least “probably a habit”, and says so plainly when there is none. A tap shows one in the bars.
 - **“Compare every metric”** opens the grid of today, with all metrics and all days.
-- **It says how sure it is,** by the number of days and by how far that day is from the rest: “a clear habit”, “probably a habit”, “the days are quite alike” or “too few to trust yet”.
+- **It says how sure it is,** by the number of days and by how far that day is from the rest: “a clear habit”, “probably a habit”, “the days are quite alike” or “too few to trust yet”. With many metrics some weekday always looks special by chance, so the two marks are strict: 3.5 and 2.6 standard errors (25 Dec).
 
 *(Not copied here: By weekday with Tuesday pressed and the list called Your Tuesdays.)*
 
@@ -738,7 +842,7 @@ Every row ends in a button that says what it does, so nobody has to guess that a
 | +1: coffee | +1 | Nothing: one tap adds one. Pressing the total types it | Undo and +1 |
 | Yes or no, optional: gym, tidied up | Empty circle | Nothing: one tap is yes, another takes it back | Full circle with ✓ |
 | Yes or no, required or “none at all” | Its two words | One button for each word | The word and a pencil |
-| Bar: happiness, stress | + Rate | Laptop: a slim bar in place of the row’s second line. Phone: the bar gets a line of its own, so the row grows while it is open | 7 and a pencil |
+| Bar: happiness, stress | + Rate | A panel under the row with the number large in the middle, a thick bar, and − and + at its ends. See “An open row” | 7 and a pencil |
 | Buttons: ratings of up to 7 values | + Rate | One button per value | 4 and a pencil |
 | Levels: sleep quality, alcohol | + Pick | One button per level | OK and a pencil |
 
@@ -752,6 +856,22 @@ Every row ends in a button that says what it does, so nobody has to guess that a
 ![Each kind of answer on the Log, before and after answering](design/answers.jpg)
 
 Sketch: how each metric is answered.
+
+### An open row
+
+Decided 25 December. The closed row stays as it is.
+
+- **An open row is a panel** with a soft gradient of the palette on top, fading into the card. Its controls use the whole width and are 44 px or more.
+- **A rating:** the number large and in the middle, always with the decimals of its step, in figures of one width, in a place that never moves. A thick bar, − and + at its ends, its two ends written, and the goal marked under it when the goal is on the rating itself. With up to 7 values, a button for each, all of the same width.
+- **An amount or a time:** its value large, in an outlined field that can be typed in, − and +, the metric’s own quick values in equal parts, and how the goal or limit goes. A new metric has no quick values and no empty place for them. The total of a +1 metric opens the same panel.
+- **Levels:** equal tiles, each with a circle that fills with the level, its name and its hint. **Two words:** two large tiles. One press answers and closes.
+- **The signs of two words:** ✓ for yes and a dash for no. A check never celebrates a slip: with “none at all” it goes on the answer without it, and the other tile has the metric’s own icon. When the maker wrote two words and there is no goal, a full and an empty circle.
+- **“Done”** is calmer than a main button: in dark, from the main colour at 90% to 72% over the card. It has no glow, and its words have 4.5:1.
+- **Everything a row does stays:** Clear, typing, the keys, Esc, one row open at a time, saving as it changes, and nothing stored until it is touched.
+
+![An open row: a rating, a time, levels and two words](design/session-2/answering.jpg)
+
+![The same on a phone](design/session-2/answering-phone.jpg)
 
 ### Yes or no: one tap means yes
 
@@ -779,16 +899,16 @@ The same bar serves every metric that uses one.
 
 | Piece | Value |
 | --- | --- |
-| Line | 4 px high, fully round; the track colour, filled with the main colour up to the handle |
-| Handle | 16 px circle: a 4 px ring in the main colour, with the card’s colour inside |
-| Ends | The lowest and highest value at each side, 12 px, quiet text, with the unit if there is one |
-| Width | Laptop: the room between the drawing and the button, at most 280 px. Phone: a line of its own under the name, across the whole row, with − and + at its ends, one step each. Pressing the number types it |
+| Line | 16 px high, fully round; the track colour, filled with the main colour up to the handle (25 Dec, it was 4 px) |
+| Handle | 32 px circle: white, with the main colour in its middle (25 Dec, it was 16 px) |
+| Ends | The lowest and highest value under each end, 12 px, quiet text, with the unit if there is one. The goal, if it is on the rating itself, is marked between them |
+| Width | The whole panel, with − and + at its ends, one step each. Pressing the number types it |
 | Touch area | 44 px high, though the line is thin |
 | Before it is touched | Grey handle in the middle, no fill |
 | Keyboard focus | A 2 px outline round the handle; ← and → move one step |
 
-- **No average and no other mark on it.** The average stays in the row’s second line, which comes back when the bar closes.
-- The value shows large in the button beside it and changes while the handle moves. ✓ closes the bar, and the value is already saved.
+- **No average on it.** The average stays in the row’s second line.
+- The value shows large above it and changes while the handle moves. “Done” closes the row, and the value is already saved.
 - The handle stops at each step of the metric.
 
 **In the creator,** screen 2 asks for the lowest, the highest and the step, then “How it looks on the Log”: **Bar**, **Number** (typed, or − and +) or **Buttons** (up to 7 values). An amount with a lowest and a highest limit can choose Bar or Number too.
@@ -1216,7 +1336,9 @@ From this round:
 - [x] Which of today’s charts stay in view in Stats, and which go behind a tap? Every one of them stays in the app until Tiago says otherwise.
 
   Decided 24 Dec 2026: all of them stay in view, in today’s order, except “Everything logged in this range”, which goes.
-- [ ] Do By weekday and How your metrics move together keep a range of their own? The proposal: yes, all time at first.
+- [x] Do By weekday and How your metrics move together keep a range of their own? The proposal: yes, all time at first.
+
+  Decided 25 Dec 2026: yes, 3 months, 6 months or all, starting at all.
 - [ ] Can a range go from one Timeline event to another? The proposal: yes.
 
 From the design of 23 December and the work on Stats:
@@ -1251,7 +1373,7 @@ From the design of 23 December and the work on Stats:
 
   Decided 24 Dec 2026: yes.
 - [ ] Does a small category fold too, one with a single metric? The proposal: yes, all fold the same way, and only today’s Log does it, never a past day you open to correct.
-- [ ] On the Log, does a metric with no goal show seven small dots in the place of the ring, or a small line as on the Stats cards? The proposal: dots for yes or no, counts and levels; a line for ratings, hours and weight.
+- [x] On the Log, does a metric with no goal show seven small dots in the place of the ring, or a small line as on the Stats cards? The proposal: dots for yes or no, counts and levels; a line for ratings, hours and weight.
 - [ ] In a calendar of “none at all”, is a slip amber, or quieter, only an empty ring? The proposal: amber, the colour of “Behind”, and never red.
 - [x] Do “Jump to a category” chips stay on the Log, now that finished categories fold? The proposal: delete them on a laptop and try the phone without them.
 
@@ -1284,7 +1406,7 @@ Found on 24 December by opening the app of today (`main` at #213) on its demo an
 | Log | A paused or skipped row, “Ask again”, “Next: Journal”, a value kept from another day, a value outside its limits | One line under the row’s name, never two |
 | Log | “Morning hides 2 still to answer”, delete the whole day, “Not saved, retry” | The day’s own menu, and one message at the foot |
 | Log | The slider’s number keeps the decimals of its step (7.00, 7.25) in a box of fixed width, so nothing beside it moves (#217) | Keep it in the new bar, and in every number that changes under a finger |
-| Log | “This week” goes from one line to two when its average gains a decimal, so on a laptop a card with an ideal grows by 19 px | The row’s second line never wraps |
+| Log | “This week” goes from one line to two when its average gains a decimal, so on a laptop a card with an ideal grows by 19 px | The row’s line goes on to a second one instead of losing words. While a row is open its room is kept, so nothing moves (25 Dec, it was: never wraps) |
 | Dialogs | Pause from one day to another, for a metric, a category or everything | One sheet with two dates |
 | Dialogs | Editing a metric: from which day it applies, what changes, the past judged again | The same four screens, with “Before saving” as a list |
 | Creator | The Step of an amount, new on 24 December (#215), Decimals that rise to fit it, and a step written as a time (0:15) | Beside the unit and the decimals, as today |
@@ -1335,9 +1457,9 @@ So the next chat doesn’t go back to something already tried.
 | Colour of the ideal | Black and white, violet for all, or the palette’s second colour | It should follow the palette, but amber already means “Behind” | The palette’s second colour; black or white in Green & amber |
 | Streak on the Log | Opening the app was enough | It has to build a daily habit | One thing logged, for that day, on that day. Filling in the past never repairs it |
 | The days on the main chart | A dot for each day on the line | It didn’t look clean, as if small dots were stuck on | A soft shape behind, and a line that is pale below the goal |
-| Yes or no, and cups | Bars by week; then a calendar of squares | The bars didn’t convince, least of all for yes or no | A calendar with a dot per day, and a line by week or month |
+| Yes or no, and cups | Bars by week; then a calendar of squares; then a line by week or month | The bars didn’t convince, least of all for yes or no, and a line hid how much each week had | A dot per day for yes or no; capsules from zero for what adds up |
 | Turned cards | Turning one turned the last one back | Two records are often read together | They stay turned |
-| Months at a glance | Pale colours, and empty cells without a goal | Too light to read at a glance, and too empty | Stronger colours, and a small wave where there is no goal |
+| Months at a glance | Pale colours, and empty cells without a goal | Too light to read at a glance, and too empty | Strong colours, and water where there is no goal |
 | What moves together | One list and a cloud of dots | Hard to understand, and no free choice | Two groups, any two metrics, three drawings, and axes that explain themselves |
 | By weekday | Seven bars | Liked from the start, and asked for a bit more | The same bars in a 100% column; pressing one opens that day |
 | The bar | Stats, Timeline, Log, Settings, with Goals as a fifth | Events and year goals belong together, and the game needs a home | Log, Stats, Timeline, Settings now; Profile later |

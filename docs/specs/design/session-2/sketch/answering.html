@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Anotar en el Log</title>
+<!-- A sketch with made-up days. It opens by itself. Its colours and shapes are the ones to copy; its code is not. -->
+<style>
+body{margin:0}
+a{color:#4db2ff}a:hover{color:#8accff}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--main);outline-offset:3px}
+.bar{appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+.bar::-webkit-slider-runnable-track{height:16px;border-radius:99px;background:linear-gradient(90deg,var(--main),var(--main)) 0/var(--at) 100% no-repeat,var(--track);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+.bar::-webkit-slider-thumb{appearance:none;width:32px;height:32px;margin-top:-8px;border-radius:99px;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45),inset 0 0 0 7px #fff,inset 0 0 0 16px var(--main)}
+.bar::-moz-range-track{height:16px;border-radius:99px;background:linear-gradient(90deg,var(--main),var(--main)) 0/var(--at) 100% no-repeat,var(--track)}
+.bar::-moz-range-thumb{width:32px;height:32px;border:0;border-radius:99px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+html{font-family:Inter,"Segoe UI",system-ui,sans-serif}</style>
+</head>
+<body>
+<template id="t">
+<div style="{{vars}}; min-height: 100%; box-sizing: border-box; padding: 24px 16px; background: var(--page); color: var(--text); font-family: Inter, sans-serif; font-variant-numeric: tabular-nums">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 20px; max-width: 1112px; margin: 0 auto; align-items: start">
+
+<section aria-label="Diet" style="border-radius: 24px; padding: 18px; background: linear-gradient(180deg, var(--soft), var(--card) 70%); border: 1px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="18" stroke="var(--track)" stroke-width="4"></circle><circle cx="22" cy="22" r="18" stroke="{{diet.color}}" stroke-width="4" stroke-linecap="round" stroke-dasharray="{{diet.arc}} 200" transform="rotate(-90 22 22)"></circle><path d="M14 22h16a8 8 0 0 1-16 0ZM18 19c0-3 3-4 5-4 0 2-1 4-3 4M25 19c0-2 2-3 3-3" stroke="var(--orange)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600; font-size: 16px">Diet</div><div style="font-size: 13px; color: var(--quiet)">{{diet.line}}</div></div>
+<button type="button" onClick="{{diet.clear}}" style="min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--quiet); font-size: 14px">Borrar</button>
+</div>
+<div style="display: flex; justify-content: center; align-items: baseline"><span style="display: inline-block; width: 150px; text-align: right; font-size: 52px; font-weight: 700; line-height: 60px">{{diet.big}}</span><span style="display: inline-block; width: 92px; padding-left: 8px; font-size: 18px; color: var(--quiet)">/ 10</span></div>
+<div style="display: grid; grid-template-columns: 48px 1fr 48px; gap: 12px; align-items: start">
+<button type="button" aria-label="Menos" onClick="{{diet.less}}" style="width: 48px; height: 48px; border-radius: 99px; border: 1px solid var(--line); background: var(--raise); font-size: 24px; line-height: 1">−</button>
+<div>
+<input class="bar" type="range" aria-label="Diet" min="1" max="10" step="0.25" value="{{diet.value}}" onChange="{{diet.set}}" style="--at: {{diet.at}}">
+<div style="position: relative; height: 34px; margin: 0 16px; font-size: 12px; color: var(--quiet)">
+<span style="position: absolute; left: 0; transform: translateX(-50%)">1</span>
+<span style="position: absolute; left: 66.7%; transform: translateX(-50%); color: var(--text); font-weight: 600; white-space: nowrap">▲ meta 7</span>
+<span style="position: absolute; left: 100%; transform: translateX(-50%)">10</span>
+</div>
+</div>
+<button type="button" aria-label="Más" onClick="{{diet.more}}" style="width: 48px; height: 48px; border-radius: 99px; border: 1px solid var(--line); background: var(--raise); font-size: 24px; line-height: 1">+</button>
+</div>
+<button type="button" style="height: 48px; border: 0; border-radius: 99px; background: var(--lit); color: var(--on); font-weight: 600; font-size: 16px; box-shadow: var(--glow)">Listo</button>
+</section>
+
+<section aria-label="Phone screen time" style="border-radius: 24px; padding: 18px; background: linear-gradient(180deg, var(--soft), var(--card) 70%); border: 1px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="18" stroke="var(--track)" stroke-width="4"></circle><circle cx="22" cy="22" r="18" stroke="var(--going)" stroke-width="4" stroke-linecap="round" stroke-dasharray="{{phone.arc}} 200" transform="rotate(-90 22 22)"></circle><rect x="17" y="13" width="10" height="18" rx="2.5" stroke="var(--blue)" stroke-width="1.8"></rect><path d="M21.5 27.5h1" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600; font-size: 16px">Phone screen time</div><div style="font-size: 13px; color: var(--quiet)">Mira la página de tiempo de pantalla de tu móvil</div></div>
+<button type="button" onClick="{{phone.clear}}" style="min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--quiet); font-size: 14px">Borrar</button>
+</div>
+<div style="display: grid; grid-template-columns: 56px 1fr 56px; gap: 12px; align-items: center">
+<button type="button" aria-label="15 minutos menos" onClick="{{phone.less}}" style="height: 56px; border-radius: 99px; border: 1px solid var(--line); background: var(--raise); font-size: 26px; line-height: 1">−</button>
+<input type="text" aria-label="Phone screen time" value="{{phone.big}}" readonly style="width: 100%; box-sizing: border-box; height: 72px; text-align: center; border: 1.5px solid var(--outline); border-radius: 20px; background: var(--field); font-size: 38px; font-weight: 700; letter-spacing: -0.02em">
+<button type="button" aria-label="15 minutos más" onClick="{{phone.more}}" style="height: 56px; border-radius: 99px; border: 1px solid var(--line); background: var(--raise); font-size: 26px; line-height: 1">+</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{phone.quick}}" as="q" hint-placeholder-count="4"><button type="button" onClick="{{q.pick}}" aria-pressed="{{q.on}}" style="height: 44px; padding: 0; border-radius: 14px; border: 1.5px solid {{q.edge}}; background: {{q.face}}; font-size: 14px; font-weight: 600; white-space: nowrap">{{q.text}}</button></sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="position: relative; height: 10px; border-radius: 99px; background: var(--track); overflow: hidden"><div style="position: absolute; inset: 0 auto 0 0; width: {{phone.week}}; border-radius: 99px; background: {{phone.weekColor}}"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--quiet)"><span>Media de la semana: <b style="color: var(--text)">{{phone.avg}}</b></span><span>máximo 4 h</span></div>
+</div>
+<button type="button" style="height: 48px; border: 0; border-radius: 99px; background: var(--lit); color: var(--on); font-weight: 600; font-size: 16px; box-shadow: var(--glow)">Listo</button>
+</section>
+
+<section aria-label="Alcohol" style="border-radius: 24px; padding: 18px; background: linear-gradient(180deg, var(--soft), var(--card) 70%); border: 1px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="18" stroke="var(--track)" stroke-width="4"></circle><circle cx="22" cy="22" r="18" stroke="var(--main)" stroke-width="4" stroke-linecap="round" stroke-dasharray="48 200" transform="rotate(-90 22 22)"></circle><path d="M17 13h10l-.6 5.500a4.400 4.400 0 0 1-8.800 0ZM22 23v7M18.500 31h7" stroke="var(--orange)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600; font-size: 16px">Alcohol</div><div style="font-size: 13px; color: var(--quiet)">3 días sin · un toque responde y cierra</div></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 10px">
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="4"><button type="button" onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="min-height: 124px; padding: 14px 10px; border-radius: 18px; border: 1.5px solid {{l.edge}}; background: {{l.face}}; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14" fill="none" stroke="var(--main)" stroke-width="2"></circle><circle cx="17" cy="17" r="{{l.r}}" fill="var(--main)"></circle></svg>
+<span style="font-weight: 600; font-size: 15px">{{l.name}}</span><span style="font-size: 12px; line-height: 1.35; color: var(--quiet)">{{l.hint}}</span></button></sc-for>
+</div>
+</section>
+
+<section aria-label="Sugary drinks" style="border-radius: 24px; padding: 18px; background: linear-gradient(180deg, var(--soft), var(--card) 70%); border: 1px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="18" stroke="var(--met)" stroke-width="4"></circle><circle cx="22" cy="22" r="4.500" stroke="var(--orange)" stroke-width="1.8"></circle><path d="m18.800 25.200-4 1 .8 3.200M25.200 18.800l4-1-.8-3.200" stroke="var(--orange)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600; font-size: 16px">Sugary drinks</div><div style="font-size: 13px; color: var(--quiet)">Refrescos, zumos, bebidas energéticas</div></div>
+</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<sc-for list="{{words}}" as="w" hint-placeholder-count="2"><button type="button" onClick="{{w.pick}}" aria-pressed="{{w.on}}" style="min-height: 96px; border-radius: 18px; border: 1.5px solid {{w.edge}}; background: {{w.face}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 16px">
+<svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="{{w.icon}}" stroke="var(--main)" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{w.name}}</button></sc-for>
+</div>
+</section>
+
+</div>
+</div>
+</template>
+<div id="r"></div>
+<script>
+const T=document.getElementById('t').content, R=document.getElementById('r');
+const get=(p,s)=>{p=p.trim(); if(p==='true')return true; if(p==='false')return false; let v=s; for(const k of p.split('.')) v=v==null?undefined:v[k]; return v;};
+const fill=(a,s)=>{const m=a.match(/^\s*\{\{([^}]+)\}\}\s*$/); return m?get(m[1],s):a.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'');};
+function put(from,to,s){for(const n of from.childNodes){ if(n.nodeType===3){to.append(document.createTextNode(n.data.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'')));continue;} if(n.nodeType!==1)continue; const g=n.localName;
+ if(g==='sc-for'){(fill(n.getAttribute('list'),s)||[]).forEach((x,i)=>put(n,to,{...s,[n.getAttribute('as')]:x,$index:i}));continue;}
+ if(g==='sc-if'){if(fill(n.getAttribute('value'),s))put(n,to,s);continue;}
+ const e=n.cloneNode(false); for(const a of [...n.attributes]){const v=fill(a.value,s); if(/^on/i.test(a.name)){e.removeAttribute(a.name); if(typeof v==='function')e.addEventListener(a.name.toLowerCase()==='onchange'?'input':a.name.slice(2).toLowerCase(),v);} else if(a.value.includes('{{'))e.setAttribute(a.name,v===undefined||v===null?'':v); }
+ to.append(e); put(n,e,s); if(g==='input'&&n.hasAttribute('value'))e.value=fill(n.getAttribute('value'),s);}}
+let c, busy=false; class DCLogic{constructor(p){this.props=p||{};} setState(p){this.state={...this.state,...p}; draw();}}
+function draw(){const f=document.activeElement?.getAttribute?.('aria-label'); R.replaceChildren(); put(T,R,c.renderVals()); if(f)[...R.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===f&&e.focus)?.focus({preventScroll:true});}
+
+class Component extends DCLogic {
+  state = { diet: 7.25, phone: 3.25, level: 1, word: 0 };
+  renderVals() {
+    const dark = (this.props.mode ?? 'Oscuro') === 'Oscuro';
+    const M = { 'Azul y violeta': ['#0b6bd3', '#4db2ff'], 'Coral e índigo': ['#c23f22', '#ff8a66'], 'Verde y ámbar': ['#14532d', '#b7f0cf'], 'Tinta y menta': ['#1c1c1c', '#f1f1f1'] }[this.props.palette ?? 'Azul y violeta'];
+    const main = M[dark ? 1 : 0];
+    const base = dark
+      ? '--page:#0b0b0e;--card:#1a1a1f;--raise:#33333c;--field:#101014;--track:#3b3b45;--outline:#777781;--text:#f4f4f6;--quiet:#b0b0ba;--on:#141416;--orange:#ff9b63;--blue:#74a9ff;--going:#7fd6a0;--behind:#ffb547;--met:#2fbf71;--shadow:0 14px 34px -16px rgba(0,0,0,.9)'
+      : '--page:#f3f3f6;--card:#ffffff;--raise:#ffffff;--field:#ffffff;--track:#dcdce3;--outline:#83838d;--text:#17171a;--quiet:#5b5b64;--on:#ffffff;--orange:#c2540a;--blue:#2b6cd9;--going:#36895a;--behind:#a86400;--met:#1a7a45;--shadow:0 14px 30px -16px color-mix(in srgb,' + main + ' 40%,transparent)';
+    const vars = base + ';--main:' + main + ';--soft:color-mix(in srgb,' + main + (dark ? ' 17%' : ' 12%') + ',var(--card));--line:color-mix(in srgb,' + main + ' 34%,transparent);--lit:' + (dark ? 'linear-gradient(180deg,color-mix(in srgb,' + main + ' 90%,#1a1a1f),color-mix(in srgb,' + main + ' 72%,#1a1a1f))' : main) + ';--glow:none';
+    const es = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+    const hm = (n) => { const m = Math.round(n * 60); return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); };
+    const { diet, phone, level, word } = this.state;
+    const d = diet ?? 5.5;
+    const step = (n) => this.setState({ diet: Math.min(10, Math.max(1, n)) });
+    const avgD = diet === null ? 6.83 : (27.32 + diet) / 5;
+    const p = phone ?? 3;
+    const avgP = phone === null ? 9.25 / 3 : (9.25 + phone) / 4;
+    const stepP = (n) => this.setState({ phone: Math.min(24, Math.max(0, n)) });
+    const tile = (on) => ({ on, edge: on ? 'var(--main)' : 'var(--line)', face: on ? 'color-mix(in srgb,var(--main) 26%,var(--card))' : 'var(--raise)' });
+    return {
+      vars,
+      diet: {
+        value: d, at: ((d - 1) / 9) * 100 + '%', big: diet === null ? '–' : diet.toFixed(2).replace('.', ','),
+        line: 'Media de la semana ' + es(avgD) + (avgD >= 7 ? ', va bien' : ', con retraso'),
+        color: avgD >= 7 ? 'var(--going)' : 'var(--behind)', arc: diet === null ? 46 : 65,
+        set: (e) => step(Number(e.target.value)), less: () => step(d - 0.25), more: () => step(d + 0.25), clear: () => this.setState({ diet: null }),
+      },
+      phone: {
+        big: phone === null ? '' : hm(p), avg: hm(avgP), week: Math.min(100, (avgP / 4) * 100) + '%',
+        weekColor: avgP <= 4 ? 'var(--going)' : 'var(--behind)', arc: 113 - Math.min(1, (9.25 + (phone ?? 0)) / 28) * 113,
+        less: () => stepP(p - 0.25), more: () => stepP(p + 0.25), clear: () => this.setState({ phone: null }),
+        quick: [2.75, 3, 3.5, 3.75].map((n) => ({ ...tile(phone === n), text: hm(n), pick: () => stepP(n) })),
+      },
+      levels: [['Nada', 'el día sin alcohol', 0], ['Bajo', 'una copa o dos', 5], ['Medio', 'varias cervezas, sin emborracharte', 9], ['Alto', 'más que eso', 14]].map(([name, hint, r], i) => ({ ...tile(level === i), name, hint, r, pick: () => this.setState({ level: i }) })),
+      words: [['Ninguna', 'M5 14.5l6 6L23 8'], ['Tomé una', 'M8 6h12l-1.500 17h-9ZM8.500 12h11M16 6l2-4']].map(([name, icon], i) => ({ ...tile(word === i), name, icon, pick: () => this.setState({ word: i }) })),
+    };
+  }
+}
+
+c=new Component(Object.fromEntries(new URLSearchParams(location.search))); draw();
+</script>
+</body>
+</html>

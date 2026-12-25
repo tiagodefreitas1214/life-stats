@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Creador de métricas: la meta</title>
+<!-- A sketch with made-up days. It opens by itself. Its colours and shapes are the ones to copy; its code is not. -->
+<style>
+body{margin:0}
+a{color:#14532d}a:hover{color:#0c3a1f}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--main);outline-offset:3px}
+html{font-family:Inter,"Segoe UI",system-ui,sans-serif}</style>
+</head>
+<body>
+<template id="t">
+<div style="{{vars}}; width: 720px; height: 900px; box-sizing: border-box; background: var(--card); color: var(--text); font-family: Inter, sans-serif; font-variant-numeric: tabular-nums; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column">
+
+<header style="padding: 20px 24px 16px; border-bottom: 1px solid var(--edge)">
+<div style="display: flex; align-items: center; gap: 12px"><span style="flex: 1; font-size: 19px; font-weight: 700">Focused study</span><button type="button" aria-label="Cerrar" style="width: 44px; height: 44px; border-radius: 99px; border: 1px solid var(--edge); background: var(--field); font-size: 20px; line-height: 1">×</button></div>
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><button type="button" aria-current="{{s.now}}" style="border: 0; background: transparent; padding: 0 0 4px; text-align: left"><span style="display: block; height: 6px; border-radius: 99px; background: {{s.bar}}"></span><span style="display: block; margin-top: 8px; font-size: 14px; font-weight: {{s.weight}}; color: {{s.ink}}">{{s.text}}</span></button></sc-for>
+</div>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow: auto; padding: 20px 24px; background: var(--page); display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">¿Qué quieres conseguir?</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="8"><button type="button" onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="min-height: 72px; padding: 12px 14px; border-radius: 18px; text-align: left; display: flex; align-items: center; gap: 12px; border: {{k.edge}}; background: {{k.face}}; box-shadow: var(--shadow)">
+<svg width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true" style="flex: none"><path d="{{k.back}}" stroke="var(--track)" stroke-width="4" stroke-linecap="round"></path><path d="{{k.front}}" stroke="var(--main)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span style="min-width: 0"><b style="display: block; font-size: 15px; font-weight: 600">{{k.name}}</b><span style="font-size: 13px; line-height: 1.35; color: var(--quiet)">{{k.eg}}</span></span></button></sc-for>
+</div>
+
+<section aria-label="Tu meta" style="border-radius: 22px; padding: 18px; background: var(--card); border: 1.5px solid var(--main); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{numbers}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 17px">
+<label for="sense" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Sentido</label>
+<select id="sense" style="height: 48px; padding: 0 12px; border-radius: 14px; border: 1.5px solid var(--outline); background: var(--field); font-weight: 600"><option>Al menos</option><option>Como máximo</option></select>
+<label for="target" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Meta</label>
+<input id="target" type="text" inputmode="decimal" value="5" style="width: 76px; height: 48px; box-sizing: border-box; text-align: center; border-radius: 14px; border: 1.5px solid var(--outline); background: var(--field); font-weight: 700; font-size: 20px">
+<span>h en total</span>
+<label for="period" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Periodo</label>
+<select id="period" style="height: 48px; padding: 0 12px; border-radius: 14px; border: 1.5px solid var(--outline); background: var(--field); font-weight: 600"><option>por semana</option><option>por mes</option><option>por año</option></select>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 15px; padding-top: 14px; border-top: 1px solid var(--edge)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8Z" stroke="var(--text)" stroke-width="2" stroke-linejoin="round"></path></svg>
+<label for="ideal" style="font-weight: 600">Ideal</label>
+<input id="ideal" type="text" inputmode="decimal" value="8" style="width: 76px; height: 48px; box-sizing: border-box; text-align: center; border-radius: 14px; border: 1.5px solid var(--outline); background: var(--field); font-weight: 700; font-size: 18px"><span>h</span>
+<span style="font-size: 13px; color: var(--quiet)">Opcional. No llegar nunca es un fallo.</span>
+</div>
+</sc-if>
+<sc-if value="{{question}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 15px; line-height: 1.45">Esta métrica dice que más es mejor, pero esta meta va hacia menos. ¿Qué es lo bueno?</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><button type="button" style="height: 48px; border: 0; border-radius: 99px; background: var(--main); color: var(--on); font-weight: 600; font-size: 15px">Menos es mejor</button><button type="button" style="height: 48px; border-radius: 99px; border: 1.5px solid var(--outline); background: var(--field); font-weight: 600; font-size: 15px">Más es mejor</button></div>
+</sc-if>
+</section>
+
+<section aria-label="Así se verá" style="border-radius: 22px; padding: 14px 18px; background: var(--soft); display: flex; align-items: center; gap: 14px">
+<svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="18" stroke="var(--track)" stroke-width="4"></circle><circle cx="22" cy="22" r="18" stroke="var(--going)" stroke-width="4" stroke-linecap="round" stroke-dasharray="68 200" transform="rotate(-90 22 22)"></circle><path d="M12 20l10-5 10 5-10 5ZM16 22v5c3 2.500 9 2.500 12 0v-5" stroke="var(--blue)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg>
+<div style="flex: 1"><b style="font-size: 15px; font-weight: 600">Así se verá en tu Log</b><div style="font-size: 14px; color: var(--quiet)">{{preview}}</div></div>
+</section>
+</main>
+
+<footer style="padding: 14px 24px; border-top: 1px solid var(--edge); display: flex; justify-content: space-between; gap: 12px; background: var(--card)"><button type="button" style="height: 50px; padding: 0 24px; border-radius: 99px; border: 1.5px solid var(--outline); background: var(--field); font-weight: 600; font-size: 16px">Atrás</button><button type="button" style="height: 50px; padding: 0 34px; border: 0; border-radius: 99px; background: var(--main); color: var(--on); font-weight: 600; font-size: 16px; box-shadow: 0 10px 22px -10px var(--main)">Siguiente</button></footer>
+</div>
+</template>
+<div id="r"></div>
+<script>
+const T=document.getElementById('t').content, R=document.getElementById('r');
+const get=(p,s)=>{p=p.trim(); if(p==='true')return true; if(p==='false')return false; let v=s; for(const k of p.split('.')) v=v==null?undefined:v[k]; return v;};
+const fill=(a,s)=>{const m=a.match(/^\s*\{\{([^}]+)\}\}\s*$/); return m?get(m[1],s):a.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'');};
+function put(from,to,s){for(const n of from.childNodes){ if(n.nodeType===3){to.append(document.createTextNode(n.data.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'')));continue;} if(n.nodeType!==1)continue; const g=n.localName;
+ if(g==='sc-for'){(fill(n.getAttribute('list'),s)||[]).forEach((x,i)=>put(n,to,{...s,[n.getAttribute('as')]:x,$index:i}));continue;}
+ if(g==='sc-if'){if(fill(n.getAttribute('value'),s))put(n,to,s);continue;}
+ const e=n.cloneNode(false); for(const a of [...n.attributes]){const v=fill(a.value,s); if(/^on/i.test(a.name)){e.removeAttribute(a.name); if(typeof v==='function')e.addEventListener(a.name.toLowerCase()==='onchange'?'input':a.name.slice(2).toLowerCase(),v);} else if(a.value.includes('{{'))e.setAttribute(a.name,v===undefined||v===null?'':v); }
+ to.append(e); put(n,e,s); if(g==='input'&&n.hasAttribute('value'))e.value=fill(n.getAttribute('value'),s);}}
+let c, busy=false; class DCLogic{constructor(p){this.props=p||{};} setState(p){this.state={...this.state,...p}; draw();}}
+function draw(){const f=document.activeElement?.getAttribute?.('aria-label'); R.replaceChildren(); put(T,R,c.renderVals()); if(f)[...R.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===f&&e.focus)?.focus({preventScroll:true});}
+
+class Component extends DCLogic {
+  state = { kind: 'Total' };
+  renderVals() {
+    const dark = this.props.mode === 'Oscuro';
+    const main = { 'Azul y violeta': ['#0b6bd3', '#4db2ff'], 'Coral e índigo': ['#c23f22', '#ff8a66'], 'Verde y ámbar': ['#14532d', '#b7f0cf'], 'Tinta y menta': ['#1c1c1c', '#f1f1f1'] }[this.props.palette ?? 'Verde y ámbar'][dark ? 1 : 0];
+    const vars = (dark
+      ? '--page:#121216;--card:#1a1a1f;--field:#26262d;--edge:#34343d;--track:#3b3b45;--outline:#85858f;--text:#f4f4f6;--quiet:#b0b0ba;--on:#141416;--blue:#74a9ff;--going:#7fd6a0;--shadow:0 8px 20px -14px #000'
+      : '--page:#f3f3f6;--card:#ffffff;--field:#ffffff;--edge:#e0e0e7;--track:#dcdce3;--outline:#83838d;--text:#17171a;--quiet:#5b5b64;--on:#ffffff;--blue:#2b6cd9;--going:#36895a;--shadow:0 8px 20px -14px rgba(20,20,50,.45)')
+      + ';--main:' + main + ';--soft:color-mix(in srgb,' + main + (dark ? ' 16%' : ' 11%') + ',var(--card))';
+    const ring = 'M19 4a15 15 0 1 1-.01 0';
+    const K = [
+      ['Llegar a', '1 h o más cada día', ring, 'M19 4a15 15 0 1 1-13 22.500'],
+      ['No pasar de', 'como máximo 2 h al día', ring, 'M19 4a15 15 0 0 1 13 7.500'],
+      ['Quedarse entre', 'de 6 a 8 h al día', 'M4 19h30', 'M14 12v14M24 12v14M14 19h10'],
+      ['Total', '5 h o más por semana', 'M7 33V5', 'M7 31h6v-7h7v-7h7v-7h6'],
+      ['Media', '7 h al día de media', 'M4 19h30', 'M4 24c5-14 9-14 15-5s10 9 15-5'],
+      ['Número de días', '3 días por semana', 'M19 6h.01M31 6h.01M7 19h.01M31 19h.01M19 32h.01M31 32h.01', 'M7 6h.01M19 19h.01M7 32h.01'],
+      ['Nada', 'cero cigarrillos', ring, 'M8.400 8.400l21.200 21.200'],
+      ['Sin meta', 'solo observar', 'M4 19h30', 'M19 19h.01'],
+    ];
+    const kind = this.state.kind;
+    return {
+      vars,
+      steps: ['Nombre', 'Respuesta', 'Meta', 'Guardar'].map((text, i) => ({ text, now: i === 2 ? 'step' : 'false', bar: i <= 2 ? 'var(--main)' : 'var(--track)', weight: i === 2 ? 700 : 500, ink: i === 2 ? 'var(--text)' : 'var(--quiet)' })),
+      kinds: K.map(([name, eg, back, front]) => ({ name, eg, back, front, on: kind === name, edge: kind === name ? '2px solid var(--main)' : '1.5px solid var(--edge)', face: kind === name ? 'var(--soft)' : 'var(--field)', pick: () => this.setState({ kind: name }) })),
+      question: kind === 'Nada', numbers: kind !== 'Nada',
+      preview: kind === 'Nada' ? '4 días sin · siguiente marca: 7' : kind === 'Sin meta' ? '4 h en 7 días' : '3 de 5 h, va bien · ideal 8 h',
+    };
+  }
+}
+
+c=new Component(Object.fromEntries(new URLSearchParams(location.search))); draw();
+</script>
+</body>
+</html>
