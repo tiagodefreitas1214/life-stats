@@ -43,7 +43,7 @@ export function LineChart({ plan: input, name, spoken, label, onOpen, axes, mont
         name={name}
         count={count}
         at={(_, x) => Math.max(0, Math.min(count - 1, Math.floor((x - x0) / slot)))}
-        anchor={(_, i) => ({ x: plan.x(i), half: 18, y: 8 })}
+        labelTop={8}
         spoken={spoken}
         label={label}
         onOpen={onOpen}
@@ -53,7 +53,13 @@ export function LineChart({ plan: input, name, spoken, label, onOpen, axes, mont
             <Marks plan={plan} axes={axes} tones={months.map((m) => m.tone)} />
             {i === null ? null : (
               <g className="cursor">
-                <line x1={plan.x(i)} x2={plan.x(i)} y1={top} y2={base} stroke="var(--text)" strokeOpacity={0.45} />
+                <line
+                  data-pointed={input.list.every((s) => (s.line[i] ?? null) === null) || undefined}
+                  x1={plan.x(i)}
+                  x2={plan.x(i)}
+                  y1={top}
+                  y2={base}
+                />
                 {input.list.map((s, k) => {
                   const [own, on] = [s.days?.[i] ?? null, s.line[i] ?? null];
                   const tone = plan.curves[k]!.tone;
@@ -65,6 +71,7 @@ export function LineChart({ plan: input, name, spoken, label, onOpen, axes, mont
                       {on === null ? null : (
                         <circle
                           className="on"
+                          data-pointed
                           cx={plan.x(i)}
                           cy={plan.y(k, on)}
                           r={6}
@@ -95,13 +102,39 @@ export function LineChart({ plan: input, name, spoken, label, onOpen, axes, mont
 }
 
 const size = (px: number) => ({ fontSize: textPx(px) });
+const DASHED = { stroke: 'var(--outline)', strokeOpacity: 0.7, strokeDasharray: '2 5' };
+
+/** The Timeline's events: a diamond on the floor of the chart, with a thin line up from it. */
+export const EventMarks = ({ at, top, base }: { at: readonly number[]; top: number; base: number }) => (
+  <>
+    {at.map((x) => (
+      <g key={x} className="mark-event">
+        <line x1={x} x2={x} y1={top} y2={base} {...DASHED} />
+        <path d={`M${x} ${base - 7}l7 7-7 7-7-7z`} />
+      </g>
+    ))}
+  </>
+);
+
+/** Where the metric began to be measured another way, in words on the side with room. */
+export const ChangeMarks = ({ list, top, base }: { list: LinePlan['changes']; top: number; base: number }) => (
+  <>
+    {list.map((c) => (
+      <g key={c.x} className="mark-change">
+        <line x1={c.x} x2={c.x} y1={top} y2={base} stroke="var(--quiet)" strokeDasharray="3 3" />
+        <text x={c.end ? c.x - 5 : c.x + 5} y={top + 12} textAnchor={c.end ? 'end' : 'start'} style={size(12)}>
+          {c.label}
+        </text>
+      </g>
+    ))}
+  </>
+);
 
 /** Everything but the place being read: drawn once per plan. */
 const Marks = memo(function Marks(p: { plan: LinePlan; axes: readonly string[]; tones: readonly string[] }) {
   const { plan, axes, tones } = p;
   const id = 'line' + useId().replace(/\W/g, '');
   const { width, height, x0, x1, top, base } = plan;
-  const dashed = { stroke: 'var(--outline)', strokeOpacity: 0.7, strokeDasharray: '2 5' };
   return (
     <>
       <defs>
@@ -150,7 +183,7 @@ const Marks = memo(function Marks(p: { plan: LinePlan; axes: readonly string[]; 
         </text>
       ))}
       {plan.months.slice(1).map((m) => (
-        <line key={m.x} x1={m.x} x2={m.x} y1={top} y2={base} {...dashed} />
+        <line key={m.x} x1={m.x} x2={m.x} y1={top} y2={base} {...DASHED} />
       ))}
       <g className="reveal">
         <path d={plan.shape} fill={`url(#${id}shape)`} />
@@ -176,20 +209,8 @@ const Marks = memo(function Marks(p: { plan: LinePlan; axes: readonly string[]; 
         <path key={g.kind + g.d} className={'guide is-' + g.kind} d={g.d} />
       ))}
       <line x1={x0} x2={x1} y1={base} y2={base} stroke="var(--outline)" />
-      {plan.events.map((x) => (
-        <g key={x} className="mark-event">
-          <line x1={x} x2={x} y1={top} y2={base} {...dashed} />
-          <path d={`M${x} ${base - 7}l7 7-7 7-7-7z`} />
-        </g>
-      ))}
-      {plan.changes.map((c) => (
-        <g key={c.x} className="mark-change">
-          <line x1={c.x} x2={c.x} y1={top} y2={base} stroke="var(--quiet)" strokeDasharray="3 3" />
-          <text x={c.end ? c.x - 5 : c.x + 5} y={top + 12} textAnchor={c.end ? 'end' : 'start'} style={size(12)}>
-            {c.label}
-          </text>
-        </g>
-      ))}
+      <EventMarks at={plan.events} top={top} base={base} />
+      <ChangeMarks list={plan.changes} top={top} base={base} />
       {plan.guides.map((g) =>
         g.label ? (
           <text

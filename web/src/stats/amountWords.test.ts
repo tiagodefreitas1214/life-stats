@@ -9,10 +9,18 @@ import { seedMetrics } from '../testing/fixtures';
 import { loggedOn, TestMetric, typed } from '../testing/metric';
 import { addDays, listDays } from '../util';
 import { amountsOf, grouped, type Amounts } from './amounts';
-import { capsuleLineWords, soFarLineWords, turnWords, valuesOver, wordsUnder } from './amountWords';
+import {
+  capsuleLineWords,
+  placeTitle,
+  soFarLineWords,
+  turnWords,
+  valuesOver,
+  weekDates,
+  wordsUnder,
+} from './amountWords';
 import { amountDrawing } from './cards';
 import { dotsFor } from './dots';
-import { averageLabel, capsuleLabel, dotLabel, placeTitle, weekDates } from './label';
+import { averageLabel, capsuleLabel, dotLabel } from './label';
 import { shownRange, type RangeChoice, type RangeShown } from './range';
 
 const TODAY = '2026-12-24'; // a Thursday

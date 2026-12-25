@@ -97,10 +97,13 @@ function placesOf(first: Day, last: Day, gran: AmountGran): { first: Day; last: 
 
 const GRANS: readonly AmountGran[] = ['day', 'week', 'month', 'year'];
 
+/** How many capsules a range has by day, week, month or year. */
+export const placesIn = (range: RangeShown, gran: AmountGran): number => placesOf(range.first, range.last, gran).length;
+
 /** The first grouping from `gran` on with no more than `most` capsules in the range: one is never too thin to see. */
 export function grouped(range: RangeShown, gran: AmountGran, most: number): AmountGran {
   const from = GRANS.indexOf(gran);
-  return GRANS.slice(from).find((g) => placesOf(range.first, range.last, g).length <= most) ?? 'year';
+  return GRANS.slice(from).find((g) => placesIn(range, g) <= most) ?? 'year';
 }
 
 /** What each day adds: its amount, or 1 for a day done. */
@@ -223,8 +226,8 @@ export function amountsOf(s: Shown, range: RangeShown, gran: AmountGran): Amount
     else c.tone = toneOf(Math.abs(c.value), most, null);
   }
 
-  const soFar = soFarOf(s, range, valuesIn);
-  const turn = turnOf(s, range, soFar ?? weekSoFar(s, range, valuesIn));
+  const soFar = soFarOf(s, range, start, valuesIn);
+  const turn = turnOf(s, range, soFar ?? weekSoFar(s, range, start, valuesIn));
   return { gran, each, capsules, soFar, turn };
 }
 
@@ -235,7 +238,7 @@ function isPlacePast(s: Shown, c: Capsule, now: Day): boolean {
 }
 
 /** The total growing over a month, a year, or two dates about as long as a month. */
-function soFarOf(s: Shown, range: RangeShown, valuesIn: (first: Day, last: Day) => number[]): SoFar | null {
+function soFarOf(s: Shown, range: RangeShown, start: Day, valuesIn: ValuesIn): SoFar | null {
   if (s.summary !== 'total') return null;
   const days = daysInclusive(range.from, range.to);
   const picked = range.range === 'custom' || range.range === 'all';
@@ -243,19 +246,24 @@ function soFarOf(s: Shown, range: RangeShown, valuesIn: (first: Day, last: Day) 
     picked ? days < LIKE_A_MONTH.least || days > LIKE_A_MONTH.most : range.range !== 'month' && range.range !== 'year'
   )
     return null;
-  return growing(range, range.range === 'year' ? 'month' : 'day', valuesIn, (total) => lineOver(s, range, total));
+  return growing(range, range.range === 'year' ? 'month' : 'day', start, valuesIn, (total) =>
+    lineOver(s, range, total),
+  );
 }
 
-/** The total at the end of each day or month, and where it reaches its line. */
+type ValuesIn = (first: Day, last: Day) => number[];
+
+/** The total at the end of each day or month from the metric's first one on, and where it reaches its line. */
 function growing(
   range: RangeShown,
   gran: Gran,
-  valuesIn: (first: Day, last: Day) => number[],
+  start: Day,
+  valuesIn: ValuesIn,
   lineFor: (total: number) => GoalLine | null,
 ): SoFar {
   let total = 0;
   const points = placesOf(range.first, range.last, gran).map((p) => {
-    if (p.first > range.to) return { ...p, total: null };
+    if (p.first > range.to || p.last < start) return { ...p, total: null };
     for (const v of valuesIn(p.first, p.last < range.to ? p.last : range.to)) total += v;
     return { ...p, total };
   });
@@ -265,9 +273,9 @@ function growing(
 }
 
 /** A week with a goal for the whole of it: never drawn, but the day it was met or what is left of it is said. */
-function weekSoFar(s: Shown, range: RangeShown, valuesIn: (first: Day, last: Day) => number[]): SoFar | null {
+function weekSoFar(s: Shown, range: RangeShown, start: Day, valuesIn: ValuesIn): SoFar | null {
   if (s.summary !== 'total' || range.range !== 'week') return null;
-  return growing(range, 'day', valuesIn, (total) => {
+  return growing(range, 'day', start, valuesIn, (total) => {
     const line = lineAt(s, range.to, 'week', 'sum');
     const summary = line && goalSummary(s, range.from, range.to);
     if (!summary || line.high !== null) return null;

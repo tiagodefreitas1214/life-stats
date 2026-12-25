@@ -46,7 +46,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.7** The Log's small drawings, and yes or no in Stats
 - [x] **S2.8a** Amounts: the calculation
 - [x] **S2.8b** Amounts: the cards
-- [ ] **S2.8c** Amounts: the main chart
+- [x] **S2.8c** Amounts: the main chart
 - [ ] **S2.9** Months at a glance
 - [ ] **S2.10** By weekday
 - [ ] **S2.11a** How your metrics move together: the links
@@ -586,6 +586,26 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   A metric with no unit says “62 times”.
 - **A line grows into the room of a taller card** in its row, up to 96 px, or 64 on a phone.
 
+**S2.8c, amounts: the main chart**
+
+- **The words of the lines** are beside them on a laptop, and in each picture’s title where the chart is narrower than 480 px
+  or they would take a third of it.
+- **A week the month cuts** says its whole total, the days of the other month too, with its bracket open on that side. Where
+  the weeks have no room, the months’ totals take their place. By week, a goal by month has its months’ totals.
+- **“None at all” by week or month:** the capsules count the slips, and a 0 is a clean week.
+- **Where the chart starts:** 3, 6 and 12 months and All start with the metric; a week, a month, a year and two picked dates
+  keep their whole frame. “So far” starts on the metric’s first day. All goes day by day in a metric’s first 45 days.
+- **At most 62, 125 or 186 capsules,** by the width of the window (up to 640 px, up to 999, wider): that is what keeps them at
+  3 px or more. When even the months don’t fit, the chart goes by year, and the bar says “Year”.
+- **The label never covers its mark in any chart,** the line and the dots too. It says a week by its month, with its dates,
+  and so does the table, which has a “So far” column.
+- **The number over each capsule** is there up to 14 capsules, if every one fits.
+- **A paused or skipped day** has no mark, as a day with no value: the label says which it is.
+- **The legend explains the pale and the strong** only where the capsules themselves are judged. In a month with a goal by
+  week, a strong day is only a larger one.
+- **Two end-to-end tests that failed now and then** (they did on `main` too) no longer do: whole pixels in the cards that
+  turn, and a “Pause everything…” looked for while the Log was still closing. Both fixes went in with S2.8b.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -650,6 +670,17 @@ Each step adds its lines here as it is merged. How to start is under “To check
 3. Press Week, 3 months, Year and All: the capsules become weeks, then months, and the numbers above don't change with them.
 4. On a phone, about 390 px wide, each card has one chart. Tapping it turns the card, with no label.
 5. The same in light and in dark: the two boxes, the pale capsules and the strong ones are all easy to see.
+
+**The main chart of an amount (S2.8c)**
+
+1. In Stats, press Month and pick Focused study in the main chart. There are two boxes, “So far” and “Each day”, on the same
+   days. Move the mouse over either: the day has an outline below and a dot above, and the label never covers them.
+2. Under the days, each week has its total and its sign. Point at a day: the label says how that week went.
+3. Press a day and then “Open in the Log” in the label: it opens that day.
+4. Pick Coffee and press Year: a capsule per month with the limit’s line, and “So far” says when the limit was passed.
+5. Press 3 months, then Day, Week and Month under “Group by”. On a phone, Day can’t be chosen there: it would be too thin.
+6. Open “Show as table”: the same numbers, with a “So far” column in a month or a year.
+7. Pick Exercise, 3 months, Week: capsules of days done with the goal’s line. By day it is still the calendar of dots.
 
 ## To check by hand, session 1
 

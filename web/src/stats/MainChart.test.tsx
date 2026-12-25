@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The main chart as the user meets it: a line or a calendar, what a place says, the way from a day to the Log, the
-// table, and the profile at the limits of what the app allows.
+// The main chart as the user meets it: a line, capsules or a calendar, what a place says, the way from a day to the Log,
+// the table, and the profile at the limits of what the app allows.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { DEFS } from '../data';
@@ -33,7 +33,7 @@ const rangeOf = (range: NamedRange, at: Day | '' = '', start: Day = START): Rang
   shownRange({ range, at, from: '', to: '' }, TODAY, start)!;
 
 function draw(key: string, range: RangeShown, { gran = null, beside }: { gran?: Gran | null; beside?: string } = {}) {
-  const charted = chartedOver(range, defOf(key), beside ? defOf(beside) : null, gran, false);
+  const charted = chartedOver(range, defOf(key), beside ? defOf(beside) : null, gran, 'wide');
   return render(<MainChart range={range} charted={charted} prev={null} foot={<p>foot</p>} />);
 }
 const chart = () => screen.getByRole('slider');
@@ -54,7 +54,7 @@ test('an average is a line, with the days behind it, and its goal; reading a day
   expect(chart().getAttribute('aria-valuetext')).toContain('Monday 30 November. 7 h');
 });
 
-test('a yes or no by day is a calendar, by week a line; the week’s result is its own', () => {
+test('a yes or no by day is a calendar, by week in capsules; the week’s result is its own', () => {
   draw('gym', rangeOf('month', '2026-11-01'));
   expect(document.querySelector('.daycal')).not.toBeNull();
   expect(document.querySelectorAll('.daycal-row:not(.daycal-head)')).toHaveLength(6);
@@ -69,9 +69,64 @@ test('a yes or no by day is a calendar, by week a line; the week’s result is i
   cleanup();
   draw('gym', rangeOf('month', '2026-11-01'), { gran: 'week' });
   expect(document.querySelector('.daycal')).toBeNull();
+  expect(document.querySelectorAll('.am-capsule')).toHaveLength(5); // the one 1 November is in has nothing
+  expect([...document.querySelectorAll('.guide-words')].map((x) => x.textContent)).toContain('goal 2 days a week');
   walk(1);
-  expect(label().textContent).toMatch(/^Week of 23 Nov2 daysGoal met/);
+  expect(label().textContent).toMatch(/^4th week of November · 23 – 29 Nov2 daysGoal met/);
   expect(screen.queryByRole('button', { name: 'Open in the Log' })).toBeNull(); // a week isn't a day to open
+});
+
+test('an amount over a month: “So far” over each day, read at once, and what each week comes to', () => {
+  draw('coffee', rangeOf('month'));
+  const titles = [...document.querySelectorAll('.am-head b')].map((x) => x.textContent);
+  expect(titles).toEqual(['So far', 'Each day']);
+  expect(document.querySelectorAll('.am-capsule')).toHaveLength(7); // 1 to 7 December: today is still blank
+  walk(1); // Monday 7
+  expect(label().textContent).toMatch(/^Monday 7 December2 cups14 of 70 cups so far/);
+  expect(document.querySelectorAll('.am-main [data-pointed]')).toHaveLength(2); // its capsule, and the total by then
+  // The week of 30 November is said whole, with the Monday that isn't in the chart.
+  expect(document.querySelector('.am-totals > [data-cut="start"]')!.textContent).toContain('14 cups');
+  // Today has nothing yet: it can be read all the same, to be answered.
+  fireEvent.keyDown(chart(), { key: 'End' });
+  expect(label().textContent).toMatch(/^Today|^Tuesday 8 December/);
+  expect(within(label()).getByRole('button', { name: 'Open in the Log' })).toBeTruthy();
+  expect(chart().getAttribute('aria-valuemax')).toBe('8'); // not the days to come
+});
+
+test('a week and three months of an amount are one picture, and its table says the same capsules', () => {
+  draw('coffee', rangeOf('week', '2026-11-30'));
+  expect([...document.querySelectorAll('.am-head b')].map((x) => x.textContent)).toEqual(['Each day']);
+  expect([...document.querySelectorAll('.am-value')].map((x) => x.textContent)).toEqual(Array(7).fill('2'));
+  cleanup();
+  draw('coffee', rangeOf('3m'));
+  expect([...document.querySelectorAll('.am-head b')].map((x) => x.textContent)).toEqual(['Each week']);
+  const details = document.querySelector<HTMLDetailsElement>('#chart-table')!;
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  const rows = [...details.querySelectorAll('tbody tr')].map((r) => r.textContent);
+  expect(rows.slice(0, 2)).toEqual([
+    '2nd week of December7 – 13 Dec2 cupsIn progress',
+    '1st week of December30 Nov – 6 Dec14 cupsGoal met',
+  ]);
+});
+
+test('over a month the table has the total up to each day', () => {
+  draw('coffee', rangeOf('month', '2026-11-01'));
+  const details = document.querySelector<HTMLDetailsElement>('#chart-table')!;
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  expect([...details.querySelectorAll('thead th')].map((x) => x.textContent)).toEqual([
+    'Day',
+    'Coffee',
+    'So far',
+    'Edit',
+  ]);
+  const last = [...details.querySelectorAll('tbody tr')][0]!;
+  expect([...last.querySelectorAll('th, td')].slice(0, 3).map((x) => x.textContent)).toEqual([
+    'Monday 30 November',
+    '2 cups',
+    '58 cups',
+  ]);
 });
 
 test('from a day read to that day on the Log, by its button and with Enter', async () => {
@@ -136,7 +191,7 @@ test('a goal by month: each month under the chart with its value and its sign, t
     listDays('2026-10-01', TODAY).map((d) => loggedOn(d, [m, typed(v, value(d))])),
   );
   const range = rangeOf('3m', '', '2026-10-01');
-  const charted = chartedOver(range, DEFS!.metrics[0]!, null, null, false);
+  const charted = chartedOver(range, DEFS!.metrics[0]!, null, null, 'wide');
   render(<MainChart range={range} charted={charted} prev={null} />);
   const under = [...document.querySelectorAll('.chart-months > div')].map((x) => x.textContent);
   expect(under).toEqual(['October50', 'November200', 'Dec so far200']);
@@ -175,12 +230,13 @@ describe('the extremes', () => {
         for (const def of DEFS!.metrics)
           for (const [name, gran] of [
             ['month', 'day'],
+            ['year', null],
             ['3m', 'day'],
             ['3m', 'week'],
             ['3m', 'month'],
           ] as const) {
             const range = rangeOf(name, '', start);
-            const charted = chartedOver(range, def, null, gran, true);
+            const charted = chartedOver(range, def, null, gran, 'phone');
             const { container } = render(<MainChart range={range} charted={charted} prev={null} />);
             const slider = container.querySelector('[role="slider"]');
             const where = def.metric.name + ' ' + name + ' ' + gran;

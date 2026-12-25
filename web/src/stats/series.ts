@@ -1,6 +1,7 @@
 // What the main chart draws, with no DOM: how its days are grouped, each charted metric's days and the line over them,
 // its goal and ideal lines, the months a goal by month is judged by, and the days its measurement changed. The words of
-// one day, week or month are in read.ts; the calendar of things done on days in calendar.ts.
+// one day, week or month are in read.ts; the calendar of things done on days in calendar.ts; what adds up, in capsules,
+// in amounts.ts.
 import { judgedOver } from '../metrics/goals';
 import { firstDay, goalOn } from '../metrics/defs';
 import { daysFrom, periodOf } from '../metrics/calendar';
@@ -27,6 +28,9 @@ import {
   type Status,
 } from '../stats';
 import { addDays, daysInclusive, lastOfMonth, monthOf, weekStartOf, type Counted } from '../util';
+import { amountGran, amountsOf, grouped, placesIn, type AmountGran, type Amounts } from './amounts';
+import type { CardRoom } from './cards';
+import type { RangeShown } from './range';
 
 /** What one bucket is, as a counted word. */
 export const UNIT_WORD: Record<Gran, Counted> = { day: 'day', week: 'week', month: 'month' };
@@ -44,23 +48,55 @@ export function granOf(from: Day, to: Day): Gran {
   return n <= THREE_MONTHS ? 'day' : n <= YEAR ? 'week' : 'month';
 }
 
+/** How many capsules the chart has room for, each 3 px or more, in the narrowest window of each width. */
+const MOST: Record<CardRoom, number> = { phone: 62, middle: 125, wide: 186 };
+
+/** What adds up, alone in the chart, is drawn as capsules: an amount always, the days of a yes or no by week or month. */
+export const inCapsules = (s: Shown, gran: AmountGran): boolean =>
+  s.summary === 'total' || (!isAverage(s) && gran !== 'day');
+
+/** What the chart is about: its days, the metric when it is alone, and how wide the window is. */
+export interface ChartOf {
+  range: RangeShown;
+  alone: Shown | null;
+  room: CardRoom;
+}
+
 /**
  * The groupings that can say something over a range: weeks or months once it touches two of them, and single days on a
- * `narrow` screen up to six months (a year day by day is for the laptop).
+ * phone up to six months (a year day by day is for the laptop). Capsules only while each has its 3 px.
  */
-export const granOffered = (gran: Gran, from: Day, to: Day, narrow: boolean): boolean =>
-  gran === 'day'
-    ? !narrow || daysInclusive(from, to) <= SIX_MONTHS
-    : gran === 'week'
-      ? weekStartOf(from) !== weekStartOf(to)
-      : monthOf(from) !== monthOf(to);
-
-/** The chart's grouping: the one picked while the range allows it, or the one its length starts with. */
-export function chartGran(chosen: Gran | null, from: Day, to: Day, narrow = false): Gran {
-  if (chosen && granOffered(chosen, from, to, narrow)) return chosen;
-  const own = granOf(from, to);
-  return granOffered(own, from, to, narrow) ? own : 'week';
+export function granOffered(gran: Gran, { range, alone, room }: ChartOf): boolean {
+  if (alone && inCapsules(alone, gran)) {
+    const n = placesIn(range, gran);
+    return n <= MOST[room] && (n > 1 || gran === 'day');
+  }
+  const { from, to } = range;
+  if (gran === 'day') return room !== 'phone' || daysInclusive(from, to) <= SIX_MONTHS;
+  return gran === 'week' ? weekStartOf(from) !== weekStartOf(to) : monthOf(from) !== monthOf(to);
 }
+
+/**
+ * The chart's grouping: the one picked while the range allows it, or the one the range starts with. That one is a
+ * table's for an amount (amounts.ts), and for the others comes from the length from the metric's first day, `start`.
+ */
+export function chartGran(chosen: Gran | null, chart: ChartOf, start = chart.range.from): AmountGran {
+  if (chosen && granOffered(chosen, chart)) return chosen;
+  const { range, alone, room } = chart;
+  if (alone?.summary === 'total') return grouped(range, amountGran(range), MOST[room]);
+  const own = granOf(start, range.to);
+  if (alone && inCapsules(alone, own)) return grouped(range, own, MOST[room]);
+  return granOffered(own, chart) ? own : 'week';
+}
+
+/**
+ * The range as the capsules of a metric that started inside it have it: a week, a month and a year keep their whole
+ * frame, as a calendar does, and so do two dates the user picked. Any other starts with the metric.
+ */
+const fromItsStart = (range: RangeShown, start: Day): RangeShown =>
+  ['week', 'month', 'year', 'custom'].includes(range.range) || start <= range.first
+    ? range
+    : { ...range, first: start, from: start };
 
 // ------------------------------------------------------------ one metric over the range
 
@@ -217,34 +253,62 @@ function monthsJudged(s: Shown, buckets: readonly Bucket[], gran: Gran): MonthBa
 // ------------------------------------------------------------ the chart
 
 /** The main chart over a range: one metric, or two each on its own scale. */
-export interface MainSeries {
-  gran: Gran;
+interface Main {
   /** Where it starts: the first day of the charted metrics, never before the range. */
   start: Day;
-  /** Things done on days, by day and alone: a calendar in place of a line. */
-  calendar: boolean;
+  shown: readonly Shown[];
+  /** The groupings its range has room for. */
+  offered: readonly Gran[];
+}
+
+/** A line, or two; or things done on days, by day and alone: a calendar in place of a line. */
+export interface LineSeries extends Main {
+  kind: 'line' | 'calendar';
+  gran: Gran;
   list: Series[];
 }
 
+/** What adds up, in capsules; null with nothing logged that does. */
+export interface AmountSeries extends Main {
+  kind: 'amounts';
+  gran: AmountGran;
+  amounts: Amounts | null;
+  /** The days they are read against. */
+  range: RangeShown;
+}
+
+export type MainSeries = LineSeries | AmountSeries;
+
 /** Null when none of the charted metrics was there yet in the range. */
 export function mainSeries(
-  from: Day,
-  to: Day,
+  range: RangeShown,
   shown: readonly Shown[],
   chosen: Gran | null,
-  narrow = false,
+  room: CardRoom = 'wide',
 ): MainSeries | null {
+  const { from, to } = range;
   const starts = shown.map((s) => startIn(s.def, from, to)).filter((d): d is Day => d !== null);
   if (!starts.length) return null;
   const start = starts.reduce((a, b) => (b < a ? b : a));
+  const alone = shown.length === 1 ? shown[0]! : null;
+  const chart: ChartOf = { range: alone && !isAverage(alone) ? fromItsStart(range, start) : range, alone, room };
+  const offered = GRANS.filter((g) => granOffered(g, chart));
   // By its own first day, not the range's: a year with ten days of a new metric starts with those days.
-  const gran = chartGran(chosen, chosen ? from : start, to, narrow);
-  const alone = shown.length === 1;
-  const calendar = alone && gran === 'day' && !isAverage(shown[0]!);
+  const gran = chartGran(chosen, chart, start);
+  if (alone && (gran === 'year' || inCapsules(alone, gran))) {
+    const amounts = amountsOf(alone, chart.range, gran);
+    return { kind: 'amounts', gran, start, shown, offered, amounts, range: chart.range };
+  }
+  const by = gran as Gran;
   // Weeks and months are whole, also before the range, from the day either metric began.
   const first = shown.map((s) => firstDay(s.def) ?? start).reduce((a, b) => (b < a ? b : a));
-  return { gran, start, calendar, list: shown.map((s) => seriesOf(s, start, to, gran, first, alone)) };
+  const kind = alone && by === 'day' && !isAverage(alone) ? 'calendar' : 'line';
+  const list = shown.map((s) => seriesOf(s, start, to, by, first, alone !== null));
+  return { kind, gran: by, start, shown, offered, list };
 }
 
+const GRANS: readonly Gran[] = ['day', 'week', 'month'];
+
 /** True when a chart has something to draw: a value in it, whatever the line leaves out. */
-export const hasValues = (x: Series): boolean => x.values.some((v) => v.v !== null);
+export const hasValues = (main: MainSeries): boolean =>
+  main.kind === 'amounts' ? main.amounts !== null : main.list.some((x) => x.values.some((v) => v.v !== null));

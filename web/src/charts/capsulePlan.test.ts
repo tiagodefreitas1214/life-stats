@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { seeded } from '../demo/random';
 import type { Capsule } from '../stats/amounts';
-import { capsulePlan, capsulesIn, CAPSULE } from './capsulePlan';
+import { capsulePlan, capsulesIn, CAPSULE, growPlan } from './capsulePlan';
 
 const capsule = (value: number | null, goal: number | null = null, lower = false): Capsule => ({
   first: '2026-12-01',
@@ -21,6 +21,14 @@ test('a value is as tall as it is worth, a 0 is a dot on the floor, and nothing 
   expect(marks[0]!.height).toBeCloseTo(2 * marks[1]!.height);
   expect(marks[2]).toMatchObject({ zero: true, width: 6, height: 6, y: 94 });
   expect(marks[3]).toBeNull();
+});
+
+test('a total grows from zero where its metric began, and stops where today is', () => {
+  const day = '2026-12-01';
+  const points = [null, 0, 5, 10, null].map((total) => ({ first: day, last: day, total }));
+  const plan = growPlan({ gran: 'day', points, line: null, crossed: null }, { width: 50, height: 104 });
+  expect(plan.path).toBe('M10 102L20 102L30 52L40 2');
+  expect(plan.area).toBe('M10 102L20 102L30 52L40 2V102H10Z');
 });
 
 test('below zero it hangs from the zero line', () => {

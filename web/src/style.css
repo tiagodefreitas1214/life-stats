@@ -2434,6 +2434,13 @@ details[open] > .fold .ui-icon {
   .pick select::picker-icon {
     display: none;
   }
+  /* The arrow and its fade have their own room, so a name that fits is whole. On a phone the list is wider than its
+     name already, and this would put the two lists one under the other. */
+  @media (min-width: 641px) {
+    .pick select {
+      padding-right: calc(34px + 18px * var(--text-scale));
+    }
+  }
   /* A long name fades out before the arrow: the browser keeps it in a box of its own, where it can't end in "…". */
   .pick > select + svg {
     display: block;
@@ -2719,10 +2726,15 @@ details[open] > .fold .ui-icon {
   stroke: var(--ideal);
   stroke-dasharray: 10 7;
 }
+/* The place being read: a thin line through the chart, behind what it shows. */
+:is(.cursor line, line.cursor) {
+  stroke: var(--text);
+  stroke-opacity: 0.45;
+}
 .reading .guide-words,
 .reading .mark-change text {
   fill: var(--text);
-  stroke: var(--card);
+  stroke: var(--under, var(--card));
   stroke-width: 5;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -2769,6 +2781,73 @@ details[open] > .fold .ui-icon {
 }
 .chart-months .sign {
   margin-left: 4px;
+}
+/* What adds up: the card's own capsules, larger and with an axis, each picture in a box where there are two. */
+.am-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.am-main .am-chart:not([data-chart='alone']) {
+  --under: var(--box-each);
+  padding: 12px 14px;
+}
+.am-main .am-chart[data-chart='sum'] {
+  --under: var(--box-sum);
+}
+.am-main .am-head {
+  font-size: calc(13px * var(--text-scale));
+}
+.am-main svg {
+  display: block;
+  overflow: visible;
+}
+.am-main .am-pointed {
+  stroke-width: 2.2;
+}
+.am-value {
+  font-variant-numeric: tabular-nums;
+}
+/* What each week comes to, under a bracket as wide as its days. */
+.am-totals {
+  position: relative;
+  height: calc(27px * var(--text-scale));
+  margin-top: 6px;
+  color: var(--quiet);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.35;
+}
+.am-totals > div {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding-top: 6px;
+  border: solid var(--outline);
+  border-width: 1.5px 0 0;
+  border-radius: 1px;
+  white-space: nowrap;
+}
+/* A week the range cuts goes on past that side. */
+.am-totals > [data-cut='start'] {
+  border-image: linear-gradient(to right, transparent, var(--outline)) 1;
+}
+.am-totals > [data-cut='end'] {
+  border-image: linear-gradient(to left, transparent, var(--outline)) 1;
+}
+.am-totals .sign {
+  display: inline-flex;
+  align-items: center;
+}
+.am-totals b {
+  color: var(--text);
+  font-weight: 600;
+}
+.charttable-dates {
+  margin-left: 8px;
+  color: var(--quiet);
+  font-weight: 400;
 }
 /* A chart draws itself from left to right when its metric or its range changes. */
 .reveal {
@@ -2881,16 +2960,10 @@ details[open] > .fold .ui-icon {
   color: var(--quiet);
 }
 .dot .ink {
-  display: grid;
-  place-items: center;
   width: calc(100% * max(var(--share), 0.26));
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--lit);
-  color: var(--on-main);
-  font-size: calc(12px * var(--text-scale));
-  font-weight: 600;
-  line-height: 1;
 }
 .dot[data-dot='tiny'] .ink {
   width: 5px;
@@ -3064,14 +3137,27 @@ details[open] > .fold .ui-icon {
   height: 13px;
   border-left: 1.5px dashed var(--quiet);
 }
-.swatch.is-amounts {
+/* Two capsules, the palest and the strongest of a side of the goal. */
+.swatch.is-tones {
   display: inline-flex;
-  align-items: center;
+  gap: 3px;
   width: auto;
-  height: auto;
+  height: 16px;
 }
-.swatch.is-amounts .dot:first-child {
+.swatch.is-tones i {
   width: 8px;
+  border-radius: 4px;
+}
+.swatch.is-zero {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--outline);
+}
+.swatch.is-band {
+  height: 14px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tone-low) 32%, transparent);
 }
 
 .chartbox svg {

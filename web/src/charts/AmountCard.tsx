@@ -1,13 +1,13 @@
 // An amount on its Stats card (docs/specs/design.md, "Amounts that add up"): a capsule for each day, week or month, and
 // over a month or a year "So far", the total growing, each in a box of its own so the two are never mistaken for one.
 // The words are the page's own text round the pictures, so they keep their size however narrow the card is.
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n';
-import type { SoFar } from '../stats/amounts';
+import type { Capsule, SoFar } from '../stats/amounts';
 import type { AmountDrawing, CardRoom } from '../stats/cards';
 import type { CardWords } from '../stats/label';
 import { toneColor } from '../stats/tones';
-import { capsulePlan, round } from './capsulePlan';
+import { capsulePlan, growPlan, round, type CapsulePlan, type GrowPlan } from './capsulePlan';
 import { CardLabel, usePointed } from './CardLabel';
 
 /** The pictures' own sizes, one unit for a pixel at the narrowest a card gets: they grow with it. */
@@ -55,37 +55,14 @@ export function AmountCard({ drawing, room, words }: Props) {
   return (
     <div className="amounts" ref={setRoot}>
       {soFar ? (
-        <Chart kind="sum" title={t('amounts.soFar')} note={early ? drawing.soFar : ''} side={turn}>
+        <AmountBox kind="sum" title={t('amounts.soFar')} note={early ? drawing.soFar : ''} side={turn}>
           <Growing soFar={soFar} shape={shape} words={early ? '' : drawing.soFar} here={here} />
-        </Chart>
+        </AmountBox>
       ) : null}
-      <Chart kind={soFar ? 'each' : 'alone'} title={title} note={line} side={soFar ? '' : turn}>
+      <AmountBox kind={soFar ? 'each' : 'alone'} title={title} note={line} side={soFar ? '' : turn}>
         <div className="am-plot" data-plot="each" data-over={over ? '' : undefined} aria-hidden="true">
           <svg viewBox={`0 0 ${shape.width} ${shape.height}`} focusable="false">
-            {plan.band.map((b) => (
-              <rect
-                key={b.x}
-                className="am-band"
-                x={round(b.x)}
-                y={round(b.y)}
-                width={round(b.width)}
-                height={round(b.height)}
-              />
-            ))}
-            {plan.marks.map((m, i) =>
-              m ? (
-                <rect
-                  key={capsules[i]!.first}
-                  className={m.zero ? 'am-zero' : 'am-capsule'}
-                  x={round(m.x)}
-                  y={round(m.y)}
-                  width={round(m.width)}
-                  height={round(m.height)}
-                  rx={round(Math.min(m.width, m.height) / 2)}
-                  style={m.zero ? undefined : { fill: toneColor(capsules[i]!.tone) }}
-                />
-              ) : null,
-            )}
+            <Capsules capsules={capsules} plan={plan} />
             {plan.line ? <path className="am-line" d={plan.line} /> : null}
             {here !== null && plan.marks[here] ? <Outline {...plan.marks[here]} /> : null}
           </svg>
@@ -109,7 +86,7 @@ export function AmountCard({ drawing, room, words }: Props) {
             </span>
           ))}
         </div>
-      </Chart>
+      </AmountBox>
       {at && here !== null && words ? <CardLabel root={root} plot={at.plot} words={words(here)} /> : null}
     </div>
   );
@@ -121,7 +98,7 @@ const share = (part: number, whole: number) => round((part / whole) * 100) + '%'
 const endOf = (at: number, text: string, n: number) =>
   n <= 14 || text.length < 2 ? undefined : at === 0 ? 'start' : at === n - 1 ? 'end' : undefined;
 
-interface ChartProps {
+interface BoxProps {
   kind: 'sum' | 'each' | 'alone';
   title: string;
   note?: string;
@@ -129,8 +106,8 @@ interface ChartProps {
   children: ReactNode;
 }
 
-/** One chart with its title: what its line is after it, and when the goal was met, or what is left, at the end. */
-function Chart({ kind, title, note, side, children }: ChartProps) {
+/** One picture with its title: what its line is after it, and when the goal was met, or what is left, at the end. */
+export function AmountBox({ kind, title, note, side, children }: BoxProps) {
   return (
     <div className="am-chart" data-chart={kind}>
       <div className="am-head">
@@ -145,8 +122,41 @@ function Chart({ kind, title, note, side, children }: ChartProps) {
   );
 }
 
+/** The capsules of a plan, over the band of "stay between"; a 0 is a dot. The cards and the main chart draw these. */
+export const Capsules = memo(function Capsules(p: { capsules: readonly Capsule[]; plan: CapsulePlan }) {
+  const { capsules, plan } = p;
+  return (
+    <>
+      {plan.band.map((b) => (
+        <rect
+          key={b.x}
+          className="am-band"
+          x={round(b.x)}
+          y={round(b.y)}
+          width={round(b.width)}
+          height={round(b.height)}
+        />
+      ))}
+      {plan.marks.map((m, i) =>
+        m ? (
+          <rect
+            key={capsules[i]!.first}
+            className={m.zero ? 'am-zero' : 'am-capsule'}
+            x={round(m.x)}
+            y={round(m.y)}
+            width={round(m.width)}
+            height={round(m.height)}
+            rx={round(Math.min(m.width, m.height) / 2)}
+            style={m.zero ? undefined : { fill: toneColor(capsules[i]!.tone) }}
+          />
+        ) : null,
+      )}
+    </>
+  );
+});
+
 /** Round the capsule that is pointed at, with a little room between, so it shows on any tone. */
-function Outline({ x, y, width, height }: { x: number; y: number; width: number; height: number }) {
+export function Outline({ x, y, width, height }: { x: number; y: number; width: number; height: number }) {
   const [w, h] = [width + 4, height + 4];
   return (
     <rect
@@ -168,58 +178,69 @@ interface GrowingProps {
   here: number | null;
 }
 
-/** The total growing: pale up to its line and strong past it, with a dot where it got there, or on what is read. */
-function Growing({ soFar: { points, line, crossed }, shape: { width, total: height }, words, here }: GrowingProps) {
-  const id = useId();
-  const step = width / points.length;
-  const totals = points.flatMap((p) => (p.total === null ? [] : [p.total]));
-  const lo = Math.min(0, ...totals);
-  const hi = Math.max(line?.goal ?? 0, ...totals, lo + 1e-9);
-  const y = (v: number) => 2 + (height - 4) * (1 - (v - lo) / (hi - lo));
-  // From zero at the edge: each day's total is at the day's end.
-  const path = totals.reduce((d, v, i) => d + `L${round((i + 1) * step)} ${round(y(v))}`, `M0 ${round(y(0))}`);
-  const area = `${path}V${height}H0Z`;
-  const goalAt = line ? round(y(line.goal)) : null;
-  const dot = here !== null && points[here]?.total != null ? here : crossed;
+/** "So far" of a card, with its goal's words over the line. */
+function Growing({ soFar, shape: { width, total: height }, words, here }: GrowingProps) {
+  const plan = growPlan(soFar, { width, height });
   return (
     <div className="am-plot" data-plot="sum" data-words={words ? '' : undefined} aria-hidden="true">
       <svg viewBox={`0 0 ${width} ${height}`} focusable="false">
-        <defs>
-          <linearGradient id={id + 'f'} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" className="am-top" />
-            <stop offset="1" className="am-foot" />
-          </linearGradient>
-          <clipPath id={id + 'o'}>
-            <rect x="-4" y="-4" width={width + 8} height={(goalAt ?? -4) + 4} />
-          </clipPath>
-          <clipPath id={id + 'u'}>
-            <rect x="-4" y={goalAt ?? -4} width={width + 8} height={height + 8} />
-          </clipPath>
-        </defs>
-        <path d={area} fill={`url(#${id}f)`} />
-        <path className="am-grow" d={path} data-part={line ? 'pale' : undefined} clipPath={`url(#${id}u)`} />
-        {crossed !== null ? (
-          <g clipPath={`url(#${id}o)`}>
-            <path className="am-past" d={area} />
-            <path className="am-grow" data-part="strong" d={path} />
-          </g>
-        ) : null}
-        {goalAt !== null ? <path className="am-line" d={`M0 ${goalAt}H${width}`} /> : null}
-        {dot !== null ? (
-          <circle
-            className="am-dot"
-            data-pointed={dot === here || undefined}
-            cx={round((dot + 1) * step)}
-            cy={round(y(points[dot]!.total!))}
-            r="3.6"
-          />
-        ) : null}
+        <Grown soFar={soFar} plan={plan} width={width} height={height} />
+        {plan.goal !== null ? <path className="am-line" d={`M0 ${plan.goal}H${width}`} /> : null}
+        <SoFarDot soFar={soFar} plan={plan} here={here} r={3.6} />
       </svg>
-      {words && goalAt !== null ? (
-        <span className="am-goal" style={{ bottom: share(height - goalAt, height) }}>
+      {words && plan.goal !== null ? (
+        <span className="am-goal" style={{ bottom: share(height - plan.goal, height) }}>
           {words}
         </span>
       ) : null}
     </div>
+  );
+}
+
+/** The total growing: pale up to its line and strong past it. The cards and the main chart draw this. */
+export const Grown = memo(function Grown(p: { soFar: SoFar; plan: GrowPlan; width: number; height: number }) {
+  const { soFar, plan, width, height } = p;
+  const id = useId();
+  const { path, area, goal } = plan;
+  return (
+    <>
+      <defs>
+        <linearGradient id={id + 'f'} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" className="am-top" />
+          <stop offset="1" className="am-foot" />
+        </linearGradient>
+        <clipPath id={id + 'o'}>
+          <rect x="-4" y="-4" width={width + 8} height={(goal ?? -4) + 4} />
+        </clipPath>
+        <clipPath id={id + 'u'}>
+          <rect x="-4" y={goal ?? -4} width={width + 8} height={height + 8} />
+        </clipPath>
+      </defs>
+      <path d={area} fill={`url(#${id}f)`} />
+      <path className="am-grow" d={path} data-part={soFar.line ? 'pale' : undefined} clipPath={`url(#${id}u)`} />
+      {soFar.crossed !== null ? (
+        <g clipPath={`url(#${id}o)`}>
+          <path className="am-past" d={area} />
+          <path className="am-grow" data-part="strong" d={path} />
+        </g>
+      ) : null}
+    </>
+  );
+});
+
+/** Where the total got to its line, or on what is being read. */
+export function SoFarDot(p: { soFar: SoFar; plan: GrowPlan; here: number | null; r: number }) {
+  const { soFar, plan, here, r } = p;
+  const { points, crossed } = soFar;
+  const dot = here !== null && points[here]?.total != null ? here : crossed;
+  if (dot === null) return null;
+  return (
+    <circle
+      className="am-dot"
+      data-pointed={dot === here || undefined}
+      cx={round((dot + 1) * plan.step)}
+      cy={round(plan.y(points[dot]!.total!))}
+      r={r}
+    />
   );
 }

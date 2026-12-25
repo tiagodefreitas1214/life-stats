@@ -13,8 +13,8 @@ const covers = (at: { left: number; top: number }, m: Spot, size = LABEL) =>
   at.top + size.height > m.top;
 
 test('to the right of it, and to the left where there is no room', () => {
-  expect(placeLabel([mark(60, 300)], LABEL, CARD)).toEqual({ left: 80, top: 300 });
-  expect(placeLabel([mark(260, 300)], LABEL, CARD)).toEqual({ left: 100, top: 300 });
+  expect(placeLabel([mark(60, 300)], LABEL, CARD)).toEqual({ left: 82, top: 300 });
+  expect(placeLabel([mark(260, 300)], LABEL, CARD)).toEqual({ left: 98, top: 300 });
 });
 
 test('over it on a card too narrow for either side', () => {
@@ -26,6 +26,11 @@ test('over it on a card too narrow for either side', () => {
 test('a place on a line has no size of its own, and is not covered either', () => {
   const at = placeLabel([mark(264, 266, 1, 0)], { width: 176, height: 90 }, { width: 363, height: 286 });
   expect(at.left + 176).toBeLessThanOrEqual(264 - 5);
+});
+
+test('on a month by day it is clear of the mouse too, which can be half a day from the dot', () => {
+  const [dot, half] = [mark(322, 180, 12, 12), 16.6];
+  expect(placeLabel([dot], LABEL, { width: 1026, height: 300 }).left).toBeGreaterThan(328 + half);
 });
 
 test('a card has it inside, clear of the day in both of its charts', () => {

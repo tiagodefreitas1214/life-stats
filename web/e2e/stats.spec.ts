@@ -149,6 +149,7 @@ test.describe('on a phone', () => {
     await openView(page, 'stats&range=3m');
     const names = await metric(page).locator('option').allTextContents();
     for (const gran of ['Day', 'Week', 'Month']) {
+      await metric(page).selectOption({ label: 'Sleep' }); // an amount has no "Day" over three months here
       await groupBy(page, gran).click();
       for (const name of new Set(names)) {
         await metric(page).selectOption({ label: name });

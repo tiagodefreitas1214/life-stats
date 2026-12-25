@@ -180,8 +180,7 @@
     "daysRated_one": "{{count}} día valorado",
     "daysRated_other": "{{count}} días valorados",
     "daysLogged_one": "{{count}} día registrado",
-    "daysLogged_other": "{{count}} días registrados",
-    "weekOf": "Semana del {{date}}"
+    "daysLogged_other": "{{count}} días registrados"
   },
   "axis": {
     "level": "nivel",
@@ -192,6 +191,9 @@
     "daysPerWeek": "días por semana",
     "daysDonePerWeek": "días hechos por semana",
     "hours": "horas",
+    "days": "días",
+    "daysDone": "días hechos",
+    "slips": "deslices",
     "averagePerDay": "{{unit}} al día",
     "rating": "{{min}} a {{max}}",
     "averageRating": "media, {{min}} a {{max}}"
@@ -453,7 +455,8 @@
     "by": {
       "day": "Día",
       "week": "Semana",
-      "month": "Mes"
+      "month": "Mes",
+      "year": "Año"
     }
   },
   "previous": {
@@ -608,13 +611,13 @@
     "eachDay": "Cada día",
     "spread": "Del día más bajo al más alto",
     "kept": "Último valor, sin medir de nuevo",
-    "month": "El mes",
     "monthAverage": "La media del mes",
     "event": "De tu Cronología",
     "change": "Medido de otra forma desde aquí",
     "without": "Un día sin nada",
     "none": "Nada",
-    "amount": "Cuanto más grande el punto, más",
+    "band": "Donde quieres estar",
+    "zero": "Un 0: un día vacío no lleva marca",
     "skipped": "Omitido",
     "notAsked": "No se pide"
   },

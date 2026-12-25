@@ -1,5 +1,7 @@
-// From what a metric's days say (series.ts) to what the main chart's line draws (charts/linePlan.ts), with no DOM: its
-// numbers, how they are written on the axis and at the end of its lines, and what each mark of the picture means.
+// From what a metric's days say (series.ts) to what the main chart draws (charts/linePlan.ts, charts/amountPlan.ts), with
+// no DOM: its numbers, how they are written on the axis and at the end of its lines, and what each mark of the picture
+// means.
+import type { AmountInput } from '../charts/amountPlan';
 import type { LineInput } from '../charts/linePlan';
 import { t } from '../i18n';
 import { answerWords } from '../log/model';
@@ -8,8 +10,11 @@ import { goalKind } from '../metrics/goals';
 import type { Day } from '../model/types';
 import { isAverage, levelNameOf, yLabelFor, type Shown } from '../stats';
 import { fmt, fmt1, fmtClock, isHM } from '../util';
-import type { Calendar, DotKind } from './calendar';
-import type { MainSeries, Series } from './series';
+import type { Amounts } from './amounts';
+import { capsuleLineWords, idealWords, soFarLineWords, valuesOver, wordsUnder } from './amountWords';
+import { totalsUnder, type Calendar, type DotKind } from './calendar';
+import type { AmountSeries, LineSeries, Series } from './series';
+import { TONE } from './tones';
 
 /** A metric's numbers on the chart, short: "7:30", "2.5"; a level on single days is its name, cut to fit the axis. */
 function numberOf(s: Shown): (v: number) => string {
@@ -45,8 +50,45 @@ export function lineInput(x: Series, alone: boolean): LineInput {
   };
 }
 
+/** What adds up, as its capsules and "So far" are drawn: its numbers, its lines' words and its weeks' totals. */
+export function amountInput(
+  { shown, gran, range }: AmountSeries,
+  amounts: Amounts,
+): Omit<AmountInput, 'width' | 'text'> {
+  const s = shown[0]!;
+  const { soFar, capsules } = amounts;
+  const drawn = capsules.filter((c) => c.line && c.first <= range.to).at(-1)?.line ?? null;
+  return {
+    capsules,
+    soFar,
+    tick: isHM(s.version) ? fmtClock : fmt1,
+    // Cups and days have no halves on their axis.
+    whole: s.summary !== 'total' || (!isHM(s.version) && capsules.every((c) => Number.isInteger(c.value ?? 0))),
+    most: gran === 'week' && s.summary !== 'total' ? 7 : null,
+    words: {
+      goal: capsuleLineWords(s, amounts, range.to),
+      ideal: idealWords(s, drawn),
+      soFar: soFar ? soFarLineWords(s, soFar) : '',
+      soFarIdeal: soFar ? idealWords(s, soFar.line) : '',
+    },
+    over: (room) => (capsules.length <= MANY ? valuesOver(s, capsules, room) : null),
+    under: (room) => wordsUnder(amounts, room),
+    totals: totalsUnder(s, amounts),
+  };
+}
+
+/** More capsules than these, as many as the weeks of three months, don't say their number over them. */
+const MANY = 14;
+
 /** The width of a letter on the axis, near enough to know what fits. */
 const LETTER = 6.7;
+
+/** What the capsules are measured in: "hours", "cups", "days done", "slips". */
+export function amountUnit(s: Shown, day: Day): string {
+  if (s.summary === 'total') return s.version.unit === 'h' ? t('axis.hours') : s.version.unit || t('axis.times');
+  if (goalOn(s.def, day)?.direction === 'none') return t('axis.slips');
+  return t(s.summary === 'yes' && s.def.metric.better !== 'lower' ? 'axis.daysDone' : 'axis.days');
+}
 
 /**
  * What the axis measures, in two or three words; beside a second metric, with the metric's name, cut to the half of the
@@ -67,7 +109,9 @@ export function axisWords(x: Series, alone: boolean, width: number, text = 1): s
 /** What a piece of the legend looks like: a stretch of the curve, or a mark. */
 export type Swatch =
   | { kind: 'line'; tone: 'main' | 'ideal' | 'compared'; pale?: boolean }
-  | { kind: 'shape' | 'spread' | 'kept' | 'month' | 'event' | 'change' | 'amounts' }
+  | { kind: 'shape' | 'spread' | 'kept' | 'month' | 'event' | 'change' | 'zero' | 'band' }
+  /** The palest capsule of a side of the goal, and the strongest. */
+  | { kind: 'tones'; tones: [number, number] }
   | { kind: 'dot'; dot: DotKind; size: number };
 
 export interface LegendItem {
@@ -85,7 +129,7 @@ const SIDES = {
 } as const;
 
 /** What the marks of a line mean, only those that are on it. */
-export function lineLegend(main: MainSeries, events: boolean): LegendItem[] {
+export function lineLegend(main: LineSeries, events: boolean): LegendItem[] {
   const out: LegendItem[] = [];
   const [x, other] = main.list;
   if (!x) return out;
@@ -103,14 +147,33 @@ export function lineLegend(main: MainSeries, events: boolean): LegendItem[] {
     if (x.average) out.push({ text: t('legend.eachDay'), swatch: { kind: 'shape' } });
     if (x.gran !== 'day' && isAverage(x.s)) out.push({ text: t('legend.spread'), swatch: { kind: 'spread' } });
     if (x.kept) out.push({ text: t('legend.kept'), swatch: { kind: 'kept' } });
-    if (x.months.length) out.push({ text: t(monthWord(x)), swatch: { kind: 'month' } });
+    if (x.months.length) out.push({ text: t('legend.monthAverage'), swatch: { kind: 'month' } });
   }
   if (events) out.push({ text: t('legend.event'), swatch: { kind: 'event' } });
   if (main.list.some((y) => y.changes.length)) out.push({ text: t('legend.change'), swatch: { kind: 'change' } });
   return out;
 }
 
-const monthWord = (x: Series): string => (isAverage(x.s) ? 'legend.monthAverage' : 'legend.month');
+/** What the capsules mean, only what is on them: each side of the goal, a 0, the band, the ideal's line. */
+export function amountLegend({ capsules, soFar }: Amounts, marks: { events: boolean; changes: boolean }): LegendItem[] {
+  const out: LegendItem[] = [];
+  const lines = [...capsules.map((c) => c.line), soFar?.line].filter((l) => l !== null && l !== undefined);
+  // What the strong and the pale mean, on the capsules themselves: a total growing past its line says it by its line.
+  const line = capsules.flatMap((c) => (c.line ? [c.line] : [])).at(-1);
+  if (line?.high !== undefined && line.high !== null) out.push({ text: t('legend.band'), swatch: { kind: 'band' } });
+  else if (line) {
+    // Over a limit is the strong part, as at a goal: more is stronger.
+    const [no, yes] = SIDES[line.lower ? 'atMost' : 'atLeast'];
+    out.push({ text: t(line.lower ? yes : no), swatch: { kind: 'tones', tones: [0, TONE.pale] } });
+    out.push({ text: t(line.lower ? no : yes), swatch: { kind: 'tones', tones: [TONE.strong, 1] } });
+  }
+  if (lines.some((l) => l.ideal !== null))
+    out.push({ text: t('status.good'), swatch: { kind: 'line', tone: 'ideal' } });
+  if (capsules.some((c) => c.value === 0)) out.push({ text: t('legend.zero'), swatch: { kind: 'zero' } });
+  if (marks.events) out.push({ text: t('legend.event'), swatch: { kind: 'event' } });
+  if (marks.changes) out.push({ text: t('legend.change'), swatch: { kind: 'change' } });
+  return out;
+}
 
 /** What the dots of a calendar mean, only those that are on it: in the answers' and the levels' own words. */
 export function dotLegend(s: Shown, c: Calendar, day: Day): LegendItem[] {
@@ -127,7 +190,6 @@ export function dotLegend(s: Shown, c: Calendar, day: Day): LegendItem[] {
     if (s.summary === 'yes') dot('tiny', 0, words.no, words.own.no);
     else dot('tiny', 0, t('legend.none'));
   }
-  if (has('amount')) out.push({ text: t('legend.amount'), swatch: { kind: 'amounts' } });
   if (has('level') || (has('slip') && s.summary === 'level')) {
     // Every level that a ring can say, from the lowest; one that has a dot of its own above isn't said twice.
     const scores = [...new Set(levelsOn(s.def, day).map((l) => l.score))].sort((a, b) => a - b);

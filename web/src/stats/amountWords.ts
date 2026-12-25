@@ -1,32 +1,97 @@
-// The words round the capsules of an amount, with no DOM: the line's ("goal 20 h", "limit 2 a day"), when it was met or
-// what is left of it, the value over each capsule of a week, and what is written under them. The cards and the main
-// chart say the same ones.
+// The words round the capsules of an amount, with no DOM: which day, week or month each is and what it comes to, the
+// line's ("goal 20 h", "limit 2 a day"), when it was met or what is left of it, the value over each capsule of a week,
+// and what is written under them. The cards and the main chart say the same ones.
+import { today } from '../data';
 import { t } from '../i18n';
 import { goalOn } from '../metrics/defs';
-import { judgedOver } from '../metrics/goals';
+import { goalKind, judgedOver } from '../metrics/goals';
 import type { Day } from '../model/types';
 import type { GoalLine, Shown } from '../stats';
 import {
   addDays,
+  capital,
+  dateSpan,
   daysInclusive,
   fmt,
   fmt1,
   fmtClock,
   fmtDate,
   isHM,
+  monthName,
   monthOf,
   numText,
   plural,
   shortDate,
   weekdayIndex,
   weekdayLetter,
+  weekStartOf,
 } from '../util';
-import type { Amounts, Capsule, SoFar, Turn } from './amounts';
+import type { AmountGran, Amounts, Capsule, SoFar, Turn } from './amounts';
+
+/** With its year only where it isn't this one. */
+const withYear = (day: Day) => (day.slice(0, 4) === today().slice(0, 4) ? {} : ({ year: 'numeric' } as const));
+
+/** "Fri 18 December", "1st week of August", "August 2026", "2026": a week belongs to the month of its Thursday. */
+export function placeTitle(gran: AmountGran, first: Day): string {
+  if (gran === 'year') return first.slice(0, 4);
+  if (gran === 'month') return capital(monthName(monthOf(first)));
+  if (gran === 'day')
+    return capital(fmtDate(first, { weekday: 'short', day: 'numeric', month: 'long', ...withYear(first) }));
+  const thursday = addDays(weekStartOf(first), 3);
+  const month = fmtDate(thursday, { month: 'long', ...withYear(thursday) });
+  return t('amounts.week.' + Math.ceil(Number(thursday.slice(8)) / 7), { month });
+}
+
+/** The dates a week goes from and to: "3 – 9 Aug". */
+export const weekDates = (first: Day): string =>
+  dateSpan(weekStartOf(first), addDays(weekStartOf(first), 6), { day: 'numeric', month: 'short', ...withYear(first) });
+
+/** What adds up, in words: "20.5 h", "62 times" for an amount with no unit, "4 days" for a yes or no. */
+export function amountText(s: Shown, v: number): string {
+  if (s.summary !== 'total') return plural(v, 'day');
+  const { version } = s;
+  return isHM(version) || version.unit ? numText(version, v) : t('value.amount', { v: fmt(v), unit: t('axis.times') });
+}
+
+/** What a week, a month or a year comes to: "20.5 h", "2 cups a day on average", "4 days", "1 slip". */
+export function capsuleValue(s: Shown, { capsules, each }: Amounts, i: number): string {
+  const { value, last } = capsules[i]!;
+  if (value === null) return t('stat.nothingLogged');
+  const now = today();
+  if (s.summary !== 'total' && goalOn(s.def, last < now ? last : now)?.direction === 'none')
+    return value ? t('goal.slips', { count: value }) : t('goal.noSlips');
+  const v = amountText(s, Math.round(value * 100) / 100);
+  return each === 'average' ? t('amounts.aDay', { v }) : v;
+}
+
+/** The total up to a place of "So far", of what is asked: "20.5 of 20 h so far"; '' before there is one. */
+export function soFarAt(s: Shown, { points, line }: SoFar, last: Day): string {
+  const point = points.filter((p) => p.last <= last && p.total !== null).at(-1);
+  if (!point) return '';
+  if (!line) return t('amounts.soFarAt', { v: numText(s.version, point.total!) });
+  const v = isHM(s.version) ? s.version : { ...s.version, unit: null };
+  return t('amounts.soFarOf', { v: numText(v, point.total!), of: numText(s.version, line.goal) });
+}
+
+/** What each capsule is: "Each week", or "Average a day, by week". */
+export const capsulesTitle = ({ each, gran }: Pick<Amounts, 'each' | 'gran'>): string =>
+  t(each === 'average' ? 'amounts.average' : 'amounts.each.' + gran);
+
+/** A number of a line: "20 h", "3 days" for a yes or no. */
+const asked = (s: Shown, v: number): string => (s.summary === 'total' ? numText(s.version, v) : plural(v, 'day'));
 
 const lineText = (s: Shown, line: GoalLine, goal: number): string => {
-  if (line.high !== null) return t('amounts.between', { low: fmt(line.goal), high: numText(s.version, line.high) });
-  return t(line.lower ? 'amounts.limit' : 'amounts.goal', { v: numText(s.version, goal) });
+  if (line.high !== null) return t('amounts.between', { low: fmt(line.goal), high: asked(s, line.high) });
+  return t(line.lower ? 'amounts.limit' : 'amounts.goal', { v: asked(s, goal) });
 };
+
+/** The ideal of a line, which only the main chart draws: "ideal 26 h"; '' without one. */
+export const idealWords = (s: Shown, line: GoalLine | null): string =>
+  line && line.ideal !== null ? t('series.ideal', { v: asked(s, line.ideal) }) : '';
+
+/** One place's own line, with its ideal: "goal 20 h · ideal 26 h". */
+export const lineWords = (s: Shown, line: GoalLine): string =>
+  [lineText(s, line, line.goal), idealWords(s, line)].filter(Boolean).join(' · ');
 
 /** What the line across the capsules is: "limit 2 a day", "goal 20 h a month"; '' without one. */
 export function capsuleLineWords(s: Shown, { capsules, gran, each }: Amounts, to: Day): string {
@@ -36,8 +101,9 @@ export function capsuleLineWords(s: Shown, { capsules, gran, each }: Amounts, to
   if (!last || !goal) return '';
   const same = lines.every((l) => l.goal === last.goal && l.high === last.high);
   // A daily limit asks more of a longer month: its line steps, and what is said is the user's own number.
-  if (!same && (gran === 'month' || gran === 'year') && goal.target !== null)
-    return lineText(s, last, goal.target) + ' ' + t('goal.per.' + judgedOver(goal));
+  const own = goalKind(goal) === 'days' ? goal.days_count : s.summary === 'total' ? goal.target : null;
+  if (!same && (gran === 'month' || gran === 'year') && own !== null)
+    return lineText(s, last, own) + ' ' + t('goal.per.' + judgedOver(goal));
   return lineText(s, last, last.goal) + ' ' + t('goal.per.' + (each === 'average' ? 'day' : gran));
 }
 
@@ -77,6 +143,10 @@ export interface AxisWord {
   text: string;
 }
 
+/** In letters: the room for "Mon 21" under a day, and for "Sept" under a month. */
+const DATED = 8;
+const NAMED = 5.5;
+
 /** What is written under the capsules, `room` letters wide each: the days, the months where they start, the years. */
 export function wordsUnder({ gran, capsules }: Pick<Amounts, 'gran' | 'capsules'>, room: number): AxisWord[] {
   const n = capsules.length;
@@ -92,7 +162,10 @@ export function wordsUnder({ gran, capsules }: Pick<Amounts, 'gran' | 'capsules'
   };
   if (gran === 'year') return spaced(capsules.map((c, at) => ({ at, text: c.first.slice(0, 4) })));
   if (gran === 'month') {
-    if (n <= 14) return capsules.map((c, at) => ({ at, text: fmtDate(c.first, { month: 'narrow' }) }));
+    if (n <= 14) {
+      const month = room >= NAMED ? 'short' : 'narrow';
+      return capsules.map((c, at) => ({ at, text: fmtDate(c.first, { month }) }));
+    }
     const starts = capsules.flatMap((c, at) =>
       at === 0 || c.first.slice(5, 7) === '01' ? [{ at, text: c.first.slice(0, 4) }] : [],
     );
@@ -108,7 +181,12 @@ export function wordsUnder({ gran, capsules }: Pick<Amounts, 'gran' | 'capsules'
     );
     return spaced(starts);
   }
-  if (n <= 7) return capsules.map((c, at) => ({ at, text: weekdayLetter(weekdayIndex(c.first)) }));
+  if (n <= 7)
+    return capsules.map((c, at) => ({
+      at,
+      text:
+        room >= DATED ? fmtDate(c.first, { weekday: 'short', day: 'numeric' }) : weekdayLetter(weekdayIndex(c.first)),
+    }));
   // The days of a month: 1, 5, 10… and the last; across two months, each one's name where it starts.
   const last = n - 1;
   const every = room * 5 >= 3 ? 5 : 10;

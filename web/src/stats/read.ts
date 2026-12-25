@@ -5,15 +5,14 @@ import type { Piece } from '../editor/entries';
 import { events, judgedOf, loggedDay, marksEvents, readingOn, today } from '../data';
 import { t } from '../i18n';
 import { answerWords } from '../log/model';
-import { daysFrom, periodOf } from '../metrics/calendar';
-import { goalOn, versionOn } from '../metrics/defs';
+import { periodOf } from '../metrics/calendar';
+import { firstDay, goalOn, versionOn } from '../metrics/defs';
 import { goalKind, goalValue, judgedOver, type Judged } from '../metrics/goals';
 import type { Reading } from '../metrics/reading';
 import { isSlip } from '../metrics/slips';
 import type { Day } from '../model/types';
 import type { TimelineEvent } from '../repository/types';
 import {
-  bucketLong,
   conditionText,
   dayValues,
   goalSummary,
@@ -27,8 +26,10 @@ import {
   type Side,
   type Status,
 } from '../stats';
-import { dayDate, excerpt, fmt, fmt1, numText, plural, shortDate } from '../util';
-import type { Series } from './series';
+import { dayDate, daysInclusive, excerpt, fmt, fmt1, numText, plural, shortDate } from '../util';
+import type { AmountGran, Amounts } from './amounts';
+import { capsuleValue, lineWords, placeTitle, soFarAt, weekDates } from './amountWords';
+import type { MainSeries, Series } from './series';
 
 /** How a goal did: its colour, its sign and its word come from these together (StatusMark). */
 export interface Mark {
@@ -52,6 +53,8 @@ export interface MetricRead {
 /** One place of the chart, in words. */
 export interface PlaceRead {
   title: string;
+  /** The dates of a week, which its name leaves to be counted: "3 – 9 Aug"; '' for any other place. */
+  dates: string;
   /** The day its button opens in the Log; null for a week or a month. */
   day: Day | null;
   metrics: MetricRead[];
@@ -158,6 +161,46 @@ function weekTotal(s: Shown, day: Day): string {
 
 const SPAN: Record<string, number> = { day: 0, week: 1, month: 2, year: 3 };
 
+/**
+ * How the goal went in a week, a month or a year, `first` to `last` its days the metric has: judged by the goal's own
+ * days or weeks inside it, or by the whole of it, as the cards and the months say it.
+ */
+function howWent(s: Shown, gran: AmountGran, first: Day, last: Day): Pick<MetricRead, 'mark' | 'lines'> {
+  const out: Pick<MetricRead, 'mark' | 'lines'> = { mark: null, lines: [] };
+  const add = (text: string) => out.lines.push({ text });
+  const goal = goalOn(s.def, last);
+  const own = goal && goal.direction !== 'none' && goal.every_days === null ? judgedOver(goal) : null;
+  if (!goal || !(own ? SPAN[own]! <= SPAN[gran]! : SPAN[gran]! >= SPAN.month!)) return out;
+  const { start, end } = periodOf(first, gran);
+  const how = goalSummary(s, start, end);
+  if (!how) return out;
+  if (how.open || how.status !== 'neutral') out.mark = { status: how.status, open: how.open, side: how.side };
+  const undecided = own === gran && periodWith(judgedOf(s.def).results, first)?.verdict === 'undecided';
+  if (undecided) add(t('series.undecided'));
+  else if (own !== gran || how.open) add(how.text);
+  else if (goalKind(goal) === 'days' && s.summary !== 'yes') add(daysWords(s, start, first));
+  return out;
+}
+
+/** A week, a month or a year of what adds up: what it comes to, how its goal did in it, and what it is made of. */
+function readCapsule(s: Shown, amounts: Amounts, i: number): MetricRead {
+  const c = amounts.capsules[i]!;
+  const [now, began] = [today(), firstDay(s.def) ?? c.first];
+  const first = c.first < began ? began : c.first;
+  const last = c.last < now ? c.last : now;
+  const out: MetricRead = { s, value: { text: capsuleValue(s, amounts, i) }, ...howWent(s, amounts.gran, first, last) };
+  // "None at all" says its slips as its value.
+  if (goalOn(s.def, last)?.direction === 'none') out.lines = [];
+  const add = (text: string) => out.lines.push({ text });
+  const soFar = amounts.soFar ? soFarAt(s, amounts.soFar, c.last) : '';
+  if (soFar) out.lines.unshift({ text: soFar });
+  if (c.value !== null && s.summary === 'level') add(levelCounts(s, first, last));
+  if (c.line) add(lineWords(s, c.line));
+  const count = daysInclusive(first, last);
+  if (c.counted < count) add(t('series.countedOf', { counted: c.counted, count }));
+  return out;
+}
+
 /** One week or month of a metric: its value, how its goal did in it, and what it is made of. */
 function readBucket(x: Series, i: number): MetricRead {
   const { s, gran } = x;
@@ -165,28 +208,14 @@ function readBucket(x: Series, i: number): MetricRead {
   const r = x.values[i]!;
   const first = b.days[0]!;
   const last = b.days.at(-1)!;
-  const { start, end } = periodOf(first, gran);
-  const now = today();
-  const running = end >= now;
-  const out: MetricRead = { s, value: { text: t('stat.nothingLogged') }, mark: null, lines: [] };
+  const { end } = periodOf(first, gran);
+  const running = end >= today();
+  const { mark, lines } = howWent(s, gran, first, last);
+  const out: MetricRead = { s, value: { text: t('stat.nothingLogged') }, mark, lines };
   if (r.v !== null) out.value = { text: bucketWords(s, r.v, gran, r.counted, b.days.length, running) };
   const add = (text: string) => out.lines.push({ text });
-
-  const goal = goalOn(s.def, last);
-  const own = goal && goal.direction !== 'none' && goal.every_days === null ? judgedOver(goal) : null;
-  // Judged by the goal's own days or weeks inside it, or by the whole of it: as the cards and the months say it.
-  if (goal && (own ? SPAN[own]! <= SPAN[gran]! : gran === 'month')) {
-    const how = goalSummary(s, start, end);
-    if (how) {
-      if (how.open || how.status !== 'neutral') out.mark = { status: how.status, open: how.open, side: how.side };
-      const undecided = own === gran && periodWith(judgedOf(s.def).results, first)?.verdict === 'undecided';
-      if (undecided) add(t('series.undecided'));
-      else if (own !== gran || how.open) add(how.text);
-      else if (goalKind(goal) === 'days' && s.summary !== 'yes') add(daysWords(s, start, first));
-    }
-  }
   if (r.v !== null && r.hi !== null && r.lo !== null) add(t('series.lowHigh', { lo: fmt(r.lo), hi: fmt(r.hi) }));
-  if (r.v !== null && s.summary === 'level') add(levelCounts(x, first, b.days.length));
+  if (r.v !== null && s.summary === 'level') add(levelCounts(s, first, last));
   const line = x.goals[i];
   if (line) add(goalLineWords(s, line, gran));
   if (!x.whole[i] && !running) add(t('series.notWhole'));
@@ -221,10 +250,8 @@ function daysWords(s: Shown, start: Day, day: Day): string {
 }
 
 /** How many days of a bucket had each level above the lowest: "1 low · 2 moderate · 0 high". */
-function levelCounts(x: Series, first: Day, n: number): string {
-  const { s, dv } = x;
-  const i0 = Math.max(0, daysFrom(dv.from, first));
-  const slice = dv.v.slice(i0, i0 + n);
+function levelCounts(s: Shown, first: Day, last: Day): string {
+  const slice = dayValues(s, first, last).v;
   const scores = [...new Set(s.def.levels.filter((l) => l.deleted_at === null).map((l) => l.score))].sort(
     (a, z) => a - z,
   );
@@ -260,14 +287,36 @@ const eventWords = (e: TimelineEvent): string => excerpt(e.title || e.text);
 export function dayPlace(shown: readonly Shown[], day: Day, averages: readonly (number | null)[] = []): PlaceRead {
   return {
     title: dayDate(day, today()),
+    dates: '',
     day: day <= today() ? day : null,
     metrics: shown.map((s, k) => readDay(s, day, averages[k] ?? null)),
     events: eventsOn(shown, day, day).map(eventWords),
   };
 }
 
-/** The place `i` of a chart of one metric or two. */
-export function placeRead(list: readonly Series[], i: number): PlaceRead {
+/** A capsule: a day as anywhere else, with the total up to it, or a week, a month or a year. */
+function capsuleRead(s: Shown, amounts: Amounts, i: number): PlaceRead {
+  const { gran, soFar } = amounts;
+  const { first, last } = amounts.capsules[i]!;
+  if (gran === 'day') {
+    const place = dayPlace([s], first);
+    const total = soFar ? soFarAt(s, soFar, last) : '';
+    if (total) place.metrics[0]!.lines.unshift({ text: total });
+    return place;
+  }
+  return {
+    title: placeTitle(gran, first),
+    dates: gran === 'week' ? weekDates(first) : '',
+    day: null,
+    metrics: [readCapsule(s, amounts, i)],
+    events: eventsOn([s], first, last).map(eventWords),
+  };
+}
+
+/** The place `i` of a chart: a day, a week or a month of its line or lines, or a capsule. */
+export function placeRead(main: MainSeries, i: number): PlaceRead {
+  if (main.kind === 'amounts') return capsuleRead(main.shown[0]!, main.amounts!, i);
+  const { list } = main;
   const x = list[0]!;
   const b = x.buckets[i]!;
   const shown = list.map((y) => y.s);
@@ -279,7 +328,8 @@ export function placeRead(list: readonly Series[], i: number): PlaceRead {
     );
   }
   return {
-    title: bucketLong(b, x.gran),
+    title: placeTitle(x.gran, b.days[0]!),
+    dates: x.gran === 'week' ? weekDates(b.days[0]!) : '',
     day: null,
     metrics: list.map((y) => readBucket(y, i)),
     events: eventsOn(shown, b.days[0]!, b.days.at(-1)!).map(eventWords),
@@ -293,5 +343,5 @@ export function spoken(p: PlaceRead, word: (m: Mark) => string): string {
       (p.metrics.length > 1 ? m.s.name + ': ' : '') + m.value.text + (m.mark ? ', ' + word(m.mark) : ''),
       ...m.lines.map((l) => l.text + (l.mark ? ', ' + word(l.mark) : '')),
     ].join('. ');
-  return [p.title, ...p.metrics.map(metric), ...p.events].join('. ');
+  return [p.title, p.dates, ...p.metrics.map(metric), ...p.events].filter(Boolean).join('. ');
 }
