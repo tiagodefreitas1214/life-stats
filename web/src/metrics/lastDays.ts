@@ -1,7 +1,8 @@
 // The last seven days of a metric without a goal, for its small drawing in the ring's place (docs/specs/design.md,
 // "Metrics without a goal"), with no DOM: a curve for what rises and falls, seven dots for what each day adds or answers.
 // The days are the ones up to the open day, and only those since the metric began: a day with nothing logged has no
-// mark, except where nothing logged says something (a No, a 0, the first level).
+// mark, except where nothing logged says something (a No, a 0, the first level). How high a day stands is measured
+// against the last 90, so a calm week looks calm and not like a storm of its own.
 import type { Day } from '../model/types';
 import { addDays, daysFrom, eachDay } from './calendar';
 import { firstDay, levelsOn, versionOn, type MetricDef } from './defs';
@@ -10,6 +11,8 @@ import type { Reading } from './reading';
 
 /** How many days the small drawings show. */
 export const LAST_DAYS = 7;
+/** The days whose lowest and highest value are the bottom and the top of them. */
+const SCALE_DAYS = 90;
 
 export interface DayMark {
   /** Its place, 0 for the oldest day to LAST_DAYS − 1 for the open one. */
@@ -27,18 +30,19 @@ export interface LastDays {
 export function lastDaysOf(def: MetricDef, day: Day, readings: readonly Reading[]): LastDays {
   const ref = versionOn(def, day);
   const kind = kindOf(def, ref?.type);
-  const from = addDays(day, 1 - LAST_DAYS);
   const first = firstDay(def);
   const start = readings[0]?.day;
   if (!ref || !first || !start) return { kind, marks: [] };
   const values: { at: number; day: Day; n: number }[] = [];
-  eachDay(from, day).forEach((d, at) => {
+  let [low, high] = [Infinity, -Infinity];
+  eachDay(addDays(day, 1 - SCALE_DAYS), day).forEach((d, i) => {
     const r = d >= start && d >= first ? readings[daysFrom(start, d)] : undefined;
     const n = r ? goalValue(r, ref) : null;
-    if (n !== null) values.push({ at, day: d, n });
+    if (n === null) return;
+    [low, high] = [Math.min(low, n), Math.max(high, n)];
+    const at = i - (SCALE_DAYS - LAST_DAYS);
+    if (at >= 0) values.push({ at, day: d, n });
   });
-  const all = values.map((v) => v.n);
-  const [low, high] = [Math.min(...all), Math.max(...all)];
   const size = (d: Day, n: number): number => {
     if (kind === 'curve') return high > low ? (n - low) / (high - low) : 0.5;
     if (kind === 'levels') return shareOfLevels(def, d, n);

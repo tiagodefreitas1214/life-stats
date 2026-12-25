@@ -43,7 +43,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.5** A database from another version
 - [x] **S2.6a** Answering on the Log: ratings and amounts
 - [x] **S2.6b** Answering on the Log: levels and two words
-- [ ] **S2.7** The Log's small drawings, and yes or no in Stats
+- [x] **S2.7** The Log's small drawings, and yes or no in Stats
 - [ ] **S2.8a** Amounts: the calculation
 - [ ] **S2.8b** Amounts: the cards
 - [ ] **S2.8c** Amounts: the main chart
@@ -534,6 +534,26 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   in the picture. Its hint is in the text's colour, because grey fell under 4.5:1 there.
 - **Three levels always share a line** where they fit, even on a phone.
 
+**S2.7, the Log's small drawings, and yes or no in Stats**
+
+- **Levels and the Logging card use the same dots** as a yes or no, in every range. By the week or the month, a level's dot
+  counts the days above the first level, which is the card's own number.
+- **All is a dot per month,** except in a log's first 45 days, when it is a week or a calendar: one dot for all of it would
+  say nothing. Two picked dates follow their length: up to 45 days, up to 200, one year, or more.
+- **A dot that is a week or a month** is as large as the share of its days that were done. Its tone has the clear step only
+  where the goal is of days in that same week or month; otherwise it goes from pale to strong with the share.
+- **Under “none at all”** a clean week or month is a full dot, and one with a slip is a ring in the limit's colour. A slip
+  of one day has something inside the ring too, so its colour is never its only sign.
+- **This week** shows today as a ring in the text's colour until it is answered, and the days to come as faint dots. A day
+  with no value has nothing, and a no is an empty ring.
+- **A week the year cuts** goes to the month its own days are in, first in January or last in December.
+- **On a phone** the dots have sizes of their own, about half as wide but never half as tall. A name of a month is a letter,
+  every other weekday has its letter, and a year is “’26”. In the smallest dots a level is a larger or a smaller dot, not
+  a ring.
+- **The Log's small drawings with an amount** go from 0 to the most of the last 90 days. A curve goes from the lowest to the
+  highest of them, and 90 days with one value are a level line in the middle.
+- **The low tone of Green & amber in light** is `#5b9672`, a little darker than the table's: that one was 2.98:1 on the page.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -580,6 +600,15 @@ Each step adds its lines here as it is merged. How to start is under “To check
 2. Open it again and press “Low” once more: the answer is taken back.
 3. Open Sugary drinks after answering it: the check is on “None”, and “Had one” has the metric's icon.
 4. Open Journal entry after answering it: a check for “Written” and a dash for “Not today”.
+
+**Small drawings, and yes or no in Stats (S2.7)**
+
+1. In the Log, look at the small curve of a metric without a goal, such as Stress or Happiness: a quiet week is nearly flat.
+   Clear one day in the middle of the week: the line crosses it with dots.
+2. In Stats, find Exercise and press Week, Month, 3 months, Year and All: the same dots in every range, the numbers above
+   agree with them, and the letters stand under their columns.
+3. Look at Alcohol in a month: a day with a slip is a ring, a day without is a full dot.
+4. The same on a phone, about 390 px wide.
 
 ## To check by hand, session 1
 

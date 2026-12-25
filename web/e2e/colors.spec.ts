@@ -5,6 +5,7 @@
 // page's style sheets declare (colors.test.ts ties them to colors.ts); they draw icons and dots, never text.
 import type { Page } from '@playwright/test';
 import { expect, openView, test } from './fixtures';
+import { TONE, toneColor } from '../src/stats/tones';
 import { contrast, GRAPHIC, TEXT } from './contrast';
 import { MODES, PALETTES } from './views';
 
@@ -84,6 +85,9 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   all(states.map(v), [v('card'), v('track')], GRAPHIC);
   all([v('main')], [...surfaces, v('track')], GRAPHIC);
   all([v('outline')], surfaces, GRAPHIC);
+  // How much, from pale to strong: the marks of Stats, at the ends of the scale, on both sides of a goal and between.
+  const { pale, strong, middle } = TONE;
+  all([0, pale / 2, pale, (pale + middle) / 2, middle, strong, 0.8, 1].map(toneColor), [v('page'), v('card')], GRAPHIC);
   // The sign of a level or a word, on its tile and on the one chosen.
   all([v('main')], [v('raised'), v('chosen')], GRAPHIC);
   all([v('text')], [v('chosen')], TEXT);

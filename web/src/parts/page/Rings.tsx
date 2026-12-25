@@ -30,7 +30,12 @@ function week(
   version: Partial<MetricVersionRow>,
   goal: Partial<MetricGoalRow> | null,
   values: (number | null)[],
-  { day = FRI!, from = START, ...metric }: { day?: Day; from?: Day } & Partial<MetricRow> = {},
+  {
+    day = FRI!,
+    from = START,
+    before = [],
+    ...metric
+  }: { day?: Day; from?: Day; before?: [Day, number][] } & Partial<MetricRow> = {},
 ): Example {
   const m = new TestMetric({ name, icon, ...metric });
   const v = m.version(from, version);
@@ -40,7 +45,8 @@ function week(
     const n = values[i] ?? null;
     return n === null ? [] : [[d, levels.length ? picked(v, levels[n]!) : typed(v, n)] as const];
   });
-  return { name, m, day, log: logOf(Object.fromEntries(entries)) };
+  const earlier = before.map(([d, n]) => [d, typed(v, n)] as const);
+  return { name, m, day, log: logOf(Object.fromEntries([...earlier, ...entries])) };
 }
 
 const HOURS = { unit: 'h', decimals: 1 };
@@ -79,6 +85,12 @@ const KINDS: Example[] = [
 
 const DRAWINGS: Example[] = [
   week('Rating', 'face-slightly-smiling', { type: 'scale', min: 0, max: 10 }, null, [4, 6, 5, 8, 7]),
+  week('A calm week, a day missing', 'cloud', { type: 'scale', min: 0, max: 10 }, null, [5.5, 6, 5, null, 5.75], {
+    before: [
+      ['2026-09-01', 1],
+      ['2026-09-20', 9],
+    ],
+  }),
   week('Amount summed', 'footprints', { unit: 'km' }, null, [5, null, 12, 3, 8], { summary: 'total' }),
   week('Yes or no', 'phone', YES, null, [1, null, 1, 1, null]),
   week('Levels', 'moon', { type: 'level' }, null, [0, 2, 1, 2, 2]),

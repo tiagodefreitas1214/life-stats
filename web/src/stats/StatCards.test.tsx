@@ -57,7 +57,7 @@ describe('the front', () => {
     expect(gym.querySelector('.sc-value')!.textContent).toMatch(/^2 of \d+ days$/);
     expect(gym.querySelector('.sc-how')!.textContent).toMatch(/\d/);
     expect(gym.textContent).toContain('Goal: ');
-    expect(gym.querySelector('.spark-dots')).not.toBeNull();
+    expect(gym.querySelector('.dotcard')).not.toBeNull();
     // No goal: the metric's icon alone, and nothing about one.
     const happy = front(card('happy'));
     expect(happy.querySelector('.sc-how')).toBeNull();

@@ -4,17 +4,17 @@ import {
   bucketValue,
   bucketsOf,
   dayValues,
+  granFor,
   isAverage,
   startIn,
   statOf,
-  type Gran,
   type Shown,
   type Stat,
 } from '../stats';
-import { addDays, fmt, isHM, numText, plural } from '../util';
+import { fmt, isHM, numText, plural } from '../util';
 import { firstDay } from '../metrics/defs';
-import { dotsOf, type Dot } from './calendar';
-import type { Previous } from './range';
+import { dotsFor, type DotDrawing } from './dots';
+import type { Previous, RangeShown } from './range';
 
 /** "12 of 31 days" → ["12", "of 31 days"], so the number can be set large. Times stay whole ("3 h 45 min"). */
 export function splitMain(s: Shown, text: string): [string, string] {
@@ -57,36 +57,27 @@ function changeOf(d: number, words: (d: number) => string, prev: Previous): Delt
 export const daysChange = (d: number, prev: Previous): Delta => changeOf(d, (n) => plural(n, 'day'), prev);
 
 /**
- * The small drawing at the foot of a card: a line for what is averaged, columns for what adds up, and, day by day, the
- * dots of the main chart's calendar for a yes or no and for levels. It is only a shape: the main chart is where a day is
- * read.
+ * The small drawing at the foot of a card: a line for what is averaged, columns for what adds up, and the same dots in
+ * every range for a yes or no and for levels. It is only a shape: the main chart is where a day is read.
  */
 export type Spark =
   | { kind: 'line'; values: (number | null)[]; joined: boolean }
   | { kind: 'cols'; values: (number | null)[] }
-  | { kind: 'dots'; dots: Dot[] };
+  | { kind: 'dots'; drawing: DotDrawing };
 
-export function sparkOf(s: Shown, from: string, to: string, gran: Gran): Spark | null {
+export function sparkOf(s: Shown, range: RangeShown): Spark | null {
+  if (s.summary === 'level' || s.summary === 'yes') {
+    const drawing = dotsFor(s, range);
+    return drawing && { kind: 'dots', drawing };
+  }
+  const { from, to } = range;
+  const gran = granFor(from, to);
   const start = startIn(s.def, from, to); // it starts where the metric does
   if (start === null) return null;
   const dv = dayValues(s, start, to);
   if (!dv.v.some((v) => v !== null)) return null;
-  if ((s.summary === 'level' || s.summary === 'yes') && gran === 'day') return { kind: 'dots', dots: dotsOf(s, dv) };
   const values = bucketsOf(start, to, gran).map((b) => bucketValue(s, dv, b, gran).v);
   if (!isAverage(s)) return { kind: 'cols', values };
   // What keeps its last value (a weight) is one line, however far apart it is measured, as in the main chart.
   return { kind: 'line', values, joined: s.version.when_blank === 'last' };
-}
-
-/** The Logging card's: a dot for each day fully logged, or how many a week or a month. */
-export function loggingSpark(days: readonly (boolean | undefined)[], from: string, gran: Gran): Spark {
-  if (gran === 'day') {
-    return {
-      kind: 'dots',
-      dots: days.map((v) => ({ dot: v ? 'full' : v === false ? 'tiny' : 'none', size: v ? 1 : 0, text: '' })),
-    };
-  }
-  let i = 0;
-  const buckets = bucketsOf(from, addDays(from, days.length - 1), gran);
-  return { kind: 'cols', values: buckets.map((b) => b.days.filter(() => days[i++]).length) };
 }
