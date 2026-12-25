@@ -1,24 +1,22 @@
-// One floating tooltip for every chart. Hover (mouse) or tap (touch) a mark to show it; a tap elsewhere or a scroll
-// hides it. A mark with data-i="n" shows the chart's n-th tip; one with data-tip="text" shows that text.
+// One floating tooltip for the small charts. Hover (mouse) or tap (touch) a mark with data-tip="text" to show its text; a
+// tap elsewhere or a scroll hides it. The main chart has a label of its own (Reading.tsx).
 import {
   useEffect,
   useLayoutEffect,
   useRef,
   useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 
 interface Tip {
-  content: ReactNode;
+  text: string;
   /** Where the pointer is, in viewport pixels: the box goes above it, or below when there is no room. */
   x: number;
   y: number;
 }
 
 let tip: Tip | null = null;
-let onHide: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
 function set(next: Tip | null) {
@@ -30,43 +28,20 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-/** Show `content` near (x, y). `hidden` is called once when the tip goes away (a chart then clears its crosshair). */
-export function showTip(content: ReactNode, x: number, y: number, hidden?: () => void) {
-  if (hidden) onHide = hidden;
-  set({ content, x, y });
-}
-
-export function hideTip() {
+function hideTip() {
   if (tip) set(null);
-  const hidden = onHide;
-  onHide = null;
-  hidden?.();
 }
 
-/** Options for a chart's marks: the n-th tip, and what to do as the pointer moves onto a mark and off the chart. */
-export interface TipOptions {
-  tips?: (i: number) => ReactNode;
-  onIndex?: (i: number) => void;
-  onLeave?: () => void;
-}
-
-/** Find the mark under the pointer and show its tip; anything else in the box hides it. */
-function handle(box: Element, target: EventTarget | null, x: number, y: number, o: TipOptions) {
-  const mark = target instanceof Element ? target.closest('[data-i],[data-tip]') : null;
-  if (!mark || !box.contains(mark)) {
-    hideTip();
-    return;
-  }
-  const i = mark.getAttribute('data-i');
-  if (i !== null) {
-    o.onIndex?.(Number(i));
-    showTip(o.tips?.(Number(i)), x, y, o.onLeave);
-  } else showTip(mark.getAttribute('data-tip'), x, y);
+/** Find the mark under the pointer and show its text; anything else in the box hides it. */
+function handle(box: Element, target: EventTarget | null, x: number, y: number) {
+  const mark = target instanceof Element ? target.closest('[data-tip]') : null;
+  if (mark && box.contains(mark)) set({ text: mark.getAttribute('data-tip')!, x, y });
+  else hideTip();
 }
 
 /** The props that give a React chart its tooltips. */
-export function tipProps(o: TipOptions = {}) {
-  const move = (e: ReactPointerEvent<HTMLElement>) => handle(e.currentTarget, e.target, e.clientX, e.clientY, o);
+export function tipProps() {
+  const move = (e: ReactPointerEvent<HTMLElement>) => handle(e.currentTarget, e.target, e.clientX, e.clientY);
   return {
     'data-tips': '',
     onPointerMove: move,
@@ -106,7 +81,7 @@ export function TipLayer() {
 
   return createPortal(
     <div className="tip" role="tooltip" hidden={!shown} ref={box}>
-      {shown?.content}
+      {shown?.text}
     </div>,
     document.body,
   );

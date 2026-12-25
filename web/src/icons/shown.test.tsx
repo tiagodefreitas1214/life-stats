@@ -59,7 +59,9 @@ test('on the Stats card and above its chart', () => {
   );
   expect(iconBeside(document.querySelector('.statcard[data-key="' + metricId('sleep') + '"] .sc-name'))).not.toBeNull();
   expect(iconBeside(document.querySelector('.statcard[data-key="' + metricId('coffee') + '"] .sc-name'))).toBeNull();
-  expect(iconBeside(named('Sleep', '.serieshead'))).not.toBeNull();
+  const charted = document.getElementById('chart-metric') as HTMLSelectElement;
+  expect(charted.selectedOptions[0]!.text).toBe('Sleep');
+  expect(iconBeside(charted.closest('.pick'))).not.toBeNull();
 });
 
 test('in the Timeline’s month in numbers, and in Settings → Metrics', () => {

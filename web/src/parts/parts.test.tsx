@@ -162,6 +162,27 @@ test('a tick, a switch and a chip say whether they are on, and a choice has one 
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Week' }).checked).toBe(false);
 });
 
+test('a choice with nothing chosen, and one that means something when it is pressed again', () => {
+  const change = vi.fn();
+  const again = vi.fn();
+  const options = [
+    { value: 'week', text: 'Week' },
+    { value: 'all', text: 'All', disabled: true },
+  ];
+  const choice = (value: string | null) => (
+    <Choice label="Range" options={options} value={value} onChange={change} onAgain={again} />
+  );
+  const { rerender } = render(choice(null)); // two dates picked by hand: none of the named ones
+  const week = screen.getByRole<HTMLInputElement>('radio', { name: 'Week' });
+  expect(week.checked).toBe(false);
+  fireEvent.click(week);
+  expect([change.mock.calls, again.mock.calls]).toEqual([[['week']], []]);
+  rerender(choice('week'));
+  fireEvent.click(week);
+  expect([change.mock.calls.length, again.mock.calls]).toEqual([1, [['week']]]);
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'All' }).disabled).toBe(true);
+});
+
 test('a bar waits in the middle with nothing said; pressed where it is, that is the answer', () => {
   const change = vi.fn();
   const bar = (value: number | null) => (

@@ -1,7 +1,7 @@
 // The reference end-to-end tests of plan step 3.3: what a person does in the app, on the demo's made-up data. They
 // are the safety net for the move to React (steps 3.5 and 3.6), so they find things by role and visible text, which
 // the new views keep, rather than by the old views' ids and classes.
-import { TABS, choose, expect, openView, rowSays, selectedTab, test, useSettings } from './fixtures';
+import { TABS, choose, expect, mainChart, openView, range, rowSays, selectedTab, test, useSettings } from './fixtures';
 
 test('every section opens, and the address brings you back to it after a reload', async ({ page }) => {
   await page.goto('/');
@@ -28,10 +28,11 @@ test('a logged value is saved and still there after a reload', async ({ page }) 
 
 test('Stats charts a metric and shows every metric of the range', async ({ page }) => {
   await openView(page, 'stats');
-  await page.getByRole('button', { name: 'All time' }).click();
+  await range(page, 'All').click();
   await expect(page).toHaveURL(/range=all/);
   await page.getByRole('combobox', { name: 'Metric to chart' }).selectOption({ label: 'Sleep' });
-  await expect(page.locator('#chart svg:not(.icon)').first()).toBeVisible();
+  await expect(mainChart(page)).toBeVisible();
+  await expect(mainChart(page)).toHaveAccessibleName('Sleep, one place at a time');
   await expect(page.getByRole('heading', { name: 'Every metric in this range' })).toBeVisible();
   for (const name of ['Focused study', 'Sleep', 'Anger', 'Sadness']) {
     await expect(page.locator('#stat-cards').getByText(name, { exact: true }).first()).toBeVisible();

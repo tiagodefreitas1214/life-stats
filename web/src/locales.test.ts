@@ -49,7 +49,7 @@ const SOURCES = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.{ts,t
   eager: true,
 });
 const NAMESPACES = Object.keys(en);
-/** Every quoted text in the code that starts with a namespace of en.json: a key, or the start of one ("presets."). */
+/** Every quoted text in the code that starts with a namespace of en.json: a key, or the start of one ("range."). */
 const used = Object.entries(SOURCES).flatMap(([file, code]) =>
   [...code.matchAll(/['"`]([a-zA-Z]+\.[\w. ]*)['"`]/g)]
     .map((m) => m[1]!)

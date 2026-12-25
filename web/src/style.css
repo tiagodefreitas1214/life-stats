@@ -550,17 +550,6 @@ textarea {
   outline-offset: 2px;
 }
 
-.bar-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  background: var(--card-face);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius);
-  padding: 12px 14px;
-  box-shadow: var(--shadow);
-}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -1501,24 +1490,19 @@ details[open] > .fold .ui-icon {
   border-radius: inherit;
   background: var(--main);
 }
-.meter .fill.f-good,
-.sw.f-good {
+.meter .fill.f-good {
   background: var(--ideal);
 }
-.meter .fill.f-ok,
-.sw.f-ok {
+.meter .fill.f-ok {
   background: var(--met);
 }
-.meter .fill.f-low,
-.sw.f-low {
+.meter .fill.f-low {
   background: var(--behind);
 }
-.meter .fill.f-far,
-.sw.f-far {
+.meter .fill.f-far {
   background: var(--far);
 }
-.meter .fill.f-missed,
-.sw.f-missed {
+.meter .fill.f-missed {
   background: var(--missed);
 }
 .meter .fill.f-empty {
@@ -1589,27 +1573,6 @@ details[open] > .fold .ui-icon {
 }
 
 /* ---------------------------------------------------------------- stats */
-.presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  flex: 1 1 360px;
-}
-.presets button {
-  border: 1px solid var(--edge);
-  background: var(--control);
-  border-radius: var(--round);
-  padding: 6px 12px;
-  font-size: calc(13.5px * var(--text-scale));
-}
-.presets button:hover {
-  border-color: var(--outline);
-}
-.presets button[aria-pressed='true'] {
-  background: var(--lit);
-  color: var(--on-main);
-  border-color: transparent;
-}
 .chartctl {
   display: flex;
   flex-wrap: wrap;
@@ -1643,18 +1606,6 @@ details[open] > .fold .ui-icon {
   color: var(--on-main);
   box-shadow: var(--lit-shadow);
 }
-.custom {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: calc(13.5px * var(--text-scale));
-  color: var(--quiet);
-}
-.custom label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 /* In place of a part with too few days: one line, as quiet as a hint. */
 .needsmore {
   margin: 0;
@@ -1664,10 +1615,6 @@ details[open] > .fold .ui-icon {
   color: var(--quiet);
   font-size: calc(14px * var(--text-scale));
   text-wrap: pretty;
-}
-.rangesum {
-  color: var(--quiet);
-  font-size: calc(14px * var(--text-scale));
 }
 .delta {
   font-size: calc(12.5px * var(--text-scale));
@@ -1757,6 +1704,10 @@ details[open] > .fold .ui-icon {
   grid-column: 1 / -1;
   min-width: 0;
 }
+.statcard .sc-name > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .statcard .sc-name {
   grid-row: 1;
   grid-column: 1;
@@ -1828,104 +1779,804 @@ details[open] > .fold .ui-icon {
   box-shadow: 0 0 0 1px var(--main);
 }
 
-/* stats: the over-time chart(s) */
-.tschart {
-  overflow-x: auto;
-  border-radius: var(--radius-small);
-}
-.tschart svg,
-.chartbox svg {
-  display: block;
-}
-svg text {
-}
-svg text.num {
-}
-.charts {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.series {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.serieshead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 9px;
-  font-size: calc(14px * var(--text-scale));
-}
-.serieshead .catdot {
-  align-self: center;
-}
-.serieshead b {
-  font-size: calc(15.5px * var(--text-scale));
-  font-weight: 600;
-}
-.serieshead span {
-  color: var(--quiet);
-}
-.chartsum {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: calc(13.5px * var(--text-scale));
-  color: var(--quiet);
-}
-.chartsum:empty {
-  display: none;
-}
-.chartlegend {
+/* ---------------------------------------------------------------- stats: the range */
+.rangebar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 16px;
-  font-size: calc(12.5px * var(--text-scale));
-  color: var(--quiet);
+  gap: 10px 14px;
+  border-radius: var(--radius);
 }
-.chartlegend:empty {
+.rangebar .segment {
+  flex: none;
+}
+.rangebar .segment label > span {
+  padding-inline: 12px;
+}
+.rangebar-when {
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+}
+.rangebar-dates {
+  min-width: 0;
+  padding-inline: 12px;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rangebar-dates:hover,
+.rangebar-dates[aria-expanded='true'] {
+  background: var(--control);
+}
+.btn.btn-soft.btn-icon.is-plain {
+  background: transparent;
+  box-shadow: none;
+}
+.btn.btn-soft.btn-icon.is-plain:hover:not(:disabled) {
+  background: var(--control);
+}
+.rangebar-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  flex: 1 1 100%;
+  font-size: calc(14px * var(--text-scale));
+}
+.rangebar-pick[hidden] {
   display: none;
 }
-.chartlegend .sw {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  margin-right: 6px;
-  vertical-align: -1px;
+.rangebar-pick label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--quiet);
 }
-.chartlegend .sw.band {
-  background: var(--quiet);
-  opacity: 0.3;
-  border-radius: 5px;
+.rangebar-pick :is(input, select) {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 220px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--control);
+  font-weight: 500;
 }
-.chartlegend .sw.mark {
-  background: var(--text);
-  border-radius: 1px;
-  transform: rotate(45deg) scale(0.8);
+@media (max-width: 640px) {
+  .rangebar .segment {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .rangebar .segment label > span {
+    padding-inline: 10px;
+  }
+  .rangebar-when {
+    justify-content: space-between;
+  }
+  .rangebar-pick label {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
 }
-.chartlegend .sw.trend {
+
+/* ---------------------------------------------------------------- stats: the main chart */
+.mainchart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+}
+.mainchart-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+.pick > svg {
+  position: absolute;
+  left: 14px;
+  width: calc(18px * var(--text-scale));
+  height: calc(18px * var(--text-scale));
+  color: var(--cat);
+  pointer-events: none;
+}
+.pick select {
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--control);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.pick > svg + select {
+  padding-left: calc(22px + 18px * var(--text-scale));
+}
+.pick select.is-empty {
+  color: var(--quiet);
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  .pick {
+    flex: 1 1 auto; /* side by side where both names fit, else one under the other */
+  }
+  .pick select {
+    width: 100%;
+  }
+}
+.pick option,
+.pick optgroup {
+  color: var(--text);
+  background: var(--card);
+}
+.pick > select + svg {
+  display: none;
+}
+/* A list of the page's own look, each metric with its icon, where the browser lets a real select have one (the app's
+   does). It stays a select: its keys, its typing to find a name and what a screen reader says are the browser's. */
+@supports (appearance: base-select) {
+  .pick select,
+  .pick select::picker(select) {
+    appearance: base-select;
+  }
+  .pick select {
+    display: block;
+    align-content: center;
+    width: 100%;
+    padding-right: 40px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .pick select::picker-icon {
+    display: none;
+  }
+  /* A long name fades out before the arrow: the browser keeps it in a box of its own, where it can't end in "…". */
+  .pick > select + svg {
+    display: block;
+    inset: 0 0 0 auto;
+    width: calc(34px + 18px * var(--text-scale));
+    height: 100%;
+    padding: 0 14px 0 20px;
+    border-radius: 0 var(--round) var(--round) 0;
+    background: linear-gradient(to right, transparent, var(--control) 18px);
+    color: var(--quiet);
+  }
+  .pick select::picker(select) {
+    margin-block: 6px;
+    padding: 6px;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow-raised);
+  }
+  .pick optgroup {
+    padding-top: 6px;
+    background: none;
+    color: var(--quiet);
+    font-size: calc(13px * var(--text-scale));
+    font-weight: 500;
+  }
+  .pick option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: var(--radius-field);
+    background: none;
+    font-size: calc(15px * var(--text-scale));
+    font-weight: 500;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pick option:checked {
+    background: var(--main-soft);
+  }
+  .pick option:is(:hover, :focus-visible) {
+    background: var(--control);
+  }
+  .pick option::checkmark {
+    display: none;
+  }
+  .pick option svg {
+    flex: none;
+    width: calc(18px * var(--text-scale));
+    height: calc(18px * var(--text-scale));
+    color: var(--cat);
+  }
+  .pick option .catdot {
+    margin-inline: 4px;
+  }
+}
+.headlines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+}
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 32px;
+  min-width: 0;
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.45;
+}
+.headline-name,
+.read-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* Whose number it is beside another metric's: a piece of its own curve. */
+:is(.headline, .read-metric)[data-tone] :is(.headline-name, .read-name)::before {
+  content: '';
+  flex: none;
+  width: 14px;
   height: 3px;
-  width: 16px;
   border-radius: 2px;
+  background: var(--main);
+}
+:is(.headline, .read-metric)[data-tone='second'] :is(.headline-name, .read-name)::before {
   background: var(--text);
-  vertical-align: 3px;
 }
-.chartlegend .sw.weekend {
-  background: color-mix(in oklab, var(--text) 9%, var(--card));
+.headline-figure {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.headline-figure strong {
+  font-size: calc(38px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.headline[data-tone] .headline-figure strong {
+  font-size: calc(28px * var(--text-scale));
+}
+.headline-figure span {
+  color: var(--quiet);
+  font-size: calc(16px * var(--text-scale));
+}
+.headline-change,
+.headline-how {
+  color: var(--text);
+}
+.headline-how b {
+  font-weight: 600;
+}
+/* A goal's sign in its colour, its word in the text's. */
+.sign[class*='s-'] {
+  background: none;
+  color: inherit;
+}
+.sign .ui-icon {
+  color: var(--state, var(--quiet));
+}
+.said {
+  margin-left: 8px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 500;
+}
+.mainchart-notes,
+.mainchart-none {
+  overflow-wrap: anywhere; /* a name may be 60 letters with no space */
+}
+.mainchart-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+}
+.mainchart-foot {
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+}
+.mainchart-none {
+  padding: 40px 12px;
+  color: var(--quiet);
+  text-align: center;
+}
+.mainchart-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  container: chart / inline-size;
+}
+
+/* reading a chart: one place at a time, with its words beside it */
+.reading {
+  position: relative;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.reading-chart {
+  border-radius: var(--radius-small);
+  outline-offset: 6px;
+  cursor: crosshair;
+}
+.is-calendar .reading-chart {
+  cursor: default;
+}
+.reading-label {
+  position: absolute;
+  z-index: 4;
+  width: max-content;
+  max-width: min(270px, 78%);
+  padding: 10px 13px;
   border: 1px solid var(--edge);
+  border-radius: var(--radius-field);
+  background: var(--card);
+  box-shadow: var(--shadow-raised);
+  color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
-/* The day the measurement changed: a dashed upright line, as on the chart. */
-.chartlegend .sw.change {
+/* Only a press holds it still: until then it must not come between the pointer and the chart. */
+.reading-label:not(.is-held) {
+  pointer-events: none;
+}
+.reading-label:not(.is-held) .read-open {
+  display: none;
+}
+.read-title {
+  color: var(--quiet);
+}
+.read-value {
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+}
+.read-metric + .read-metric {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--edge);
+}
+.read-event {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+}
+.read-event .diamond {
+  flex: none;
+}
+.read-open {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* the line */
+.mainchart {
+  --shape-top: 34%;
+}
+[data-mode='dark'] .mainchart {
+  --shape-top: 45%;
+}
+.reading-chart > svg {
+  display: block;
+  overflow: visible;
+}
+.reading .curve,
+.reading .glow,
+.reading .thin,
+.reading .kept,
+.reading .guide {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.reading .curve {
+  stroke-width: 3.5;
+}
+.reading .curve.is-dot {
+  stroke-width: 7;
+}
+.reading .glow {
+  stroke-width: 11;
+  stroke-opacity: 0.16;
+}
+.reading .thin {
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+}
+.reading .kept {
+  stroke: var(--main);
+  stroke-width: 3.5;
+  stroke-dasharray: 0.1 7;
+}
+.reading .spread {
+  opacity: 0.18;
+}
+.reading .between {
+  opacity: 0.16;
+}
+.reading .guide {
+  stroke-width: 2;
+}
+.reading .guide.is-goal {
+  stroke: var(--text);
+  stroke-dasharray: 0.1 6;
+}
+.reading .guide.is-ideal {
+  stroke: var(--ideal);
+  stroke-dasharray: 10 7;
+}
+.reading .guide-words,
+.reading .mark-change text {
+  fill: var(--text);
+  stroke: var(--card);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-weight: 500;
+}
+.reading .mark-change text {
+  fill: var(--quiet);
+}
+.reading .mark-event path {
+  fill: var(--text);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.reading .monthbar {
+  stroke: var(--state, var(--main));
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-opacity: 0.45;
+}
+.reading .axis-words {
+  font-weight: 500;
+}
+.chart-months {
+  position: relative;
+  height: calc(40px * var(--text-scale));
+  /* in the room the days' own words take in other charts */
+  margin-top: calc(-26px * var(--text-scale));
+  color: var(--quiet);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.35;
+}
+.chart-months > div {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  white-space: nowrap;
+}
+.chart-months b {
+  color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+}
+.chart-months .sign {
+  margin-left: 4px;
+}
+/* A chart draws itself from left to right when its metric or its range changes. */
+.reveal {
+  animation: reveal 0.65s var(--ease) backwards;
+}
+@keyframes reveal {
+  from {
+    clip-path: inset(-12px 100% -12px -12px);
+  }
+  to {
+    clip-path: inset(-12px);
+  }
+}
+
+/* the calendar of things done on days: one with a week per row, or a small month beside another */
+.daycal {
+  --dot: calc(26px * var(--text-scale));
+  display: flex;
+  flex-direction: column;
+  font-size: calc(12px * var(--text-scale));
+}
+.daycal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(112px, 1.4fr);
+  align-items: end;
+}
+.daycal-head {
+  padding-bottom: 4px;
+  color: var(--quiet);
+  text-align: center;
+}
+:is(.daycal, .monthgrid) .is-short {
+  display: none;
+}
+.daycal-tally {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: var(--dot);
+  padding-bottom: 5px;
+  text-align: right;
+}
+.daycal-head .daycal-tally {
+  min-height: 0;
+  padding: 0;
+}
+.tally-words {
+  display: flex;
+  flex-direction: column;
+  min-width: calc(76px * var(--text-scale));
+  color: var(--quiet);
+  line-height: 1.3;
+}
+.tally-words b {
+  color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+}
+.daycell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px 0;
+  border-radius: var(--radius-small);
+}
+.daycell .date {
+  color: var(--quiet);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.daycell[data-outside] > *,
+.daycell[data-off] > * {
+  opacity: 0.45;
+}
+.daycell[data-on] {
+  background: var(--control);
+}
+/* Yes days in a row: a band from the middle of the day before to the middle of this one, under both dots. */
+.daycell[data-joined]::before {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  right: 50%;
+  width: 100%;
+  height: var(--dot);
+  background: var(--main);
+  opacity: 0.2;
+}
+.daycell .diamond {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 12px * var(--text-scale));
+}
+.monthblock-row .diamond {
+  top: 0;
+  left: calc(50% + var(--dot) / 2 - 3px);
+}
+.dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  color: var(--quiet);
+}
+.dot .ink {
+  display: grid;
+  place-items: center;
+  width: calc(100% * max(var(--share), 0.26));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--lit);
+  color: var(--on-main);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1;
+}
+.dot[data-dot='tiny'] .ink {
+  width: 5px;
+  background: var(--outline);
+}
+.dot[data-dot='notAsked'] .ink {
+  width: 8px;
+  height: 1.5px;
+  aspect-ratio: auto;
+  border-radius: 1px;
+  background: var(--outline);
+}
+/* A level is a ring, fuller with each one: the ring says it was answered, so the lowest is never an empty day. */
+.dot:is([data-dot='level'], [data-dot='slip']) {
+  border: 1.5px solid var(--main);
+  border-radius: 50%;
+}
+.dot:is([data-dot='level'], [data-dot='slip']) .ink {
+  width: calc((100% - 4px) * max(var(--share), 0.26));
+  background: var(--main);
+}
+.dot[data-dot='slip'] {
+  border-color: var(--behind);
+}
+.dot[data-dot='slip'] .ink {
+  background: var(--behind);
+}
+.dot .ui-icon {
+  width: calc(var(--dot) * 0.62);
+  height: calc(var(--dot) * 0.62);
+}
+.diamond {
+  z-index: 2;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1.5px var(--card);
+  rotate: 45deg;
+}
+.monthgrid {
+  --dot: calc(16px * var(--text-scale));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 20px 28px;
+  font-size: calc(11px * var(--text-scale));
+}
+.monthblock {
+  min-width: 0;
+  max-width: 380px;
+}
+.monthblock-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.monthblock-head b {
+  color: var(--text);
+  font-weight: 600;
+}
+.monthblock-head b::first-letter {
+  text-transform: uppercase;
+}
+.monthblock-head .sign {
+  margin-left: 6px;
+}
+.monthblock-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.monthblock-row.is-head {
+  padding-bottom: 2px;
+  color: var(--quiet);
+  text-align: center;
+}
+.monthblock-row .daycell {
+  min-height: calc(var(--dot) + 6px);
+  padding: 3px 0;
+}
+.monthblock-row .daycell[data-joined]::before {
+  bottom: 3px;
+}
+@container chart (max-width: 560px) {
+  .daycal {
+    --dot: calc(24px * var(--text-scale));
+  }
+  .daycal-row {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) calc(44px * var(--text-scale));
+  }
+  .daycal .is-full {
+    display: none;
+  }
+  .daycal .is-short {
+    display: inline;
+  }
+  .daycal-tally {
+    gap: 3px;
+  }
+  .tally-words {
+    min-width: 0;
+  }
+  .monthgrid {
+    --dot: calc(13px * var(--text-scale));
+    grid-template-columns: repeat(auto-fit, minmax(calc(132px * var(--text-scale)), 1fr));
+    gap: 18px;
+  }
+}
+
+/* what the marks mean */
+.legend {
+  --dot: calc(16px * var(--text-scale));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--quiet);
+  font-size: calc(12.5px * var(--text-scale));
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.swatch {
+  flex: none;
+  width: 18px;
+  height: 10px;
+}
+.swatch.is-line {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--main);
+}
+.swatch[data-tone='ideal'] {
+  background: var(--ideal);
+}
+.swatch[data-tone='text'] {
+  background: var(--text);
+}
+.swatch[data-pale] {
+  opacity: 0.4;
+}
+.swatch.is-shape {
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--main) 45%, transparent), transparent);
+}
+.swatch.is-spread {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--main) 22%, transparent);
+}
+.swatch.is-kept {
+  height: 0;
+  border-top: 3px dotted var(--main);
+}
+.swatch.is-month {
+  height: 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--met) 45%, transparent);
+}
+.swatch.is-change {
   width: 0;
-  height: 12px;
-  border-radius: 0;
+  height: 13px;
   border-left: 1.5px dashed var(--quiet);
-  vertical-align: -2px;
+}
+.swatch.is-amounts {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  height: auto;
+}
+.swatch.is-amounts .dot:first-child {
+  width: 8px;
+}
+
+.chartbox svg {
+  display: block;
 }
 /* A card whose drawing failed (CardBoundary): it says so in its place, and the rest of the page goes on. */
 .cardfail {
@@ -1959,39 +2610,6 @@ svg text.num {
 .tip b {
   font-weight: 600;
 }
-.tip .tipval {
-  margin-top: 2px;
-  font-size: calc(14px * var(--text-scale));
-  font-weight: 500;
-  color: var(--text);
-}
-.tip .tipval .pill {
-  font-size: calc(11.5px * var(--text-scale));
-  margin-left: 4px;
-}
-.tip .tipsub {
-  color: var(--quiet);
-  font-size: calc(12px * var(--text-scale));
-}
-.tip .tipser {
-  margin-top: 6px;
-}
-.tip .tipser + .tipser {
-  padding-top: 6px;
-  border-top: 1px solid var(--edge);
-}
-.tip .tipname {
-  font-size: calc(12px * var(--text-scale));
-  font-weight: 600;
-  color: var(--quiet);
-}
-.tip .tipsw {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
-  margin-right: 6px;
-}
 .tableview summary,
 .allpairs summary {
   cursor: pointer;
@@ -2005,16 +2623,23 @@ svg text.num {
   margin-bottom: 10px;
 }
 table.charttable {
-  min-width: 0;
-  width: auto;
+  border-collapse: collapse;
+  font-size: calc(13.5px * var(--text-scale));
 }
-table.charttable th,
-table.charttable td {
+table.charttable :is(th, td) {
+  padding: 4px 18px 4px 0;
+  border-bottom: 1px solid var(--edge);
   text-align: left;
-  padding: 6px 18px 6px 0;
+  white-space: nowrap;
 }
-table.charttable td:first-child {
+table.charttable th {
   color: var(--quiet);
+  font-weight: 500;
+}
+table.charttable thead th {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* months at a glance */
@@ -3158,38 +3783,6 @@ html:active-view-transition-type(day-back)::view-transition-new(daygrid) {
   }
 }
 
-/* charts draw in when the metric, range or grouping changes (not on resize) */
-.tschart.enter .ln {
-  stroke-dasharray: 1;
-  animation: draw 0.7s var(--ease) both;
-}
-.tschart.enter .col {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: grow 0.5s var(--ease) both;
-}
-.tschart.enter .pt {
-  animation: appear 0.3s 0.3s ease both;
-}
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes grow {
-  from {
-    transform: scaleY(0);
-  }
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
-
 /* new cards and rows settle in instead of popping */
 .statcard,
 .finding,
@@ -3249,17 +3842,22 @@ details[open]::details-content {
   block-size: auto;
 }
 
-/* the range bar lifts off the page once it scrolls under it */
+/* the range bar gets a face of its own once the page scrolls under it */
 @supports (animation-timeline: scroll()) {
-  .rangebar {
-    animation: lift linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 72px;
+  @media (min-width: 780px) {
+    .rangebar {
+      animation: lift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 40px 110px;
+    }
   }
 }
 @keyframes lift {
   to {
-    box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.55);
+    background: var(--page);
+    box-shadow:
+      0 0 0 8px var(--page),
+      0 14px 24px -8px rgba(0, 0, 0, 0.45);
   }
 }
 

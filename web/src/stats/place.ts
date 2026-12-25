@@ -5,22 +5,29 @@ import { goalOn, type MetricDef } from '../metrics/defs';
 import type { Day } from '../model/types';
 import type { Gran } from '../stats';
 import type { Place } from '../shell/hash';
-import { isPreset, rangeAround, shownRange, type RangeChoice } from './range';
+import {
+  isNamedRange,
+  monthRange,
+  rangeAround,
+  shownRange,
+  stepRange,
+  type NamedRange,
+  type RangeAt,
+  type RangeShown,
+} from './range';
 
-export interface StatsPlace {
-  range: RangeChoice;
-  /** The dates picked by hand ('custom'), kept between where the data starts and today once both are set. */
-  from: string;
-  to: string;
+/** The range (two dates are kept between where the data starts and today once both are set) and what is charted. */
+export interface StatsPlace extends RangeAt {
   /** Day, week or month picked for the chart; null: chosen from the range's length. */
   gran: Gran | null;
-  /** The charted metric's id, and the one drawn under it ('' for none). */
+  /** The charted metric's id, and the one drawn beside it ('' for none). */
   metric: string;
   compare: string;
 }
 
-let place: StatsPlace = { range: 'week', from: '', to: '', gran: null, metric: '', compare: '' };
-let lastShown: [string, string] | null = null;
+const FIRST: StatsPlace = { range: 'week', at: '', from: '', to: '', gran: null, metric: '', compare: '' };
+let place: StatsPlace = FIRST;
+let lastShown: RangeShown | null = null;
 const listeners = new Set<() => void>();
 
 export function subscribePlace(listener: () => void): () => void {
@@ -39,8 +46,8 @@ const isGran = (v: string | undefined): v is Gran => v === 'day' || v === 'week'
 
 /** Pick up the range, grouping and charted metrics from the address, once the definitions are loaded. */
 export function startStatsPlace(at: Place) {
-  const next: StatsPlace = { range: 'week', from: '', to: '', gran: null, metric: '', compare: '' };
-  if (isPreset(at.range)) next.range = at.range;
+  const next: StatsPlace = { ...FIRST };
+  if (isNamedRange(at.range)) Object.assign(next, { range: at.range, at: isDay(at.at) ? at.at : '' });
   else if (isDay(at.from) && isDay(at.to)) Object.assign(next, { range: 'custom', from: at.from, to: at.to });
   if (isGran(at.gran)) next.gran = at.gran;
   if (at.metric && isMetric(at.metric)) next.metric = at.metric;
@@ -49,39 +56,41 @@ export function startStatsPlace(at: Place) {
   update(next);
 }
 
-function rangeFor(p: StatsPlace): [string, string] | null {
-  const now = today();
-  const start = dataStartDay() ?? now;
-  return shownRange({ choice: p.range, from: p.from, to: p.to, today: now, start });
-}
+const rangeFor = (p: RangeAt): RangeShown | null => shownRange(p, today(), dataStartDay() ?? today());
+
+/** Two dates being picked, one of them still empty. */
+export const pickingDates = (p: StatsPlace): boolean => p.range === 'custom' && (!p.from || !p.to);
 
 /** The days Stats shows. While a picked date is still empty, the range shown before stays. */
-export function currentRange(): [string, string] {
-  const r = rangeFor(place) ?? lastShown ?? rangeFor({ ...place, range: 'week' })!;
-  lastShown = r;
-  return r;
+export function currentRange(): RangeShown {
+  lastShown = rangeFor(place) ?? lastShown ?? rangeFor(FIRST)!;
+  return lastShown;
 }
 
-/** A preset button: its range, with the chart's grouping chosen again from the range's length. */
-export const choosePreset = (range: RangeChoice) => update({ range, gran: null });
+/** A range by name, the one still running, with the chart's grouping chosen again from its length. */
+export const chooseRange = (range: NamedRange) => update({ range, at: '', from: '', to: '', gran: null });
 
-/** Dates picked by hand. Once both are set they are kept the way they are shown: in order, within the log. */
+/** Two dates. Once both are set they are kept the way they are shown: in order, within the log. */
 export function chooseDates(from: string, to: string) {
-  const r = rangeFor({ ...place, range: 'custom', from, to });
-  update({ range: 'custom', from: r ? r[0] : from, to: r ? r[1] : to, gran: null });
+  const r = rangeFor({ range: 'custom', at: '', from, to });
+  update({ range: 'custom', at: '', from: r ? r.from : from, to: r ? r.to : to, gran: null });
 }
+
+/** Where an arrow goes from what is shown, or null when it is off. */
+export const stepFrom = (r: RangeShown, by: -1 | 1): RangeAt | null =>
+  stepRange(r, by, today(), dataStartDay() ?? today());
+
+/** Moves the range, and nothing else: the grouping picked stays. */
+export const goToRange = (at: RangeAt) => update(at);
 
 /** A metric opened from its ring on the Log, on the days around `day` that its goal is read in, and alone. */
 export function openAround(def: MetricDef, day: Day) {
-  const { range, from, to } = rangeAround(goalOn(def, day), day, today());
-  update({ metric: def.metric.id, compare: '' });
-  if (range === 'custom') chooseDates(from, to);
-  else choosePreset(range);
+  update({ ...rangeAround(goalOn(def, day), day, today()), gran: null, metric: def.metric.id, compare: '' });
 }
 
 /** One month of one metric, from Months at a glance. */
-export const chooseMonth = (def: MetricDef, from: string, to: string) =>
-  update({ range: 'custom', from, to, gran: null, metric: def.metric.id });
+export const chooseMonth = (def: MetricDef, day: Day) =>
+  update({ ...monthRange(day, today()), gran: null, metric: def.metric.id });
 
 export const chooseGran = (gran: Gran) => update({ gran });
 export const chooseMetric = (key: string) => update({ metric: key });
@@ -100,18 +109,19 @@ export function chartedMetric(): MetricDef | undefined {
   return byId(place.metric) ?? groupedDefs()[0]?.metrics[0];
 }
 
-/** The metric drawn under it, unless it is the same one. */
+/** The metric drawn beside it, unless it is the same one. */
 export function comparedMetric(): MetricDef | null {
   const m = chartedMetric();
   const x = byId(place.compare);
   return x && x !== m ? x : null;
 }
 
-/** The range, grouping and charted metrics for the address: "range=3m&metric=sleep&compare=mood&gran=week". */
+/** The range, grouping and charted metrics for the address: "range=month&at=2026-11-01&metric=sleep&gran=week". */
 export function statsHashParts(): string[] {
   const parts: string[] = [];
   if (place.range !== 'custom') parts.push('range=' + place.range);
-  else if (lastShown) parts.push('from=' + lastShown[0], 'to=' + lastShown[1]);
+  else if (lastShown) parts.push('from=' + lastShown.from, 'to=' + lastShown.to);
+  if (place.at) parts.push('at=' + place.at);
   const m = chartedMetric();
   if (m) parts.push('metric=' + m.metric.id);
   const x = comparedMetric();

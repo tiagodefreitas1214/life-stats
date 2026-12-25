@@ -88,7 +88,8 @@ test('in Spanish no English is left on any view, and the choice stays after a re
     // Open what is folded away, so its words are checked too.
     if (view === 'stats') {
       await page.locator('details.allpairs > summary').click();
-      await page.locator('#chart-table summary').click();
+      await page.locator('#chart-table > summary').click();
+      await page.locator('.rangebar-dates').click();
     }
     if (view === 'timeline') await page.locator('details.ev-numbers > summary').first().click();
     if (view === 'today') await page.locator('#fill-head').click();

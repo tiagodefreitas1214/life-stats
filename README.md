@@ -28,7 +28,8 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
   - A metric counted with **+1** (cups of coffee, glasses of water) shows the day's total beside the **+1** button:
     each tap is saved on its own, so quick taps all count. Pressing the total corrects it, and the undo button beside
     it takes back the taps made since the last correction.
-- **Stats** — any range, from this week to all time: every metric over time (and two side by side), a card
+- **Stats** — any range, from this week to all time, with arrows to the one before: every metric over time (or two
+  together), as a line or as a calendar with a dot per day, a card
   per metric with its change against the previous period, months and weekdays at a glance, and
   **how your metrics move together**, with the honest caveats a correlation needs.
 - **Records** — streaks, best calendar weeks (Monday to Sunday) and months, highs and lows, all from the days you actually logged.
@@ -264,12 +265,22 @@ value you logged.
   far"), and says "not reached" only once that is certain. "None at all" shows
   the slips and the days since the last one. When a goal's unit changes ("1 a day", then "20 a week"), only the
   periods since then count, in the new unit, and its streak starts again; a new target alone changes nothing.
-- **Over time** charts by day, week or month, with a 7-day average (once 4 of 7 days count), weekends shaded,
-  timeline events as small diamonds, and the goal and the ideal as dashed lines (a rate per day or per week) that
-  step where the goal changed. Grouped by the goal's own period, each day, week or month is coloured and counted as
-  the goal judged it, so "15 of 22 weeks at the goal or better" matches the card; one still running, or not judged,
-  has no goal colour. A goal of days ("7.5 h on 5 days a week") has no line on the week and month charts, and their
-  tooltip says "4 of 5 days at 7.5 h or more". Hover or use ← / → to read a day; **Show as table** lists it all.
+- **The range** is a week, a month, 3, 6 or 12 months, a year, all time, or two dates, which can be two events of the
+  Timeline ("since the move"). Its arrows go to the whole week, month or year before or after, or by as many days as were
+  picked. The change is against the period before, and against its same days while this one still runs.
+- **The main chart** groups by day, week or month. An average (sleep, mood, weight) is a line: by day its 7-day average
+  (once 4 of 7 days count) over a soft shape of the days; by week or month each one's own value, with its lowest to
+  highest day as a band. What is done on days (yes or no, cups, kilometres, levels) is by day a calendar with a dot per
+  day, and by week or month a line of days or amounts per week.
+  - The line is pale while the goal isn't met, full once it is, and in the ideal's colour from the ideal on. The goal is
+    a line of dots and the ideal one of dashes, and both step where the goal changed. Only whole weeks and months are on
+    the line. For a goal by month the line has one colour, and each month its own bar, value and sign.
+  - A calendar gives each week, or each month, its total and how its goal went, as the goal judged it, so the chart and
+    the card always agree. A pause, a skip and a day that isn't asked for each have their mark; a day with nothing
+    logged has none.
+  - Point at a day, tap it, or use the arrow keys: its value, how its goal went, why it has no value, and what the
+    Timeline says. A press holds it, with **Open in the Log**. **Show as table** lists it all.
+  - Two metrics are two lines, each with its own scale, and no goal lines.
 - **How your metrics move together** measures the correlation (−1 to +1) of every pair with at least 7 days
   logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Days with nothing logged at all
   are left out, so two +1 counters that both read 0 on days the app was never opened don't look linked; ratings

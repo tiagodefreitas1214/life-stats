@@ -1038,7 +1038,7 @@ All three are decided.
 | --- | --- | --- |
 | Chart over time, 7-day average, goal and ideal lines, events | Main chart | Drawn |
 | Week, Month, Year, All, with arrows and a date | Main chart | Drawn |
-| Last 3, 6 and 12 months | Main chart: a small menu beside Year | 3 and 6 drawn; 12 months and This year to add |
+| Last 3, 6 and 12 months | Main chart, beside Week, Month, Year and All, all in view | Built in R.5b |
 | Group by day, week or month | Its own choice, beside the range | Drawn |
 | Compare two metrics | “Compare with…”, beside the metric | Drawn |
 | Explain this pair | Below the comparison | To draw |

@@ -99,7 +99,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and `--control` in all 8 looks, and every text, goal sign and outline where it is used.
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
     settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, bar, the address,
-    loading, Ctrl+S, leaving with unsaved work, the chart tooltip), `shell/` (`views.ts`: the four sections of the bar, and Records, opened
+    loading, Ctrl+S, leaving with unsaved work, the label of a scatter's dots), `shell/` (`views.ts`: the four sections of the bar, and Records, opened
     from inside Stats until R.5c; `Header.tsx`, the name, the bar and, on a laptop, what the open section says beside it; `Tabs.tsx`, the bar, at the top, or
     at the bottom up to 640 px wide: `--bar-top` and `--bar-bottom` are the room it takes, which whatever sticks or stands
     at an edge keeps clear of; and the message bar, `NoticeBar.tsx`
@@ -211,7 +211,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `streak.ts` and `StreakCard.tsx`, with, on a laptop, how many goals are in each state; the lists' chips; a card per category, `Category.tsx`: its name opens
     its menu, its count is of the metrics that wait for an answer (`folds.ts`: required, or blank without one), and it
     folds to one line by hand, or by itself on today's Log once nothing in it is left to answer, no row of it is open and
-    everything is saved, nothing stored; two columns from 1000 px wide, `components/useWide.ts`; with one or two metrics,
+    everything is saved, nothing stored; two columns from 1000 px wide, `components/useWide.ts` (and `usePhone`, up to 640 px); with one or two metrics,
     `first.ts`, one column, nothing folding by itself, and what the Log says with no row to show or under the first yes or no; and how the save went,
     `SaveStatus.tsx`, in the top bar on a laptop and at the foot on a phone, a failed one a message that stays in view,
     with Retry; a row per metric drawn with the version
@@ -265,15 +265,23 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and deleted at once with Undo (`settings/ListsSetting.tsx`, `settings/lists.ts`); screen 1 offers
     Restore for an archived or deleted one, and the templates by group, `NameScreen.tsx`: Choose fills the form,
     `formOfTemplate`, and opens screen 4; the form follows a template's words while each box reads as them in the
-    page's language, `followsTemplate`), `stats/` (a deleted metric leaves the charted place and the address,
-    `forgetChartMetric`; a part with too few days is one line that says what it needs, `NeedsMore.tsx`), `correlations/` (inside Stats:
+    page's language, `followsTemplate`), `stats/` (step R.5b: `RangeBar.tsx`, the ranges, their arrows and "Group by", on `range.ts`: the days of a
+    week, a month, 3, 6 or 12 months, a year, all time or two dates, never before the data starts or after today, which arrows follow the
+    calendar, and the period a range is compared with; `place.ts`, what Stats is on, kept in the address, where a
+    deleted metric leaves the charted place, `forgetChartMetric`; `MainChart.tsx`, one or two metrics picked from a list with their icons (a
+    real `<select>`, drawn as the page's own where the browser can), its headline, `headline.ts`, its notes, the picture and its table; and,
+    with no DOM, `series.ts`: each day's, week's or month's value, the line and the goal in force, for one metric or two; `calendar.ts`, the
+    calendar of dots, a yes or no, a total or a level by day; `draw.ts`, a series as what the line draws, and the words of its axes and
+    key; `read.ts`, what one place says when it is pointed at, tapped or walked to, and in the table; a part with too few days is one line that says what it needs, `NeedsMore.tsx`), `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out), `records/` (a series' numbers in
     `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (the days to fill in, `DaysToFill.tsx`: one
     line on the Log that opens on them, also from the day's menu, Stats' line and the old address of Missing data,
     `panel.ts`; `days.ts`: a required version's unanswered days, from the
     readings, the important ones first in each day; the days with nothing logged at all, in runs, `nothingLoggedRuns`,
-    which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the range, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library) and `components/` (`CardBoundary.tsx`
+    which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the main chart, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library: `LineChart.tsx` on
+    `linePlan.ts` and `scale.ts`, `DayCalendar.tsx`, and `Reading.tsx`, how both are read, one place at a time by mouse, finger or
+    arrow keys, a slider for a screen reader; `Scatter.tsx` has `tip.tsx`'s label) and `components/` (`CardBoundary.tsx`
     goes around each Log row, Stats and Records card, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
     name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `Steady.tsx`, a number that
@@ -300,7 +308,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `category_id` null; every new database gets it), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,
-    switch, chips, choice; `Bar.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Menu.tsx`, `Sheet.tsx`, and
+    switch, chips, choice, which may have nothing chosen; `Bar.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Menu.tsx`, `Sheet.tsx`, and
     `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered; and in
     `components/`, `Ring.tsx`: the goal ring, its sign and word, and the small drawings, all in one 44 px place, on the
     arcs of `ringArcs.ts`), with their styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,

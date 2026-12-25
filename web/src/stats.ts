@@ -18,7 +18,7 @@ import {
   today,
   type CategoryWithSlot,
 } from './data';
-import { locale, t } from './i18n';
+import { t } from './i18n';
 import { daysFrom } from './metrics/calendar';
 import {
   firstDay,
@@ -54,6 +54,7 @@ import {
   numText,
   plural,
   shortDate,
+  uncapital,
   weekdayAbbr,
   WEEKDAYS,
   weekStartOf,
@@ -311,7 +312,7 @@ function overlapping(results: readonly Judged[], from: Day, to: Day): Judged[] {
 
 const DECIDED = new Set(['met', 'missed', 'undecided']);
 
-const sideOf = (g: MetricGoalRow): Side =>
+export const sideOf = (g: MetricGoalRow): Side =>
   g.direction === 'between' || g.direction === 'none' || g.every_days !== null ? 'off' : isLimit(g) ? 'over' : 'below';
 
 /** "Stay between", "every N days" and "none at all" don't add up: they are read by their own periods. */
@@ -387,8 +388,6 @@ export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
 
 /** "Not judged yet" while a period could still decide it, "Not judged" once all are over. */
 const notJudged = (open: boolean): string => t(open ? 'goal.notJudged' : 'goal.neverJudged');
-/** A sentence said after another one: "· goal met in 3 of 4 weeks". */
-const uncapital = (text: string): string => text.charAt(0).toLocaleLowerCase(locale()) + text.slice(1);
 
 /** "Goal met in 3 of 4 weeks · ideal in 1": the goal's own periods, each judged alone. */
 function periodsText(goal: MetricGoalRow, judged: readonly Judged[]): string {
@@ -501,7 +500,7 @@ function slipsSummary(s: Shown, goal: MetricGoalRow, version: MetricVersionRow, 
 }
 
 /** A goal's number on the shown version: a rating's by percentage, on the range shown. */
-function onShown(s: Shown, goalVersion: MetricVersionRow, n: number): number {
+export function onShown(s: Shown, goalVersion: MetricVersionRow, n: number): number {
   if (s.version.type !== 'scale' || goalVersion.type !== 'scale') return n;
   return convert(n, goalVersion, s.version) ?? n;
 }
@@ -580,7 +579,7 @@ export function goalWords(s: Shown, goal: MetricGoalRow, goalVersion: MetricVers
 /** "Ideal", "Goal met", "Below the goal", "Far over the limit", "Not reached", "In progress", "Logged", "No data". */
 export function statusWord(status: Status, open = false, side: Side = 'below'): string {
   if (open) return t('status.open');
-  if (status === 'low') return t('status.low.' + side);
+  if (status === 'low' || status === 'missed') return t('status.' + status + '.' + side);
   if (status === 'far') return t(side === 'over' ? 'status.far.over' : 'status.far.below');
   return t('status.' + status);
 }

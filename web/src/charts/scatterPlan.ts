@@ -1,6 +1,6 @@
 // Where the scatter and the strip put things, with no DOM: an axis's range and ticks, and the days that share a dot.
 import type { Shown } from '../stats';
-import { niceStep } from './timeSeriesPlan';
+import { niceStep } from './scale';
 
 /** Axis range and ticks: a rating's full range (the shown version's, which its values are on), otherwise rounded
  * around the data. */

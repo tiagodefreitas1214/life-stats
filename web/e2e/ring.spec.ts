@@ -1,11 +1,13 @@
 // From a ring on the Log to its metric in Stats, and back (design.md, "From the ring to Stats"), in a real browser: its
 // history, the place on the page and the focus.
 import type { Page } from '@playwright/test';
-import { choose, expect, loaded, numberIn, openView, row, rowSays, selectedTab, test } from './fixtures';
+import { choose, expect, loaded, numberIn, openView, range, row, rowSays, selectedTab, test } from './fixtures';
 
 const ring = (page: Page, name: string) => page.getByRole('button', { name: `See ${name} in Stats`, exact: true });
 const charted = (page: Page) => page.locator('#chart-metric option:checked');
-const range = (page: Page) => page.locator('#presets [aria-pressed="true"]');
+/** The days Stats is on, as its range says them, and the range that is chosen. */
+const dates = (page: Page) => page.locator('.rangebar-dates');
+const chosen = (page: Page) => page.getByRole('radiogroup', { name: 'Range' }).getByRole('radio', { checked: true });
 const scrolled = (page: Page) => page.evaluate(() => Math.round(scrollY));
 
 /**
@@ -31,7 +33,7 @@ for (const width of [390, 1280])
     await openView(page, 'today');
     const y = await press(page, 'Energy');
     expect(y).toBeGreaterThan(0); // far enough down for its place to say something
-    await expect(range(page)).toHaveText('This week');
+    await expect(dates(page)).toHaveText('This week');
     await page.goBack();
     await expect(selectedTab(page)).toHaveText('Log');
     await expect.poll(() => scrolled(page)).toBe(y);
@@ -43,15 +45,16 @@ for (const width of [390, 1280])
     await expect(page.locator('#day-eyebrow')).toHaveText(/^(9|10|11) days ago$/); // which one, by the hour and the zone
     const day = await page.locator('#day-label').textContent();
     const there = await press(page, 'Energy');
-    await expect(range(page)).toHaveCount(0); // a week that is over: its two dates
-    await page.getByRole('button', { name: '12 months' }).click();
-    await expect(range(page)).toHaveText('12 months');
+    await expect(chosen(page)).toHaveValue('week'); // the week of that day, not this one
+    await expect(dates(page)).not.toHaveText('This week');
+    await range(page, '12 months').click();
+    await expect(chosen(page)).toHaveValue('12m');
     await page.goBack();
     await expect(page.locator('#day-label')).toHaveText(day!);
     await expect.poll(() => scrolled(page)).toBe(there);
     // Forward again: the range left there.
     await page.goForward();
-    await expect(range(page)).toHaveText('12 months');
+    await expect(chosen(page)).toHaveValue('12m');
     await expect(charted(page)).toHaveText('Energy');
   });
 

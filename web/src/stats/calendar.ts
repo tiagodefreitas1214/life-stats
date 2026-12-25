@@ -1,0 +1,228 @@
+// The main chart of things done on days (a yes or no, cups, kilometres, levels), by day: a calendar with a dot per day,
+// with no DOM. A range of up to six weeks is one calendar, a week per row, each with its total and how its goal went; a
+// longer one is a small month beside another, each with its own total and sign. A day with no value has no mark.
+import { judgedOf, today } from '../data';
+import { t } from '../i18n';
+import { addDays, periodOf, weekdayOf } from '../metrics/calendar';
+import { firstDay, goalOn, levelsOn, noneLevelOn } from '../metrics/defs';
+import { isDue, judgedOver } from '../metrics/goals';
+import type { Reading } from '../metrics/reading';
+import type { Day } from '../model/types';
+import { dayValues, goalSummary, type Shown } from '../stats';
+import { fmt1, lastOfMonth, monthOf, numShort, plural, weekStartOf } from '../util';
+import { eventsOn, type Mark } from './read';
+
+/**
+ * What a day's dot says. 'full': a yes, or a day without one under "none at all"; 'tiny': a no, or 0; 'amount': bigger
+ * the more there was; 'level': an outer ring, fuller with each level; 'slip': the same ring, in the colour of a limit
+ * passed; then a pause, a skip, and a day the goal doesn't ask for; 'none': no value, no mark.
+ */
+export type DotKind = 'full' | 'tiny' | 'amount' | 'level' | 'slip' | 'paused' | 'skipped' | 'notAsked' | 'none';
+
+interface Dot {
+  dot: DotKind;
+  /** How full: 0 to 1 of the largest dot. */
+  size: number;
+  /** The amount, for a dot with room to write it in. */
+  text: string;
+}
+
+export interface DayDot extends Dot {
+  day: Day;
+  /** Joined to the day before it in its row by a soft band: yes days in a row, or days without. */
+  joined: boolean;
+  /** Not in the range: a day of its first or last week, drawn fainter, so the week's total still adds up. */
+  outside: boolean;
+  /** Before the metric's first day, or not here yet: nothing to read. */
+  off: boolean;
+  event: boolean;
+}
+
+/** What a week or a month comes to, and how its goal went. */
+export interface Tally {
+  /** "4 days", "16 cups". */
+  text: string;
+  /** Its number alone, for a narrow screen. */
+  short: string;
+  mark: Mark | null;
+}
+
+export interface WeekRow {
+  start: Day;
+  /** Monday to Sunday; null for a day with no place in it, after the week or month shown. */
+  days: (DayDot | null)[];
+  tally: Tally | null;
+}
+
+export interface MonthBlock {
+  /** 'YYYY-MM'. */
+  month: string;
+  rows: (DayDot | null)[][];
+  tally: Tally | null;
+}
+
+export interface Calendar {
+  /** The days that can be read, in order. */
+  days: Day[];
+  /** One calendar with a week per row, or a small month beside another. */
+  weeks: WeekRow[] | null;
+  months: MonthBlock[];
+  /** The marks in it, for the legend. */
+  kinds: Set<DotKind>;
+  events: boolean;
+}
+
+/** Up to this many weeks a calendar is one, with a week per row: as many as a month can touch. */
+const WEEKS_IN_ONE = 6;
+
+const mark = (dot: DotKind, size = 0, text = ''): Dot => ({ dot, size, text });
+
+/** A dot's amount, where the dot is wide enough for it: about a third of the largest one per letter. */
+const fits = (text: string, size: number): string => (text.length * 0.28 + 0.1 <= size ? text : '');
+
+/** The dot of one day; `most` is the largest amount in the range. */
+function dotOf(s: Shown, r: Reading, v: number | null, most: number): Dot {
+  const goal = goalOn(s.def, r.day);
+  const asked = !goal || goal.direction === 'none' || isDue(goal, r.day);
+  if (v === null) {
+    if (r.kind === 'paused' || r.kind === 'skipped') return mark(r.kind);
+    const unanswered = r.kind === 'blank' || r.kind === 'unanswered' || r.kind === 'default';
+    return mark(unanswered && !asked ? 'notAsked' : 'none');
+  }
+  const none = noneLevelOn(s.def, r.day)?.score;
+  const isNo = s.summary === 'level' ? v === none : v === 0;
+  const size =
+    s.summary === 'level'
+      ? levelShare(s, r.day, v)
+      : s.summary === 'yes'
+        ? 1
+        : Math.min(1, Math.sqrt(Math.abs(v) / most));
+  if (goal?.direction === 'none') return isNo ? mark('full', 1) : mark('slip', size);
+  if (isNo && !asked) return mark('notAsked');
+  // The lowest level is a "no" where the metric takes it for one with nothing logged; else it is an answer like others.
+  if (s.summary === 'level')
+    return isNo && (r.version ?? s.version).when_blank === 'default' ? mark('tiny') : mark('level', size);
+  if (isNo) return mark('tiny');
+  return s.summary === 'yes' ? mark('full', 1) : mark('amount', size, fits(fmt1(v), size));
+}
+
+/** Where a level stands among those in use that day: the lowest of three is a third. */
+function levelShare(s: Shown, day: Day, score: number): number {
+  const scores = [...new Set(levelsOn(s.def, day).map((l) => l.score))].sort((a, b) => a - b);
+  const at = scores.indexOf(score);
+  return at < 0 ? 0.5 : (at + 1) / scores.length;
+}
+
+/** What the days of [from, to] add up to: an amount, or the days done; null with none that counts. */
+function totalOf(s: Shown, from: Day, to: Day): Pick<Tally, 'text' | 'short'> | null {
+  const dv = dayValues(s, from, to);
+  const list = (s.summary === 'total' ? dv.v : dv.yes).filter((x): x is number => x !== null);
+  if (!list.length) return null;
+  const sum = list.reduce((a, b) => a + b, 0);
+  return s.summary === 'total'
+    ? { text: numShort(s.version, sum), short: fmt1(sum) }
+    : { text: plural(sum, 'day'), short: String(sum) };
+}
+
+/** How the goal went over [from, to], as the cards say it; null while nothing is decided and nothing runs. */
+function markOver(s: Shown, from: Day, to: Day): Mark | null {
+  const how = goalSummary(s, from, to);
+  return how && (how.open || how.status !== 'neutral') ? { status: how.status, open: how.open, side: how.side } : null;
+}
+
+/** A week's total, with its goal's result when it is judged by the week or by its days; a longer goal isn't. */
+function weekTally(s: Shown, start: Day, first: Day): Tally | null {
+  const now = today();
+  const end = addDays(start, 6);
+  const last = end < now ? end : now;
+  if (start > now || end < first) return null;
+  const goal = goalOn(s.def, last);
+  if (goal?.direction === 'none') return null; // it isn't added up by the week: the days without are what stands out
+  const total = totalOf(s, start < first ? first : start, last);
+  if (!total) return null;
+  const over = goal && goal.every_days === null ? judgedOver(goal) : null;
+  const how = over === 'day' || over === 'week' ? markOver(s, start, end) : null;
+  // A week of a daily goal isn't told by its first days; a weekly one can be, once it is met or can't be any more.
+  return { ...total, mark: how && over === 'day' && end >= now ? { ...how, open: true } : how };
+}
+
+/** A month's total and its goal's result, as Months at a glance has it; the slips of a "none at all" goal. */
+function monthTally(s: Shown, month: string, first: Day): Tally | null {
+  const { start, end } = periodOf(month + '-01', 'month');
+  const now = today();
+  const last = end < now ? end : now;
+  const total = totalOf(s, start < first ? first : start, last);
+  if (!total) return null;
+  const how = markOver(s, start, end);
+  const done = how?.open ? null : how;
+  if (goalOn(s.def, last)?.direction !== 'none') return { ...total, mark: done };
+  const slips = (judgedOf(s.def).slips?.slips ?? []).filter((d) => d >= start && d <= last).length;
+  return { text: slips ? t('goal.slips', { count: slips }) : t('goal.noSlips'), short: String(slips), mark: done };
+}
+
+/**
+ * The calendar of [from, to]. `until` is the last day of the week or month the range is: one still running shows the
+ * days to come as well.
+ */
+export function calendarOf(s: Shown, from: Day, to: Day, until: Day): Calendar {
+  const monday = weekStartOf(from);
+  const sunday = addDays(weekStartOf(until), 6);
+  const first = firstDay(s.def) ?? from;
+  const dv = dayValues(s, monday, sunday);
+  const inside = (day: Day) => day >= from && day <= until;
+  const most = Math.max(1e-9, ...dv.v.map((v, i) => (v !== null && inside(dv.days[i]!) ? Math.abs(v) : 0)));
+  const events = new Set(eventsOn([s], monday, sunday).map((e) => e.day));
+  const dots = dv.readings.map((r, i): DayDot => {
+    const off = r.kind === 'later' || r.day < first;
+    const dot = dotOf(s, r, dv.v[i]!, most);
+    return { ...dot, day: r.day, joined: false, outside: !inside(r.day), off, event: events.has(r.day) };
+  });
+  dots.forEach((d, i) => {
+    const before = i % 7 ? dots[i - 1] : undefined; // a Monday starts its row
+    d.joined = !!before && d.dot === 'full' && before.dot === 'full' && !d.outside && !before.outside;
+  });
+
+  const kinds = new Set<DotKind>();
+  const read: Day[] = [];
+  let hasEvents = false;
+  const place = (d: DayDot): DayDot => {
+    if (!d.off) {
+      kinds.add(d.dot);
+      read.push(d.day);
+      hasEvents ||= d.event;
+    }
+    return d;
+  };
+  const rows = dots.length / 7;
+  if (rows <= WEEKS_IN_ONE) {
+    const weeks = Array.from({ length: rows }, (_, w): WeekRow => {
+      const row = dots.slice(w * 7, w * 7 + 7);
+      const start = row[0]!.day;
+      return { start, days: row.map((d) => (d.outside && d.off ? null : place(d))), tally: weekTally(s, start, first) };
+    });
+    return { days: read, weeks, months: [], kinds, events: hasEvents };
+  }
+  const months: MonthBlock[] = [];
+  const byMonth = new Map<string, DayDot[]>();
+  for (const d of dots) {
+    if (d.outside || d.off || d.day > to) continue;
+    const month = monthOf(d.day);
+    const days = byMonth.get(month);
+    if (days) days.push(d);
+    else byMonth.set(month, [d]);
+  }
+  for (let month = monthOf(from); month <= monthOf(to); month = monthOf(addDays(lastOfMonth(month + '-01'), 1))) {
+    const lead = weekdayOf(month + '-01');
+    const cells = Array<DayDot | null>(Math.ceil((lead + Number(lastOfMonth(month + '-01').slice(8))) / 7) * 7).fill(
+      null,
+    );
+    for (const d of byMonth.get(month) ?? []) {
+      const date = Number(d.day.slice(8));
+      // Two months never share a row, so a band never goes from one into the other.
+      cells[lead + date - 1] = place({ ...d, joined: d.joined && date > 1 });
+    }
+    const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+    months.push({ month, rows: weeks, tally: monthTally(s, month, first) });
+  }
+  return { days: read, weeks: null, months, kinds, events: hasEvents };
+}

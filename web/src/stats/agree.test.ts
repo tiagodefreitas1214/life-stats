@@ -1,10 +1,11 @@
 // The card and the chart say the same of a goal: on the demo, over all time, every metric whose goal is judged by
-// the day, the week or the month gives the same two numbers on its card ("goal met in 15 of 22 weeks") and on its
-// chart grouped by that period ("15 of 22 weeks at the goal or better"), with weeks from Monday and from Sunday.
+// the day, the week or the month gives the same two numbers on its card ("goal met in 15 of 22 weeks") as its chart does
+// place by place, read one at a time: 15 weeks with the goal's sign, of the 22 that are over, undecided ones too.
 import { expect, test } from 'vitest';
 import { DEFS, dataStartDay, setDefinitions, setLog } from '../data';
 import { memoryDriver } from '../db/memory';
 import { fillDemo } from '../demo';
+import { t } from '../i18n';
 import { goalOn } from '../metrics/defs';
 import { judgedOver } from '../metrics/goals';
 import { LocalRepository } from '../repository/local';
@@ -12,11 +13,12 @@ import { SETTING_OPTIONS } from '../settings/options';
 import { goalSummary, shownOf } from '../stats';
 import { fakeToday } from '../testing/clock';
 import { seedStore } from '../testing/fixtures';
-import { overTime, seriesSummary } from './series';
+import { placeRead } from './read';
+import { mainSeries } from './series';
 
 const TODAY = '2026-12-22'; // a Tuesday: a week and a month still running
 
-/** "15 of 22", from the card's words or the chart's sentence; null when it says nothing of the goal. */
+/** "15 of 22", from the card's words; null when they say nothing of the goal. */
 const numbers = (text: string, after: RegExp): string | null => text.match(after)?.slice(1, 3).join(' of ') ?? null;
 
 test(
@@ -38,15 +40,16 @@ test(
       if (!s || !goal || goal.direction === 'none' || goal.every_days !== null) continue;
       const period = judgedOver(goal);
       if (period === 'year') continue;
-      const chart = overTime(from, TODAY, [s], period)!;
-      if (chart.gran !== period) {
-        expect(s.summary).toBe('yes'); // a yes/no is never charted day by day
-        continue;
-      }
+      const chart = mainSeries(from, TODAY, [s], period)!;
+      expect(chart.gran).toBe(period);
       // The days of a yes or no asked for each day are said once: "19 of 21 days".
       const text = goalSummary(s, from, TODAY)!.text;
       const card = numbers(text, /goal met (?:in|on) (\d+) of (\d+)/i) ?? numbers(text, /^(\d+) of (\d+) days/);
-      const said = numbers(seriesSummary(chart.list[0]!, chart.gran), /(\d+) of (\d+) \w+ at the goal or better/);
+      const read = chart.list[0]!.buckets.map((_, i) => placeRead(chart.list, i).metrics[0]!);
+      const undecided = (l: { text: string }) => l.text === t('series.undecided');
+      const over = read.filter((r) => (r.mark ? !r.mark.open : r.lines.some(undecided)));
+      const met = (r: (typeof read)[number]) => r.mark?.status === 'ok' || r.mark?.status === 'good';
+      const said = over.filter(met).length + ' of ' + over.length;
       expect([def.metric.name, said]).toEqual([def.metric.name, card]);
       compared.push(def.metric.name);
     }

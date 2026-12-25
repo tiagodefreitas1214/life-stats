@@ -4,7 +4,7 @@
 // leaves every tab clean; restored, every value is back. A category is archived and deleted with its metrics, and
 // comes back with exactly those.
 import type { Page } from '@playwright/test';
-import { expect, openTab as tab, openView, TABS, test } from './fixtures';
+import { expect, mainChart, openTab as tab, openView, range, TABS, test } from './fixtures';
 
 /** A Stats card by its metric's name. */
 const statCard = (page: Page, name: string) =>
@@ -20,7 +20,7 @@ const failed = (page: Page) => page.locator('[data-boundary]');
 /** Energy's numbers over all time, in Stats and in Records: what a value lost or changed would change. */
 async function energyNumbers(page: Page) {
   await tab(page, 'Stats');
-  await page.locator('#presets button', { hasText: 'All time' }).click();
+  await range(page, 'All').click();
   const stats = await statCard(page, 'Energy').locator('.sc-value, .sc-sub').allTextContents();
   await records(page);
   const best = await page
@@ -80,13 +80,13 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
   await expect(failed(page)).toHaveCount(0);
   await tab(page, 'Stats');
   await expect(statCard(page, 'Energy')).toHaveCount(0);
-  await expect(page.locator('#chart svg:not(.icon)').first()).toBeVisible();
+  await expect(mainChart(page)).toBeVisible();
   expect(page.url()).not.toContain(energy);
 
   // The old address, as a bookmark would open it: Energy is left out.
   await page.goto('/' + address);
   await page.reload();
-  await expect(page.locator('#chart svg:not(.icon)').first()).toBeVisible();
+  await expect(mainChart(page)).toBeVisible();
   await expect(failed(page)).toHaveCount(0);
   expect(page.url()).not.toContain(energy);
 

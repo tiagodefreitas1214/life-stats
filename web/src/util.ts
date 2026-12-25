@@ -61,6 +61,17 @@ export const dayDate = (s: string, now: string): string =>
 export const shortDate = (s: string): string => fmtDate(s, { day: 'numeric', month: 'short' });
 export const weekdayShort = (s: string): string => fmtDate(s, { weekday: 'short' });
 export const monthName = (m: string): string => fmtDate(m + '-01', { month: 'long', year: 'numeric' });
+/** With a capital first letter, as a title or a label starts: Spanish writes its months without one. */
+export const capital = (text: string): string => text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
+/** Said after something else: "· goal met in 3 of 4 weeks". */
+export const uncapital = (text: string): string => text.charAt(0).toLocaleLowerCase(locale()) + text.slice(1);
+/** From one day to another, as short as it can be said: "7 – 13 Dec 2026", "Oct – Dec 2026", "28 Dec 2026 – 3 Jan 2027". */
+export const dateSpan = (from: string, to: string, o?: Intl.DateTimeFormatOptions): string => {
+  const fields = o ?? { day: 'numeric', month: 'short', year: 'numeric' };
+  return formatter('span ' + JSON.stringify(fields), (l) => new Intl.DateTimeFormat(l, { timeZone: 'UTC', ...fields }))
+    .formatRange(toMs(from), toMs(to))
+    .replace(/[\u2009\u202f]/g, ' ');
+};
 /** A font size of `px` at the normal text size, scaled by the text size setting (--text-scale in style.css). */
 export const textPx = (px: number): string => `calc(${px}px * var(--text-scale))`;
 /** The calendar day, on this device's clock, of an instant stored in UTC (a change's or a deletion's time). */
@@ -166,6 +177,8 @@ export const isWeekend = (day: string): boolean => new Date(toMs(day)).getUTCDay
 export const weekdayIndex = (day: string): number => (new Date(toMs(day)).getUTCDay() + 6) % 7;
 /** "Mon", "lun": a weekday's short name, from its index (Monday is 0). 2024-01-01 was a Monday. */
 export const weekdayAbbr = (i: number): string => weekdayShort(addDays('2024-01-01', i));
+/** "M", "L": its first letter, for the narrowest places. */
+export const weekdayLetter = (i: number): string => fmtDate(addDays('2024-01-01', i), { weekday: 'narrow' });
 /** The weekday indices, Monday 0 to Sunday 6, in the order a week runs. */
 export const WEEKDAYS: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
 

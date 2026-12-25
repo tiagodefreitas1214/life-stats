@@ -1,33 +1,23 @@
-// What the Over time chart shows, with no DOM: each charted metric's buckets with their values, goal and ideal lines,
-// statuses and tooltip lines, the days its measurement changed, the sentence above each chart, the legend, and the
-// grouping the chart can use. A bucket that is the goal's own period (a week, for a goal judged by the week) is
-// coloured and counted as the goal judged it, as the cards count it; any other bucket against its goal line, and
-// not at all while it runs (the spec's Clarifications).
-import { events, judgedOf, loggedDay, marksEvents, today } from '../data';
-import { t } from '../i18n';
-import type { UiIconName } from '../icons/interface';
-import { versionOn } from '../metrics/defs';
-import { goalKind, judgedOver, type Judged } from '../metrics/goals';
-import type { Reading } from '../metrics/reading';
+// What the main chart draws, with no DOM: how its days are grouped, each charted metric's days and the line over them,
+// its goal and ideal lines, the months a goal by month is judged by, and the days its measurement changed. The words of
+// one day, week or month are in read.ts; the calendar of things done on days in calendar.ts.
+import { judgedOver } from '../metrics/goals';
+import { firstDay, goalOn } from '../metrics/defs';
+import { daysFrom, periodOf } from '../metrics/calendar';
+import type { Day } from '../model/types';
+import { today } from '../data';
 import {
-  bucketLong,
-  bucketShort,
   bucketValue,
   bucketsOf,
   changesIn,
-  conditionText,
   dayValues,
   goalLineOf,
-  granFor,
+  goalSummary,
   isAverage,
-  levelNameOf,
-  lineStatus,
   rollingAverage,
   startIn,
-  statusIcon,
-  statusWord,
-  valueText,
   type Bucket,
+  type BucketValue,
   type Change,
   type DayValues,
   type GoalLine,
@@ -36,329 +26,225 @@ import {
   type Side,
   type Status,
 } from '../stats';
-import { daysFrom } from '../metrics/calendar';
-import type { Day } from '../model/types';
-import { excerpt, fmt, fmt1, isWeekend, mean, numText, plural, shortDate, type Counted } from '../util';
-
-/** Why a day has no value: before the metric's first day, paused, skipped, kept from before, measured another way… */
-export function blankReason(r: Reading | undefined): string {
-  if (!r || r.kind === 'before' || r.kind === 'later') return t('series.notTracked');
-  if (r.kind === 'paused') return t('series.paused');
-  if (r.kind === 'skipped') return t('series.skipped');
-  if (r.kind === 'last' && r.from) return t('series.kept', { date: shortDate(r.from) });
-  // It counts, but not on this chart: a value of another type or unit than the one shown.
-  if (r.counts) return t('series.otherWay');
-  if (r.kind === 'default') return t('series.notYet');
-  return t(loggedDay(r.day) ? 'series.blank' : 'series.dayNotLogged');
-}
-
-/** The chart's grouping: the one picked, or one chosen from the range's length; never single days for yes/no. */
-export function chartGran(chosen: Gran | null, from: string, to: string, metrics: Shown[]): Gran {
-  const gran = chosen || granFor(from, to);
-  return gran === 'day' && metrics.some((s) => s.summary === 'yes') ? 'week' : gran; // a single yes/no is not a trend
-}
-
-interface SeriesPoint {
-  v: number | null;
-  lo: number | null;
-  hi: number | null;
-  /** The goal and ideal lines at this bucket; null where it has none. */
-  line: GoalLine | null;
-  status: Status;
-  /** How the chart's sentence counts it: met, missed or undecided, or not at all. */
-  tally: Tally;
-  /** Tooltip lines under the value. */
-  extra: string[];
-  /** A week or month cut short by the range edge is still drawn, but too thin to call the "highest". */
-  full: boolean;
-  mark: boolean;
-  short: string;
-  long: string;
-  weekend: boolean;
-  major: boolean;
-  valueStr: string;
-  statusStr: string;
-  /** The sign that goes with those words, never one without the other. */
-  sign: UiIconName | null;
-}
-
-export interface Series {
-  s: Shown;
-  pts: SeriesPoint[];
-  trend: (number | null)[] | null;
-  overall: { v: number | null };
-  /** The days its measurement changed, by the bucket they fall in. */
-  changes: (Change & { i: number })[];
-  withData: SeriesPoint[];
-}
-
-const FULL: Record<Gran, number> = { day: 1, week: 4, month: 14 };
-
-/** How "N of M at the goal or better" counts a bucket: a hit, one of the M only, or not at all. */
-export type Tally = 'hit' | 'miss' | null;
-
-/** A bucket's goal colour, how the sentence counts it, and its status words in the tooltip. */
-interface Mark {
-  status: Status;
-  tally: Tally;
-  statusStr: string;
-  /** The sign that goes with those words, never one without the other. */
-  sign: UiIconName | null;
-}
-
-/**
- * The goal's judged periods that a chart by `gran` draws one bucket for, by their first day: days for a daily goal,
- * weeks or months for one judged by the week or the month. "Every N days" is judged by the time, never a bucket.
- */
-function ownPeriods(s: Shown, gran: Gran): Map<Day, Judged> {
-  const out = new Map<Day, Judged>();
-  if (!s.def.goals.some((g) => g.deleted_at === null)) return out;
-  for (const j of judgedOf(s.def).results) {
-    if (j.goal.every_days === null && judgedOver(j.goal) === gran) out.set(j.start, j);
-  }
-  return out;
-}
-
-/** How a goal did, as its word and the sign that goes with it. */
-const wordAndSign = (status: Status, open = false, side: Side = 'below') => ({
-  statusStr: statusWord(status, open, side),
-  sign: statusIcon(status, open),
-});
-const NO_WORD = { statusStr: '', sign: null };
-
-/** The first day of the period a bucket stands for, cut by the range or not. */
-const periodStart = (b: Bucket, gran: Gran): Day => (gran === 'month' ? b.key + '-01' : b.key);
-
-/**
- * A bucket that is the goal's own period, finished or not, as the goal judged it, so the chart counts what the card
- * counts: met (with the ideal's star) in its colour, and missed in grey, as the Log says it; undecided, a required day still unanswered, with no
- * colour, one of the M but not a hit; open, or nothing to judge (a first week not met), neither.
- */
-function judgedMark(j: Judged, v: number | null): Mark {
-  const drawn = (status: Status): Status => (v === null ? 'empty' : status);
-  if (j.verdict === 'met') {
-    const status = j.ideal ? 'good' : 'ok';
-    return { status: drawn(status), tally: 'hit', ...wordAndSign(status) };
-  }
-  if (j.verdict === 'missed') return { status: drawn('missed'), tally: 'miss', ...wordAndSign('missed') };
-  if (j.verdict === 'undecided')
-    return { status: drawn('neutral'), tally: 'miss', statusStr: t('series.undecided'), sign: null };
-  const open = j.verdict === 'open' && v !== null;
-  return { status: drawn('neutral'), tally: null, ...(open ? wordAndSign('neutral', true) : NO_WORD) };
-}
-
-/** Which way a bucket falls short of its line. */
-const lineSide = (line: GoalLine): Side => (line.high !== null ? 'off' : line.lower ? 'over' : 'below');
-
-/** Any other bucket: against its goal line, only a reference; while it runs, in progress and not counted. */
-function lineMark(v: number | null, line: GoalLine | null, running: boolean): Mark {
-  if (running && v !== null && line) return { status: 'neutral', tally: null, ...wordAndSign('neutral', true) };
-  const status = lineStatus(v, line);
-  if (status === 'neutral' || status === 'empty') return { status, tally: null, ...NO_WORD };
-  return {
-    status,
-    tally: status === 'low' ? 'miss' : 'hit',
-    ...wordAndSign(status, false, line ? lineSide(line) : 'below'),
-  };
-}
-
-/** "4 of 5 days at 7.5 h or more": a period of a goal that counts days, as it judged them. */
-function daysText(s: Shown, j: Judged): string {
-  const now = today();
-  const day = j.end < now ? j.end : now;
-  const version = versionOn(s.def, day);
-  const cond = version ? conditionText(s, j.goal, version, day) : '';
-  const done = j.value ?? 0;
-  const need = j.goal.days_count ?? 0;
-  return j.goal.days_limit === 'at_most'
-    ? t('series.daysAtMost', { days: plural(done, 'day'), cond, limit: plural(need, 'day') })
-    : t('series.daysAt', { done, days: plural(need, 'day'), cond });
-}
-
-/** A goal line's number in words, as the chart counts: "2.5 L", "3 days / week". */
-function lineText(s: Shown, v: number, gran: Gran): string {
-  if (s.summary === 'average') return s.version.unit ? numText(s.version, Math.round(v * 10) / 10) : fmt1(v);
-  return valueText(s, v, gran);
-}
-
-/** Everything the chart, the tooltip and the table need to show one metric over these buckets. */
-export function chartSeries(s: Shown, buckets: Bucket[], gran: Gran): Series {
-  const first = buckets[0]?.days[0] ?? today();
-  const last = buckets.at(-1)?.days.at(-1) ?? first;
-  const dv: DayValues = dayValues(s, first, last);
-  let trend = gran === 'day' && buckets.length >= 10 && s.summary !== 'level' ? rollingAverage(dv.v) : null;
-  if (trend && !trend.some((v) => v !== null)) trend = null;
-  const whole: Bucket = { key: first, days: buckets.flatMap((b) => b.days) };
-  const overall = bucketValue(s, dv, whole, gran === 'day' && !isAverage(s) ? 'week' : gran);
-  const dayMean = gran === 'day' ? mean(dv.v.filter((v): v is number => v !== null)) : null;
-  // Timeline events show as small diamonds on the charts of the categories in "eventMarkersOn" (Mood by default).
-  const marked = marksEvents(s.def);
-
-  const now = today();
-  const periods = ownPeriods(s, gran);
-  const counted = s.version.type === 'number' || s.version.type === 'scale';
-  const pts = buckets.map((b, i): SeriesPoint => {
-    const r = bucketValue(s, dv, b, gran);
-    const line = goalLineOf(s, b, gran);
-    const own = periods.get(periodStart(b, gran));
-    const running = b.days[0]! <= now && b.days.at(-1)! >= now;
-    const mark = own ? judgedMark(own, r.v) : lineMark(r.v, line, running);
-    const extra: string[] = [];
-    const avg7 = trend?.[i] ?? null;
-    if (r.v !== null && gran === 'day') {
-      if (avg7 !== null) extra.push(t('series.average7', { v: valueText(s, avg7, 'day') }));
-      if (dayMean !== null && buckets.length > 2 && s.summary !== 'level') {
-        const d = r.v - dayMean;
-        extra.push(
-          Math.abs(d) < 0.005
-            ? t('series.atAverage')
-            : t(d > 0 ? 'series.above' : 'series.below', { v: valueText(s, Math.abs(d), 'day') }),
-        );
-      }
-    }
-    if (r.v !== null && r.hi !== null && r.lo !== null && gran !== 'day')
-      extra.push(t('series.lowHigh', { lo: fmt(r.lo), hi: fmt(r.hi) }));
-    if (r.v !== null && s.summary === 'level' && gran !== 'day') extra.push(levelCounts(s, dv, b));
-    if (line) extra.push(goalLineWords(s, line, gran));
-    if (own && counted && goalKind(own.goal) === 'days') extra.push(daysText(s, own));
-    if (gran !== 'day') extra.push(t('series.countedOf', { counted: r.counted, count: r.n }));
-    const notes = marked ? events.filter((a) => b.days.includes(a.day)) : [];
-    for (const a of notes.slice(0, 3)) extra.push('◆ ' + excerpt(a.title || a.text));
-    const reading = gran === 'day' ? dv.readings[daysFrom(dv.from, b.key)] : undefined;
-    return {
-      v: r.v,
-      lo: r.lo,
-      hi: r.hi,
-      line,
-      status: mark.status,
-      tally: mark.tally,
-      extra,
-      full: r.n >= FULL[gran],
-      mark: notes.length > 0,
-      short: bucketShort(b, gran),
-      long: bucketLong(b, gran),
-      weekend: gran === 'day' && isWeekend(b.key),
-      major: gran === 'day' && b.key.endsWith('-01'),
-      valueStr:
-        r.v !== null ? valueText(s, r.v, gran) : gran === 'day' ? blankReason(reading) : t('stat.nothingLogged'),
-      statusStr: mark.statusStr,
-      sign: mark.sign,
-    };
-  });
-  const bucketOf = (day: string) => buckets.findIndex((b) => b.days[0]! <= day && b.days.at(-1)! >= day);
-  const changes = changesIn(s, first, last).map((c) => ({ ...c, i: bucketOf(c.day) }));
-  return { s, pts, trend, overall, changes, withData: pts.filter((p) => p.v !== null) };
-}
-
-/** "goal 2.5 L or more · ideal 3 L": a bucket's lines in the chart's units, for its tooltip. */
-function goalLineWords(s: Shown, line: GoalLine, gran: Gran): string {
-  const v = (n: number) => lineText(s, n, gran);
-  const goal =
-    line.high !== null
-      ? t('series.goalBetween', { low: v(line.goal), high: v(line.high) })
-      : t(line.lower ? 'series.goalAtMost' : 'series.goalAtLeast', { v: v(line.goal) });
-  return goal + (line.ideal !== null ? ' · ' + t('series.ideal', { v: v(line.ideal) }) : '');
-}
-
-/** How many days of a bucket had each level above the lowest: "1 low · 2 moderate · 0 high". */
-function levelCounts(s: Shown, dv: DayValues, b: Bucket): string {
-  const i0 = Math.max(0, daysFrom(dv.from, b.days[0]!));
-  const slice = dv.v.slice(i0, i0 + b.days.length);
-  const scores = [...new Set(s.def.levels.filter((l) => l.deleted_at === null).map((l) => l.score))].sort(
-    (a, z) => a - z,
-  );
-  return scores
-    .slice(1)
-    .map((score) => slice.filter((x) => x === score).length + ' ' + levelNameOf(s, score).toLowerCase())
-    .join(' · ');
-}
+import { addDays, daysInclusive, lastOfMonth, monthOf, weekStartOf, type Counted } from '../util';
 
 /** What one bucket is, as a counted word. */
 export const UNIT_WORD: Record<Gran, Counted> = { day: 'day', week: 'week', month: 'month' };
 
-/** One plain sentence: the average, the highest bucket, and how often it was at the goal line or better. */
-export function seriesSummary(series: Series, gran: Gran): string {
-  const s = series.s,
-    parts: string[] = [],
-    unitWord = UNIT_WORD[gran];
-  if (series.overall.v !== null)
-    parts.push(
-      t('series.average', {
-        v: valueText(s, series.overall.v, isAverage(s) ? gran : 'week'),
-        n: plural(series.withData.length, unitWord),
-      }),
-    );
-  const fullOnes = series.withData.filter((p) => p.full);
-  if (fullOnes.length >= 2 && s.summary !== 'level') {
-    const best = fullOnes.reduce((a, b) => ((b.v ?? 0) > (a.v ?? 0) ? b : a));
-    parts.push(t('series.highest', { when: best.long, v: valueText(s, best.v ?? 0, gran) }));
-  }
-  // Every bucket counted against the goal, with a value or not: a week judged missed with nothing logged counts too.
-  const judged = series.pts.filter((p) => p.tally !== null);
-  if (judged.length) {
-    const hits = judged.filter((p) => p.tally === 'hit').length;
-    parts.push(t('series.atGoal', { hits, n: plural(judged.length, unitWord) }));
-  }
-  return parts.join(' · ');
+// ------------------------------------------------------------ by day, week or month
+
+/** The days of the longest three months, six months and year: what a grouping is chosen by. */
+const THREE_MONTHS = 92;
+const SIX_MONTHS = 184;
+const YEAR = 366;
+
+/** The grouping a range starts with: its days up to three months, its weeks up to a year, its months beyond. */
+export function granOf(from: Day, to: Day): Gran {
+  const n = daysInclusive(from, to);
+  return n <= THREE_MONTHS ? 'day' : n <= YEAR ? 'week' : 'month';
 }
 
-/** A legend entry: a swatch (its class, or a background for the trend line) and its words. */
-export interface LegendItem {
-  sw?: string;
-  background?: string;
-  /** A goal's sign, before its words. */
-  sign?: UiIconName | null;
-  text: string;
+/**
+ * The groupings that can say something over a range: weeks or months once it touches two of them, and single days on a
+ * `narrow` screen up to six months (a year day by day is for the laptop).
+ */
+export const granOffered = (gran: Gran, from: Day, to: Day, narrow: boolean): boolean =>
+  gran === 'day'
+    ? !narrow || daysInclusive(from, to) <= SIX_MONTHS
+    : gran === 'week'
+      ? weekStartOf(from) !== weekStartOf(to)
+      : monthOf(from) !== monthOf(to);
+
+/** The chart's grouping: the one picked while the range allows it, or the one its length starts with. */
+export function chartGran(chosen: Gran | null, from: Day, to: Day, narrow = false): Gran {
+  if (chosen && granOffered(chosen, from, to, narrow)) return chosen;
+  const own = granOf(from, to);
+  return granOffered(own, from, to, narrow) ? own : 'week';
 }
 
-/** What the marks mean: goal colours, the trend line, the spread, weekends, events, changes, how rates count. */
-export function legendItems(list: Series[], gran: Gran): LegendItem[] {
-  const items: LegendItem[] = [];
-  const shown = list.map((x) => x.s);
-  const lines = list.flatMap((x) => x.pts.map((p) => p.line)).filter((l) => l !== null);
-  const statuses = new Set(list.flatMap((x) => x.pts.map((p) => p.status)));
-  // Goal colours come from a goal line, or from the goal's own periods as it judged them (with or without a line).
-  if (lines.length || ['ok', 'low', 'missed', 'good'].some((x) => statuses.has(x as Status))) {
-    if (lines.some((l) => l.ideal !== null) || statuses.has('good'))
-      items.push({ sw: 'f-good', sign: statusIcon('good'), text: statusWord('good') });
-    items.push({ sw: 'f-ok', sign: statusIcon('ok'), text: statusWord('ok') });
-    if (statuses.has('low')) {
-      const side = lines[0] ? lineSide(lines[0]) : 'below';
-      items.push({ sw: 'f-low', sign: statusIcon('low'), text: statusWord('low', false, side) });
-    }
-    if (statuses.has('missed')) items.push({ sw: 'f-missed', sign: statusIcon('missed'), text: statusWord('missed') });
-  }
-  const trended = list.find((x) => x.trend);
-  if (trended)
-    items.push({
-      sw: 'trend',
-      background: isAverage(trended.s) ? trended.s.color : 'var(--text)',
-      text: t('series.trend'),
-    });
-  if (gran !== 'day' && shown.some(isAverage)) items.push({ sw: 'band', text: t('series.band') });
-  if (gran === 'day') items.push({ sw: 'weekend', text: t('series.weekend') });
-  if (list.some((x) => x.pts.some((p) => p.mark))) items.push({ sw: 'mark', text: t('series.event') });
-  if (list.some((x) => x.changes.length)) items.push({ sw: 'change', text: t('series.change') });
-  if (gran !== 'day' && !shown.every(isAverage)) items.push({ text: t('series.rates') });
-  return items;
+// ------------------------------------------------------------ one metric over the range
+
+/** The last value of a metric that keeps it, drawn on as dots to where nothing new was measured. */
+export interface Kept {
+  from: number;
+  to: number;
+  v: number;
 }
 
-/** The Over time chart for one range: the charted metrics, their grouping, and their series from the first day. */
-export interface OverTime {
+/** A month a goal by month judges: where it lies on the chart, its value as the chart counts, and how it did. */
+export interface MonthBand {
+  month: string;
+  /** Places from the left edge, in buckets, whole or not: a week can hold the end of one month and the next. */
+  start: number;
+  end: number;
+  v: number | null;
+  status: Status;
+  open: boolean;
+  side: Side;
+}
+
+export interface Series {
+  s: Shown;
   gran: Gran;
-  /** Where the chart starts: the first day of the charted metrics, never before the range. */
-  start: string;
+  buckets: Bucket[];
+  dv: DayValues;
+  values: BucketValue[];
+  /** A week or month that is over and that the metric was there for: only those can be judged, and are on the line. */
+  whole: boolean[];
+  /** By day: the 7-day average that ends on each day; null where the days themselves are the line. */
+  average: (number | null)[] | null;
+  /** What the line goes through. */
+  line: (number | null)[];
+  /** The goal and the ideal at each bucket: only reference lines, never a judgement. */
+  goals: (GoalLine | null)[];
+  /** False where the line isn't what the goal is judged by (a goal by month or year): then it has one colour. */
+  zoned: boolean;
+  months: MonthBand[];
+  kept: Kept | null;
+  changes: (Change & { i: number })[];
+}
+
+/** Fewer days than this are drawn as they are, with no average over them (the page's own rule since its first chart). */
+const AVERAGE_FROM = 10;
+
+/** The whole weeks or months a range touches, up to today: a week cut by the range's edge is still a week. */
+function wholeBuckets(from: Day, to: Day, gran: Gran, first: Day): Bucket[] {
+  if (gran === 'day') return bucketsOf(from, to, gran);
+  const start = gran === 'week' ? weekStartOf(from) : monthOf(from) + '-01';
+  const end = gran === 'week' ? addDays(weekStartOf(to), 6) : lastOfMonth(to);
+  const now = today();
+  return bucketsOf(start < first ? first : start, end > now ? now : end, gran);
+}
+
+/**
+ * A metric over [from, to]. `alone` is false beside a second metric: then a yes or no, a total or a level by day is the
+ * line of its last 7 days, never single days drawn as a line.
+ */
+export function seriesOf(s: Shown, from: Day, to: Day, gran: Gran, first: Day, alone = true): Series {
+  const buckets = wholeBuckets(from, to, gran, first);
+  const start = buckets[0]!.days[0]!;
+  const end = buckets.at(-1)!.days.at(-1)!;
+  // Six days more before the first, so its average is of 7 days too.
+  const early = gran === 'day' ? addDays(start, -6) : start;
+  const dv = dayValues(s, early, end);
+  const values = buckets.map((b) => bucketValue(s, dv, b, gran));
+  const now = today();
+  const began = firstDay(s.def) ?? start;
+  const whole = buckets.map((b) => {
+    if (gran === 'day') return true;
+    const { start: a, end: z } = periodOf(b.days[0]!, gran);
+    return z < now && (gran === 'month' || a >= began);
+  });
+  const goals = buckets.map((b) => goalLineOf(s, b, gran));
+  const zoned = isZoned(s, end, gran);
+  const place = (day: Day) => buckets.findIndex((b) => b.days[0]! <= day && b.days.at(-1)! >= day);
+  const changes = changesIn(s, start, end).map((c) => ({ ...c, i: place(c.day) }));
+  const months = monthsJudged(s, buckets, gran);
+  const rest = { s, gran, buckets, dv, values, whole, goals, kept: null, zoned, months, changes };
+  if (gran !== 'day') return { ...rest, average: null, line: values.map((v, i) => (whole[i] ? v.v : null)) };
+
+  const days = values.map((v) => v.v);
+  if (!isAverage(s)) {
+    if (alone) return { ...rest, average: null, line: days };
+    // Days done, or the amount, in the 7 days that end on each day.
+    const daily = s.summary === 'total' ? dv.v : dv.yes;
+    const rate = rollingAverage(daily).slice(6);
+    return { ...rest, average: null, line: rate.map((v) => (v === null ? null : v * 7)) };
+  }
+  const average = buckets.length >= AVERAGE_FROM ? rollingAverage(dv.v).slice(6) : null;
+  const any = !!average?.some((v) => v !== null);
+  return {
+    ...rest,
+    average: any ? average : null,
+    line: any ? average! : days,
+    kept: any ? null : keptOf(dv, days),
+  };
+}
+
+/** True when what the line shows is what the goal is judged by, so it can be pale below it and full once it is met. */
+function isZoned(s: Shown, day: Day, gran: Gran): boolean {
+  const goal = goalOn(s.def, day);
+  if (!goal || goal.every_days !== null) return false;
+  const over = judgedOver(goal);
+  return over === 'day' || over === 'week' || (gran === 'month' && over === 'month');
+}
+
+/** The run of kept days the range ends with, from its last measured day. */
+function keptOf(dv: DayValues, days: readonly (number | null)[]): Kept | null {
+  let last = days.length - 1;
+  while (last >= 0 && days[last] === null) last--;
+  const v = days[last];
+  if (last < 0 || last === days.length - 1 || v === null || v === undefined) return null;
+  const after = dv.readings.slice(6 + last + 1);
+  return after.length && after.every((r) => r.kind === 'last') ? { from: last, to: days.length - 1, v } : null;
+}
+
+/** Where a day begins on the chart, in buckets from its left edge. */
+function placeOf(day: Day, buckets: readonly Bucket[], gran: Gran): number {
+  const n = daysFrom(gran === 'week' ? weekStartOf(buckets[0]!.days[0]!) : buckets[0]!.days[0]!, day);
+  return Math.max(0, Math.min(buckets.length, gran === 'week' ? n / 7 : n));
+}
+
+/** The months of a metric whose goal is judged by month, on a chart by day or by week: each with its own result. */
+function monthsJudged(s: Shown, buckets: readonly Bucket[], gran: Gran): MonthBand[] {
+  if (gran === 'month') return [];
+  const [from, to] = [buckets[0]!.days[0]!, buckets.at(-1)!.days.at(-1)!];
+  const now = today();
+  const goal = goalOn(s.def, to);
+  if (!goal || goal.direction === 'none' || goal.every_days !== null || judgedOver(goal) !== 'month') return [];
+  return bucketsOf(from, to, 'month').map((b) => {
+    const { start, end } = periodOf(b.days[0]!, 'month');
+    const last = end < now ? end : now;
+    const r = bucketValue(
+      s,
+      dayValues(s, start, last),
+      { key: b.key, days: bucketsOf(start, last, 'month')[0]!.days },
+      'month',
+    );
+    const how = goalSummary(s, start, end);
+    return {
+      month: b.key,
+      start: placeOf(b.days[0]!, buckets, gran),
+      end: placeOf(addDays(b.days.at(-1)!, 1), buckets, gran),
+      v: r.v,
+      status: r.v === null ? 'empty' : (how?.status ?? 'neutral'),
+      open: !!how?.open,
+      side: how?.side ?? 'below',
+    };
+  });
+}
+
+// ------------------------------------------------------------ the chart
+
+/** The main chart over a range: one metric, or two each on its own scale. */
+export interface MainSeries {
+  gran: Gran;
+  /** Where it starts: the first day of the charted metrics, never before the range. */
+  start: Day;
+  /** Things done on days, by day and alone: a calendar in place of a line. */
+  calendar: boolean;
   list: Series[];
 }
 
-/** null when nothing counts for the charted metrics in the range. */
-export function overTime(from: string, to: string, shown: Shown[], chosen: Gran | null): OverTime | null {
-  const gran = chartGran(chosen, from, to, shown);
-  const starts = shown.map((s) => startIn(s.def, from, to)).filter((d): d is string => d !== null);
+/** Null when none of the charted metrics was there yet in the range. */
+export function mainSeries(
+  from: Day,
+  to: Day,
+  shown: readonly Shown[],
+  chosen: Gran | null,
+  narrow = false,
+): MainSeries | null {
+  const starts = shown.map((s) => startIn(s.def, from, to)).filter((d): d is Day => d !== null);
   if (!starts.length) return null;
   const start = starts.reduce((a, b) => (b < a ? b : a));
-  const buckets = bucketsOf(start, to, gran);
-  const list = shown.map((s) => chartSeries(s, buckets, gran));
-  if (!list.some((x) => x.withData.length)) return null;
-  return { gran, start, list };
+  // By its own first day, not the range's: a year with ten days of a new metric starts with those days.
+  const gran = chartGran(chosen, chosen ? from : start, to, narrow);
+  const alone = shown.length === 1;
+  const calendar = alone && gran === 'day' && !isAverage(shown[0]!);
+  // Weeks and months are whole, also before the range, from the day either metric began.
+  const first = shown.map((s) => firstDay(s.def) ?? start).reduce((a, b) => (b < a ? b : a));
+  return { gran, start, calendar, list: shown.map((s) => seriesOf(s, start, to, gran, first, alone)) };
 }
+
+/** True when a chart has something to draw: a value in it, whatever the line leaves out. */
+export const hasValues = (x: Series): boolean => x.values.some((v) => v.v !== null);

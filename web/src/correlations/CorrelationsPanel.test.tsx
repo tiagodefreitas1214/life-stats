@@ -92,7 +92,7 @@ test('with too few days one line says how many are missing; the next day keeps t
   act(() => chooseLag(1));
   expect(document.getElementById('corr-findings')?.childElementCount).toBe(0);
   expect(detail().textContent).toBe(
-    'Correlations need at least 7 days where both metrics are logged. Keep logging, or pick a longer range such as "All time".',
+    'Correlations need at least 7 days where both metrics are logged. Keep logging, or pick a longer range such as "All".',
   );
   fireEvent.click(screen.getByRole('button', { name: 'Same day' }));
   expect(container.textContent).toMatch(/^How your metrics move together needs/);

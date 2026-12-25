@@ -56,12 +56,15 @@ export interface ChoiceProps<T extends string> {
   /** What is being chosen, read out: "Period". */
   label: string;
   options: readonly { value: T; text: ReactNode; disabled?: boolean }[];
-  value: T;
+  /** Null while it is none of them. */
+  value: T | null;
   onChange: (value: T) => void;
+  /** The chosen one pressed again, where that means something. */
+  onAgain?: (value: T) => void;
 }
 
 /** One of a few, side by side. They are radio buttons, so the arrow keys move between them as everywhere else. */
-export function Choice<T extends string>({ label, options, value, onChange }: ChoiceProps<T>) {
+export function Choice<T extends string>({ label, options, value, onChange, onAgain }: ChoiceProps<T>) {
   const name = useId();
   return (
     <div className="segment" role="radiogroup" aria-label={label}>
@@ -74,6 +77,7 @@ export function Choice<T extends string>({ label, options, value, onChange }: Ch
             checked={o.value === value}
             disabled={o.disabled}
             onChange={() => onChange(o.value)}
+            onClick={onAgain && o.value === value ? () => onAgain(o.value) : undefined}
           />
           <span>{o.text}</span>
         </label>
