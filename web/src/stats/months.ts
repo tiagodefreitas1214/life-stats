@@ -124,8 +124,8 @@ export function figureIn(stat: Stat, figure: Figure, goal: GoalSummary | null): 
   return figure === 'daysAWeek' ? Math.round((value / counted) * 70) / 10 : value / counted;
 }
 
-const share = (n: number): string =>
-  new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 0 }).format(n);
+/** "83%", as everywhere in the app, in Spanish too: a cell has no room for a space. */
+const share = (n: number): string => Math.round(n * 100) + '%';
 
 /** "1.23M": a cell has no room for more. Its label has the number itself. */
 const shortened = (n: number): string =>
