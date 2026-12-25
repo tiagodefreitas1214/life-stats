@@ -867,3 +867,73 @@
 .ring-status .ui-icon {
   color: var(--state);
 }
+
+/* ---------------------------------------------------------------- tiles: a level, or one of two words, in one press */
+/* As many of one size as fit side by side; three always share a line, and two words always have half each. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(112px * var(--text-scale)), 1fr));
+  gap: 10px;
+}
+.tiles:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+}
+.tiles.is-words {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.btn.tile {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 124px;
+  padding: 16px 8px 14px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.is-words .btn.tile {
+  justify-content: center;
+  min-height: 96px;
+  padding-block: 14px;
+}
+.btn.tile .tile-sign {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  color: var(--main);
+}
+.btn.tile .tile-sign:is(.ui-icon, .icon) {
+  width: 28px;
+  height: 28px;
+}
+svg.tile-sign > circle {
+  fill: currentColor;
+}
+svg.tile-sign > .tile-ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.tile-name {
+  max-width: 100%;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+}
+.tile-hint {
+  max-width: 100%;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 400;
+  text-wrap: pretty;
+}
+/* On the main colour's tint the quiet grey is too faint. */
+.tile[aria-pressed='true'] .tile-hint {
+  color: var(--text);
+}
+.btn.tile.retired {
+  text-decoration: none;
+}
+.retired .tile-name {
+  text-decoration: line-through;
+}

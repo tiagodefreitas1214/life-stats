@@ -42,7 +42,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.4** Faults of the look: buttons, fields, the second line, rows that cut their numbers, the calendar's numbers
 - [x] **S2.5** A database from another version
 - [x] **S2.6a** Answering on the Log: ratings and amounts
-- [ ] **S2.6b** Answering on the Log: levels and two words
+- [x] **S2.6b** Answering on the Log: levels and two words
 - [ ] **S2.7** The Log's small drawings, and yes or no in Stats
 - [ ] **S2.8a** Amounts: the calculation
 - [ ] **S2.8b** Amounts: the cards
@@ -520,6 +520,20 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **A bar's number shows a dash** before it is touched, and nothing is stored.
 - **The outline of the number's field** is stronger inside an open row: over the panel's light it fell under 3:1.
 
+**S2.6b, answering on the Log: levels and two words**
+
+- **A level's circle** fills by its place among the levels of that day, from empty for the first to full for the last, so
+  two of them never look alike whatever their scores. A retired level the day was logged with keeps its tile, crossed out,
+  with “No longer offered” as its hint.
+- **The two words keep the order of the closed row,** yes and then no, so nothing changes place when it opens. The picture
+  has them the other way round.
+- **A limit of days** (“at most 2 days a week”) has a full and an empty circle too: a check would celebrate what it limits.
+  With “none at all” and no icon of the metric's own, the slip's tile has a full circle.
+- **The check or the cross at the end of the row stays:** it keeps a default for the day, or closes with nothing chosen.
+- **The chosen tile and the chosen quick value** have a stronger tint than the first idea, 22% in light and 26% in dark, as
+  in the picture. Its hint is in the text's colour, because grey fell under 4.5:1 there.
+- **Three levels always share a line** where they fit, even on a phone.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -559,6 +573,13 @@ Each step adds its lines here as it is merged. How to start is under “To check
    press Enter: the row closes.
 5. Press Coffee's total: the same panel opens. +1 still adds one without opening anything.
 6. Open Weight: the slim bar shows where you are inside 70 to 75 kg.
+
+**Answering: levels and two words (S2.6b)**
+
+1. In the Log, press “Pick” on Alcohol: four tiles, their circles from empty to full. Press “Low”: the row closes with it.
+2. Open it again and press “Low” once more: the answer is taken back.
+3. Open Sugary drinks after answering it: the check is on “None”, and “Had one” has the metric's icon.
+4. Open Journal entry after answering it: a check for “Written” and a dash for “Not today”.
 
 ## To check by hand, session 1
 

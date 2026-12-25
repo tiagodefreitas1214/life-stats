@@ -46,10 +46,11 @@ function usual(
   values: readonly number[],
   today: number | null,
   levels: readonly string[] = [],
+  hints: readonly string[] = [],
 ): Extreme {
   const m = new TestMetric(metric);
   const v = m.version(FIRST, { when_blank: 'blank', ...version });
-  const named = levels.map((l) => m.level(l));
+  const named = levels.map((l, i) => m.level(l, { hint: hints[i] || null }));
   if (goal) m.goal(FIRST, goal);
   const log: Record<Day, DayLog> = {};
   const say = (n: number) => ({ value: named.length ? picked(v, named[n]!) : typed(v, n) });
@@ -79,6 +80,11 @@ const OPEN: Extreme[] = [
   usual({ name: 'Screen time' }, { unit: 'h', time_format: 'hm' }, { direction: 'at_most', target: 2 }, [1.5, 2, 3], 2.75), // prettier-ignore
   usual({ name: 'Weight, without a goal' }, { unit: 'kg', decimals: 1 }, null, [72.4, 72.8, 73], null),
   usual({ name: 'Focus' }, { type: 'scale', min: 1, max: 5, step: 1 }, { target: 4 }, [3, 4], 4),
+  usual({ name: 'Anger' }, { type: 'level' }, null, [0, 1], 1, ['None', 'Low', 'Moderate', 'High'], ['', 'It went away', 'A while, and I said something', 'Most of the day']), // prettier-ignore
+  usual({ name: 'Noise' }, { type: 'level', when_blank: 'default' }, null, [0, 1], null, ['Quiet', 'Some', 'A lot']),
+  usual({ name: 'Smoking', icon: 'cigarette' }, { type: 'bool', yes_label: 'I did', no_label: 'None' }, { direction: 'none', target: null }, [0], 0), // prettier-ignore
+  usual({ name: 'Office or home' }, { type: 'bool', yes_label: 'Office', no_label: 'Home' }, null, [0, 1], 1),
+  usual({ name: 'Made the bed' }, { type: 'bool', required: 1 }, { target: 1 }, [1, 1, 0], 1),
 ];
 
 export function Rows() {

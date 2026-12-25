@@ -1014,7 +1014,7 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Where | Today | Icon |
 | --- | --- | --- |
 | Add: +, +1, new metric, category, list, level, event | + | `plus` |
-| Take away | − | `minus` |
+| Take away; the no of two words | − | `minus` |
 | Done, Yes, Saved | ✓ | `check` |
 | Skip a metric or a day | words | `skip-forward` |
 | Pause, Resume | words | `circle-pause`, `circle-play` |

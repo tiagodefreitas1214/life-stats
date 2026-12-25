@@ -1,11 +1,13 @@
 // The Log tab's rules: what each row shows on the open day (a value logged, a touched answer, a default as a hint) and
 // what its end says, how each metric is answered, the controls' arithmetic, the counts, and the status words. The line
 // under the name is in line.test.ts.
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { DEFS, setLog } from '../data';
 import { setLanguage } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
+import { readDays } from '../metrics/reading';
 import { makeRows } from '../model/rows';
+import type { MetricGoalRow, MetricVersionRow } from '../model/types';
 import type { Answer } from '../repository/types';
 import { fakeToday } from '../testing/clock';
 import { logged, seedMetrics, seedStore, TEST_PROFILE, versionOf } from '../testing/fixtures';
@@ -30,6 +32,7 @@ import {
   stepBy,
   stepOf,
   widestAmount,
+  wordSigns,
   type Card,
   type Draft,
 } from './model';
@@ -238,4 +241,34 @@ test("the status line's words", () => {
   );
   expect(saveOutcome({ kind: 'deleted' }).text).toBe('Deleted');
   expect(saveOutcome({ kind: 'deleteFailed', message: 'busy' }).text).toBe('Not deleted: busy');
+});
+
+describe('the signs of two words', () => {
+  /** What a yes or no with these words and this goal has over each word. */
+  const signs = (v: Partial<MetricVersionRow>, g: Partial<MetricGoalRow> | null, icon: string | null = 'cigarette') => {
+    const m = new TestMetric({ icon });
+    m.version('2026-12-01', { type: 'bool', ...v });
+    if (g) m.goal('2026-12-01', g);
+    const { yes, no } = wordSigns(cardOf(m.def, DAY, readDays(m.def, DAY, DAY, new Map(), DAY)[0])!);
+    return [yes, no];
+  };
+  const OWN = { yes_label: 'Office', no_label: 'Home' };
+  const [FULL, EMPTY] = [{ fill: 1 }, { fill: 0 }];
+
+  test('a check for yes and a dash for no; two neutral words with no goal, a full and an empty circle', () => {
+    expect(signs({ required: 1 }, null)).toEqual(['check', 'dash']);
+    expect(signs({ required: 1, yes_label: 'I went' }, null)).toEqual(['check', 'dash']);
+    expect(signs(OWN, null)).toEqual([FULL, EMPTY]);
+    expect(signs(OWN, { target: 1, period: 'week', days_count: 3, days_limit: 'at_least' })).toEqual(['check', 'dash']);
+  });
+
+  test('a check never celebrates a slip: with "none at all" it is on the no, and the yes has the metric’s icon', () => {
+    const none = { direction: 'none', target: null } as const;
+    expect(signs({}, none)).toEqual([{ icon: 'cigarette' }, 'check']);
+    expect(signs(OWN, none)).toEqual([{ icon: 'cigarette' }, 'check']);
+    for (const icon of [null, 'not-offered']) expect(signs({}, none, icon)).toEqual([FULL, 'check']);
+    // A limit of days doesn't celebrate them either.
+    const limit = { target: 1, period: 'week', days_count: 2, days_limit: 'at_most' } as const;
+    expect(signs({ required: 1 }, limit)).toEqual([FULL, EMPTY]);
+  });
 });

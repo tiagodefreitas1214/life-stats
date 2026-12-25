@@ -60,11 +60,13 @@
   /* the main button and the chosen option; a soft tint of the main colour; the glow at the top of the page */
   --lit: linear-gradient(180deg, var(--main), color-mix(in srgb, var(--main) 86%, #000000));
   --main-soft: color-mix(in srgb, var(--main) 10%, var(--card));
-  /* a row open on the Log: its face, its edge, what is pressed or typed in it, and its Done, calmer than a main button */
+  /* a row open on the Log: its face, its edge, what is pressed or typed in it, the one chosen, and its Done, calmer
+     than a main button */
   --open-face: linear-gradient(180deg, color-mix(in srgb, var(--main) 12%, var(--card)), var(--card) 70%);
   --open-edge: color-mix(in srgb, var(--main) 34%, var(--card));
   --open-outline: color-mix(in srgb, var(--text) 15%, var(--outline));
   --raised: #ffffff;
+  --chosen: color-mix(in srgb, var(--main) 22%, var(--card));
   --lit-calm: var(--main);
   /* the bar's handle, light in the dark too */
   --knob: #ffffff;
@@ -118,6 +120,7 @@
   --open-edge: color-mix(in srgb, var(--main) 34%, var(--card));
   --open-outline: color-mix(in srgb, var(--text) 25%, var(--outline));
   --raised: #33333c;
+  --chosen: color-mix(in srgb, var(--main) 26%, var(--card));
   --knob: #ffffff;
   --lit-calm: linear-gradient(
     180deg,
@@ -1163,7 +1166,7 @@ textarea {
   right: auto;
   transform-origin: top left;
 }
-/* Whole, on as many lines as it needs; the state's word is never split. While the row is open it keeps the room of a
+/* Whole, on as many lines as it needs; the state's word is never split. While a bar is open it keeps the room of a
    second line: its numbers change under a finger, and nothing may move. */
 .metric .line {
   margin: 2px 0 0;
@@ -1172,7 +1175,7 @@ textarea {
   line-height: calc(18px * var(--text-scale));
   overflow-wrap: anywhere;
 }
-.metric.is-open .line {
+.metric.is-open[data-how='bar'] .line {
   min-height: calc(36px * var(--text-scale));
 }
 /* That room is under the line: the name, the ring and the button stay where they were in the middle of a closed row. */
@@ -1228,7 +1231,7 @@ textarea {
   box-shadow: inset 0 0 0 1px var(--open-edge);
 }
 .metric-panel .btn-soft[aria-pressed='true'] {
-  background: var(--main-soft);
+  background: var(--chosen);
   box-shadow: inset 0 0 0 1.5px var(--main);
   color: var(--text);
 }
@@ -1252,7 +1255,7 @@ textarea {
   gap: 6px;
 }
 /* The usual values in equal parts, and a button for each value of a short rating. */
-.metric-panel :is(.quick, .picks:not(.is-tiles)) {
+.metric-panel :is(.quick, .picks:not(.tiles)) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(calc(64px * var(--text-scale)), 1fr));
   gap: 8px;
@@ -1263,7 +1266,7 @@ textarea {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-.metric-panel :is(.quick, .picks) .btn {
+.metric-panel :is(.quick, .picks:not(.tiles)) .btn {
   padding-inline: 4px;
   border-radius: 14px;
 }
