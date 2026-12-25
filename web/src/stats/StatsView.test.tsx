@@ -226,7 +226,7 @@ test('the first days: a part that needs more of them is one line that says what 
   expect(lines()).toEqual([
     'Months at a glance needs a second month. It opens on 1 January.',
     'By weekday needs 1 more week.',
-    'How your metrics move together needs 6 more days in this range with two metrics logged.',
+    'How your metrics move together needs 6 more days with two metrics logged.',
   ]);
   expect(card('sleep').textContent).toContain('7 h');
   expect(card('sleep').querySelector('.sc-change')).toBeNull(); // no period before to compare with

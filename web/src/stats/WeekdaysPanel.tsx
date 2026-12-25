@@ -3,9 +3,9 @@
 // opens the grid of all of them.
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { LabelBeside } from '../charts/CardLabel';
-
 import { ArchivedMark } from '../components/ArchivedMark';
 import { CatDot } from '../components/CatDot';
+import { Named } from '../components/Named';
 import { catVars, metricVars } from '../data';
 import { t, useLanguage } from '../i18n';
 import { Icon } from '../icons/Icon';
@@ -93,7 +93,7 @@ export function WeekdaysPanel({ from, to, version, onChart }: Props) {
       {at && most >= WEEKDAY.shown ? (
         <>
           <p className="wd-say" id="weekday-say">
-            <Named text={sentence(at, show)} name={at.s.name} />
+            <Named text={sentence(at, show)} names={[at.s.name]} />
           </p>
           <p className="hint" id="weekday-sure">
             {sureText(at, show)}
@@ -107,7 +107,7 @@ export function WeekdaysPanel({ from, to, version, onChart }: Props) {
                 ? t('weekdays.needMore', { part: def.metric.name, count: WEEKDAY.shown - most })
                 : t('weekdays.nothingFor', { name: def.metric.name })
             }
-            name={def.metric.name}
+            names={[def.metric.name]}
           />
         </p>
       )}
@@ -125,25 +125,12 @@ export function WeekdaysPanel({ from, to, version, onChart }: Props) {
         </Button>
         <Button kind="text" icon="chart-column" onClick={() => onChart(def)}>
           <span>
-            <Named text={t('stats.showInChart', { name: def.metric.name })} name={def.metric.name} />
+            <Named text={t('stats.showInChart', { name: def.metric.name })} names={[def.metric.name]} />
           </span>
         </Button>
       </div>
       {grid ? <Grid rows={rows} show={show} weeks={weeks} onOpen={(r) => setPicked(r.s.key)} /> : null}
     </div>
-  );
-}
-
-/** A sentence of the page with a name of the user's in it, marked as theirs. */
-function Named({ text, name }: { text: string; name: string }) {
-  const at = text.indexOf(name);
-  if (at < 0) return text;
-  return (
-    <>
-      {text.slice(0, at)}
-      <span data-user-text>{name}</span>
-      {text.slice(at + name.length)}
-    </>
   );
 }
 
@@ -231,7 +218,13 @@ function Item(p: { r: WeekdayRow; on: boolean; say: ReactNode; v: string; onOpen
   const { r, on, say, v, onOpen } = p;
   return (
     <li>
-      <button type="button" className="wd-item" aria-pressed={on} style={metricVars(r.s.def)} onClick={() => onOpen(r)}>
+      <button
+        type="button"
+        className="item-row"
+        aria-pressed={on}
+        style={metricVars(r.s.def)}
+        onClick={() => onOpen(r)}
+      >
         {r.s.def.metric.icon ? <Icon name={r.s.def.metric.icon} /> : <CatDot />}
         <span>
           <b data-user-text>{r.s.name}</b>

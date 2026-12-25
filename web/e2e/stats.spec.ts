@@ -29,7 +29,8 @@ test('the range, the charted metrics and the lag survive a reload', async ({ pag
   await expect(mainChart(page)).toHaveAccessibleName('Steps or Sleep, one place at a time');
   await groupBy(page, 'Month').click();
   await page.getByRole('button', { name: 'Earlier' }).click();
-  await page.getByRole('group', { name: 'Compare' }).getByRole('button', { name: 'Next day' }).click();
+  const lag = page.locator('#corr-lag');
+  await lag.getByRole('radio', { name: 'Next day' }).check();
   const place = new RegExp(`^#stats&range=3m&at=\\d{4}-\\d{2}-01&metric=${steps}&compare=${sleep}&gran=month&lag=1$`);
   await expect(page).toHaveURL((url) => place.test(url.hash));
   const days = await dates(page).textContent();
@@ -40,8 +41,7 @@ test('the range, the charted metrics and the lag survive a reload', async ({ pag
   await expect(groupBy(page, 'Month')).toBeChecked();
   await expect(metric(page)).toHaveValue(steps ?? '');
   await expect(mainChart(page)).toHaveAccessibleName('Steps or Sleep, one place at a time');
-  const lag = page.getByRole('group', { name: 'Compare' });
-  await expect(lag.getByRole('button', { name: 'Next day' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(lag.getByRole('radio', { name: 'Next day' })).toBeChecked();
 });
 
 test('the arrows follow the calendar, and the range pressed again comes back to today’s', async ({ page }) => {

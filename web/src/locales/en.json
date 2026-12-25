@@ -306,20 +306,16 @@
   },
   "corr": {
     "heading": "How your metrics move together",
-    "compare": "Compare",
     "sameDay": "Same day",
     "nextDay": "Next day",
-    "intro": "A correlation measures how closely two things rise and fall together, from −1 (opposite) through 0 (no link) to +1 (together). It shows a pattern in your log, never what caused it.",
+    "intro": "Start from the strongest links the app found, or choose any two metrics.",
     "allPairs": "All pairs",
-    "allPairsHint": "· click a square to see that pair",
+    "allPairsHint": "· press a square to see that pair",
     "nothingClear": "Nothing stands out clearly yet. These are the strongest links so far, and each of them could still be chance.",
-    "together": "Tend to move together",
-    "opposite": "Tend to move in opposite directions",
-    "sameCategory": "same category",
+    "together": "Move together",
+    "opposite": "Move opposite",
     "none": "none",
     "findingsHint": "{{pairs}} were compared. With that many, around {{k}} would look like a pattern by pure chance, so a single result is a hint to watch, not a conclusion. None of these show that one thing causes the other.",
-    "titleSameDay": "{{a}} & {{b}}",
-    "titleNextDay": "{{a}} → {{b}} next day",
     "cellSameDay": "{{a}} × {{b}}: {{rest}}",
     "cellNextDay": "{{a}} → next day {{b}}: {{rest}}",
     "cellOnly": "only {{days}} with both logged",
@@ -336,7 +332,7 @@
     "gaugeTogether": "together +1",
     "measured": "measured",
     "plausibleKey": "plausible range for the true value",
-    "needDays": "Correlations need at least {{n}} days where both metrics are logged. Keep logging, or pick a longer range such as \"{{all}}\".",
+    "needDays": "Two metrics need at least {{n}} days with both logged. Keep logging, or pick a longer range.",
     "onlyDays": "Only {{days}} with both logged in this range. At least {{n}} are needed before this means anything.",
     "sameEvery": "{{name}} was the same on every one of these days, so there is nothing to compare yet.",
     "dotHint": "Each dot is a day; a bigger dot is several days with the same values.",
@@ -425,8 +421,44 @@
       "gap": "A difference of {{v}}."
     },
     "needMetrics": "{{part}} needs two metrics or more.",
-    "needMore_one": "{{part}} needs {{count}} more day in this range with two metrics logged.",
-    "needMore_other": "{{part}} needs {{count}} more days in this range with two metrics logged."
+    "needMore_one": "{{part}} needs {{count}} more day with two metrics logged.",
+    "needMore_other": "{{part}} needs {{count}} more days with two metrics logged.",
+    "whichDay": "Which day",
+    "introNextDay": "Whether what you log one day goes with the day after. Start from a link, or choose any two metrics.",
+    "linksOf": "Links of",
+    "allMetrics": "all metrics",
+    "chooseMetric": "Choose a metric",
+    "first": "First metric",
+    "second": "Second metric",
+    "swap": "Swap the two metrics",
+    "togetherHint": "When one goes up, so does the other.",
+    "oppositeHint": "When one goes up, the other goes down.",
+    "noneClear": "None that is clear in this range.",
+    "noPairs": "{{name}} doesn’t have {{n}} days logged together with any other metric in this range.",
+    "twice": "{{name}} is chosen twice. Choose another metric, or “{{next}}” to see whether one day goes with the day after.",
+    "noLink": "No link",
+    "quoted": "“{{word}}”",
+    "doubt": "{{conf}}, {{days}}",
+    "say": {
+      "both": "{{first}}, {{then}}",
+      "days": "{{first}}: {{then}}",
+      "nextDay": "{{then}} the next day",
+      "more": {
+        "first": "More {{name}}",
+        "up": "more {{name}}",
+        "down": "less {{name}}"
+      },
+      "higher": {
+        "first": "Higher {{name}}",
+        "up": "higher {{name}}",
+        "down": "lower {{name}}"
+      },
+      "yes": {
+        "first": "Days with {{name}}",
+        "up": "{{name}} more often",
+        "down": "{{name}} less often"
+      }
+    }
   },
   "chart": {
     "scatter": "{{b}} against {{a}}, one dot per day",

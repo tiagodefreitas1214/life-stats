@@ -293,8 +293,9 @@ value you logged.
   first level; or above your own average. "A clear habit" is a weekday at least 3.5 standard errors away from any day, and
   "probably a habit" 2.6, so that with many metrics chance alone almost never looks like one. It and the next part have a
   range of their own: 3 months, 6 months or all.
-- **How your metrics move together** measures the correlation (−1 to +1) of every pair with at least 7 days
-  logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Days with nothing logged at all
+- **How your metrics move together** lists the strongest links in short sentences ("More Sleep, more Energy"), of all your
+  metrics or of one, and explains any two that you choose. It measures the correlation (−1 to +1) of every pair with at
+  least 7 days logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Days with nothing logged at all
   are left out, so two +1 counters that both read 0 on days the app was never opened don't look linked; ratings
   count by percentage, and each metric as measured at the end of the range. Each link gets a strength and a
   confidence (**Fairly consistent** when its 95% range excludes zero over 14+ days, **Tentative** on fewer,

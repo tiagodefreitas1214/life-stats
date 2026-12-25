@@ -69,6 +69,7 @@ export const UI_ICONS = [
   // Stats, Timeline, Settings and messages
   'chart-line',
   'table',
+  'arrow-left-right', // swap the two metrics
   'chart-scatter',
   'trending-up',
   'trending-down',

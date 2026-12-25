@@ -1,11 +1,12 @@
 // One pair in words: a link's strength and direction, a square of the grid, and a yes/no habit against a number.
 import { afterEach, expect, test } from 'vitest';
 import { setLanguage } from '../i18n';
+import type { TestDefs } from '../testing/definitions';
 import { seedStore } from '../testing/fixtures';
 import { listDays } from '../util';
 import { FROM, TO, allShown, corrLog, pairKey, shownAt } from './fixtures';
 import { cellsFor, columnsOf } from './pairs';
-import { cellTitle, groupSentence, linkWords } from './words';
+import { calledOf, cellTitle, doubtText, groupSentence, linkWords, pairSentence } from './words';
 
 afterEach(() => setLanguage('en'));
 
@@ -44,6 +45,64 @@ test.each(LINKS)('a link of r = %s in words, in English and in Spanish', (r, sen
   setLanguage('es');
   expect(linkWords(r)).toBe(frase);
   expect(linkWords(r, 'label')).toBe(etiqueta);
+});
+
+// ------------------------------------------------------------ a link as a sentence
+// Every kind of metric, first and second: a total, an average of hours, a rating, levels, a weight, a yes or no, one with
+// "none at all", and one with two words of the maker's and no goal.
+const LEVELS: [string, null][] = [
+  ['Low', null],
+  ['Medium', null],
+  ['High', null],
+];
+const KINDS = {
+  metrics: [
+    { key: 'coffee', metric: { name: 'Coffee', summary: 'total' }, version: { type: 'number', unit: 'cups' } },
+    { key: 'sleep', metric: { name: 'Sleep', summary: 'average' }, version: { type: 'number', unit: 'h' } },
+    { key: 'energy', metric: { name: 'Energy' }, version: { type: 'scale', min: 0, max: 10, step: 1 } },
+    { key: 'stress', metric: { name: 'Stress' }, version: { type: 'level' }, levels: LEVELS },
+    { key: 'weight', metric: { name: 'Weight', summary: 'average' }, version: { type: 'number', unit: 'kg' } },
+    { key: 'gym', metric: { name: 'Gym' }, version: { type: 'bool' } },
+    { key: 'alcohol', metric: { name: 'Alcohol' }, version: { type: 'bool' }, goal: { direction: 'none' } },
+    { key: 'place', metric: { name: 'Workplace' }, version: { type: 'bool', yes_label: 'Office', no_label: 'Home' } },
+  ],
+} satisfies TestDefs;
+
+test('every kind of metric reads well first and second, going up and down', () => {
+  seedStore({ defs: KINDS });
+  const all = allShown();
+  const of = (name: string) => all.find((s) => s.name === name)!;
+  const said = (a: string, b: string, r = 0.5, lag = 0) => pairSentence({ a: of(a), b: of(b) }, r, lag);
+  expect(said('Sleep', 'Energy')).toBe('More Sleep, more Energy');
+  expect(said('Sleep', 'Energy', -0.5)).toBe('More Sleep, less Energy');
+  expect(said('Coffee', 'Stress', 0.5, 1)).toBe('More Coffee, more Stress the next day');
+  expect(said('Weight', 'Weight', 0.5, 1)).toBe('Higher Weight, higher Weight the next day');
+  expect(said('Energy', 'Weight', -0.5)).toBe('More Energy, lower Weight');
+  expect(said('Gym', 'Energy')).toBe('Days with Gym: more Energy');
+  expect(said('Energy', 'Gym', -0.5)).toBe('More Energy, Gym less often');
+  expect(said('Alcohol', 'Gym', -0.5, 1)).toBe('Days with Alcohol: Gym less often the next day');
+  expect(said('Workplace', 'Stress')).toBe('Days with “Office”: more Stress');
+  expect(said('Stress', 'Workplace')).toBe('More Stress, “Office” more often');
+  setLanguage('es');
+  for (const a of all)
+    for (const b of all)
+      for (const r of [0.5, -0.5])
+        for (const lag of [0, 1]) {
+          const text = pairSentence({ a, b }, r, lag);
+          expect(text).not.toMatch(/corr\.|undefined|{{/);
+          // Both names are in it, in this order: the page marks them as the user's.
+          expect(text.indexOf(calledOf(b), text.indexOf(calledOf(a)) + calledOf(a).length)).toBeGreaterThan(0);
+        }
+  expect(said('Sleep', 'Weight', -0.5)).toBe('Más Sleep, menos Weight');
+  expect(said('Gym', 'Energy', 0.5, 1)).toBe('Días con Gym: más Energy al día siguiente');
+});
+
+test('a link that isn’t sure says so, with its days', () => {
+  seedStore(corrLog());
+  const cell = cellsFor(allShown(), columnsOf(listDays(FROM, TO)), 0).get(pairKey('sleep', 'happy'))!;
+  expect(doubtText(cell)).toBe('');
+  expect(doubtText({ ...cell, n: 9, conf: 'tentative' })).toBe('Tentative, 9 days');
+  expect(doubtText({ ...cell, conf: 'chance' })).toBe('Could easily be chance, 21 days');
 });
 
 // ------------------------------------------------------------ a pair in words

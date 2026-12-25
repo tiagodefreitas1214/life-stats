@@ -306,20 +306,16 @@
   },
   "corr": {
     "heading": "Cómo se mueven juntas tus métricas",
-    "compare": "Comparar",
     "sameDay": "Mismo día",
     "nextDay": "Día siguiente",
-    "intro": "Una correlación mide hasta qué punto dos cosas suben y bajan juntas, desde −1 (opuestas) pasando por 0 (sin relación) hasta +1 (juntas). Muestra un patrón en tu registro, nunca lo que lo causó.",
+    "intro": "Empieza por las relaciones más fuertes que ha encontrado la app, o elige dos métricas cualesquiera.",
     "allPairs": "Todos los pares",
-    "allPairsHint": "· haz clic en un cuadro para ver ese par",
+    "allPairsHint": "· pulsa un cuadro para ver ese par",
     "nothingClear": "Todavía no destaca nada con claridad. Estas son las relaciones más fuertes hasta ahora, y cualquiera de ellas podría ser casualidad.",
-    "together": "Tienden a moverse juntas",
-    "opposite": "Tienden a moverse en sentidos opuestos",
-    "sameCategory": "misma categoría",
+    "together": "Se mueven juntas",
+    "opposite": "Se mueven al revés",
     "none": "ninguna",
     "findingsHint": "Se compararon {{pairs}}. Con tantos, unos {{k}} parecerían un patrón por pura casualidad, así que un resultado aislado es una pista que vigilar, no una conclusión. Ninguno de ellos demuestra que una cosa cause la otra.",
-    "titleSameDay": "{{a}} y {{b}}",
-    "titleNextDay": "{{a}} → {{b}} al día siguiente",
     "cellSameDay": "{{a}} × {{b}}: {{rest}}",
     "cellNextDay": "{{a}} → al día siguiente {{b}}: {{rest}}",
     "cellOnly": "solo {{days}} con ambas registradas",
@@ -336,7 +332,7 @@
     "gaugeTogether": "juntas +1",
     "measured": "medido",
     "plausibleKey": "rango plausible del valor real",
-    "needDays": "Las correlaciones necesitan al menos {{n}} días en los que ambas métricas estén registradas. Sigue registrando o elige un periodo más largo, como \"{{all}}\".",
+    "needDays": "Dos métricas necesitan al menos {{n}} días con ambas registradas. Sigue registrando o elige un periodo más largo.",
     "onlyDays": "Solo {{days}} con ambas registradas en este periodo. Hacen falta al menos {{n}} para que esto signifique algo.",
     "sameEvery": "{{name}} fue igual en todos estos días, así que todavía no hay nada que comparar.",
     "dotHint": "Cada punto es un día; un punto más grande son varios días con los mismos valores.",
@@ -425,8 +421,44 @@
       "gap": "Una diferencia de {{v}}."
     },
     "needMetrics": "{{part}}: hacen falta dos métricas o más.",
-    "needMore_one": "{{part}}: falta {{count}} día más en este rango con dos métricas registradas.",
-    "needMore_other": "{{part}}: faltan {{count}} días más en este rango con dos métricas registradas."
+    "needMore_one": "{{part}}: falta {{count}} día más con dos métricas registradas.",
+    "needMore_other": "{{part}}: faltan {{count}} días más con dos métricas registradas.",
+    "whichDay": "Qué día",
+    "introNextDay": "Si lo que registras un día va con el día siguiente. Empieza por una relación, o elige dos métricas cualesquiera.",
+    "linksOf": "Relaciones de",
+    "allMetrics": "todas",
+    "chooseMetric": "Elige una métrica",
+    "first": "Primera métrica",
+    "second": "Segunda métrica",
+    "swap": "Intercambiar las dos métricas",
+    "togetherHint": "Cuando una sube, la otra también.",
+    "oppositeHint": "Cuando una sube, la otra baja.",
+    "noneClear": "Ninguna que esté clara en este periodo.",
+    "noPairs": "{{name}} no tiene {{n}} días registrados junto con ninguna otra métrica en este periodo.",
+    "twice": "Has elegido {{name}} dos veces. Elige otra métrica, o «{{next}}» para ver si un día va con el siguiente.",
+    "noLink": "Sin relación",
+    "quoted": "«{{word}}»",
+    "doubt": "{{conf}}, {{days}}",
+    "say": {
+      "both": "{{first}}, {{then}}",
+      "days": "{{first}}: {{then}}",
+      "nextDay": "{{then}} al día siguiente",
+      "more": {
+        "first": "Más {{name}}",
+        "up": "más {{name}}",
+        "down": "menos {{name}}"
+      },
+      "higher": {
+        "first": "Más {{name}}",
+        "up": "más {{name}}",
+        "down": "menos {{name}}"
+      },
+      "yes": {
+        "first": "Días con {{name}}",
+        "up": "{{name}} más a menudo",
+        "down": "{{name}} menos a menudo"
+      }
+    }
   },
   "chart": {
     "scatter": "{{b}} frente a {{a}}, un punto por día",
