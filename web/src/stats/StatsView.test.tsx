@@ -224,7 +224,7 @@ test('the first days: a part that needs more of them is one line that says what 
   seedStore({ defs: { ...statsLog().defs!, start }, log: [first] });
   open();
   expect(lines()).toEqual([
-    'Months at a glance needs a range that covers two months or more.',
+    'Months at a glance needs a second month. It opens on 1 January.',
     'By weekday needs 1 more week in this range.',
     'How your metrics move together needs 6 more days in this range with two metrics logged.',
   ]);

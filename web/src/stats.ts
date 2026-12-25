@@ -190,21 +190,38 @@ export interface Stat {
   sub: string;
   goal: GoalSummary | null;
   status: Status;
+  /** What adds up, by day or by week, as `sub` says it; null for the others. */
+  rate: number | null;
   /** The days that count, measured like the shown version: a value logged, or a default once its day is over. */
   counted: number;
   /** The days of the range from the metric's first day. */
   days: number;
 }
 
-/** A goal for a whole week: what adds up is then said by week too, beside it. */
+/** A goal for what a whole week comes to, not for a day's average: what adds up is then said by week too, beside it. */
 export function isByWeek(s: Shown, to: Day): boolean {
   const now = today();
   const goal = goalOn(s.def, to < now ? to : now);
-  return !!goal && goal.direction !== 'none' && goal.every_days === null && judgedOver(goal) === 'week';
+  return (
+    !!goal &&
+    goal.direction !== 'none' &&
+    goal.every_days === null &&
+    judgedOver(goal) === 'week' &&
+    goalKind(goal) !== 'average'
+  );
 }
 
-/** One metric over [from, to]: its figure, the line under it, and how its goal did. */
-export function statOf(s: Shown, from: Day, to: Day): Stat {
+/** What adds up over some days: over the ones that count, by day or, for a goal by week, by week. */
+export function rateOf(total: number, counted: number, byWeek: boolean): number {
+  const perDay = counted ? total / counted : 0;
+  return byWeek ? Math.round(perDay * 70) / 10 : perDay;
+}
+
+/**
+ * One metric over [from, to]: its figure, the line under it, and how its goal did. `long` is a range of two weeks or
+ * more once it is over: a month on its third day says "a week" for a goal by week too, as it will at its end.
+ */
+export function statOf(s: Shown, from: Day, to: Day, long = daysInclusive(from, to) >= 14): Stat {
   const start = startIn(s.def, from, to);
   if (start === null) {
     return {
@@ -214,6 +231,7 @@ export function statOf(s: Shown, from: Day, to: Day): Stat {
       sub: t('stat.notTracked'),
       goal: null,
       status: 'empty',
+      rate: null,
       counted: 0,
       days: 0,
     };
@@ -225,16 +243,14 @@ export function statOf(s: Shown, from: Day, to: Day): Stat {
   let value: number | null;
   let main = '—';
   let sub = '';
+  let rate: number | null = null;
   if (s.summary === 'total') {
     const total = sum(vals);
     value = vals.length ? total : null;
     main = numText(v, total);
-    const perDay = vals.length ? total / vals.length : 0; // over the days that count, like the charts
-    sub = !vals.length
-      ? t('stat.nothingLogged')
-      : n >= 14 && isByWeek(s, to)
-        ? t('stat.perWeek', { v: numText(v, Math.round(perDay * 70) / 10) })
-        : t('stat.perDay', { v: numText(v, perDay) });
+    const byWeek = long && isByWeek(s, to);
+    if (vals.length) rate = rateOf(total, vals.length, byWeek);
+    sub = rate === null ? t('stat.nothingLogged') : t(byWeek ? 'stat.perWeek' : 'stat.perDay', { v: numText(v, rate) });
   } else if (s.summary === 'average') {
     const avg = mean(vals);
     value = avg;
@@ -254,7 +270,7 @@ export function statOf(s: Shown, from: Day, to: Day): Stat {
   }
   const goal = goalSummary(s, from, to);
   const status: Status = !vals.length ? 'empty' : goal ? goal.status : 'neutral';
-  return { shown: s, value, main, sub, goal, status, counted: vals.length, days: n };
+  return { shown: s, value, main, sub, goal, status, rate, counted: vals.length, days: n };
 }
 
 /** How many days had each level above the lowest in use: "1 low · 2 moderate · 0 high". */
@@ -836,13 +852,6 @@ export function valueText(s: Shown, v: number, gran: Gran): string {
     return t(day ? 'value.amount' : 'value.amountPerWeek', { v: fmt1(v), unit: s.version.unit || t('axis.times') });
   if (s.summary === 'yes' || s.summary === 'level') return t(day ? 'value.days' : 'value.daysPerWeek', { v: fmt1(v) });
   return s.version.unit ? numText(s.version, v) : fmt(v);
-}
-
-/** Short unit for the months table row headers. */
-export function unitShort(s: Shown): string {
-  if (s.summary === 'total') return t('value.unitPerWeek', { unit: s.version.unit || '×' });
-  if (s.summary === 'yes' || s.summary === 'level') return t('value.daysPerWk');
-  return s.version.unit ? t('value.averageUnit', { unit: s.version.unit }) : t('value.average');
 }
 
 /** Trailing 7-day average for each day, over the days that count; null with fewer than 4 of them. */

@@ -1,98 +1,12 @@
-// The Stats panels under the cards: Months at a glance and By weekday. (How the metrics move together is in
-// correlations/.)
+// By weekday, the part of Stats under Months at a glance.
 import { CatDot } from '../components/CatDot';
-import { StatusSign } from '../components/StatusMark';
-import { catVars, groupedDefs } from '../data';
+import { catVars } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
-import { bucketsOf, dayValues, shownOf, startIn, unitShort } from '../stats';
-import { WEEKDAYS, monthShort, weekdayAbbr } from '../util';
-import { monthCell } from './tables';
+import { WEEKDAYS, weekdayAbbr } from '../util';
 import { MIN_WEEKS, weekdays } from './weekdays';
 import { ArchivedMark } from '../components/ArchivedMark';
 import { NeedsMore } from './NeedsMore';
-
-/** Each metric month by month; a click opens that month of that metric in the chart. */
-export function MonthsPanel(p: { from: string; to: string; onMonth: (def: MetricDef, day: string) => void }) {
-  const months = bucketsOf(p.from, p.to, 'month');
-  if (months.length < 2) return <NeedsMore>{t('months.needTwo', { part: t('months.heading') })}</NeedsMore>;
-  // Each metric as measured at the range's end, its values read once for every month.
-  const rowOf = (def: MetricDef) => {
-    const s = shownOf(def, p.to);
-    if (!s) return null;
-    const start = startIn(def, p.from, p.to);
-    return { s, dv: start ? dayValues(s, start, p.to) : null };
-  };
-  return (
-    <div className="panel">
-      <div className="panelhead">
-        <h2>{t('months.heading')}</h2>
-        <span className="hint">{t('months.hint')}</span>
-      </div>
-      <div className="scroll" id="months">
-        <table className="months">
-          <thead>
-            <tr>
-              <th />
-              {months.map((b) => (
-                <th key={b.key} scope="col">
-                  {monthShort(b.key)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {groupedDefs().flatMap((g) => [
-              <tr key={g.cat.key} className="catrow" style={catVars(g.cat)}>
-                <th colSpan={months.length + 1} scope="colgroup" data-user-text={g.cat.own || undefined}>
-                  <CatDot />
-                  {g.cat.label}
-                </th>
-              </tr>,
-              ...g.metrics
-                .map(rowOf)
-                .filter((row) => row !== null)
-                .map(({ s, dv }) => (
-                  <tr key={g.cat.key + '|' + s.key}>
-                    <th scope="row">
-                      <span data-user-text>{s.short}</span>
-                      <span className="unit" data-user-text>
-                        {unitShort(s)}
-                      </span>
-                      <ArchivedMark def={s.def} />
-                    </th>
-                    {months.map((b) => {
-                      const c = monthCell(s, b, dv);
-                      return (
-                        <td key={b.key}>
-                          {c.kind === 'notyet' ? (
-                            <span className="mcell notyet" title={c.title}>
-                              —
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              className={'mcell s-' + c.status}
-                              title={c.title}
-                              aria-label={c.title}
-                              onClick={() => p.onMonth(s.def, b.days[0]!)}
-                            >
-                              {c.status === 'empty' ? null : <StatusSign status={c.status} />}
-                              {c.text}
-                            </button>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                )),
-            ])}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
 
 /** Each metric's average on each day of the week, and the weekdays that stand out. */
 export function WeekdaysPanel(p: { from: string; to: string; onChart: (def: MetricDef) => void }) {

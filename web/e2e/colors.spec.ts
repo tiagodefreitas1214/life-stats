@@ -96,6 +96,15 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   // The sign of a level or a word, on its tile and on the one chosen.
   all([v('main')], [v('raised'), v('chosen')], GRAPHIC);
   all([v('text')], [v('chosen')], TEXT);
+  // A month at a glance: its sign and number on the state's solid colour, under the lines of an incomplete one too, and
+  // each cell on the card; then the empty days over it.
+  const lines = light ? 20 : 28;
+  for (const state of ['met', 'behind', 'far', 'missed', 'ideal']) {
+    const [words, face] = [v(state === 'ideal' ? 'on-ideal' : 'on-solid'), v(state + '-solid')];
+    all([words], [face, mix('#000000', lines, face)], TEXT);
+    all([face], [v('card')], GRAPHIC);
+  }
+  all([v('notice')], [v('card')], TEXT);
   // Two metrics compared, on the chart's card: the second one's line, and its words.
   all([v('compared')], [v('card')], GRAPHIC);
   all([v('compared-words')], [v('card')], TEXT);

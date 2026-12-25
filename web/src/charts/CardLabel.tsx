@@ -57,21 +57,30 @@ export function usePointed(
 
 /** The label itself, beside the marks that are `data-pointed`; the one in `plot` is the one under the mouse. */
 export function CardLabel({ root, plot, words }: { root: HTMLElement | null; plot: string; words: CardWords }) {
+  const face = root?.closest<HTMLElement>('.sc-face');
+  if (!root || !face) return null;
+  const marks = () =>
+    plotsIn(root)
+      .sort((a, b) => Number(b.dataset.plot === plot) - Number(a.dataset.plot === plot))
+      .flatMap((within) => [...within.querySelectorAll('[data-pointed]')]);
+  return <LabelBeside within={face} marks={marks} words={words} />;
+}
+
+/** A label beside what it is about, over none of it and never out of the card: the first of the marks counts most. */
+export function LabelBeside(p: { within: HTMLElement; marks: () => Element[]; words: CardWords }) {
+  const { within, marks, words } = p;
   const label = useRef<HTMLDivElement>(null);
   // Placed once its size is known, before the browser paints.
   useLayoutEffect(() => {
-    const [box, face] = [label.current, root?.closest<HTMLElement>('.sc-face')];
-    if (!root || !box || !face) return;
-    const card = face.getBoundingClientRect();
-    const marks = plotsIn(root)
-      .sort((a, b) => Number(b.dataset.plot === plot) - Number(a.dataset.plot === plot))
-      .flatMap((within) => [...within.querySelectorAll('[data-pointed]')])
-      .map((mark): Spot => {
-        const { left, top, width, height } = mark.getBoundingClientRect();
-        return { left: left - card.left - face.clientLeft, top: top - card.top - face.clientTop, width, height };
-      });
+    const box = label.current;
+    if (!box) return;
+    const card = within.getBoundingClientRect();
+    const spots = marks().map((mark): Spot => {
+      const { left, top, width, height } = mark.getBoundingClientRect();
+      return { left: left - card.left - within.clientLeft, top: top - card.top - within.clientTop, width, height };
+    });
     const size = { width: box.offsetWidth, height: box.offsetHeight };
-    const { left, top } = placeLabel(marks, size, { width: face.clientWidth, height: face.clientHeight });
+    const { left, top } = placeLabel(spots, size, { width: within.clientWidth, height: within.clientHeight });
     box.style.left = left + 'px';
     box.style.top = top + 'px';
   });

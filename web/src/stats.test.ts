@@ -2,20 +2,10 @@
 // percentage on today's range, an average kept apart on each side of a unit of another size, and a goal judged in its
 // own periods close up, and by its total over a month or longer (ADR 0022; the rule itself: metrics/total.test.ts).
 import { beforeEach, expect, test } from 'vitest';
-import {
-  bucketsOf,
-  changesIn,
-  dayValues,
-  goalSummary,
-  measuredBefore,
-  shownOf,
-  statOf,
-  statusWord,
-  type Shown,
-} from './stats';
+import { changesIn, goalSummary, measuredBefore, shownOf, statOf, statusWord, type Shown } from './stats';
 import { readDay } from './stats/read';
 import { seriesOf } from './stats/series';
-import { monthCell } from './stats/tables';
+import { monthLabel, monthRow, monthsOf } from './stats/months';
 import { fakeToday } from './testing/clock';
 import { seedMetrics } from './testing/fixtures';
 import { TestMetric, loggedOn, typed } from './testing/metric';
@@ -158,12 +148,10 @@ test('a goal whose unit changed counts in its new unit only: on 22 Dec, 3 weeks 
 test('Months at a glance and the month in numbers count each month in the unit of its own goal', () => {
   fakeToday('2026-12-22');
   const m = pagesThenWeekly();
-  const s = shown(m, '2026-12-22');
-  const dv = dayValues(s, '2026-10-01', '2026-12-22');
-  const [, november, december] = bucketsOf('2026-10-01', '2026-12-22', 'month');
-  expect(monthCell(s, november!, dv)).toMatchObject({ kind: 'value', status: 'ok' });
-  expect(monthCell(s, november!, dv).title).toContain('Average 2 pages over 30 days · goal met on 30 of 30 days');
-  expect(monthCell(s, december!, dv).title).toContain('84 of 60 pages so far · goal met in 3 of 3 weeks');
+  const [november, december] = monthRow(m.def, 2026, monthsOf(2026))!.cells.slice(10);
+  expect(november!.status).toBe('ok');
+  expect(november!.says).toContain('Average 2 pages over 30 days · goal met on 30 of 30 days');
+  expect(monthLabel(december!).goal!.how).toBe('84 of 60 pages so far in 3 whole weeks');
   // The Timeline's month numbers are statOf over the month.
   expect(statOf(shown(m, '2026-11-30'), '2026-11-01', '2026-11-30').goal?.text).toBe(
     'Average 2 pages over 30 days · goal met on 30 of 30 days',

@@ -16,7 +16,8 @@ import { Empty } from '../parts/surfaces';
 import { useStore } from '../useStore';
 import { scrollToView } from '../util';
 import { chartedOver, MainChart, type Charted } from './MainChart';
-import { MonthsPanel, WeekdaysPanel } from './panels';
+import { MonthsPanel } from './MonthsPanel';
+import { WeekdaysPanel } from './panels';
 import {
   chartedMetric,
   chooseMetric,
@@ -142,6 +143,12 @@ function chartMetric(def: MetricDef) {
   scrollToChart();
 }
 
+/** One month of one metric in the main chart, from Months at a glance. */
+function openMonth(def: MetricDef, day: string) {
+  chooseMonth(def, day);
+  scrollToChart();
+}
+
 function scrollToChart() {
   const panel = document.getElementById('chart-panel');
   if (panel) scrollToView(panel);
@@ -199,14 +206,7 @@ const UnderChart = memo(function UnderChart({ basis, room }: { basis: Basis; roo
       </div>
       <StatCards range={range} prev={previousOf(range)} room={room} onChart={chartMetric} />
       <CardBoundary name="stats">
-        <MonthsPanel
-          from={from}
-          to={to}
-          onMonth={(metric, day) => {
-            chooseMonth(metric, day);
-            scrollToChart();
-          }}
-        />
+        <MonthsPanel version={version} today={today()} onMonth={openMonth} />
       </CardBoundary>
       <CardBoundary name="stats">
         <WeekdaysPanel from={from} to={to} onChart={chartMetric} />

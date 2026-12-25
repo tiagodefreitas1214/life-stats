@@ -171,6 +171,8 @@ test('switching tabs', async ({ page }, testInfo) => {
 
 test('Stats: ranges and grouping', async ({ page }, testInfo) => {
   await open(page, '#stats&range=3m', FIRST.stats!);
+  // A line by day: an amount has no "Day" over a year, its capsules would be too thin.
+  await page.getByRole('combobox').first().selectOption({ label: 'Sleep' });
   const steps: [string, string][] = [
     ['12 months', 'Range'],
     ['All', 'Range'],

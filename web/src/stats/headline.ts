@@ -4,7 +4,7 @@ import { judgedOf, today } from '../data';
 import { t } from '../i18n';
 import type { Day } from '../model/types';
 import { goalText, goalSummary, isAverage, statOf, type GoalSummary, type Shown } from '../stats';
-import { plural, uncapital } from '../util';
+import { daysInclusive, plural, uncapital } from '../util';
 import { cardRing, type CardRing } from './cardRing';
 import { deltaOf, splitMain, type Delta } from './cards';
 import { rangeLabel, type Previous, type RangeShown } from './range';
@@ -53,7 +53,7 @@ export function headlineOf(s: Shown, range: RangeShown, prev: Previous | null): 
     const at = withoutSlips(s, range);
     return { ...at, about: withWhen(when, at.sub), change: null, goal: said && { ...said, how: '' }, ring };
   }
-  const stat = statOf(s, from, to);
+  const stat = statOf(s, from, to, daysInclusive(range.first, range.last) >= 14);
   const [figure, rest] = splitMain(s, stat.main);
   const sub =
     isAverage(s) && stat.value !== null

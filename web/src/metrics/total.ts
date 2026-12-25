@@ -60,6 +60,8 @@ export interface RangeTotal {
   days: number;
   /** The whole months or years it adds up, for a goal by month or year; null for the others, which add every day. */
   whole: number | null;
+  /** The weeks that what is asked is made of, for a goal by week that adds up; null for the others. */
+  weeks: number | null;
   /** The required days nobody answered: they aren't asked for. */
   unanswered: number;
   /** The goal's own periods in it, each judged alone. */
@@ -119,7 +121,9 @@ function standing(limit: boolean, value: number, asked: number, ideal: number | 
 }
 
 /** What the range has, what is asked of it, and its ideal, before the two rules that keep it fair. */
-type Compared = Pick<RangeTotal, 'measure' | 'value' | 'asked' | 'ideal' | 'days' | 'whole'> & { low: number };
+type Compared = Pick<RangeTotal, 'measure' | 'value' | 'asked' | 'ideal' | 'days' | 'whole' | 'weeks'> & {
+  low: number;
+};
 
 /** How many of the goal's own weeks fit in the days asked for, by the goal of each: up for a limit, down to reach. */
 function weeksOf(days: readonly DayIn[], limit: boolean): { goal: MetricGoalRow; units: number }[] {
@@ -153,6 +157,7 @@ function averageIn(days: readonly DayIn[], limit: boolean, judged: boolean, hasI
     ideal: none || !hasIdeal ? null : of(used, (d) => placeOf(d.ref, d.goal.ideal ?? d.goal.target!)),
     days: used.length,
     whole: null,
+    weeks: null,
     low: last && last.ref.type !== 'scale' ? (last.ref.min ?? 0) : 0,
   };
 }
@@ -173,6 +178,7 @@ function dailyIn(days: readonly DayIn[], periods: readonly Judged[], goal: Metri
     ideal: goal.ideal !== null && ideals >= asked ? asked : null,
     days: 0,
     whole: null,
+    weeks: null,
     low: 0,
   };
 }
@@ -206,6 +212,7 @@ function periodsIn(days: readonly DayIn[], whole: readonly Judged[] | null, goal
     ideal: fits && goal.ideal !== null ? added((g) => g.ideal ?? target(g)) : null,
     days: 0,
     whole: whole?.length ?? null,
+    weeks: !whole && fits ? sum(units.map((u) => u.units)) : null,
     low: 0,
   };
 }
@@ -289,6 +296,7 @@ export function totalOver(range: RangeOf): RangeTotal {
     ideal: daysMet ? null : shown(ideal),
     days: at.days,
     whole: at.whole,
+    weeks: at.weeks,
     unanswered,
     periods,
   };

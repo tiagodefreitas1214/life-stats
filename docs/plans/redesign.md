@@ -47,7 +47,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.8a** Amounts: the calculation
 - [x] **S2.8b** Amounts: the cards
 - [x] **S2.8c** Amounts: the main chart
-- [ ] **S2.9** Months at a glance
+- [x] **S2.9** Months at a glance
 - [ ] **S2.10** By weekday
 - [ ] **S2.11a** How your metrics move together: the links
 - [ ] **S2.11b** How your metrics move together: the chosen pair
@@ -606,6 +606,28 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **Two end-to-end tests that failed now and then** (they did on `main` too) no longer do: whole pixels in the cards that
   turn, and a “Pause everything…” looked for while the Log was still closing. Both fixes went in with S2.8b.
 
+**S2.9, Months at a glance**
+
+- **One unit for a whole row,** the one its goal has at the end of the year, so its months compare. A month measured another
+  way keeps its own figure, and its unit if it is another one.
+- **“None at all” shows how many slips there were,** and one slip that the app forgives keeps its ✓.
+- **Two decimals for an average, one for the rest,** as on the cards. From 100,000 on a number is shortened (“1.23m”), and the
+  label has all of it.
+- **The sign goes over the number** where there is no room beside it: on a phone, on a narrow window, and in any row with a
+  long number, such as “3 h 25”.
+- **The colour of the water** is the metric’s own when it has one, else its category’s, as in every chart.
+- **It opens with the log’s second month.** Until then it is one line that says on which day. A month alone has nothing to be
+  compared with.
+- **The arrows are there only with more than one year of days.** The months before the first day and those to come are quiet
+  boxes that can’t be pressed.
+- **No headings by category:** the two groups are with a goal and without. Archived metrics keep their place and their mark.
+- **The card’s “a week” starts on the first day of a month.** It needed 14 days, so a month on its third day would say “a
+  day” on the card and “a week” in its cell. A goal for a day’s average, judged by week, says “a day” in both.
+- **The label says how many whole weeks a goal by week was judged on,** and that a limit’s weeks are rounded up: “30 h, at most
+  50 h in 5 weeks, rounded up”.
+- **A row is worked out when it is about to be seen.** With 200 metrics a year is 2,400 cells.
+- **An incomplete month in light** has white dashes on a cell with a goal, as in dark, and grey ones on the water.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -681,6 +703,22 @@ Each step adds its lines here as it is merged. How to start is under “To check
 5. Press 3 months, then Day, Week and Month under “Group by”. On a phone, Day can’t be chosen there: it would be too thin.
 6. Open “Show as table”: the same numbers, with a “So far” column in a month or a year.
 7. Pick Exercise, 3 months, Week: capsules of days done with the goal’s line. By day it is still the calendar of dots.
+
+**Months at a glance (S2.9)**
+
+1. In Stats, go down to Months at a glance. It shows the whole year whatever range is picked at the top: press Week and All,
+   and nothing in it changes.
+2. Look at the cells with a goal: strong colours, a sign and a number. Try it in light and in dark, and in Green & amber,
+   where the ideal is white in the dark.
+3. Point at a month of Exercise: the label says its days, its days a week, and how many of how many in its whole weeks.
+   Compare it with the card: choose that month at the top, and both have the same numbers.
+4. Without a goal, each cell fills like water. Stress is about half full, Sadness almost empty. Its surface is the shape of
+   that month’s days.
+5. An incomplete month has diagonal lines, a dashed edge and “5 empty days” under its name. The demo may have none with 150
+   days: open it with `?demo-days=340`.
+6. Press any cell: the main chart opens on that metric and that month.
+7. On a phone, or in a narrow window, it opens on the month still running. Move it sideways: the names stay.
+8. With more than a year of days (`?demo-days=700`), the arrows beside the title go to the other years.
 
 ## To check by hand, session 1
 
