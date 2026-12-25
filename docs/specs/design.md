@@ -866,7 +866,7 @@ Decided 25 December. The closed row stays as it is.
 - **An amount or a time:** its value large, in an outlined field that can be typed in, − and +, the metric’s own quick values in equal parts, and how the goal or limit goes. A new metric has no quick values and no empty place for them. The total of a +1 metric opens the same panel.
 - **Levels:** equal tiles, each with a circle that fills with the level, its name and its hint. **Two words:** two large tiles. One press answers and closes.
 - **The signs of two words:** ✓ for yes and a dash for no. A check never celebrates a slip: with “none at all” it goes on the answer without it, and the other tile has the metric’s own icon. When the maker wrote two words and there is no goal, a full and an empty circle.
-- **“Done”** is calmer than a main button: in dark, from the main colour at 90% to 72% over the card. It has no glow, and its words have 4.5:1.
+- **“Done”** is calmer than a main button: in dark, from the main colour at 90% to 76% over the card. It has no glow, and its words have 4.5:1.
 - **Everything a row does stays:** Clear, typing, the keys, Esc, one row open at a time, saving as it changes, and nothing stored until it is touched.
 
 ![An open row: a rating, a time, levels and two words](design/session-2/answering.jpg)

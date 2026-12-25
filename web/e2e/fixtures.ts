@@ -155,6 +155,16 @@ export async function emptyDay(page: Page): Promise<string> {
 /** The day `n` days before now, as a date input takes it. */
 export const daysAgo = (n: number): string => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
+/** One finger on the screen, through the browser's own touch input (it makes the pointer events, as a phone's). */
+export async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  return {
+    to: (type: 'touchStart' | 'touchMove', x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x, y, id: 1 }] }),
+    lift: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+  };
+}
+
 /** Open a view by its address, as a reload or a bookmark would, and wait until its data has loaded. */
 export async function openView(page: Page, view: string) {
   await page.goto('/#' + view);

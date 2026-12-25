@@ -14,7 +14,7 @@ import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
 import type { TestDefs } from '../testing/definitions';
 import { memoryRepository, seedStore } from '../testing/fixtures';
-import { box, lineOf, openRow, says } from '../testing/rows';
+import { box, finish, lineOf, openRow, says } from '../testing/rows';
 import { LogView } from './LogView';
 import { flushSave, loadDay, setDayUi } from './session';
 
@@ -137,6 +137,8 @@ test('a metric with 3 decimals shows its third in its row and in the line under 
   openRow('Dose');
   for (let i = 0; i < 3; i++) press('Increase Dose');
   expect(box('Dose').value).toBe('0.375');
+  expect(lineOf('Dose')).toBe('0.375 of 2 g, going well'); // under its number while it is open
+  finish('Dose');
   expect(says('Dose')).toBe('0.375 g');
   expect(lineOf('Dose')).toBe('0.375 of 2 g, going well');
 });

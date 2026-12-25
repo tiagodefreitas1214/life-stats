@@ -1,8 +1,8 @@
 // One metric's row on the Log (design.md, "Answering on the Log"): how its goal is going, or its last days, in the place
 // at its start; its name, which opens its menu; under it how its goal goes in words, on one line or on as many as
-// they need; and at its end the button that answers it. What the button opens is drawn in the row, one row at a time. Under it, only where there is
-// something to do besides: Resume on a paused day, Ask again on a skipped one, and "Next: Journal" once it is answered.
-// It never says that it wasn't answered. It draws what it is given, so the Log (from the store and the open day's
+// they need; and at its end the button that answers it. What the button opens is a panel across the row, one row at a
+// time. Under it, only where there is something to do besides: Resume on a paused day, Ask again on a skipped one, and
+// "Next: Journal" once it is answered. It never says that it wasn't answered. It draws what it is given, so the Log (from the store and the open day's
 // draft) and the creator's preview (from a definition not saved yet) show the same row.
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
@@ -17,7 +17,7 @@ import { Button } from '../parts/Button';
 import type { Answer } from '../repository/types';
 import { named } from '../shell/notice';
 import { finePointer, shortDate } from '../util';
-import { Clear, FIRST, RowEnd, RowPanel, type AnswerProps } from './answers';
+import { Clear, FIRST, lineInPanel, RowEnd, RowPanel, type AnswerProps } from './answers';
 import { lineText, type RowLine } from './line';
 import { howAnswered, type Card, type Shown, type TapControl } from './model';
 
@@ -117,7 +117,19 @@ export function MetricRow(p: MetricRowProps) {
     </>
   );
   const whole = line ? lineText(line) : '';
+  const ring = line && 'ring' in line.place ? line.place.ring : null;
   const state = paused?.text ?? skipped?.text ?? (mark && t(mark));
+  const says = line ? (
+    <Line line={line} instead={state} from={keptFrom && t('row.from', { date: shortDate(keptFrom) })} />
+  ) : null;
+  // Open, a typed amount has how its goal goes beside its number, so what it asks takes the line's place under its name
+  // (or, for a +1 metric, a place beside its Clear: the end of its row stays as it is).
+  const below = open && lineInPanel(how, ring);
+  const question = m.hint ? (
+    <p className="question" data-user-text>
+      {m.hint}
+    </p>
+  ) : null;
   return (
     <div
       ref={root}
@@ -145,7 +157,7 @@ export function MetricRow(p: MetricRowProps) {
             ) : (
               <div className="namebtn">{name}</div>
             )}
-            <Line line={line} instead={state} from={keptFrom && t('row.from', { date: shortDate(keptFrom) })} />
+            {!below ? says : how === 'tap' ? null : question}
           </div>
         </>
       ) : null}
@@ -155,16 +167,16 @@ export function MetricRow(p: MetricRowProps) {
       {open ? (
         <div className="metric-panel">
           <div className="panel-head">
-            {m.hint ? (
-              <p className="question" data-user-text>
-                {m.hint}
-              </p>
-            ) : null}
-            <Clear {...answers} />
+            {below && how !== 'tap' ? null : question}
+            {how === 'tap' ? <Clear {...answers} /> : null}
           </div>
           {mark ? <p className="hint">{t(mark)}</p> : null}
-          {keptFrom ? <p className="hint">{t('row.keepFrom', { date: shortDate(keptFrom) })}</p> : null}
-          <RowPanel {...answers} quick={p.quick ?? []} />
+          {keptFrom ? (
+            <p className="hint">
+              {t(how === 'bar' || how === 'typed' ? 'row.keepFromDone' : 'row.keepFrom', { date: shortDate(keptFrom) })}
+            </p>
+          ) : null}
+          <RowPanel {...answers} quick={p.quick ?? []} ring={ring} going={says} />
         </div>
       ) : null}
       {p.help ? <p className="metric-help hint">{p.help}</p> : null}
@@ -213,8 +225,8 @@ function Place({ line, def, onStats }: { line: RowLine; def: Card['def']; onStat
 
 /**
  * The line under the name, whole: where there is less room it goes on below, and the state's word is never split. While
- * the row is open it keeps the room of a second line (style.css), so nothing moves as its numbers change. `instead` is what a paused or a skipped day says, or a value
- * logged another way, in place of the numbers.
+ * the row is open it keeps the room of a second line (style.css), so nothing moves as its numbers change. `instead` is
+ * what a paused or a skipped day says, or a value logged another way, in place of the numbers.
  */
 function Line({ line, instead, from }: { line: RowLine; instead?: string | null; from?: string | null }) {
   const { state, word, text, change } = line;
@@ -251,7 +263,12 @@ function Line({ line, instead, from }: { line: RowLine; instead?: string | null;
         {change && word ? ' ' : null}
         {word ? <span className="line-state">{word}</span> : null}
       </span>
-      {besides.map((s) => ' · ' + s)}
+      {besides.length ? (
+        <span className="line-besides">
+          <span className="line-dot"> · </span>
+          {besides.join(' · ')}
+        </span>
+      ) : null}
     </p>
   );
 }

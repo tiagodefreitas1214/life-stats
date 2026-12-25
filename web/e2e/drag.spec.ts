@@ -2,8 +2,8 @@
 // into another category lands where it was dropped, with a History entry, and is still there after a reload; Esc
 // puts a dragged row back; by touch (the browser's own touch events, so the handle's `touch-action: none` is what
 // keeps the page from panning), a category held at the window's top edge scrolls the page and goes first.
-import type { CDPSession, Locator, Page } from '@playwright/test';
-import { expect, openView, test } from './fixtures';
+import type { Locator, Page } from '@playwright/test';
+import { expect, finger, openView, test } from './fixtures';
 
 const group = (page: Page, name: string) =>
   page.locator('#setting-metrics [data-drag-row="category"]').filter({
@@ -73,13 +73,6 @@ test('Esc puts a dragged row back where it was, and nothing is saved', async ({ 
 test.describe('by touch, at 390 px', () => {
   test.use({ viewport: { width: 390, height: 700 }, hasTouch: true });
 
-  /** One finger on the screen, through the browser's own touch input (it makes the pointer events, as a phone's). */
-  const finger = (cdp: CDPSession) => ({
-    to: (type: 'touchStart' | 'touchMove', x: number, y: number) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x, y, id: 1 }] }),
-    lift: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
-  });
-
   test('a category held at the top edge scrolls the page up, and dropped there goes first', async ({ page }) => {
     await openView(page, 'settings');
     await categoryOrder(page).toHaveText(['Mind & learning', 'Body & health', 'Home', 'Mood', 'Other']);
@@ -88,7 +81,7 @@ test.describe('by touch, at 390 px', () => {
     const scrolled = await page.evaluate(() => window.scrollY);
     expect(scrolled).toBeGreaterThan(700); // "Mind & learning" is far above, out of sight
     const from = await middle(handle);
-    const touch = finger(await page.context().newCDPSession(page));
+    const touch = await finger(page);
     await touch.to('touchStart', from.x, from.y);
     await touch.to('touchMove', from.x, from.y - 20);
     // The finger moving up the handle drags; it does not pan the page (touch-action: none).

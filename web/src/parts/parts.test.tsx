@@ -204,6 +204,26 @@ test('a bar waits in the middle with nothing said; pressed where it is, that is 
   expect(change).toHaveBeenCalledWith(8);
 });
 
+test('a bar says its two ends and where the goal is; a screen reader hears only the value', () => {
+  const goal = { marks: [4, 6], words: 'goal 4 to 6', low: 'free', high: 'tight' } as const;
+  const bar = (g: typeof goal | null) => (
+    <Bar label="Mood" min={0} max={10} step={1} value={5} start={5} onChange={() => {}} say={String} goal={g} />
+  );
+  const { rerender } = render(bar(goal));
+  const at = (sel: string) =>
+    [...document.querySelectorAll<HTMLElement>(sel)].map((e) => e.style.getPropertyValue('--at'));
+  expect(at('.slide-goal i')).toEqual(['0.4', '0.6']);
+  expect(at('.slide-goal span')).toEqual(['0.5']);
+  const ends = [...document.querySelectorAll<HTMLElement>('.slide-end')];
+  expect(ends.map((e) => [e.textContent, e.dataset.room])).toEqual([
+    ['0', 'free'],
+    ['10', 'tight'],
+  ]);
+  expect(document.querySelector('.slide-under')!.getAttribute('aria-hidden')).toBe('true');
+  rerender(bar(null));
+  expect(document.querySelector('.slide-goal')).toBeNull();
+});
+
 test('a bar whose lowest and highest are the same divides by nothing', () => {
   render(<Bar label="One" min={3} max={3} step={1} value={3} start={3} onChange={() => {}} say={String} />);
   expect(document.querySelector<HTMLElement>('.slide')!.style.getPropertyValue('--at')).toBe('0');

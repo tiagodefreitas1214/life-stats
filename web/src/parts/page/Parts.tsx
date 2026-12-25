@@ -53,6 +53,10 @@ const ROWS: [string, MetricVersionRow, string][] = [
   ['Levels', version({ type: 'level' }), 'OK'],
 ];
 const KEPT = version({ type: 'number', unit: 'kg', decimals: 1 });
+/** Where a goal is marked under a bar from 0 to 10. */
+const GOAL = { marks: [7], words: 'goal 7', low: 'free', high: 'free' } as const;
+const ZONE = { marks: [4, 6], words: 'goal 4 to 6', low: 'free', high: 'free' } as const;
+const END = { marks: [10], words: 'goal 10', low: 'free', high: 'taken' } as const;
 /** A metric counted with +1, in its own step: today's total, logged or only the default, and what +1 can say. */
 const TAPS: [string, Partial<MetricVersionRow>, Partial<ComponentProps<typeof TapButtons>>][] = [
   ['+1, none yet', { increment: 1 }, { total: '0', logged: false }],
@@ -80,7 +84,7 @@ export function Parts() {
   const say = (unit: string) => (n: number) => n + unit;
   return (
     <>
-      {(['main', 'soft', 'text', 'danger'] as const).map((kind) => (
+      {(['main', 'calm', 'soft', 'text', 'danger'] as const).map((kind) => (
         <Group key={kind} title={'Button: ' + kind}>
           {STATES.map(([name, state]) => (
             <State key={name} name={name}>
@@ -206,6 +210,35 @@ export function Parts() {
         </State>
         <State name="Another range" wide>
           <Bar label="Water" min={-2} max={4} step={0.5} value={1.5} start={1} onChange={nothing} say={say(' L')} />
+        </State>
+        <State name="With a goal" wide>
+          <Bar
+            label="Mood"
+            min={0}
+            max={10}
+            step={1}
+            value={5}
+            start={5}
+            onChange={nothing}
+            say={say('')}
+            goal={GOAL}
+          />
+        </State>
+        <State name="With a goal between two" wide>
+          <Bar
+            label="Calm"
+            min={0}
+            max={10}
+            step={1}
+            value={3}
+            start={5}
+            onChange={nothing}
+            say={say('')}
+            goal={ZONE}
+          />
+        </State>
+        <State name="With a goal at its end" wide>
+          <Bar label="Joy" min={0} max={10} step={1} value={9} start={5} onChange={nothing} say={say('')} goal={END} />
         </State>
         <State name="Off" wide>
           <Bar label="Energy" min={1} max={5} step={1} value={2} start={3} onChange={nothing} say={say('')} disabled />

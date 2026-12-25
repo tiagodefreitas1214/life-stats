@@ -4,9 +4,19 @@ import { expect, test, type Locator } from '@playwright/test';
 import { contrast, GRAPHIC, tooFaint } from './contrast';
 import { MODES, PALETTES } from './views';
 
-const GROUPS = ['Button: main', 'Button: soft', 'Button: text', 'Button: danger', 'A sign alone', "A row's end button"];
-GROUPS.push('Field', 'Tick, switch, chips and choice', 'Bar', 'Messages', 'Card, menu and sheet', 'Chart frame');
-GROUPS.push('Goal ring: states', 'Goal ring: kinds of goal', 'Without a goal', 'Extremes', "A metric's row: extremes");
+const GROUPS = ['main', 'calm', 'soft', 'text', 'danger'].map((kind) => 'Button: ' + kind);
+GROUPS.push(
+  'A sign alone',
+  "A row's end button",
+  'Field',
+  'Tick, switch, chips and choice',
+  'Bar',
+  'Messages',
+  'Card, menu and sheet',
+  'Chart frame',
+);
+GROUPS.push('Goal ring: states', 'Goal ring: kinds of goal', 'Without a goal', 'Extremes');
+GROUPS.push("A metric's row: open", "A metric's row: extremes");
 
 test('the page shows the eight looks, each with every part', async ({ page }) => {
   await page.goto('/parts.html');
@@ -99,12 +109,13 @@ for (const mode of MODES) {
 test('the bar, the choice, the menu and the sheet work with the keyboard alone', async ({ page }) => {
   await page.goto('/parts.html?palette=blue-violet&mode=light');
   // Untouched, the bar waits in the middle with nothing filled; one arrow is an answer.
-  const bar = page.getByRole('slider', { name: 'Stress' });
-  await expect(page.locator('.slide.is-untouched')).toHaveCount(1);
+  const bar = page.getByRole('slider', { name: 'Stress', exact: true });
+  const untouched = page.getByRole('region', { name: 'Bar', exact: true }).locator('.slide.is-untouched');
+  await expect(untouched).toHaveCount(1);
   await bar.focus();
   await page.keyboard.press('ArrowRight');
   await expect(bar).toHaveValue('6');
-  await expect(page.locator('.slide.is-untouched')).toHaveCount(0);
+  await expect(untouched).toHaveCount(0);
 
   await page.getByRole('radio', { name: 'Month' }).focus();
   await page.keyboard.press('ArrowRight');

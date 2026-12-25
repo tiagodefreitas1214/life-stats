@@ -5,6 +5,7 @@
 import {
   dayMenu,
   expect,
+  finger,
   loaded,
   numberIn,
   openRow,
@@ -119,6 +120,79 @@ async function unrate(page: Page, name = 'Clear') {
   return r;
 }
 
+/** Every control of an open number, pressed in the middle the way `press` does, and its bar pressed and dragged. */
+async function useOpenRows(page: Page, press: (el: Locator) => Promise<void>, drag: (bar: Locator) => Promise<void>) {
+  await openView(page, 'today');
+  await unfoldAll(page);
+  const water = await openRow(page, 'Water');
+  const bar = water.getByRole('slider');
+  await drag(bar);
+  expect(Number(await bar.inputValue())).toBeLessThan(2); // of 6 L
+  const now = Number(await bar.inputValue());
+  await press(water.getByRole('button', { name: 'Increase Water' }));
+  await expect(bar).toHaveValue(String(now + 0.25));
+  await press(water.getByRole('button', { name: 'Decrease Water' }));
+  await expect(bar).toHaveValue(String(now));
+  await press(water.getByRole('button', { name: 'Clear' }));
+  await expect(water.getByRole('textbox')).toHaveValue('');
+  await press(water.getByRole('button', { name: 'Increase Water' }));
+  await press(water.getByRole('button', { name: /^Done, .*: Water$/ }));
+  await expect(water).not.toHaveClass(/is-open/);
+
+  const weight = await openRow(page, 'Weight');
+  const number = weight.getByRole('textbox');
+  const quick = weight.getByRole('group', { name: 'Your usual values' }).getByRole('button');
+  await press(quick.nth(1));
+  await expect(quick.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  const chosen = parseFloat((await quick.nth(1).textContent())!);
+  await expect(number).toHaveValue(String(chosen));
+  await press(weight.getByRole('button', { name: 'Increase Weight' }));
+  await expect(number).toHaveValue(String(Math.round(chosen * 10 + 1) / 10));
+  await press(number);
+  await expect(number).toBeFocused();
+  await press(weight.getByRole('button', { name: /^Done, .*: Weight$/ }));
+  await expect(weight).not.toHaveClass(/is-open/);
+}
+
+test('every control of an open number works with the mouse', async ({ page }) => {
+  const press = async (el: Locator) => {
+    await el.scrollIntoViewIfNeeded();
+    const box = (await el.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  await useOpenRows(page, press, async (bar) => {
+    await bar.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = (await bar.boundingBox())!;
+    await page.mouse.click(x + width * 0.8, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width * 0.2, y + height / 2, { steps: 5 });
+    await page.mouse.up();
+  });
+});
+
+test.describe('by touch, at 390 px', () => {
+  test.use({ viewport: { width: 390, height: 800 }, hasTouch: true });
+
+  test('every control of an open number works with a finger', async ({ page }) => {
+    const press = async (el: Locator) => {
+      await el.scrollIntoViewIfNeeded();
+      const box = (await el.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    const touch = await finger(page);
+    await useOpenRows(page, press, async (bar) => {
+      await bar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      const { x, y, width, height } = (await bar.boundingBox())!;
+      const at = (part: number) => [x + width * part, y + height / 2] as const;
+      await page.touchscreen.tap(...at(0.8));
+      expect(Number(await bar.inputValue())).toBeGreaterThan(4);
+      await touch.to('touchStart', ...at(0.8));
+      for (const part of [0.6, 0.4, 0.2]) await touch.to('touchMove', ...at(part));
+      await touch.lift();
+    });
+  });
+});
+
 /** Where each control sits on the page, to the pixel (a click may scroll, so not on screen). */
 const places = (controls: Locator[]) =>
   Promise.all(
@@ -149,7 +223,7 @@ test('one row is open at a time; opening one stores nothing, and Esc closes it w
   expect(await page.locator('#savestate').textContent()).toBe(before);
 });
 
-test('a bar waits untouched, with no Clear; one arrow is an answer, and the check closes the row with it', async ({
+test('a bar waits untouched, with no Clear; one arrow is an answer, and Done closes the row with it', async ({
   page,
 }) => {
   await openView(page, 'today');
@@ -160,7 +234,7 @@ test('a bar waits untouched, with no Clear; one arrow is an answer, and the chec
   await page.keyboard.press('ArrowRight');
   await expect(happy.getByRole('textbox')).toHaveValue('5.25');
   await expect(happy.getByRole('button', { name: 'Clear' })).toBeVisible();
-  await happy.getByRole('button', { name: `5.25, close: ${HAPPINESS}` }).click();
+  await happy.getByRole('button', { name: `Done, 5.25: ${HAPPINESS}` }).click();
   await expect(happy).not.toHaveClass(/is-open/);
   await expect(rowSays(page, HAPPINESS)).toHaveText('5.25');
 });
@@ -200,8 +274,8 @@ const barRow = (r: Locator) =>
   r.evaluate((el) => {
     const at = el.getBoundingClientRect();
     const tenth = (n: number) => Math.round(n * 10) / 10;
-    const boxes = [...el.querySelectorAll('.bar-number, .bar-number input, .bar-number button, .slide, .slide input')];
-    boxes.push(...el.querySelectorAll('.bar-row > button, .clear'));
+    const boxes = [...el.querySelectorAll('.bar-number, .bar-number input, .slide, .slide input, .slide-under *')];
+    boxes.push(...el.querySelectorAll('.bar-row > button, .clear, .row-done'));
     return {
       number: el.querySelector<HTMLInputElement>('.bar-number input')!.value,
       height: tenth(at.height),
@@ -252,6 +326,7 @@ test('20 quick taps on +1 make 20, with another value saved in the middle, and a
   for (let i = 0; i < 10; i++) await plusOne(page).click();
   await openRow(page, 'Time outdoors');
   await page.getByRole('button', { name: 'Increase Time outdoors' }).click();
+  await page.getByRole('button', { name: /^Done, .*: Time outdoors$/ }).click();
   const outside = (await rowSays(page, 'Time outdoors').textContent())!;
   for (let i = 0; i < 10; i++) await plusOne(page).click();
   await expect(coffee(page)).toHaveText('20');

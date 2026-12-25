@@ -23,7 +23,7 @@ import {
   type Seed,
 } from '../testing/fixtures';
 import { TEST_DEFS } from '../testing/definitions';
-import { box, lineOf, openRow, rowOf as card, says, type as typeIn } from '../testing/rows';
+import { box, finish, lineOf, openRow, rowOf as card, says, type as typeIn } from '../testing/rows';
 import { categoryId, levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import { addDays, longDate } from '../util';
@@ -199,8 +199,8 @@ test('opening a row stores nothing, and never says that nothing was answered; on
     expect(open()).toEqual([name]);
   }
   expect(document.getElementById('metrics')!.textContent).not.toMatch(/not (answered|rated|logged)|yet/i);
-  // Its cross closes it, and so does Esc, with the focus back on its button.
-  fireEvent.click(inRow('Sleep', 'Close: Sleep'));
+  // Done closes it, and so does Esc, with the focus back on its button.
+  fireEvent.click(inRow('Sleep', 'Done: Sleep'));
   expect(open()).toEqual([]);
   fireEvent.keyDown(box('Sleep'), { key: 'Escape' });
   expect(open()).toEqual([]);
@@ -301,6 +301,7 @@ test('amounts: a default shows in quiet text, − and + step from it, typing is 
   fireEvent.click(inRow('Coffee', 'Increase Coffee'));
   fireEvent.click(inRow('Coffee', 'Increase Coffee'));
   expect(box('Coffee').value).toBe('2');
+  finish('Coffee');
   expect(says('Coffee')).toBe('2 cups');
   fireEvent.click(inRow('Sleep', 'Decrease Sleep'));
   expect(box('Sleep').value).toBe('0'); // blank counts as 0, and min holds
@@ -328,7 +329,7 @@ test('amounts: a default shows in quiet text, − and + step from it, typing is 
   expect(says('Sleep')).toBe('8 h');
 });
 
-test('the check of an open row keeps what the day shows: a default, or the last value; nothing before that', async () => {
+test('Done, or the check, keeps what the day shows: a default, or the last value; nothing before that', async () => {
   seedStore({
     define: (rows) => void (versionOf(rows, 'screen').when_blank = 'last'),
     log: [logged('2026-12-05', { screen: 3.75 })],
@@ -340,10 +341,10 @@ test('the check of an open row keeps what the day shows: a default, or the last 
   expect(lineOf('Screen time')).toContain('from 5 Dec');
   expect(box('Screen time').value).toBe('');
   expect(box('Screen time').placeholder).toBe('3 h 45');
-  expect(card('Screen time').textContent).toContain('Last logged on 5 Dec.');
+  expect(card('Screen time').textContent).toContain('Last logged on 5 Dec. Press Done if it is still right');
   await save();
   expect(loggedDay('2026-12-08')).toBeUndefined();
-  fireEvent.click(inRow('Screen time', 'Keep 3 h 45: Screen time'));
+  fireEvent.click(inRow('Screen time', 'Done, keep 3 h 45: Screen time'));
   expect(card('Screen time').classList.contains('is-open')).toBe(false);
   fireEvent.click(inRow('Anger', 'Keep None: Anger'));
   await save();
@@ -351,9 +352,9 @@ test('the check of an open row keeps what the day shows: a default, or the last 
   expect(loggedDay('2026-12-08')?.values[metricId('anger')]?.level_id).toBe(levelId('anger', 'None'));
   // Kept, it is this day's answer: no longer "from".
   expect(lineOf('Screen time')).not.toContain('from');
-  // A row with nothing to keep only closes: a cross, not a check.
-  openRow('Sleep');
-  fireEvent.click(within(card('Sleep')).getByRole('button', { name: 'Close: Sleep' }));
+  // A row with nothing to keep only closes.
+  fireEvent.click(inRow('Sleep', 'Done: Sleep'));
+  expect(card('Sleep').classList.contains('is-open')).toBe(false);
   expect(loggedDay('2026-12-08')?.values[metricId('sleep')]).toBeUndefined();
 });
 
@@ -364,6 +365,7 @@ test('times take 3h45, 3:45 or 45m in the same box as any amount', async () => {
   typeIn('Screen time', '45m');
   expect(box('Screen time').value).toBe('45 min');
   typeIn('Screen time', '7:05');
+  finish('Screen time');
   expect(says('Screen time')).toBe('7 h 05');
   await save();
   expect(held('2026-12-08', 'screen')).toBeCloseTo(7 + 5 / 60, 2);
@@ -381,6 +383,35 @@ test('quick values: the user’s own usual ones, a press each; none for a metric
   await save();
   expect(held('2026-12-08', 'sleep')).toBe(7);
   expect(within(openRow('Coffee')).queryByRole('group', { name: 'Your usual values' })).toBeNull();
+});
+
+test('a quick value shows which one is chosen, and the row stays open for a change of mind', () => {
+  const nights = { '2026-12-02': 7, '2026-12-03': 7, '2026-12-04': 8, '2026-12-05': 6.5, '2026-12-06': 8 };
+  seedStore({ log: Object.entries(nights).map(([day, sleep]) => logged(day, { sleep })), repository: repo });
+  render(<LogView />);
+  const quick = () => within(openRow('Sleep')).getByRole('group', { name: 'Your usual values' });
+  expect(pressed(quick())).toEqual([]);
+  fireEvent.click(within(quick()).getByRole('button', { name: '7 h' }));
+  expect(pressed(quick())).toEqual(['7 h']);
+  expect(card('Sleep').classList.contains('is-open')).toBe(true);
+  fireEvent.click(inRow('Sleep', 'Increase Sleep'));
+  expect(pressed(quick())).toEqual([]);
+});
+
+test('an open amount says how its goal goes beside its number, and in the same words as closed', () => {
+  render(<LogView />);
+  const closed = lineOf('Sleep');
+  const line = () => card('Sleep').querySelector('.line')!;
+  expect(line().closest('.metric-panel')).toBeNull();
+  openRow('Sleep');
+  expect(line().closest('.goes')).toBeTruthy();
+  expect(lineOf('Sleep')).toBe(closed);
+  const bar = () => card('Sleep').querySelector<HTMLElement>('.goes-bar')!.style.getPropertyValue('--at');
+  const before = bar();
+  typeIn('Sleep', '10');
+  expect(Number(bar())).toBeGreaterThan(Number(before));
+  finish('Sleep');
+  expect(line().closest('.metric-panel')).toBeNull();
 });
 
 test('a bar waits in the middle and stores nothing until it is touched; Clear puts it back', async () => {
@@ -492,7 +523,7 @@ test('a category folds to one line once nothing in it is left to answer, its row
   await save();
   expect(countOf('body')).toBe('3 of 3');
   expect(isFolded('body')).toBe(false); // Sleep's row is still open: never under a finger
-  fireEvent.click(inRow('Sleep', /close: Sleep$/));
+  fireEvent.click(inRow('Sleep', /^Done, .*: Sleep$/));
   await save();
   expect(isFolded('body')).toBe(true);
   expect(category('body').querySelectorAll('.metric')).toHaveLength(0);
@@ -504,7 +535,7 @@ test('a category folds to one line once nothing in it is left to answer, its row
   expect(isFolded('body')).toBe(false);
   // Opened by hand it stays open, whatever is answered next; and Coffee, which starts at 0, never held it open.
   fireEvent.click(inRow('Coffee', 'Increase Coffee'));
-  fireEvent.click(inRow('Coffee', /close: Coffee$/));
+  fireEvent.click(inRow('Coffee', /^Done, .*: Coffee$/));
   await save();
   expect(isFolded('body')).toBe(false);
 });

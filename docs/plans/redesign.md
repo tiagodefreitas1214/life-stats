@@ -41,7 +41,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.3** Faults of the page and the window: the bar under the mouse, a card pressed while it turns, the window's size
 - [x] **S2.4** Faults of the look: buttons, fields, the second line, rows that cut their numbers, the calendar's numbers
 - [x] **S2.5** A database from another version
-- [ ] **S2.6a** Answering on the Log: ratings and amounts
+- [x] **S2.6a** Answering on the Log: ratings and amounts
 - [ ] **S2.6b** Answering on the Log: levels and two words
 - [ ] **S2.7** The Log's small drawings, and yes or no in Stats
 - [ ] **S2.8a** Amounts: the calculation
@@ -505,6 +505,21 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **“Start from zero” asks twice.** The second question says whether a copy was saved, and offers it again. The look and the
   language stay; everything else goes in one step that finishes whole or changes nothing.
 
+**S2.6a, answering on the Log: ratings and amounts**
+
+- **The mark under a bar** is drawn only when the goal is on the value itself: each day's, an average, or the days that
+  reach it. “Stay between” has two. A total, “none at all”, “every N days”, a goal off the bar and a day the goal doesn't
+  ask for have none. The number at an end gives way where the goal's words reach it.
+- **A typed amount says how its goal goes with the row's own line,** which moves under the slim bar while the row is open,
+  so the closed and the open row never say two things. A limit's bar fills with what is used; “stay between” is a point
+  along its zone.
+- **The metric's hint takes the line's place** under the name in that row. A +1 metric keeps the end of its row as it is,
+  so its hint and Clear are inside the panel.
+- **“Done” only closes,** since everything was saved as it changed. With a default or a kept last value it keeps it for the
+  day, as the check did. In dark its colour goes from 90% to 76%, not 72%, to keep its words at 4.5:1 while it is pointed at.
+- **A bar's number shows a dash** before it is touched, and nothing is stored.
+- **The outline of the number's field** is stronger inside an open row: over the panel's light it fell under 3:1.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -534,6 +549,16 @@ Each step adds its lines here as it is merged. How to start is under “To check
 3. Press “See the demo”, change something, then “Leave the demo”: you are back at the same screen.
 4. Press “Start from zero”, then “Continue”, then “Cancel”: nothing changed. Do it again with “Delete and start”: the
    welcome screen opens.
+
+**Answering: ratings and amounts (S2.6a)**
+
+1. In the Log, press “Rate” on Happiness: a dash, the bar's handle in the middle. Close it with Esc: still “Rate”.
+2. Open it again and drag the bar: the number changes with two decimals and nothing around it moves. Press “Done”.
+3. Open Diet: “goal 7” is marked under the bar.
+4. Open Focused study: press a quick value, then + and −. The slim bar and the words under it follow. Type a number and
+   press Enter: the row closes.
+5. Press Coffee's total: the same panel opens. +1 still adds one without opening anything.
+6. Open Weight: the slim bar shows where you are inside 70 to 75 kg.
 
 ## To check by hand, session 1
 
