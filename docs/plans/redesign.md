@@ -44,7 +44,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.6a** Answering on the Log: ratings and amounts
 - [x] **S2.6b** Answering on the Log: levels and two words
 - [x] **S2.7** The Log's small drawings, and yes or no in Stats
-- [ ] **S2.8a** Amounts: the calculation
+- [x] **S2.8a** Amounts: the calculation
 - [ ] **S2.8b** Amounts: the cards
 - [ ] **S2.8c** Amounts: the main chart
 - [ ] **S2.9** Months at a glance
@@ -114,6 +114,7 @@ The line of a goal is drawn only where it always agrees with the app's judgement
 - a goal that counts days, on an amount: the chart adds the amount, the goal counts days;
 - an amount asked for only on set weekdays: the app averages those days, and the chart adds them all;
 - a goal by year seen in a month, or by month in a year with a broken month;
+- a goal by month or by year over two picked dates that are not whole months or years;
 - a range where the goal changed kind, or the metric its way of measuring;
 - **a single month or year** where line and verdict really differ. Example: every week was met, but the month's own days
   add up to less than four weeks. The app says “met”, and the words say that every week was.
@@ -553,6 +554,22 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **The Log's small drawings with an amount** go from 0 to the most of the last 90 days. A curve goes from the lowest to the
   highest of them, and 90 days with one value are a level line in the middle.
 - **The low tone of Green & amber in light** is `#5b9672`, a little darker than the table's: that one was 2.98:1 on the page.
+
+**S2.8a, amounts: the calculation**
+
+- **What is asked is worked out in one place,** `metrics/total.ts`, for a range still running too: the days to come ask like
+  the others, a pause already planned takes its days off, and a day left blank asks for nothing. In a range that is over it
+  is exactly the number the app compares with, checked on random goals and days.
+- **A chart has one scale,** the one of the goal in force at the end of its range. With a goal for each day, or an average
+  by week, every weekly capsule is a day's average; otherwise it is what the week adds up to.
+- **An amount asked for on set weekdays** has its line on those days alone. Its weeks and months add everything up, with
+  no line.
+- **“Stay between”** is strong from the lower of its two numbers up. The band says the rest.
+- **A capsule with no line beside others that have one** stays pale, so it never looks like a goal reached. A month broken
+  by a pause is strong when the app says it was met.
+- **A yes or no by month** has what that month asks, 12 days for “3 days a week”, and its line goes where the app says
+  something else.
+- **All starts by day in a log's first 45 days,** and by month after that.
 
 ## To check by hand, session 2
 

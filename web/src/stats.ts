@@ -33,7 +33,14 @@ import {
   type MetricDef,
 } from './metrics/defs';
 import { goalKind, goalValue, inGoalUnit, judgedOver, whichDays, type Judged } from './metrics/goals';
-import { isJudgedByTotal, totalOver, type RangeTotal, type TotalState } from './metrics/total';
+import {
+  askedInAll,
+  isJudgedByTotal,
+  totalOver,
+  type AskedInAll,
+  type RangeTotal,
+  type TotalState,
+} from './metrics/total';
 import { isLimit } from './metrics/ring';
 import type { Reading } from './metrics/reading';
 import { convert } from './metrics/scale';
@@ -387,6 +394,26 @@ export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
   // Half of them are enough, so half of them close the ring.
   const reached = { value: met, asked: judged.length / 2, ideal: null, limit: false, from: 0 };
   return { ...base, text, status, open: false, reached };
+}
+
+/** The days of a range up to today, `from` to `to`, and the whole of it, `first` to `last`. */
+export interface WholeRange {
+  from: Day;
+  to: Day;
+  first: Day;
+  last: Day;
+}
+
+/** What a whole range asks of what a total or a yes or no adds up to in it (metrics/total.ts); null with no line for it. */
+export function askedOf(s: Shown, { from, to, first, last }: WholeRange): AskedInAll | null {
+  const now = today();
+  const judgeDay = to < now ? to : now;
+  const goal = goalOn(s.def, judgeDay);
+  const version = versionOn(s.def, judgeDay);
+  if (!goal || !version || !sameMeasurement(version, s.version)) return null;
+  const periods = inGoalUnit(s.def, overlapping(judgedOf(s.def).results, from, judgeDay), judgeDay);
+  const readings = readingsIn(s.def, from, judgeDay);
+  return askedInAll({ def: s.def, from, to: judgeDay, today: now, goal, version, periods, readings }, first, last);
 }
 
 /** "Not judged yet" while a period could still decide it, "Not judged" once all are over. */
