@@ -6,7 +6,9 @@
 //
 // Below the Repository, on the driver, as the import is (the plan round's question 2): the welcome's "Open the demo"
 // (startDemo, only on a 'new' database) and the demo's "Start my own" (startOwn, only on the demo), each one
-// transaction, after which the page reloads. Neither can touch a database of the user's: the check is here.
+// transaction, after which the page reloads. Neither can touch a database of the user's: the check is here. A database
+// of the user's made for another version gives way only to "Start from zero" (startAgain), which refuses one this
+// version can read; the page asks twice first (shell/OtherVersion.tsx).
 import type { Row, SqlDriver, Statement } from '../db/driver';
 import { DEMO_DAYS, demoDatabase, demoStatements } from '../demo';
 import { newDatabaseStatements, newInfo, readInfo } from '../model/database';
@@ -14,8 +16,10 @@ import { DAY_START, dayOf } from '../model/day';
 import { makeRows } from '../model/rows';
 import { insert, SCHEMA_VERSION } from '../model/schema';
 import type { DatabaseInfoRow, Origin } from '../model/types';
+import { settingRow } from '../model/settings';
 import { SETTING_OPTIONS } from '../settings/options';
 import { LocalRepository } from './local';
+import type { Settings } from './types';
 
 const MAX_DEMO_DAYS = 3650;
 const MAX_DEMO_METRICS = 200;
@@ -68,12 +72,12 @@ export async function openLocal(
   return repo;
 }
 
-/** Every table dropped: the start of a rebuild, in the transaction that writes the new one. */
+/** Every table (and view, should another version have one) dropped, in the transaction that writes the new one. */
 async function dropping(db: SqlDriver): Promise<Statement[]> {
-  const tables = await db.query<{ name: string }>(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+  const held = await db.query<{ type: string; name: string }>(
+    "SELECT type, name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'",
   );
-  return tables.map((t) => ({ sql: `DROP TABLE "${t.name}"` }));
+  return held.map((t) => ({ sql: `DROP ${t.type.toUpperCase()} "${t.name}"` }));
 }
 
 /**
@@ -116,6 +120,27 @@ export async function startOwn(db: SqlDriver, now = new Date()): Promise<void> {
     ...(await dropping(db)),
     ...newDatabaseStatements(info),
     ...(await kept(db, info, now.toISOString())),
+  ]);
+}
+
+/**
+ * "Start from zero", on a database made for another schema version: everything in it gives way to an empty one marked
+ * 'new', in one transaction, which either finishes or changes nothing. `look` is what the page shows now, since the old
+ * database's settings can't be read. Never on a database this version can read.
+ */
+export async function startAgain(db: SqlDriver, look: Settings, now = new Date()): Promise<void> {
+  const old = await readInfo(db);
+  if (!old || old.schema_version === SCHEMA_VERSION)
+    throw new StartRefused('Only a database this version can’t read is emptied this way.');
+  const info = newInfo('new', now.toISOString());
+  const rows = makeRows(info.profile_id, now.toISOString());
+  await db.batch([
+    ...(await dropping(db)),
+    ...newDatabaseStatements(info),
+    ...Object.entries(look).map(([key, value]) => {
+      const { table, row } = settingRow(rows, key, value);
+      return insert(table, row as never);
+    }),
   ]);
 }
 

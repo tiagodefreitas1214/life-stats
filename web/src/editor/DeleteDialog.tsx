@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import type { DeleteSummary } from '../repository/types';
+import { hasDataFiles } from '../backup/files';
 import { exportNow } from '../settings/YourData';
 import { DEFS } from '../data';
 import { changeCategoryNow, changeNow, eraseDay } from './lifecycle';
@@ -160,11 +161,13 @@ export function DeleteDialog({ open }: { open: DeleteOpen }) {
           </ul>
           {category ? <p>{t('deleting.moveFirst')}</p> : null}
           <p>{t('deleting.restoreUntil', { day })}</p>
-          <p className="del-export">
-            <button className="textbtn" type="button" onClick={() => void exportNow('json').then(setStatus)}>
-              {t('deleting.export')}
-            </button>
-          </p>
+          {hasDataFiles() ? (
+            <p className="del-export">
+              <button className="textbtn" type="button" onClick={() => void exportNow('json').then(setStatus)}>
+                {t('deleting.export')}
+              </button>
+            </p>
+          ) : null}
           {archived ? null : (
             <p className="hint">{t(category ? 'deleting.archiveCategoryHint' : 'deleting.archiveHint')}</p>
           )}

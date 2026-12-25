@@ -1,8 +1,9 @@
 // The line on every tab while the page shows the demo (step 5.13b): it says so, with "Start my own". That asks once,
 // in a dialog that also offers the export (someone may have used the demo as their real log), then removes the demo
 // below the Repository (repository/start.ts, which refuses on anything but the demo) and reloads on the welcome screen.
+// The demo in memory, seen beside data this version can't read, says what happens to its changes and has the way out.
 import { useRef, useState } from 'react';
-import { dataFiles } from '../backup/files';
+import { dataFiles, hasDataFiles } from '../backup/files';
 import { t } from '../i18n';
 import { Button } from '../parts/Button';
 import { exportNow } from '../settings/YourData';
@@ -12,6 +13,15 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function DemoLine({ reload = () => location.reload() }: { reload?: () => void }) {
   const [asking, setAsking] = useState(false);
+  if (!hasDataFiles())
+    return (
+      <div className="demoline" role="note">
+        <span>{t('demo.inMemory')}</span>
+        <button type="button" className="textbtn" onClick={reload}>
+          {t('demo.leave')}
+        </button>
+      </div>
+    );
   return (
     <div className="demoline" role="note">
       <span>{t('demo.line')}</span>

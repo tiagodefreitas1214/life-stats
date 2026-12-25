@@ -3,7 +3,8 @@
 // default look first). The copy is written whenever the settings are applied or saved.
 import { setLogList } from '../data';
 import { setLanguage } from '../i18n';
-import { ALL_SETTINGS, type Setting } from './options';
+import type { Settings } from '../repository/types';
+import { ALL_SETTINGS, SETTING_OPTIONS, type Setting } from './options';
 
 /** Where the copy of the look is kept: index.html reads the same key. */
 export const LOOK_KEY = 'life-stats.look';
@@ -31,6 +32,16 @@ export function applySettings(settings: Record<string, string>) {
   }
   setLogList(settings.logList);
   rememberLook();
+}
+
+/** The settings as <html> has them now, for a page whose own database can't be read: each only if it is one there is. */
+export function lookNow(): Settings {
+  return Object.fromEntries(
+    ALL_SETTINGS.flatMap(({ key, attr }) => {
+      const value = document.documentElement.getAttribute(attr);
+      return value !== null && SETTING_OPTIONS[key]?.includes(value) ? [[key, value]] : [];
+    }),
+  );
 }
 
 /** Keep the look as <html> has it now, for index.html to put back before the next first frame. */

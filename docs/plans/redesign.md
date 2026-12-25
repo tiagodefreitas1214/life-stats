@@ -40,7 +40,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.2** Tests that don't disturb each other
 - [x] **S2.3** Faults of the page and the window: the bar under the mouse, a card pressed while it turns, the window's size
 - [x] **S2.4** Faults of the look: buttons, fields, the second line, rows that cut their numbers, the calendar's numbers
-- [ ] **S2.5** A database from another version
+- [x] **S2.5** A database from another version
 - [ ] **S2.6a** Answering on the Log: ratings and amounts
 - [ ] **S2.6b** Answering on the Log: levels and two words
 - [ ] **S2.7** The Log's small drawings, and yes or no in Stats
@@ -494,6 +494,17 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **The numbers in the calendar of dots** are written only when every one fits.
 - **Fields changed only in dialogs** (the creator, History, Pause, Delete). Settings and Timeline are session 3.
 
+**S2.5, a database of another version**
+
+- **The screen has two titles,** for data from an earlier version and from a newer one. A demo, or an app with nothing in it,
+  is made new without asking, as before: only the user's own data gets this screen.
+- **The copy** holds every table the file has and every row, with its version number, in the same form as an export. This
+  version refuses to import it, and the screen says so before it is saved.
+- **The demo beside the old data** lives in memory: it offers no export, no import and no “Start my own”. The line at its
+  top says its changes are lost, and “Leave the demo” goes back to the screen.
+- **“Start from zero” asks twice.** The second question says whether a copy was saved, and offers it again. The look and the
+  language stay; everything else goes in one step that finishes whole or changes nothing.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -512,6 +523,17 @@ Each step adds its lines here as it is merged. How to start is under “To check
 3. In Stats choose “Compare with…”, then try the four palettes in Settings. Each name has the colour of its line.
 4. In Stats, the icon of the “Logging” card is as large as the others.
 5. Create a metric: its fields have an outline you can see.
+
+**Data of another version (S2.5)**
+
+1. With `npm run dev` running, open a private window at `localhost:5173/parts.html`, press F12, and in the Console paste
+   this, which makes a small made-up database there:
+   `const db = await (await import('/src/db/browser.ts')).browserDriver(); await db.batch((await import('/src/testing/otherVersion.ts')).otherVersionStatements(3)); await db.close()`
+2. Open `localhost:5173` in that window: “Your data is from an earlier version”. Press “Save a copy”: the file is in your
+   downloads.
+3. Press “See the demo”, change something, then “Leave the demo”: you are back at the same screen.
+4. Press “Start from zero”, then “Continue”, then “Cancel”: nothing changed. Do it again with “Delete and start”: the
+   welcome screen opens.
 
 ## To check by hand, session 1
 

@@ -1,4 +1,5 @@
-// A Repository that keeps everything in memory: the fake for tests. It holds the data model's rows for the metrics and
+// A Repository that keeps everything in memory: the fake for tests, and the demo shown beside a database this version
+// can't read (memoryDemo.ts), which must not be written to. It holds the data model's rows for the metrics and
 // what was logged, and saves a day and changes a metric with the same plans as LocalRepository (save.ts, edit.ts,
 // undo.ts), checked by the same rules (rules.ts); the contract tests in contract.test.ts hold both to them, and check
 // its rows with checkRows.
@@ -109,6 +110,9 @@ export interface MemoryData {
   deviceId?: string;
   values?: MetricValueRow[];
   increments?: MetricIncrementRow[];
+  /** The days on which something was logged that same day, and the metrics' history. */
+  sameDay?: LoggedDayRow[];
+  changes?: MetricChangeRow[];
   events?: TimelineEvent[];
   skipped?: Skip[];
   /** Whose data it is; the user's by default. */
@@ -121,10 +125,10 @@ export class MemoryRepository implements Repository {
   private readonly options: Record<string, readonly string[]>;
   private readonly profileId: string;
   private readonly deviceId: string;
-  private readonly changes: MetricChangeRow[] = [];
+  private readonly changes: MetricChangeRow[];
   private readonly values: MetricValueRow[];
   private readonly increments: MetricIncrementRow[];
-  private readonly sameDay: LoggedDayRow[] = [];
+  private readonly sameDay: LoggedDayRow[];
   private events: TimelineEvent[];
   private skipped: Skip[];
   private readonly eraseRequests: EraseRequestRow[] = [];
@@ -140,6 +144,8 @@ export class MemoryRepository implements Repository {
     this.deviceId = data.deviceId ?? newId();
     this.values = structuredClone(data.values ?? []);
     this.increments = structuredClone(data.increments ?? []);
+    this.sameDay = structuredClone(data.sameDay ?? []);
+    this.changes = structuredClone(data.changes ?? []);
     this.events = structuredClone(data.events ?? []);
     this.skipped = structuredClone(data.skipped ?? []);
   }

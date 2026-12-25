@@ -17,6 +17,7 @@ import {
 } from './options';
 import { chooseSetting, useSettingValues } from './choose';
 import { Metrics } from './Metrics';
+import { hasDataFiles } from '../backup/files';
 import { YourData } from './YourData';
 
 export function SettingsView() {
@@ -42,7 +43,7 @@ export function SettingsView() {
           </section>
         ))}
         <Metrics />
-        <YourData onStatus={(text) => setStatus(said(text))} />
+        {hasDataFiles() ? <YourData onStatus={(text) => setStatus(said(text))} /> : null}
       </div>
     </>
   );
