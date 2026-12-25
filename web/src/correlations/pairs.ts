@@ -205,59 +205,14 @@ export function catSpans(cols: Shown[]): { cat: CategoryWithSlot; n: number }[] 
   return spans;
 }
 
-/** Two yes/no habits: for days with and without the first, how many had the second, and the share. */
-export function twoByTwo(xs: number[], ys: number[]): { yes: number; no: number; pct: string }[] {
-  const count = (x: number, y: number) => xs.filter((v, i) => v === x && ys[i] === y).length;
-  return [1, 0].map((x) => {
-    const yes = count(x, 1),
-      all = yes + count(x, 0);
-    return { yes, no: all - yes, pct: all ? Math.round((yes / all) * 100) + '%' : '–' };
-  });
-}
-
-/** One pair, ready to describe: `a` is the grouping side, `b` the side described. */
-export interface PairFacts extends PairValues {
-  a: Shown;
-  b: Shown;
+/** One pair over the days both count, in its order: the days are told apart by `a`, and `b` is how they went. */
+export interface PairFacts extends PairValues, Pair {
   r: number | null;
+  /** 1: `a` is read on one day and `b` on the day after. */
   lag: number;
-  color: string;
-  /** The metric read on the earlier day. */
-  first: Shown;
-  second: Shown;
 }
 
-/**
- * One pair, ready to describe. For yes/no × number the yes/no metric becomes the grouping side.
- * With a lag, the label of the metric read on the other day says so.
- */
-export function pairFacts(ma: Shown, mb: Shown, cols: Columns, lagIn: number): PairFacts {
-  let a = ma,
-    b = mb,
-    lag = lagIn;
-  if (a.version.type !== 'bool' && b.version.type === 'bool') {
-    [a, b] = [b, a];
-    lag = -lag;
-  }
-  const { xs, ys, n, ds, ts } = pairValues(cols.of(a), cols.of(b), cols.days, lag);
-  const r = pearson(xs, ys);
-  const f: PairFacts = {
-    a,
-    b,
-    xs,
-    ys,
-    n,
-    r,
-    lag,
-    ds,
-    ts,
-    color: b.color,
-    first: lag < 0 ? b : a,
-    second: lag < 0 ? a : b,
-  };
-  if (lag) {
-    const word = (name: string) => t(lag > 0 ? 'corr.nextDayOf' : 'corr.dayBeforeOf', { name });
-    f.b = { ...b, name: word(b.name), short: word(b.short) };
-  }
-  return f;
+export function pairFacts({ a, b }: Pair, cols: Columns, lag: number): PairFacts {
+  const v = pairValues(cols.of(a), cols.of(b), cols.days, lag);
+  return { a, b, ...v, r: pearson(v.xs, v.ys), lag };
 }

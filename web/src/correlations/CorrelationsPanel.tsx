@@ -37,7 +37,16 @@ const pick: Pick = ({ a, b }) => {
   scrollToView(pair, under ? 'start' : 'nearest');
 };
 
-export function CorrelationsPanel({ from, to, version }: { from: string; to: string; version: number }) {
+interface Props {
+  from: string;
+  to: string;
+  /** The store's version. */
+  version: number;
+  /** Shows two metrics in the main chart, by id. */
+  onBoth: (metric: string, compare: string) => void;
+}
+
+export function CorrelationsPanel({ from, to, version, onBoth }: Props) {
   const { pair, lag, only } = useSyncExternalStore(subscribeCorr, getCorr);
   const language = useLanguage();
   const [grid, setGrid] = useState(false);
@@ -115,7 +124,7 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
           <Picks on={on} />
           {on ? (
             <div id="corr-detail" className="corrdetail">
-              <PairDetail pair={on} cols={all.cols} lag={lag} />
+              <PairDetail pair={on} cols={all.cols} lag={lag} onBoth={onBoth} />
             </div>
           ) : null}
         </div>

@@ -4,7 +4,6 @@
 // this version doesn't offer draws nothing.
 import { render } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { TipLayer } from '../charts/tip';
 import { LogView } from '../log/LogView';
 import { loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
@@ -54,7 +53,6 @@ test('on the Stats card and above its chart', () => {
   render(
     <>
       <StatsView open={true} />
-      <TipLayer />
     </>,
   );
   expect(iconBeside(document.querySelector('.statcard[data-key="' + metricId('sleep') + '"] .sc-head'))).not.toBeNull();

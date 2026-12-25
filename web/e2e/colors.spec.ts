@@ -105,6 +105,14 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
     all([face], [v('card')], GRAPHIC);
   }
   all([v('notice')], [v('card')], TEXT);
+  // A pair of metrics: the words on the half with more of the first (.pr-half in style.css), where it is strongest and
+  // where it ends, and the dot of each day.
+  all(
+    [v('text')],
+    (light ? [20, 10] : [34, 20]).map((n) => mix(v('main'), n, v('card'))),
+    TEXT,
+  );
+  all([mix(v('main'), 72, v('card'))], [v('card')], GRAPHIC);
   // Two metrics compared, on the chart's card: the second one's line, and its words.
   all([v('compared')], [v('card')], GRAPHIC);
   all([v('compared-words')], [v('card')], TEXT);

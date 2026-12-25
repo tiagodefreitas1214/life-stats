@@ -1,7 +1,18 @@
 // How your metrics move together, on the demo (docs/specs/design.md): the links in short sentences, any two metrics from
-// their lists, the pair kept in the address, and on a phone the pair brought into view.
+// their lists, the pair kept in the address, its three drawings read by mouse, keyboard and finger, both opened in the main
+// chart, and on a phone the pair brought into view.
 import type { Page } from '@playwright/test';
-import { expect, openView, test, useSettings } from './fixtures';
+import { expect, finger, mainChart, openView, test, useSettings } from './fixtures';
+
+const pair = (page: Page) => page.locator('#corr-detail');
+const drawing = (page: Page) => pair(page).getByRole('slider');
+const label = (page: Page) => pair(page).locator('.reading-label');
+
+/** Two metrics chosen by name from the two lists. */
+async function choosePair(page: Page, first: string, second: string) {
+  await page.locator('#corr-first').selectOption({ label: first });
+  await page.locator('#corr-second').selectOption({ label: second });
+}
 
 /** What goes past the panel's edges, the page's own width or the grid that scrolls aside. */
 const sideways = (page: Page) =>
@@ -38,6 +49,51 @@ test('a link picked, the two swapped, and one metric’s links alone; the addres
   await expect(second).toHaveValue(a);
 });
 
+test('a pair is said, compared in two groups and drawn three ways, read by mouse and by keyboard', async ({ page }) => {
+  await openView(page, 'stats');
+  await choosePair(page, 'Sleep', 'Energy');
+  await expect(pair(page).getByRole('heading', { level: 3 })).toContainText('Sleep');
+  await expect(pair(page).locator('.pr-half')).toHaveCount(2);
+  for (const view of ['Average', 'Each day', 'Over time']) {
+    await pair(page).getByRole('radio', { name: view }).check();
+    const chart = drawing(page);
+    await chart.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = (await chart.boundingBox())!;
+    for (const at of [0.1, 0.5, 0.95]) {
+      await page.mouse.move(x + width * at, y + height / 2);
+      await expect(label(page)).toBeVisible();
+      await expect(label(page)).toContainText('Energy');
+      const said = (await label(page).boundingBox())!;
+      expect(said.x).toBeGreaterThanOrEqual(0);
+      expect(said.x + said.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+    await page.mouse.move(0, 0);
+    await expect(label(page)).toBeHidden();
+    await chart.focus();
+    await page.keyboard.press('Home');
+    await expect(label(page)).toBeVisible();
+    const first = await chart.getAttribute('aria-valuetext');
+    await page.keyboard.press('ArrowRight');
+    await expect(chart).not.toHaveAttribute('aria-valuetext', first!);
+  }
+  // The drawing chosen stays for the next pair; a yes or no has a column for each answer.
+  await choosePair(page, 'Exercise', 'Water');
+  await expect(pair(page).getByRole('radio', { name: 'Over time' })).toBeChecked();
+  await pair(page).getByRole('radio', { name: 'Average' }).check();
+  await expect(pair(page).locator('.pr-under')).toHaveText('Without ExerciseWith Exercise');
+});
+
+test('both are opened in the main chart, the first one first', async ({ page }) => {
+  await openView(page, 'stats');
+  await choosePair(page, 'Sleep', 'Energy');
+  await pair(page).getByRole('button', { name: 'Open both in the main chart' }).click();
+  await expect(mainChart(page)).toBeInViewport();
+  const chart = page.locator('#chart-panel');
+  await expect(chart).toContainText('Sleep');
+  await expect(chart).toContainText('Energy');
+  await expect(page).toHaveURL(/metric=[^&]+&compare=[^&]+/);
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
@@ -55,5 +111,38 @@ test.describe('on a phone', () => {
     await page.locator('#corr-lag label').last().click();
     await expect(page.locator('#corr-findings li button').first()).toContainText('al día siguiente');
     expect(await sideways(page)).toEqual([]);
+  });
+
+  test('a finger reads the drawing, and every kind of pair fits in its three drawings', async ({ page }) => {
+    test.slow(); // seven pairs, three drawings of each
+    await useSettings(page, { textSize: 'large', language: 'es' });
+    await openView(page, 'stats');
+    const names = await page.locator('#corr-first option').allTextContents();
+    expect(names).toContain('Phone screen time');
+    const pairs = [
+      ['Sleep', 'Phone screen time'],
+      ['Phone screen time', 'Exercise'],
+      ['Exercise', 'Water'],
+      ['Alcohol', 'Sugary drinks'],
+      ['Sugary drinks', 'Alcohol'],
+      ['Weight', 'Alcohol'],
+      ['Energy', 'Weight'],
+    ] as const;
+    for (const [first, second] of pairs) {
+      await choosePair(page, first, second);
+      for (const view of await pair(page).getByRole('radio').all()) {
+        await view.check();
+        await expect(drawing(page)).toBeVisible();
+        expect([first, second, await sideways(page)]).toEqual([first, second, []]);
+      }
+    }
+    await pair(page).getByRole('radio', { name: 'Media' }).check();
+    await drawing(page).scrollIntoViewIfNeeded();
+    const { x, y, width, height } = (await drawing(page).boundingBox())!;
+    const one = await finger(page);
+    await one.to('touchStart', x + width * 0.3, y + height / 2);
+    await one.lift();
+    await expect(label(page)).toBeVisible();
+    await expect(label(page)).toContainText('Weight');
   });
 });

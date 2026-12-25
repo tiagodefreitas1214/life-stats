@@ -14,6 +14,7 @@ import { Patterns } from './Patterns';
 
 const TODAY = '2026-12-20'; // a Sunday
 const onChart = vi.fn<(def: MetricDef) => void>();
+const onBoth = vi.fn<(metric: string, compare: string) => void>();
 beforeEach(() => {
   fakeToday(TODAY);
   onChart.mockClear();
@@ -41,14 +42,14 @@ function seed(start: Day = '2026-01-05') {
   seedMetrics([study.m, sleep.m, walk.m, old.m], log);
   return { study: study.m, sleep: sleep.m, old: old.m };
 }
-const open = () => render(<Patterns version={1} today={TODAY} onChart={onChart} />);
+const open = () => render(<Patterns version={1} today={TODAY} onChart={onChart} onBoth={onBoth} />);
 const panel = () => document.getElementById('weekday-panel')!;
 const say = () => document.getElementById('weekday-say')!.textContent;
 const sure = () => document.getElementById('weekday-sure')!.textContent;
 const bar = (day: string) => within(panel()).getByRole('button', { name: new RegExp('^' + day) });
 const picked = () => within(panel()).getByRole<HTMLSelectElement>('combobox', { name: 'Metric' });
 const list = () => within(panel().querySelector<HTMLElement>('.wd-list')!);
-const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+const choose = (name: string) => fireEvent.click(within(panel()).getByRole('radio', { name }));
 
 test('it opens on all the days, on the metric with the clearest habit, and its weekday is the bright one', () => {
   seed();
@@ -123,13 +124,13 @@ test('every metric in a grid, by the same choice; a name shows it in the bars, a
 test('its range is its own; a metric with nothing in it says so and stays picked', () => {
   const { old } = seed();
   open();
-  choose('3 months');
+  fireEvent.click(screen.getByRole('radio', { name: '3 months' }));
   expect(sure()).toBe('A clear habit: more often on Tuesdays. 11 Tuesdays logged.');
   fireEvent.change(picked(), { target: { value: old.metric.id } });
   expect(say()).toBe('Nothing logged for Old in this range.');
   expect(panel().querySelector('.wd-bars')).toBeNull();
   expect(list().getAllByRole('button')).toHaveLength(2);
-  choose('All');
+  fireEvent.click(screen.getByRole('radio', { name: 'All' }));
   expect(say()).toMatch(/^Old is|^Old was/);
 });
 

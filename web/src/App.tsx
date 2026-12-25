@@ -2,7 +2,6 @@
 // views, and keeps the open tab in the address. Data that can't be read is said in a notice under the header.
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
-import { TipLayer } from './charts/tip';
 import { corrHashParts, startCorr } from './correlations/selection';
 import { DEFS, origin, setDefinitions, setEvents, setLog, setSameDayLogs, setSkipped, today } from './data';
 import { EditorHost } from './editor/Creator';
@@ -163,7 +162,6 @@ export function App({ repo }: { repo: Repository }) {
           );
         })}
       </main>
-      <TipLayer />
       <EditorHost />
       <NoticeBar />
     </>

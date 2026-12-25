@@ -12,6 +12,7 @@ import {
   chooseGran,
   chooseMetric,
   chooseMonth,
+  choosePair,
   chooseRange,
   comparedMetric,
   currentRange,
@@ -103,6 +104,14 @@ test('a month from Months at a glance opens that month of that metric', () => {
   expect(getPlace()).toMatchObject({ range: 'month', at: '2026-11-01', gran: null, metric: id('happy') });
   chooseMonth(defOf('happy'), '2026-12-01');
   expect(getPlace()).toMatchObject({ range: 'month', at: '' });
+});
+
+test('a pair from the links is charted, the first one first, on the range and grouping there are', () => {
+  chooseRange('month');
+  chooseGran('week');
+  choosePair(id('happy'), id('sleep'));
+  expect([chartedMetric()?.metric.id, comparedMetric()?.metric.id]).toEqual([id('happy'), id('sleep')]);
+  expect(getPlace()).toMatchObject({ range: 'month', gran: 'week' });
 });
 
 test('comparing a metric with itself compares with nothing', () => {
