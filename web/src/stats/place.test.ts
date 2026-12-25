@@ -12,17 +12,23 @@ import {
   chooseGran,
   chooseMetric,
   chooseMonth,
-  choosePreset,
+  chooseRange,
   comparedMetric,
   currentRange,
   forgetChartMetric,
   getPlace,
+  goToRange,
   openAround,
   startStatsPlace,
   statsHashParts,
+  stepFrom,
 } from './place';
 
 const id = metricId;
+const days = () => {
+  const { from, to } = currentRange();
+  return [from, to];
+};
 
 beforeEach(() => {
   fakeToday('2026-12-08'); // a Tuesday
@@ -31,7 +37,7 @@ beforeEach(() => {
 });
 
 test('it starts on this week, charting the first metric', () => {
-  expect(currentRange()).toEqual(['2026-12-07', '2026-12-08']);
+  expect(days()).toEqual(['2026-12-07', '2026-12-08']);
   expect(chartedMetric()?.metric.id).toBe(id('sleep'));
   expect(comparedMetric()).toBeNull();
   expect(statsHashParts()).toEqual(['range=week', 'metric=' + id('sleep')]);
@@ -51,36 +57,52 @@ test('unknown parts of the address are left out', () => {
 
 test('picked dates come back in order, kept within the log', () => {
   startStatsPlace({ view: 'stats', from: '2026-11-20', to: '2026-10-10' });
-  expect(currentRange()).toEqual(['2026-11-01', '2026-11-20']);
+  expect(days()).toEqual(['2026-11-01', '2026-11-20']);
   expect(statsHashParts()).toEqual(['from=2026-11-01', 'to=2026-11-20', 'metric=' + id('sleep')]);
 });
 
 test('a picked date is stored the way it is shown; while one is empty, the range shown stays', () => {
   chooseDates('2026-10-01', '2026-11-05');
   expect(getPlace()).toMatchObject({ range: 'custom', from: '2026-11-01', to: '2026-11-05' });
-  expect(currentRange()).toEqual(['2026-11-01', '2026-11-05']);
+  expect(days()).toEqual(['2026-11-01', '2026-11-05']);
   chooseDates('', '2026-11-05');
-  expect(currentRange()).toEqual(['2026-11-01', '2026-11-05']);
+  expect(days()).toEqual(['2026-11-01', '2026-11-05']);
 });
 
 test('a new range chooses the grouping again; Day / Week / Month and the selects change only their part', () => {
   chooseGran('month');
   chooseMetric(id('coffee'));
   expect(getPlace()).toMatchObject({ gran: 'month', metric: id('coffee') });
-  choosePreset('6m');
+  chooseRange('6m');
   expect(getPlace()).toMatchObject({ range: '6m', gran: null, metric: id('coffee') });
+});
+
+test('an arrow moves the range and nothing else, and the address comes back to the same one', () => {
+  chooseRange('month');
+  chooseGran('week');
+  chooseMetric(id('happy'));
+  goToRange(stepFrom(currentRange(), -1)!);
+  expect(getPlace()).toMatchObject({ range: 'month', at: '2026-11-01', gran: 'week', metric: id('happy') });
+  expect(days()).toEqual(['2026-11-01', '2026-11-30']);
+  const parts = statsHashParts();
+  expect(parts).toEqual(['range=month', 'at=2026-11-01', 'metric=' + id('happy'), 'gran=week']);
+  startStatsPlace({ view: 'stats', range: 'month', at: '2026-11-01' });
+  expect(days()).toEqual(['2026-11-01', '2026-11-30']);
+  // Back to the one still running: no first day in the address, so tomorrow it is still "this month".
+  goToRange(stepFrom(currentRange(), 1)!);
+  expect(statsHashParts()[1]).toBe('metric=' + id('sleep'));
+  expect(stepFrom(currentRange(), 1)).toBeNull();
+  // A day that isn't one is left out.
+  startStatsPlace({ view: 'stats', range: 'month', at: 'yesterday' });
+  expect(getPlace().at).toBe('');
 });
 
 test('a month from Months at a glance opens that month of that metric', () => {
   chooseGran('day');
-  chooseMonth(defOf('happy'), '2026-11-01', '2026-11-30');
-  expect(getPlace()).toMatchObject({
-    range: 'custom',
-    from: '2026-11-01',
-    to: '2026-11-30',
-    gran: null,
-    metric: id('happy'),
-  });
+  chooseMonth(defOf('happy'), '2026-11-12');
+  expect(getPlace()).toMatchObject({ range: 'month', at: '2026-11-01', gran: null, metric: id('happy') });
+  chooseMonth(defOf('happy'), '2026-12-01');
+  expect(getPlace()).toMatchObject({ range: 'month', at: '' });
 });
 
 test('comparing a metric with itself compares with nothing', () => {
@@ -109,9 +131,17 @@ test('a metric deleted while Stats is open is charted, compared and written in t
 test('a ring opens its metric alone, on the days around the open one, within the log', () => {
   startStatsPlace({ view: 'stats', range: '3m', metric: id('happy'), compare: id('coffee'), gran: 'month' });
   openAround(defOf('sleep'), '2026-12-08'); // 7 h or more a day
-  expect(getPlace()).toEqual({ range: 'week', from: '', to: '', gran: null, metric: id('sleep'), compare: '' });
+  expect(getPlace()).toEqual({
+    range: 'week',
+    at: '',
+    from: '',
+    to: '',
+    gran: null,
+    metric: id('sleep'),
+    compare: '',
+  });
   openAround(defOf('sleep'), '2026-11-03'); // a Tuesday; the log starts on Sunday 1 November
-  expect(currentRange()).toEqual(['2026-11-02', '2026-11-08']);
+  expect(days()).toEqual(['2026-11-02', '2026-11-08']);
   openAround(defOf('sleep'), '2026-11-01');
-  expect(currentRange()).toEqual(['2026-11-01', '2026-11-01']);
+  expect(days()).toEqual(['2026-11-01', '2026-11-01']);
 });

@@ -5,7 +5,7 @@
 // shows and two frames have passed, and the long tasks (over 50 ms) in that time. test/perf-reporter.mjs prints them
 // as one table and saves test-results/perf.json. Run only through `npm run perf`, on this computer: never in CI.
 import type { Page, TestInfo } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, range, test } from './fixtures';
 import { useLook } from './views';
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -171,22 +171,25 @@ test('switching tabs', async ({ page }, testInfo) => {
 test('Stats: ranges and grouping', async ({ page }, testInfo) => {
   await open(page, '#stats&range=3m', FIRST.stats!);
   const steps: [string, string][] = [
-    ['12 months', '#presets'],
-    ['All time', '#presets'],
-    ['Day', '#gran'],
-    ['Week', '#gran'],
-    ['Month', '#gran'],
-    ['3 months', '#presets'],
+    ['12 months', 'Range'],
+    ['All', 'Range'],
+    ['Day', 'Group by'],
+    ['Week', 'Group by'],
+    ['Month', 'Group by'],
+    ['3 months', 'Range'],
   ];
   const samples: Record<string, Sample[]> = Object.fromEntries(steps.map(([label]) => [label, []]));
   for (let i = 0; i < RUNS; i++) {
     for (const [label, scope] of steps) {
-      if (await page.locator(scope + ' button[aria-pressed="true"]', { hasText: label }).count()) continue;
-      samples[label]!.push(await timed(page, button(scope, label), pressed(scope, label)));
+      const group = `[role="radiogroup"][aria-label="${scope}"] label`;
+      if (await page.locator(group + ':has(:checked)', { hasText: label }).count()) continue;
+      samples[label]!.push(
+        await timed(page, { css: group, text: label }, { css: group + ':has(:checked)', text: label }),
+      );
     }
     if (i === 0) {
-      // the later rounds start from All time, so Day, Week and Month are timed on it too
-      await page.locator('#presets button', { hasText: 'All time' }).click();
+      // the later rounds start from all time, so Day, Week and Month are timed on it too
+      await range(page, 'All').click();
       await page.waitForTimeout(500);
     }
   }

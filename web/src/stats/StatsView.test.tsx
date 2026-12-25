@@ -14,7 +14,7 @@ import { logged, seedStore } from '../testing/fixtures';
 import { listDays } from '../util';
 import { metricId } from '../testing/local';
 import { statsLog } from './fixtures';
-import { chooseGran, chooseMetric, choosePreset, getPlace, startStatsPlace } from './place';
+import { chooseGran, chooseMetric, chooseRange, getPlace, startStatsPlace } from './place';
 import * as tables from './tables';
 import { StatsView } from './StatsView';
 
@@ -38,35 +38,101 @@ const open = () =>
       <TipLayer />
     </>,
   );
-const summary = () => document.getElementById('range-summary')?.textContent;
+/** The dates the range covers, as its button says them. */
+const dates = () => document.querySelector('.rangebar-dates')?.textContent;
+const range = (name: string) =>
+  within(screen.getByRole('radiogroup', { name: 'Range' })).getByRole('radio', { name }) as HTMLInputElement;
+const by = (name: string) =>
+  within(screen.getByRole('radiogroup', { name: 'Group by' })).getByRole('radio', { name }) as HTMLInputElement;
+const chart = () => screen.getByRole('slider');
+const lastMonth = () => {
+  fireEvent.click(range('Month'));
+  fireEvent.click(screen.getByRole('button', { name: 'Earlier' }));
+};
 const card = (key: string) => document.querySelector<HTMLElement>('.statcard[data-key="' + metricId(key) + '"]')!;
 
 test('nothing is drawn until the tab opens; then this week, charting the first metric', () => {
   const { rerender } = render(<StatsView open={false} />);
-  expect(document.getElementById('range-summary')).toBeNull();
+  expect(document.querySelector('.rangebar')).toBeNull();
   rerender(<StatsView open={true} />);
-  expect(summary()).toMatch(/^Monday, 7 December 2026 – Tuesday, 8 December 2026 · 2 days, 1 logged\./);
-  expect(screen.getByRole('button', { name: 'This week' }).getAttribute('aria-pressed')).toBe('true');
-  expect(screen.getByRole('img', { name: 'Sleep, hours, 2 days' })).toBeTruthy();
+  expect(dates()).toBe('This week');
+  expect(range('Week').checked).toBe(true);
+  expect(chart().getAttribute('aria-label')).toBe('Sleep, one place at a time');
+  expect(document.querySelector('.headline')!.textContent).toMatch(/^8 hThis week · a day on average, over 1 day/);
   expect(card('sleep').getAttribute('aria-pressed')).toBe('true');
   expect(saveHash).toHaveBeenCalled();
 });
 
-test('a preset changes the range; the chart picks its grouping again', () => {
+test('a range by its name; the chart picks its grouping again', () => {
   open();
-  fireEvent.click(screen.getByRole('button', { name: 'Week' }));
-  expect(getPlace().gran).toBe('week');
-  fireEvent.click(screen.getByRole('button', { name: 'Last month' }));
-  expect(summary()).toMatch(/^Sunday, 1 November 2026 – Monday, 30 November 2026 · 30 days, 29 logged\./);
+  fireEvent.click(range('Month'));
+  fireEvent.click(by('Week'));
+  expect(getPlace()).toMatchObject({ range: 'month', gran: 'week' });
+  fireEvent.click(range('3 months'));
+  expect(dates()).toBe('Oct – Dec 2026');
   expect(getPlace().gran).toBeNull();
-  expect(screen.getByRole('button', { name: 'Day' }).getAttribute('aria-pressed')).toBe('true');
+  expect(by('Day').checked).toBe(true);
 });
 
-test('dates picked by hand make a custom range', () => {
+test('the arrows go to the whole month before and back, and the range pressed again returns to today’s', () => {
   open();
-  fireEvent.change(document.getElementById('r-from')!, { target: { value: '2026-11-16' } });
-  expect(summary()).toMatch(/^Monday, 16 November 2026 – Tuesday, 8 December 2026/);
-  expect(screen.getByRole('button', { name: 'This week' }).getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(range('Month'));
+  expect(dates()).toBe('December 2026');
+  const arrow = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+  expect(arrow('Later').disabled).toBe(true);
+  fireEvent.click(arrow('Earlier'));
+  expect(dates()).toBe('November 2026');
+  expect(arrow('Earlier').disabled).toBe(true); // the data starts on 1 November
+  fireEvent.click(arrow('Later'));
+  expect(getPlace()).toMatchObject({ range: 'month', at: '' });
+  fireEvent.click(arrow('Earlier'));
+  fireEvent.click(range('Month'));
+  expect(dates()).toBe('December 2026');
+});
+
+test('dates picked by hand make a range of their own, in either order; one still empty changes nothing', () => {
+  open();
+  const button = document.querySelector('.rangebar-dates')!;
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  expect(document.getElementById('r-from')).toBeNull();
+  fireEvent.click(button);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  const box = (id: string) => document.getElementById(id) as HTMLInputElement;
+  expect([box('r-from').value, box('r-to').value]).toEqual(['2026-12-07', '2026-12-08']);
+  fireEvent.change(box('r-from'), { target: { value: '' } });
+  expect(dates()).toBe('This week');
+  fireEvent.change(box('r-from'), { target: { value: '2026-11-16' } });
+  expect(dates()).toBe('16 Nov – 8 Dec 2026');
+  expect([...document.querySelectorAll<HTMLInputElement>('.rangebar input:checked')].map((x) => x.value)).toEqual([
+    'day', // no named range is on
+  ]);
+  fireEvent.change(box('r-to'), { target: { value: '2026-11-10' } });
+  expect([box('r-from').value, box('r-to').value]).toEqual(['2026-11-10', '2026-11-16']);
+});
+
+test('from an event of the Timeline to today, or to another event', () => {
+  seedStore({
+    ...statsLog(),
+    events: [
+      { id: '1', day: '2026-11-10', title: 'Moved house', text: '', tags: [] },
+      { id: '2', day: '2026-11-20', title: 'New job', text: '', tags: [] },
+      { id: '3', day: '2026-11-20', title: '', text: 'First day at the office', tags: [] },
+    ],
+  });
+  open();
+  fireEvent.click(document.querySelector('.rangebar-dates')!);
+  const select = (id: string) => document.getElementById(id) as HTMLSelectElement;
+  // Newest first; two on one day are the same end of a range.
+  expect([...select('r-from-event').options].map((o) => o.text)).toEqual([
+    'Choose…',
+    '20 Nov · New job, First day at the office',
+    '10 Nov · Moved house',
+  ]);
+  fireEvent.change(select('r-from-event'), { target: { value: '2026-11-10' } });
+  expect(getPlace()).toMatchObject({ range: 'custom', from: '2026-11-10', to: '2026-12-08' });
+  fireEvent.change(select('r-to-event'), { target: { value: '2026-11-20' } });
+  expect(getPlace()).toMatchObject({ range: 'custom', from: '2026-11-10', to: '2026-11-20' });
+  expect(select('r-from-event').value).toBe('2026-11-10');
 });
 
 test('a click on a card charts that metric and brings the chart into view', () => {
@@ -74,57 +140,46 @@ test('a click on a card charts that metric and brings the chart into view', () =
   fireEvent.click(card('happy'));
   expect(card('happy').getAttribute('aria-pressed')).toBe('true');
   expect((document.getElementById('chart-metric') as HTMLSelectElement).value).toBe(metricId('happy'));
-  expect(screen.getByRole('img', { name: /^Happiness, rating \(0–10\)/ })).toBeTruthy();
+  expect(chart().getAttribute('aria-label')).toBe('Happiness, one place at a time');
   expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
 });
 
-test('comparing stacks a second chart, and yes/no habits can’t be shown day by day', () => {
+test('a second metric is on the same chart, each with its number and its own scale', () => {
   open();
+  fireEvent.click(range('Month'));
   fireEvent.change(document.getElementById('chart-compare')!, { target: { value: metricId('gym') } });
-  expect(screen.getAllByRole('img')).toHaveLength(2);
-  const day = screen.getByRole('button', { name: 'Day' }) as HTMLButtonElement;
-  expect(day.disabled).toBe(true);
-  expect(day.title).toBe('Yes/no habits are shown per week or month');
+  expect(chart().getAttribute('aria-label')).toBe('Sleep or Gym, one place at a time');
+  expect(document.querySelectorAll('.headline')).toHaveLength(2);
+  expect([...document.querySelectorAll('.axis-words')].map((x) => x.textContent)).toEqual([
+    'Sleep, hours',
+    'Gym, days done a week',
+  ]);
+  expect(document.querySelectorAll('path.curve:not(.is-dot)')).toHaveLength(2);
+  expect(document.querySelector('.guide')).toBeNull(); // no goal lines with two
+  expect(by('Day').disabled).toBe(false);
   expect(screen.getByRole('button', { name: 'Explain this pair' })).toBeTruthy();
-});
-
-test('the arrow keys walk the chart with the same tooltip as hovering', async () => {
-  open();
-  const chart = document.querySelector<HTMLElement>('.tschart')!;
-  chart.focus();
-  fireEvent.keyDown(chart, { key: 'ArrowRight' });
-  await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
-  const tip = screen.getByRole('tooltip', { hidden: true });
-  expect(tip.hidden).toBe(false);
-  expect(tip.textContent).toContain('Monday, 7 December 2026');
-  expect(tip.textContent).toContain('8 h');
-  expect(chart.querySelector('.guide')?.getAttribute('visibility')).toBe('visible');
-  fireEvent.keyDown(chart, { key: 'Escape' });
-  expect(tip.hidden).toBe(true);
-  expect(chart.querySelector('.guide')?.getAttribute('visibility')).toBe('hidden');
 });
 
 test('the table under the chart stays open when the chart is drawn again', () => {
   open();
-  const details = document.querySelector('#chart-table details') as HTMLDetailsElement;
+  const details = document.querySelector('#chart-table') as HTMLDetailsElement;
+  expect(details.querySelector('table')).toBeNull(); // its rows are made once it is opened
   details.open = true;
-  fireEvent.click(screen.getByRole('button', { name: 'Month' }));
-  expect(document.querySelector<HTMLDetailsElement>('#chart-table details')?.open).toBe(true);
-  expect(within(details).getByRole('columnheader', { name: 'Month' })).toBeTruthy();
+  fireEvent(details, new Event('toggle'));
+  expect(within(details).getByRole('columnheader', { name: 'Day' })).toBeTruthy();
+  fireEvent.click(range('Month'));
+  fireEvent.click(by('Week'));
+  expect(document.querySelector<HTMLDetailsElement>('#chart-table')?.open).toBe(true);
+  expect(within(details).getByRole('columnheader', { name: 'Week' })).toBeTruthy();
 });
 
-test('a month opens in the chart, as a custom range', () => {
+test('a month opens in the chart, as the month it is', () => {
   open();
-  fireEvent.click(screen.getByRole('button', { name: 'All time' }));
+  fireEvent.click(range('All'));
   fireEvent.click(screen.getByRole('button', { name: /^Happiness, November 2026:/ }));
-  // All time starts where the data does (the metrics' first day, 1 November), so its November starts there too.
-  expect(getPlace()).toMatchObject({
-    range: 'custom',
-    from: '2026-11-01',
-    to: '2026-11-30',
-    metric: metricId('happy'),
-  });
-  expect((document.getElementById('r-from') as HTMLInputElement).value).toBe('2026-11-01');
+  expect(getPlace()).toMatchObject({ range: 'month', at: '2026-11-01', metric: metricId('happy') });
+  expect(dates()).toBe('November 2026');
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
 });
 
 test('a day in Everything logged opens on the Log tab', async () => {
@@ -195,7 +250,7 @@ test('Everything logged is drawn again when what it shows can change, not for a 
   expect(drawnAgain()).toBe(true);
   expect(table()).toContain('Cafe');
   // The range.
-  act(() => choosePreset('month'));
+  act(() => chooseRange('month'));
   expect(drawnAgain()).toBe(true);
   // The language.
   try {
@@ -217,7 +272,7 @@ test('the screen has its name, and a plain link to Records', () => {
 
 test('"Days with nothing logged: 1 of 30" under the range, with the ones skipped whole, and a way to the days to fill in', async () => {
   open();
-  fireEvent.click(screen.getByRole('button', { name: 'Last month' }));
+  lastMonth();
   const line = () => document.getElementById('range-nothing');
   expect(line()!.textContent).toBe('Days with nothing logged: 1 of 30 Days to fill in');
   // The day with nothing logged, skipped whole: still nothing logged, and said apart, as it is no longer to fill in.
@@ -235,7 +290,7 @@ test('"Days with nothing logged: 1 of 30" under the range, with the ones skipped
 
 test('with something logged on every day of the range, the line is not there', () => {
   open();
-  fireEvent.click(screen.getByRole('button', { name: 'Last month' }));
+  lastMonth();
   const [quiet] = listDays('2026-11-01', '2026-11-30').filter((d) => !loggedAtAll(d));
   act(() => putLogDay(quiet!, logged(quiet!, { sleep: 7 })));
   expect(document.getElementById('range-nothing')).toBeNull();
@@ -246,7 +301,7 @@ test('the line counts only the days from where the data starts to yesterday, as 
   // This week: today isn't over, and Monday is logged, so there is no line.
   expect(document.getElementById('range-nothing')).toBeNull();
   // This year starts long before the data (1 November): only 1 November to yesterday count, and only the 1st is empty.
-  fireEvent.click(screen.getByRole('button', { name: 'This year' }));
+  fireEvent.click(range('Year'));
   expect(document.getElementById('range-nothing')!.textContent).toBe(
     'Days with nothing logged: 1 of 37 Days to fill in',
   );
@@ -256,6 +311,6 @@ test('on the first day of a new log, there is no line', () => {
   seedStore({ defs: { ...statsLog().defs!, start: '2026-12-08' }, log: [logged('2026-12-08', { sleep: 7 })] });
   open();
   expect(document.getElementById('range-nothing')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Last month' }));
+  lastMonth();
   expect(document.getElementById('range-nothing')).toBeNull();
 });

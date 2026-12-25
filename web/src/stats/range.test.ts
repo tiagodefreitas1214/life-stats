@@ -1,84 +1,178 @@
-// The Stats range: what each preset covers, the custom range kept within the log, and the period compared with.
-import { expect, test } from 'vitest';
+// The Stats range: what each name covers, the arrows, two dates kept within the log, its words, and the period it is
+// compared with.
+import { afterEach, describe, expect, test } from 'vitest';
+import { setLanguage } from '../i18n';
 import { periodOf } from '../metrics/calendar';
 import { goalOn } from '../metrics/defs';
 import { judgedOver } from '../metrics/goals';
+import type { Day } from '../model/types';
 import { everyGoal } from '../testing/goals';
 import { seedStore } from '../testing/fixtures';
-import { monthsBack, presetRange, previousRange, rangeAround, rangeSummary, shownRange } from './range';
+import { addDays, listDays } from '../util';
+import {
+  monthRange,
+  monthsBack,
+  previousRange,
+  rangeAround,
+  rangeLabel,
+  RANGES,
+  shownRange,
+  stepRange,
+  type NamedRange,
+  type RangeAt,
+  type RangeShown,
+} from './range';
 
 const TODAY = '2026-12-08'; // a Tuesday
+const START = '2025-03-14';
 
-test('each preset covers its days up to today', () => {
-  expect(presetRange('week', TODAY, '2026-01-01')).toEqual(['2026-12-07', TODAY]);
-  expect(presetRange('lastweek', TODAY, '2026-01-01')).toEqual(['2026-11-30', '2026-12-06']);
+const named = (range: NamedRange, at: Day | '' = ''): RangeAt => ({ range, at, from: '', to: '' });
+const dates = (from: Day | '', to: Day | ''): RangeAt => ({ range: 'custom', at: '', from, to });
+const shown = (at: RangeAt, today = TODAY, start = START): RangeShown => shownRange(at, today, start)!;
+const days = (r: RangeShown) => [r.from, r.to];
+
+afterEach(() => setLanguage('en'));
+
+test('each name covers its whole weeks, months or year, up to today', () => {
+  expect(shown(named('week'))).toMatchObject({
+    from: '2026-12-07',
+    to: TODAY,
+    first: '2026-12-07',
+    last: '2026-12-13',
+  });
   // On a Sunday this week is the whole of it, from its Monday.
-  expect(presetRange('week', '2026-12-13', '2026-01-01')).toEqual(['2026-12-07', '2026-12-13']);
-  expect(presetRange('month', TODAY, '2026-01-01')).toEqual(['2026-12-01', TODAY]);
-  expect(presetRange('lastmonth', TODAY, '2026-01-01')).toEqual(['2026-11-01', '2026-11-30']);
-  expect(presetRange('3m', TODAY, '2026-01-01')).toEqual(['2026-10-01', TODAY]);
-  expect(presetRange('6m', TODAY, '2026-01-01')).toEqual(['2026-07-01', TODAY]);
-  expect(presetRange('12m', TODAY, '2026-01-01')).toEqual(['2026-01-01', TODAY]);
-  expect(presetRange('year', TODAY, '2026-01-01')).toEqual(['2026-01-01', TODAY]);
-  expect(presetRange('all', TODAY, '2025-03-14')).toEqual(['2025-03-14', TODAY]);
+  expect(days(shown(named('week'), '2026-12-13'))).toEqual(['2026-12-07', '2026-12-13']);
+  expect(shown(named('month'))).toMatchObject({ from: '2026-12-01', to: TODAY, last: '2026-12-31' });
+  expect(days(shown(named('3m')))).toEqual(['2026-10-01', TODAY]);
+  expect(days(shown(named('6m')))).toEqual(['2026-07-01', TODAY]);
+  expect(days(shown(named('12m')))).toEqual(['2026-01-01', TODAY]);
+  expect(days(shown(named('year')))).toEqual(['2026-01-01', TODAY]);
+  expect(days(shown(named('all')))).toEqual([START, TODAY]);
+});
+
+test('one that is over is named by its first day; an address from the future is the one running', () => {
+  expect(days(shown(named('week', '2026-11-30')))).toEqual(['2026-11-30', '2026-12-06']);
+  expect(days(shown(named('month', '2026-02-01')))).toEqual(['2026-02-01', '2026-02-28']);
+  expect(days(shown(named('3m', '2025-12-01')))).toEqual(['2025-12-01', '2026-02-28']);
+  expect(days(shown(named('year', '2025-01-01')))).toEqual([START, '2025-12-31']);
+  expect(days(shown(named('month', '2027-02-01')))).toEqual(['2026-12-01', TODAY]);
 });
 
 test('months back cross the year', () => {
   expect(monthsBack('2026-02-15', 2)).toBe('2025-12-01');
 });
 
-test('the shown range never starts before the log or ends after today, and takes dates in either order', () => {
-  const base = { today: TODAY, start: '2026-11-01' };
-  expect(shownRange({ ...base, choice: '12m', from: '', to: '' })).toEqual(['2026-11-01', TODAY]);
-  expect(shownRange({ ...base, choice: 'custom', from: '2026-12-31', to: '2026-11-20' })).toEqual([
-    '2026-11-20',
-    TODAY,
-  ]);
-  expect(shownRange({ ...base, choice: 'custom', from: '2026-11-20', to: '' })).toBeNull();
+test('the days shown never start before the log or end after today, and two dates work in either order', () => {
+  const start = '2026-11-01';
+  expect(days(shown(named('12m'), TODAY, start))).toEqual([start, TODAY]);
+  expect(days(shown(dates('2026-12-31', '2026-11-20'), TODAY, start))).toEqual(['2026-11-20', TODAY]);
+  expect(shownRange(dates('2026-11-20', ''), TODAY, start)).toBeNull();
   // Both dates before the log: never a range that ends before it starts.
-  expect(shownRange({ ...base, choice: 'custom', from: '2026-01-01', to: '2026-02-01' })).toEqual([
-    '2026-02-01',
-    '2026-02-01',
-  ]);
+  expect(days(shown(dates('2026-01-01', '2026-02-01'), TODAY, start))).toEqual(['2026-02-01', '2026-02-01']);
 });
 
-test('each preset is compared with the period before it, in words', () => {
-  expect(previousRange('week', '2026-12-07', TODAY)).toEqual({
-    from: '2026-11-30',
-    to: '2026-12-01',
-    label: 'same days last week',
+describe('the arrows', () => {
+  const step = (at: RangeAt, by: -1 | 1, today = TODAY, start = START) =>
+    stepRange(shown(at, today, start), by, today, start);
+
+  test('from one still running, to the whole one before it, and back', () => {
+    expect(step(named('week'), -1)).toEqual(named('week', '2026-11-30'));
+    expect(step(named('month'), -1)).toEqual(named('month', '2026-11-01'));
+    expect(step(named('3m'), -1)).toEqual(named('3m', '2026-07-01'));
+    expect(step(named('6m'), -1)).toEqual(named('6m', '2026-01-01'));
+    expect(step(named('12m'), -1)).toEqual(named('12m', '2025-01-01'));
+    expect(step(named('year'), -1)).toEqual(named('year', '2025-01-01'));
+    // The one today is in has no first day of its own: it moves on with today.
+    expect(step(named('month', '2026-11-01'), 1)).toEqual(named('month'));
+    expect(step(named('3m', '2026-07-01'), 1)).toEqual(named('3m'));
   });
-  expect(previousRange('lastweek', '2026-11-30', '2026-12-06')?.label).toBe('the week before');
-  // This month: the same days of last month, cut at its end.
-  expect(previousRange('month', '2026-03-01', '2026-03-31')).toEqual({
+
+  test('off for all time, after today, and where the log hasn’t started', () => {
+    for (const by of [-1, 1] as const) expect(step(named('all'), by)).toBeNull();
+    for (const range of RANGES) expect(step(named(range), 1)).toBeNull();
+    expect(step(named('month'), -1, TODAY, '2026-12-01')).toBeNull();
+    expect(step(named('month'), -1, TODAY, '2026-11-30')).toEqual(named('month', '2026-11-01'));
+  });
+
+  test('two dates move by their own length, up to where there are days', () => {
+    expect(step(dates('2026-11-10', '2026-11-19'), -1)).toEqual(dates('2026-10-31', '2026-11-09'));
+    expect(step(dates('2026-11-10', '2026-11-19'), 1)).toEqual(dates('2026-11-20', '2026-11-29'));
+    // Ten days from 4 December would end after today: the last ten days there are.
+    expect(step(dates('2026-11-24', '2026-12-03'), 1)).toEqual(dates('2026-11-29', TODAY));
+    expect(step(dates('2025-03-18', '2025-03-27'), -1)).toEqual(dates(START, '2025-03-23'));
+    expect(step(dates('2026-11-10', TODAY), 1)).toBeNull();
+  });
+
+  test('walked back and forth from any day, no day is ever left out or shown twice', () => {
+    for (const today of ['2026-03-31', '2026-02-28', '2024-02-29', '2026-01-01', TODAY]) {
+      for (const range of RANGES) {
+        if (range === 'all') continue;
+        let r = shown(named(range), today);
+        const walked = [r];
+        for (let next; (next = stepRange(r, -1, today, START)); walked.push(r)) r = shown(next, today);
+        for (const [i, later] of walked.slice(0, -1).entries()) expect(addDays(walked[i + 1]!.to, 1)).toBe(later.from);
+        expect(walked.at(-1)!.from <= START || today < START).toBe(true);
+        const [first] = walked;
+        for (let next; (next = stepRange(r, 1, today, START));) r = shown(next, today);
+        expect(r).toEqual(first);
+      }
+    }
+  });
+});
+
+test('its days in a few words, in both languages', () => {
+  const label = (at: RangeAt) => rangeLabel(shown(at), TODAY);
+  expect(label(named('week'))).toBe('This week');
+  expect(label(named('week', '2026-11-30'))).toBe('Last week');
+  expect(label(named('week', '2026-11-23'))).toBe('23 – 29 Nov 2026');
+  expect(label(named('month'))).toBe('December 2026');
+  expect(label(named('3m'))).toBe('Oct – Dec 2026');
+  expect(label(named('3m', '2025-12-01'))).toBe('Dec 2025 – Feb 2026');
+  expect(label(named('year'))).toBe('2026');
+  expect(label(named('all'))).toBe('14 Mar 2025 – 8 Dec 2026');
+  expect(label(dates('2026-11-05', '2026-11-05'))).toBe('5 Nov 2026');
+  setLanguage('es');
+  expect(label(named('month'))).toBe('Diciembre de 2026');
+  expect(label(named('3m'))).toMatch(/^Oct.*dic.*2026$/);
+});
+
+test('each one is compared with the one before it: as many days while it runs, all of it once it is over', () => {
+  const prev = (at: RangeAt, today = TODAY) => previousRange(shown(at, today), today);
+  expect(prev(named('week'))).toEqual({ from: '2026-11-30', to: '2026-12-01', label: 'the same days last week' });
+  expect(prev(named('week', '2026-11-30'))).toEqual({
+    from: '2026-11-23',
+    to: '2026-11-29',
+    label: 'the week before',
+  });
+  // This month on its 31st: last month is shorter, so all of it.
+  expect(prev(named('month'), '2026-03-31')).toEqual({
     from: '2026-02-01',
     to: '2026-02-28',
-    label: 'same days last month',
+    label: 'the same days last month',
   });
-  expect(previousRange('lastmonth', '2026-11-01', '2026-11-30')).toMatchObject({
+  expect(prev(named('month', '2026-11-01'))).toEqual({
     from: '2026-10-01',
     to: '2026-10-31',
+    label: 'the month before',
   });
-  expect(previousRange('year', '2026-01-01', TODAY)).toMatchObject({
-    from: '2025-01-01',
-    label: 'same days last year',
+  expect(prev(named('3m'))).toEqual({
+    from: '2026-07-01',
+    to: '2026-09-07',
+    label: 'the same days of the 3 months before',
   });
-  expect(previousRange('custom', '2026-12-01', '2026-12-05')).toEqual({
+  expect(prev(named('year'))).toMatchObject({ from: '2025-01-01', label: 'the same days last year' });
+  expect(prev(dates('2026-12-01', '2026-12-05'))).toEqual({
     from: '2026-11-26',
     to: '2026-11-30',
-    label: 'previous 5 days',
+    label: 'the 5 days before',
   });
 });
 
-test('there is nothing to compare with for All time, or before the log started', () => {
-  expect(previousRange('all', '2026-11-01', TODAY)).toBeNull();
-  expect(previousRange('week', '2026-12-07', TODAY, '2026-12-01')).toBeNull();
-});
-
-test('the line under the range', () => {
-  expect(rangeSummary('2026-12-07', TODAY, 1)).toBe(
-    'Monday, 7 December 2026 – Tuesday, 8 December 2026 · 2 days, 1 logged. Each metric counts from its own first day.',
-  );
+test('there is nothing to compare with for all time, or before the log started', () => {
+  expect(previousRange(shown(named('all')), TODAY)).toBeNull();
+  expect(previousRange(shown(named('week')), TODAY, '2026-12-01')).toBeNull();
+  // The year before began before the log did: some of its days would only read as nothing.
+  expect(previousRange(shown(named('year')), TODAY, START)).toBeNull();
 });
 
 test('from a ring: the days around the open one that each goal the creator makes is read in', () => {
@@ -88,14 +182,14 @@ test('from a ring: the days around the open one that each goal the creator makes
   for (const goal of goals) {
     const by = goal.direction === 'none' ? 'none' : goal.every_days !== null ? 'every N days' : judgedOver(goal);
     const now = rangeAround(goal, TODAY, TODAY);
-    const past = rangeAround(goal, '2025-02-12', TODAY); // a Wednesday
+    const past = shown(rangeAround(goal, '2025-02-12', TODAY), TODAY, '2024-01-01'); // a Wednesday
     // Never less than what the goal is judged over, on the day that was open.
     if (goal.direction !== 'none') {
       const { start, end } = periodOf('2025-02-12', judgedOver(goal));
       expect([past.from <= start, past.to >= end]).toEqual([true, true]);
     }
-    const said = [now.range, past.from, past.to].join(' ');
-    found.set(by, (found.get(by) ?? new Set()).add(said));
+    expect(now.at).toBe(''); // the one still running
+    found.set(by, (found.get(by) ?? new Set()).add([now.range, past.from, past.to].join(' ')));
   }
   expect(Object.fromEntries([...found].map(([by, said]) => [by, [...said]]))).toEqual({
     day: ['week 2025-02-10 2025-02-16'],
@@ -107,7 +201,10 @@ test('from a ring: the days around the open one that each goal the creator makes
   });
 });
 
-test('from a small drawing, with no goal: the month; the one still running is its preset, today’s last day too', () => {
-  expect(rangeAround(null, '2026-12-01', TODAY)).toEqual({ range: 'month', from: '', to: '' });
-  expect(rangeAround(null, '2026-11-30', TODAY)).toEqual({ range: 'custom', from: '2026-11-01', to: '2026-11-30' });
+test('from a small drawing, with no goal: the month; and a month of Months at a glance, by any of its days', () => {
+  expect(rangeAround(null, '2026-12-01', TODAY)).toEqual(named('month'));
+  expect(rangeAround(null, '2026-11-30', TODAY)).toEqual(named('month', '2026-11-01'));
+  for (const day of listDays('2026-02-01', '2026-02-28'))
+    expect(monthRange(day, TODAY)).toEqual(named('month', '2026-02-01'));
+  expect(monthRange('2026-12-01', TODAY)).toEqual(named('month'));
 });

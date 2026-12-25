@@ -1,15 +1,19 @@
-// Whether there is room for two columns side by side: a laptop, or a tablet on its side. One place for the width, so
-// what a screen draws in two and what the header holds change together.
+// How much room the window has, in the two steps the screens are drawn for. One place for the widths, so what a screen
+// draws in two columns and what the header holds change together.
 import { useSyncExternalStore } from 'react';
 
-const WIDE = '(min-width: 1000px)';
-/** Null where the browser can't say (a test without it): one column. */
-const query = () => (typeof matchMedia === 'function' ? matchMedia(WIDE) : null);
+/** Null where the browser can't say (a test without it): neither wide nor a phone. */
+const mediaHook = (condition: string) => {
+  const query = () => (typeof matchMedia === 'function' ? matchMedia(condition) : null);
+  const subscribe = (listener: () => void): (() => void) => {
+    const media = query();
+    media?.addEventListener?.('change', listener);
+    return () => media?.removeEventListener?.('change', listener);
+  };
+  return (): boolean => useSyncExternalStore(subscribe, () => query()?.matches ?? false);
+};
 
-function subscribe(listener: () => void): () => void {
-  const wide = query();
-  wide?.addEventListener?.('change', listener);
-  return () => wide?.removeEventListener?.('change', listener);
-}
-
-export const useWide = (): boolean => useSyncExternalStore(subscribe, () => query()?.matches ?? false);
+/** Room for two columns side by side: a laptop, or a tablet on its side. */
+export const useWide = mediaHook('(min-width: 1000px)');
+/** A phone's width, where the bar is at the bottom (style.css). */
+export const usePhone = mediaHook('(max-width: 640px)');

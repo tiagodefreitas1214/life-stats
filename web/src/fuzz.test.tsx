@@ -35,8 +35,8 @@ import { Metrics } from './settings/Metrics';
 import { definitionsOf } from './repository/definitions';
 import { draftOf } from './repository/edit';
 import type { LoggedDay, Skip, TimelineEvent } from './repository/types';
-import { chooseDates, chooseGran, choosePreset, currentRange, getPlace, startStatsPlace } from './stats/place';
-import { OverTime } from './stats/OverTime';
+import { chartedOver, MainChart } from './stats/MainChart';
+import { chooseDates, chooseRange, currentRange, goToRange, startStatsPlace, stepFrom } from './stats/place';
 import { StatsView } from './stats/StatsView';
 import { fakeToday } from './testing/clock';
 import { memoryRepository } from './testing/fixtures';
@@ -441,7 +441,8 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
 
   test('Stats in short and long ranges, and one from before the data starts', () => {
     drawStats();
-    for (const preset of ['lastweek', 'month', '3m', 'all'] as const) act(() => choosePreset(preset));
+    act(() => goToRange(stepFrom(currentRange(), -1)!)); // the week before this one
+    for (const range of ['month', '3m', 'all'] as const) act(() => chooseRange(range));
     act(() => chooseDates(addDays(FIRST, -30), TODAY));
     expect(document.querySelectorAll('.statcard').length).toBeGreaterThan(0);
   });
@@ -467,21 +468,34 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
   // The chart alone: drawing the whole tab again for each metric takes a second in jsdom. Every metric's chart in each
   // grouping, split by the time it takes (a day's chart has 30 times a month's points): by day in four tests, by week
   // in two, by month in one, each a share of the metrics. The same drawings as one test, each well inside its 20 s at
-  // a slowed-down processor with every other file competing for it.
+  // a slowed-down processor with every other file competing for it. By day, half are on this month alone, where things
+  // done on days are one calendar and not a small month beside another.
   const PARTS = { day: 4, week: 2, month: 1 } as const;
   (['day', 'week', 'month'] as const).forEach((gran, g) => {
     for (let part = 0; part < PARTS[gran]; part++)
       test(`every metric’s chart over all its days, alone and compared, by ${gran} (${part + 1} of ${PARTS[gran]})`, () => {
-        startStatsPlace({ view: 'stats', range: 'all' });
-        const [from, to] = currentRange();
         const defs = DEFS!.metrics;
-        act(() => chooseGran(gran));
+        let rows = 0;
         defs.forEach((m, i) => {
           if (i % PARTS[gran] !== part) return;
+          startStatsPlace({ view: 'stats', range: gran === 'day' && i % 8 < 4 ? 'month' : 'all' });
+          const range = currentRange();
           // Alone and compared in turn, so every metric is drawn both ways.
-          const m2 = (i + g) % 2 ? defs[(i + 1) % defs.length]! : null;
-          render(<OverTime draw={1} from={from} to={to} place={getPlace()} m={m} m2={m2} />).unmount();
+          const m2 = Math.floor(i / 8 + g) % 2 ? defs[(i + 1) % defs.length]! : null;
+          const charted = chartedOver(range, m, m2, gran, false);
+          render(<MainChart range={range} charted={charted} prev={null} />);
+          // Read from its last place to its first, and its table opened.
+          const slider = document.querySelector('[role="slider"]');
+          if (slider) for (const key of ['ArrowLeft', 'ArrowLeft', 'Home', 'End']) fireEvent.keyDown(slider, { key });
+          const table = document.querySelector<HTMLDetailsElement>('#chart-table');
+          if (table) {
+            table.open = true;
+            fireEvent(table, new Event('toggle')); // jsdom says it later, once this test is over
+            rows += table.querySelectorAll('tbody tr').length;
+          }
+          cleanup();
         });
+        expect(rows).toBeGreaterThan(0);
       });
   });
 

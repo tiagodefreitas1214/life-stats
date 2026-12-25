@@ -83,7 +83,11 @@
       "below": "Muy por debajo del objetivo",
       "over": "Muy por encima del límite"
     },
-    "missed": "No alcanzado",
+    "missed": {
+      "below": "No alcanzado",
+      "over": "Por encima del límite",
+      "off": "Objetivo no cumplido"
+    },
     "neutral": "Registrado",
     "empty": "Sin datos",
     "open": "En curso"
@@ -159,11 +163,11 @@
     "soFarAtMost": "{{v}} por ahora, como mucho {{of}}",
     "averageSoFar": "Media de {{v}} por ahora",
     "nothingYet": "Nada todavía",
-    "slips_one": "{{count}} recaída",
-    "slips_other": "{{count}} recaídas",
-    "noSlips": "Sin recaídas",
-    "sinceSlip_one": "{{count}} día desde la última",
-    "sinceSlip_other": "{{count}} días desde la última"
+    "slips_one": "{{count}} desliz",
+    "slips_other": "{{count}} deslices",
+    "noSlips": "Sin deslices",
+    "sinceSlip_one": "{{count}} día desde el último",
+    "sinceSlip_other": "{{count}} días desde el último"
   },
   "stat": {
     "notTracked": "Aún sin registrar en este periodo",
@@ -182,16 +186,16 @@
   },
   "axis": {
     "level": "nivel",
-    "levelWeek": "días con alguno, por semana",
+    "levelWeek": "días por semana con alguno",
     "times": "veces",
-    "perDay": "{{unit}} por día",
+    "perDay": "{{unit}} al día",
     "perWeek": "{{unit}} por semana",
     "daysPerWeek": "días por semana",
     "daysDonePerWeek": "días hechos por semana",
     "hours": "horas",
-    "averagePerDay": "media de {{unit}} por día",
-    "rating": "valoración ({{min}}–{{max}})",
-    "averageRating": "valoración media ({{min}}–{{max}})"
+    "averagePerDay": "{{unit}} al día",
+    "rating": "{{min}} a {{max}}",
+    "averageRating": "media, {{min}} a {{max}}"
   },
   "value": {
     "amount": "{{v}} {{unit}}",
@@ -411,31 +415,53 @@
     "no": "{{name}}: no",
     "avg": "media {{v}}"
   },
-  "presets": {
-    "week": "Esta semana",
-    "lastweek": "La semana pasada",
-    "month": "Este mes",
-    "lastmonth": "El mes pasado",
+  "range": {
+    "label": "Periodo",
+    "week": "Semana",
+    "month": "Mes",
     "3m": "3 meses",
     "6m": "6 meses",
     "12m": "12 meses",
-    "year": "Este año",
-    "all": "Todo"
+    "year": "Año",
+    "all": "Todo",
+    "thisWeek": "Esta semana",
+    "lastWeek": "La semana pasada",
+    "earlier": "Antes",
+    "later": "Después",
+    "pick": "Elegir las fechas",
+    "from": "Desde",
+    "to": "Hasta",
+    "fromEvent": "Desde un evento",
+    "toEvent": "hasta un evento",
+    "anEvent": "Elegir…",
+    "today": "Hoy",
+    "groupBy": "Agrupar por",
+    "by": {
+      "day": "Día",
+      "week": "Semana",
+      "month": "Mes"
+    }
   },
   "previous": {
-    "week": "los mismos días de la semana pasada",
-    "lastweek": "la semana anterior",
-    "month": "los mismos días del mes pasado",
-    "lastmonth": "el mes anterior",
-    "year": "los mismos días del año pasado",
     "days_one": "el día anterior",
-    "days_other": "los {{count}} días anteriores"
+    "days_other": "los {{count}} días anteriores",
+    "same": {
+      "week": "los mismos días de la semana pasada",
+      "month": "los mismos días del mes pasado",
+      "months_one": "los mismos días del mes anterior",
+      "months_other": "los mismos días de los {{count}} meses anteriores",
+      "year": "los mismos días del año pasado"
+    },
+    "whole": {
+      "week": "la semana anterior",
+      "month": "el mes anterior",
+      "months_one": "el mes anterior",
+      "months_other": "los {{count}} meses anteriores",
+      "year": "el año anterior"
+    }
   },
   "stats": {
     "heading": "Estadísticas",
-    "summary": "{{from}} – {{to}} · {{days}}, {{logged}} registrados. Cada métrica cuenta desde su primer día.",
-    "from": "Desde",
-    "to": "Hasta",
     "everyMetric": "Todas las métricas en este periodo",
     "clickMetric": "Haz clic en una métrica para verla en el gráfico",
     "showInChart": "Mostrar {{name}} en el gráfico",
@@ -462,17 +488,7 @@
     "blank": "En blanco",
     "dayNotLogged": "Día sin registrar",
     "average7": "Media de 7 días {{v}}",
-    "atAverage": "justo en la media de este periodo",
-    "above": "{{v}} por encima de la media de este periodo",
-    "below": "{{v}} por debajo de la media de este periodo",
     "lowHigh": "mínimo {{lo}} · máximo {{hi}}",
-    "average": "Media de {{v}} en {{n}}",
-    "highest": "máximo: {{when}} ({{v}})",
-    "trend": "Media de 7 días",
-    "band": "día más bajo–más alto",
-    "weekend": "fin de semana",
-    "event": "evento de la cronología",
-    "rates": "Las tasas cuentan los días con valor: registrado, o el valor por defecto cuando termina el día.",
     "paused": "En pausa",
     "kept": "Sin registrar: el valor del {{date}} solo se muestra, no cuenta",
     "otherWay": "Medido de otra forma",
@@ -484,32 +500,78 @@
     "goalAtLeast": "objetivo {{v}} o más",
     "goalAtMost": "objetivo como mucho {{v}}",
     "goalBetween": "objetivo de {{low}} a {{high}}",
-    "atGoal": "{{hits}} de {{n}} en el objetivo o mejor",
     "undecided": "Sin decidir: falta responder un día obligatorio",
     "daysAt": "{{done}} de {{days}} con {{cond}}",
     "daysAtMost": "{{days}} con {{cond}} · objetivo como mucho {{limit}}",
-    "change": "cambio de medida",
     "otherWayBefore": "antes se medía de otra forma",
-    "rangeFrom": "{{min}}–{{max}} desde aquí"
+    "rangeFrom": "{{min}}–{{max}} desde aquí",
+    "goalFrom": "desde {{v}}",
+    "goalUpTo": "hasta {{v}}",
+    "last7": "Últimos 7 días: {{v}}",
+    "that": {
+      "week": "Esa semana: {{v}}",
+      "month": "Ese mes: {{v}}",
+      "year": "Ese año: {{v}}"
+    },
+    "notWhole": "No está completa, así que no está en la línea"
   },
-  "overTime": {
-    "heading": "A lo largo del tiempo",
-    "day": "Día",
-    "week": "Semana",
-    "month": "Mes",
-    "nothingFor": "Aún no hay nada registrado de {{names}} en este periodo.",
+  "mainchart": {
+    "heading": "Gráfico principal",
     "metric": "Métrica que mostrar",
     "compare": "Segunda métrica con la que comparar",
     "compareWith": "Comparar con…",
-    "groupBy": "Agrupar por",
-    "boolGran": "Los hábitos de sí/no se muestran por semana o por mes",
+    "nothingFor": "Aún no hay nada registrado de {{names}} en este periodo.",
+    "notYet": "{{names}}: aún sin registrar en este periodo.",
+    "reads": "{{names}}, punto por punto",
+    "soFar": "{{month}} por ahora",
+    "openDay": "Abrir en el Registro",
+    "startsOn": "Empieza el {{date}}, la primera entrada de {{what}}.",
+    "eitherMetric": "cualquiera de las dos métricas",
     "notEnough": "Todavía no hay suficientes días con ambas registradas para medir cómo se mueven juntas.",
     "sameDays": "En los mismos días muestran {{link}} (r = {{r}}, {{days}}).",
     "explain": "Explicar este par",
-    "startsOn": "Empieza el {{date}}, la primera entrada de {{what}}.",
-    "eitherMetric": "cualquiera de las dos métricas",
+    "otherWay": "{{name}} se medía de otra forma hasta el {{date}}: ver esos días",
     "table": "Mostrar como tabla",
-    "otherWay": "{{name}} se medía de otra forma hasta el {{date}}: ver esos días"
+    "edit": "Editar",
+    "editDay": "{{day}}: editar en el Registro"
+  },
+  "headline": {
+    "average": "de media al día, en {{days}}",
+    "total": "en total, {{v}}",
+    "best": "máximo {{days}}",
+    "sinceSlip": "desde el último desliz",
+    "without": "sin ningún desliz"
+  },
+  "legend": {
+    "label": "Qué significan las marcas",
+    "atLeast": {
+      "no": "Por debajo del objetivo",
+      "yes": "Objetivo cumplido"
+    },
+    "atMost": {
+      "no": "Por encima del límite",
+      "yes": "Dentro del límite"
+    },
+    "between": {
+      "no": "Fuera",
+      "yes": "Dentro"
+    },
+    "eachDay": "Cada día",
+    "spread": "Del día más bajo al más alto",
+    "kept": "Último valor, sin medir de nuevo",
+    "month": "El mes",
+    "monthAverage": "La media del mes",
+    "event": "De tu Cronología",
+    "change": "Medido de otra forma desde aquí",
+    "without": "Un día sin nada",
+    "none": "Nada",
+    "amount": "Cuanto más grande el punto, más",
+    "skipped": "Omitido",
+    "notAsked": "No se pide"
+  },
+  "daycal": {
+    "week": "La semana",
+    "soFar": "por ahora"
   },
   "months": {
     "heading": "Los meses de un vistazo",
@@ -1068,7 +1130,7 @@
       "idealHint": "Opcional: el mejor caso, más allá del objetivo. No llegar nunca cuenta como un fallo.",
       "noIdeal": "Sin ideal",
       "strict": "Estricto",
-      "strictHint": "La primera recaída rompe la racha. Si no, hace falta una segunda en 7 días, o una tercera en 30.",
+      "strictHint": "El primer desliz rompe la racha. Si no, hace falta un segundo en 7 días, o un tercero en 30.",
       "noneExample": "nada de tabaco, nada de alcohol",
       "way": {
         "higher": "más",

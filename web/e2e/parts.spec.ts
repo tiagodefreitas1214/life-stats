@@ -34,8 +34,7 @@ for (const palette of PALETTES) {
           els.flatMap((el) => {
             const { offsetHeight: high } = el as HTMLElement;
             if (el.matches('[type="radio"]') || !high) return [];
-            // A choice is drawn 38 px high inside its own 3 px of padding, which presses it too.
-            return high + (el.matches('label') ? 6 : 0) < 44 ? [`${el.outerHTML.slice(0, 90)}: ${high}`] : [];
+            return high < 44 ? [`${el.outerHTML.slice(0, 90)}: ${high}`] : [];
           }),
         );
         expect(small).toEqual([]);

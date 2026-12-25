@@ -28,7 +28,7 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.4d** Log: around the rows
 - [x] **R.4e** A new user's first days
 - [x] **R.5a** A month judged by its total
-- [ ] **R.5b** Stats: range and main chart
+- [x] **R.5b** Stats: range and main chart
 - [ ] **R.5c** Stats: cards and records
 
 Session 2: Months at a glance, By weekday, How your metrics move together, and what the check by hand found.
@@ -61,6 +61,9 @@ user's word.
 | 7 days | The small drawings of a metric without a goal |
 | Up to 2 metrics | The Log stays one column on a laptop, and nothing folds by itself |
 | A weekday logged twice | “By weekday” shows in Stats (the page's own rule before the redesign) |
+| 10 days | The main chart draws the 7-day average over the days (the page's own rule before the redesign) |
+| Up to three months, up to a year, longer | The main chart starts with days, with weeks or with months. In place of today's 45 and 200 days |
+| Six months | The longest range a phone draws day by day |
 
 ## Safety list: the Log and missing days
 
@@ -82,16 +85,16 @@ Every row must be reachable at the end of R.4e.
 
 ## Safety list: Stats and Records, the part of session 1
 
-- [ ] Chart over time, 7-day average, goal and ideal lines, events
-- [ ] Every range, with arrows and dates: week, month, 3, 6 and 12 months, this year, all time, two dates
-- [ ] Group by day, week or month
-- [ ] Compare two metrics, and explain the pair
-- [ ] Lowest and highest day as a band, weekends shaded
-- [ ] Reading one day: value, average, skipped, paused, left blank
-- [ ] A metric measured another way before: the mark and “show those days”
-- [ ] Show as table, with a way to edit each day
+- [x] Chart over time, 7-day average, goal and ideal lines, events
+- [x] Every range, with arrows and dates: week, month, 3, 6 and 12 months, this year, all time, two dates
+- [x] Group by day, week or month
+- [x] Compare two metrics, and explain the pair
+- [x] Lowest and highest day as a band, weekends shaded
+- [x] Reading one day: value, average, skipped, paused, left blank
+- [x] A metric measured another way before: the mark and “show those days”
+- [x] Show as table, with a way to edit each day
 - [ ] Card per metric: figure, goal, small chart, change against the period before, periods met
-- [ ] Days with nothing logged, and how many were skipped
+- [x] Days with nothing logged, and how many were skipped
 - [ ] Archived metrics, last, with the word
 - [ ] Best and worst day, week and month; days in a row; periods at the goal and the ideal
 - [ ] Slips, last time, days without, days by level, steadiest week, most in a week or month
@@ -286,7 +289,7 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **Which ranges:** a calendar month, its days so far, or 28 days or more. The first week of a month is read as a week,
   because “This month” and “This week” can then be the same days. A first month, cut where the data starts, is a month.
 - **A single day or week that wasn't reached is grey, “Not reached”,** as on the Log. Several of them, less than half
-  met, are amber. So are the days and weeks of the main chart that were missed: grey, until R.5b draws it again.
+  met, are amber. So are the days and weeks of the main chart that were missed.
 - **The words:** “Below the goal” and “Far below the goal”; for a limit, “Over the limit” and “Far over the limit”; for
   “stay between”, “every N days” and “none at all”, “Goal not met”.
 - **A limit of 0 is amber at most.** There is no half of nothing, and one day over shouldn't be red.
@@ -296,6 +299,56 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **A day that nobody was asked about** is said once: “2 days never answered”.
 - **The days of a yes or no asked for each day** are the total, so they aren't said again as periods.
 - **Too short to judge** (a metric that began 5 days before the month ended): “Not judged”, with no colour.
+
+**R.5b, the range and the main chart**
+
+*The range*
+
+- **All seven ranges stay in view,** also on a phone, where they take two lines. `design.md` proposed a small menu for 3,
+  6 and 12 months: a menu would hide the ones used most.
+- **Pressing the chosen range again** comes back to the one still running, from any earlier one.
+- **The change against the period before** compares the same days while a range still runs, also for 3, 6 and 12 months.
+- **Two picked dates** move by their own length. Where the data starts, the last step is shorter.
+- **“From an event”** goes up to today until the other end is picked too. Events on the same day are one choice.
+- **One month of Months at a glance** opens as that month, with its arrows, and no longer as two dates.
+
+*The line*
+
+- **By week, the line is each week's own value,** not a 4-week average: it is what the goal judges, and what the sketch
+  shows. By day an average is its 7-day line, from 10 days on.
+- **Weeks and months at the edge of a range are whole ones.** A week cut by the 1st of the month was read by half its
+  days. The week or month still running isn't on the line; reading it says “so far”.
+- **Days with no value** leave a thin dashed line across the gap. A metric that keeps its last value (a weight) has one
+  line, and its last value goes on as dots up to today.
+- **“Stay between”** is a band behind the line, with no soft shape. **A goal by month** gives the line one colour, and
+  each month a level bar, with its value and sign under it.
+- **With two metrics by day,** what is done on days is drawn as its last 7 days, never as single days.
+- **The words of the goal** are beside the lines on a laptop and on them on a phone.
+- **An axis stops at the limits of what can be logged:** no “−1:00” under an hour outdoors.
+
+*The calendar*
+
+- **The days of another month in the first and last week** are there, fainter, so each week's total adds up. The days to
+  come have their date and no mark.
+- **A week has a sign only for a goal by day or by week.** A goal by month has it on the month. The week still running
+  of a daily goal says “so far”, never good or bad.
+- **An amount** has its number inside the dot. **The lowest level** is a tiny dot where it is what a blank day means;
+  where it is an answer, it has its own ring.
+- **“None at all”** shows the days without as full dots and each slip as a ring. The number over the chart is the days
+  since the last slip.
+
+*Reading*
+
+- **“Open in the Log” shows once a day is held** by a press, a tap or the arrow keys: with only the mouse over the chart,
+  the label would run away from it. Escape, a press outside or the same day again lets it go.
+- **A day of a weekly goal** says how its week goes, never good or bad by itself.
+- **A limit that was passed** says “Over the limit” here too, not “Not reached”.
+- **The list of metrics** goes by category, each with its icon, the archived ones last. It is a real list of the browser
+  drawn in our look, so its keys, typing a name to find it and what a screen reader says are the browser's own. Where a
+  browser can't draw one (not the app's), it is the names alone. On a phone the second list goes under the first where
+  the two names don't fit side by side.
+- **In Spanish a slip is “desliz”** everywhere. It was “recaída”, which sounds like an illness.
+- **A name of 60 letters** is cut with “…” only over an axis, where there is half the width.
 
 ## To check by hand
 

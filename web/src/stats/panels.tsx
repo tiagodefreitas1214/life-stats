@@ -16,11 +16,7 @@ import { ArchivedMark } from '../components/ArchivedMark';
 import { NeedsMore } from './NeedsMore';
 
 /** Each metric month by month; a click opens that month of that metric in the chart. */
-export function MonthsPanel(p: {
-  from: string;
-  to: string;
-  onMonth: (def: MetricDef, from: string, to: string) => void;
-}) {
+export function MonthsPanel(p: { from: string; to: string; onMonth: (def: MetricDef, day: string) => void }) {
   const months = bucketsOf(p.from, p.to, 'month');
   if (months.length < 2) return <NeedsMore>{t('months.needTwo', { part: t('months.heading') })}</NeedsMore>;
   // Each metric as measured at the range's end, its values read once for every month.
@@ -82,7 +78,7 @@ export function MonthsPanel(p: {
                               className={'mcell s-' + c.status}
                               title={c.title}
                               aria-label={c.title}
-                              onClick={() => p.onMonth(s.def, b.days[0]!, b.days[b.days.length - 1]!)}
+                              onClick={() => p.onMonth(s.def, b.days[0]!)}
                             >
                               {c.status === 'empty' ? null : <StatusSign status={c.status} />}
                               {c.text}

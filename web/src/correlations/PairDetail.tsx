@@ -50,7 +50,7 @@ function Gauge({ r, ci }: { r: number; ci: [number, number] | null }) {
 /** One pair explained: what the log shows, how big and how sure, its chart, and what it could mean. */
 export function PairDetail({ cell, cols, lag }: { cell: Cell | null; cols: Columns; lag: number }) {
   if (!cell) {
-    return <p className="muted">{t('corr.needDays', { n: MIN_PAIR_DAYS, all: t('presets.all') })}</p>;
+    return <p className="muted">{t('corr.needDays', { n: MIN_PAIR_DAYS, all: t('range.all') })}</p>;
   }
   const f = pairFacts(cell.a, cell.b, cols, lag);
   const { a, b, xs, n, r } = f;

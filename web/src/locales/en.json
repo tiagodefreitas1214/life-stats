@@ -83,7 +83,11 @@
       "below": "Far below the goal",
       "over": "Far over the limit"
     },
-    "missed": "Not reached",
+    "missed": {
+      "below": "Not reached",
+      "over": "Over the limit",
+      "off": "Goal not met"
+    },
     "neutral": "Logged",
     "empty": "No data",
     "open": "In progress"
@@ -182,16 +186,16 @@
   },
   "axis": {
     "level": "level",
-    "levelWeek": "days with any, per week",
+    "levelWeek": "days a week with any",
     "times": "times",
-    "perDay": "{{unit}} per day",
-    "perWeek": "{{unit}} per week",
-    "daysPerWeek": "days per week",
-    "daysDonePerWeek": "days done per week",
+    "perDay": "{{unit}} a day",
+    "perWeek": "{{unit}} a week",
+    "daysPerWeek": "days a week",
+    "daysDonePerWeek": "days done a week",
     "hours": "hours",
-    "averagePerDay": "average {{unit}} per day",
-    "rating": "rating ({{min}}–{{max}})",
-    "averageRating": "average rating ({{min}}–{{max}})"
+    "averagePerDay": "{{unit}} a day",
+    "rating": "{{min}} to {{max}}",
+    "averageRating": "average, {{min}} to {{max}}"
   },
   "value": {
     "amount": "{{v}} {{unit}}",
@@ -411,31 +415,53 @@
     "no": "{{name}}: no",
     "avg": "avg {{v}}"
   },
-  "presets": {
-    "week": "This week",
-    "lastweek": "Last week",
-    "month": "This month",
-    "lastmonth": "Last month",
+  "range": {
+    "label": "Range",
+    "week": "Week",
+    "month": "Month",
     "3m": "3 months",
     "6m": "6 months",
     "12m": "12 months",
-    "year": "This year",
-    "all": "All time"
+    "year": "Year",
+    "all": "All",
+    "thisWeek": "This week",
+    "lastWeek": "Last week",
+    "earlier": "Earlier",
+    "later": "Later",
+    "pick": "Pick the dates",
+    "from": "From",
+    "to": "To",
+    "fromEvent": "From an event",
+    "toEvent": "to an event",
+    "anEvent": "Choose…",
+    "today": "Today",
+    "groupBy": "Group by",
+    "by": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    }
   },
   "previous": {
-    "week": "same days last week",
-    "lastweek": "the week before",
-    "month": "same days last month",
-    "lastmonth": "the month before",
-    "year": "same days last year",
-    "days_one": "previous {{count}} day",
-    "days_other": "previous {{count}} days"
+    "days_one": "the {{count}} day before",
+    "days_other": "the {{count}} days before",
+    "same": {
+      "week": "the same days last week",
+      "month": "the same days last month",
+      "months_one": "the same days of the month before",
+      "months_other": "the same days of the {{count}} months before",
+      "year": "the same days last year"
+    },
+    "whole": {
+      "week": "the week before",
+      "month": "the month before",
+      "months_one": "the month before",
+      "months_other": "the {{count}} months before",
+      "year": "the year before"
+    }
   },
   "stats": {
     "heading": "Stats",
-    "summary": "{{from}} – {{to}} · {{days}}, {{logged}} logged. Each metric counts from its own first day.",
-    "from": "From",
-    "to": "To",
     "everyMetric": "Every metric in this range",
     "clickMetric": "Click a metric to chart it",
     "showInChart": "Show {{name}} in the chart",
@@ -462,17 +488,7 @@
     "blank": "Left blank",
     "dayNotLogged": "Day not logged",
     "average7": "7-day average {{v}}",
-    "atAverage": "right at the average for this range",
-    "above": "{{v}} above the average for this range",
-    "below": "{{v}} below the average for this range",
     "lowHigh": "lowest {{lo}} · highest {{hi}}",
-    "average": "Average {{v}} over {{n}}",
-    "highest": "highest: {{when}} ({{v}})",
-    "trend": "7-day average",
-    "band": "lowest–highest day",
-    "weekend": "weekend",
-    "event": "timeline event",
-    "rates": "Rates count the days with a value: logged, or a default once the day is over.",
     "paused": "Paused",
     "kept": "Not logged: the value from {{date}} is only shown, not counted",
     "otherWay": "Measured another way",
@@ -484,32 +500,78 @@
     "goalAtLeast": "goal {{v}} or more",
     "goalAtMost": "goal at most {{v}}",
     "goalBetween": "goal {{low}} to {{high}}",
-    "atGoal": "{{hits}} of {{n}} at the goal or better",
     "undecided": "Undecided: a required day is still unanswered",
     "daysAt": "{{done}} of {{days}} at {{cond}}",
     "daysAtMost": "{{days}} at {{cond}} · goal at most {{limit}}",
-    "change": "measurement changed",
     "otherWayBefore": "measured another way before",
-    "rangeFrom": "{{min}}–{{max}} from here"
+    "rangeFrom": "{{min}}–{{max}} from here",
+    "goalFrom": "from {{v}}",
+    "goalUpTo": "up to {{v}}",
+    "last7": "Last 7 days: {{v}}",
+    "that": {
+      "week": "That week: {{v}}",
+      "month": "That month: {{v}}",
+      "year": "That year: {{v}}"
+    },
+    "notWhole": "Not a whole one, so it is not on the line"
   },
-  "overTime": {
-    "heading": "Over time",
-    "day": "Day",
-    "week": "Week",
-    "month": "Month",
-    "nothingFor": "Nothing logged for {{names}} in this range yet.",
+  "mainchart": {
+    "heading": "Main chart",
     "metric": "Metric to chart",
     "compare": "Second metric to compare with",
     "compareWith": "Compare with…",
-    "groupBy": "Group by",
-    "boolGran": "Yes/no habits are shown per week or month",
+    "nothingFor": "Nothing logged for {{names}} in this range yet.",
+    "notYet": "{{names}}: not tracked yet in this range.",
+    "reads": "{{names}}, one place at a time",
+    "soFar": "{{month}} so far",
+    "openDay": "Open in the Log",
+    "startsOn": "Starts on {{date}}, the first entry for {{what}}.",
+    "eitherMetric": "either metric",
     "notEnough": "Not enough days with both logged to measure how they move together yet.",
     "sameDays": "On the same days they show {{link}} (r = {{r}}, {{days}}).",
     "explain": "Explain this pair",
-    "startsOn": "Starts on {{date}}, the first entry for {{what}}.",
-    "eitherMetric": "either metric",
+    "otherWay": "{{name}} was measured another way until {{date}}: show those days",
     "table": "Show as table",
-    "otherWay": "{{name}} was measured another way until {{date}}: show those days"
+    "edit": "Edit",
+    "editDay": "{{day}}: edit it in the Log"
+  },
+  "headline": {
+    "average": "a day on average, over {{days}}",
+    "total": "in total, {{v}}",
+    "best": "best {{days}}",
+    "sinceSlip": "since the last slip",
+    "without": "without a slip"
+  },
+  "legend": {
+    "label": "What the marks mean",
+    "atLeast": {
+      "no": "Below the goal",
+      "yes": "Goal met"
+    },
+    "atMost": {
+      "no": "Over the limit",
+      "yes": "Within the limit"
+    },
+    "between": {
+      "no": "Outside",
+      "yes": "Inside"
+    },
+    "eachDay": "Each day",
+    "spread": "Lowest to highest day",
+    "kept": "Last value kept, not measured",
+    "month": "The month",
+    "monthAverage": "The month’s average",
+    "event": "From your Timeline",
+    "change": "Measured another way from here",
+    "without": "A day without",
+    "none": "None",
+    "amount": "The bigger the dot, the more",
+    "skipped": "Skipped",
+    "notAsked": "Not asked for"
+  },
+  "daycal": {
+    "week": "The week",
+    "soFar": "so far"
   },
   "months": {
     "heading": "Months at a glance",

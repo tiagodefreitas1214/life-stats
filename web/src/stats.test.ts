@@ -2,9 +2,19 @@
 // percentage on today's range, an average kept apart on each side of a unit of another size, and a goal judged in its
 // own periods close up, and by its total over a month or longer (ADR 0022; the rule itself: metrics/total.test.ts).
 import { beforeEach, expect, test } from 'vitest';
-import { changesIn, goalSummary, measuredBefore, shownOf, statOf, type Shown } from './stats';
-import { chartSeries } from './stats/series';
-import { bucketsOf, dayValues } from './stats';
+import {
+  bucketsOf,
+  changesIn,
+  dayValues,
+  goalSummary,
+  measuredBefore,
+  shownOf,
+  statOf,
+  statusWord,
+  type Shown,
+} from './stats';
+import { readDay } from './stats/read';
+import { seriesOf } from './stats/series';
 import { monthCell } from './stats/tables';
 import { fakeToday } from './testing/clock';
 import { seedMetrics } from './testing/fixtures';
@@ -208,8 +218,8 @@ test('a rating across a new range is averaged by percentage and shown on the ran
     { day: '2026-12-01', otherWay: false, label: '0–10 from here' },
   ]);
   expect(measuredBefore(s, '2026-11-29', '2026-12-02')).toBeNull(); // a new range still compares
-  const series = chartSeries(s, bucketsOf('2026-11-29', '2026-12-02', 'day'), 'day');
-  expect(series.pts.map((p) => p.v)).toEqual([5, 10, 5, 10]);
+  const series = seriesOf(s, '2026-11-29', '2026-12-02', 'day', '2026-11-29');
+  expect(series.line).toEqual([5, 10, 5, 10]);
   expect(series.changes.map((c) => c.i)).toEqual([2]);
 });
 
@@ -233,7 +243,18 @@ test('an average is kept apart on each side of a unit of another size; the chart
     { day: '2026-12-01', otherWay: true, label: 'measured another way before' },
   ]);
   expect(measuredBefore(now, '2026-11-29', '2026-12-02')).toEqual({ from: '2026-11-29', to: '2026-11-30' });
-  const series = chartSeries(now, bucketsOf('2026-11-29', '2026-12-02', 'day'), 'day');
-  expect(series.pts.map((p) => p.v)).toEqual([null, null, 2500, 1500]);
-  expect(series.pts[0]?.valueStr).toBe('Measured another way');
+  const series = seriesOf(now, '2026-11-29', '2026-12-02', 'day', '2026-11-29');
+  expect(series.line).toEqual([null, null, 2500, 1500]);
+  expect(readDay(now, '2026-11-29').value.text).toBe('Measured another way');
+});
+
+test('a goal that is missed says which way: a limit passed was never "not reached"', () => {
+  expect((['below', 'over', 'off'] as const).map((side) => statusWord('missed', false, side))).toEqual([
+    'Not reached',
+    'Over the limit',
+    'Goal not met',
+  ]);
+  // Going on, or met: the side says nothing.
+  expect(statusWord('missed', true, 'over')).toBe(statusWord('missed', true, 'below'));
+  expect(statusWord('ok', false, 'over')).toBe('Goal met');
 });

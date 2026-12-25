@@ -30,6 +30,11 @@ Every notable change to Life Stats, newest first. The format follows
 - In Stats, a calendar month or longer is judged by its total: with 3 days a week, 12 days meet the month, however they
   were spread. The text gives the total first, then the weeks. Below the goal is amber, and half of it or less is red. A
   day or a week is still judged alone, and streaks and records don't change.
+- Stats has a new range bar: a week, a month, 3, 6 or 12 months, a year, all time or two dates, which can be two events of
+  the Timeline. Its arrows go to the period before and after.
+- The main chart is drawn again. The line is pale below the goal and full once it is met; what is done on days is a
+  calendar with a dot per day; two metrics share one chart. A day is read with the mouse, a finger or the arrow keys, and
+  opens in the Log.
 - The day starts at 4:00 for everyone: a log at 1:00 still counts for the day before.
 - Drawn icons in place of typed symbols. An important metric has a pin: the star is only for a goal's ideal.
 - The gamepad, monitor and timer icons show the lines they were missing.
