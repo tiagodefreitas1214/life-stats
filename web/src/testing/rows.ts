@@ -24,7 +24,13 @@ export function type(name: string, value: string): void {
   fireEvent.blur(input);
 }
 
-/** What the end of the row says: "+ Add" is "Add", an answer "7.5 h", a +1 metric's its total. */
+/** Closes an open number with its Done. */
+export function finish(name: string): void {
+  const done = rowOf(name).querySelector<HTMLElement>('.row-done');
+  if (done) fireEvent.click(done);
+}
+
+/** What the end of the row says, closed: "+ Add" is "Add", an answer "7.5 h", a +1 metric's its total. */
 export const says = (name: string): string | null =>
   rowOf(name).querySelector('.answer :is(.btn-row, .tap-total)')?.textContent ?? null;
 

@@ -1,18 +1,21 @@
 // How a metric is answered on its row of the Log (design.md, "Answering on the Log"), as measured on the open day. RowEnd
-// is what the row ends in: one tap (a tick, +1), two words, or a button that opens the row; RowPanel is what opens: a
-// bar, the number to type with its − and +, or a button for each value or level. Each shows what `shown` holds and
-// reports an answer through `onChange`; saving is the session's job. A default or a kept last value is only shown: the
-// check keeps it for the day, and nothing is stored before that.
+// is what the row ends in: one tap (a tick, +1), two words, or a button that opens the row, and Clear once a number is
+// open; RowPanel is what opens, across the row: a large number over its bar, a number to type between − and +, or a
+// button for each value or level. Each shows what `shown` holds and reports an answer through `onChange`; saving is the
+// session's job. A default or a kept last value is only shown: Done (or the check) keeps it for the day, and nothing is
+// stored before that.
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n';
+import type { Ring } from '../metrics/ring';
 import type { MetricVersionRow } from '../model/types';
 import { Bar } from '../parts/Bar';
 import { Button, IconButton } from '../parts/Button';
-import { Chip, Tick } from '../parts/choices';
-import { RowButton, TapButtons, type Widest } from '../parts/RowButton';
+import { Tick } from '../parts/choices';
+import { RowButton, TapButtons } from '../parts/RowButton';
 import { tidy } from '../repository/save';
 import type { Answer } from '../repository/types';
-import { fmt, inputNumber, isHM, numShort, parseNumber } from '../util';
+import { decimalsNeeded, fmt, inputNumber, isHM, numShort, parseNumber } from '../util';
+import { barGoal, goalBarOf } from './goalBar';
 import {
   answerWords,
   clamp,
@@ -68,16 +71,11 @@ export function RowEnd(p: AnswerProps) {
     open,
     onClick: open ? () => keepAndClose(p) : p.onOpen,
   };
-  if (!open || how === 'words' || how === 'levels' || how === 'values') return <RowButton {...button} />;
-  if (how === 'bar') return <BarNumber {...p} />;
-  return (
-    <WhileTyping version={card.version} value={shown.value ?? shown.hint?.value ?? 0}>
-      {(widest) => <RowButton {...button} widest={widest} />}
-    </WhileTyping>
-  );
+  // An open number is in the panel, with Done under it: here is what takes it back.
+  return open && clears(how) ? <Clear {...p} /> : <RowButton {...button} />;
 }
 
-/** The check of an open row. What a day with nothing logged shows (a default, the last value) is kept for this day. */
+/** The check of an open row, and Done. What a day with nothing logged shows (a default, the last value) is kept for this day. */
 function keepAndClose({ shown, onPick, onClose }: AnswerProps) {
   const { hint } = shown;
   if (isAnswered(shown) || !hint) return onClose();
@@ -85,20 +83,14 @@ function keepAndClose({ shown, onPick, onClose }: AnswerProps) {
   return hint.value !== null ? onPick({ value: hint.value }) : onClose();
 }
 
-/** The room a number keeps while it changes: a digit more than it opened with, and more only if it needs it. */
-function WhileTyping({
-  version,
-  value,
-  children,
-}: {
-  version: MetricVersionRow;
-  value: number;
-  children: (widest: Widest) => ReactNode;
-}) {
+/** The room a typed number keeps while it changes, in letters: with its step's decimals, and more only once it needs it. */
+function useRoom(v: MetricVersionRow, value: number): number {
   const now = digitsOf(value);
-  const [digits, setDigits] = useState(Math.max(2, now + 1));
+  const [digits, setDigits] = useState(now);
   if (now > digits) setDigits(now);
-  return children(widestAmount(version, version.max === null ? digits : digitsOf(version.max)));
+  const decimals = Math.min(3, Math.max(v.decimals ?? 0, decimalsNeeded(stepOf(v))));
+  const widest = widestAmount({ ...v, unit: isHM(v) ? v.unit : null, decimals }, digits);
+  return Math.max(...widest.map((s) => s.length));
 }
 
 /** One tap is a yes, another takes it back: the no of a day without one is worked out, never stored. */
@@ -181,36 +173,23 @@ function Taps({ card, shown, tapping, open, onOpen, onClose, onChange }: AnswerP
   );
 }
 
-/** While a bar is open: its number, large enough to read as the bar moves, which can be typed too, and the check. */
+/**
+ * The number of an open bar, large and in the middle, which can be typed too. It always has its step's decimals, in
+ * figures of one width, in a box as wide as the range's widest end: nothing moves as the bar does. "/ 10" says what a
+ * rating is out of; an amount has its unit.
+ */
 function BarNumber(p: AnswerProps) {
-  const { card, shown } = p;
-  const v = card.version;
-  const answered = isAnswered(shown) || shown.hint !== null;
+  const v = p.card.version;
+  const unit = v.unit && !isHM(v) ? v.unit : null;
+  const room = Math.max(...readoutEnds(v).map((s) => s.length));
   return (
-    <span className="btn-soft bar-number">
-      <NumberBox
-        {...p}
-        text={(n) => readout(v, n)}
-        // As wide as the range's widest end, so nothing beside it moves as the bar does.
-        style={{ width: `calc(${Math.max(...readoutEnds(v).map((s) => s.length))}ch + 14px)` }}
-      />
-      {v.unit && !isHM(v) ? (
+    <span className="bar-number" style={{ '--room': room } as CSSProperties}>
+      <NumberBox {...p} text={(n) => readout(v, n)} nothing="–" />
+      {v.type === 'scale' || unit ? (
         <span className="unit" data-user-text>
-          {v.unit}
+          {v.type === 'scale' ? '/ ' + fmt(v.max ?? 10) + (unit ? ' ' + unit : '') : unit}
         </span>
       ) : null}
-      <IconButton
-        icon={answered ? 'check' : 'x'}
-        className="plus"
-        label={
-          isAnswered(shown)
-            ? t('row.done', { answer: readout(v, shown.value!), metric: card.def.metric.name })
-            : shown.hint?.value != null
-              ? t('row.keep', { answer: readout(v, shown.hint.value), metric: card.def.metric.name })
-              : t('row.close', { metric: card.def.metric.name })
-        }
-        onClick={() => keepAndClose(p)}
-      />
     </span>
   );
 }
@@ -226,20 +205,18 @@ function NumberBox({
   onChange,
   onClose,
   text,
-  className,
-  style,
-}: AnswerProps & { text: (n: number) => string; className?: string; style?: CSSProperties }) {
+  nothing = '',
+}: AnswerProps & { text: (n: number) => string; /** Shown with no value and no default. */ nothing?: string }) {
   const v = card.version;
   const [typed, setTyped] = useState<string | null>(null);
   const hint = shown.hint?.value ?? null;
   return (
     <input
-      className={className}
-      style={style}
+      className={hint === null && nothing ? 'is-open-ended' : undefined}
       type="text"
       inputMode={isHM(v) ? 'text' : 'decimal'}
       autoComplete="off"
-      placeholder={hint === null ? '' : text(hint)}
+      placeholder={hint === null ? nothing : text(hint)}
       aria-label={card.def.metric.name}
       data-user-text
       value={typed ?? (shown.value === null ? '' : text(shown.value))}
@@ -265,8 +242,21 @@ const fitted = (v: MetricVersionRow, n: number): number => (v.type === 'scale' ?
 
 // ------------------------------------------------------------ what opens in the row
 
-/** What opens under a row's name. `quick`: the user's own usual values, for an amount that is typed. */
-export function RowPanel(p: AnswerProps & { quick: readonly number[] }) {
+export interface PanelProps extends AnswerProps {
+  /** The user's own usual values, for an amount that is typed. */
+  quick: readonly number[];
+  /** Its goal's ring: where the bar is marked, and how full a typed amount's goal is. Null without a goal. */
+  ring: Ring | null;
+  /** How that goal goes in words, under a typed amount. */
+  going: ReactNode;
+}
+
+/** Whether the row's line goes to the foot of what opens, beside the number it follows: a typed amount with a goal. */
+export const lineInPanel = (how: HowAnswered, ring: Ring | null): boolean =>
+  ring !== null && (how === 'typed' || how === 'tap');
+
+/** What opens under a row's name, as wide as the row. */
+export function RowPanel(p: PanelProps) {
   switch (p.how) {
     case 'tick':
       return null; // one tap says it: nothing opens
@@ -281,6 +271,34 @@ export function RowPanel(p: AnswerProps & { quick: readonly number[] }) {
     default:
       return <Typed {...p} />;
   }
+}
+
+/**
+ * Closes an open number, which was saved as it changed. What a day with nothing logged shows is kept for this day, but
+ * a +1's total, which its own button only opens and closes.
+ */
+function Done(p: AnswerProps) {
+  const { card, shown, how, onClose } = p;
+  const v = card.version;
+  const metric = card.def.metric.name;
+  const says = (n: number) => (how === 'bar' ? readout(v, n) : numShort(v, n));
+  const kept = how === 'tap' ? null : (shown.hint?.value ?? null);
+  return (
+    <Button
+      kind="calm"
+      className="row-done"
+      aria-label={
+        shown.value !== null
+          ? t('row.doneWith', { answer: says(shown.value), metric })
+          : kept !== null
+            ? t('row.doneKeeping', { answer: says(kept), metric })
+            : t('row.doneNamed', { metric })
+      }
+      onClick={() => (how === 'tap' ? onClose() : keepAndClose(p))}
+    >
+      {t('row.finished')}
+    </Button>
+  );
 }
 
 /** − and +, one step each, from what is shown: the value, or else the default or the last one. */
@@ -328,46 +346,52 @@ export function Clear(p: AnswerProps) {
 export const FIRST =
   '.metric-panel :is(input[type="range"], .figure input), .metric-panel [aria-pressed="true"], .metric-panel .picks button';
 
-/** A rating, or an amount between two limits: the bar, with − and + at its ends where there is a finger to press them. */
-function BarPanel(p: AnswerProps) {
+/** A rating, or an amount between two limits: its number, large, over the bar, with − and + at the bar's ends. */
+function BarPanel(p: PanelProps) {
   const { card, shown } = p;
   const v = card.version;
   const unit = v.unit && !isHM(v) ? ' ' + v.unit : '';
   return (
-    <div className="bar-row">
-      <Step p={p} dir={-1} />
-      <Bar
-        label={card.def.metric.name}
-        min={v.min ?? 0}
-        max={v.max ?? 10}
-        step={v.step ?? 1}
-        value={shown.value}
-        start={shown.hint?.value ?? sliderStart(v)}
-        say={(n) => numShort(v, n) + (v.type === 'scale' ? unit : '')}
-        onChange={(n) => {
-          // A press that doesn't move the handle of an answered bar changes nothing, so it saves nothing.
-          if (shown.value !== n) p.onChange({ value: n });
-        }}
-      />
-      <Step p={p} dir={1} />
-    </div>
+    <>
+      <BarNumber {...p} />
+      <div className="bar-row">
+        <Step p={p} dir={-1} />
+        <Bar
+          label={card.def.metric.name}
+          min={v.min ?? 0}
+          max={v.max ?? 10}
+          step={v.step ?? 1}
+          value={shown.value}
+          start={shown.hint?.value ?? sliderStart(v)}
+          say={(n) => numShort(v, n) + (v.type === 'scale' ? unit : '')}
+          goal={barGoal(v, p.ring)}
+          onChange={(n) => {
+            // A press that doesn't move the handle of an answered bar changes nothing, so it saves nothing.
+            if (shown.value !== n) p.onChange({ value: n });
+          }}
+        />
+        <Step p={p} dir={1} />
+      </div>
+      <Done {...p} />
+    </>
   );
 }
 
-/** An amount or a time, typed or stepped, with the user's usual values under it. */
-function Typed(p: AnswerProps & { quick: readonly number[] }) {
-  const { card, quick, onChange } = p;
+/** An amount or a time, typed or stepped, with the user's usual values under it, and how its goal goes. */
+function Typed(p: PanelProps) {
+  const { card, shown, quick, onChange, ring, going } = p;
   const v = card.version;
-  const hm = isHM(v);
+  const unit = v.unit && !isHM(v) ? v.unit : null;
+  const room = useRoom(v, shown.value ?? shown.hint?.value ?? 0);
   return (
     <>
       <div className="typed-row">
         <Step p={p} dir={-1} />
-        <span className={'figure' + (v.unit && !hm ? ' has-unit' : '')}>
-          <NumberBox {...p} text={(n) => (hm ? numShort(v, n) : inputNumber(n))} />
-          {v.unit && !hm ? (
+        <span className={'figure' + (unit ? ' has-unit' : '')} style={{ '--room': room } as CSSProperties}>
+          <NumberBox {...p} text={(n) => (isHM(v) ? numShort(v, n) : inputNumber(n))} />
+          {unit ? (
             <span className="unit" data-user-text>
-              {v.unit}
+              {unit}
             </span>
           ) : null}
         </span>
@@ -376,13 +400,37 @@ function Typed(p: AnswerProps & { quick: readonly number[] }) {
       {quick.length ? (
         <div className="quick" role="group" aria-label={t('row.quick')}>
           {quick.map((n) => (
-            <Chip key={n} onClick={() => onChange({ value: n })}>
-              <span data-user-text>{numShort(v, n)}</span>
-            </Chip>
+            <Button key={n} aria-pressed={shown.value === n} data-user-text onClick={() => onChange({ value: n })}>
+              {numShort(v, n)}
+            </Button>
           ))}
         </div>
       ) : null}
+      {ring ? (
+        <div className="goes">
+          <Going ring={ring} />
+          {going}
+        </div>
+      ) : null}
+      <Done {...p} />
     </>
+  );
+}
+
+/** How full the goal is: a slim bar in its state's colour, or, for "stay between", a point along its zone. */
+function Going({ ring }: { ring: Ring }) {
+  const bar = goalBarOf(ring);
+  if (!bar) return null;
+  return (
+    <span
+      className="goes-bar"
+      data-zone={bar.zone || undefined}
+      data-state={ring.state ?? 'none'}
+      style={{ '--at': bar.at ?? 0 } as CSSProperties}
+      aria-hidden="true"
+    >
+      {bar.at === null || (bar.at === 0 && !bar.zone) ? null : <i />}
+    </span>
   );
 }
 

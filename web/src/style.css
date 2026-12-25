@@ -60,6 +60,14 @@
   /* the main button and the chosen option; a soft tint of the main colour; the glow at the top of the page */
   --lit: linear-gradient(180deg, var(--main), color-mix(in srgb, var(--main) 86%, #000000));
   --main-soft: color-mix(in srgb, var(--main) 10%, var(--card));
+  /* a row open on the Log: its face, its edge, what is pressed or typed in it, and its Done, calmer than a main button */
+  --open-face: linear-gradient(180deg, color-mix(in srgb, var(--main) 12%, var(--card)), var(--card) 70%);
+  --open-edge: color-mix(in srgb, var(--main) 34%, var(--card));
+  --open-outline: color-mix(in srgb, var(--text) 15%, var(--outline));
+  --raised: #ffffff;
+  --lit-calm: var(--main);
+  /* the bar's handle, light in the dark too */
+  --knob: #ffffff;
   --glow: 13%;
   --well: inset 0 1px 2px rgba(23, 23, 40, 0.08);
   --shadow:
@@ -106,6 +114,16 @@
 
   --lit: linear-gradient(180deg, color-mix(in srgb, var(--main) 84%, #ffffff), var(--main));
   --main-soft: color-mix(in srgb, var(--main) 18%, var(--card));
+  --open-face: linear-gradient(180deg, color-mix(in srgb, var(--main) 14%, var(--card)), var(--card) 70%);
+  --open-edge: color-mix(in srgb, var(--main) 34%, var(--card));
+  --open-outline: color-mix(in srgb, var(--text) 25%, var(--outline));
+  --raised: #33333c;
+  --knob: #ffffff;
+  --lit-calm: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--main) 90%, var(--card)),
+    color-mix(in srgb, var(--main) 76%, var(--card))
+  );
   --glow: 20%;
   --well: inset 0 1px 2px rgba(0, 0, 0, 0.45);
   --shadow:
@@ -1043,13 +1061,25 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: var(--radius-field);
-  background: var(--page);
+  margin-top: 6px;
+  padding-bottom: 4px;
 }
 .metric-panel p {
   margin: 0;
+}
+/* An open row is a panel over its category's card: the palette's soft light on top, fading into the card. It reaches
+   out a little to the sides, so what was in the row stays where it was. */
+.metric.is-open {
+  --out: 10px;
+  margin-inline: calc(var(--out) * -1);
+  padding-inline: var(--out);
+  border-top-color: transparent;
+  border-radius: var(--radius);
+  background: var(--open-face);
+  box-shadow: 0 0 0 1px var(--open-edge);
+}
+.metric.is-open + .metric {
+  border-top-color: transparent;
 }
 /* The question, and Clear at its end: a button of 44 px in a line of one text, which it doesn't make taller. */
 .panel-head {
@@ -1060,13 +1090,19 @@ textarea {
 .panel-head:not(:has(> *)) {
   display: none;
 }
-.metric-panel .question {
+.metric .question {
   flex: 1;
   min-width: 0;
+  margin: 2px 0 0;
   color: var(--quiet);
   font-size: calc(13px * var(--text-scale));
   line-height: calc(20px * var(--text-scale));
   overflow-wrap: anywhere;
+}
+/* Quieter than the number it takes back. */
+.metric .btn.clear {
+  color: var(--quiet);
+  font-weight: 500;
 }
 .panel-head .clear {
   margin: calc((20px * var(--text-scale) - 44px) / 2) 0 calc((20px * var(--text-scale) - 44px) / 2) auto;
@@ -1146,6 +1182,10 @@ textarea {
 .metric.is-open .words {
   padding-top: calc(2px * var(--text-scale));
 }
+.metric.is-open .words:not(:has(p:not(.menu-items *))) {
+  align-self: center;
+  padding-top: 0;
+}
 .line-main .ui-icon {
   width: calc(14px * var(--text-scale));
   height: calc(14px * var(--text-scale));
@@ -1182,11 +1222,15 @@ textarea {
   box-shadow: var(--lit-shadow);
   color: var(--on-main);
 }
-.metric-panel :is(.btn-soft, .chip-btn > span) {
-  background: var(--control);
+/* What is pressed inside an open row stands out from its face, in light and in dark. */
+.metric-panel .btn-soft {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--open-edge);
 }
 .metric-panel .btn-soft[aria-pressed='true'] {
-  background: var(--lit);
+  background: var(--main-soft);
+  box-shadow: inset 0 0 0 1.5px var(--main);
+  color: var(--text);
 }
 /* What a day with nothing logged shows: a default, or the last value. */
 .btn.is-default {
@@ -1207,118 +1251,189 @@ textarea {
   display: inline-flex;
   gap: 6px;
 }
-/* The number to type, large, between its − and +. With a unit the number ends where the unit starts, so its digits
-   grow away from it and nothing moves. */
-.typed-row,
-.bar-row {
-  display: flex;
-  align-items: center;
+/* The usual values in equal parts, and a button for each value of a short rating. */
+.metric-panel :is(.quick, .picks:not(.is-tiles)) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(64px * var(--text-scale)), 1fr));
   gap: 8px;
 }
+/* Four of them where three fit would leave one alone. */
+@media (max-width: 420px) {
+  [data-text-size='large'] .metric-panel .quick:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.metric-panel :is(.quick, .picks) .btn {
+  padding-inline: 4px;
+  border-radius: 14px;
+}
+/* The number of an open row, large. It is typed in place, in figures of one width, and ends where its unit starts, so
+   its digits grow away from it and nothing moves. `--room`: the letters of the widest it can be, which make it smaller
+   only where they wouldn't fit. */
+.bar-number,
 .figure {
-  flex: 1;
-  border-radius: var(--radius-field);
-  display: grid;
+  container-type: inline-size;
+  display: flex;
+  justify-content: center;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
-.figure.has-unit {
-  grid-template-columns: 1fr 1fr;
-}
-.figure input {
-  width: 100%;
+:is(.bar-number, .figure) input {
+  --size: min(var(--most), 78cqw / (var(--room) * 0.62));
+  flex: 0 0 auto;
+  width: calc(var(--room) * 0.62em + 14px);
+  max-width: 100%;
   min-width: 0;
-  height: calc(44px * var(--text-scale));
-  padding: 0 4px;
+  padding: 0 6px;
   border: 0;
-  border-radius: var(--radius-field);
+  border-radius: 14px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: calc(28px * var(--text-scale));
-  font-weight: 600;
+  font-size: var(--size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  text-align: right;
+}
+.bar-number input {
+  --most: calc(52px * var(--text-scale));
+  height: calc(60px * var(--text-scale));
+}
+/* Nothing to say yet: a dash in the middle. */
+.bar-number input.is-open-ended:placeholder-shown {
+  text-align: center;
+}
+.btn.row-done {
+  min-height: 48px;
+  font-size: calc(16px * var(--text-scale));
+}
+/* What a bar asks, over its number. */
+[data-how='bar'] .question {
+  text-align: center;
+}
+.bar-number .unit {
+  min-width: calc(56px * var(--text-scale));
+}
+.metric .bar-number .unit {
+  font-size: calc(18px * var(--text-scale));
+}
+.figure {
+  flex: 1;
+  align-items: center;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--open-outline);
+}
+[data-mode='dark'] .figure {
+  background: var(--page);
+}
+.figure input {
+  --most: calc(38px * var(--text-scale));
+  height: calc(72px * var(--text-scale));
+}
+.figure:not(.has-unit) input {
+  flex: 1;
   text-align: center;
 }
 .figure.has-unit input {
-  text-align: right;
+  --size: min(var(--most), 58cqw / (var(--room) * 0.62));
 }
 .metric .unit {
+  min-width: 0;
   color: var(--quiet);
   font-size: calc(13px * var(--text-scale));
   overflow-wrap: anywhere;
+}
+.metric .figure .unit {
+  padding-right: 8px;
+  font-size: calc(16px * var(--text-scale));
 }
 :is(.figure, .bar-number) input::placeholder {
   color: var(--quiet);
   opacity: 1;
 }
-:is(.figure, .bar-number):has(input:focus-visible) {
+.bar-number input:hover {
+  background: color-mix(in srgb, var(--main) 8%, transparent);
+}
+:is(.figure:has(input:focus-visible), .bar-number input:focus-visible) {
   outline: 2px solid var(--main);
   outline-offset: 0;
 }
-:is(.figure, .bar-number) input:focus-visible {
-  outline: none; /* the whole shape has it, the unit inside */
+.figure input:focus-visible {
+  outline: none; /* the whole field has it, the unit inside */
+}
+/* − and + at the ends, as large as a finger needs without looking. */
+.typed-row,
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bar-row {
+  align-items: flex-start;
+}
+:is(.typed-row, .bar-row) > .btn-icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.typed-row > .btn-icon {
+  width: 56px;
+  height: 56px;
 }
 .bar-row .slide {
   flex: 1;
 }
-/* While a bar is open: its number and the check that closes it, in one button's shape. */
-.bar-number {
-  display: inline-flex;
-  align-items: center;
+/* How the goal of a typed amount goes: a slim bar in its state's colour, and the row's own line under it. */
+.goes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.goes-bar {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
   border-radius: var(--round);
-  padding-left: 8px;
+  background: var(--track);
 }
-.bar-number input {
-  height: 44px;
-  padding: 0 4px;
-  border: 0;
+.goes-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--at) * 100%);
+  min-width: 10px;
   border-radius: var(--round);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: calc(17px * var(--text-scale));
-  font-weight: 600;
-  text-align: right;
+  background: var(--state);
 }
-.bar-number .btn-icon {
-  background: transparent;
+/* "Stay between": the zone in the middle third, as the ring's needle has it, and where the value is along it. */
+.goes-bar[data-zone] {
+  background: linear-gradient(
+    to right,
+    var(--track) calc(100% / 3),
+    color-mix(in srgb, var(--state) 45%, var(--track)) 0 calc(200% / 3),
+    var(--track) 0
+  );
 }
-/* With room beside the name the bar takes the place of the line under it, and the row doesn't grow. The arrow keys and
-   the number do what − and + do there. */
-@media (min-width: 641px) {
-  /* What opens stays together at the start, so − and + are near the number. */
-  .metric:not([data-how='bar']) .metric-panel > :not(.picks) {
-    width: 100%;
-    max-width: 420px;
-  }
-  .metric.is-open[data-how='bar'] {
-    grid-template-areas: 'place words answer' 'place panel answer' '. more more';
-  }
-  .is-open[data-how='bar'] :is(.line, .question) {
-    display: none;
-  }
-  .is-open[data-how='bar'] .metric-panel {
-    flex-flow: row wrap;
-    align-items: center;
-    gap: 0 8px;
-    margin: -8px 0 -14px;
-    padding: 0;
-    background: none;
-  }
-  .is-open[data-how='bar'] :is(.panel-head, .hint) {
-    order: 1;
-  }
-  .bar-row > .btn-icon {
-    display: none;
-  }
-  .bar-row {
-    flex: 0 1 280px;
-  }
-  .is-open[data-how='bar'] .panel-head .clear {
-    margin: 0;
-  }
+.goes-bar[data-zone] i {
+  left: calc(var(--at) * (100% - 10px));
+  width: 10px;
+  background: var(--text);
 }
+/* Its numbers under the start of the bar, and what is asked under its end. */
+.metric.is-open .goes .line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 0;
+  margin: 0;
+}
+.goes .line-dot {
+  display: none;
+}
+
 /* On a phone the two words of a yes or no have a line of their own, so the name keeps its room. */
 @media (max-width: 640px) {
   .metric[data-how='words']:has(> .answer > .picks) {
