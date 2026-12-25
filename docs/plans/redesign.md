@@ -49,7 +49,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.8c** Amounts: the main chart
 - [x] **S2.9** Months at a glance
 - [x] **S2.10** By weekday
-- [ ] **S2.11a** How your metrics move together: the links
+- [x] **S2.11a** How your metrics move together: the links
 - [ ] **S2.11b** How your metrics move together: the chosen pair
 - [ ] **S2.12** The end: pictures in the README, the whole suite, the speed
 
@@ -654,6 +654,24 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   a stricter mark.
 - **The lists leave archived metrics out;** the bars and the grid have them, with their mark.
 
+**S2.11a, How your metrics move together: the links**
+
+- **A sentence for any two metrics.** “More Sleep, more Energy”, “Days with Exercise: less Stress”, “More Coffee, Exercise less
+  often”. The app can’t know the verb of a metric you make, so a yes or no is “Days with…”. A yes or no with two words of your
+  own and no goal is said by its word: “Days with “Office”: more Stress”.
+- **“Higher” and “lower” only for a state,** an average in kg, lb, cm, bpm, %, °C, °F or mmHg: “Higher Weight”. Everything else is
+  more or less, steps too.
+- **The order of a link:** a yes or no goes first, because it makes two kinds of day. Among the links of one metric, that
+  metric goes second: they say what goes with it. The next day, the day before goes first.
+- **The links of one metric show them all, up to six,** also when they are in its own category. The limit of two per category
+  is for the list of all the metrics.
+- **Four marks and a word say how strong it is.** One that could be chance, or with fewer than 14 days, says it under its sentence.
+  “Same category” is gone from the list, as in the working sketch.
+- **The same metric twice** says so on the same day. The next day it is a pair like any other: whether one day goes with the
+  day after.
+- **The grid of all pairs stays, folded, under everything,** because `design.md` still has it to draw.
+- **A new icon,** `arrow-left-right`, for swapping the two metrics.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -758,6 +776,15 @@ Each step adds its lines here as it is merged. How to start is under “To check
 6. Press Average with Sleep chosen: the line under the bars says where they start.
 7. Press Compare every metric, in Chance and in Average. Press a name: it shows in the bars.
 8. Point at a bar: a label with its days. With the keyboard, Tab goes from bar to bar and Enter opens one.
+
+**How your metrics move together, the links (S2.11a)**
+
+1. In Your patterns, the last panel. Read the links and press one: the two lists beside it change to its metrics. On the phone
+   the page goes down to them.
+2. Under Links of, choose Energy, then a metric you rarely log, then “all metrics” again.
+3. Choose any two metrics and press the button between them: they change places.
+4. Choose the same metric twice, then press Next day.
+5. Open All pairs and press a square.
 
 ## To check by hand, session 1
 

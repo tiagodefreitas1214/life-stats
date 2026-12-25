@@ -971,7 +971,7 @@ The app needs about 68 interface icons, and today it has none: every button uses
 
 - **One set:** Lucide only, copied into the code as SVG files. Each is drawn on a 24 × 24 grid with a 2 px line and takes the colour of the text beside it.
 - **One meaning each:** an interface icon is never one of the 65 metric icons. That is why Edit is `square-pen` (not `pencil`) and Language is `globe` (not `languages`).
-- **Words stay:** an icon alone is only for signs everyone knows: `x`, `chevron-left`, `chevron-right`, `ellipsis`, `plus`, `minus`, `arrow-up`, `arrow-down`, `grip-vertical`. Every other icon has its word next to it.
+- **Words stay:** an icon alone is only for signs everyone knows: `x`, `chevron-left`, `chevron-right`, `ellipsis`, `plus`, `minus`, `arrow-up`, `arrow-down`, `arrow-left-right`, `grip-vertical`. Every other icon has its word next to it.
 - **Always a name:** an icon alone still has a name for screen readers, in English and Spanish.
 - **Size:** 20 px in buttons and cards, 24 px in the bar. The area to tap is at least 44 × 44 px.
 - **Licence:** Lucide is ISC, and the icons that come from Feather are MIT. Both notices already ship with the app (ADR 0017).
@@ -1065,6 +1065,7 @@ Important and Ideal share a star today and mean different things. Ideal keeps th
 | Chart over time | `chart-line` |
 | Show as table | `table` |
 | What moves together, compare two | `chart-scatter` |
+| Swap the two metrics | `arrow-left-right` |
 | Going up, going down | `trending-up`, `trending-down` |
 | An event’s tag | `tag` |
 | Palette | `palette` |

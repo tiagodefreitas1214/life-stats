@@ -1,7 +1,7 @@
 // Which pairs are measured and shown: every pair over a range, the one explained, the findings that come first, a
 // square's colour, the grid's category names, and two yes/no habits as a table.
 import { beforeEach, expect, test } from 'vitest';
-import { shownOf } from '../stats';
+import { shownOf, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
 import { defOf, logged, seedStore } from '../testing/fixtures';
 import { metricId } from '../testing/local';
@@ -13,12 +13,14 @@ import {
   columnsOf,
   corrFill,
   findingsOf,
+  inOrder,
+  isPair,
+  pairShown,
   realCells,
-  selectedCell,
   twoByTwo,
+  type Pair,
   type RealCell,
 } from './pairs';
-import { findingTitle } from './words';
 
 const cols = () => columnsOf(listDays(FROM, TO));
 const ms = allShown;
@@ -38,14 +40,33 @@ test('on the same day each pair is measured once; with a lag every metric agains
   expect(realCells(next).some((c) => c.a === c.b)).toBe(false);
 });
 
-test('the pair you picked is explained, in either order; otherwise the clearest one', () => {
-  const cells = cellsFor(ms(), cols(), 0);
-  const real = realCells(cells);
-  const id = metricId;
-  expect(selectedCell(cells, real, [id('happy'), id('sleep')])).toBe(cells.get(pairKey('sleep', 'happy')));
-  expect(selectedCell(cells, real, [id('sleep'), id('screen')])).toBe(cells.get(pairKey('sleep', 'screen')));
-  const clearest = selectedCell(cells, real, null);
-  expect(Math.abs(clearest?.r ?? 0)).toBe(1);
+const names = (p: Pair | null | undefined) => p && [p.a.name, p.b.name];
+
+test('the pair you picked is explained, in your order, also the same metric twice; otherwise the clearest link', () => {
+  const all = ms();
+  const findings = findingsOf(realCells(cellsFor(all, cols(), 0)));
+  const shown = (a: string, b: string) => names(pairShown(all, [metricId(a), metricId(b)], findings));
+  expect(shown('happy', 'sleep')).toEqual(['Happiness', 'Sleep']);
+  expect(shown('sleep', 'screen')).toEqual(['Sleep', 'Screen time']); // never logged together: it is explained too
+  expect(shown('sleep', 'sleep')).toEqual(['Sleep', 'Sleep']);
+  const clearest = pairShown(all, null, findings);
+  expect(clearest).toBe(findings!.top[0]);
+  expect(Math.abs(findings!.top[0]!.r)).toBe(1);
+  expect(pairShown(all, [metricId('sleep'), 'gone'], findings)).toBe(clearest);
+  expect(pairShown(all, null, null)).toBeNull();
+});
+
+test('a link has a yes or no first, the metric asked for second, and the day before first the next day', () => {
+  const pair = { a: shownAt('sleep'), b: shownAt('gym') };
+  expect(names(inOrder(pair, 0, null))).toEqual(['Gym', 'Sleep']);
+  expect(names(inOrder(pair, 0, metricId('gym')))).toEqual(['Sleep', 'Gym']);
+  expect(names(inOrder(pair, 0, metricId('sleep')))).toEqual(['Gym', 'Sleep']);
+  expect(names(inOrder(pair, 1, null))).toEqual(['Sleep', 'Gym']);
+  expect(names(inOrder(pair, 1, metricId('sleep')))).toEqual(['Sleep', 'Gym']);
+  const turned = { a: pair.b, b: pair.a };
+  expect(isPair(pair, turned, 0)).toBe(true); // the same link on the same day
+  expect(isPair(pair, turned, 1)).toBe(false); // another one the next day
+  expect(isPair(pair, null, 0)).toBe(false);
 });
 
 test('findings: the clearest links by direction, at most two from within one category', () => {
@@ -56,9 +77,21 @@ test('findings: the clearest links by direction, at most two from within one cat
   expect(all.length).toBeLessThanOrEqual(6);
   expect(all.filter((c) => c.a.cat.key === c.b.cat.key).length).toBeLessThanOrEqual(2);
   expect(f.together.every((c) => c.r > 0) && f.opposite.every((c) => c.r < 0)).toBe(true);
-  expect(f.together.map((c) => findingTitle(c, 0))).toContain('Sleep & Happiness');
+  expect(f.together.map(names)).toContainEqual(['Sleep', 'Happiness']);
   expect(f.hint).toMatch(new RegExp('^' + real.length + ' pairs were compared\\. With that many, around 1 would'));
   expect(findingsOf([])).toBeNull();
+});
+
+test('the links of one metric: only its own, with it second, and none left out for its category', () => {
+  const real = realCells(cellsFor(ms(), cols(), 0));
+  const f = findingsOf(real, 0, metricId('happy'))!;
+  expect(f.top.length).toBeGreaterThan(0);
+  expect(f.top.every((c) => c.b.name === 'Happiness')).toBe(true);
+  const like = (b: Shown, r: number): RealCell => ({ a: shownAt('happy'), b, n: 40, r, ok: true, conf: 'solid' });
+  const mood = [0.9, 0.8, 0.7, 0.6].map((r) => like(shownAt('energy'), r));
+  expect(findingsOf(mood)!.top).toHaveLength(2); // of all the metrics, two from within one category
+  expect(findingsOf(mood, 0, metricId('happy'))!.top).toHaveLength(4);
+  expect(findingsOf(real, 0, metricId('screen'))).toBeNull(); // never logged
 });
 
 test('when nothing is clear, the three strongest are shown anyway', () => {

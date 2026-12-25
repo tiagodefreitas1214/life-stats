@@ -1,34 +1,44 @@
-// How your metrics move together: Same day / Next day, the findings worth reading first (Findings.tsx), the All pairs
-// grid (Matrix.tsx), and one pair explained in plain words with its chart (PairDetail.tsx). The rules are in pairs.ts,
-// maths.ts and words.ts; the picked pair and the lag are in selection.ts.
+// How your metrics move together (docs/specs/design.md): the same day or the next; on one side the links worth reading
+// first, of all the metrics or of one (Findings.tsx), on the other any two metrics, chosen from their lists, and what
+// their days say (PairDetail.tsx); and folded, the grid of all pairs (Matrix.tsx). The rules are in pairs.ts, maths.ts
+// and words.ts; the picked pair and the lag are in selection.ts.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { groupedDefs } from '../data';
+import { Named } from '../components/Named';
 import { Summary } from '../components/Summary';
 import { t, useLanguage } from '../i18n';
 import { saveHash } from '../nav';
+import { IconButton } from '../parts/Button';
+import { Choice } from '../parts/choices';
+import { MetricPick } from '../stats/MetricPick';
 import { NeedsMore } from '../stats/NeedsMore';
+import { metricById } from '../stats/place';
 import { shownOf, type Shown } from '../stats';
 import { listDays, scrollToView } from '../util';
 import { FindingList } from './Findings';
+import { MIN_PAIR_DAYS } from './maths';
 import { PairMatrix } from './Matrix';
 import { PairDetail } from './PairDetail';
-import { cellsFor, columnsOf, findingsOf, pairsNeed, realCells, selectedCell, type Cell } from './pairs';
-import { chooseLag, getCorr, pickPair, subscribeCorr } from './selection';
+import { cellsFor, columnsOf, findingsOf, pairShown, pairsNeed, realCells, type Pair, type Pick } from './pairs';
+import { chooseLag, chooseOnly, getCorr, pickPair, subscribeCorr } from './selection';
 
 const LAGS = [
-  { lag: 0, label: 'corr.sameDay' },
-  { lag: 1, label: 'corr.nextDay' },
+  { value: '0', text: 'corr.sameDay' },
+  { value: '1', text: 'corr.nextDay' },
 ] as const;
 
-/** What picking a pair does. One function for every drawing, so the grid's squares are kept (Matrix.tsx). */
-const pick = (c: Cell, scroll: boolean) => {
-  pickPair(c.a.key, c.b.key);
-  const detail = document.getElementById('corr-detail');
-  if (scroll && detail) scrollToView(detail, 'nearest');
+/** Explains a pair. One function for every drawing, so the grid's squares are kept (Matrix.tsx). */
+const pick: Pick = ({ a, b }) => {
+  pickPair(a.key, b.key);
+  const [list, pair] = ['corr-findings', 'corr-pair'].map((id) => document.getElementById(id));
+  if (!list || !pair) return;
+  // Under the list, as on a phone, the pair comes to the top; beside it, only what is out of view moves.
+  const under = pair.getBoundingClientRect().top >= list.getBoundingClientRect().bottom;
+  scrollToView(pair, under ? 'start' : 'nearest');
 };
 
 export function CorrelationsPanel({ from, to, version }: { from: string; to: string; version: number }) {
-  const { pair, lag } = useSyncExternalStore(subscribeCorr, getCorr);
+  const { pair, lag, only } = useSyncExternalStore(subscribeCorr, getCorr);
   const language = useLanguage();
   const [grid, setGrid] = useState(false);
 
@@ -41,17 +51,17 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
       .map((def) => shownOf(def, to))
       .filter((s): s is Shown => s !== null);
     const cells = cellsFor(ms, cols, lag);
-    const real = realCells(cells);
-    return { version, language, cols, ms, cells, real, findings: findingsOf(real), need: pairsNeed(ms, cells) };
+    return { version, language, cols, ms, cells, real: realCells(cells), need: pairsNeed(ms, cells) };
   }, [from, to, lag, version, language]);
-  const sel = selectedCell(all.cells, all.real, pair);
+  const findings = useMemo(() => findingsOf(all.real, lag, only), [all, lag, only]);
+  const on = pairShown(all.ms, pair, findings);
 
   useEffect(() => {
     saveHash();
   }, [pair, lag]);
 
   // Not with a pair to explain, nor the next day against this one: there the way back to "Same day" has to stay.
-  if (all.need && !lag && !sel) {
+  if (all.need && !lag && !on) {
     const part = t('corr.heading');
     return (
       <NeedsMore>
@@ -59,29 +69,56 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
       </NeedsMore>
     );
   }
+  const listed = only === null ? null : (metricById(only) ?? null);
   return (
-    <div className="panel" id="corr-panel">
-      <div className="panelhead">
+    <div className="panel lk" id="corr-panel">
+      <div className="lk-head">
         <h2>{t('corr.heading')}</h2>
-        <div className="chartctl">
-          <div className="seg" id="corr-lag" role="group" aria-label={t('corr.compare')}>
-            {LAGS.map((x) => (
-              <button
-                key={x.lag}
-                type="button"
-                data-lag={x.lag}
-                aria-pressed={x.lag === lag}
-                onClick={() => chooseLag(x.lag)}
-              >
-                {t(x.label)}
-              </button>
-            ))}
-          </div>
+        <div id="corr-lag">
+          <Choice
+            label={t('corr.whichDay')}
+            options={LAGS.map(({ value, text }) => ({ value, text: t(text) }))}
+            value={lag ? '1' : '0'}
+            onChange={(value) => chooseLag(value === '1' ? 1 : 0)}
+          />
         </div>
       </div>
-      <p className="muted">{t('corr.intro')}</p>
-      <div id="corr-findings" className="stack tight">
-        {all.findings && <FindingList findings={all.findings} cols={all.cols} lag={lag} sel={sel} pick={pick} />}
+      <p className="hint">{t(lag ? 'corr.introNextDay' : 'corr.intro')}</p>
+      <div className="lk-body">
+        <div className="lk-list" id="corr-findings">
+          <div className="lk-only">
+            <span aria-hidden="true">{t('corr.linksOf')}</span>
+            <MetricPick
+              id="corr-only"
+              label={t('corr.linksOf')}
+              def={listed}
+              onChange={(id) => chooseOnly(id || null)}
+              empty={t('corr.allMetrics')}
+            />
+          </div>
+          {findings ? (
+            <FindingList findings={findings} lag={lag} on={on} pick={pick} />
+          ) : (
+            <p className="muted">
+              {listed ? (
+                <Named
+                  text={t('corr.noPairs', { name: listed.metric.name, n: MIN_PAIR_DAYS })}
+                  names={[listed.metric.name]}
+                />
+              ) : (
+                t('corr.needDays', { n: MIN_PAIR_DAYS })
+              )}
+            </p>
+          )}
+        </div>
+        <div className="lk-pair" id="corr-pair">
+          <Picks on={on} />
+          {on ? (
+            <div id="corr-detail" className="corrdetail">
+              <PairDetail pair={on} cols={all.cols} lag={lag} />
+            </div>
+          ) : null}
+        </div>
       </div>
       <details className="allpairs" onToggle={(e) => setGrid(e.currentTarget.open)}>
         <Summary>
@@ -90,13 +127,48 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
         {/* Drawn once it is open: 200 metrics are 20,000 squares, and the rest of Stats would wait for them. */}
         {grid ? (
           <div className="scroll" id="corr-matrix">
-            <PairMatrix ms={all.ms} cells={all.cells} lag={lag} sel={sel} pick={pick} />
+            <PairMatrix ms={all.ms} cells={all.cells} lag={lag} on={on} pick={pick} />
           </div>
         ) : null}
       </details>
-      <div id="corr-detail" className="corrdetail">
-        <PairDetail cell={sel} cols={all.cols} lag={lag} />
-      </div>
+    </div>
+  );
+}
+
+/** Any two metrics, from their lists, and the button that swaps them. */
+function Picks({ on }: { on: Pair | null }) {
+  const [a, b] = [on?.a ?? null, on?.b ?? null];
+  // With nothing explained yet, the first one chosen waits in its list for the second.
+  const [waiting, setWaiting] = useState<{ a?: string; b?: string }>({});
+  const choose = (next: { a?: string; b?: string }) => {
+    const [first, second] = [next.a ?? a?.key ?? waiting.a, next.b ?? b?.key ?? waiting.b];
+    if (first && second) pickPair(first, second);
+    else setWaiting({ a: first, b: second });
+  };
+  const defOf = (s: Shown | null, id?: string) => s?.def ?? (id ? (metricById(id) ?? null) : null);
+  const empty = on ? undefined : t('corr.chooseMetric');
+  return (
+    <div className="lk-picks">
+      <MetricPick
+        id="corr-first"
+        label={t('corr.first')}
+        def={defOf(a, waiting.a)}
+        onChange={(id) => choose({ a: id })}
+        empty={empty}
+      />
+      <IconButton
+        icon="arrow-left-right"
+        label={t('corr.swap')}
+        disabled={!a || !b || a === b}
+        onClick={() => a && b && pickPair(b.key, a.key)}
+      />
+      <MetricPick
+        id="corr-second"
+        label={t('corr.second')}
+        def={defOf(b, waiting.b)}
+        onChange={(id) => choose({ b: id })}
+        empty={empty}
+      />
     </div>
   );
 }

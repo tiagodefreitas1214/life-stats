@@ -1755,7 +1755,7 @@ details[open] > .fold .ui-icon {
 }
 #chart-panel,
 #corr-panel,
-#corr-detail {
+#corr-pair {
   scroll-margin-top: 16px;
 }
 .stack.tight {
@@ -3770,7 +3770,7 @@ button.mcell {
   padding: 0;
   list-style: none;
 }
-.wd-item {
+.item-row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -3786,25 +3786,25 @@ button.mcell {
   text-align: left;
   cursor: pointer;
 }
-.wd-item:is(:hover, [aria-pressed='true']) {
+.item-row:is(:hover, [aria-pressed='true']) {
   background: var(--control);
 }
-.wd-item > svg {
+.item-row > svg {
   flex: none;
   width: calc(19px * var(--text-scale));
   height: calc(19px * var(--text-scale));
   color: var(--cat);
 }
-.wd-item > span {
+.item-row > span {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.wd-item b {
+.item-row b {
   display: block;
   font-weight: 600;
 }
-.wd-item strong {
+.item-row strong {
   font-weight: 600;
   white-space: nowrap;
 }
@@ -3990,73 +3990,100 @@ table.corr td {
   );
 }
 
-/* stats: what stands out among the correlations */
-.findings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 14px;
-  align-items: start;
-}
-.fgroup {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  --dir: var(--main);
-}
-.fgroup.neg {
-  --dir: var(--second);
-}
-.fgroup h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: calc(14.5px * var(--text-scale));
-}
-.fdir {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--dir);
-}
-.finding {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-  border: 1px solid var(--edge);
-  border-left: 4px solid var(--dir);
-  border-radius: var(--radius-field);
-  background: var(--control);
-  padding: 10px 12px;
-}
-.finding:hover {
-  border-color: var(--outline);
-  border-left-color: var(--dir);
-}
-.finding[aria-pressed='true'] {
-  border-color: var(--text);
-  border-left-color: var(--dir);
-}
-.ftitle {
+/* stats: how your metrics move together (correlations/) */
+.lk-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px 7px;
+  gap: 10px;
+}
+.lk-head h2 {
+  flex: 1 1 240px;
+}
+.lk-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 36px;
+}
+.lk-list {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.lk-pair {
+  flex: 999 1 460px;
+  min-width: 0;
+}
+.lk-only,
+.lk-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.lk-only {
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+}
+.lk-only .pick,
+.lk-picks .pick {
+  flex: 1 1 150px;
+}
+.lk-only select,
+.lk-picks select {
+  width: 100%;
+}
+.lk-picks .btn {
+  flex: none;
+}
+.lk-group {
+  margin-top: 18px;
+}
+.lk-group h3 {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 600;
 }
-.ftitle .pill,
-.pairhead .pill {
-  font-size: calc(11.5px * var(--text-scale));
+.lk-group > .hint {
+  margin: 0 0 4px;
 }
-.ftext {
-  font-size: calc(13.5px * var(--text-scale));
+.lk-group ul {
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
 }
-.fmeta {
-  font-size: calc(12px * var(--text-scale));
-  font-weight: 400;
-  line-height: normal;
+.lk-group + .hint {
+  margin-top: 14px;
+}
+.item-row .hint {
+  display: block;
+}
+/* Four marks, as many full as the link is strong. */
+.item-row > .lk-strength {
+  flex: none;
+  width: calc(78px * var(--text-scale));
   color: var(--quiet);
+  font-size: calc(12.5px * var(--text-scale));
+  text-align: right;
 }
+.lk-strength > span {
+  display: flex;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-bottom: 4px;
+}
+.lk-strength i {
+  width: 14px;
+  height: 6px;
+  border-radius: var(--round);
+  background: var(--track);
+}
+.lk-strength i[data-full] {
+  background: var(--main);
+}
+[data-way='opposite'] .lk-strength i[data-full] {
+  background: var(--text);
+}
+
 /* How sure a link is: no goal here, so never a goal's colour. */
 .conf-solid {
   background: var(--main-soft);
@@ -4076,8 +4103,7 @@ table.corr td {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  border-top: 1px solid var(--edge);
-  padding-top: 14px;
+  padding-top: 18px;
 }
 .corrdetail h3 {
   font-size: calc(16px * var(--text-scale));
@@ -4090,6 +4116,9 @@ table.corr td {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
+}
+.pairhead .pill {
+  font-size: calc(11.5px * var(--text-scale));
 }
 .corrdetail h4 {
   margin: 6px 0 -4px;
@@ -5649,7 +5678,7 @@ dialog.asking {
   }
   #chart-panel,
   #corr-panel,
-  #corr-detail {
+  #corr-pair {
     scroll-margin-top: 142px;
   }
 }

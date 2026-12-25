@@ -123,8 +123,6 @@ async function report(testInfo: TestInfo, section: string, samples: Record<strin
 
 const tab = (view: string): Target => ({ css: '#tab-' + view });
 const shown = (view: string): Target => ({ css: `#view-${view}:not([hidden]) > *` });
-const button = (scope: string, text: string): Target => ({ css: scope + ' button', text });
-const pressed = (scope: string, text: string): Target => ({ ...button(scope, text), attr: ['aria-pressed', 'true'] });
 
 test.beforeEach(async ({ page }) => {
   // The five years are made on the first load, before anything is timed.
@@ -216,14 +214,16 @@ test('the cards of Stats: turned to their records, and opened with all of them',
 });
 
 test('correlations, all time', async ({ page }, testInfo) => {
-  await open(page, '#stats&range=all', '#corr-findings button');
+  await open(page, '#stats&range=all', '#corr-findings li button');
   const samples: Record<string, Sample[]> = { 'pick a pair': [], 'Next day': [], 'Same day': [], 'all pairs': [] };
   for (let i = 0; i < RUNS; i++) {
     // The first of the list is explained already.
-    const link = { css: '#corr-findings button', index: 1 + (i % 3) };
+    const link = { css: '#corr-findings li button', index: 1 + (i % 3) };
     samples['pick a pair']!.push(await timed(page, link, { ...link, attr: ['aria-pressed', 'true'] }));
     for (const lag of ['Next day', 'Same day'])
-      samples[lag]!.push(await timed(page, button('#corr-lag', lag), pressed('#corr-lag', lag)));
+      samples[lag]!.push(
+        await timed(page, { css: '#corr-lag label', text: lag }, { css: '#corr-lag label:has(:checked)', text: lag }),
+      );
   }
   for (let i = 0; i < RUNS; i++) {
     const fold = { css: 'details.allpairs > summary' };

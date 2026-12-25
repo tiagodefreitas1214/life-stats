@@ -5,7 +5,7 @@ import { putMetric } from '../data';
 import { defOf, seedStore } from '../testing/fixtures';
 import { metricId } from '../testing/local';
 import { NOW } from '../testing/model';
-import { corrHashParts, forgetPairMetric, getCorr, pickPair, startCorr } from './selection';
+import { chooseOnly, corrHashParts, forgetPairMetric, getCorr, pickPair, startCorr } from './selection';
 
 const id = metricId;
 
@@ -16,9 +16,9 @@ beforeEach(() => {
 
 test('the address brings back a pair of metrics there are, and the lag', () => {
   startCorr({ view: 'stats', pair: id('sleep') + ',' + id('happy'), lag: '1' });
-  expect(getCorr()).toEqual({ pair: [id('sleep'), id('happy')], lag: 1 });
+  expect(getCorr()).toEqual({ pair: [id('sleep'), id('happy')], lag: 1, only: null });
   startCorr({ view: 'stats', pair: id('sleep') + ',nope' });
-  expect(getCorr()).toEqual({ pair: null, lag: 0 });
+  expect(getCorr()).toEqual({ pair: null, lag: 0, only: null });
 });
 
 test('a pair whose metric is deleted is left out of the address, then forgotten', () => {
@@ -28,4 +28,10 @@ test('a pair whose metric is deleted is left out of the address, then forgotten'
   expect(corrHashParts()).toEqual([]);
   forgetPairMetric(id('sleep'));
   expect(getCorr().pair).toBeNull();
+  // Neither are its links listed any more; another metric's are.
+  chooseOnly(id('gym'));
+  forgetPairMetric(id('sleep'));
+  expect(getCorr().only).toBe(id('gym'));
+  forgetPairMetric(id('gym'));
+  expect(getCorr().only).toBeNull();
 });

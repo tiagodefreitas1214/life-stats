@@ -18,7 +18,7 @@ test('picking a pair draws again only the square picked and the one picked befor
   const cell = (a: string, b: string): Cell => cells.get(pairKey(a, b))!;
   const drawn = vi.fn(cellTitle); // each square drawn writes its words once
   const pick = vi.fn();
-  const grid = (sel: Cell | null) => <PairMatrix ms={ms} cells={cells} lag={0} sel={sel} pick={pick} titleOf={drawn} />;
+  const grid = (on: Cell | null) => <PairMatrix ms={ms} cells={cells} lag={0} on={on} pick={pick} titleOf={drawn} />;
 
   const { rerender } = render(grid(cell('sleep', 'happy')));
   expect(drawn).toHaveBeenCalledTimes(cells.size);

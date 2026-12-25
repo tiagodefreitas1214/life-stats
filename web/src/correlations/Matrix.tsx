@@ -5,7 +5,7 @@ import { catVars } from '../data';
 import { t } from '../i18n';
 import type { Shown } from '../stats';
 import { MIN_PAIR_DAYS, strength } from './maths';
-import { catSpans, cellKey, corrFill, type Cell, type Pick } from './pairs';
+import { catSpans, cellKey, corrFill, inOrder, isPair, type Cell, type Pair, type Pick } from './pairs';
 import { cellTitle, fmtR, strengthText } from './words';
 
 /**
@@ -36,7 +36,7 @@ const PairCell = memo(function PairCell({
         aria-label={title}
         style={c.ok && c.r !== null ? { background: corrFill(c.r, unsure) } : undefined}
         aria-pressed={pressed}
-        onClick={() => pick(c, false)}
+        onClick={() => pick(inOrder(c, lag, null))}
       >
         {c.ok && c.r !== null ? (
           <>
@@ -56,7 +56,8 @@ export function PairMatrix(p: {
   ms: Shown[];
   cells: Map<string, Cell>;
   lag: number;
-  sel: Cell | null;
+  /** The pair explained. */
+  on: Pair | null;
   pick: Pick;
   /** A square's words: `cellTitle`, unless a test counts the squares drawn. */
   titleOf?: typeof cellTitle;
@@ -106,7 +107,7 @@ export function PairMatrix(p: {
                     key={ma.key}
                     c={c}
                     lag={lag}
-                    pressed={c === p.sel}
+                    pressed={isPair(c, p.on, lag)}
                     pick={p.pick}
                     titleOf={p.titleOf ?? cellTitle}
                   />

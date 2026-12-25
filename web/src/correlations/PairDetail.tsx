@@ -2,11 +2,12 @@
 import type { ReactNode } from 'react';
 import { Scatter, Strip } from '../charts/Scatter';
 import { CardBoundary } from '../components/CardBoundary';
+import { Named } from '../components/Named';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { plural } from '../util';
 import { MIN_PAIR_DAYS, confidenceOf, fisherCI, medianSplit, slopeOf } from './maths';
-import { pairFacts, twoByTwo, type Cell, type Columns, type PairFacts } from './pairs';
+import { pairFacts, twoByTwo, type Columns, type Pair, type PairFacts } from './pairs';
 import { meaningsOf } from './meanings';
 import { confText, directionText, fmtR, groupSentence, headline, linkWords, sizeText, sureText } from './words';
 
@@ -48,11 +49,15 @@ function Gauge({ r, ci }: { r: number; ci: [number, number] | null }) {
 }
 
 /** One pair explained: what the log shows, how big and how sure, its chart, and what it could mean. */
-export function PairDetail({ cell, cols, lag }: { cell: Cell | null; cols: Columns; lag: number }) {
-  if (!cell) {
-    return <p className="muted">{t('corr.needDays', { n: MIN_PAIR_DAYS, all: t('range.all') })}</p>;
-  }
-  const f = pairFacts(cell.a, cell.b, cols, lag);
+export function PairDetail({ pair, cols, lag }: { pair: Pair; cols: Columns; lag: number }) {
+  // On the same day a metric always goes with itself.
+  if (pair.a === pair.b && !lag)
+    return (
+      <p>
+        <Named text={t('corr.twice', { name: pair.a.name, next: t('corr.nextDay') })} names={[pair.a.name]} />
+      </p>
+    );
+  const f = pairFacts(pair.a, pair.b, cols, lag);
   const { a, b, xs, n, r } = f;
   return (
     <>

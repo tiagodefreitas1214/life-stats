@@ -3,6 +3,7 @@ e66745dc298ab0e7ac0d5e07dcc662826bae2a02 archive-arrow-up.svg
 4c5ae8e33b565fa5edc5ea5fba50a860c4b9abcf archive.svg
 5834201a7fd0d097da9ef6df9480921d994b7fc8 arrow-down-to-line.svg
 3244b63e3147e5e8b359f20458106bc74572d331 arrow-down.svg
+acf2cb39ac824a91ac20dffb0367e37ddf1954b2 arrow-left-right.svg
 b40bff851c85eff44f678eb7984fc6070d7ea721 arrow-left.svg
 a6d8b543120f1bc9c2489b16f54c73c4949abfeb arrow-up-to-line.svg
 50a81cb370d77bccdab4e91c1aeff36b763cdfbf arrow-up.svg

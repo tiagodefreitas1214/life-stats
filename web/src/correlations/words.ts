@@ -1,11 +1,13 @@
 // How two metrics move together, in words, with no DOM: r and its strength, the confidence, one pair's headline,
 // direction, how big and how sure it is, a yes/no habit's two groups, and a square of the grid. The numbers come from
 // maths.ts.
+import { today } from '../data';
 import { t } from '../i18n';
-import type { Shown } from '../stats';
+import { goalOn } from '../metrics/defs';
+import { isAverage, type Shown } from '../stats';
 import { mean, numberFormat, numText, plural } from '../util';
 import { MIN_PAIR_DAYS, medianSplit, spearman, strength, type Confidence } from './maths';
-import type { Cell, PairFacts } from './pairs';
+import type { Cell, Pair, PairFacts } from './pairs';
 
 /** "+0.42", "−0.08": a correlation with its sign, on a formatter kept per language (the grid writes hundreds). */
 export const fmtR = (r: number): string =>
@@ -95,9 +97,39 @@ export function sureText(f: PairFacts, ci: [number, number] | null, conf: Confid
   return s;
 }
 
-/** A finding's title: "Sleep & Happiness", "Sleep → Happiness next day". */
-export const findingTitle = (c: Cell, lag: number) =>
-  t(lag ? 'corr.titleNextDay' : 'corr.titleSameDay', { a: c.a.short, b: c.b.short });
+// ------------------------------------------------------------ a link as a short sentence
+
+/** A yes or no whose two words are the maker's and that has no goal: neither is good, so it is said by its word. */
+const isNeutral = ({ def, version }: Shown): boolean =>
+  !!(version.yes_label && version.no_label) && goalOn(def, today()) === null;
+
+/** What a metric is called in a sentence, always words of the user's: its name, or the yes of two neutral words. */
+export const calledOf = (s: Shown): string => (s.summary === 'yes' && isNeutral(s) ? s.version.yes_label! : s.name);
+const nameOf = (s: Shown): string => {
+  const called = calledOf(s);
+  return called === s.name ? called : t('corr.quoted', { word: called });
+};
+
+/** An average in one of these is a state, higher or lower: a weight, a heart rate. Anything else is more or less. */
+const STATES = ['kg', 'lb', 'lbs', 'cm', 'bpm', '%', '°C', '°F', 'mmHg'];
+function sayOf(s: Shown): 'yes' | 'more' | 'higher' {
+  if (s.summary === 'yes') return 'yes';
+  return isAverage(s) && STATES.includes(s.version.unit ?? '') ? 'higher' : 'more';
+}
+
+/** "More Sleep, more Energy", "Days with Exercise: less Stress the next day", "Higher Weight, Exercise less often". */
+export function pairSentence({ a, b }: Pair, r: number, lag: number): string {
+  const first = t('corr.say.' + sayOf(a) + '.first', { name: nameOf(a) });
+  const then = t('corr.say.' + sayOf(b) + (r > 0 ? '.up' : '.down'), { name: nameOf(b) });
+  return t(sayOf(a) === 'yes' ? 'corr.say.days' : 'corr.say.both', {
+    first,
+    then: lag ? t('corr.say.nextDay', { then }) : then,
+  });
+}
+
+/** What a link of the list could be, when it isn't sure: "Could easily be chance, 40 days"; '' for a sure one. */
+export const doubtText = (c: Cell): string =>
+  c.conf === 'solid' ? '' : t('corr.doubt', { conf: confText(c.conf!), days: plural(c.n, 'day') });
 
 /** A square of the All pairs grid, in words. */
 export function cellTitle(c: Cell, lag: number): string {

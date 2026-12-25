@@ -69,8 +69,14 @@ export type RealCell = Cell & { r: number; conf: Confidence };
 
 export const cellKey = (a: Shown, b: Shown) => a.key + '|' + b.key;
 
-/** What picking a pair does: explain it, and with `scroll` bring the explanation into view. */
-export type Pick = (c: Cell, scroll: boolean) => void;
+/** Two metrics in the order they are read: how the second went on the days with more of the first. */
+export interface Pair {
+  a: Shown;
+  b: Shown;
+}
+
+/** What picking a pair does. */
+export type Pick = (pair: Pair) => void;
 
 /**
  * Every pair, keyed 'keyA|keyB'. On the same day each pair once (the lower triangle of the metrics in category
@@ -107,41 +113,56 @@ export function pairsNeed(ms: Shown[], cells: Map<string, Cell>): { metrics: tru
 
 const byStrength = (x: RealCell, y: RealCell) => Math.abs(y.r) - Math.abs(x.r);
 
-/** The pair you clicked stays selected across range changes; otherwise the clearest one. */
-export function selectedCell(cells: Map<string, Cell>, real: RealCell[], pair: [string, string] | null): Cell | null {
-  const picked = pair && (cells.get(pair.join('|')) || cells.get(pair[1] + '|' + pair[0]));
-  if (picked) return picked;
-  return real.filter((c) => c.conf !== 'chance').sort(byStrength)[0] || real.slice().sort(byStrength)[0] || null;
-}
+/** A link clear enough to say: not likely to be chance, and strong enough to have a direction. */
+export const isClear = (r: number, conf: Confidence | null) => conf !== 'chance' && strength(r) !== 'no';
+
+/** A link of the list, in the order its sentence says it. */
+export type Finding = RealCell & Pair;
 
 export interface Findings {
   /** Nothing is clear: the strongest links are shown anyway, each could be chance. */
   nothingClear: boolean;
-  together: RealCell[];
-  opposite: RealCell[];
+  /** The strongest first; `together` and `opposite` are the same ones by direction. */
+  top: Finding[];
+  together: Finding[];
+  opposite: Finding[];
   hint: string;
 }
 
 /**
- * The handful of links worth reading first: the clearest six, at most two from within one category (two mood
- * ratings are expected to be related), split by direction. null when no pair had enough days.
+ * On the same day a link has no order of its own. It is said with the metric whose links are asked for second ("More
+ * Sleep, more Energy" among Energy's), else a yes or no first ("Days with Gym: more Energy"), else by category. The next
+ * day, the day before comes first.
  */
-export function findingsOf(real: RealCell[]): Findings | null {
+export function inOrder<T extends Pair>(c: T, lag: number, only: string | null): T {
+  const yes = (s: Shown) => s.summary === 'yes';
+  const turned = only === null ? yes(c.b) && !yes(c.a) : c.a.key === only;
+  return !lag && turned ? { ...c, a: c.b, b: c.a } : c;
+}
+
+/**
+ * The handful of links worth reading first: the clearest six, at most two from within one category (two mood
+ * ratings are expected to be related), split by direction. With `only`, the links of that metric, and as many from its
+ * own category as there are: they were asked for. null when no pair had enough days.
+ */
+export function findingsOf(all: RealCell[], lag = 0, only: string | null = null): Findings | null {
+  const real = only === null ? all : all.filter((c) => c.a.key === only || c.b.key === only);
   if (!real.length) return null;
-  let found = real.filter((c) => c.conf !== 'chance' && strength(c.r) !== 'no').sort(byStrength);
+  let found = real.filter((c) => isClear(c.r, c.conf)).sort(byStrength);
   const nothingClear = !found.length;
   if (nothingClear) found = real.slice().sort(byStrength).slice(0, 3);
-  const top: RealCell[] = [];
+  const top: Finding[] = [];
   let same = 0;
   for (const c of found) {
-    const expected = c.a.cat.key === c.b.cat.key;
+    const expected = only === null && c.a.cat.key === c.b.cat.key;
     if (expected && same >= 2) continue;
     if (expected) same++;
-    top.push(c);
+    top.push(inOrder(c, lag, only));
     if (top.length === 6) break;
   }
   return {
     nothingClear,
+    top,
     together: top.filter((c) => c.r > 0),
     opposite: top.filter((c) => c.r < 0),
     hint: t('corr.findingsHint', {
@@ -150,6 +171,16 @@ export function findingsOf(real: RealCell[]): Findings | null {
     }),
   };
 }
+
+/** The pair that is explained: the one picked, in its order, while its metrics are there; else the clearest link. */
+export function pairShown(ms: Shown[], pair: [string, string] | null, findings: Findings | null): Pair | null {
+  const [a, b] = (pair ?? []).map((id) => ms.find((s) => s.key === id));
+  return a && b ? { a, b } : (findings?.top[0] ?? null);
+}
+
+/** Whether `c` is the pair explained: on the same day, in either order. */
+export const isPair = (c: Pair, on: Pair | null, lag: number): boolean =>
+  !!on && ((c.a.key === on.a.key && c.b.key === on.b.key) || (!lag && c.a.key === on.b.key && c.b.key === on.a.key));
 
 /**
  * A square's colour: the palette's main one when they move together, its second one when they move opposite; deeper
