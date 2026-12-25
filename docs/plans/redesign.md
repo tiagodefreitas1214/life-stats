@@ -38,7 +38,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 
 - [x] **S2.1** The design in the repository
 - [x] **S2.2** Tests that don't disturb each other
-- [ ] **S2.3** Faults of the page and the window: the bar under the mouse, a card pressed while it turns, the window's size
+- [x] **S2.3** Faults of the page and the window: the bar under the mouse, a card pressed while it turns, the window's size
 - [ ] **S2.4** Faults of the look: buttons, fields, the second line, rows that cut their numbers, the calendar's numbers
 - [ ] **S2.5** A database from another version
 - [ ] **S2.6a** Answering on the Log: ratings and amounts
@@ -473,9 +473,25 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **The linter still refuses a module mock,** now for another reason: it changes the module for everything the test
   loads, out of sight. A stand-in is passed as a parameter.
 
+**S2.3, faults of the page and the window**
+
+- **The name of a row is pressed on its own words and their space, and nothing else.** Its press area had a guessed
+  height, which covered the bar of an open row from 641 px on. The menu opens under the line, which stays in sight.
+- **A press during a card's turn** belongs to the button that will be in that place once it has turned. Away from any
+  button it still turns the card back.
+- **The app's window** opens as large as fits on the screen without the taskbar, up to 1280 × 860, and its smallest size
+  shrinks with it. On a Full HD screen at 150% that is 1264 × 632.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
+
+**Moving and pressing (S2.3)**
+
+1. On the Log, with a wide window, open Energy and drag its bar with the mouse. Then press somewhere on its line.
+2. In Stats, press a card, and at once press where “All” will be, before it has turned. It opens with every record.
+3. In the app (`npm run dev` in `desktop/`), with Windows at 150%, the window opens whole: its title above, and the foot of
+   the page over the taskbar.
 
 ## To check by hand, session 1
 

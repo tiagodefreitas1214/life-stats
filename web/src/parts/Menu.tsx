@@ -36,7 +36,8 @@ const GAP = 6;
 function place(menu: HTMLDetailsElement) {
   const items = menu.querySelector<HTMLElement>('.menu-items');
   if (!menu.open || !items) return;
-  const button = menu.querySelector('summary')!.getBoundingClientRect();
+  // The button, or what a row puts the menu under: its name with the line below it.
+  const button = (items.offsetParent ?? menu.querySelector('summary')!).getBoundingClientRect();
   // What the bars cover at each edge is what the page already leaves free when it scrolls to something.
   const bars = getComputedStyle(document.documentElement);
   const covered = (css: string) => parseFloat(css) || 0;

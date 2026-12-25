@@ -1,9 +1,10 @@
 // The closing check of Phase 5 (step 5.14), on the demo: every view and every dialog, in light and in dark, at 390 px
 // and at full width. Nothing is wider than the window, so the page only scrolls up and down; every button, link and
-// field has a name a screen reader can say; and with the keyboard alone, Tab goes through each view and each dialog
-// without the focus landing on something hidden or getting stuck.
+// field has a name a screen reader can say, and is what a press on its middle reaches, never something over it; and with
+// the keyboard alone, Tab goes through each view and each dialog without the focus landing on something hidden or
+// getting stuck. In the smallest window of the app every dialog shows its buttons.
 import type { Locator, Page } from '@playwright/test';
-import { TABS, expect, openView, selectedTab, test, useSettings } from './fixtures';
+import { TABS, expect, openView, selectedTab, test, unfoldAll, useSettings } from './fixtures';
 
 const WIDTHS = [390, 1280] as const;
 const MODES = ['light', 'dark'] as const;
@@ -45,6 +46,35 @@ const unnamed = (page: Page, scope: string) =>
   }, scope);
 
 /**
+ * The controls that something else covers: a press on their middle would land on it. Each is scrolled to first, as a
+ * person does. A control drawn by its label (a chip, a switch) is pressed on the label, and the side of a card that
+ * turns is pressed anywhere, so its middle may be another button's.
+ */
+const covered = (page: Page, scope: string) =>
+  page.evaluate((scope) => {
+    const root = document.querySelector(scope) ?? document.body;
+    const controls = root.querySelectorAll<HTMLElement>(
+      'button:not(:disabled, .sc-press), a[href], input:not([type=hidden], :disabled), select, textarea, summary, [role=slider]',
+    );
+    const [x, y] = [scrollX, scrollY];
+    const found: string[] = [];
+    for (const el of controls) {
+      if (el.closest('[hidden], [inert], .vh') || !el.checkVisibility({ visibilityProperty: true })) continue;
+      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      const label = el.closest('label') ?? (el as HTMLInputElement).labels?.[0];
+      if (hit && (el.contains(hit) || label?.contains(hit))) continue;
+      const over = hit ? `${hit.tagName.toLowerCase()}.${hit.getAttribute('class')}` : 'nothing';
+      found.push(
+        `${el.tagName.toLowerCase()}.${el.className} "${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30)}": ${over}`,
+      );
+    }
+    scrollTo({ left: x, top: y, behavior: 'instant' });
+    return found;
+  }, scope);
+
+/**
  * Tab through `scope` up to `times` times: the focus must move each time, stay inside a dialog that is open, and never
  * land on something hidden or of no size.
  */
@@ -69,17 +99,48 @@ async function tabThrough(page: Page, scope: string, times: number) {
   expect(new Set(seen).size, `the focus moved in ${scope}`).toBeGreaterThan(Math.min(times, 3) - 1);
 }
 
+/** Until every card has stopped turning: one half way has its buttons somewhere else. */
+const still = (page: Page) =>
+  page.waitForFunction(() =>
+    [...document.querySelectorAll('.sc-turn')].every((c) => c.getAnimations().every((a) => a.playState === 'finished')),
+  );
+
 async function check(page: Page, what: string, scope = 'body') {
+  await still(page);
   expect(await sideways(page), `${what}: nothing sideways`).toEqual([]);
   expect(await unnamed(page, scope), `${what}: every control has a name`).toEqual([]);
+  expect(await covered(page, scope), `${what}: nothing is over a control`).toEqual([]);
+}
+
+/** The buttons at the foot of the open dialog are in the window, whatever its height. */
+async function footInView(page: Page, what: string) {
+  const last = page.locator('dialog[open] button:visible').last();
+  await expect(last, `${what}: its last button`).toBeInViewport({ ratio: 1 });
+  const foot = page.locator('dialog[open] .ed-foot');
+  if (await foot.count()) await expect(foot, `${what}: its foot`).toBeInViewport({ ratio: 1 });
+}
+
+/** Every row of the Log that opens, opened and checked one at a time. */
+async function openRows(page: Page, label: string) {
+  await unfoldAll(page);
+  const openers = page.locator('#metrics .metric .answer [aria-expanded="false"]');
+  const ids = await openers.evaluateAll((all) => all.map((b) => b.closest('.metric')!.id));
+  expect(ids.length).toBeGreaterThan(8);
+  for (const id of ids) {
+    const one = page.locator(`[id="${id}"]`);
+    await one.locator('.answer [aria-expanded="false"]').click();
+    await expect(one).toHaveClass(/is-open/);
+    await check(page, `the row ${await one.locator('.name').textContent()}, ${label}`, `[id="${id}"]`);
+  }
 }
 
 /** The dialogs, each opened from where a person opens it, checked, then closed with Esc. */
-async function dialogs(page: Page, label: string, keyboard: boolean) {
+async function dialogs(page: Page, label: string, keyboard: boolean, also?: (what: string) => Promise<void>) {
   const dialog = page.getByRole('dialog');
   const seen = async (what: string) => {
     await expect(dialog).toBeVisible();
     await check(page, `${label}, ${what}`, 'dialog[open]');
+    await also?.(what);
     if (keyboard) await tabThrough(page, 'dialog[open]', 12);
   };
   /** Esc closes it; with something typed it first asks, and the answer is yes. */
@@ -124,6 +185,12 @@ async function dialogs(page: Page, label: string, keyboard: boolean) {
   await expect(dialog).toBeHidden();
 }
 
+test('in the smallest window of the app every dialog shows its foot', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 720, height: 520 }); // SMALLEST, desktop/src-tauri/src/main.rs
+  await dialogs(page, '720 × 520', false, (what) => footInView(page, what));
+});
+
 for (const mode of MODES) {
   for (const width of WIDTHS) {
     test(`every view and dialog in ${mode} at ${width} px: nothing sideways, every control named`, async ({ page }) => {
@@ -133,6 +200,7 @@ for (const mode of MODES) {
       for (const { view, name } of TABS) {
         await openView(page, view === 'stats' ? 'stats&range=3m' : view);
         await check(page, `${name}, ${mode}, ${width} px`, '#view-' + view);
+        if (view === 'today') await openRows(page, `${mode}, ${width} px`);
         if (view !== 'stats') continue;
         for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();
         await page.locator('.sc-back .sc-actions [aria-expanded="false"]').first().click();

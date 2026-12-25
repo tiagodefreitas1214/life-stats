@@ -1015,8 +1015,14 @@ textarea {
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--cat) 14%, transparent);
 }
 .metric .words {
+  position: relative;
   grid-area: words;
   min-width: 0;
+}
+/* What answers a row, and what is under it, is above what the name can be pressed on: it is always pressed itself. */
+.metric > :not(.words) {
+  position: relative;
+  z-index: 1;
 }
 .metric .answer {
   grid-area: answer;
@@ -1074,7 +1080,11 @@ textarea {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-/* The name opens the menu. What can be pressed is taller than the word: the whole height of the row, line included. */
+/* The name opens the menu. What can be pressed is taller than the word: the name with its line, however tall they are,
+   and the row's own space above and below. The menu opens under them. */
+.words .menu {
+  position: static;
+}
 .namebtn {
   display: flex;
   flex-wrap: wrap;
@@ -1095,7 +1105,6 @@ textarea {
   content: '';
   position: absolute;
   inset: -12px 0;
-  height: calc(100% + 44px);
 }
 .words .menu summary:hover .name {
   text-decoration: underline;

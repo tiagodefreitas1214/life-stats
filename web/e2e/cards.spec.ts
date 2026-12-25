@@ -14,6 +14,8 @@ const places = (page: Page) =>
       return [x, y + scrollY, width, height].map(Math.round);
     }),
   );
+/** Longer than a card takes to turn. */
+const TURNED = 700;
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 
 for (const width of [1280, 390]) {
@@ -74,6 +76,37 @@ test('a new press redirects a turn that is still going', async ({ page }) => {
   await expect(sleep).toHaveAttribute('data-turned', 'true');
   await page.waitForTimeout(800); // longer than any of the three
   await expect(sleep.locator('.sc-back').getByRole('heading')).toBeVisible();
+});
+
+test('a press on a button behind it is that button’s, at any moment of the turn', async ({ page }) => {
+  test.slow(); // seven turns there and back
+  await openView(page, 'stats&range=month');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const sleep = statCard(page, 'Sleep');
+  await sleep.scrollIntoViewIfNeeded();
+  const on = await boxOf(sleep);
+  // Where "All 9" is once the card has turned: at its last buttons.
+  const all = (await turnCard(page, 'Sleep')).getByRole('button', { name: /^All \d+$/ });
+  await page.waitForTimeout(TURNED);
+  const at = await boxOf(all);
+  for (const after of [0, 100, 200, 260, 320, 420, 560]) {
+    await page.keyboard.press('Escape');
+    await expect(sleep.locator('.sc-back')).toHaveCount(0);
+    await page.mouse.click(on.x + 60, on.y + 80);
+    await expect(sleep).toHaveAttribute('data-turned', 'true');
+    await page.waitForTimeout(after);
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(sleep, `${after} ms into the turn`).toHaveAttribute('data-open', 'true');
+    await expect(sleep).toHaveAttribute('data-turned', 'true');
+    await page.waitForTimeout(TURNED);
+  }
+  // Away from any button, a press still turns it back.
+  await page.keyboard.press('Escape');
+  await expect(sleep.locator('.sc-back')).toHaveCount(0);
+  await page.mouse.click(on.x + 60, on.y + 80);
+  await page.waitForTimeout(100);
+  await page.mouse.click(on.x + 60, on.y + 24);
+  await expect(sleep).not.toHaveAttribute('data-turned');
 });
 
 test('with the keyboard alone: Enter turns it, Tab reaches what is behind, Esc turns it back', async ({ page }) => {

@@ -2,7 +2,19 @@
 // days, and deleting a day empties it; one row is open at a time, and nothing beside a number moves while it
 // changes. Values are compared with what the day held before, since
 // other tests change the same demo log.
-import { dayMenu, expect, loaded, numberIn, openRow, openView, row, rowSays, test, useSettings } from './fixtures';
+import {
+  dayMenu,
+  expect,
+  loaded,
+  numberIn,
+  openRow,
+  openView,
+  row,
+  rowSays,
+  test,
+  unfoldAll,
+  useSettings,
+} from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 
 const HAPPINESS = 'Happiness & enjoyment';
@@ -33,6 +45,34 @@ async function addCoffee(page: Page, times: number): Promise<string> {
   await expect(coffee(page)).toHaveText(String(before + times));
   await expect(saved(page)).toBeVisible();
   return String(before + times);
+}
+
+for (const width of [1280, 390]) {
+  test(`a bar moves with a real mouse at ${width} px: pressed on its track, and dragged`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openView(page, 'today');
+    await unfoldAll(page);
+    for (const name of ['Energy', 'Water']) {
+      const bar = (await openRow(page, name)).getByRole('slider', { name });
+      const ends = await bar.evaluate((b) => [
+        Number((b as HTMLInputElement).min),
+        Number((b as HTMLInputElement).max),
+      ]);
+      const [min, max] = ends as [number, number];
+      const share = async () => (Number(await bar.inputValue()) - min) / (max - min);
+      const { x, y, width: wide, height } = (await bar.boundingBox())!;
+      const at = (part: number) => [x + wide * part, y + height / 2] as const;
+      await page.mouse.click(...at(0.8));
+      expect(await share(), `${name}, pressed`).toBeCloseTo(0.8, 0);
+      expect(await share()).toBeGreaterThan(0.65);
+      await page.mouse.down(); // on the handle, where the press left it
+      await page.mouse.move(...at(0.5), { steps: 5 });
+      await page.mouse.move(...at(0.2), { steps: 5 });
+      await page.mouse.up();
+      expect(await share(), `${name}, dragged`).toBeLessThan(0.35);
+      await expect(row(page, name)).toHaveClass(/is-open/);
+    }
+  });
 }
 
 test("moving to another day and back keeps both days' values", async ({ page }) => {
