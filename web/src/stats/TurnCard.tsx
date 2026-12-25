@@ -14,6 +14,24 @@ import { UiIcon } from '../icons/UiIcon';
 
 /** How long the turn takes (style.css, .sc-turn), and a little more: only then is the side that left taken away. */
 const TURN_MS = 600;
+/** What a side has to press besides itself. */
+const CONTROLS = 'button:not(.sc-press), summary, label, input';
+
+/**
+ * The control of a side at a place of the window, where the side will be once it has turned. While it turns the browser
+ * finds what is under a press on the tilted side, or nothing, so a button pressed where it is about to be would be
+ * missed, and the press would turn the card back.
+ */
+function controlAt(side: HTMLElement, card: DOMRect, x: number, y: number): HTMLElement | undefined {
+  return [...side.querySelectorAll<HTMLElement>(CONTROLS)].find((control) => {
+    let [left, top] = [card.left, card.top];
+    for (let at: HTMLElement | null = control; at && at !== side; at = at.offsetParent as HTMLElement | null) {
+      left += at.offsetLeft;
+      top += at.offsetTop;
+    }
+    return x >= left && x < left + control.offsetWidth && y >= top && y < top + control.offsetHeight;
+  });
+}
 
 interface Props {
   /** The metric's key, for the tests and the address. */
@@ -71,6 +89,18 @@ export function TurnCard({ id, style, label, backLabel, children, instead, back 
   const onClick = (e: MouseEvent) => {
     if (!(e.target as Element).closest('button, summary, label, input')) turn();
   };
+  // Before anything else hears it: a press on a button of the side that comes is that button's, at any moment of the
+  // turn. Once the card is still the browser finds the button by itself. A key's press has no place (detail 0).
+  const onClickCapture = (e: MouseEvent) => {
+    if (!e.detail || (e.target as Element).closest(CONTROLS)) return;
+    const side = card.current!.querySelector<HTMLElement>(turned ? '.sc-back' : '.sc-front')!;
+    const control = controlAt(side, card.current!.getBoundingClientRect(), e.clientX, e.clientY);
+    if (!control) return;
+    e.preventDefault();
+    e.stopPropagation();
+    control.focus({ preventScroll: true });
+    control.click();
+  };
 
   return (
     <article
@@ -82,6 +112,7 @@ export function TurnCard({ id, style, label, backLabel, children, instead, back 
       data-moving={turned || leaving || undefined}
       data-open={open || undefined}
       onKeyDown={onKeyDown}
+      onClickCapture={onClickCapture}
       onClick={onClick}
     >
       <div className="sc-turn">

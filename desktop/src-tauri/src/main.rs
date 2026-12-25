@@ -17,6 +17,14 @@ use db::{Database, DbError, Param, Statement};
 
 const MAIN: &str = "main";
 
+/// The page's size when the window opens, and the smallest it can be made, in logical pixels (at Windows' scale).
+const OPENS_AT: Size = (1280.0, 860.0);
+const SMALLEST: Size = (720.0, 520.0);
+/// What the window's own borders and title bar take around the page.
+const FRAME: Size = (16.0, 40.0);
+/// A width and a height.
+type Size = (f64, f64);
+
 fn main() {
     let cwd = std::env::current_dir().unwrap_or_default();
     let folder = place::data_folder(
@@ -84,14 +92,38 @@ fn main_window(app: &AppHandle) -> tauri::Result<()> {
     } else {
         None
     };
+    let room = app.primary_monitor()?.map(|screen| {
+        let free = screen
+            .work_area()
+            .size
+            .to_logical::<f64>(screen.scale_factor());
+        (free.width, free.height)
+    });
+    let (size, smallest) = window_sizes(room);
     WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
         .title(title)
-        .inner_size(1280.0, 860.0)
-        .min_inner_size(720.0, 520.0)
+        .inner_size(size.0, size.1)
+        .min_inner_size(smallest.0, smallest.1)
         .center()
         .on_navigation(move |url| navigation_allowed(url, dev.as_ref()))
         .build()?;
     Ok(())
+}
+
+/// The page's size as the window opens, and its smallest one, on a screen with this much room (the taskbar left out):
+/// never more than fits with the window's frame around it, so with Windows at 150% the title bar and the foot of the
+/// page are both on the screen. With no screen to ask, the sizes meant for a large one.
+fn window_sizes(room: Option<Size>) -> (Size, Size) {
+    let Some(room) = room else {
+        return (OPENS_AT, SMALLEST);
+    };
+    let fitted = |wanted: Size| {
+        (
+            wanted.0.min(room.0 - FRAME.0),
+            wanted.1.min(room.1 - FRAME.1),
+        )
+    };
+    (fitted(OPENS_AT), fitted(SMALLEST))
 }
 
 /// The window may show the app's own page, or the dev server's under `npm run dev`, and nothing else: no other site,
@@ -154,6 +186,66 @@ mod tests {
         );
         assert!(!allowed("http://127.0.0.1:8765/", dev));
         assert!(!allowed("https://example.com/", dev));
+    }
+
+    /// The room on a screen in logical pixels: its size, less the taskbar's 48, at Windows' scale.
+    fn room(width: f64, height: f64, scale: f64) -> Option<Size> {
+        Some((width / scale, height / scale - 48.0))
+    }
+
+    #[test]
+    fn a_large_screen_gets_the_window_as_it_is_meant() {
+        assert_eq!(
+            window_sizes(room(1920.0, 1080.0, 1.0)),
+            (OPENS_AT, SMALLEST)
+        );
+        assert_eq!(
+            window_sizes(room(3840.0, 2160.0, 2.0)),
+            (OPENS_AT, SMALLEST)
+        );
+        assert_eq!(window_sizes(None), (OPENS_AT, SMALLEST));
+    }
+
+    #[test]
+    fn the_window_never_opens_larger_than_the_screen() {
+        // Laptops as they are sold: Full HD at 125% and 150%, the smaller screens, and the largest text Windows offers.
+        for (width, height) in [
+            (1920.0, 1080.0),
+            (1920.0, 1200.0),
+            (1366.0, 768.0),
+            (1280.0, 720.0),
+            (2560.0, 1440.0),
+        ] {
+            for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+                let room = room(width, height, scale).unwrap();
+                let (size, smallest) = window_sizes(Some(room));
+                let where_ = format!("{width}x{height} at {scale}");
+                for (page, frame, room) in [
+                    (size.0, FRAME.0, room.0),
+                    (size.1, FRAME.1, room.1),
+                    (smallest.0, FRAME.0, room.0),
+                    (smallest.1, FRAME.1, room.1),
+                ] {
+                    assert!(
+                        page > 0.0 && page + frame <= room,
+                        "{where_}: {page} in {room}"
+                    );
+                }
+                assert!(
+                    smallest.0 <= size.0 && smallest.1 <= size.1,
+                    "{where_}: the smallest is larger"
+                );
+                assert!(
+                    size.0 <= OPENS_AT.0 && size.1 <= OPENS_AT.1,
+                    "{where_}: larger than meant"
+                );
+            }
+        }
+        // Full HD at 150%: 1280 x 720 logical pixels, 672 without the taskbar.
+        assert_eq!(
+            window_sizes(room(1920.0, 1080.0, 1.5)),
+            ((1264.0, 632.0), SMALLEST)
+        );
     }
 
     #[test]
