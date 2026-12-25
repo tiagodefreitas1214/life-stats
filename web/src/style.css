@@ -53,6 +53,16 @@
   --far: #c9372c;
   --met: #1a7a45;
   --missed: #6e6e78;
+  /* the same states as a whole cell with its words on it: strong, never a tint; and the lines over an incomplete one */
+  --ideal-solid: var(--ideal);
+  --met-solid: var(--met);
+  --behind-solid: var(--behind);
+  --far-solid: var(--far);
+  --missed-solid: var(--missed);
+  --on-solid: #ffffff;
+  --on-ideal: #ffffff;
+  --hatch: rgba(0, 0, 0, 0.2);
+  --hatch-quiet: rgba(23, 23, 40, 0.09);
 
   /* the 8 colours a metric or a category can have (colors.ts): icons and dots, never text; the first five are also a
      category's colour by its place */
@@ -118,6 +128,13 @@
   --far: #ff6b6b;
   --met: #2fbf71;
   --missed: #a3a3ab;
+  --ideal-solid: color-mix(in srgb, var(--ideal) 60%, var(--card));
+  --met-solid: color-mix(in srgb, var(--met) 56%, var(--card));
+  --behind-solid: color-mix(in srgb, var(--behind) 50%, var(--card));
+  --far-solid: color-mix(in srgb, var(--far) 62%, var(--card));
+  --missed-solid: color-mix(in srgb, var(--missed) 58%, var(--card));
+  --hatch: rgba(0, 0, 0, 0.28);
+  --hatch-quiet: rgba(0, 0, 0, 0.3);
 
   --color-blue: #74a9ff;
   --color-orange: #ff9b63;
@@ -200,6 +217,8 @@
   --main: #b7f0cf;
   --second: #ffbe55;
   --ideal: #f4f4f6;
+  --ideal-solid: var(--ideal);
+  --on-ideal: #17171a;
   --compared: #ff8a5c;
   --tone-low: #5b8a70;
   --tone-middle: #a4e0bd;
@@ -218,6 +237,7 @@
   --main: #f1f1f1;
   --second: #38ddb9;
   --ideal: #2fd6d6;
+  --ideal-solid: color-mix(in srgb, var(--ideal) 50%, var(--card));
   --compared: #1fc7a2;
   --tone-low: #77777f;
   --tone-middle: #c4c4cc;
@@ -2268,6 +2288,9 @@ details[open] > .fold .ui-icon {
   text-wrap: pretty;
   pointer-events: none;
 }
+.months-panel .card-label {
+  max-width: min(calc(230px * var(--text-scale)), calc(100% - 12px));
+}
 .card-label .read-value {
   font-size: calc(15px * var(--text-scale));
 }
@@ -3227,7 +3250,7 @@ table.charttable thead th {
   text-overflow: ellipsis;
 }
 
-/* months at a glance */
+/* a table of small numbers: by weekday, and a month of the Timeline */
 table.months {
   border-collapse: separate;
   border-spacing: 3px;
@@ -3269,40 +3292,6 @@ table.months tr.catrow th {
 table.months tr.catrow th .catdot {
   margin-right: 7px;
 }
-.mcell {
-  width: 100%;
-  min-width: 66px;
-  height: 38px;
-  padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-small);
-  font-size: calc(12.5px * var(--text-scale));
-  font-weight: 400;
-  line-height: normal;
-  white-space: nowrap;
-}
-.mcell.s-neutral {
-  background: var(--control);
-  color: var(--text);
-}
-.mcell.s-empty {
-  background: transparent;
-  color: var(--quiet);
-}
-.mcell:hover {
-  border-color: var(--outline);
-}
-.mcell.notyet {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  color: var(--quiet);
-  opacity: 0.6;
-}
-.mcell.notyet:hover {
-  border-color: transparent;
-}
 .panelhead {
   display: flex;
   justify-content: space-between;
@@ -3327,6 +3316,311 @@ td.yes {
 }
 td.none {
   color: var(--quiet);
+}
+
+/* stats: months at a glance (MonthsPanel.tsx), a cell for each month. With a goal it is solid, in the state's own
+   colour; without one it fills like water over the strip with its number. */
+.months-panel {
+  position: relative;
+}
+/* the gaps of the table reach past its first and last cells: what is in it lines up with the rest of the panel */
+.months-panel .scroll {
+  margin: 0 -6px;
+  container-type: inline-size;
+}
+.months-head {
+  align-items: flex-start;
+  gap: 14px 24px;
+}
+.months-head > :first-child {
+  flex: 1 1 300px;
+}
+.months-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+}
+.months-title h2 {
+  margin-right: 6px;
+}
+.months-year {
+  width: 100%;
+  min-width: 912px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 6px 7px;
+}
+.months-year thead th {
+  padding: 0;
+  vertical-align: top;
+  text-align: center;
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.months-year thead th:first-child {
+  width: 124px;
+}
+.months-year thead th:is([data-state='coming'], [data-state='before']) {
+  color: var(--quiet);
+  font-weight: 400;
+}
+.months-year thead small {
+  display: block;
+  font-size: calc(11.5px * var(--text-scale));
+  font-weight: 400;
+  color: var(--quiet);
+}
+.months-year thead small.is-empty {
+  color: var(--notice);
+}
+.months-year td {
+  padding: 0;
+}
+.months-year tbody th {
+  padding: 0 4px 0 0;
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.months-year tbody th[scope='row'] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.months-year .months-group th {
+  padding-top: 8px;
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 600;
+}
+/* the heading of a group stays in view while the months go under it */
+.months-group span {
+  position: sticky;
+  left: 0;
+}
+.months-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 600;
+}
+.months-year .unit {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: calc(11.5px * var(--text-scale));
+  color: var(--quiet);
+}
+/* Where the year is wider than the panel, the months go under the names, and fade at their edge. */
+@media (max-width: 1000px) {
+  .months-panel {
+    background: var(--card);
+  }
+  .months-year thead th:first-child {
+    position: sticky;
+    z-index: 1;
+  }
+  .months-year :is(thead th:first-child, tbody th[scope='row'], .months-group span) {
+    left: 6px;
+  }
+  .months-year :is(thead th:first-child, tbody th[scope='row']) {
+    background: var(--card);
+    box-shadow:
+      -6px 0 0 var(--card),
+      -6px 4px 0 var(--card),
+      0 4px 0 var(--card);
+  }
+  .months-year :is(thead th:first-child, tbody th[scope='row'])::after {
+    content: '';
+    position: absolute;
+    inset: 0 -14px -4px 100%;
+    background: linear-gradient(90deg, var(--card), transparent);
+    pointer-events: none;
+  }
+}
+@media (max-width: 640px) {
+  .months-year {
+    min-width: 920px;
+  }
+  .months-year thead th:first-child {
+    width: 102px;
+  }
+}
+.mcell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: calc(52px * var(--text-scale));
+  padding: 0 3px;
+  border: 1.5px solid transparent;
+  border-radius: 13px;
+  overflow: hidden;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+/* Where a number has no room beside its sign it goes under it, in the whole row, so the row stays even. */
+[data-letters='long'] > td > .mcell:not(.is-water),
+:root[data-text-size='large'] [data-letters='some'] > td > .mcell:not(.is-water) {
+  flex-direction: column;
+  gap: 2px;
+  font-size: calc(13px * var(--text-scale));
+}
+@container (max-width: 1080px) {
+  .months-year .mcell:not(.is-water) {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+.mcell-n {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcell .ui-icon {
+  flex: none;
+  width: calc(14px * var(--text-scale));
+  height: calc(14px * var(--text-scale));
+  margin: 0;
+}
+.mcell:is(.s-good, .s-ok, .s-low, .s-far, .s-missed) {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+.mcell.s-good {
+  --solid: var(--ideal-solid);
+  color: var(--on-ideal);
+}
+.mcell.s-ok {
+  --solid: var(--met-solid);
+}
+.mcell.s-low {
+  --solid: var(--behind-solid);
+}
+.mcell.s-far {
+  --solid: var(--far-solid);
+}
+.mcell.s-missed {
+  --solid: var(--missed-solid);
+}
+.mcell.s-empty {
+  background: transparent;
+  border-color: var(--edge);
+  font-weight: 400;
+}
+/* before the metric's first day, and the months to come: there, and quiet */
+.mcell.is-none {
+  background: color-mix(in srgb, var(--control) 40%, transparent);
+}
+.is-others .mcell {
+  height: calc(78px * var(--text-scale));
+}
+.mcell.is-water {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border-color: var(--edge);
+  background: var(--control);
+  color: var(--text);
+}
+.mcell.is-water svg {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  background: var(--card);
+}
+.is-water .mcell-n {
+  height: calc(25px * var(--text-scale));
+  line-height: calc(25px * var(--text-scale));
+}
+.water {
+  fill: var(--cat);
+  fill-opacity: 0.42;
+}
+.water-top {
+  fill: none;
+  stroke: var(--cat);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+/* An incomplete month: diagonal lines and a dashed edge, over the colour it has. */
+.mcell[data-incomplete] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, currentColor 72%, transparent);
+}
+.mcell[data-incomplete]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--hatch) 5px 10px);
+}
+.mcell[data-incomplete]:is(.is-water, .s-neutral, .s-empty) {
+  --hatch: var(--hatch-quiet);
+}
+.mcell[data-incomplete].is-water::before {
+  bottom: calc(25px * var(--text-scale));
+}
+.mcell > :is(.mcell-n, .ui-icon) {
+  position: relative;
+}
+button.mcell {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+@media (hover: hover) {
+  button.mcell:hover {
+    border-color: color-mix(in srgb, currentColor 55%, transparent);
+    box-shadow: var(--shadow-raised);
+  }
+}
+.water-key {
+  display: flex;
+  gap: 14px;
+  text-align: center;
+  font-size: calc(13px * var(--text-scale));
+  color: var(--quiet);
+}
+.water-key > span {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+}
+.water-key .mcell {
+  width: 76px;
+  height: 62px;
+}
+.months-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(13px * var(--text-scale));
+}
+.months-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.months-legend .mcell {
+  flex: none;
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border-radius: 6px;
+}
+.months-legend .mcell .ui-icon {
+  width: 12px;
+  height: 12px;
 }
 
 /* stats: by weekday */
@@ -4264,7 +4558,6 @@ html:active-view-transition-type(day-back)::view-transition-new(daygrid) {
 /* controls answer a hover and a press */
 button,
 .chip,
-.mcell,
 .corrcell {
   transition:
     background-color 0.15s,

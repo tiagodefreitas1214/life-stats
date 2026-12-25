@@ -1,6 +1,8 @@
-// The card and the chart say the same of a goal: on the demo, over all time, every metric whose goal is judged by
-// the day, the week or the month gives the same two numbers on its card ("goal met in 15 of 22 weeks") as its chart does
-// place by place, read one at a time: 15 weeks with the goal's sign, of the 22 that are over, undecided ones too.
+// The parts of Stats say the same of the same days.
+// - The card and the chart, of a goal: on the demo, over all time, every metric whose goal is judged by the day, the week
+//   or the month gives the same two numbers on its card ("goal met in 15 of 22 weeks") as its chart does place by place,
+//   read one at a time: 15 weeks with the goal's sign, of the 22 that are over, undecided ones too.
+// - A cell of Months at a glance, the card and the chart, of a month: on random days of every kind of goal.
 import { expect, test } from 'vitest';
 import { DEFS, dataStartDay, setDefinitions, setLog } from '../data';
 import { memoryDriver } from '../db/memory';
@@ -9,11 +11,21 @@ import { t } from '../i18n';
 import { goalOn } from '../metrics/defs';
 import { judgedOver } from '../metrics/goals';
 import { LocalRepository } from '../repository/local';
+import { seeded } from '../demo/random';
 import { SETTING_OPTIONS } from '../settings/options';
+import type { LoggedValue } from '../metrics/reading';
+import type { Day } from '../model/types';
+import type { LoggedDay } from '../repository/types';
 import { goalSummary, shownOf } from '../stats';
 import { fakeToday } from '../testing/clock';
-import { seedStore } from '../testing/fixtures';
+import { seedMetrics, seedStore } from '../testing/fixtures';
+import { everyGoal } from '../testing/goals';
+import type { TestMetric } from '../testing/metric';
+import { listDays } from '../util';
 import { between } from './fixtures';
+import { headlineOf } from './headline';
+import { monthRow, monthsOf, type MonthCell } from './months';
+import { monthRange, shownRange } from './range';
 import { placeRead } from './read';
 import { mainSeries } from './series';
 
@@ -62,3 +74,85 @@ test(
     expect(compared.length).toBeGreaterThanOrEqual(12);
   },
 );
+
+/** The first number of some words: "1,234.5 h" is 1234.5, "No slips" is 0. */
+const numberIn = (text: string): number => Number(text.match(/-?[\d,]*\.?\d+/)?.[0].replaceAll(',', '') ?? 0);
+
+test('a month has the same number and the same sign in its cell, on the card and on the chart, for every kind of goal', () => {
+  fakeToday(TODAY);
+  const START: Day = '2026-05-20';
+  const random = seeded(262);
+  const cases = everyGoal(START);
+  const kinds = new Set<string>();
+  let cells = 0;
+  for (let k = 0; k < cases.length; k += 9) {
+    const { def, name, answer, kind } = cases[k]!;
+    const version = def.versions[0]!;
+    const goal = def.goals[0]!;
+    const often = [0.3, 0.8, 1][k % 3]!;
+    const [low, high] = [version.min ?? 0, version.max ?? Math.max(10, 2 * (goal.target ?? 5))];
+    const value = (): LoggedValue => {
+      const at = random.next();
+      const level_id = answer === 'level' ? def.levels[Math.floor(at * def.levels.length)]!.id : null;
+      const n = answer === 'bool' ? Math.round(at) : Math.round(low + at * (high - low));
+      return { value: level_id ? null : n, level_id, version_id: version.id };
+    };
+    const log = listDays(START, TODAY)
+      .filter(() => random.next() < often)
+      .map((day): LoggedDay => {
+        const v = value();
+        return version.increment === null
+          ? { day, values: { [def.metric.id]: v }, taps: {} }
+          : { day, values: {}, taps: { [def.metric.id]: [{ amount: v.value!, version_id: version.id }] } };
+      });
+    seedMetrics([{ def } as TestMetric], log);
+    const s = shownOf(def, TODAY)!;
+    const chart = mainSeries(shownRange({ range: 'year', at: '', from: '', to: '' }, TODAY, START)!, [s], 'month')!;
+    for (const cell of monthRow(def, 2026, monthsOf(2026))!.cells) {
+      if (!cell || cell.n === null) continue;
+      cells++;
+      kinds.add(cell.figure + ' ' + kind);
+      const at = [name, cell.month.key];
+      const range = shownRange(monthRange(cell.month.first, TODAY), TODAY, START)!;
+      const card = headlineOf(s, range, null);
+      const judged = card.goal?.mark && card.goal.mark.status !== 'neutral' ? card.goal.mark : null;
+      expect([...at, cell.status === 'neutral' ? null : cell.status]).toEqual([...at, judged?.status ?? null]);
+      expect([...at, ...near(cell, onCard(cell, card), onChart(cell, chart))]).toEqual([...at, true, true]);
+    }
+  }
+  expect(cells).toBeGreaterThan(800);
+  // Every figure a cell can have was compared.
+  expect(new Set([...kinds].map((x) => x.split(' ')[0]))).toEqual(
+    new Set(['average', 'day', 'week', 'month', 'daysAWeek', 'share', 'slips']),
+  );
+}, 60_000);
+
+/** Whether each is the cell's number: the card writes its own with two decimals, and none from 1,000 on. */
+const near = ({ n }: MonthCell, ...others: number[]): (boolean | number)[] =>
+  others.map((x) => Math.abs(x - n!) <= (Math.abs(n!) < 1000 ? 0.0051 : 0.51) || x);
+
+/** The number of a cell, from the words of the card. */
+function onCard({ figure, n }: MonthCell, card: ReturnType<typeof headlineOf>): number {
+  const words = card.figure + ' ' + card.rest;
+  if (figure === 'average' || figure === 'month') return numberIn(words);
+  if (figure === 'day' || figure === 'week') return numberIn(card.sub);
+  if (figure === 'slips') return numberIn(/slip/.test(words) && !/since/.test(words) ? words : card.sub);
+  const [done, of] = words.match(/\d+/g)!.map(Number);
+  if (of === undefined) return done! > 0 === n! > 0 ? n! : done!; // levels: only how many
+  return figure === 'share' ? done! / of : Math.round((done! / of) * 70) / 10;
+}
+
+/** The number of a cell, from the place of its month on the main chart by month. */
+function onChart({ figure, n, month }: MonthCell, chart: NonNullable<ReturnType<typeof mainSeries>>): number {
+  if (figure === 'slips') return n!; // its capsules count the days without
+  if (chart.kind !== 'amounts') {
+    const { buckets, values } = chart.list[0]!;
+    return values[buckets.findIndex((b) => b.key === month.key)]!.v!;
+  }
+  const { value, counted } = chart.amounts!.capsules.find((c) => c.first <= month.last && c.last >= month.first)!;
+  // Nothing logged, under a limit: the app says it was kept, with nothing to draw.
+  if (!counted) return value ?? 0;
+  if (figure === 'month') return value!;
+  if (figure === 'day' || figure === 'share') return value! / counted;
+  return Math.round((value! / counted) * 70) / 10; // by week, as the card rounds it
+}

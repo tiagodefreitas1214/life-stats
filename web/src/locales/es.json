@@ -202,11 +202,7 @@
     "amount": "{{v}} {{unit}}",
     "amountPerWeek": "{{v}} {{unit}} / semana",
     "days": "{{v}} días",
-    "daysPerWeek": "{{v}} días / semana",
-    "unitPerWeek": "{{unit}} / sem",
-    "daysPerWk": "días / sem",
-    "average": "media",
-    "averageUnit": "media {{unit}}"
+    "daysPerWeek": "{{v}} días / semana"
   },
   "records": {
     "period": "Periodo",
@@ -627,10 +623,48 @@
   },
   "months": {
     "heading": "Los meses de un vistazo",
-    "hint": "Haz clic en un mes para abrirlo en el gráfico",
-    "needTwo": "{{part}}: hace falta un rango que cubra dos meses o más.",
-    "notYet": "{{name}} aún no se registraba en {{month}}",
-    "nothing": "nada registrado"
+    "hint": "Cada casilla es la media de ese mes. Sin objetivo se llena como agua, según sus días reales. Pulsa una para ver sus días en el gráfico.",
+    "needSecond": "{{part}}: hace falta un segundo mes. Se abre el {{date}}.",
+    "before": "El año anterior",
+    "after": "El año siguiente",
+    "goals": "Con objetivo",
+    "others": "Sin objetivo",
+    "soFar": "por ahora",
+    "empty_one": "{{count}} día vacío",
+    "empty_other": "{{count}} días vacíos",
+    "emptyDays_one": "{{count}} día sin nada registrado",
+    "emptyDays_other": "{{count}} días sin nada registrado",
+    "says": "{{name}}, {{month}}: {{what}}",
+    "shareOfDays": "{{share}} de sus días",
+    "daysAWeek": "{{v}} días a la semana",
+    "inWeeks_one": "en {{count}} semana entera",
+    "inWeeks_other": "en {{count}} semanas enteras",
+    "inWeeksAtMost_one": "en {{count}} semana",
+    "inWeeksAtMost_other": "en {{count}} semanas, contando la última entera",
+    "unit": {
+      "day": "{{unit}} al día",
+      "week": "{{unit}} a la semana",
+      "month": "{{unit}} al mes",
+      "aDay": "al día",
+      "average": "de media",
+      "daysAWeek": "días a la semana",
+      "daysAMonth": "días al mes",
+      "share": "de sus días",
+      "levels": "de sus días, sobre el primer nivel",
+      "slips": "deslices"
+    },
+    "key": {
+      "empty": "{{v}}: casi vacío",
+      "half": "{{v}}: la mitad",
+      "full": "{{v}}: lleno"
+    },
+    "legend": {
+      "low": "Por debajo, o pasado el límite",
+      "far": "Muy por debajo, o muy pasado",
+      "missed": "No alcanzado",
+      "incomplete": "Incompleto: {{count}} o más días sin nada registrado"
+    },
+    "foot": "En una nota de 0 a 10, lleno es 10. En un sí o no, lleno es todos los días. En una cantidad sin máximo, como las horas, lleno es tu momento más alto del año."
   },
   "weekdays": {
     "heading": "Por día de la semana",

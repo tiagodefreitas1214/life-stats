@@ -272,8 +272,9 @@ value you logged.
   picked. The change is against the period before, and against its same days while this one still runs.
 - **The main chart** groups by day, week or month. An average (sleep, mood, weight) is a line: by day its 7-day average
   (once 4 of 7 days count) over a soft shape of the days; by week or month each one's own value, with its lowest to
-  highest day as a band. What is done on days (yes or no, cups, kilometres, levels) is by day a calendar with a dot per
-  day, and by week or month a line of days or amounts per week.
+  highest day as a band. What adds up (hours, cups, kilometres) is capsules from zero, one per day, week or month, and a
+  month or a year has its total growing over them, "So far". A yes or no and levels are by day a calendar with a dot per
+  day, and by week or month capsules of days done.
   - The line is pale while the goal isn't met, full once it is, and in the ideal's colour from the ideal on. The goal is
     a line of dots and the ideal one of dashes, and both step where the goal changed. Only whole weeks and months are on
     the line. For a goal by month the line has one colour, and each month its own bar, value and sign.
@@ -283,6 +284,10 @@ value you logged.
   - Point at a day, tap it, or use the arrow keys: its value, how its goal went, why it has no value, and what the
     Timeline says. A press holds it, with **Open in the Log**. **Show as table** lists it all.
   - Two metrics are two lines, each with its own scale, and no goal lines.
+- **Months at a glance** is one calendar year, whatever the range: a cell per month of each metric. With a goal it is in
+  its state's colour, with its sign and that month's average, per day or per week as the goal is. Without one it fills like
+  water, as high as its days were between the metric's lowest and highest value. A month with 5 days or more with nothing
+  logged at all is marked as incomplete. Press a cell to open that month in the main chart.
 - **How your metrics move together** measures the correlation (−1 to +1) of every pair with at least 7 days
   logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Days with nothing logged at all
   are left out, so two +1 counters that both read 0 on days the app was never opened don't look linked; ratings

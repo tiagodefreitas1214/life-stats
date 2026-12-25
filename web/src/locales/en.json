@@ -202,11 +202,7 @@
     "amount": "{{v}} {{unit}}",
     "amountPerWeek": "{{v}} {{unit}} / week",
     "days": "{{v}} days",
-    "daysPerWeek": "{{v}} days / week",
-    "unitPerWeek": "{{unit}} / wk",
-    "daysPerWk": "days / wk",
-    "average": "average",
-    "averageUnit": "average {{unit}}"
+    "daysPerWeek": "{{v}} days / week"
   },
   "records": {
     "period": "Period",
@@ -627,10 +623,48 @@
   },
   "months": {
     "heading": "Months at a glance",
-    "hint": "Click a month to open it in the chart",
-    "needTwo": "{{part}} needs a range that covers two months or more.",
-    "notYet": "{{name}} was not tracked yet in {{month}}",
-    "nothing": "nothing logged"
+    "hint": "Each cell is that month’s average. Without a goal it fills like water, by its real days. Press one to see its days in the chart.",
+    "needSecond": "{{part}} needs a second month. It opens on {{date}}.",
+    "before": "The year before",
+    "after": "The year after",
+    "goals": "With a goal",
+    "others": "Without a goal",
+    "soFar": "so far",
+    "empty_one": "{{count}} empty day",
+    "empty_other": "{{count}} empty days",
+    "emptyDays_one": "{{count}} day with nothing logged at all",
+    "emptyDays_other": "{{count}} days with nothing logged at all",
+    "says": "{{name}}, {{month}}: {{what}}",
+    "shareOfDays": "{{share}} of its days",
+    "daysAWeek": "{{v}} days a week",
+    "inWeeks_one": "in {{count}} whole week",
+    "inWeeks_other": "in {{count}} whole weeks",
+    "inWeeksAtMost_one": "in {{count}} week",
+    "inWeeksAtMost_other": "in {{count}} weeks, rounded up",
+    "unit": {
+      "day": "{{unit}} a day",
+      "week": "{{unit}} a week",
+      "month": "{{unit}} a month",
+      "aDay": "a day",
+      "average": "on average",
+      "daysAWeek": "days a week",
+      "daysAMonth": "days a month",
+      "share": "of its days",
+      "levels": "of its days, above the first level",
+      "slips": "slips"
+    },
+    "key": {
+      "empty": "{{v}}: almost empty",
+      "half": "{{v}}: half",
+      "full": "{{v}}: full"
+    },
+    "legend": {
+      "low": "Below it, or over a limit",
+      "far": "Far below, or far over",
+      "missed": "Not reached",
+      "incomplete": "Incomplete: {{count}} or more days with nothing logged"
+    },
+    "foot": "In a rating from 0 to 10, full is 10. In a yes or no, full is every day. In an amount with no upper limit, such as hours, full is your highest point of the year."
   },
   "weekdays": {
     "heading": "By weekday",

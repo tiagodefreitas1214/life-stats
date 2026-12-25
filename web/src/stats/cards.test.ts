@@ -1,6 +1,6 @@
-// The Stats cards' pieces, By weekday and the two tables, on the Stats test log.
+// The Stats cards' pieces and By weekday, on the Stats test log.
 import { beforeEach, expect, test } from 'vitest';
-import { bucketsOf, dayValues, shownOf, startIn, statOf, type Shown } from '../stats';
+import { bucketsOf, shownOf, statOf, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
 import { ANGER_FACES, defOf, seedMetrics, seedStore, wordlessLevels } from '../testing/fixtures';
 import { metricId } from '../testing/local';
@@ -9,7 +9,6 @@ import { listDays } from '../util';
 import { daysChange, deltaOf, sparkOf, splitMain } from './cards';
 import { statsLog } from './fixtures';
 import { previousRange, shownRange, type RangeChoice } from './range';
-import { monthCell } from './tables';
 import { weekdays } from './weekdays';
 
 const TODAY = '2026-12-08'; // a Tuesday
@@ -100,27 +99,6 @@ test('the chart’s weeks run Monday to Sunday, and By weekday counts each day u
   const w = weekdays('2026-11-02', '2026-12-07')!;
   const gym = w.groups.flatMap((g) => g.rows).find((r) => r.s.key === metricId('gym'))!;
   expect(gym.cells[0]?.title).toBe('Gym on Mondays: 100% on average over 6 days');
-});
-
-test('a month cell: not tracked yet, or the month’s value with how its goal did in the weeks it touches', () => {
-  const [oct, nov] = bucketsOf('2026-10-01', '2026-11-30', 'month');
-  const cell = (key: string, b = nov!) => {
-    const s = shown(key);
-    const start = startIn(s.def, '2026-10-01', '2026-11-30');
-    return monthCell(s, b, start ? dayValues(s, start, '2026-11-30') : null);
-  };
-  expect(cell('screen', oct)).toEqual({
-    kind: 'notyet',
-    title: 'Screen time was not tracked yet in October 2026',
-  });
-  // Mondays and Thursdays: 2 days in each full week, the goal; 1 November, a Sunday, was left unanswered.
-  expect(cell('gym')).toEqual({
-    kind: 'value',
-    status: 'ok',
-    text: '2.2',
-    title:
-      'Gym, November 2026: 2.2 days / week · 9 of 8 days · goal met in 5 of 5 weeks · ideal in 0 · 1 day never answered · 29 of 30 days counted',
-  });
 });
 
 test('a level named only with an emoji: the card’s count says it as it is', () => {
