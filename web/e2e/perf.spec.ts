@@ -1,8 +1,8 @@
 // How fast the page is on a long log: five years of the demo's made-up days (playwright.perf.config.ts), which the
 // page makes in the test's new database when the address asks for them (?demo-days=1825; PERF_DAYS and PERF_METRICS
 // ask for another, as ?demo-days=365&demo-metrics=200, the demo's metrics repeated under numbered names). Each test
-// repeats its actions, PERF_RUNS times (default 5), and reports the median: the time from the click until the result
-// shows and two frames have passed, and the long tasks (over 50 ms) in that time. test/perf-reporter.mjs prints them
+// repeats its actions, PERF_RUNS times (default 5), and reports the median: the time from the click, or from the start of
+// the load, until the result shows and two frames have passed, and the long tasks (over 50 ms) in that time. test/perf-reporter.mjs prints them
 // as one table and saves test-results/perf.json. Run only through `npm run perf`, on this computer: never in CI.
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, range, test } from './fixtures';
@@ -48,17 +48,22 @@ const median = (xs: number[]) => {
 };
 const round = (x: number) => Math.round(x * 10) / 10;
 
-/** In the page, before it loads: record long tasks, and when each view first shows something. */
+/** In the page, before it loads: record long tasks, and when each view first shows something: two frames after it is
+ * there, since what is there isn't seen before its styles and layout, and a long page takes seconds over them. */
 function watch(first: Record<string, string>) {
   const w = window as unknown as PerfWindow;
   w.perfLongTasks = [];
   w.perfFirst = {};
+  const seen = new Set<string>();
   new PerformanceObserver((list) => {
     for (const e of list.getEntries()) w.perfLongTasks.push([e.startTime, e.duration]);
   }).observe({ type: 'longtask', buffered: true });
   new MutationObserver(() => {
     for (const [name, css] of Object.entries(first))
-      if (w.perfFirst[name] === undefined && document.querySelector(css)) w.perfFirst[name] = performance.now();
+      if (!seen.has(name) && document.querySelector(css)) {
+        seen.add(name);
+        requestAnimationFrame(() => requestAnimationFrame(() => (w.perfFirst[name] = performance.now())));
+      }
   }).observe(document, { childList: true, subtree: true });
 }
 
@@ -92,10 +97,13 @@ async function timed(page: Page, click: Target, done: Target, settleMs = 300): P
   return r;
 }
 
-/** Load the page at an address and wait for `css`. */
+/**
+ * Load the page at an address and wait for `css`. From an empty page: only changing the address of an open one makes it
+ * go there by itself, and a reload would then wait for that drawing and count it too.
+ */
 async function open(page: Page, hash: string, css: string) {
+  await page.goto('about:blank');
   await page.goto('/' + hash);
-  await page.reload();
   await page.locator(css).first().waitFor({ state: 'attached', timeout: 90_000 });
 }
 
@@ -135,12 +143,8 @@ test('loading the page', async ({ page }, testInfo) => {
   for (let round = 0; round <= RUNS; round++) {
     for (const [name, hash, key] of views) {
       await open(page, hash, FIRST[key]!);
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      const ms = await page.evaluate(
-        ({ key, css }) =>
-          (window as unknown as PerfWindow).perfFirst[key] ?? (document.querySelector(css) ? performance.now() : 0),
-        { key, css: FIRST[key]! },
-      );
+      const first = await page.waitForFunction((key) => (window as unknown as PerfWindow).perfFirst[key], key);
+      const ms = (await first.jsonValue())!;
       if (round > 0) loads[name]!.push({ ms, longTasks: -1 }); // round 0 warms the browser's cache
     }
   }

@@ -216,8 +216,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `SaveStatus.tsx`, in the top bar on a laptop and at the foot on a phone, a failed one a message that stays in view,
     with Retry; a row per metric drawn with the version
     in force on the open day, `MetricRow.tsx`, fed by props so the creator's preview draws the same row: its ring or
-    small drawing, its name, which opens its menu, how its goal is going in words, `line.ts`, read from the store or
-    from a log of its own, and how it is answered, `answers.tsx`: a tick, two words, "+1", or a button that opens the
+    small drawing, its name, which opens its menu, how its goal is going in words, `line.ts`, read from the store (`keptLine`, kept until
+    that metric changes) or from a log of its own, and how it is answered, `answers.tsx`: a tick, two words, "+1", or a button that opens the
     row, one at a time, on its buttons, its bar or its number, with the quick values of `quick.ts`; opening stores
     nothing; pressing the ring or the drawing opens the metric in Stats on the days around the open one, `toStats.ts`
     and `rangeAround`, once what is typed is saved, and is the one change of view that adds a step to the browser's
@@ -265,7 +265,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and deleted at once with Undo (`settings/ListsSetting.tsx`, `settings/lists.ts`); screen 1 offers
     Restore for an archived or deleted one, and the templates by group, `NameScreen.tsx`: Choose fills the form,
     `formOfTemplate`, and opens screen 4; the form follows a template's words while each box reads as them in the
-    page's language, `followsTemplate`), `stats/` (step R.5b: `RangeBar.tsx`, the ranges, their arrows and "Group by", on `range.ts`: the days of a
+    page's language, `followsTemplate`), `stats/` (`StatsView.tsx` keeps all under the main chart while only its metric or grouping changes, `Basis`;
+    step R.5b: `RangeBar.tsx`, the ranges, their arrows and "Group by", on `range.ts`: the days of a
     week, a month, 3, 6 or 12 months, a year, all time or two dates, never before the data starts or after today, which arrows follow the
     calendar, and the period a range is compared with; `place.ts`, what Stats is on, kept in the address, where a
     deleted metric leaves the charted place, `forgetChartMetric`; `MainChart.tsx`, one or two metrics picked from a list with their icons (a

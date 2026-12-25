@@ -33,13 +33,29 @@ import { RangeBar } from './RangeBar';
 import { chartGran } from './series';
 import { StatCards } from './StatCards';
 
-/** One drawing of the tab: what it was drawn from. A new one draws the charts in again. */
-interface Drawn {
-  n: number;
+/**
+ * What the cards, the months, the weekdays and the correlations are drawn from. It stays the same object while only the
+ * chart's metric or grouping changes, so none of them is drawn again for that: on five years it is most of the work.
+ */
+interface Basis {
   version: number;
   language: Language;
-  place: StatsPlace;
   range: RangeShown;
+}
+
+/** One drawing of the tab: what it was drawn from. */
+interface Drawn {
+  place: StatsPlace;
+  basis: Basis;
+}
+
+const sameRange = (a: RangeShown, b: RangeShown) =>
+  a.range === b.range && a.from === b.from && a.to === b.to && a.first === b.first && a.last === b.last;
+
+function basisOf(before: Basis | undefined, version: number, language: Language): Basis {
+  const range = currentRange();
+  const same = before?.version === version && before.language === language && sameRange(before.range, range);
+  return same ? before : { version, language, range };
 }
 
 export function StatsView({ open }: { open: boolean }) {
@@ -53,11 +69,11 @@ export function StatsView({ open }: { open: boolean }) {
   // empty, what was drawn stays. Opening the tab reloads the log, so it always draws afresh.
   const stale =
     !drawn ||
-    drawn.version !== version ||
-    drawn.language !== language ||
+    drawn.basis.version !== version ||
+    drawn.basis.language !== language ||
     (drawn.place !== place && !pickingDates(place));
   if (open && DEFS && stale) {
-    setDrawn({ n: (drawn?.n ?? 0) + 1, version, language, place, range: currentRange() });
+    setDrawn({ place, basis: basisOf(drawn?.basis, version, language) });
   }
 
   useEffect(() => {
@@ -68,6 +84,7 @@ export function StatsView({ open }: { open: boolean }) {
   const charted = useMemo(() => (drawn && loggedYet() ? chartOf(drawn, narrow) : null), [drawn, narrow]);
 
   if (!drawn || !DEFS) return null;
+  const { basis } = drawn;
   // Nothing logged at all yet: one message and the way to the Log, no chart, card or table with nothing in it.
   if (!loggedYet())
     return (
@@ -94,19 +111,24 @@ export function StatsView({ open }: { open: boolean }) {
       </div>
       <RangeBar
         place={place}
-        shown={drawn.range}
-        gran={charted?.main?.gran ?? chartGran(place.gran, drawn.range.from, drawn.range.to, narrow)}
+        shown={basis.range}
+        gran={charted?.main?.gran ?? chartGran(place.gran, basis.range.from, basis.range.to, narrow)}
         narrow={narrow}
       />
       {/* something is logged, so there is a metric */}
-      {charted ? <Body drawn={drawn} charted={charted} narrow={narrow} /> : null}
+      {charted ? (
+        <>
+          <Chart basis={basis} charted={charted} />
+          <UnderChart basis={basis} narrow={narrow} />
+        </>
+      ) : null}
     </>
   );
 }
 
-function chartOf({ range, place }: Drawn, narrow: boolean): Charted | null {
+function chartOf({ basis, place }: Drawn, narrow: boolean): Charted | null {
   const m = chartedMetric();
-  return m ? chartedOver(range, m, comparedMetric(), place.gran, narrow) : null;
+  return m ? chartedOver(basis.range, m, comparedMetric(), place.gran, narrow) : null;
 }
 
 /** Show one metric in the main chart and bring the chart into view. */
@@ -125,8 +147,8 @@ function scrollToChart() {
  * many of them are skipped whole or with everything paused, which the Log doesn't ask for, and a way to the days to
  * fill in. Not shown while every day has something logged.
  */
-function NothingLogged({ from, to }: { from: string; to: string }) {
-  const n = nothingLoggedIn(from, to);
+const NothingLogged = memo(function NothingLogged({ basis: { range } }: { basis: Basis }) {
+  const n = nothingLoggedIn(range.from, range.to);
   if (!n.nothing) return null;
   return (
     <p className="mainchart-foot" id="range-nothing">
@@ -146,23 +168,31 @@ function NothingLogged({ from, to }: { from: string; to: string }) {
       </button>
     </p>
   );
-}
+});
 
-/** Everything under the range bar, drawn again only for a new drawing (not while the tab is hidden). */
-const Body = memo(function Body({ drawn, charted, narrow }: { drawn: Drawn; charted: Charted; narrow: boolean }) {
-  const { range } = drawn;
+const previousOf = (range: RangeShown) => previousRange(range, today(), dataStartDay());
+
+/** The main chart, drawn again only for a new drawing (not while the tab is hidden). */
+const Chart = memo(function Chart({ basis, charted }: { basis: Basis; charted: Charted }) {
+  const { range } = basis;
+  return (
+    <CardBoundary name="chart">
+      <MainChart range={range} charted={charted} prev={previousOf(range)} foot={<NothingLogged basis={basis} />} />
+    </CardBoundary>
+  );
+});
+
+/** Everything under it, whatever it charts. */
+const UnderChart = memo(function UnderChart({ basis, narrow }: { basis: Basis; narrow: boolean }) {
+  const { range, version } = basis;
   const { from, to } = range;
-  const prev = previousRange(range, today(), dataStartDay());
   return (
     <>
-      <CardBoundary name="chart">
-        <MainChart range={range} charted={charted} prev={prev} foot={<NothingLogged from={from} to={to} />} />
-      </CardBoundary>
       <div className="sectionhead">
         <h2>{t('stats.everyMetric')}</h2>
         <span className="hint">{t('cards.hint')}</span>
       </div>
-      <StatCards range={range} prev={prev} narrow={narrow} onChart={chartMetric} />
+      <StatCards range={range} prev={previousOf(range)} narrow={narrow} onChart={chartMetric} />
       <CardBoundary name="stats">
         <MonthsPanel
           from={from}
@@ -177,7 +207,7 @@ const Body = memo(function Body({ drawn, charted, narrow }: { drawn: Drawn; char
         <WeekdaysPanel from={from} to={to} onChart={chartMetric} />
       </CardBoundary>
       <CardBoundary name="correlations">
-        <CorrelationsPanel from={from} to={to} version={drawn.version} />
+        <CorrelationsPanel from={from} to={to} version={version} />
       </CardBoundary>
     </>
   );

@@ -2,15 +2,16 @@
 // besides only where there is room; the open day's unsaved answer counted; and without a goal, the last days and what
 // they come to. Never a word about a day not answered.
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { putLogDay } from '../data';
 import { setLanguage } from '../i18n';
 import type { DayLog, LoggedValue } from '../metrics/reading';
 import type { Better, Day, MetricGoalRow, MetricVersionRow } from '../model/types';
 import { fakeToday } from '../testing/clock';
-import { seedStore } from '../testing/fixtures';
+import { defOf, logged, seedStore } from '../testing/fixtures';
 import { everyGoal } from '../testing/goals';
 import { everyDay, logOf, TestMetric, typed } from '../testing/metric';
 import { eachDay } from '../metrics/calendar';
-import { lineText, logSource, rowLine } from './line';
+import { keptLine, lineText, logSource, rowLine } from './line';
 
 const START = '2026-08-01'; // long before, so every period here is whole
 // The week of Monday 12 to Sunday 18 October 2026.
@@ -250,6 +251,19 @@ describe('without a goal', () => {
     const { line } = made({ v: { unit: 'km' }, from: WED });
     expect(line({ [WED]: 3 }, MON, THU)).toMatchObject({ text: [], word: null, change: null });
   });
+});
+
+test('a line is kept until its own metric or the language changes: a tap on one works out no other', () => {
+  seedStore({ log: [logged(START, { sleep: 7 })] }); // so today's values don't move where the data starts
+  const lines = () => ['sleep', 'coffee', 'happy'].map((key) => keptLine(defOf(key), THU));
+  const before = lines();
+  expect(lines()).toEqual(before);
+  putLogDay(THU, logged(THU, { coffee: 2 }));
+  const after = lines();
+  expect(after.map((line, i) => line === before[i])).toEqual([true, false, true]);
+  expect(after[1]).toEqual(rowLine(defOf('coffee'), THU, undefined));
+  setLanguage('es');
+  expect(lines().map((line, i) => line === after[i])).toEqual([false, false, false]);
 });
 
 /** The same value on each of `count` days. */

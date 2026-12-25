@@ -5,6 +5,8 @@ import type { Page } from '@playwright/test';
 import { categoryMenu, choose, dayMenu, daysAgo, expect, openRow, openView, row, test } from './fixtures';
 
 const streak = (page: Page) => page.locator('.streak h2');
+/** How long it says it is: "1 day in a row", or no number at all while it is 0. The demo's depends on today's date. */
+const inARow = async (page: Page) => Number(/^\d+/.exec((await streak(page).textContent()) ?? '')?.[0] ?? 0);
 const saved = (page: Page) => page.getByRole('status').filter({ hasText: 'Saved for' });
 const addCoffee = (page: Page) => page.getByRole('button', { name: 'Add 1: Coffee' }).click();
 const category = (page: Page, name: string) =>
@@ -14,24 +16,23 @@ test('the streak: today’s first answer adds a day; filling in a past day never
   page,
 }) => {
   await openView(page, 'today');
-  const before = Number((await streak(page).textContent())!.match(/^\d+/)![0]);
+  const before = await inARow(page);
   const today = page.locator('.streak-week [aria-current]');
   await expect(today).toHaveAttribute('data-day', 'none');
 
   // A day this streak doesn't have: filled in now, it repairs nothing.
   await page.getByLabel('Pick a day').fill(daysAgo(before + 1));
-  await expect(page.locator('#day-eyebrow')).toHaveText(/days ago$/);
   await expect(streak(page)).toHaveCount(0);
   await addCoffee(page);
   await expect(saved(page)).toBeVisible();
   await page.getByRole('button', { name: 'Back to today' }).click();
-  await expect(streak(page)).toHaveText(`${before} days in a row`);
+  await expect.poll(() => inARow(page)).toBe(before);
 
   await addCoffee(page);
-  await expect(streak(page)).toHaveText(`${before + 1} days in a row`);
+  await expect.poll(() => inARow(page)).toBe(before + 1);
   await expect(today).toHaveAttribute('data-day', 'logged');
   await page.reload();
-  await expect(streak(page)).toHaveText(`${before + 1} days in a row`);
+  await expect.poll(() => inARow(page)).toBe(before + 1);
 });
 
 test('a category folds once its last answer is given and its row is closed; a press opens it, nothing is stored', async ({

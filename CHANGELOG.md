@@ -7,6 +7,7 @@ Every notable change to Life Stats, newest first. The format follows
 ## [Unreleased]
 
 ### Changed
+- Changing section is at least twice as fast, and grouping the main chart by day, week or month at least four times.
 - One look instead of three styles, in four palettes (Blue & violet, Coral & indigo, Green & amber, Ink & mint), each
   light and dark, with Inter for every text and number.
 - Weeks always run Monday to Sunday.
