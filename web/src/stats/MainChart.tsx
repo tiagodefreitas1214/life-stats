@@ -16,9 +16,8 @@ import { MIN_PAIR_DAYS, pairValues, pearson } from '../correlations/maths';
 import { columnsOf } from '../correlations/pairs';
 import { openPair } from '../correlations/selection';
 import { fmtR, linkWords } from '../correlations/words';
-import { activeGroups, groupedDefs, isArchived, metricVars, today } from '../data';
+import { today } from '../data';
 import { t } from '../i18n';
-import { Icon } from '../icons/Icon';
 import { UiIcon } from '../icons/UiIcon';
 import { goDay } from '../log/session';
 import { firstDay, type MetricDef } from '../metrics/defs';
@@ -56,6 +55,7 @@ import {
 } from './draw';
 import { GoalHow } from './GoalHow';
 import { headlineOf } from './headline';
+import { MetricPick } from './MetricPick';
 import { chooseCompare, chooseDates, chooseMetric } from './place';
 import type { Previous, RangeShown } from './range';
 import { dayPlace, eventsOn, placeRead, spoken, type Mark, type PlaceRead } from './read';
@@ -104,33 +104,15 @@ export function MainChart({ range, charted, prev, foot }: Props) {
     <Card className="mainchart" id="chart-panel" tabIndex={-1} aria-label={t('mainchart.heading')}>
       <h3 className="vh">{t('mainchart.heading')}</h3>
       <div className="mainchart-pick">
-        <span className="pick" style={metricVars(m)}>
-          <Icon name={m.metric.icon} />
-          <select
-            id="chart-metric"
-            aria-label={t('mainchart.metric')}
-            value={m.metric.id}
-            onChange={(e) => chooseMetric(e.target.value)}
-          >
-            <MetricOptions />
-          </select>
-          <UiIcon name="chevron-down" />
-        </span>
+        <MetricPick id="chart-metric" label={t('mainchart.metric')} def={m} onChange={chooseMetric} />
         <ArchivedMark def={m} />
-        <span className="pick" style={m2 ? metricVars(m2) : undefined}>
-          {m2 ? <Icon name={m2.metric.icon} /> : null}
-          <select
-            id="chart-compare"
-            className={m2 ? undefined : 'is-empty'}
-            aria-label={t('mainchart.compare')}
-            value={m2 ? m2.metric.id : ''}
-            onChange={(e) => chooseCompare(e.target.value)}
-          >
-            <option value="">{t('mainchart.compareWith')}</option>
-            <MetricOptions />
-          </select>
-          <UiIcon name="chevron-down" />
-        </span>
+        <MetricPick
+          id="chart-compare"
+          label={t('mainchart.compare')}
+          def={m2}
+          onChange={chooseCompare}
+          empty={t('mainchart.compareWith')}
+        />
         {m2 ? <ArchivedMark def={m2} /> : null}
       </div>
       <div className="headlines">
@@ -154,32 +136,6 @@ export function MainChart({ range, charted, prev, foot }: Props) {
       {drawn ? <ChartTable main={drawn} /> : null}
     </Card>
   );
-}
-
-/**
- * The metrics in use by category, then the archived ones, for both lists. Each has its icon where the browser can draw
- * one in a list (style.css, "base-select"); anywhere else they are the names alone.
- */
-function MetricOptions() {
-  const archived = groupedDefs().flatMap((g) => g.metrics.filter(isArchived));
-  const option = (x: MetricDef) => (
-    <option key={x.metric.id} value={x.metric.id} style={metricVars(x)} data-user-text>
-      {x.metric.icon ? <Icon name={x.metric.icon} /> : <i className="catdot" />}
-      {x.metric.name}
-    </option>
-  );
-  return [
-    ...activeGroups().map((g) => (
-      <optgroup key={g.cat.key} label={g.cat.label}>
-        {g.metrics.map(option)}
-      </optgroup>
-    )),
-    archived.length ? (
-      <optgroup key="archived" label={t('lifecycle.archivedGroup')}>
-        {archived.map(option)}
-      </optgroup>
-    ) : null,
-  ];
 }
 
 /** The number, what it is, how it changed and how its goal did. Beside another metric, its name and no goal. */

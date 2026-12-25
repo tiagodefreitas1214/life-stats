@@ -225,7 +225,7 @@ test('the first days: a part that needs more of them is one line that says what 
   open();
   expect(lines()).toEqual([
     'Months at a glance needs a second month. It opens on 1 January.',
-    'By weekday needs 1 more week in this range.',
+    'By weekday needs 1 more week.',
     'How your metrics move together needs 6 more days in this range with two metrics logged.',
   ]);
   expect(card('sleep').textContent).toContain('7 h');

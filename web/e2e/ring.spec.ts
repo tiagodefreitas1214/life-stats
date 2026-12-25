@@ -7,7 +7,8 @@ const ring = (page: Page, name: string) => page.getByRole('button', { name: `See
 const charted = (page: Page) => page.locator('#chart-metric option:checked');
 /** The days Stats is on, as its range says them, and the range that is chosen. */
 const dates = (page: Page) => page.locator('.rangebar-dates');
-const chosen = (page: Page) => page.getByRole('radiogroup', { name: 'Range' }).getByRole('radio', { checked: true });
+const chosen = (page: Page) =>
+  page.getByRole('radiogroup', { name: 'Range', exact: true }).getByRole('radio', { checked: true });
 const scrolled = (page: Page) => page.evaluate(() => Math.round(scrollY));
 
 /**

@@ -73,7 +73,7 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   all([v('text'), v('quiet')], [open, v('raised')], TEXT);
   all([v('open-outline'), ...states.map(v)], [open], GRAPHIC);
   // On a tint: the chosen step, a goal's status, an error, and the strongest squares of By weekday and of the
-  // correlations (stats/panels.tsx stops at 44%, correlations/pairs.ts at 42%).
+  // correlations (stats/WeekdaysPanel.tsx stops at 44%, correlations/pairs.ts at 42%).
   all([v('text')], [v('main-soft'), mix(v('far'), 14, v('card'))], TEXT);
   all([v('text')], ['ideal', 'met', 'behind'].map((s) => mix(v(s), 18, v('card'))), TEXT); // prettier-ignore
   all([v('text')], colors.map((c) => tint(v('color-' + c), 44, v('card'))), TEXT); // prettier-ignore
@@ -91,7 +91,7 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   const boxes = [v('box-sum'), v('box-each')];
   const tones = [0, pale / 2, pale, (pale + middle) / 2, middle, strong, 0.8, 1].map(toneColor);
   all(tones, [v('page'), v('card'), ...boxes], GRAPHIC);
-  all([v('outline')], boxes, GRAPHIC);
+  all([v('outline'), v('main')], boxes, GRAPHIC);
   all([v('text'), v('quiet')], boxes, TEXT);
   // The sign of a level or a word, on its tile and on the one chosen.
   all([v('main')], [v('raised'), v('chosen')], GRAPHIC);

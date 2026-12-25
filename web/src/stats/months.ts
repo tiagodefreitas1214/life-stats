@@ -128,7 +128,7 @@ export function figureIn(stat: Stat, figure: Figure, goal: GoalSummary | null): 
 const share = (n: number): string => Math.round(n * 100) + '%';
 
 /** "1.23M": a cell has no room for more. Its label has the number itself. */
-const shortened = (n: number): string =>
+export const shortened = (n: number): string =>
   new Intl.NumberFormat(locale(), { notation: 'compact', maximumSignificantDigits: 3 }).format(n);
 
 function figureText(s: Shown, figure: Figure, n: number, other: boolean): string {

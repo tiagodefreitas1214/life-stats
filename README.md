@@ -288,6 +288,11 @@ value you logged.
   its state's colour, with its sign and that month's average, per day or per week as the goal is. Without one it fills like
   water, as high as its days were between the metric's lowest and highest value. A month with 5 days or more with nothing
   logged at all is marked as incomplete. Press a cell to open that month in the main chart.
+- **By weekday** says how often something happens on each day of the week, or its usual amount. What counts is one rule per
+  metric, and the sentence says it: a yes; your goal for each day, reached; a day without, for "none at all"; above the
+  first level; or above your own average. "A clear habit" is a weekday at least 3.5 standard errors away from any day, and
+  "probably a habit" 2.6, so that with many metrics chance alone almost never looks like one. It and the next part have a
+  range of their own: 3 months, 6 months or all.
 - **How your metrics move together** measures the correlation (−1 to +1) of every pair with at least 7 days
   logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Days with nothing logged at all
   are left out, so two +1 counters that both read 0 on days the app was never opened don't look linked; ratings

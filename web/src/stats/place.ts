@@ -102,17 +102,18 @@ export function forgetChartMetric(id: string) {
     update({ metric: place.metric === id ? '' : place.metric, compare: place.compare === id ? '' : place.compare });
 }
 
-const byId = (id: string) => DEFS?.metrics.find((d) => d.metric.id === id);
+/** The metric with that id, or undefined once it was deleted. */
+export const metricById = (id: string) => DEFS?.metrics.find((d) => d.metric.id === id);
 
 /** The charted metric: the one picked, or the first in the list; undefined with no metric at all. */
 export function chartedMetric(): MetricDef | undefined {
-  return byId(place.metric) ?? groupedDefs()[0]?.metrics[0];
+  return metricById(place.metric) ?? groupedDefs()[0]?.metrics[0];
 }
 
 /** The metric drawn beside it, unless it is the same one. */
 export function comparedMetric(): MetricDef | null {
   const m = chartedMetric();
-  const x = byId(place.compare);
+  const x = metricById(place.compare);
   return x && x !== m ? x : null;
 }
 
