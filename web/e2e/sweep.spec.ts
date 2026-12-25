@@ -99,15 +99,10 @@ async function tabThrough(page: Page, scope: string, times: number) {
   expect(new Set(seen).size, `the focus moved in ${scope}`).toBeGreaterThan(Math.min(times, 3) - 1);
 }
 
-/** Until what moves has stopped: a card half turned has its buttons somewhere else. */
+/** Until every card has stopped turning: one half way has its buttons somewhere else. */
 const still = (page: Page) =>
-  page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished),
-    ).then(() => undefined),
+  page.waitForFunction(() =>
+    [...document.querySelectorAll('.sc-turn')].every((c) => c.getAnimations().every((a) => a.playState === 'finished')),
   );
 
 async function check(page: Page, what: string, scope = 'body') {
