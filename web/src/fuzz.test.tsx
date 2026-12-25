@@ -8,7 +8,6 @@
 // at other definitions.
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { TipLayer } from './charts/tip';
 import { chooseLag, pickPair } from './correlations/selection';
 import { CardBoundary } from './components/CardBoundary';
 import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped } from './data';
@@ -434,7 +433,6 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     render(
       <>
         <StatsView open={true} />
-        <TipLayer />
       </>,
     );
   };

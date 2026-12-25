@@ -1,5 +1,5 @@
 // Which pairs are measured and shown: every pair over a range, the one explained, the findings that come first, a
-// square's colour, the grid's category names, and two yes/no habits as a table.
+// square's colour, and the grid's category names.
 import { beforeEach, expect, test } from 'vitest';
 import { shownOf, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
@@ -15,9 +15,9 @@ import {
   findingsOf,
   inOrder,
   isPair,
+  pairFacts,
   pairShown,
   realCells,
-  twoByTwo,
   type Pair,
   type RealCell,
 } from './pairs';
@@ -144,10 +144,11 @@ test('days with nothing logged at all are left out: two +1 metrics that both rea
   expect(findingsOf(realCells(new Map([[pairKey('cups', 'glasses'), cell!]])))?.nothingClear).toBe(true);
 });
 
-test('two yes/no habits: with and without the first, how many had the second, and the share', () => {
-  expect(twoByTwo([1, 1, 1, 0], [1, 0, 1, 0])).toEqual([
-    { yes: 2, no: 1, pct: '67%' },
-    { yes: 0, no: 1, pct: '0%' },
-  ]);
-  expect(twoByTwo([1], [1])[1]).toEqual({ yes: 0, no: 0, pct: '–' });
+test('a pair keeps its order, whatever its kinds; the next day, the first is read on the day before', () => {
+  const pair = { a: shownAt('sleep'), b: shownAt('gym') };
+  const same = pairFacts(pair, cols(), 0);
+  expect([same.a.name, same.b.name, same.n, same.lag]).toEqual(['Sleep', 'Gym', 21, 0]);
+  expect([same.ds[0], same.xs[0], same.ys[0]]).toEqual([FROM, 6, 1]);
+  const next = pairFacts(pair, cols(), 1);
+  expect([next.n, next.ds[0], next.xs[0], next.ys[0]]).toEqual([20, FROM, 6, 0]); // Gym of the second day
 });

@@ -297,10 +297,14 @@ value you logged.
   metrics or of one, and explains any two that you choose. It measures the correlation (−1 to +1) of every pair with at
   least 7 days logged together, as is or with one day's delay (alcohol tonight, sleep tomorrow). Days with nothing logged at all
   are left out, so two +1 counters that both read 0 on days the app was never opened don't look linked; ratings
-  count by percentage, and each metric as measured at the end of the range. Each link gets a strength and a
-  confidence (**Fairly consistent** when its 95% range excludes zero over 14+ days, **Tentative** on fewer,
-  otherwise **Could easily be chance**), a chart of the days, checks for a shared trend over the weeks and for
-  weekends, and what it could and couldn't mean. A correlation is a pattern in your log, not a cause.
+  count by percentage, and each metric as measured at the end of the range. A pair is said in one sentence, and then how
+  the app knows: your days in two groups, the ones with more of the first metric and the ones with less, and what the
+  second one was on average in each. Three drawings show it: the average of each group of days with the middle half of
+  them, a dot for each day, or both over time. A yes or no and levels have a column for each answer. Each link gets a
+  strength and a confidence (**Fairly consistent** when its 95% range excludes zero over 14+ days, **Tentative** on fewer,
+  otherwise **Could easily be chance**, and the page says there is nothing reliable yet), checks for a shared trend over the
+  weeks and for weekends, and what it could and couldn't mean. A correlation is a pattern in your log, not a cause. A
+  button opens both in the main chart.
 - **The cards** follow the range too: the figure, the change against the period before, how the goal went and a small
   drawing of the days, weeks or months. While the range lies inside one period of the goal, its ring is the Log's; over
   more of them, it is what was reached of what was asked, and it closes only when the goal was met. The last card,

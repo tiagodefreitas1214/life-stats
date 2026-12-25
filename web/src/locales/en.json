@@ -326,23 +326,11 @@
     "legendFaded": "Faded = could easily be chance",
     "legendThin": "· = fewer than {{n}} days with both logged",
     "legendLag": "Columns are one day, rows are the day after",
-    "plausible": "plausible range {{lo}} to {{hi}}",
-    "gaugeOpposite": "−1 opposite",
-    "gaugeNone": "0 no link",
-    "gaugeTogether": "together +1",
-    "measured": "measured",
-    "plausibleKey": "plausible range for the true value",
     "needDays": "Two metrics need at least {{n}} days with both logged. Keep logging, or pick a longer range.",
     "onlyDays": "Only {{days}} with both logged in this range. At least {{n}} are needed before this means anything.",
     "sameEvery": "{{name}} was the same on every one of these days, so there is nothing to compare yet.",
-    "dotHint": "Each dot is a day; a bigger dot is several days with the same values.",
     "couldMean": "What it could mean",
-    "caution": "Correlation is not causation. This describes how two things moved together in your log. It cannot show that one caused the other.",
-    "cautionOver": "Correlation is not causation. This describes how two things moved together in your log over {{days}}. It cannot show that one caused the other.",
-    "howSure": "How sure is this?",
-    "withName": "With {{name}}",
-    "withoutName": "No {{name}}",
-    "shareWith": "% with {{name}}",
+    "caution": "Two things moving together in your log is never proof that one causes the other.",
     "strength": {
       "no": "no",
       "weak": "weak",
@@ -350,8 +338,6 @@
       "strong": "strong",
       "very strong": "very strong"
     },
-    "positive": "{{strength}} positive",
-    "negative": "{{strength}} negative",
     "link": {
       "none": "no clear link",
       "positive": "a {{strength}} positive link",
@@ -363,31 +349,12 @@
       "chance": "Could easily be chance"
     },
     "nextDayOf": "{{name}} the next day",
-    "dayBeforeOf": "{{name}} the day before",
-    "shareNone": "none",
-    "headline": {
-      "bothBool": "{{b}} happened on {{yes}} of the days with {{a}}, and on {{no}} of the days without.",
-      "boolSame": "{{a}} was the same on all of these days.",
-      "bool": "On days with {{a}}, {{b}} averaged {{yes}}; on days without, {{no}}.",
-      "barely": "{{a}} barely changed on these days.",
-      "numbers": "On days with higher {{a}} ({{rule}}), {{b}} averaged {{hi}}; on the other days, {{lo}}."
-    },
-    "rule": {
-      "above": "above {{v}}",
-      "atLeast": "{{v}} or more"
-    },
-    "direction": {
-      "none": "No clear link: in this range, knowing one tells you almost nothing about the other.",
-      "positive": "Positive link, {{strength}}.",
-      "negative": "Negative link, {{strength}}.",
-      "sameDays": "They tended to happen on the same days.",
-      "notTogether": "When one happened, the other usually did not.",
-      "boolHigher": "{{b}} tended to be higher on days with {{a}}.",
-      "boolLower": "{{b}} tended to be lower on days with {{a}}.",
-      "together": "They tended to move together: when {{a}} was higher, {{b}} was usually higher too, and when it was lower, so was {{b}}.",
-      "opposite": "They tended to move in opposite directions: when {{a}} was higher, {{b}} was usually lower, and the other way round."
-    },
     "sure": {
+      "head": "How sure is this? {{conf}}.",
+      "nothing": "Nothing reliable yet",
+      "none": "No link",
+      "link": "A {{strength}} link",
+      "r": "{{link}}: {{r}}, where 0 is no link, +1 always together and −1 always opposite.",
       "based": "Based on {{days}} with both logged.",
       "range": "With that many days, the true link could plausibly be anywhere from {{lo}} to {{hi}}.",
       "chance": "That range includes zero, so this could easily be chance: treat it as a question to watch, not a finding.",
@@ -407,18 +374,6 @@
       "drift": "Checked: both drifted over this period. Allowing for that drift, the link is {{rp}} ({{link}}) instead of {{r}}.",
       "weekendDrop": "Checked: much of this follows weekends against weekdays, where both differ. Looking within each, the link drops to {{rp}}.",
       "weekendNot": "Checked: weekends do not explain it. Allowing for weekday against weekend, the link is still {{rp}}."
-    },
-    "size": {
-      "r": "r = {{r}}, where 0 means no link and ±1 means perfectly in step.",
-      "more": "On average, {{one}} more {{a}} went along with {{v}} more {{b}}.",
-      "less": "On average, {{one}} more {{a}} went along with {{v}} less {{b}}.",
-      "onePoint": "1 point"
-    },
-    "group": {
-      "sentence": "Days with {{g}}: {{v}} averages {{yes}}. Days without: {{no}}.",
-      "part": "{{v}} ({{days}})",
-      "noDays": "no days",
-      "gap": "A difference of {{v}}."
     },
     "needMetrics": "{{part}} needs two metrics or more.",
     "needMore_one": "{{part}} needs {{count}} more day with two metrics logged.",
@@ -458,15 +413,70 @@
         "up": "{{name}} more often",
         "down": "{{name}} less often"
       }
-    }
-  },
-  "chart": {
-    "scatter": "{{b}} against {{a}}, one dot per day",
-    "higher": "higher {{name}} →",
-    "strip": "{{v}} on days with and without {{g}}",
-    "yes": "{{name}}: yes",
-    "no": "{{name}}: no",
-    "avg": "avg {{v}}"
+    },
+    "noClear": "No clear link between {{a}} and {{b}}.",
+    "shareOf": "Days {{what}}",
+    "when": {
+      "with": "Days with {{name}}",
+      "without": "Days without {{name}}",
+      "ofMore": "Days with {{v}} or more of {{name}}",
+      "less": "Days with less {{name}}",
+      "of": "Days with {{v}} of {{name}}",
+      "ofAbout": "Days with about {{v}} of {{name}}",
+      "orMore": "Days with {{name}} at {{v}} or more",
+      "orAbove": "Days with {{name}} at {{v}} or above",
+      "below": "Days with {{name}} below {{v}}",
+      "at": "Days with {{name}} at {{v}}",
+      "around": "Days with {{name}} around {{v}}"
+    },
+    "answer": {
+      "with": "With {{name}}",
+      "without": "Without {{name}}"
+    },
+    "read": {
+      "average": "{{name}} on average",
+      "with": "with {{name}}",
+      "at": "with {{name}} at {{v}}",
+      "orAbove": "with {{name}} at {{v}} or above"
+    },
+    "gap": {
+      "label": "Difference",
+      "none": "None",
+      "more": "more",
+      "less": "less",
+      "higher": "higher",
+      "lower": "lower",
+      "often": "more often",
+      "seldom": "less often"
+    },
+    "points_one": "{{v}} point",
+    "points_other": "{{v}} points",
+    "against": "These two groups don’t go the way the link does: a few unusual days may be behind it.",
+    "view": {
+      "label": "Drawing",
+      "average": "Average",
+      "days": "Each day",
+      "time": "Over time"
+    },
+    "how": {
+      "line": "Your days in {{count}} groups, from the least {{a}} to the most. The line is the average of {{b}} in each, and the band holds the middle half of its days.",
+      "lineShare": "Your days in {{count}} groups, from the least {{a}} to the most. The line is the share of its days {{b}}.",
+      "answers": "A group for each answer. The line is the average of {{b}} on its days, and the box holds the middle half of them.",
+      "answersShare": "A group for each answer. The box is the share of its days {{b}}.",
+      "days": "A dot for each day.",
+      "daysLine": "A dot for each day. The line is the average.",
+      "time": "The average of the last 7 days of each metric. Each has its own scale.",
+      "timeOwn": "The average of the last 7 days, and {{name}} as it was logged, since that is less often. Each has its own scale."
+    },
+    "few": "too few to trust yet",
+    "half": "Middle half: {{lo}} to {{hi}}",
+    "chartReads": "{{b}} by {{a}}, one group of days at a time",
+    "timeReads": "{{a}} and {{b}} over time, one place at a time",
+    "timeFew": "Not enough days close together yet: each place of these lines needs 4 of its last 7 days.",
+    "timeNone": "Too few days",
+    "timeOwn": "as it was logged",
+    "weekTo": "7 days up to {{date}}",
+    "both": "Open both in the main chart"
   },
   "range": {
     "label": "Range",

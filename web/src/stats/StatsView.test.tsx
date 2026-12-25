@@ -3,7 +3,6 @@
 // nothing logged (step 5.11b). StatCards.test.tsx covers the cards, and CorrelationsPanel.test.tsx the correlations.
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { TipLayer } from '../charts/tip';
 import { loggedAtAll, putLogDay, setSkipped } from '../data';
 import { setFillOpen, useFillOpen } from '../missing/panel';
 import { registerNav } from '../nav';
@@ -28,20 +27,14 @@ beforeEach(() => {
   registerNav({ showView, saveHash });
 });
 
-const open = () =>
-  render(
-    <>
-      <StatsView open={true} />
-      <TipLayer />
-    </>,
-  );
+const open = () => render(<StatsView open={true} />);
 /** The dates the range covers, as its button says them. */
 const dates = () => document.querySelector('.rangebar-dates')?.textContent;
 const range = (name: string) =>
   within(screen.getByRole('radiogroup', { name: 'Range' })).getByRole('radio', { name }) as HTMLInputElement;
 const by = (name: string) =>
   within(screen.getByRole('radiogroup', { name: 'Group by' })).getByRole('radio', { name }) as HTMLInputElement;
-const chart = () => screen.getByRole('slider');
+const chart = () => within(document.getElementById('chart-panel')!).getByRole('slider');
 const lastMonth = () => {
   fireEvent.click(range('Month'));
   fireEvent.click(screen.getByRole('button', { name: 'Earlier' }));
@@ -176,8 +169,8 @@ test('a second metric is on the same chart, each with its number and its own sca
     'Sleep, hours',
     'Gym, days done a week',
   ]);
-  expect(document.querySelectorAll('path.curve:not(.is-dot)')).toHaveLength(2);
-  expect(document.querySelector('.guide')).toBeNull(); // no goal lines with two
+  expect(document.querySelectorAll('#chart-panel path.curve:not(.is-dot)')).toHaveLength(2);
+  expect(document.querySelector('#chart-panel .guide')).toBeNull(); // no goal lines with two
   expect(by('Day').disabled).toBe(false);
   expect(screen.getByRole('button', { name: 'Explain this pair' })).toBeTruthy();
 });

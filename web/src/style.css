@@ -1648,16 +1648,6 @@ details[open] > .fold .ui-icon {
   border-color: var(--outline);
 }
 
-/* The head keeps one width whatever the slider shows, so the bar beside it never changes length: "/ 10" stays,
-   Clear keeps its place while unrated, and the hint is only the slider's tooltip. */
-
-.pill {
-  font-size: calc(12px * var(--text-scale));
-  font-weight: 600;
-  border-radius: var(--round);
-  padding: 2px 9px;
-  white-space: nowrap;
-}
 /* A status: its colour is only a tint, and its sign and word are written on it. */
 .s-good,
 .s-ok,
@@ -3183,9 +3173,6 @@ details[open] > .fold .ui-icon {
   background: color-mix(in srgb, var(--tone-low) 32%, transparent);
 }
 
-.chartbox svg {
-  display: block;
-}
 /* A card whose drawing failed (CardBoundary): it says so in its place, and the rest of the page goes on. */
 .cardfail {
   padding: 12px;
@@ -3200,23 +3187,6 @@ details[open] > .fold .ui-icon {
   color: var(--quiet);
   border: 1px dashed var(--edge);
   border-radius: var(--radius-field);
-}
-.tip {
-  position: fixed;
-  z-index: 50;
-  pointer-events: none;
-  max-width: 280px;
-  background: var(--card);
-  color: var(--text);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-field);
-  padding: 10px 12px;
-  font-size: calc(13px * var(--text-scale));
-  line-height: 1.45;
-  box-shadow: var(--shadow-raised);
-}
-.tip b {
-  font-weight: 600;
 }
 .tableview summary,
 .allpairs summary {
@@ -3298,13 +3268,6 @@ table.months tr.catrow th .catdot {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-}
-.chartbox {
-  overflow-x: auto;
-}
-.chartbox svg {
-  width: 100%;
-  height: auto;
 }
 .scroll {
   overflow-x: auto;
@@ -3866,36 +3829,6 @@ table.weekdays thead th.wkend {
 .linkbtn.plain:hover {
   text-decoration: underline;
 }
-ul.notes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: calc(14px * var(--text-scale));
-}
-ul.notes li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-ul.notes li .catdot {
-  align-self: center;
-}
-ul.notes.plain {
-  list-style: disc;
-  padding-left: 20px;
-}
-ul.notes.plain li {
-  display: list-item;
-}
-ul.notes.plain li.check {
-  list-style: none;
-  margin-left: -20px;
-  color: var(--quiet);
-}
-
 /* stats: correlations, the grid */
 table.corr {
   border-collapse: separate;
@@ -4084,158 +4017,214 @@ table.corr td {
   background: var(--text);
 }
 
-/* How sure a link is: no goal here, so never a goal's colour. */
-.conf-solid {
-  background: var(--main-soft);
-  color: var(--text);
-}
-.conf-tentative {
-  background: var(--control);
-  color: var(--text);
-}
-.conf-chance {
-  background: var(--track);
-  color: var(--quiet);
-}
-
-/* stats: one pair explained */
+/* stats: the pair that was chosen (correlations/PairDetail.tsx) */
 .corrdetail {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 14px;
   padding-top: 18px;
+  container: pair / inline-size;
 }
-.corrdetail h3 {
-  font-size: calc(16px * var(--text-scale));
+.corrdetail > * {
+  min-width: 0;
+  max-width: 100%;
 }
-.corrdetail .chartbox svg {
-  max-width: 640px;
+.pr-say {
+  margin: 0;
+  font-size: calc(24px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-.pairhead {
+/* The days in two halves, and between them the difference: the half with more of the first metric has the light. */
+.pr-halves {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pr-half {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--control);
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pr-half[data-half='more'] {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--main) var(--half-top), var(--card)),
+    color-mix(in srgb, var(--main) var(--half-end), var(--card))
+  );
+}
+.corrdetail {
+  --half-top: 20%;
+  --half-end: 10%;
+}
+[data-mode='dark'] .corrdetail {
+  --half-top: 34%;
+  --half-end: 20%;
+}
+.pr-which {
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+}
+.pr-half strong {
+  display: block;
+  font-size: calc(30px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.pr-gap {
+  flex: 0 1 calc(112px * var(--text-scale));
+  min-width: calc(96px * var(--text-scale));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 4px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.4;
+}
+.pr-gap strong {
+  color: var(--text);
+  font-size: calc(18px * var(--text-scale));
+  font-weight: 600;
+}
+/* On a phone the two halves are side by side, and the difference is a line under them. */
+@container pair (max-width: 480px) {
+  .pr-gap {
+    flex: 1 1 100%;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding: 0 4px;
+  }
+}
+.pr-views {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 8px 16px;
+  margin-top: 8px;
 }
-.pairhead .pill {
-  font-size: calc(11.5px * var(--text-scale));
+.pr-views .hint {
+  flex: 1 1 240px;
+  margin: 0;
 }
-.corrdetail h4 {
-  margin: 6px 0 -4px;
-  font-size: calc(14px * var(--text-scale));
+.pr-chart {
+  align-self: stretch;
+}
+.pr-axis {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.pr-axis .ui-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.pr-axis[data-way='across'] {
+  justify-content: center;
+  padding: 6px 0 0;
+}
+.pr-axis[data-way='across'] .ui-icon {
+  transform: rotate(90deg);
+}
+.pr-dots {
+  fill: none;
+  stroke: var(--main);
+  stroke-linecap: round;
+  stroke-opacity: 0.72;
+}
+.is-pair .is-few {
+  opacity: 0.45;
+}
+.is-pair .guide-words.pr-over {
   font-weight: 600;
-  line-height: normal;
 }
-.corrdetail .lead {
-  font-size: calc(15.5px * var(--text-scale));
-  font-weight: 500;
+.pr-outline {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
 }
-.corrdetail p,
-.corrdetail ul {
-  max-width: 68ch;
-}
-.caution {
-  border-left: 3px solid var(--edge);
-  padding-left: 10px;
-}
-table.twobytwo {
-  border-collapse: collapse;
-  font-size: calc(13.5px * var(--text-scale));
-}
-table.twobytwo th,
-table.twobytwo td {
-  padding: 7px 14px;
-  border-bottom: 1px solid var(--edge);
-  text-align: center;
-  white-space: nowrap;
-}
-table.twobytwo th {
-  color: var(--quiet);
-  font-weight: 500;
-}
-table.twobytwo tbody th {
-  text-align: left;
+.pr-under {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding-top: 6px;
   color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.35;
+  text-align: center;
 }
-table.twobytwo td {
+.pr-under > div {
+  padding: 0 4px;
 }
-.gauge {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  max-width: 460px;
-  padding: 6px 0 2px;
-}
-.gtrack {
-  position: relative;
-  height: 12px;
-  border-radius: var(--round);
-  border: 1px solid var(--edge);
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--second) 60%, var(--card)),
-    var(--card),
-    color-mix(in oklab, var(--main) 60%, var(--card))
-  );
-}
-.gtrack .gzero {
-  position: absolute;
-  left: 50%;
-  top: -3px;
-  bottom: -3px;
-  width: 1px;
-  background: var(--quiet);
-}
-.gtrack .gci {
-  position: absolute;
-  top: -5px;
-  bottom: -5px;
-  border: 1.5px solid var(--text);
-  border-radius: 5px;
-  opacity: 0.5;
-}
-.gtrack .gmark {
-  position: absolute;
-  top: -6px;
-  bottom: -6px;
-  width: 4px;
-  margin-left: -2px;
-  border-radius: 2px;
-  background: var(--text);
-  box-shadow: 0 0 0 2px var(--card);
-}
-.glabels {
-  display: flex;
-  justify-content: space-between;
-  font-size: calc(11px * var(--text-scale));
-  font-weight: 400;
-  line-height: normal;
-  color: var(--quiet);
-}
-.gkey {
+.pr-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  font-size: calc(12px * var(--text-scale));
+  gap: 2px 14px;
+  margin: 8px 0 0;
+  padding: 0;
   color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  list-style: none;
+  overflow-wrap: anywhere;
 }
-.gkey i {
-  display: inline-block;
-  vertical-align: -2px;
-  margin-right: 6px;
+.pr-key b {
+  color: var(--text);
+  font-weight: 600;
 }
-.gkey .gmark {
-  width: 4px;
-  height: 12px;
-  border-radius: 2px;
-  background: var(--text);
+.pr-sure {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--control);
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-.gkey .gci {
-  width: 18px;
-  height: 10px;
-  border: 1.5px solid var(--text);
-  border-radius: 4px;
-  opacity: 0.5;
+.pr-sure p {
+  margin: 0;
+}
+.pr-sure b,
+.pr-sure summary {
+  color: var(--text);
+  font-weight: 600;
+}
+.pr-check {
+  display: flex;
+  gap: 8px;
+}
+.pr-check .ui-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.pr-sure ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
 }
 
 /* ---------------------------------------------------------------- timeline */

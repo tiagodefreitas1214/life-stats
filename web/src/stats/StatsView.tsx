@@ -21,6 +21,7 @@ import {
   chartedMetric,
   chooseMetric,
   chooseMonth,
+  choosePair,
   comparedMetric,
   currentRange,
   getPlace,
@@ -142,6 +143,12 @@ function chartMetric(def: MetricDef) {
   scrollToChart();
 }
 
+/** Two metrics in the main chart, from How your metrics move together. */
+function chartPair(metric: string, compare: string) {
+  choosePair(metric, compare);
+  scrollToChart();
+}
+
 /** One month of one metric in the main chart, from Months at a glance. */
 function openMonth(def: MetricDef, day: string) {
   chooseMonth(def, day);
@@ -206,7 +213,7 @@ const UnderChart = memo(function UnderChart({ basis, room }: { basis: Basis; roo
       <CardBoundary name="stats">
         <MonthsPanel version={version} today={today()} onMonth={openMonth} />
       </CardBoundary>
-      <Patterns version={version} today={today()} onChart={chartMetric} />
+      <Patterns version={version} today={today()} onChart={chartMetric} onBoth={chartPair} />
     </>
   );
 });

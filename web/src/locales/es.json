@@ -326,23 +326,11 @@
     "legendFaded": "Atenuado = podría ser casualidad",
     "legendThin": "· = menos de {{n}} días con ambas registradas",
     "legendLag": "Las columnas son un día; las filas, el día siguiente",
-    "plausible": "rango plausible de {{lo}} a {{hi}}",
-    "gaugeOpposite": "−1 opuestas",
-    "gaugeNone": "0 sin relación",
-    "gaugeTogether": "juntas +1",
-    "measured": "medido",
-    "plausibleKey": "rango plausible del valor real",
     "needDays": "Dos métricas necesitan al menos {{n}} días con ambas registradas. Sigue registrando o elige un periodo más largo.",
     "onlyDays": "Solo {{days}} con ambas registradas en este periodo. Hacen falta al menos {{n}} para que esto signifique algo.",
     "sameEvery": "{{name}} fue igual en todos estos días, así que todavía no hay nada que comparar.",
-    "dotHint": "Cada punto es un día; un punto más grande son varios días con los mismos valores.",
     "couldMean": "Qué podría significar",
-    "caution": "Correlación no es causalidad. Esto describe cómo se movieron juntas dos cosas en tu registro. No puede demostrar que una causara la otra.",
-    "cautionOver": "Correlación no es causalidad. Esto describe cómo se movieron juntas dos cosas en tu registro durante {{days}}. No puede demostrar que una causara la otra.",
-    "howSure": "¿Hasta qué punto es seguro?",
-    "withName": "Con {{name}}",
-    "withoutName": "Sin {{name}}",
-    "shareWith": "% con {{name}}",
+    "caution": "Que dos cosas se muevan juntas en tu registro nunca prueba que una cause la otra.",
     "strength": {
       "no": "nula",
       "weak": "débil",
@@ -350,8 +338,6 @@
       "strong": "fuerte",
       "very strong": "muy fuerte"
     },
-    "positive": "positiva {{strength}}",
-    "negative": "negativa {{strength}}",
     "link": {
       "none": "ninguna relación clara",
       "positive": "una relación positiva {{strength}}",
@@ -363,31 +349,12 @@
       "chance": "Podría ser casualidad"
     },
     "nextDayOf": "{{name}} al día siguiente",
-    "dayBeforeOf": "{{name}} el día anterior",
-    "shareNone": "ninguno",
-    "headline": {
-      "bothBool": "{{b}} ocurrió en {{yes}} de los días con {{a}} y en {{no}} de los días sin {{a}}.",
-      "boolSame": "{{a}} fue igual en todos estos días.",
-      "bool": "Los días con {{a}}, {{b}} tuvo una media de {{yes}}; los días sin {{a}}, {{no}}.",
-      "barely": "{{a}} apenas cambió en estos días.",
-      "numbers": "Los días con más {{a}} ({{rule}}), {{b}} tuvo una media de {{hi}}; el resto de días, {{lo}}."
-    },
-    "rule": {
-      "above": "más de {{v}}",
-      "atLeast": "{{v}} o más"
-    },
-    "direction": {
-      "none": "Ninguna relación clara: en este periodo, saber una cosa no te dice casi nada de la otra.",
-      "positive": "Relación positiva, {{strength}}.",
-      "negative": "Relación negativa, {{strength}}.",
-      "sameDays": "Tendieron a ocurrir los mismos días.",
-      "notTogether": "Cuando ocurría una, la otra normalmente no.",
-      "boolHigher": "{{b}} tendió a ser más alto los días con {{a}}.",
-      "boolLower": "{{b}} tendió a ser más bajo los días con {{a}}.",
-      "together": "Tendieron a moverse juntas: cuando {{a}} era más alto, {{b}} solía ser más alto también, y cuando era más bajo, también lo era {{b}}.",
-      "opposite": "Tendieron a moverse en sentidos opuestos: cuando {{a}} era más alto, {{b}} solía ser más bajo, y al revés."
-    },
     "sure": {
+      "head": "¿Hasta qué punto es seguro? {{conf}}.",
+      "nothing": "Todavía nada fiable",
+      "none": "Ninguna relación",
+      "link": "Una relación {{strength}}",
+      "r": "{{link}}: {{r}}, donde 0 es ninguna relación, +1 siempre juntas y −1 siempre al revés.",
       "based": "Basado en {{days}} con ambas registradas.",
       "range": "Con tantos días, la relación real podría estar razonablemente entre {{lo}} y {{hi}}.",
       "chance": "Ese rango incluye el cero, así que esto podría ser casualidad: tómalo como una pregunta que vigilar, no como un hallazgo.",
@@ -407,18 +374,6 @@
       "drift": "Comprobado: ambas variaron a lo largo de este periodo. Teniendo en cuenta esa tendencia, la relación es {{rp}} ({{link}}) en lugar de {{r}}.",
       "weekendDrop": "Comprobado: buena parte de esto se debe a la diferencia entre fines de semana y días laborables, en los que ambas cambian. Mirando dentro de cada grupo, la relación baja a {{rp}}.",
       "weekendNot": "Comprobado: los fines de semana no lo explican. Teniendo en cuenta laborables frente a fines de semana, la relación sigue siendo {{rp}}."
-    },
-    "size": {
-      "r": "r = {{r}}, donde 0 significa ninguna relación y ±1 significa totalmente sincronizadas.",
-      "more": "De media, {{one}} más de {{a}} fue acompañado de {{v}} más de {{b}}.",
-      "less": "De media, {{one}} más de {{a}} fue acompañado de {{v}} menos de {{b}}.",
-      "onePoint": "1 punto"
-    },
-    "group": {
-      "sentence": "Días con {{g}}: {{v}} tiene una media de {{yes}}. Días sin: {{no}}.",
-      "part": "{{v}} ({{days}})",
-      "noDays": "ningún día",
-      "gap": "Una diferencia de {{v}}."
     },
     "needMetrics": "{{part}}: hacen falta dos métricas o más.",
     "needMore_one": "{{part}}: falta {{count}} día más con dos métricas registradas.",
@@ -458,15 +413,70 @@
         "up": "{{name}} más a menudo",
         "down": "{{name}} menos a menudo"
       }
-    }
-  },
-  "chart": {
-    "scatter": "{{b}} frente a {{a}}, un punto por día",
-    "higher": "más {{name}} →",
-    "strip": "{{v}} los días con y sin {{g}}",
-    "yes": "{{name}}: sí",
-    "no": "{{name}}: no",
-    "avg": "media {{v}}"
+    },
+    "noClear": "No hay una relación clara entre {{a}} y {{b}}.",
+    "shareOf": "Días {{what}}",
+    "when": {
+      "with": "Días con {{name}}",
+      "without": "Días sin {{name}}",
+      "ofMore": "Días con {{v}} o más de {{name}}",
+      "less": "Días con menos {{name}}",
+      "of": "Días con {{v}} de {{name}}",
+      "ofAbout": "Días con unos {{v}} de {{name}}",
+      "orMore": "Días con {{name}} en {{v}} o más",
+      "orAbove": "Días con {{name}} en {{v}} o por encima",
+      "below": "Días con {{name}} por debajo de {{v}}",
+      "at": "Días con {{name}} en {{v}}",
+      "around": "Días con {{name}} alrededor de {{v}}"
+    },
+    "answer": {
+      "with": "Con {{name}}",
+      "without": "Sin {{name}}"
+    },
+    "read": {
+      "average": "media de {{name}}",
+      "with": "con {{name}}",
+      "at": "con {{name}} en {{v}}",
+      "orAbove": "con {{name}} en {{v}} o por encima"
+    },
+    "gap": {
+      "label": "Diferencia",
+      "none": "Ninguna",
+      "more": "más",
+      "less": "menos",
+      "higher": "más alto",
+      "lower": "más bajo",
+      "often": "más a menudo",
+      "seldom": "menos a menudo"
+    },
+    "points_one": "{{v}} punto",
+    "points_other": "{{v}} puntos",
+    "against": "Estos dos grupos no van en el sentido de la relación: puede que haya unos pocos días inusuales detrás.",
+    "view": {
+      "label": "Dibujo",
+      "average": "Media",
+      "days": "Cada día",
+      "time": "En el tiempo"
+    },
+    "how": {
+      "line": "Tus días en {{count}} grupos, de menos a más {{a}}. La línea es la media de {{b}} en cada uno, y la franja contiene la mitad central de sus días.",
+      "lineShare": "Tus días en {{count}} grupos, de menos a más {{a}}. La línea es la parte de sus días {{b}}.",
+      "answers": "Un grupo por cada respuesta. La línea es la media de {{b}} en sus días, y la caja contiene la mitad central de ellos.",
+      "answersShare": "Un grupo por cada respuesta. La caja es la parte de sus días {{b}}.",
+      "days": "Un punto por cada día.",
+      "daysLine": "Un punto por cada día. La línea es la media.",
+      "time": "La media de los últimos 7 días de cada métrica. Cada una tiene su propia escala.",
+      "timeOwn": "La media de los últimos 7 días, y {{name}} tal como se registró, porque es menos a menudo. Cada una tiene su propia escala."
+    },
+    "few": "aún muy pocos para fiarse",
+    "half": "Mitad central: de {{lo}} a {{hi}}",
+    "chartReads": "{{b}} según {{a}}, un grupo de días cada vez",
+    "timeReads": "{{a}} y {{b}} en el tiempo, punto por punto",
+    "timeFew": "Aún no hay suficientes días seguidos: cada punto de estas líneas necesita 4 de sus últimos 7 días.",
+    "timeNone": "Muy pocos días",
+    "timeOwn": "tal como se registró",
+    "weekTo": "7 días hasta el {{date}}",
+    "both": "Abrir ambas en el gráfico principal"
   },
   "range": {
     "label": "Periodo",

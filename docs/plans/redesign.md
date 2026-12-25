@@ -50,7 +50,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.9** Months at a glance
 - [x] **S2.10** By weekday
 - [x] **S2.11a** How your metrics move together: the links
-- [ ] **S2.11b** How your metrics move together: the chosen pair
+- [x] **S2.11b** How your metrics move together: the chosen pair
 - [ ] **S2.12** The end: pictures in the README, the whole suite, the speed
 
 ## Session 3
@@ -672,6 +672,30 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **The grid of all pairs stays, folded, under everything,** because `design.md` still has it to draw.
 - **A new icon,** `arrow-left-right`, for swapping the two metrics.
 
+**S2.11b, How your metrics move together: the chosen pair**
+
+- **The order is yours.** The first metric makes the two groups and is the one across; the second is what is averaged. The
+  button between them turns it round. Before, a yes or no was put first by itself.
+- **The two groups are split at the median, as before,** so they can be uneven: sleep comes in half hours, and many days have
+  the same. Each is named by what it holds: “Days with 8 h or more of Sleep”, “Days with less Sleep”. A total that is often
+  0 is “Days with Coffee” and “Days without Coffee”.
+- **The second metric is an average, or a share of its days** for a yes or no (“37% with Exercise”). For levels, the share at
+  the level that splits your days nearest to half or above, because levels have no average.
+- **The difference is worked out from the two numbers as you read them,** so it always adds up. When the two groups go against
+  the link, one line says that a few unusual days may be behind it.
+- **With no clear link the page says so:** “No clear link between Alcohol and Energy”, and in the box “Nothing reliable yet”.
+  The numbers stay.
+- **“Average”:** a column for each answer of a yes or no, of levels and of a rating of up to 7 values; along a number, 2 to 5
+  groups of days, each of a fifth of them and of about 4 days or more. The box or the band holds the middle half of the
+  group’s days. With fewer than 7 days a group is pale and says “too few to trust yet”.
+- **“Each day”:** a dot for each day. Days with the same two numbers stand side by side, so none hides another.
+- **“Over time”:** averages of the last 7 days, up to 90 places, or one every 6 px on a phone. A metric logged too seldom for
+  them, as a weight, is its own days joined, and the sentence says it.
+- **“What it could mean” is folded.** The checks for a drift and for weekends, how many days there are and “never proof of a
+  cause” are always in view.
+- **“Open both in the main chart” keeps the range that is there.** With the same metric twice there is no button.
+- **The old drawing is gone:** the dial of the correlation, the table of two by two, the cloud of dots and its floating label.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -785,6 +809,15 @@ Each step adds its lines here as it is merged. How to start is under “To check
 3. Choose any two metrics and press the button between them: they change places.
 4. Choose the same metric twice, then press Next day.
 5. Open All pairs and press a square.
+
+**How your metrics move together, the chosen pair (S2.11b)**
+
+1. Choose Sleep and Energy. Read the sentence, the two groups and the difference.
+2. Press Average, Each day and Over time. Move the mouse over each; on the phone, press and slide a finger.
+3. Choose Exercise first and Water second, then turn them round with the button.
+4. Choose a metric with levels, one you weigh every few days, and two that have nothing to do with each other.
+5. Press Next day: the words say “the next day” wherever they talk about the second metric.
+6. Unfold What it could mean, and press Open both in the main chart.
 
 ## To check by hand, session 1
 

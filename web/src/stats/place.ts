@@ -95,6 +95,8 @@ export const chooseMonth = (def: MetricDef, day: Day) =>
 export const chooseGran = (gran: Gran) => update({ gran });
 export const chooseMetric = (key: string) => update({ metric: key });
 export const chooseCompare = (key: string) => update({ compare: key });
+/** Two metrics at once, from How your metrics move together; the range stays. */
+export const choosePair = (metric: string, compare: string) => update({ metric, compare });
 
 /** A metric deleted while the page is open: no longer charted or compared, nor in the address. */
 export function forgetChartMetric(id: string) {

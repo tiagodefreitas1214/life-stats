@@ -19,9 +19,11 @@ interface Props {
   version: number;
   today: Day;
   onChart: (def: MetricDef) => void;
+  /** Two metrics in the main chart, by id. */
+  onBoth: (metric: string, compare: string) => void;
 }
 
-export const Patterns = memo(function Patterns({ version, today, onChart }: Props) {
+export const Patterns = memo(function Patterns({ version, today, onChart, onBoth }: Props) {
   useLanguage();
   const [range, setRange] = useState<PatternRange>('all');
   const wanted = useMemo(() => ({ range, version, today }), [range, version, today]);
@@ -41,14 +43,14 @@ export const Patterns = memo(function Patterns({ version, today, onChart }: Prop
           onChange={setRange}
         />
       </div>
-      {drawn ? <Parts {...drawn} onChart={onChart} /> : null}
+      {drawn ? <Parts {...drawn} onChart={onChart} onBoth={onBoth} /> : null}
     </section>
   );
 });
 
 /** Drawn only for a new range, log or day: not when the choice above changes, which would work all out at once. */
 const Parts = memo(function Parts(p: Props & { range: PatternRange }) {
-  const { range, version, today, onChart } = p;
+  const { range, version, today, onChart, onBoth } = p;
   const { from, to } = shownRange({ range, at: '', from: '', to: '' }, today, dataStartDay() ?? today)!;
   return (
     <>
@@ -56,7 +58,7 @@ const Parts = memo(function Parts(p: Props & { range: PatternRange }) {
         <WeekdaysPanel from={from} to={to} version={version} onChart={onChart} />
       </CardBoundary>
       <CardBoundary name="correlations">
-        <CorrelationsPanel from={from} to={to} version={version} />
+        <CorrelationsPanel from={from} to={to} version={version} onBoth={onBoth} />
       </CardBoundary>
     </>
   );

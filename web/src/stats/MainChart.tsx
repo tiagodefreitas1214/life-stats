@@ -2,12 +2,13 @@
 // about, the drawing (a line, capsules for what adds up, or a calendar of dots for a yes or no by day), what its marks
 // mean, and the same numbers as a table. What it draws comes planned from series.ts, amounts.ts, calendar.ts and
 // draw.ts; its words from read.ts.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { AmountChart } from '../charts/AmountChart';
 import type { AmountInput } from '../charts/amountPlan';
 import { DayCalendar, Dot } from '../charts/DayCalendar';
 import { LineChart } from '../charts/LineChart';
 import type { PlanInput } from '../charts/linePlan';
+import { useSize } from '../charts/useSize';
 import { ArchivedMark } from '../components/ArchivedMark';
 import { CardBoundary } from '../components/CardBoundary';
 import { StatusMark, StatusSign } from '../components/StatusMark';
@@ -217,36 +218,10 @@ function PairNote({ from, to, a, b }: { from: Day; to: Day; a: Shown; b: Shown }
 
 // ------------------------------------------------------------ the drawing
 
-/** A width the chart can be drawn at before it is measured, and where nothing measures it. */
-const WIDTH = 720;
 /** Its height, on a laptop and where there is less width. */
 const TALL = 340;
 const SHORT = 300;
 const NARROW = 560;
-
-/** The real width of a box, and the text size in force there; both change while the page is open. */
-function useSize() {
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, text: 1 });
-  const measure = () => {
-    const node = box.current;
-    if (!node) return;
-    const width = node.clientWidth || WIDTH;
-    const text = Number(getComputedStyle(node).getPropertyValue('--text-scale')) || 1;
-    setSize((was) => (was.width === width && was.text === text ? was : { width, text }));
-  };
-  // Before the browser paints, so nothing jumps as the chart comes in; the text size can change with any drawing.
-  useLayoutEffect(measure);
-  useEffect(() => {
-    if (typeof ResizeObserver !== 'function' || !box.current) return;
-    const watch = new ResizeObserver(() => {
-      if (box.current?.clientWidth) measure(); // nothing to measure while the tab is hidden
-    });
-    watch.observe(box.current);
-    return () => watch.disconnect();
-  }, []);
-  return { box, ...size };
-}
 
 function Drawing({ range, main }: { range: RangeShown; main: MainSeries }) {
   const { box, width, text } = useSize();
