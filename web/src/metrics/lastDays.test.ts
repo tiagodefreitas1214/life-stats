@@ -37,6 +37,40 @@ test('the same value every day is a level line, in the middle', () => {
   expect(marks.map((x) => x.size)).toEqual([0.5, 0.5]);
 });
 
+test('a day stands where it does among the last 90, so a calm week looks calm', () => {
+  const { m, v } = metric({ type: 'scale', min: 0, max: 10 }, {}, '2026-06-01');
+  const sizes = (before: Record<Day, LoggedValue>) => {
+    const week = Object.fromEntries([5.5, 6, 6.5].map((n, i) => [day(4 + i), typed(v, n)]));
+    return drawn(m, { ...before, ...week }, '2026-06-01').marks.map((x) => x.size);
+  };
+  expect(sizes({})).toEqual([0, 0.5, 1]); // nothing else to measure them against
+  expect(sizes({ '2026-08-01': typed(v, 1), '2026-09-01': typed(v, 11 - 1) }).map((x) => +x.toFixed(2))).toEqual([
+    0.5, 0.56, 0.61,
+  ]);
+  // 21 July is the oldest of the 90 up to 18 October; the day before it no longer counts.
+  expect(sizes({ '2026-07-21': typed(v, 0) })[2]).toBe(1);
+  expect(sizes({ '2026-07-21': typed(v, 0) })[0]).toBeCloseTo(5.5 / 6.5);
+  expect(sizes({ '2026-07-20': typed(v, 0) })[0]).toBe(0);
+});
+
+test('ninety days with one value are a level line in the middle, and an amount grows with the most of the 90', () => {
+  const { m, v } = metric({ min: 0 }, { summary: 'total' });
+  expect(drawn(m, { '2026-09-10': typed(v, 20), [day(5)]: typed(v, 5), [day(6)]: typed(v, 10) }, '2026-09-01')).toEqual(
+    {
+      kind: 'dots',
+      marks: [
+        { at: 5, size: 0.25 },
+        { at: 6, size: 0.5 },
+      ],
+    },
+  );
+  const flat = metric({}, { summary: 'average' }, '2026-06-01');
+  const same = Object.fromEntries(
+    Array.from({ length: 18 }, (_, i) => [`2026-10-${String(i + 1).padStart(2, '0')}`, typed(flat.v, 7)]),
+  );
+  expect(drawn(flat.m, same).marks.map((x) => x.size)).toEqual(Array(7).fill(0.5));
+});
+
 test('an amount summed up is dots, bigger with it; never a number that isn’t one, not even below 0', () => {
   const { m, v } = metric({ min: null }, { summary: 'total' });
   expect(drawn(m, { [day(0)]: typed(v, 5), [day(2)]: typed(v, 10), [day(3)]: typed(v, -10) })).toEqual({

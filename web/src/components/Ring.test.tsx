@@ -91,6 +91,19 @@ test('a small drawing with no day yet is the icon alone, or a dot, in the middle
   expect(one.querySelectorAll('.dot, [data-none]')).toHaveLength(0);
 });
 
+test('a day with no value between two others is crossed by a dotted line, and days in a row by a solid one', () => {
+  const curve = (...at: number[]) =>
+    [...html(<SmallDrawing days={{ kind: 'curve', marks: at.map((x) => ({ at: x, size: 0.5 })) }} icon="moon" />)
+      .querySelectorAll('.curve')].map((p) => [p.classList.contains('is-gap'), p.getAttribute('d')!.match(/M/g)!.length]); // prettier-ignore
+  expect(curve(0, 1, 2)).toEqual([[false, 2]]);
+  expect(curve(0, 1, 3, 4, 6)).toEqual([
+    [false, 2],
+    [true, 2],
+  ]);
+  expect(curve(0, 6)).toEqual([[true, 1]]);
+  expect(curve(6)).toEqual([]);
+});
+
 test('a metric with no icon, or one this version doesn’t offer, has a dot in its ring', () => {
   const { m, readings, slips } = all[0]!;
   const ring = ringOf(m.def, TODAY, TODAY, { readings, slips })!;

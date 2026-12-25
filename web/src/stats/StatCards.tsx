@@ -12,10 +12,11 @@ import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import type { MetricDef } from '../metrics/defs';
 import { fullDaysIn } from '../records/rows';
-import { granFor, shownOf } from '../stats';
+import { shownOf } from '../stats';
 import { capital } from '../util';
 import { LoggingRecords, MetricRecords } from './CardRecords';
-import { daysChange, loggingSpark, sparkOf, type Delta, type Spark } from './cards';
+import { daysChange, sparkOf, type Delta, type Spark } from './cards';
+import { loggingDots } from './dots';
 import { GoalHow } from './GoalHow';
 import { headlineOf } from './headline';
 import type { Previous, RangeShown } from './range';
@@ -94,7 +95,7 @@ function StatCard({ def, range, prev, narrow, onChart }: Props & { def: MetricDe
       sub={h.sub}
       change={h.change}
       narrow={narrow}
-      spark={sparkOf(s, range.from, range.to, granFor(range.from, range.to))}
+      spark={sparkOf(s, range)}
     >
       {h.goal ? (
         <>
@@ -172,7 +173,7 @@ function Front({ place, name, mark, figure, rest, sub, change, narrow, spark, ch
         </div>
       ) : null}
       {children}
-      <div className="sc-trend">{spark ? <Sparkline spark={spark} /> : null}</div>
+      <div className="sc-trend">{spark ? <Sparkline spark={spark} narrow={narrow} /> : null}</div>
     </>
   );
 }
@@ -204,7 +205,7 @@ function LoggingCard({ range, prev, narrow }: Props) {
         sub={t('records.fullyLogged')}
         change={before === null ? null : daysChange(now.full - before, prev!)}
         narrow={narrow}
-        spark={loggingSpark(now.days, range.from, granFor(range.from, range.to))}
+        spark={{ kind: 'dots', drawing: loggingDots(now.days, range) }}
       />
     </TurnCard>
   );

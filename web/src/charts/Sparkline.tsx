@@ -1,16 +1,17 @@
-// The small drawing at the foot of a Stats card (stats/cards.ts): a soft line, columns, or a dot a day as on the main
-// chart's calendar. It has no numbers and nothing to press: the card says them, and the main chart is where they are read.
-import { useId, type CSSProperties } from 'react';
-import type { Dot } from '../stats/calendar';
+// The small drawing at the foot of a Stats card (stats/cards.ts): a soft line, columns, or the dots of a yes or no. It has
+// no numbers and nothing to press: the card says them, and the main chart is where they are read.
+import { useId } from 'react';
 import type { Spark } from '../stats/cards';
+import { DotCard } from './DotCard';
 import { smooth, type Point } from './scale';
 
 /** The drawing's own units: it stretches to the card's width. */
 const W = 300;
 const H = 40;
 
-export function Sparkline({ spark }: { spark: Spark }) {
-  if (spark.kind === 'dots') return <Dots dots={spark.dots} />;
+/** `narrow`: a phone's card, with room for a letter where another has a month's name. */
+export function Sparkline({ spark, narrow = false }: { spark: Spark; narrow?: boolean }) {
+  if (spark.kind === 'dots') return <DotCard drawing={spark.drawing} narrow={narrow} />;
   const found = spark.values.filter((v) => v !== null);
   if (found.length < 2) return null;
   let lo = Math.min(...found, spark.kind === 'cols' ? 0 : Infinity);
@@ -80,16 +81,5 @@ function Line({ values, y, joined }: ShapeProps & { joined: boolean }) {
         );
       })}
     </>
-  );
-}
-
-/** A day each: as large as it was, tiny for a no, and nothing for a day with no value. */
-function Dots({ dots }: { dots: readonly Dot[] }) {
-  return (
-    <div className="spark-dots" aria-hidden="true">
-      {dots.map((d, i) => (
-        <i key={i} data-dot={d.dot} style={{ '--share': d.size } as CSSProperties} />
-      ))}
-    </div>
   );
 }

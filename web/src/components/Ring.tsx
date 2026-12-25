@@ -131,12 +131,20 @@ export function SmallDrawing({ days, icon: name }: { days: LastDays; icon: strin
   );
 }
 
-/** A line through the days there are, its soft shade under it and the newest one marked. */
+/** A line through the days there are, dotted over the ones with no value, its soft shade under it and the newest marked. */
 function Curve({ days: { marks }, top, bottom }: { days: LastDays; top: number; bottom: number }) {
   const points = marks.map(({ at, size }) => [across(at), bottom - size * (bottom - top)] as const);
   const last = points.at(-1);
   if (!last) return null;
-  const line = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join(' ');
+  const place = ([x, y]: readonly [number, number]) => x.toFixed(2) + ' ' + y.toFixed(2);
+  const line = 'M' + points.map(place).join(' L');
+  // From each day to the next one there is: a day in between with no value is not a value on the way.
+  const steps = (gap: boolean) =>
+    points
+      .slice(1)
+      .flatMap((p, i) => (marks[i + 1]!.at - marks[i]!.at > 1 === gap ? [`M${place(points[i]!)} L${place(p)}`] : []))
+      .join(' ');
+  const [solid, dotted] = [steps(false), steps(true)];
   const floor = bottom + 2;
   return (
     <>
@@ -146,7 +154,8 @@ function Curve({ days: { marks }, top, bottom }: { days: LastDays; top: number; 
             className="shade"
             d={`${line} L${last[0].toFixed(2)} ${floor} L${points[0]![0].toFixed(2)} ${floor} Z`}
           />
-          <path className="curve" d={line} />
+          {solid ? <path className="curve" d={solid} /> : null}
+          {dotted ? <path className="curve is-gap" d={dotted} /> : null}
         </>
       ) : null}
       <circle className="day" cx={last[0]} cy={last[1]} r={2} />

@@ -6,16 +6,18 @@ import { ANGER_FACES, defOf, seedMetrics, seedStore, wordlessLevels } from '../t
 import { metricId } from '../testing/local';
 import { loggedOn, TestMetric, typed } from '../testing/metric';
 import { listDays } from '../util';
-import { daysChange, deltaOf, loggingSpark, sparkOf, splitMain } from './cards';
+import { daysChange, deltaOf, sparkOf, splitMain } from './cards';
 import { statsLog } from './fixtures';
-import { previousRange, shownRange } from './range';
+import { previousRange, shownRange, type RangeChoice } from './range';
 import { monthCell } from './tables';
 import { weekdays } from './weekdays';
 
 const TODAY = '2026-12-08'; // a Tuesday
 const shown = (key: string): Shown => shownOf(defOf(key), TODAY)!;
 
-const THIS_WEEK = shownRange({ range: 'week', at: '', from: '', to: '' }, TODAY, '2026-11-01')!;
+const rangeOf = (range: RangeChoice, from = '', to = '') =>
+  shownRange({ range, at: '', from, to }, TODAY, '2026-10-01')!;
+const THIS_WEEK = rangeOf('week');
 
 beforeEach(() => {
   fakeToday(TODAY);
@@ -33,16 +35,14 @@ test('a card’s figure, its change against the period before, and its small tre
     against: ' vs the same days last week',
   });
   expect(deltaOf(sleep, s, null)).toBeNull();
-  // A yes or no and levels, day by day: the dots of the main chart's calendar.
-  expect(sparkOf(shown('gym'), '2026-12-07', TODAY, 'day')).toEqual({
-    kind: 'dots',
-    dots: [expect.objectContaining({ dot: 'full' }), expect.objectContaining({ dot: 'none' })],
-  });
-  expect(sparkOf(shown('anger'), '2026-12-06', '2026-12-07', 'day')?.kind).toBe('dots');
-  expect(sparkOf(shown('gym'), '2026-11-02', '2026-12-07', 'week')?.kind).toBe('cols');
-  expect(sparkOf(shown('happy'), '2026-11-02', '2026-12-07', 'week')?.kind).toBe('line');
-  expect(sparkOf(shown('coffee'), '2026-11-02', '2026-12-07', 'week')?.kind).toBe('cols');
-  expect(sparkOf(shown('screen'), '2026-11-02', '2026-12-07', 'week')).toBeNull();
+  // A yes or no and levels are dots in every range (dots.test.ts).
+  for (const range of ['week', 'month', '3m', '6m', 'year', '12m', 'all'] as const) {
+    expect(sparkOf(shown('gym'), rangeOf(range))?.kind).toBe('dots');
+    expect(sparkOf(shown('anger'), rangeOf(range))?.kind).toBe('dots');
+  }
+  expect(sparkOf(shown('happy'), rangeOf('3m'))?.kind).toBe('line');
+  expect(sparkOf(shown('coffee'), rangeOf('3m'))?.kind).toBe('cols');
+  expect(sparkOf(shown('screen'), rangeOf('custom', '2026-11-02', '2026-12-07'))).toBeNull();
 });
 
 test('a line breaks where nothing was logged, unless the metric keeps its last value', () => {
@@ -50,7 +50,7 @@ test('a line breaks where nothing was logged, unless the metric keeps its last v
     const m = new TestMetric({ name: 'Weight', summary: 'average' });
     const v = m.version('2026-12-01', { type: 'number', when_blank });
     seedMetrics([m], [loggedOn('2026-12-01', [m, typed(v, 70)]), loggedOn('2026-12-05', [m, typed(v, 72)])]);
-    return sparkOf(shownOf(m.def, TODAY)!, '2026-12-01', '2026-12-05', 'day');
+    return sparkOf(shownOf(m.def, TODAY)!, rangeOf('custom', '2026-12-01', '2026-12-05'));
   };
   expect(spark('blank')).toEqual({ kind: 'line', values: [70, null, null, null, 72], joined: false });
   expect(spark('last')).toEqual({ kind: 'line', values: [70, null, null, null, 72], joined: true });
@@ -74,11 +74,7 @@ test('the change waits for a period the metric was there for, and a figure writt
   expect(change('2026-11-30', (i) => 6000 + i * 100.37)?.text).toBe('+703');
 });
 
-test('the Logging card: a dot a day, then how many a week, and its change in days', () => {
-  const days = [true, false, undefined, ...Array<boolean>(11).fill(true)];
-  const byDay = loggingSpark(days, '2026-11-30', 'day');
-  expect(byDay.kind === 'dots' && byDay.dots.map((d) => d.dot).slice(0, 4)).toEqual(['full', 'tiny', 'none', 'full']);
-  expect(loggingSpark(days, '2026-11-30', 'week')).toEqual({ kind: 'cols', values: [5, 7] });
+test('the Logging card: its change in days', () => {
   const prev = previousRange(THIS_WEEK, TODAY)!;
   expect([daysChange(1, prev).text, daysChange(-3, prev).text]).toEqual(['+1 day', '−3 days']);
 });

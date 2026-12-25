@@ -26,16 +26,6 @@ test('columns stand on 0, below it too, and a 0 or a gap has none', () => {
   ]);
 });
 
-test('a dot for each day, as large as it was', () => {
-  const dots = [
-    { dot: 'full', size: 1, text: '' },
-    { dot: 'tiny', size: 0, text: '' },
-    { dot: 'none', size: 0, text: '' },
-  ] as const;
-  const c = draw({ kind: 'dots', dots: [...dots] });
-  expect([...c.querySelectorAll('i')].map((i) => i.dataset.dot)).toEqual(['full', 'tiny', 'none']);
-});
-
 test('one value alone draws nothing, and equal values are a level line', () => {
   expect(draw({ kind: 'line', values: [null, 5, null], joined: false }).innerHTML).toBe('');
   const level = draw({ kind: 'line', values: [5, 5, 5], joined: false });

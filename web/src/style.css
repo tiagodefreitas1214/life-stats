@@ -25,6 +25,10 @@
   --second: #7a3fe0;
   --on-main: #ffffff;
   --ideal: #7a3fe0;
+  /* one hue, stronger with more (stats/tones.ts): the ends of the scale and its middle, each 3:1 where it is drawn */
+  --tone-low: #4f8ed6;
+  --tone-middle: #0b63c4;
+  --tone-high: #042f5e;
 
   --page: #f3f3f6;
   --card: #ffffff;
@@ -85,6 +89,9 @@
   --second: #a88bff;
   --on-main: #141416;
   --ideal: #a88bff;
+  --tone-low: #3f7ba6;
+  --tone-middle: #4db2ff;
+  --tone-high: #c9e9ff;
 
   --page: #0b0b0e;
   --card: #1a1a1f;
@@ -159,12 +166,18 @@
   --second: #4a4fd0;
   --ideal: #4a4fd0;
   --far: #9b1040;
+  --tone-low: #d56f55;
+  --tone-middle: #c23f22;
+  --tone-high: #6a1d0c;
 }
 [data-palette='coral-indigo'][data-mode='dark'] {
   --main: #ff8a66;
   --second: #969bff;
   --ideal: #969bff;
   --far: #ff5c93;
+  --tone-low: #a8614c;
+  --tone-middle: #ff8a66;
+  --tone-high: #ffd9cc;
 }
 [data-palette='green-amber'][data-mode='light'] {
   --main: #14532d;
@@ -172,24 +185,36 @@
   --ideal: #17171a;
   --compared: #d4602a;
   --compared-words: #b84d1e;
+  --tone-low: #5b9672;
+  --tone-middle: #1f6b3c;
+  --tone-high: #0a331b;
 }
 [data-palette='green-amber'][data-mode='dark'] {
   --main: #b7f0cf;
   --second: #ffbe55;
   --ideal: #f4f4f6;
   --compared: #ff8a5c;
+  --tone-low: #5b8a70;
+  --tone-middle: #a4e0bd;
+  --tone-high: #e6fff1;
 }
 [data-palette='ink-mint'][data-mode='light'] {
   --main: #1c1c1c;
   --second: #00806a;
   --ideal: #007f86;
   --compared: #00806a;
+  --tone-low: #8c8c92;
+  --tone-middle: #4a4a50;
+  --tone-high: #17171a;
 }
 [data-palette='ink-mint'][data-mode='dark'] {
   --main: #f1f1f1;
   --second: #38ddb9;
   --ideal: #2fd6d6;
   --compared: #1fc7a2;
+  --tone-low: #77777f;
+  --tone-middle: #c4c4cc;
+  --tone-high: #ffffff;
 }
 
 /* ---------------------------------------------------------------- shape, type and reading size */
@@ -1983,35 +2008,84 @@ details[open] > .fold .ui-icon {
   fill: var(--main);
   opacity: 0.6;
 }
-.spark-dots {
+/* the dots of a yes or no: the picture grows with the card, its words keep their size and stand on its columns and rows */
+.dotcard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 8px;
+  max-width: 420px;
+  color: var(--quiet);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1;
+}
+@media (max-width: 640px) {
+  .dotcard {
+    column-gap: 4px;
+  }
+}
+.dotcard svg {
+  grid-column: 2;
+  grid-row: 1;
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.dotcard[data-layout='calendar'] svg {
+  grid-row: 2;
+}
+.dotcard [data-dot] {
+  fill: var(--main);
+}
+.dotcard :is([data-dot='tiny'], [data-dot='coming']) {
+  fill: var(--outline);
+}
+.dotcard :is([data-dot='no'], [data-dot='today'], [data-dot='level'], [data-dot='slip']) {
+  fill: none;
+  stroke: var(--outline);
+}
+.dotcard [data-dot='coming'] {
+  fill: var(--track);
+}
+.dotcard [data-dot='today'] {
+  stroke: var(--text);
+}
+.dotcard [data-dot='level'] {
+  stroke: var(--main);
+}
+.dotcard [data-dot='slip'] {
+  stroke: var(--behind);
+}
+.dotcard [data-dot='slipped'] {
+  fill: var(--behind);
+}
+.dc-down {
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  align-items: center;
+}
+.dc-across {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  height: 1em;
+}
+.dotcard[data-layout='calendar'] .dc-across {
+  grid-row: 1;
+}
+/* A month's name is wider than its week: it stands over it from the middle. */
+.dc-across > span {
+  grid-row: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+/* A row can be lower than its word, which stands on its middle all the same. */
+.dc-down span {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1px;
-  height: 24px;
-}
-.spark-dots i {
-  display: grid;
-  flex: 0 1 10px;
-  aspect-ratio: 1;
-}
-.spark-dots i::before {
-  content: '';
-  place-self: center;
-  width: calc(100% * max(var(--share), 0.4));
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--main);
-}
-.spark-dots i:is([data-dot='tiny'], [data-dot='notAsked'])::before {
-  width: 36%;
-  background: var(--outline);
-}
-.spark-dots i[data-dot='slip']::before {
-  background: var(--behind);
-}
-.spark-dots i:is([data-dot='none'], [data-dot='paused'], [data-dot='skipped'])::before {
-  content: none;
+  height: 0;
 }
 
 /* ---------------------------------------------------------------- stats: the range */
