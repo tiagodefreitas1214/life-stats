@@ -1,7 +1,7 @@
 // How a metric is answered on its row of the Log (design.md, "Answering on the Log"), as measured on the open day. RowEnd
 // is what the row ends in: one tap (a tick, +1), two words, or a button that opens the row, and Clear once a number is
 // open; RowPanel is what opens, across the row: a large number over its bar, a number to type between − and +, or a
-// button for each value or level. Each shows what `shown` holds and reports an answer through `onChange`; saving is the
+// button for each value, or a tile for each level and each of two words. Each shows what `shown` holds and reports an answer through `onChange`; saving is the
 // session's job. A default or a kept last value is only shown: Done (or the check) keeps it for the day, and nothing is
 // stored before that.
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -12,6 +12,7 @@ import { Bar } from '../parts/Bar';
 import { Button, IconButton } from '../parts/Button';
 import { Tick } from '../parts/choices';
 import { RowButton, TapButtons } from '../parts/RowButton';
+import { Tile, Tiles } from '../parts/Tile';
 import { tidy } from '../repository/save';
 import type { Answer } from '../repository/types';
 import { decimalsNeeded, fmt, inputNumber, isHM, numShort, parseNumber } from '../util';
@@ -31,6 +32,7 @@ import {
   stepBy,
   stepOf,
   widestAmount,
+  wordSigns,
   type Card,
   type HowAnswered,
   type Shown,
@@ -104,13 +106,13 @@ function OneTap({ card, shown, onChange }: AnswerProps) {
   );
 }
 
-/** A yes and a no, each with its word; what a day with nothing logged counts as is in quiet text. */
-function TwoWords({ card, shown, onPick, how }: AnswerProps) {
+/** A yes and a no at the end of a row not answered yet, each with its word. */
+function TwoWords({ card, shown, onPick }: AnswerProps) {
   const words = answerWords(card.version);
   const word = (n: 0 | 1) => (
     <Button
       aria-pressed={shown.value === n}
-      className={how === 'words' && shown.value === null && shown.hint?.value === n ? 'is-default' : undefined}
+      className={shown.value === null && shown.hint?.value === n ? 'is-default' : undefined}
       data-user-text={(n === 1 ? words.own.yes : words.own.no) || undefined}
       onClick={() => onPick(shown.value === n ? null : { value: n })}
     >
@@ -261,7 +263,7 @@ export function RowPanel(p: PanelProps) {
     case 'tick':
       return null; // one tap says it: nothing opens
     case 'words':
-      return <TwoWords {...p} />;
+      return <WordTiles {...p} />;
     case 'values':
       return <Values {...p} />;
     case 'levels':
@@ -460,26 +462,51 @@ function Values({ card, shown, onPick }: AnswerProps) {
   );
 }
 
-/** One button per level in use that day, sent by its id. A retired level the day was logged with stays, marked. */
+/**
+ * A tile per level in use that day, sent by its id, its circle fuller the further it is from the first one. A retired
+ * level the day was logged with stays, marked.
+ */
 function Levels({ card, shown, onPick }: AnswerProps) {
+  const last = Math.max(1, card.levels.length - 1);
   return (
-    <div className="picks" role="group" aria-label={card.def.metric.name} data-user-text>
-      {card.levels.map((l) => {
-        const byDefault = shown.level === null && shown.hint?.level === l.id;
+    <Tiles label={card.def.metric.name}>
+      {card.levels.map((l, i) => {
         const retired = l.id === card.retired;
         return (
-          <Button
+          <Tile
             key={l.id}
-            aria-pressed={shown.level === l.id}
-            className={[byDefault ? 'is-default' : '', retired ? 'retired' : ''].filter(Boolean).join(' ') || undefined}
-            title={(retired ? t('log.retired') : l.hint) || undefined}
-            aria-label={spokenLevel(l)}
-            onClick={() => onPick(shown.level === l.id ? null : { level: l.id })}
-          >
-            {l.name}
-          </Button>
+            sign={{ fill: i / last }}
+            name={l.name}
+            hint={retired ? t('log.retired') : l.hint}
+            spoken={spokenLevel(l) ?? l.name}
+            on={shown.level === l.id}
+            byDefault={shown.level === null && shown.hint?.level === l.id}
+            retired={retired}
+            onPick={() => onPick(shown.level === l.id ? null : { level: l.id })}
+          />
         );
       })}
-    </div>
+    </Tiles>
+  );
+}
+
+/** The two words of a yes or no, in the order the closed row has them; what a blank day counts as is in quiet text. */
+function WordTiles({ card, shown, onPick }: AnswerProps) {
+  const words = answerWords(card.version);
+  const signs = wordSigns(card);
+  const tile = (n: 0 | 1) => (
+    <Tile
+      sign={n === 1 ? signs.yes : signs.no}
+      name={n === 1 ? words.yes : words.no}
+      on={shown.value === n}
+      byDefault={shown.value === null && shown.hint?.value === n}
+      onPick={() => onPick(shown.value === n ? null : { value: n })}
+    />
+  );
+  return (
+    <Tiles label={card.def.metric.name} words>
+      {tile(1)}
+      {tile(0)}
+    </Tiles>
   );
 }

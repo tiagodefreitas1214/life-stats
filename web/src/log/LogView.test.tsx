@@ -92,12 +92,12 @@ const inCategoryMenu = (key: string, name: string) => {
 const inRow = (name: string, label: string | RegExp) => within(openRow(name)).getByRole('button', { name: label });
 /** A metric's typed number on a day, as the store holds it after a save. */
 const held = (day: string, key: string) => loggedDay(day)?.values[metricId(key)]?.value;
-/** The words of a group's pressed buttons. */
+/** The words of a group's pressed buttons; a level's tile is known by its name alone, its hint beside it. */
 const pressed = (group: HTMLElement) =>
   within(group)
     .getAllByRole('button')
     .filter((b) => b.getAttribute('aria-pressed') === 'true')
-    .map((b) => b.textContent);
+    .map((b) => b.querySelector('.tile-name')?.textContent ?? b.textContent);
 
 test('the top of the Log: Today, Yesterday, the way back, and buttons that stop at today', async () => {
   render(<LogView />);
@@ -460,16 +460,16 @@ test('a rating with more than 7 values (1 to 10 in whole steps) gets the bar, in
   expect([slider.min, slider.max, slider.step]).toEqual(['1', '10', '1']);
 });
 
-test('a level named only with an emoji is said, and found, with its description; its tooltip stays', () => {
+test('a level named only with an emoji is said, and found, with its description; each shows its own', () => {
   seedStore({ define: (rows) => wordlessLevels(rows, 'anger', ANGER_FACES) });
   render(<LogView />);
   const angry = inRow('Anger', '😠 A while');
-  expect(angry.textContent).toBe('😠');
-  expect(angry.title).toBe('A while');
+  expect(angry.querySelector('.tile-name')!.textContent).toBe('😠');
+  expect(angry.querySelector('.tile-hint')!.textContent).toBe('A while');
   fireEvent.click(angry);
   expect(says('Anger')).toBe('😠');
   expect(within(card('Anger')).getByRole('button', { name: '😠 A while, change it: Anger' })).toBeTruthy();
-  // A name with words is said alone: its description is the tooltip.
+  // A name with words is said alone.
   act(() => seedStore());
   expect(screen.queryByRole('button', { name: 'Moderate A while' })).toBeNull();
 });
@@ -482,7 +482,10 @@ test('levels: the lowest shows in quiet text on a new day; one press answers, th
   expect(card('Anger').querySelector('.btn-row')!.classList.contains('is-default')).toBe(true);
   expect(pressed(anger())).toEqual([]);
   expect(level('None').classList.contains('is-default')).toBe(true);
-  expect(level('High').title).toBe('Most of the day');
+  expect(level('High').textContent).toBe('HighMost of the day');
+  // Each circle is fuller than the one before it: empty for the first level, full for the last.
+  const filled = [...anger().querySelectorAll('.tile')].map((b) => b.querySelector('circle:not(.tile-ring)'));
+  expect(filled.map((c) => (c ? Math.round(Number(c.getAttribute('r'))) : null))).toEqual([null, 5, 9, 14]);
   fireEvent.click(level('Moderate'));
   expect(says('Anger')).toBe('Moderate');
   expect(pressed(anger())).toEqual(['Moderate']);

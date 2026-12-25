@@ -120,7 +120,7 @@ async function unrate(page: Page, name = 'Clear') {
   return r;
 }
 
-/** Every control of an open number, pressed in the middle the way `press` does, and its bar pressed and dragged. */
+/** Every control of an open row, pressed in the middle the way `press` does, and its bar pressed and dragged. */
 async function useOpenRows(page: Page, press: (el: Locator) => Promise<void>, drag: (bar: Locator) => Promise<void>) {
   await openView(page, 'today');
   await unfoldAll(page);
@@ -152,9 +152,24 @@ async function useOpenRows(page: Page, press: (el: Locator) => Promise<void>, dr
   await expect(number).toBeFocused();
   await press(weight.getByRole('button', { name: /^Done, .*: Weight$/ }));
   await expect(weight).not.toHaveClass(/is-open/);
+
+  // A level and one of two words: one press answers and closes, and pressed again it is taken back.
+  const alcohol = await openRow(page, 'Alcohol');
+  await press(alcohol.getByRole('button', { name: 'Moderate', exact: true }));
+  await expect(alcohol).not.toHaveClass(/is-open/);
+  await expect(rowSays(page, 'Alcohol')).toHaveText('Moderate');
+  await openRow(page, 'Alcohol');
+  await press(alcohol.getByRole('button', { name: 'Moderate', exact: true }));
+  await expect(rowSays(page, 'Alcohol')).toHaveText('Pick');
+  const sugary = row(page, 'Sugary drinks');
+  await press(sugary.getByRole('button', { name: 'None', exact: true }));
+  await openRow(page, 'Sugary drinks');
+  await press(sugary.getByRole('button', { name: 'Had one', exact: true }));
+  await expect(sugary).not.toHaveClass(/is-open/);
+  await expect(rowSays(page, 'Sugary drinks')).toHaveText('Had one');
 }
 
-test('every control of an open number works with the mouse', async ({ page }) => {
+test('every control of an open row works with the mouse', async ({ page }) => {
   const press = async (el: Locator) => {
     await el.scrollIntoViewIfNeeded();
     const box = (await el.boundingBox())!;
@@ -173,7 +188,7 @@ test('every control of an open number works with the mouse', async ({ page }) =>
 test.describe('by touch, at 390 px', () => {
   test.use({ viewport: { width: 390, height: 800 }, hasTouch: true });
 
-  test('every control of an open number works with a finger', async ({ page }) => {
+  test('every control of an open row works with a finger', async ({ page }) => {
     const press = async (el: Locator) => {
       await el.scrollIntoViewIfNeeded();
       const box = (await el.boundingBox())!;

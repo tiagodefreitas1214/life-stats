@@ -4,6 +4,7 @@
 import type { Outcome } from '../components/StatusLine';
 import { loggedDay, readingOn } from '../data';
 import { t } from '../i18n';
+import { iconShapes } from '../icons/icons';
 import { controlOf, MAX_BUTTONS, ratingCount } from '../metrics/control';
 import { goalOn, levelsOn, versionOn, type MetricDef } from '../metrics/defs';
 import { hasWords } from '../metrics/validate';
@@ -11,6 +12,7 @@ import type { Reading } from '../metrics/reading';
 import type { Day, MetricLevelRow, MetricVersionRow } from '../model/types';
 import type { Answer } from '../repository/types';
 import type { Widest } from '../parts/RowButton';
+import type { TileSign } from '../parts/Tile';
 import { tidy } from '../repository/save';
 import { daysInclusive, decimalsNeeded, fmtFixed, fmtTime, isHM, numShort, shortDate } from '../util';
 
@@ -258,6 +260,24 @@ export const answerWords = (v: MetricVersionRow): { yes: string; no: string; own
   no: v.no_label || t('log.notDone'),
   own: { yes: !!v.yes_label, no: !!v.no_label },
 });
+
+/**
+ * What each of the two words has over it in an open row. A check never celebrates a slip: with "none at all" it goes on
+ * the no, and the yes has the metric's own icon. Two words of the maker's with no goal, or a goal that limits the days,
+ * don't say which one is good: a full and an empty circle. Otherwise a check for yes and a dash for no.
+ */
+export function wordSigns({ def, version, reading }: Pick<Card, 'def' | 'version' | 'reading'>): {
+  yes: TileSign;
+  no: TileSign;
+} {
+  const goal = goalOn(def, reading.day);
+  const { icon } = def.metric;
+  if (goal?.direction === 'none') return { yes: iconShapes(icon) ? { icon: icon! } : { fill: 1 }, no: 'check' };
+  const own = !!(version.yes_label && version.no_label);
+  const limits = goal !== null && (goal.direction === 'at_most' || goal.days_limit === 'at_most');
+  if (limits || (own && !goal)) return { yes: { fill: 1 }, no: { fill: 0 } };
+  return { yes: 'check', no: 'dash' };
+}
 
 /** "Today", "Yesterday", "3 days ago": above the open day's date. */
 export function dayEyebrow(day: string, todayDay: string): string {

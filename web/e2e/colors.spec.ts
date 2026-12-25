@@ -84,6 +84,9 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   all(states.map(v), [v('card'), v('track')], GRAPHIC);
   all([v('main')], [...surfaces, v('track')], GRAPHIC);
   all([v('outline')], surfaces, GRAPHIC);
+  // The sign of a level or a word, on its tile and on the one chosen.
+  all([v('main')], [v('raised'), v('chosen')], GRAPHIC);
+  all([v('text')], [v('chosen')], TEXT);
   // Two metrics compared, on the chart's card: the second one's line, and its words.
   all([v('compared')], [v('card')], GRAPHIC);
   all([v('compared-words')], [v('card')], TEXT);
