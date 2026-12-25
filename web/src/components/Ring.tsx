@@ -7,7 +7,7 @@ import type { UiIconName } from '../icons/interface';
 import { UiIcon } from '../icons/UiIcon';
 import { t } from '../i18n';
 import { LAST_DAYS, type LastDays } from '../metrics/lastDays';
-import type { Ring, RingState } from '../metrics/ring';
+import type { Ring, RingDrawing, RingState } from '../metrics/ring';
 import { MAIN, PLACE, ringArcs, SECOND, THIN, type Arc } from './ringArcs';
 
 const MIDDLE = PLACE / 2;
@@ -37,7 +37,7 @@ export function RingStatus({ ring }: { ring: Pick<Ring, 'state' | 'idealSoFar'> 
   );
 }
 
-export function GoalRing({ ring, icon }: { ring: Ring; icon: string | null }) {
+export function GoalRing({ ring, icon }: { ring: RingDrawing; icon: string | null }) {
   const { main, second, needle } = ringArcs(ring);
   return (
     <span className="ring" data-state={ring.state ?? 'none'} data-shape={ring.shape}>

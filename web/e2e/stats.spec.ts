@@ -2,7 +2,7 @@
 // kept in the address, so a reload comes back to them; the arrows and two events; a day read by mouse, by finger and
 // with the keyboard, on a line and on a calendar of dots, and opened in the Log; the table; and nothing sideways.
 import type { Locator, Page } from '@playwright/test';
-import { expect, groupBy, mainChart, openView, range, selectedTab, test } from './fixtures';
+import { expect, groupBy, mainChart, openView, range, selectedTab, statCard, test, turnCard } from './fixtures';
 
 const label = (page: Page) => page.locator('.reading-label');
 const dates = (page: Page) => page.locator('.rangebar-dates');
@@ -20,9 +20,8 @@ test('the range, the charted metrics and the lag survive a reload', async ({ pag
   await expect(page).toHaveURL(/#stats&range=3m&metric=/);
 
   // A metric's key is its id, made anew in each database: the address holds the ids.
-  const card = page.locator('.statcard').filter({ has: page.getByText('Steps', { exact: true }) });
-  const steps = await card.getAttribute('data-key');
-  await card.click();
+  const steps = await statCard(page, 'Steps').getAttribute('data-key');
+  await (await turnCard(page, 'Steps')).getByRole('button', { name: 'Chart it' }).click();
   await expect(mainChart(page)).toHaveAccessibleName('Steps, one place at a time');
   const second = page.getByRole('combobox', { name: 'Second metric to compare with' });
   await second.selectOption({ label: 'Sleep' });
@@ -123,13 +122,6 @@ test('the table says the same days, and opens one to change it', async ({ page }
     .getByRole('button', { name: /: edit it in the Log$/ })
     .click();
   await expect(selectedTab(page)).toHaveText('Log');
-});
-
-test('a day in Everything logged opens on the Log tab', async ({ page }) => {
-  await openView(page, 'stats');
-  await page.locator('#log tbody tr.row').first().click();
-  await expect(selectedTab(page)).toHaveText('Log');
-  await expect(page.locator('#day-eyebrow')).toHaveText(/Today|Yesterday|days ago$/);
 });
 
 test.describe('on a phone', () => {

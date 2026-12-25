@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-// The Stats tab as the user meets it: the range, the chart and its controls, the cards, the months and weekdays,
-// everything logged, the days with nothing logged (step 5.11b). CorrelationsPanel.test.tsx covers the correlation panel. (Exports come back in step 4.6.)
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+// The Stats tab as the user meets it: the range, the chart and its controls, the months and weekdays, the days with
+// nothing logged (step 5.11b). StatCards.test.tsx covers the cards, and CorrelationsPanel.test.tsx the correlations.
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { TipLayer } from '../charts/tip';
-import { DEFS, loggedAtAll, putLogDay, setDefinitions, setSkipped } from '../data';
-import { setLanguage } from '../i18n';
-import { getDayState, loadDay, setDayUi } from '../log/session';
+import { loggedAtAll, putLogDay, setSkipped } from '../data';
 import { setFillOpen, useFillOpen } from '../missing/panel';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
@@ -14,8 +12,7 @@ import { logged, seedStore } from '../testing/fixtures';
 import { listDays } from '../util';
 import { metricId } from '../testing/local';
 import { statsLog } from './fixtures';
-import { chooseGran, chooseMetric, chooseRange, getPlace, startStatsPlace } from './place';
-import * as tables from './tables';
+import { getPlace, startStatsPlace } from './place';
 import { StatsView } from './StatsView';
 
 const showView = vi.fn();
@@ -59,7 +56,7 @@ test('nothing is drawn until the tab opens; then this week, charting the first m
   expect(range('Week').checked).toBe(true);
   expect(chart().getAttribute('aria-label')).toBe('Sleep, one place at a time');
   expect(document.querySelector('.headline')!.textContent).toMatch(/^8 hThis week · a day on average, over 1 day/);
-  expect(card('sleep').getAttribute('aria-pressed')).toBe('true');
+  expect(card('sleep').hasAttribute('data-turned')).toBe(false);
   expect(saveHash).toHaveBeenCalled();
 });
 
@@ -135,13 +132,16 @@ test('from an event of the Timeline to today, or to another event', () => {
   expect(select('r-from-event').value).toBe('2026-11-10');
 });
 
-test('a click on a card charts that metric and brings the chart into view', () => {
+test('"Chart it", behind a card, charts that metric and brings the chart into view; the card stays turned', () => {
   open();
-  fireEvent.click(card('happy'));
-  expect(card('happy').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(within(card('happy')).getByRole('button', { name: 'Happiness, show records' }));
+  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled(); // turning a card doesn't touch the chart
+  expect(getPlace().metric).not.toBe(metricId('happy'));
+  fireEvent.click(within(card('happy')).getByRole('button', { name: 'Chart it' }));
   expect((document.getElementById('chart-metric') as HTMLSelectElement).value).toBe(metricId('happy'));
   expect(chart().getAttribute('aria-label')).toBe('Happiness, one place at a time');
   expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  expect(card('happy').dataset.turned).toBe('true');
 });
 
 test('a second metric is on the same chart, each with its number and its own scale', () => {
@@ -182,16 +182,6 @@ test('a month opens in the chart, as the month it is', () => {
   expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
 });
 
-test('a day in Everything logged opens on the Log tab', async () => {
-  // The real day session, not a mock: with isolate off, a mock may miss a view another file imported first.
-  setDayUi({ confirm: () => true, present: (apply) => apply() });
-  loadDay('2026-12-08');
-  open();
-  fireEvent.click(screen.getByTitle('Edit Monday, 7 December 2026'));
-  expect(showView.mock.calls[0]?.[0]).toBe('today');
-  await waitFor(() => expect(getDayState().day).toBe('2026-12-07'));
-});
-
 test('with nothing logged yet, one message and the way to the Log: no range, chart, card or table', () => {
   for (const defs of [statsLog().defs!, { metrics: [] }]) {
     seedStore({ defs });
@@ -217,57 +207,14 @@ test('the first days: a part that needs more of them is one line that says what 
     'How your metrics move together needs 6 more days in this range with two metrics logged.',
   ]);
   expect(card('sleep').textContent).toContain('7 h');
-  expect(card('sleep').querySelector('.delta')).toBeNull(); // no period before to compare with
+  expect(card('sleep').querySelector('.sc-change')).toBeNull(); // no period before to compare with
 });
 
-test('Everything logged is drawn again when what it shows can change, not for a new grouping or charted metric', () => {
-  const cells = vi.spyOn(tables, 'loggedCell');
-  open();
-  const drawnAgain = () => {
-    const n = cells.mock.calls.length;
-    cells.mockClear();
-    return n > 0;
-  };
-  const table = () => document.getElementById('log')!.textContent;
-  expect(drawnAgain()).toBe(true);
-  act(() => chooseGran('week'));
-  expect(drawnAgain()).toBe(false);
-  act(() => chooseMetric(metricId('happy')));
-  expect(drawnAgain()).toBe(false);
-  // The log: coffee on Monday goes from 2 to 5.
-  act(() => putLogDay('2026-12-07', logged('2026-12-07', { sleep: 6, coffee: 5 })));
-  expect(drawnAgain()).toBe(true);
-  expect(table()).toContain('5');
-  // The definitions: a new short name.
-  act(() =>
-    setDefinitions({
-      ...DEFS!,
-      metrics: DEFS!.metrics.map((d) =>
-        d.metric.id === metricId('coffee') ? { ...d, metric: { ...d.metric, short_name: 'Cafe' } } : d,
-      ),
-    }),
-  );
-  expect(drawnAgain()).toBe(true);
-  expect(table()).toContain('Cafe');
-  // The range.
-  act(() => chooseRange('month'));
-  expect(drawnAgain()).toBe(true);
-  // The language.
-  try {
-    act(() => setLanguage('es'));
-    expect(drawnAgain()).toBe(true);
-    expect(within(document.getElementById('log')!).getByRole('columnheader', { name: 'Día' })).toBeTruthy();
-  } finally {
-    act(() => setLanguage('en'));
-    cells.mockRestore();
-  }
-});
-
-test('the screen has its name, and a plain link to Records', () => {
+test('the screen has its name, and nothing in it leads to a view of Records', () => {
   open();
   expect(screen.getByRole('heading', { name: 'Stats' })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Records' }));
-  expect(showView).toHaveBeenCalledWith('records', undefined);
+  expect(screen.queryByRole('button', { name: 'Records' })).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Every metric in this range' })).toBeTruthy();
 });
 
 test('"Days with nothing logged: 1 of 30" under the range, with the ones skipped whole, and a way to the days to fill in', async () => {
@@ -284,7 +231,7 @@ test('"Days with nothing logged: 1 of 30" under the range, with the ones skipped
   expect(renderHook(() => useFillOpen()).result.current).toBe(true);
   act(() => setFillOpen(false));
   // A metric with a goal says how many of the range's days were skipped, without a judgement; one without, nothing.
-  expect(card('sleep').querySelector('.sc-goaltext')!.textContent).toMatch(/ · 1 skipped$/);
+  expect(within(card('sleep')).getByText(/1 skipped$/)).toBeTruthy();
   expect(card('happy').textContent).not.toContain('skipped');
 });
 

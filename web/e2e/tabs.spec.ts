@@ -1,8 +1,8 @@
 // The bar with the sections in the real page (design.md, "Navigation and layout"): a tab list as a keyboard and screen
 // reader user meets it (WAI-ARIA tabs pattern), at the top on a laptop with Settings as a gear apart and at the bottom
-// on a phone, always in view; and what became of the buttons of Records and Missing data.
+// on a phone, always in view; and what became of the addresses of Records and Missing data.
 import type { Page } from '@playwright/test';
-import { TABS, choose, expect, loaded, openTab, openView, selectedTab, test } from './fixtures';
+import { TABS, choose, expect, loaded, openView, selectedTab, test, turnCard } from './fixtures';
 
 const bar = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
 const boxOf = async (page: Page, css: string) => (await page.locator(css).boundingBox())!;
@@ -51,20 +51,13 @@ test('the arrow keys, Home and End move between sections and open them', async (
   await expect(page.locator('#view-today')).toBeVisible();
 });
 
-test('Records opens from its link in Stats, which stays chosen; its old address still leads to it', async ({
-  page,
-}) => {
-  await openView(page, 'stats');
-  await page.getByRole('button', { name: 'Records', exact: true }).click();
-  await expect(page.getByRole('tabpanel', { name: 'Records' })).toBeVisible();
-  await expect(selectedTab(page)).toHaveText('Stats');
-  await expect(page).toHaveURL(/#records$/);
+test('the address of Records, a view of its own once, opens Stats, whose cards have them', async ({ page }) => {
+  await page.goto('/#records');
   await page.reload();
-  await loaded(page, 'records');
-  await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible();
+  await loaded(page, 'stats');
   await expect(selectedTab(page)).toHaveText('Stats');
-  await openTab(page, 'Stats');
-  await expect(page.getByRole('heading', { name: 'Stats', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#stats&/);
+  await expect((await turnCard(page, 'Sleep')).getByText('Best day')).toBeVisible();
 });
 
 test('the address of Missing data opens the Log on its days to fill in', async ({ page }) => {

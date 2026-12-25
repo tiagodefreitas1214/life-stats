@@ -12,19 +12,10 @@ export const SECTIONS = [
   { view: 'settings', icon: 'settings' },
 ] as const satisfies readonly { view: string; icon: UiIconName }[];
 
-/** A view without a button, with the section it is opened from, which stays chosen in the bar: Records goes behind the
-    cards of Stats (R.5c). */
-const INSIDE = { records: 'stats' } as const;
+export type View = (typeof SECTIONS)[number]['view'];
 
-export type Section = (typeof SECTIONS)[number]['view'];
-export type View = Section | keyof typeof INSIDE;
-
-/** Every view the page can draw. */
-export const VIEWS: readonly View[] = [...SECTIONS.map((s) => s.view), ...(Object.keys(INSIDE) as View[])];
-
-/** The section a view belongs to: its own, or the one it is opened from. */
-export const sectionOf = (view: View): Section =>
-  (view in INSIDE ? INSIDE[view as keyof typeof INSIDE] : view) as Section;
+/** Every view the page can draw: each is a section of the bar. */
+export const VIEWS: readonly View[] = SECTIONS.map((s) => s.view);
 
 /** "Log", "Registro": a view's name, as its button in the bar says it. */
 export const viewName = (view: View): string => t('tabs.' + view);

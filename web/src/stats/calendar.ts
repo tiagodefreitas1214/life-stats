@@ -8,7 +8,7 @@ import { firstDay, goalOn, levelsOn, noneLevelOn } from '../metrics/defs';
 import { isDue, judgedOver } from '../metrics/goals';
 import type { Reading } from '../metrics/reading';
 import type { Day } from '../model/types';
-import { dayValues, goalSummary, type Shown } from '../stats';
+import { dayValues, goalSummary, type DayValues, type Shown } from '../stats';
 import { fmt1, lastOfMonth, monthOf, numShort, plural, weekStartOf } from '../util';
 import { eventsOn, type Mark } from './read';
 
@@ -19,7 +19,7 @@ import { eventsOn, type Mark } from './read';
  */
 export type DotKind = 'full' | 'tiny' | 'amount' | 'level' | 'slip' | 'paused' | 'skipped' | 'notAsked' | 'none';
 
-interface Dot {
+export interface Dot {
   dot: DotKind;
   /** How full: 0 to 1 of the largest dot. */
   size: number;
@@ -104,6 +104,12 @@ function dotOf(s: Shown, r: Reading, v: number | null, most: number): Dot {
     return isNo && (r.version ?? s.version).when_blank === 'default' ? mark('tiny') : mark('level', size);
   if (isNo) return mark('tiny');
   return s.summary === 'yes' ? mark('full', 1) : mark('amount', size, fits(fmt1(v), size));
+}
+
+/** The marks alone, without a calendar round them, for the small drawing of a card. */
+export function dotsOf(s: Shown, dv: DayValues): Dot[] {
+  const most = Math.max(1e-9, ...dv.v.map((v) => Math.abs(v ?? 0)));
+  return dv.readings.map((r, i) => dotOf(s, r, dv.v[i]!, most));
 }
 
 /** Where a level stands among those in use that day: the lowest of three is a third. */

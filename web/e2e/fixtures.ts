@@ -31,9 +31,6 @@ export const TABS = [
   { view: 'settings', name: 'Settings' },
 ] as const;
 
-/** Every view: the sections, and the one that is opened from inside another. */
-export const VIEWS = [...TABS, { view: 'records', name: 'Records' }] as const;
-
 /** Press a section's button in the bar, as a person would. */
 export const openTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
 
@@ -72,6 +69,25 @@ export const groupBy = (page: Page, name: string) =>
   page.getByRole('radiogroup', { name: 'Group by' }).getByRole('radio', { name, exact: true });
 /** The main chart, a slider over its days, weeks or months: a line, or a calendar of dots. */
 export const mainChart = (page: Page) => page.locator('#chart-panel').getByRole('slider');
+
+/** A card of Stats, by its metric's name, or "Logging". */
+export const statCard = (page: Page, name: string): Locator =>
+  page.locator('.statcard').filter({ has: page.locator('.sc-name').getByText(name, { exact: true }) });
+
+/** Turn a card of Stats, by its name, to its records: its back. */
+export async function turnCard(page: Page, name: string): Promise<Locator> {
+  const card = statCard(page, name);
+  await card.getByRole('button', { name: `${name}, show records` }).click();
+  await expect(card).toHaveAttribute('data-turned', 'true');
+  return card.locator('.sc-back');
+}
+
+/** The same with every record it has: the card opened. */
+export async function allRecords(page: Page, name: string): Promise<Locator> {
+  const back = await turnCard(page, name);
+  await back.locator('.sc-actions [aria-expanded="false"]').click();
+  return back;
+}
 
 /** A metric's row on the Log, by its name. */
 export const row = (page: Page, name: string): Locator =>

@@ -29,16 +29,14 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.4e** A new user's first days
 - [x] **R.5a** A month judged by its total
 - [x] **R.5b** Stats: range and main chart
-- [ ] **R.5c** Stats: cards and records
+- [x] **R.5c** Stats: cards and records
 
 Session 2: Months at a glance, By weekday, How your metrics move together, and what the check by hand found.
 Session 3: Timeline, Settings, creator, History, delete (R.6), movement (R.7) and the final check (R.8).
 
 ## Bridges, each with the step that removes it
 
-| Bridge | Goes in |
-| --- | --- |
-| Records keeps its address, with a plain link in Stats | R.5c |
+None is left. The last one, the link to Records in Stats, went in R.5c.
 
 ## The app's own numbers
 
@@ -62,7 +60,8 @@ user's word.
 | Up to 2 metrics | The Log stays one column on a laptop, and nothing folds by itself |
 | A weekday logged twice | “By weekday” shows in Stats (the page's own rule before the redesign) |
 | 10 days | The main chart draws the 7-day average over the days (the page's own rule before the redesign) |
-| Up to three months, up to a year, longer | The main chart starts with days, with weeks or with months. In place of today's 45 and 200 days |
+| Up to three months, up to a year, longer | The main chart starts with days, with weeks or with months. In place of the 45 and 200 days it had, which now only the cards use |
+| Over 45 days, over 200 days | A card's small drawing goes by week, or by month (the page's own rule before the redesign) |
 | Six months | The longest range a phone draws day by day |
 
 ## Safety list: the Log and missing days
@@ -93,13 +92,13 @@ Every row must be reachable at the end of R.4e.
 - [x] Reading one day: value, average, skipped, paused, left blank
 - [x] A metric measured another way before: the mark and “show those days”
 - [x] Show as table, with a way to edit each day
-- [ ] Card per metric: figure, goal, small chart, change against the period before, periods met
+- [x] Card per metric: figure, goal, small chart, change against the period before, periods met
 - [x] Days with nothing logged, and how many were skipped
-- [ ] Archived metrics, last, with the word
-- [ ] Best and worst day, week and month; days in a row; periods at the goal and the ideal
-- [ ] Slips, last time, days without, days by level, steadiest week, most in a week or month
-- [ ] Records of one year or of all time
-- [ ] Days fully logged in a row
+- [x] Archived metrics, last, with the word
+- [x] Best and worst day, week and month; days in a row; periods at the goal and the ideal
+- [x] Slips, last time, days without, days by level, steadiest week, most in a week or month
+- [x] Records of one year or of all time
+- [x] Days fully logged in a row
 
 ## Decided on the way
 
@@ -349,6 +348,43 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   the two names don't fit side by side.
 - **In Spanish a slip is “desliz”** everywhere. It was “recaída”, which sounds like an illness.
 - **A name of 60 letters** is cut with “…” only over an axis, where there is half the width.
+
+**R.5c, the cards and the records**
+
+*The front*
+
+- **Three cards a row on a laptop, two on a phone.** In light as in dark, their icon has the category's colour and the
+  ring the goal's.
+- **The ring is the Log's own** while the range lies inside one period of the goal, with the Log's words. Over several
+  periods it is what was reached of what was asked, and it closes only when the goal was met.
+- **On a phone** the front leaves out what the change is against and the goal's own words: they are under the main chart.
+  Screen readers still hear the first.
+- **The change waits** until the period before is one the metric was there for, whole: 12 days against 3 would say
+  nothing. A figure written whole (6,514 steps) has a whole change.
+- **The streak of a yes or no** is only behind its card, no longer under the number.
+- **The small drawing** is a shape, with nothing to point at: days are read on the main chart.
+
+*Turning*
+
+- **The back is as tall as the front,** so nothing around it moves: three records on a laptop, two on a phone, and one
+  fewer where long words don't fit. The rest are behind “All 9”.
+- **The first ones are** the best day, the worst day and the goal's streak. The worst day waits while it is as good as
+  the best, as on the first day.
+- **“All 9” widens the card at once:** two places of three on a laptop, the whole row on a phone, and the others close up
+  round it. Its movement of 300 ms, with the neighbours moving, is left for the big movements (session 3).
+- **“See more”** in place of “All 9” when every record is in sight already, for the year and the notes.
+- **One year of records** can be chosen from the second year on. Before that it would say the same twice.
+- **“How records are counted”** is on the opened card. It was the long note over the page.
+- **A metric left out of the records** has nothing behind its card: a press sends it to the main chart.
+
+*Without records yet, and the last cards*
+
+- **It says what the first one needs:** a day logged, a day with it done, or a day with every required answer. The best
+  week says how many days it still needs, on the opened card.
+- **Logging is in “Your log”,** after the categories and before the archived metrics. Behind it is the longest run of
+  days fully logged, then each year's own, “Best in 2026”.
+- **The archived metrics** are together at the end under “Archived”, each with its word, and turn as the others do.
+- **The old address of Records** opens Stats.
 
 ## To check by hand
 

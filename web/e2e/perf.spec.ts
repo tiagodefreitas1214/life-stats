@@ -20,7 +20,6 @@ test.use({ demoDays: null }); // its own demo, below
 const FIRST: Record<string, string> = {
   log: '#view-today [id^="card-"]',
   stats: '.statcard',
-  records: '#view-records:not([hidden]) .rec',
 };
 
 /** An element in the page: the `index`-th match of `css` (modulo their number), with `text` if given; `attr` too. */
@@ -128,11 +127,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('loading the page', async ({ page }, testInfo) => {
-  const loads: Record<string, Sample[]> = { Log: [], 'Stats, all time': [], Records: [] };
+  const loads: Record<string, Sample[]> = { Log: [], 'Stats, all time': [] };
   const views: [string, string, string][] = [
     ['Log', '', 'log'],
     ['Stats, all time', '#stats&range=all', 'stats'],
-    ['Records', '#records', 'records'],
   ];
   for (let round = 0; round <= RUNS; round++) {
     for (const [name, hash, key] of views) {
@@ -153,7 +151,6 @@ test('switching tabs', async ({ page }, testInfo) => {
   await open(page, '', FIRST.log!);
   const order: [string, string][] = [
     ['Stats', 'stats'],
-    ['Records', 'records'], // its link in Stats, open by then
     ['Timeline', 'timeline'],
     ['Settings', 'settings'],
     ['Log', 'today'],
@@ -161,7 +158,7 @@ test('switching tabs', async ({ page }, testInfo) => {
   const samples: Record<string, Sample[]> = Object.fromEntries(order.map(([name]) => [name, []]));
   for (let i = 0; i < RUNS; i++) {
     for (const [name, view] of order) {
-      samples[name]!.push(await timed(page, view === 'records' ? { css: '#to-records' } : tab(view), shown(view), 400));
+      samples[name]!.push(await timed(page, tab(view), shown(view), 400));
       await page.waitForTimeout(500); // the view transition
     }
   }
@@ -194,6 +191,22 @@ test('Stats: ranges and grouping', async ({ page }, testInfo) => {
     }
   }
   await report(testInfo, 'Stats', samples);
+});
+
+test('the cards of Stats: turned to their records, and opened with all of them', async ({ page }, testInfo) => {
+  await open(page, '#stats&range=all', FIRST.stats!);
+  await page.waitForTimeout(1000); // the rest of the page
+  const keys = await page.locator('.statcard').evaluateAll((all) => all.map((c) => c.getAttribute('data-key')!));
+  const samples: Record<string, Sample[]> = { 'turn a card': [], 'all its records': [] };
+  for (let i = 0; i < RUNS; i++) {
+    // Another card each time: one that turned already has read its records.
+    const card = `.statcard[data-key="${keys[(i * 3) % keys.length]}"]`;
+    const done = { css: card + ' .sc-back .sc-actions' };
+    samples['turn a card']!.push(await timed(page, { css: card + ' .sc-front .sc-press' }, done, 700));
+    const all = { css: card + ' .sc-actions [aria-expanded]' };
+    samples['all its records']!.push(await timed(page, all, { ...all, attr: ['aria-expanded', 'true'] }));
+  }
+  await report(testInfo, 'Cards', samples);
 });
 
 test('correlations, all time', async ({ page }, testInfo) => {

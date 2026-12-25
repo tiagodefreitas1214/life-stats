@@ -11,11 +11,14 @@ export interface Place {
 /** An address of Missing data, a page until its days went to a notice on the Log (R.4d): the Log, with them open. */
 export const asksToFill = (hash: string): boolean => /^#missing(&|$)/.test(hash);
 
+/** What became of a tab that is gone: the records are behind each card of Stats (R.5c). */
+const MOVED: Readonly<Record<string, View>> = { records: 'stats' };
+
 /** Where an address points. An unknown or missing tab is the Log. */
 export function readHash(hash: string): Place {
   const parts = hash.replace(/^#/, '').split('&');
   const first = parts[0] ?? '';
-  const place: Place = { view: isView(first) ? first : 'today' };
+  const place: Place = { view: isView(first) ? first : (MOVED[first] ?? 'today') };
   for (const p of parts.slice(1)) {
     const i = p.indexOf('=');
     if (i > 0) place[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1));

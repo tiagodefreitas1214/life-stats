@@ -1,72 +1,94 @@
-// The small trend on a Stats card: a line (averages) or columns (totals and rates) across the range, or for yes/no
-// habits and levels over single days one square per day, with the day in its tooltip.
+// The small drawing at the foot of a Stats card (stats/cards.ts): a soft line, columns, or a dot a day as on the main
+// chart's calendar. It has no numbers and nothing to press: the card says them, and the main chart is where they are read.
+import { useId, type CSSProperties } from 'react';
+import type { Dot } from '../stats/calendar';
 import type { Spark } from '../stats/cards';
-import { tipProps } from './tip';
+import { smooth, type Point } from './scale';
+
+/** The drawing's own units: it stretches to the card's width. */
+const W = 300;
+const H = 40;
 
 export function Sparkline({ spark }: { spark: Spark }) {
-  if (spark.kind === 'dots') return <DotStrip points={spark.points} />;
-  const pts = spark.points;
-  const vals = pts.flatMap((p) => (p.v === null ? [] : [p.v]));
-  if (vals.length < 2) return null;
-  const W = 100,
-    H = 30,
-    n = pts.length;
-  let lo = spark.kind === 'cols' ? 0 : Math.min(...vals),
-    hi = Math.max(...vals);
-  if (hi - lo < 1e-9) {
-    lo -= 1;
-    hi += 1;
-  }
+  if (spark.kind === 'dots') return <Dots dots={spark.dots} />;
+  const found = spark.values.filter((v) => v !== null);
+  if (found.length < 2) return null;
+  let lo = Math.min(...found, spark.kind === 'cols' ? 0 : Infinity);
+  let hi = Math.max(...found, spark.kind === 'cols' ? 0 : -Infinity);
+  if (hi - lo < 1e-9) [lo, hi] = [lo - 1, hi + 1];
   const y = (v: number) => 2 + (H - 4) * (1 - (v - lo) / (hi - lo));
-  let marks;
-  if (spark.kind === 'cols') {
-    const bw = W / n;
-    marks = pts.map((p, i) =>
-      p.v === null || p.v <= 0 ? null : (
-        <rect
-          key={i}
-          x={i * bw + bw * 0.15}
-          y={y(p.v)}
-          width={bw * 0.7}
-          height={H - y(p.v)}
-          fill="var(--cat, var(--main))"
-          opacity=".75"
-        />
-      ),
-    );
-  } else {
-    let d = '',
-      prev = -2;
-    pts.forEach((p, i) => {
-      if (p.v === null) return;
-      d += (prev === i - 1 ? 'L' : 'M') + (n === 1 ? W / 2 : (i / (n - 1)) * W) + ',' + y(p.v);
-      prev = i;
-    });
-    marks = (
-      <path
-        d={d}
-        fill="none"
-        stroke="var(--cat, var(--main))"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    );
-  }
   return (
-    <svg className="spark" viewBox={'0 0 ' + W + ' ' + H} preserveAspectRatio="none" aria-hidden="true">
-      {marks}
+    <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      {spark.kind === 'cols' ? (
+        <Columns values={spark.values} y={y} />
+      ) : (
+        <Line values={spark.values} y={y} joined={spark.joined} />
+      )}
     </svg>
   );
 }
 
-/** One square per day: filled for yes, outlined for no, blank when not logged. */
-function DotStrip({ points }: { points: { v: 1 | 0 | undefined; tip: string }[] }) {
+interface ShapeProps {
+  values: (number | null)[];
+  y: (v: number) => number;
+}
+
+function Columns({ values, y }: ShapeProps) {
+  const each = W / values.length;
+  return values.map((v, i) =>
+    v ? (
+      <rect
+        key={i}
+        className="spark-col"
+        x={(i + 0.15) * each}
+        width={each * 0.7}
+        y={Math.min(y(v), y(0))}
+        height={Math.abs(y(v) - y(0))}
+      />
+    ) : null,
+  );
+}
+
+/** One smooth line for each stretch of values, with its shade under it: a gap stays a gap, unless `joined`. */
+function Line({ values, y, joined }: ShapeProps & { joined: boolean }) {
+  const shade = useId();
+  const step = values.length > 1 ? W / (values.length - 1) : 0;
+  const parts: Point[][] = [];
+  values.forEach((v, i) => {
+    if (v === null) return;
+    const last = parts.at(-1);
+    if (last && (joined || values[i - 1] !== null)) last.push([i * step, y(v)]);
+    else parts.push([[i * step, y(v)]]);
+  });
   return (
-    <div className="dotstrip" {...tipProps()}>
-      {points.map((p, i) => (
-        <span key={i} className={p.v === 1 ? 'on' : p.v === 0 ? 'off' : ''} data-tip={p.tip} />
+    <>
+      <linearGradient id={shade} x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" className="spark-top" />
+        <stop offset="1" className="spark-foot" />
+      </linearGradient>
+      {parts.map((points) => {
+        const [first, last] = [points[0]!, points.at(-1)!];
+        // One day alone, between two gaps, is a dot: a stroke with no length and round ends.
+        const line = points.length > 1 ? smooth(points) : `M${first[0]} ${first[1]}h0.01`;
+        return (
+          <g key={first[0]}>
+            {points.length > 1 ? (
+              <path fill={`url(#${shade})`} d={`${line}L${last[0].toFixed(1)} ${H}L${first[0].toFixed(1)} ${H}Z`} />
+            ) : null}
+            <path className={points.length > 1 ? 'spark-line' : 'spark-line is-dot'} d={line} />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+/** A day each: as large as it was, tiny for a no, and nothing for a day with no value. */
+function Dots({ dots }: { dots: readonly Dot[] }) {
+  return (
+    <div className="spark-dots" aria-hidden="true">
+      {dots.map((d, i) => (
+        <i key={i} data-dot={d.dot} style={{ '--share': d.size } as CSSProperties} />
       ))}
     </div>
   );

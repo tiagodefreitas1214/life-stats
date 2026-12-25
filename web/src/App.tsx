@@ -26,7 +26,6 @@ import { setFillOpen } from './missing/panel';
 import { useWide } from './components/useWide';
 import { registerNav, type Showing, type ShowView } from './nav';
 import type { Repository } from './repository/types';
-import { RecordsView } from './records/RecordsView';
 import { SettingsView } from './settings/SettingsView';
 import { DemoLine } from './shell/DemoLine';
 import { Header } from './shell/Header';
@@ -47,7 +46,6 @@ import { Welcome } from './shell/Welcome';
 const VIEW_OF: Record<View, ComponentType<{ open: boolean }>> = {
   today: LogView,
   stats: StatsView,
-  records: RecordsView,
   timeline: TimelineView,
   settings: SettingsView,
 };

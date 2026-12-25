@@ -99,8 +99,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and `--control` in all 8 looks, and every text, goal sign and outline where it is used.
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
     settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, bar, the address,
-    loading, Ctrl+S, leaving with unsaved work, the label of a scatter's dots), `shell/` (`views.ts`: the four sections of the bar, and Records, opened
-    from inside Stats until R.5c; `Header.tsx`, the name, the bar and, on a laptop, what the open section says beside it; `Tabs.tsx`, the bar, at the top, or
+    loading, Ctrl+S, leaving with unsaved work, the label of a scatter's dots), `shell/` (`views.ts`: the four sections of the bar, and in `hash.ts` where the
+    old addresses of Records and Missing data lead; `Header.tsx`, the name, the bar and, on a laptop, what the open section says beside it; `Tabs.tsx`, the bar, at the top, or
     at the bottom up to 640 px wide: `--bar-top` and `--bar-bottom` are the room it takes, which whatever sticks or stands
     at an edge keeps clear of; and the message bar, `NoticeBar.tsx`
     on `notice.ts`: one message after an action done at once, with Undo; `Welcome.tsx`, in place of the tabs while
@@ -170,13 +170,13 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     (Clarification 10), the days the correlations keep and Stats and the days to fill in count; `sameDayLogs()`, the days the streak counts, kept as the repository keeps them; `isDaySkipped`,
     `isSkippedAlone`. Where the data starts is derived (the earliest first
     day or logged day), never a setting. Views list the metrics with `groupedDefs()` (by category, archived ones too:
-    Stats, Records, the Timeline; `catOf`, `colorOf` (its own colour, else its category's), `metricVars`,
+    Stats, the Timeline; `catOf`, `colorOf` (its own colour, else its category's), `metricVars`,
     `shortName`; a metric whose category is null or unknown is in "Other"; `categoryLabel`, a category's name, or the
     page's word for "Other" when it has none, `own` saying whether the user wrote it; `categoryList()`, every live
     category in its order but the archived ones, `archivedCategories()`; `putCategories`, after a category changes, redraws without
     working anything out again; `listsOf()`, `shownList()`, the Log's list unless it was deleted, `setLogList` and
     `putLists`)
-    or `activeGroups()` (the Log; the days to fill in skip
+    or `activeGroups()` (the Log, the cards of Stats, which put the archived ones last; the days to fill in skip
     `isArchived`), and `marksEvents` says whose charts show timeline events.
     `backup/`: the export (the whole database as JSON, with the schema version, origin and profile; CSVs of the days
     and the timeline, formula-escaped) and the import (an empty database, or the demo replaced after a yes; a 'user'
@@ -196,7 +196,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     the automatic one: buttons up to 7 values, a bar up to 41, else a number; presentation, never a new version), what it
     says on each day, logged or not, never throwing (`reading.ts`: what can't be
     read is logged, marked `unreadable` and never counted; `paused` on a day a pause covers, logged or not: a value
-    logged then counts in averages and toward its period, while a daily goal, a streak, "every N days" and Records'
+    logged then counts in averages and toward its period, while a daily goal, a streak, "every N days" and the records'
     runs leave the day out, and a "none at all" slip on it still counts), ratings by percentage (`scale.ts`), goals judged by day
     or period and counted only in the unit of the goal at a range's end since it last changed (`goals.ts`,
     `inGoalUnit`), a month or longer judged by its total, for Stats alone (`total.ts`, `totalOver`, its own numbers in
@@ -250,7 +250,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     field, and gives the preview's Stats line and each goal's example; editing opens on screen 4, and `effects.ts`
     says before saving what the edit changes, with counts from the log, each sentence under its field and again
     above Save, and `goalPreview.ts` judges the past again with a goal set since the start or levels ranked again
-    (the streaks, the periods met and the Records rows that change, through `metricRows`' own source of days);
+    (the streaks, the periods met and the records that change, through `metricRows`' own source of days);
     `History.tsx` lists a metric's changes, each field before and after in words (`entries.ts`, the
     user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
@@ -272,17 +272,20 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     real `<select>`, drawn as the page's own where the browser can), its headline, `headline.ts`, its notes, the picture and its table; and,
     with no DOM, `series.ts`: each day's, week's or month's value, the line and the goal in force, for one metric or two; `calendar.ts`, the
     calendar of dots, a yes or no, a total or a level by day; `draw.ts`, a series as what the line draws, and the words of its axes and
-    key; `read.ts`, what one place says when it is pointed at, tapped or walked to, and in the table; a part with too few days is one line that says what it needs, `NeedsMore.tsx`), `correlations/` (inside Stats:
+    key; `read.ts`, what one place says when it is pointed at, tapped or walked to, and in the table; the cards, `StatCards.tsx`,
+    one per metric in use by category, then the days fully logged, then the archived ones: the headline's own numbers, `GoalHow.tsx`, the ring, `cardRing.ts`, which is closed
+    exactly when the goal was met, and the small drawing, `cards.ts`; `TurnCard.tsx` turns one to its records, `CardRecords.tsx`, drawn only then, and never makes the card taller;
+    a part with too few days is one line that says what it needs, `NeedsMore.tsx`), `correlations/` (inside Stats:
     the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
-    per range, days with nothing logged at all left out), `records/` (a series' numbers in
-    `calc.ts`; each metric's rows from its readings and judgements, in words, in `rows.ts`), `timeline/`, `missing/` (the days to fill in, `DaysToFill.tsx`: one
+    per range, days with nothing logged at all left out), `records/` (no view of its own: a series' numbers in
+    `calc.ts`; in `rows.ts` each metric's rows from its readings and judgements, in words, which of them a small card shows, `backRows`, what a first one needs, and the days fully logged), `timeline/`, `missing/` (the days to fill in, `DaysToFill.tsx`: one
     line on the Log that opens on them, also from the day's menu, Stats' line and the old address of Missing data,
     `panel.ts`; `days.ts`: a required version's unanswered days, from the
     readings, the important ones first in each day; the days with nothing logged at all, in runs, `nothingLoggedRuns`,
     which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the main chart, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library: `LineChart.tsx` on
-    `linePlan.ts` and `scale.ts`, `DayCalendar.tsx`, and `Reading.tsx`, how both are read, one place at a time by mouse, finger or
+    `linePlan.ts` and `scale.ts`, `DayCalendar.tsx`, the cards' `Sparkline.tsx`, and `Reading.tsx`, how the first two are read, one place at a time by mouse, finger or
     arrow keys, a slider for a screen reader; `Scatter.tsx` has `tip.tsx`'s label) and `components/` (`CardBoundary.tsx`
-    goes around each Log row, Stats and Records card, chart, the correlations and each Timeline month: one that throws
+    goes around each Log row, card of Stats and its records, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
     name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `Steady.tsx`, a number that
     changes while the user presses or drags (the bar's, the +1's total, "x / y done") in a box as
@@ -333,8 +336,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   test; the files of a worker share their modules, but a file that draws `<App>`, which starts the page once per module
   load, runs on fresh ones: list it in `WHOLE_PAGE_TESTS`, `web/vite.config.ts`, as `project.test.ts` checks); end to
   end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`
-  and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`, with `TABS`, the bar's sections, and
-  `VIEWS`, every view; `sweep.spec.ts`:
+  and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`, with `TABS`, the bar's sections, `turnCard()`
+  and `allRecords()`, a card of Stats turned or opened; `sweep.spec.ts`:
   every tab and dialog in light and dark at 390 px and full width, nothing sideways, every control named, Tab
   never into something hidden); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
   random definitions the validator accepts (a fixed seed), with values that fit and values that don't: nothing may

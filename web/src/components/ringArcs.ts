@@ -1,6 +1,6 @@
 // The goal ring as arcs, with no DOM: where each one starts, how long it is, and which colour it takes. Everything is
 // in turns, 0 to 1 clockwise from the top, so Ring.tsx only draws. The design's picture: docs/specs/design/goal-states.png.
-import type { Ring } from '../metrics/ring';
+import type { RingDrawing } from '../metrics/ring';
 
 /** The place every ring and small drawing has, and the ring inside it, in the drawing's own units (px at 100%). */
 export const PLACE = 44;
@@ -36,7 +36,7 @@ export interface Arcs {
   needle: number | null;
 }
 
-export function ringArcs(ring: Ring): Arcs {
+export function ringArcs(ring: RingDrawing): Arcs {
   if (ring.shape === 'needle') {
     return {
       main: [
@@ -54,7 +54,7 @@ export function ringArcs(ring: Ring): Arcs {
 const WHOLE_TRACK: Arc = { from: 0, length: 1, tone: 'track' };
 
 /** One arc from the top; a limit's is what is left of it, which ends at the top, so it opens as it is used. */
-function oneArc(ring: Ring): Arc[] {
+function oneArc(ring: RingDrawing): Arc[] {
   const { fill, closed, shape, state } = ring;
   if (closed || (shape === 'drain' && fill === 1)) return [{ from: 0, length: 1, tone: 'state' }];
   // Past a limit there is nothing left to draw: a thin grey ring says it is over.
@@ -66,7 +66,7 @@ function oneArc(ring: Ring): Arc[] {
 }
 
 /** One part a day, from the top, with a space between them. */
-function partArcs(ring: Ring): Arc[] {
+function partArcs(ring: RingDrawing): Arc[] {
   const n = ring.parts.length;
   if (n === 0) return [WHOLE_TRACK];
   const each = 1 / n;
@@ -89,7 +89,7 @@ function partArcs(ring: Ring): Arc[] {
  * The second ring: once the goal is met, how far the ideal is. Before that it would only be one more thing to read, and
  * a limit's says nothing until it is over.
  */
-function secondRing({ closed, ideal, shape }: Ring): Arc[] {
+function secondRing({ closed, ideal, shape }: RingDrawing): Arc[] {
   if (!closed || !ideal) return [];
   if (ideal.closed) return [{ from: 0, length: 1, tone: 'ideal' }];
   if (shape === 'drain') return [];

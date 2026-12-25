@@ -1,7 +1,19 @@
 // The reference end-to-end tests of plan step 3.3: what a person does in the app, on the demo's made-up data. They
 // are the safety net for the move to React (steps 3.5 and 3.6), so they find things by role and visible text, which
 // the new views keep, rather than by the old views' ids and classes.
-import { TABS, choose, expect, mainChart, openView, range, rowSays, selectedTab, test, useSettings } from './fixtures';
+import {
+  TABS,
+  choose,
+  expect,
+  mainChart,
+  openView,
+  range,
+  rowSays,
+  selectedTab,
+  test,
+  turnCard,
+  useSettings,
+} from './fixtures';
 
 test('every section opens, and the address brings you back to it after a reload', async ({ page }) => {
   await page.goto('/');
@@ -40,11 +52,12 @@ test('Stats charts a metric and shows every metric of the range', async ({ page 
   await expect(page.getByRole('heading', { name: 'How your metrics move together' })).toBeVisible();
 });
 
-test('Records shows the logging streak and the best days', async ({ page }) => {
-  await openView(page, 'records');
-  await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible();
-  await expect(page.getByText('Fully logged days in a row')).toBeVisible();
-  await expect(page.getByText('Best day').first()).toBeVisible();
+test('behind the cards of Stats are the records: the best days, and the days fully logged in a row', async ({
+  page,
+}) => {
+  await openView(page, 'stats');
+  await expect((await turnCard(page, 'Sleep')).getByText('Best day')).toBeVisible();
+  await expect((await turnCard(page, 'Logging')).getByText('Fully logged days in a row')).toBeVisible();
 });
 
 test('a new timeline event is added and kept', async ({ page }) => {

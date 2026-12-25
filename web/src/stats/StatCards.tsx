@@ -1,120 +1,211 @@
-// Every metric in the range as a card, by category: its figure, how its goal did, the change against the period
-// before, a small trend and the goal bar. A click charts that metric.
-import { CatDot } from '../components/CatDot';
-import { CardBoundary } from '../components/CardBoundary';
-import { StatusMark } from '../components/StatusMark';
-import { CatHead } from '../components/CatHead';
-import { ProgressBar } from '../components/ProgressBar';
+// Every metric in the range as a card, by category, the archived ones last (docs/specs/design.md, "The card that
+// turns"): its ring or its icon, its figure, the change against the period before, how its goal went and a small
+// drawing; behind it, its records. Then the Logging card: the days fully logged.
+import type { ReactNode } from 'react';
 import { Sparkline } from '../charts/Sparkline';
-import { catVars, groupedDefs, metricVars, readingsIn } from '../data';
-import { t } from '../i18n';
-import type { MetricDef } from '../metrics/defs';
-import { goalText, granFor, shownOf, statOf, type Gran } from '../stats';
-import { deltaOf, sparkOf, splitMain } from './cards';
-import type { Previous } from './range';
 import { ArchivedMark } from '../components/ArchivedMark';
-import { Icon } from '../icons/Icon';
+import { CardBoundary } from '../components/CardBoundary';
+import { CatHead } from '../components/CatHead';
+import { GoalRing, SmallDrawing } from '../components/Ring';
+import { activeGroups, catVars, groupedDefs, isArchived, metricVars, readingsIn } from '../data';
+import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
+import type { MetricDef } from '../metrics/defs';
+import { fullDaysIn } from '../records/rows';
+import { granFor, shownOf } from '../stats';
+import { capital } from '../util';
+import { LoggingRecords, MetricRecords } from './CardRecords';
+import { daysChange, loggingSpark, sparkOf, type Delta, type Spark } from './cards';
+import { GoalHow } from './GoalHow';
+import { headlineOf } from './headline';
+import type { Previous, RangeShown } from './range';
+import { TurnCard } from './TurnCard';
 
-export function StatCards(p: {
-  from: string;
-  to: string;
+interface Props {
+  range: RangeShown;
   prev: Previous | null;
-  charted: string;
+  /** On a phone the back has room for two records, on a laptop for three. */
+  narrow: boolean;
   onChart: (def: MetricDef) => void;
-}) {
-  const gran = granFor(p.from, p.to);
+}
+
+export function StatCards(p: Props) {
+  const archived = groupedDefs().flatMap((g) => g.metrics.filter(isArchived));
+  const cards = (defs: readonly MetricDef[]) => (
+    <div className="statgrid">
+      {defs.map((def) => (
+        <CardBoundary key={def.metric.id} name="stats">
+          <StatCard {...p} def={def} />
+        </CardBoundary>
+      ))}
+    </div>
+  );
   return (
     <div className="cats" id="stat-cards">
-      {groupedDefs().map((g) => (
+      {activeGroups().map((g) => (
         <section key={g.cat.key} className="cat" style={catVars(g.cat)}>
           <CatHead cat={g.cat} />
-          <div className="statgrid">
-            {g.metrics.map((def) => (
-              <CardBoundary key={def.metric.id} name="stats">
-                <StatCard {...p} def={def} gran={gran} pressed={def.metric.id === p.charted} />
-              </CardBoundary>
-            ))}
-          </div>
+          {cards(g.metrics)}
         </section>
       ))}
+      <Plain name={t('records.yourLog')}>
+        <div className="statgrid">
+          <CardBoundary name="stats">
+            <LoggingCard {...p} />
+          </CardBoundary>
+        </div>
+      </Plain>
+      {archived.length ? <Plain name={t('lifecycle.archivedGroup')}>{cards(archived)}</Plain> : null}
     </div>
   );
 }
 
-function StatCard(p: {
-  def: MetricDef;
-  from: string;
-  to: string;
-  prev: Previous | null;
-  gran: Gran;
-  pressed: boolean;
-  onChart: (def: MetricDef) => void;
-}) {
-  const shown = shownOf(p.def, p.to);
-  if (!shown) return null;
-  const s = statOf(shown, p.from, p.to);
-  const delta = deltaOf(shown, s, p.prev);
-  const spark = sparkOf(shown, p.from, p.to, p.gran);
-  const [figure, rest] = splitMain(shown, s.main);
-  const open = () => p.onChart(p.def);
-  const goal = s.goal;
-  // How many of the range's days were skipped, said beside the goal without a judgement (step 5.11b).
-  const skipped = goal ? readingsIn(p.def, p.from, p.to).filter((r) => r.kind === 'skipped').length : 0;
-  const inProgress = !!goal?.open && s.status !== 'empty';
-  // The same slots in the same order for every metric, so tiles and rows can line them up (style.css).
+/** A group that is not a category: the page's own word, with no colour. */
+function Plain({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div
-      className="statcard"
-      style={metricVars(p.def)}
-      data-key={shown.key}
-      role="button"
-      tabIndex={0}
-      aria-pressed={p.pressed}
-      title={t('stats.showInChart', { name: shown.name })}
-      onClick={open}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          open();
-        }
-      }}
-    >
-      <div className="sc-name">
-        <CatDot />
-        <Icon name={p.def.metric.icon} />
-        <span data-user-text>{shown.name}</span>
-        <ArchivedMark def={p.def} />
+    <section className="cat">
+      <div className="cathead">
+        <h2>{name}</h2>
       </div>
-      <span className={'sc-status pill s-' + (inProgress ? 'neutral' : s.status)}>
-        <StatusMark status={s.status} open={inProgress} side={goal?.side} />
-      </span>
-      <div className="sc-value">
-        <strong>{figure}</strong>
-        {rest ? <span>{rest}</span> : null}
-      </div>
-      <div className="sc-sub hint">{s.sub}</div>
-      <div className="sc-delta">
-        {delta && (
-          <div className="delta">
-            {delta.icon ? <UiIcon name={delta.icon} lead /> : null}
-            {delta.text}
-            <span>{delta.against}</span>
-          </div>
-        )}
-      </div>
-      <div className="sc-trend">{spark && <Sparkline spark={spark} />}</div>
-      <div className="sc-goal">
-        {goal?.meter ? (
-          <ProgressBar meter={goal.meter} />
+      {children}
+    </section>
+  );
+}
+
+function StatCard({ def, range, prev, narrow, onChart }: Props & { def: MetricDef }) {
+  const s = shownOf(def, range.to);
+  if (!s) return null;
+  const h = headlineOf(s, range, prev);
+  // How many of the range's days were skipped, said beside the goal without a judgement (step 5.11b).
+  const skipped = h.goal ? readingsIn(def, range.from, range.to).filter((r) => r.kind === 'skipped').length : 0;
+  const front = (
+    <Front
+      place={
+        h.ring ? (
+          <GoalRing ring={h.ring.ring} icon={def.metric.icon} />
         ) : (
-          <span className="nogoal">{goal ? goal.text : t('goal.none')}</span>
-        )}
+          <SmallDrawing days={{ kind: 'curve', marks: [] }} icon={def.metric.icon} />
+        )
+      }
+      name={<span data-user-text>{s.name}</span>}
+      mark={<ArchivedMark def={def} />}
+      figure={h.figure}
+      rest={h.rest}
+      sub={h.sub}
+      change={h.change}
+      narrow={narrow}
+      spark={sparkOf(s, range.from, range.to, granFor(range.from, range.to))}
+    >
+      {h.goal ? (
+        <>
+          <div className="sc-how">
+            <GoalHow goal={h.goal} running={h.ring?.running ?? null} />
+          </div>
+          {narrow && !skipped ? null : (
+            <div className="sc-quiet">
+              {[narrow ? '' : h.goal.text, skipped ? t('stats.skipped', { count: skipped }) : '']
+                .filter(Boolean)
+                .join(' · ')}
+            </div>
+          )}
+        </>
+      ) : null}
+    </Front>
+  );
+  const chart = () => onChart(def);
+  return (
+    <TurnCard
+      id={s.key}
+      style={metricVars(def)}
+      label={t(def.metric.in_records ? 'cards.show' : 'cards.chart', { name: s.name })}
+      backLabel={t('cards.back', { name: s.name })}
+      // Left out of the records, it has nothing behind it: a press sends it to the main chart.
+      instead={def.metric.in_records ? undefined : chart}
+      back={(open, setOpen, tall) => (
+        <CardBoundary name="records">
+          <MetricRecords def={def} open={open} setOpen={setOpen} room={narrow ? 2 : 3} tall={tall} onChart={chart} />
+        </CardBoundary>
+      )}
+    >
+      {front}
+    </TurnCard>
+  );
+}
+
+interface FrontProps {
+  /** The 44 px place at the start: the goal's ring, or the metric's icon alone. */
+  place: ReactNode;
+  name: ReactNode;
+  mark?: ReactNode;
+  figure: string;
+  rest: string;
+  sub: string;
+  change: Delta | null;
+  /** A phone has room for the change alone: what it is against is only read out, and the goal is in the main chart. */
+  narrow: boolean;
+  spark: Spark | null;
+  /** How the goal went. */
+  children?: ReactNode;
+}
+
+function Front({ place, name, mark, figure, rest, sub, change, narrow, spark, children }: FrontProps) {
+  return (
+    <>
+      <div className="sc-head">
+        {place}
+        <h3 className="sc-name">
+          {name}
+          {mark}
+        </h3>
       </div>
-      <div className="sc-goaltext hint">
-        {goal ? (goal.meter ? goal.text + ' · ' : '') + goalText(shown, goal.goal, goal.version) : ''}
-        {skipped ? ' · ' + t('stats.skipped', { count: skipped }) : ''}
+      <div className="sc-value">
+        <strong>{figure}</strong> {rest ? <span>{rest}</span> : null}
       </div>
-    </div>
+      {sub ? <div className="sc-quiet">{capital(sub)}</div> : null}
+      {change ? (
+        <div className="sc-quiet">
+          <span className="sc-change">
+            {change.icon ? <UiIcon name={change.icon} lead /> : null}
+            {change.text}
+          </span>
+          <span className={narrow ? 'vh' : undefined}>{change.against}</span>
+        </div>
+      ) : null}
+      {children}
+      <div className="sc-trend">{spark ? <Sparkline spark={spark} /> : null}</div>
+    </>
+  );
+}
+
+/** The days that were fully logged: every required answer there, or skipped on purpose. */
+function LoggingCard({ range, prev, narrow }: Props) {
+  const now = fullDaysIn(range.from, range.to);
+  const before = prev && fullDaysIn(prev.from, prev.to).full;
+  return (
+    <TurnCard
+      id="logging"
+      label={t('cards.show', { name: t('records.logging') })}
+      backLabel={t('cards.back', { name: t('records.logging') })}
+      back={(open, setOpen, tall) => (
+        <CardBoundary name="records">
+          <LoggingRecords open={open} setOpen={setOpen} room={narrow ? 2 : 3} tall={tall} />
+        </CardBoundary>
+      )}
+    >
+      <Front
+        place={
+          <span className="ring">
+            <UiIcon name="notebook-pen" className="in-place" />
+          </span>
+        }
+        name={t('records.logging')}
+        figure={String(now.full)}
+        rest={t('records.ofDays', { count: now.of })}
+        sub={t('records.fullyLogged')}
+        change={before === null ? null : daysChange(now.full - before, prev!)}
+        narrow={narrow}
+        spark={loggingSpark(now.days, range.from, granFor(range.from, range.to))}
+      />
+    </TurnCard>
   );
 }

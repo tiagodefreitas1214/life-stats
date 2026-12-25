@@ -5,7 +5,7 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
-import { SECTIONS, sectionOf, viewName, type View } from './views';
+import { SECTIONS, viewName, type View } from './views';
 
 export const tabId = (view: View) => 'tab-' + view;
 export const panelId = (view: View) => 'view-' + view;
@@ -21,7 +21,6 @@ function moved(key: string, at: number): number | null {
 
 export function Tabs({ open, onOpen }: { open: View; onOpen: (view: View) => void }) {
   const list = useRef<HTMLDivElement>(null);
-  const chosen = sectionOf(open);
 
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
     // From the section that has the focus: it moves at once, while the view it opens may still be loading.
@@ -42,9 +41,9 @@ export function Tabs({ open, onOpen }: { open: View; onOpen: (view: View) => voi
       type="button"
       role="tab"
       id={tabId(view)}
-      aria-controls={panelId(view === chosen ? open : view)}
-      aria-selected={view === chosen}
-      tabIndex={view === chosen ? 0 : -1}
+      aria-controls={panelId(view)}
+      aria-selected={view === open}
+      tabIndex={view === open ? 0 : -1}
       title={view === 'settings' ? viewName(view) : undefined} // on a laptop its word isn't shown
       onClick={() => onOpen(view)}
       onKeyDown={onKeyDown}

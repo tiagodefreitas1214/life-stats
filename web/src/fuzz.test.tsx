@@ -2,7 +2,7 @@
 // Step 5.3's fuzz test. Random definitions, each one the validator accepts, with stored values that fit and values
 // that don't (outside the limits, under another metric's version, a level that isn't there, a number that isn't one,
 // +1 taps of either), skips and events; then every view draws them: the Log on many days, Stats in every range with
-// every metric charted alone and compared and the correlations with pairs opened, Records in every period, the
+// every metric charted alone and compared, every card turned and the correlations with pairs opened, the
 // Timeline with every month's numbers open, and the days to fill in. Nothing may throw, no card's boundary may show and
 // nothing may be logged as an error. The seed is fixed, so a failure comes back on every run: change SEED to look
 // at other definitions.
@@ -30,13 +30,13 @@ import { setFillOpen } from './missing/panel';
 import { makeRows } from './model/rows';
 import type { MetricGoalRow, MetricLevelRow, MetricRow, MetricVersionRow } from './model/types';
 import { registerNav } from './nav';
-import { RecordsView } from './records/RecordsView';
 import { Metrics } from './settings/Metrics';
 import { definitionsOf } from './repository/definitions';
 import { draftOf } from './repository/edit';
 import type { LoggedDay, Skip, TimelineEvent } from './repository/types';
 import { chartedOver, MainChart } from './stats/MainChart';
 import { chooseDates, chooseRange, currentRange, goToRange, startStatsPlace, stepFrom } from './stats/place';
+import { StatCards } from './stats/StatCards';
 import { StatsView } from './stats/StatsView';
 import { fakeToday } from './testing/clock';
 import { memoryRepository } from './testing/fixtures';
@@ -499,11 +499,20 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
       });
   });
 
-  test('Records in every period', () => {
-    render(<RecordsView />);
-    const scopes = [...document.querySelectorAll<HTMLButtonElement>('#records-scope button')];
-    expect(scopes.length).toBeGreaterThan(0);
-    for (const scope of scopes) fireEvent.click(scope);
+  test('every card turned, with all its records and those of each year', () => {
+    startStatsPlace({ view: 'stats', range: 'month' });
+    render(<StatCards range={currentRange()} prev={null} narrow={false} onChart={() => {}} />);
+    const cards = [...document.querySelectorAll<HTMLElement>('.statcard')];
+    expect(cards).toHaveLength(metrics.length + 1); // and the days fully logged
+    let records = 0;
+    for (const card of cards) {
+      fireEvent.click(card.querySelector('.sc-front .sc-press')!);
+      const all = card.querySelector('.sc-actions [aria-expanded]');
+      if (all) fireEvent.click(all);
+      records += card.querySelectorAll('.sc-records > div').length;
+      for (const year of card.querySelectorAll('.sc-back input[type="radio"]')) fireEvent.click(year);
+    }
+    expect(records).toBeGreaterThan(metrics.length);
   });
 
   test('the Timeline, with every month’s numbers open', () => {

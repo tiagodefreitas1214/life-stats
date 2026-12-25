@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, test } from 'vitest';
 import { Tabs } from './Tabs';
-import { SECTIONS, VIEWS, sectionOf, type View } from './views';
+import { SECTIONS, VIEWS, type View } from './views';
 
 /** The bar with its own open view, as the page keeps it. */
 function Bar({ start = 'today' as View }) {
@@ -49,26 +49,8 @@ test('only the open section is selected and in the Tab order', () => {
   expect(tabs().filter((b) => b.getAttribute('aria-selected') === 'true')).toHaveLength(1);
 });
 
-test.each([['records', 'Stats', 'tab-stats']] as const)(
-  '%s has no button: %s stays chosen, controls it, and opens its own view when pressed',
-  (view, name, id) => {
-    render(<Bar start={view} />);
-    expect(selected().textContent).toBe(name);
-    expect(selected().id).toBe(id);
-    expect(selected().getAttribute('aria-controls')).toBe('view-' + view);
-    fireEvent.click(selected());
-    expect(selected().getAttribute('aria-controls')).toBe('view-' + sectionOf(view));
-  },
-);
-
-test('every view belongs to one of the sections', () => {
-  expect(VIEWS.map((v) => [v, sectionOf(v)])).toEqual([
-    ['today', 'today'],
-    ['stats', 'stats'],
-    ['timeline', 'timeline'],
-    ['settings', 'settings'],
-    ['records', 'stats'],
-  ]);
+test('every view has its button in the bar', () => {
+  expect(VIEWS).toEqual(SECTIONS.map((s) => s.view));
 });
 
 test('a click opens a section', () => {
@@ -89,12 +71,6 @@ test('the arrow keys move to the next and previous section, round the ends, and 
   expect(document.activeElement).toBe(selected());
   fireEvent.keyDown(selected(), { key: 'ArrowRight' });
   expect(selected().textContent).toBe('Log');
-});
-
-test('from a view without a button, the arrows start at its section', () => {
-  render(<Bar start="records" />);
-  fireEvent.keyDown(selected(), { key: 'ArrowRight' });
-  expect(selected().textContent).toBe('Timeline');
 });
 
 test('Home and End go to the first and last section; other keys do nothing', () => {

@@ -32,13 +32,13 @@ const NOV = ['2026-11-01', '2026-11-30'] as const;
 
 beforeEach(() => fakeToday('2026-12-12')); // a Saturday, day 12
 
-describe('a month by its total: its words, its sign and its bar', () => {
+describe('a month by its total: its words, its sign and what it reached', () => {
   test('days a week: the total first, then the weeks', () => {
     // Two weeks of four, one of three and one of one: 12 days, and three of the weeks.
     const days = ['02', '03', '04', '05', '09', '10', '11', '12', '16', '17', '18', '23'].map((d) => '2026-11-' + d);
     const g = goalOver({ type: 'bool' }, GYM, on(days), ...NOV);
     expect(said(g)).toEqual(['12 of 12 days · goal met in 3 of 6 weeks', 'Goal met']);
-    expect(g.meter).toMatchObject({ value: 12, goal: 12, ideal: null, lower: false });
+    expect(g.reached).toEqual({ value: 12, asked: 12, ideal: null, limit: false, from: 0 });
     const below = goalOver({ type: 'bool' }, GYM, on(days.slice(0, 7)), ...NOV);
     expect(said(below)).toEqual(['7 of 12 days · goal met in 2 of 6 weeks', 'Below the goal']);
     const far = goalOver({ type: 'bool' }, GYM, on(days.slice(0, 6)), ...NOV);

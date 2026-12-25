@@ -57,8 +57,8 @@ test('on the Stats card and above its chart', () => {
       <TipLayer />
     </>,
   );
-  expect(iconBeside(document.querySelector('.statcard[data-key="' + metricId('sleep') + '"] .sc-name'))).not.toBeNull();
-  expect(iconBeside(document.querySelector('.statcard[data-key="' + metricId('coffee') + '"] .sc-name'))).toBeNull();
+  expect(iconBeside(document.querySelector('.statcard[data-key="' + metricId('sleep') + '"] .sc-head'))).not.toBeNull();
+  expect(iconBeside(document.querySelector('.statcard[data-key="' + metricId('coffee') + '"] .sc-head'))).toBeNull();
   const charted = document.getElementById('chart-metric') as HTMLSelectElement;
   expect(charted.selectedOptions[0]!.text).toBe('Sleep');
   expect(iconBeside(charted.closest('.pick'))).not.toBeNull();

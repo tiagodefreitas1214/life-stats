@@ -39,7 +39,7 @@
   background: var(--control);
 }
 /* On the page itself, in light, that grey is the page's own: there it is as light as a card, with its edge. */
-[data-mode='light'] .btn-soft:not(:is(.surface, .sheet, .panel, dialog) *) {
+[data-mode='light'] .btn-soft:not(:is(.surface, .sc-face, .sheet, .panel, dialog) *) {
   background: var(--card);
   box-shadow: inset 0 0 0 1px var(--edge);
 }
@@ -48,7 +48,7 @@
 .btn-row .plus,
 .tap-add .plus,
 .btn-icon.plus,
-:is(.surface, .sheet) .btn-text {
+:is(.surface, .sc-face, .sheet) .btn-text {
   color: var(--main);
 }
 .btn-danger {

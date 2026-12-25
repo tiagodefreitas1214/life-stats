@@ -1,7 +1,7 @@
-// What the Records tab says, from each metric's readings and its goal as the store keeps them: defaults count, a
-// rating is read on today's range, only days measured as today count, streaks run in the goal's own period, and
-// "none at all" has its own streak. Then the tab's pieces: full days, the range a choice covers, the logging streak,
-// the note.
+// A metric's records, as the back of its card says them, from its readings and its goal as the store keeps them:
+// defaults count, a rating is read on today's range, only days measured as today count, streaks run in the goal's own
+// period, and "none at all" has its own streak. Then which of them a small card shows, what a first one still needs,
+// the range a choice covers, and the days fully logged.
 import { beforeEach, expect, test } from 'vitest';
 import { dataStartDay, setSkipped } from '../data';
 import type { MetricDef } from '../metrics/defs';
@@ -11,12 +11,15 @@ import { seedMetrics } from '../testing/fixtures';
 import { TestMetric, loggedOn, taps, typed, picked } from '../testing/metric';
 import { addDays, listDays } from '../util';
 import {
+  backRows,
   completeOn,
+  fullDaysIn,
   loggingRow,
+  loggingRows,
   metricRows,
   rangeOf,
-  recordsNote,
   spanText,
+  weekNeeds,
   yearsLogged,
   type RecordRow,
 } from './rows';
@@ -59,6 +62,7 @@ test('a yes/no with "3 days a week" counts its streak in weeks, and the weeks at
     label: 'Weeks in a row at the goal',
     value: 'now 2 · best 2',
     when: 'best: ' + spanText(day(21), day(34)) + ' · reached 2 times',
+    first: 'streak',
   });
   expect(by['Weeks at the ideal']?.value).toBe('1 week');
   expect(by['Weeks at the ideal']?.when).toBe('out of 5 weeks');
@@ -182,6 +186,7 @@ test('"none at all": its own streak, the last slip, and the slips that broke it'
     label: 'Streak',
     value: 'now 30 · best 30',
     when: 'best: ' + spanText('2026-11-07', '2026-12-06'),
+    first: 'streak',
   });
   expect(by['Last slip']).toMatchObject({ value: 'Sat, 5 Dec 2026', when: '2 days ago' });
   expect(by['Slips']).toMatchObject({ value: '3', when: '1 broke the streak' });
@@ -286,12 +291,81 @@ test('no logging row without data, nor without a full day', () => {
   expect(loggingRow(rangeOf('2024', dataStartDay(), TODAY))).toBeNull();
 });
 
-test('the note names the range, then how records are counted', () => {
+test('the Logging card: all time, then each year once there are two, the newest first', () => {
   seedTab();
-  expect(recordsNote('all', allTime())).toMatch(
-    new RegExp('^All time, ' + spanText('2025-06-01', TODAY) + '\\. Where a metric has a default'),
-  );
-  expect(recordsNote('2025', rangeOf('2025', dataStartDay(), TODAY))).toMatch(/^2025, /);
+  expect(loggingRows(dataStartDay(), TODAY).map((r) => [r.label, r.value])).toEqual([
+    ['Fully logged days in a row', 'now 3 · best 3'],
+    ['Best in 2026', 'now 3 · best 3'],
+    ['Best in 2025', '2 days'],
+  ]);
+  const m = new TestMetric({ name: 'Sleep' });
+  const v = m.version(START, { type: 'number' });
+  seedMetrics([m], [loggedOn(day(0), [m, typed(v, 7)])]);
+  expect(loggingRows(dataStartDay(), TODAY)).toHaveLength(1); // one year alone would say the same twice
+  seedMetrics([]);
+  expect(loggingRows(dataStartDay(), TODAY)).toEqual([]);
+});
+
+test('the days of a range fully logged: today is one of them only once it is', () => {
+  seedTab();
+  expect(fullDaysIn('2026-12-01', TODAY)).toEqual({
+    full: 3,
+    of: 6,
+    days: [false, undefined, undefined, true, true, true, undefined],
+  });
+  expect(fullDaysIn('2026-12-01', '2026-12-06')).toMatchObject({ full: 3, of: 6 });
+});
+
+test('a small card has its best day, its worst and its streak first, then the others in their order', () => {
+  const row = (label: string, value: string, first?: RecordRow['first']): RecordRow => ({
+    label,
+    value,
+    when: '',
+    ...(first && { first }),
+  });
+  const rows = [
+    row('Weeks in a row', 'now 2', 'streak'),
+    row('Weeks at the ideal', '1 week'),
+    row('Best day', '9 h', 'high'),
+    row('Worst day', '5 h', 'low'),
+    row('Best week', '8 h'),
+  ];
+  const labels = (list: readonly RecordRow[], n: number) => backRows(list, n).map((r) => r.label);
+  expect(labels(rows, 3)).toEqual(['Best day', 'Worst day', 'Weeks in a row']);
+  expect(labels(rows, 2)).toEqual(['Best day', 'Worst day']);
+  expect(labels(rows, 5)).toEqual(['Best day', 'Worst day', 'Weeks in a row', 'Weeks at the ideal', 'Best week']);
+  // With one day logged, the worst is as good as the best: it gives its place to the next.
+  const same = rows.map((r) => (r.first === 'low' ? { ...r, value: '9 h' } : r));
+  expect(labels(same, 3)).toEqual(['Best day', 'Weeks in a row', 'Weeks at the ideal']);
+  expect(backRows([], 3)).toEqual([]);
+});
+
+test('every record there is can be reached: the small card is a part of the open one', () => {
+  const { sleep, gym } = seedTab();
+  for (const def of [sleep.def, gym.def]) {
+    const all = metricRows(def, allTime());
+    expect(all.length).toBeGreaterThan(0);
+    for (const r of backRows(all, 3)) expect(all).toContain(r);
+  }
+});
+
+test('what a best week still needs, until there is one: only for what has an average, and never more than a week', () => {
+  const needs = (days: number[], over: Partial<ConstructorParameters<typeof TestMetric>[0]> = {}, today = TODAY) => {
+    fakeToday(today);
+    const m = new TestMetric({ name: 'Sleep', ...over });
+    const v = m.version(START, { type: 'number' });
+    seedMetrics(
+      [m],
+      days.map((i) => loggedOn(day(i), [m, typed(v, 7)])),
+    );
+    return weekNeeds(m.def);
+  };
+  expect(needs([])).toBeNull(); // the day it needs first is said on its own
+  expect(needs([35])).toBe(4); // Monday logged, and today is Monday: 4 more of this week's
+  expect(needs([28, 29])).toBe(5); // nothing yet this week, which has room for all five
+  expect(needs([35], {}, '2026-12-12')).toBe(5); // on Saturday this week can't get there: a whole next one
+  expect(needs([28, 29, 30, 31, 32])).toBeNull(); // there is a best week
+  expect(needs([35], { summary: 'total' })).toBeNull(); // it adds up: its weeks count from the first day
 });
 
 test('dates read naturally', () => {
