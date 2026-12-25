@@ -3,9 +3,9 @@
 import { RingStatus } from '../components/Ring';
 import { StatusMark, StatusSign } from '../components/StatusMark';
 import type { Ring } from '../metrics/ring';
-import type { Headline } from './headline';
+import type { GoalSaid } from './headline';
 
-export function GoalHow({ goal, running }: { goal: NonNullable<Headline['goal']>; running: Ring | null }) {
+export function GoalHow({ goal, running }: { goal: GoalSaid; running: Ring | null }) {
   const { mark, how, said } = goal;
   const word = running ? (
     running.state && <RingStatus ring={running} />

@@ -29,6 +29,10 @@
   --tone-low: #4f8ed6;
   --tone-middle: #0b63c4;
   --tone-high: #042f5e;
+  /* the two charts of an amount on a card, "So far" and "Each day": never the same background */
+  --box-sum: #f3f3f6;
+  --box-each: #ffffff;
+  --box-edge: #dcdce3;
 
   --page: #f3f3f6;
   --card: #ffffff;
@@ -92,6 +96,9 @@
   --tone-low: #3f7ba6;
   --tone-middle: #4db2ff;
   --tone-high: #c9e9ff;
+  --box-sum: #101014;
+  --box-each: #26262d;
+  --box-edge: #3a3a44;
 
   --page: #0b0b0e;
   --card: #1a1a1f;
@@ -1866,8 +1873,12 @@ details[open] > .fold .ui-icon {
 .sc-how b {
   font-weight: 600;
 }
+/* Beside a taller card, the drawing stays at the foot, and a line grows into the room there is. */
 .sc-trend {
-  margin-top: auto;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   padding-top: 10px;
 }
 .sc-title {
@@ -1979,11 +1990,21 @@ details[open] > .fold .ui-icon {
     opacity: 0;
   }
 }
-/* the small drawing: only a shape, in the palette's main colour */
+/* the small drawing of what is averaged: only a shape, in the palette's main colour */
 .spark {
+  flex: 1 1 40px;
+  max-height: 96px;
+}
+@media (max-width: 640px) {
+  .spark {
+    max-height: 64px;
+  }
+}
+.spark > svg {
   display: block;
   width: 100%;
-  height: 40px;
+  height: 100%;
+  overflow: visible;
 }
 .spark-line {
   fill: none;
@@ -2004,9 +2025,17 @@ details[open] > .fold .ui-icon {
   stop-color: var(--main);
   stop-opacity: 0;
 }
-.spark-col {
-  fill: var(--main);
-  opacity: 0.6;
+/* the place under the mouse: a ring round a dot */
+.spark-at {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 11;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.spark-at.is-inside {
+  stroke: var(--card);
+  stroke-width: 6;
 }
 /* the dots of a yes or no: the picture grows with the card, its words keep their size and stand on its columns and rows */
 .dotcard {
@@ -2023,14 +2052,14 @@ details[open] > .fold .ui-icon {
     column-gap: 4px;
   }
 }
-.dotcard svg {
+.dotcard > svg {
   grid-column: 2;
   grid-row: 1;
   display: block;
   width: 100%;
   overflow: visible;
 }
-.dotcard[data-layout='calendar'] svg {
+.dotcard[data-layout='calendar'] > svg {
   grid-row: 2;
 }
 .dotcard [data-dot] {
@@ -2086,6 +2115,161 @@ details[open] > .fold .ui-icon {
   display: flex;
   align-items: center;
   height: 0;
+}
+
+/* an amount: capsules from zero, and "So far" over them, each chart in a box of its own */
+.amounts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+}
+.am-chart {
+  min-width: 0;
+}
+.am-chart:not([data-chart='alone']) {
+  padding: 8px 12px;
+  border: 1px solid var(--box-edge);
+  border-radius: var(--radius-field);
+  background: var(--box-each);
+}
+.am-chart[data-chart='sum'] {
+  background: var(--box-sum);
+}
+.am-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+  margin-bottom: 8px;
+  color: var(--quiet);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.35;
+}
+.am-head b {
+  color: var(--text);
+  font-weight: 600;
+}
+.am-side {
+  color: var(--text);
+}
+.am-plot {
+  position: relative;
+}
+/* Room for the words over the tallest capsule, or over a line at the top. */
+.am-plot:is([data-over], [data-words]) {
+  margin-top: calc(18px * var(--text-scale));
+}
+.am-plot svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.am-zero {
+  fill: var(--outline);
+}
+.am-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 5;
+  vector-effect: non-scaling-stroke;
+}
+.am-band {
+  fill: var(--tone-low);
+  opacity: 0.22;
+}
+.am-pointed {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+.am-over,
+.am-goal {
+  position: absolute;
+  color: var(--text);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.am-over {
+  padding-bottom: 5px;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+.am-goal {
+  left: 0;
+  padding-bottom: 5px;
+}
+.amounts .dc-across {
+  margin-top: 7px;
+  color: var(--quiet);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1;
+}
+.dc-across > [data-end='start'] {
+  justify-content: flex-start;
+}
+.dc-across > [data-end='end'] {
+  justify-content: flex-end;
+}
+.am-top {
+  stop-color: var(--tone-low);
+  stop-opacity: 0.6;
+}
+.am-foot {
+  stop-color: var(--second);
+  stop-opacity: 0.05;
+}
+.am-grow {
+  fill: none;
+  stroke: var(--tone-middle);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.am-grow[data-part='pale'] {
+  stroke: var(--tone-low);
+}
+.am-grow[data-part='strong'] {
+  stroke: var(--tone-high);
+  stroke-width: 3;
+}
+.am-past {
+  fill: var(--tone-high);
+  opacity: 0.5;
+}
+.am-dot {
+  fill: var(--box-sum);
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+/* what the mouse is on, in words: beside it, and inside the card (charts/CardLabel.tsx) */
+.card-label {
+  position: absolute;
+  z-index: 3;
+  width: max-content;
+  max-width: min(calc(176px * var(--text-scale)), calc(100% - 12px));
+  padding: 8px 11px;
+  border: 1px solid var(--box-edge);
+  border-radius: var(--radius-field);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--text);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.4;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  pointer-events: none;
+}
+.card-label .read-value {
+  font-size: calc(15px * var(--text-scale));
 }
 
 /* ---------------------------------------------------------------- stats: the range */

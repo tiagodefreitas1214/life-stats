@@ -16,6 +16,7 @@ import { metricId } from '../testing/local';
 import { loggedOn, TestMetric, typed } from '../testing/metric';
 import { listDays } from '../util';
 import { statsLog } from './fixtures';
+import type { CardRoom } from './cards';
 import { previousRange, shownRange, type NamedRange } from './range';
 import { StatCards } from './StatCards';
 
@@ -28,12 +29,12 @@ beforeEach(() => {
   seedStore(statsLog());
 });
 
-function cardsOf(name: NamedRange = 'month', narrow = false) {
+function cardsOf(name: NamedRange = 'month', room: CardRoom = 'wide') {
   const start = dataStartDay()!;
   const range = shownRange({ range: name, at: '', from: '', to: '' }, TODAY, start)!;
-  return <StatCards range={range} prev={previousRange(range, TODAY, start)} narrow={narrow} onChart={onChart} />;
+  return <StatCards range={range} prev={previousRange(range, TODAY, start)} room={room} onChart={onChart} />;
 }
-const draw = (name?: NamedRange, narrow?: boolean) => render(cardsOf(name, narrow));
+const draw = (name?: NamedRange, room?: CardRoom) => render(cardsOf(name, room));
 const cards = () => [...document.querySelectorAll<HTMLElement>('.statcard')];
 const names = () => cards().map((c) => c.querySelector('.sc-name')!.textContent!);
 const card = (key: string) => cards().find((c) => c.dataset.key === (key === 'logging' ? key : metricId(key)))!;
@@ -61,7 +62,7 @@ describe('the front', () => {
     // No goal: the metric's icon alone, and nothing about one.
     const happy = front(card('happy'));
     expect(happy.querySelector('.sc-how')).toBeNull();
-    expect(happy.querySelector('svg.spark')).not.toBeNull();
+    expect(happy.querySelector('.spark svg')).not.toBeNull();
   });
 
   test('it follows the range', () => {
@@ -71,8 +72,27 @@ describe('the front', () => {
     expect(front(card('coffee')).querySelector('.sc-value')!.textContent).toBe('72 cups');
   });
 
+  test('an amount: a week’s capsules; a month’s with “So far” over them, but not on a phone, where they are too thin', () => {
+    const chart = () =>
+      [...front(card('coffee')).querySelectorAll<HTMLElement>('.am-chart')].map((c) => c.dataset.chart);
+    const heads = () => [...front(card('coffee')).querySelectorAll('.am-head b')].map((c) => c.textContent);
+    const { rerender } = draw('week');
+    expect([chart(), heads()]).toEqual([['alone'], ['Each day']]);
+    rerender(cardsOf('month'));
+    expect([chart(), heads()]).toEqual([
+      ['sum', 'each'],
+      ['So far', 'Each day'],
+    ]);
+    rerender(cardsOf('month', 'phone'));
+    expect([chart(), heads()]).toEqual([['alone'], ['Each day']]);
+    rerender(cardsOf('year'));
+    expect(heads()).toEqual(['So far', 'Each month']);
+    rerender(cardsOf('3m'));
+    expect(heads()).toEqual(['Each week']);
+  });
+
   test('on a phone the goal’s own words and what the change is against are left to the main chart', () => {
-    draw('week', true);
+    draw('week', 'phone');
     const sleep = front(card('sleep'));
     expect(sleep.textContent).not.toContain('Goal: ');
     expect(sleep.querySelector('.sc-change')!.nextElementSibling!.className).toBe('vh'); // still read out
@@ -202,7 +222,7 @@ describe('the records', () => {
   });
 
   test('a phone has room for two', () => {
-    draw('month', true);
+    draw('month', 'phone');
     expect(labels(turn(card('sleep')))).toEqual(['Highest day', 'Lowest day']);
   });
 
@@ -325,7 +345,7 @@ test('at the limits of what the app allows, every card and its records are drawn
     setLanguage(lang);
     try {
       for (const range of ['week', 'month', 'all'] as const) {
-        const { unmount } = draw(range, range === 'week');
+        const { unmount } = draw(range, range === 'week' ? 'phone' : range === 'month' ? 'middle' : 'wide');
         expect(cards()).toHaveLength(DEFS!.metrics.length + 1);
         for (const c of cards()) {
           expect(c.textContent).not.toMatch(/NaN|Infinity|undefined|null|\[object/);

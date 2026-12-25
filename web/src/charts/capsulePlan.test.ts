@@ -1,0 +1,69 @@
+// Where each capsule goes: from zero, never thinner than it can be seen, and never past a line it hasn't reached.
+import { expect, test } from 'vitest';
+import { seeded } from '../demo/random';
+import type { Capsule } from '../stats/amounts';
+import { capsulePlan, capsulesIn, CAPSULE } from './capsulePlan';
+
+const capsule = (value: number | null, goal: number | null = null, lower = false): Capsule => ({
+  first: '2026-12-01',
+  last: '2026-12-01',
+  value,
+  counted: 1,
+  line: goal === null ? null : { goal, high: null, ideal: null, lower },
+  past: goal !== null && value !== null && (lower ? value > goal : value >= goal),
+  tone: 0,
+});
+const ROOM = { width: 280, height: 100, widest: 22 };
+
+test('a value is as tall as it is worth, a 0 is a dot on the floor, and nothing logged is nothing', () => {
+  const { marks, base } = capsulePlan([capsule(4), capsule(2), capsule(0), capsule(null)], ROOM);
+  expect(base).toBe(100);
+  expect(marks[0]!.height).toBeCloseTo(2 * marks[1]!.height);
+  expect(marks[2]).toMatchObject({ zero: true, width: 6, height: 6, y: 94 });
+  expect(marks[3]).toBeNull();
+});
+
+test('below zero it hangs from the zero line', () => {
+  const { marks, base } = capsulePlan([capsule(3), capsule(-1)], ROOM);
+  expect(marks[0]!.y + marks[0]!.height).toBeCloseTo(base);
+  expect(marks[1]!.y).toBeCloseTo(base);
+  expect(base).toBeLessThan(ROOM.height);
+});
+
+test('the line is one stretch while the goal is the same, steps where it changes, and is not there without one', () => {
+  expect(capsulePlan([capsule(1), capsule(2)], ROOM).line).toBe('');
+  const same = capsulePlan([capsule(1, 2), capsule(4, 2)], ROOM).line;
+  expect(same.match(/M/g)).toHaveLength(1);
+  const stepped = capsulePlan([capsule(1, 2), capsule(4, 3), capsule(1)], ROOM).line;
+  expect(stepped.match(/M/g)).toHaveLength(2);
+});
+
+test('“stay between” is a band from one value to the other, with a line at each', () => {
+  const c = capsule(70);
+  c.line = { goal: 60, high: 80, ideal: null, lower: false };
+  const { band, line, y } = capsulePlan([c], ROOM);
+  expect(band).toEqual([{ x: 0, y: y(80), width: 280, height: y(60) - y(80) }]);
+  expect(line.match(/M/g)).toHaveLength(2);
+});
+
+test('however many there are, whatever they are worth: none too thin, none past a line it has not reached', () => {
+  const { next } = seeded(8);
+  for (let round = 0; round < 500; round++) {
+    const width = 134 + next() * 200;
+    const n = 1 + Math.floor(next() * capsulesIn(width));
+    const lower = next() < 0.5;
+    const goal = next() * 10;
+    const list = Array.from({ length: n }, () => capsule(Math.round(next() * 12 * 10) / 10, goal, lower));
+    const { marks, y, base } = capsulePlan(list, { width, height: 60, widest: 22 });
+    marks.forEach((m, i) => {
+      if (m!.zero) return;
+      expect(m!.width).toBeGreaterThanOrEqual(CAPSULE.least);
+      expect(m!.x).toBeGreaterThanOrEqual(i * (width / n));
+      expect(m!.x + m!.width).toBeLessThanOrEqual((i + 1) * (width / n) + 1e-9);
+      const top = base - m!.height;
+      if (list[i]!.past) expect(top).toBeLessThanOrEqual(y(goal) + 1e-9);
+      // Two pixels is the least that is seen at all, over a line that is lower still.
+      else if (m!.height > 2) expect(top).toBeGreaterThanOrEqual(y(goal) - 1e-9);
+    });
+  }
+});

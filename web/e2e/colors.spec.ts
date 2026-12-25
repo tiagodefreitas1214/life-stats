@@ -87,7 +87,12 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   all([v('outline')], surfaces, GRAPHIC);
   // How much, from pale to strong: the marks of Stats, at the ends of the scale, on both sides of a goal and between.
   const { pale, strong, middle } = TONE;
-  all([0, pale / 2, pale, (pale + middle) / 2, middle, strong, 0.8, 1].map(toneColor), [v('page'), v('card')], GRAPHIC);
+  // On a card's own two boxes too, "So far" and "Each day", with the words and the lines there.
+  const boxes = [v('box-sum'), v('box-each')];
+  const tones = [0, pale / 2, pale, (pale + middle) / 2, middle, strong, 0.8, 1].map(toneColor);
+  all(tones, [v('page'), v('card'), ...boxes], GRAPHIC);
+  all([v('outline')], boxes, GRAPHIC);
+  all([v('text'), v('quiet')], boxes, TEXT);
   // The sign of a level or a word, on its tile and on the one chosen.
   all([v('main')], [v('raised'), v('chosen')], GRAPHIC);
   all([v('text')], [v('chosen')], TEXT);

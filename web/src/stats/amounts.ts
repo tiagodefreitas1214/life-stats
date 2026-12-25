@@ -2,9 +2,9 @@
 // (docs/specs/design.md, "Amounts that add up"): a capsule for each day, week or month, and for a month or a year "So
 // far", the total growing. Each has the goal's line only where its scale is the goal's own, and the line never says
 // something else than the app: what is asked comes from metrics/total.ts, and where the two differ there is no line.
-import { today } from '../data';
-import { firstDay, goalOn, sameMeasurement, versionOn } from '../metrics/defs';
-import { goalKind, isDue, judgedOver } from '../metrics/goals';
+import { readingOn, today } from '../data';
+import { firstDay, goalOn, pausedOn, sameMeasurement, versionOn } from '../metrics/defs';
+import { goalKind, goalValue, isDue, judgedOver } from '../metrics/goals';
 import { isLimit } from '../metrics/ring';
 import type { Day, MetricGoalRow } from '../model/types';
 import {
@@ -23,8 +23,11 @@ import { addDays, daysInclusive, firstOfMonth, lastOfMonth, weekStartOf, WEEKDAY
 import type { RangeShown } from './range';
 import { TONE, toneOf } from './tones';
 
+/** What a capsule can be: a year too, where there is no room for its months. */
+export type AmountGran = Gran | 'year';
+
 export interface Capsule {
-  /** Its day, or its whole week or month, days outside the range and to come too. */
+  /** Its day, or its whole week, month or year, days outside the range and to come too. */
   first: Day;
   last: Day;
   /** What it adds up to, or a day's average (`each`); null with nothing that counts. */
@@ -47,12 +50,18 @@ export interface SoFar {
   crossed: number | null;
 }
 
+/** What is said of a goal the total is growing towards: when it was met, when its limit was passed, or what is left. */
+export type Turn =
+  { kind: 'met' | 'passed'; first: Day; last: Day } | { kind: 'left'; limit: boolean; value: number; days: number };
+
 export interface Amounts {
-  gran: Gran;
+  gran: AmountGran;
   /** What a capsule is: what its days add up to, or, by week with a goal for each day, their average. */
   each: 'sum' | 'average';
   capsules: Capsule[];
   soFar: SoFar | null;
+  /** For a month, a year and a week whose goal is by week; null for the others. */
+  turn: Turn | null;
 }
 
 const EPSILON = 1e-9;
@@ -71,16 +80,27 @@ export function amountGran({ range, from, to }: RangeShown): Gran {
   return range === 'all' && daysInclusive(from, to) <= LIKE_A_MONTH.most ? 'day' : 'month';
 }
 
-/** The days, weeks or months a range touches, each whole. */
-function placesOf(first: Day, last: Day, gran: Gran): { first: Day; last: Day }[] {
+/** The whole day, week, month or year that `day` is in. */
+function placeOf(day: Day, gran: AmountGran): { first: Day; last: Day } {
+  if (gran === 'day') return { first: day, last: day };
+  if (gran === 'week') return { first: weekStartOf(day), last: addDays(weekStartOf(day), 6) };
+  if (gran === 'month') return { first: firstOfMonth(day), last: lastOfMonth(day) };
+  return { first: day.slice(0, 4) + '-01-01', last: day.slice(0, 4) + '-12-31' };
+}
+
+/** The days, weeks, months or years a range touches, each whole. */
+function placesOf(first: Day, last: Day, gran: AmountGran): { first: Day; last: Day }[] {
   const out: { first: Day; last: Day }[] = [];
-  let at = gran === 'day' ? first : gran === 'week' ? weekStartOf(first) : firstOfMonth(first);
-  while (at <= last) {
-    const end = gran === 'day' ? at : gran === 'week' ? addDays(at, 6) : lastOfMonth(at);
-    out.push({ first: at, last: end });
-    at = addDays(end, 1);
-  }
+  for (let at = placeOf(first, gran); at.first <= last; at = placeOf(addDays(at.last, 1), gran)) out.push(at);
   return out;
+}
+
+const GRANS: readonly AmountGran[] = ['day', 'week', 'month', 'year'];
+
+/** The first grouping from `gran` on with no more than `most` capsules in the range: one is never too thin to see. */
+export function grouped(range: RangeShown, gran: AmountGran, most: number): AmountGran {
+  const from = GRANS.indexOf(gran);
+  return GRANS.slice(from).find((g) => placesOf(range.first, range.last, g).length <= most) ?? 'year';
 }
 
 /** What each day adds: its amount, or 1 for a day done. */
@@ -155,10 +175,10 @@ function lineAt(s: Shown, day: Day, gran: 'day' | 'week', each: Amounts['each'])
 }
 
 /**
- * Everything an amount says over a range, by day, week or month; a yes or no and levels, by week or month. Null with
- * nothing to add up yet.
+ * Everything an amount says over a range, by day, week, month or year; a yes or no and levels, by week or longer. Null
+ * with nothing to add up yet.
  */
-export function amountsOf(s: Shown, range: RangeShown, gran: Gran): Amounts | null {
+export function amountsOf(s: Shown, range: RangeShown, gran: AmountGran): Amounts | null {
   const now = today();
   const began = firstDay(s.def);
   const places = placesOf(range.first, range.last, gran);
@@ -182,7 +202,8 @@ export function amountsOf(s: Shown, range: RangeShown, gran: Gran): Amounts | nu
     if (p.last >= start) {
       const from = p.first < start ? start : p.first;
       const to = p.last < now ? p.last : now;
-      if (gran !== 'month') line = lineAt(s, gran === 'day' ? p.first : p.last < now ? p.last : now, gran, each);
+      if (gran === 'day' || gran === 'week')
+        line = lineAt(s, gran === 'day' ? p.first : p.last < now ? p.last : now, gran, each);
       else line = lineOver(s, { from, to: to < from ? from : to, ...p }, value ?? 0);
     }
     return { ...p, value, counted: values.length, line, past: false, tone: 0 };
@@ -195,18 +216,20 @@ export function amountsOf(s: Shown, range: RangeShown, gran: Gran): Amounts | nu
   for (const c of capsules) {
     if (c.value === null) continue;
     if (c.line) c.past = isPast(c.line, c.value);
-    else if (stepped && gran === 'month') c.past = isMonthPast(s, c, now);
+    else if (stepped && gran !== 'day' && gran !== 'week') c.past = isPlacePast(s, c, now);
     if (c.line) c.tone = toneOf(c.value, most, { line: c.line.goal, past: c.past });
     // Beside others that have a goal, one without is never as strong as one that reached it.
     else if (stepped) c.tone = c.past ? TONE.strong : toneOf(Math.abs(c.value), most, { line: most, past: false });
     else c.tone = toneOf(Math.abs(c.value), most, null);
   }
 
-  return { gran, each, capsules, soFar: soFarOf(s, range, valuesIn) };
+  const soFar = soFarOf(s, range, valuesIn);
+  const turn = turnOf(s, range, soFar ?? weekSoFar(s, range, valuesIn));
+  return { gran, each, capsules, soFar, turn };
 }
 
-/** Whether a month with no line was met, or passed its limit, as the app says it. */
-function isMonthPast(s: Shown, c: Capsule, now: Day): boolean {
+/** Whether a month or a year with no line was met, or passed its limit, as the app says it. */
+function isPlacePast(s: Shown, c: Capsule, now: Day): boolean {
   const summary = goalSummary(s, c.first, c.last < now ? c.last : now);
   return !!summary && isSaid(summary.status, isLimit(summary.goal));
 }
@@ -220,14 +243,53 @@ function soFarOf(s: Shown, range: RangeShown, valuesIn: (first: Day, last: Day) 
     picked ? days < LIKE_A_MONTH.least || days > LIKE_A_MONTH.most : range.range !== 'month' && range.range !== 'year'
   )
     return null;
-  const gran = range.range === 'year' ? 'month' : 'day';
+  return growing(range, range.range === 'year' ? 'month' : 'day', valuesIn, (total) => lineOver(s, range, total));
+}
+
+/** The total at the end of each day or month, and where it reaches its line. */
+function growing(
+  range: RangeShown,
+  gran: Gran,
+  valuesIn: (first: Day, last: Day) => number[],
+  lineFor: (total: number) => GoalLine | null,
+): SoFar {
   let total = 0;
   const points = placesOf(range.first, range.last, gran).map((p) => {
     if (p.first > range.to) return { ...p, total: null };
     for (const v of valuesIn(p.first, p.last < range.to ? p.last : range.to)) total += v;
     return { ...p, total };
   });
-  const line = lineOver(s, range, total);
+  const line = lineFor(total);
   const crossed = line ? points.findIndex((p) => p.total !== null && isPast(line, p.total)) : -1;
   return { gran, points, line, crossed: crossed < 0 ? null : crossed };
+}
+
+/** A week with a goal for the whole of it: never drawn, but the day it was met or what is left of it is said. */
+function weekSoFar(s: Shown, range: RangeShown, valuesIn: (first: Day, last: Day) => number[]): SoFar | null {
+  if (s.summary !== 'total' || range.range !== 'week') return null;
+  return growing(range, 'day', valuesIn, (total) => {
+    const line = lineAt(s, range.to, 'week', 'sum');
+    const summary = line && goalSummary(s, range.from, range.to);
+    if (!summary || line.high !== null) return null;
+    const [past, said] = [isPast(line, total), isSaid(summary.status, line.lower)];
+    return past === said ? line : null;
+  });
+}
+
+function turnOf(s: Shown, range: RangeShown, soFar: SoFar | null): Turn | null {
+  if (!soFar?.line) return null;
+  const { line, crossed, points } = soFar;
+  if (crossed !== null) {
+    const { first, last } = points[crossed]!;
+    return { kind: line.lower ? 'passed' : 'met', first, last };
+  }
+  const now = today();
+  if (range.last < now) return null;
+  const total = points.filter((p) => p.total !== null).at(-1)?.total ?? 0;
+  // Today is one of the days left until it is answered.
+  const r = readingOn(s.def, now);
+  const answered = r?.kind === 'skipped' || goalValue(r, s.version) !== null;
+  let days = 0;
+  for (let d = answered ? addDays(now, 1) : now; d <= range.last; d = addDays(d, 1)) if (!pausedOn(s.def, d)) days++;
+  return { kind: 'left', limit: line.lower, value: line.goal - total, days };
 }

@@ -1,59 +1,85 @@
-// The small drawing at the foot of a Stats card (stats/cards.ts): a soft line, columns, or the dots of a yes or no. It has
-// no numbers and nothing to press: the card says them, and the main chart is where they are read.
-import { useId } from 'react';
-import type { Spark } from '../stats/cards';
+// The small drawing at the foot of a Stats card (stats/cards.ts): a soft line, the capsules of an amount, or the dots of
+// a yes or no. The mouse reads it (CardLabel.tsx); a finger, the keys and a screen reader read the main chart.
+import { useId, useState } from 'react';
+import type { CardRoom, Spark } from '../stats/cards';
+import type { PlacedDot } from '../stats/dots';
+import type { CardWords } from '../stats/label';
+import { AmountCard } from './AmountCard';
+import { CardLabel, usePointed } from './CardLabel';
 import { DotCard } from './DotCard';
 import { smooth, type Point } from './scale';
 
-/** The drawing's own units: it stretches to the card's width. */
+/** What a place of the drawing says when the mouse is on it. */
+export interface SparkWords {
+  dot?: (d: PlacedDot) => CardWords;
+  capsule?: (i: number) => CardWords;
+  line?: (i: number) => CardWords;
+}
+
+interface Props {
+  spark: Spark;
+  room: CardRoom;
+  words: SparkWords;
+}
+
+export function Sparkline({ spark, room, words }: Props) {
+  if (spark.kind === 'dots') return <DotCard drawing={spark.drawing} narrow={room === 'phone'} words={words.dot} />;
+  if (spark.kind === 'amounts') return <AmountCard drawing={spark.drawing} room={room} words={words.capsule} />;
+  return <Curve {...spark} words={words.line} />;
+}
+
+/** The line's own units: it stretches to the card's width, and to its height beside a taller card. */
 const W = 300;
 const H = 40;
 
-/** `narrow`: a phone's card, with room for a letter where another has a month's name. */
-export function Sparkline({ spark, narrow = false }: { spark: Spark; narrow?: boolean }) {
-  if (spark.kind === 'dots') return <DotCard drawing={spark.drawing} narrow={narrow} />;
-  const found = spark.values.filter((v) => v !== null);
+interface CurveProps {
+  values: (number | null)[];
+  joined: boolean;
+  words?: (i: number) => CardWords;
+}
+
+function Curve({ values, joined, words }: CurveProps) {
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const step = values.length > 1 ? W / (values.length - 1) : 0;
+  // The nearest day, week or month with a value.
+  const at = usePointed(root, (_, x) => {
+    const place = x * (values.length - 1);
+    const near = values.flatMap((v, i) => (v === null ? [] : [i]));
+    return near.sort((a, b) => Math.abs(a - place) - Math.abs(b - place))[0] ?? null;
+  });
+  const found = values.filter((v) => v !== null);
   if (found.length < 2) return null;
-  let lo = Math.min(...found, spark.kind === 'cols' ? 0 : Infinity);
-  let hi = Math.max(...found, spark.kind === 'cols' ? 0 : -Infinity);
+  let [lo, hi] = [Math.min(...found), Math.max(...found)];
   if (hi - lo < 1e-9) [lo, hi] = [lo - 1, hi + 1];
   const y = (v: number) => 2 + (H - 4) * (1 - (v - lo) / (hi - lo));
+  const here = at && values[at.i] !== undefined ? values[at.i]! : null;
   return (
-    <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      {spark.kind === 'cols' ? (
-        <Columns values={spark.values} y={y} />
-      ) : (
-        <Line values={spark.values} y={y} joined={spark.joined} />
-      )}
-    </svg>
+    <div className="spark" data-plot="line" aria-hidden="true" ref={setRoot}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" focusable="false">
+        <Line values={values} y={y} joined={joined} step={step} />
+        {/* The picture is stretched: a stroke with no length keeps its round ends round. */}
+        {at && here !== null ? (
+          <>
+            <path className="spark-at" d={`M${at.i * step} ${y(here)}h0.01`} data-pointed />
+            <path className="spark-at is-inside" d={`M${at.i * step} ${y(here)}h0.01`} />
+          </>
+        ) : null}
+      </svg>
+      {at && here !== null && words ? <CardLabel root={root} plot="line" words={words(at.i)} /> : null}
+    </div>
   );
 }
 
-interface ShapeProps {
+interface LineProps {
   values: (number | null)[];
   y: (v: number) => number;
-}
-
-function Columns({ values, y }: ShapeProps) {
-  const each = W / values.length;
-  return values.map((v, i) =>
-    v ? (
-      <rect
-        key={i}
-        className="spark-col"
-        x={(i + 0.15) * each}
-        width={each * 0.7}
-        y={Math.min(y(v), y(0))}
-        height={Math.abs(y(v) - y(0))}
-      />
-    ) : null,
-  );
+  joined: boolean;
+  step: number;
 }
 
 /** One smooth line for each stretch of values, with its shade under it: a gap stays a gap, unless `joined`. */
-function Line({ values, y, joined }: ShapeProps & { joined: boolean }) {
+function Line({ values, y, joined, step }: LineProps) {
   const shade = useId();
-  const step = values.length > 1 ? W / (values.length - 1) : 0;
   const parts: Point[][] = [];
   values.forEach((v, i) => {
     if (v === null) return;

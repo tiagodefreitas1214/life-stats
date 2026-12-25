@@ -24,6 +24,10 @@ import { toneOf, type Step } from './tones';
 
 export type DotLayout = 'week' | 'calendar' | 'weeks' | 'months' | 'years';
 
+/** What one dot is in each of them. */
+export const dotGran = (layout: DotLayout): Gran =>
+  layout === 'months' ? 'week' : layout === 'years' ? 'month' : 'day';
+
 export interface PlacedDot {
   /** 'today': not answered yet; 'coming': a day of this week that isn't here yet. */
   dot: DotKind | 'today' | 'coming';

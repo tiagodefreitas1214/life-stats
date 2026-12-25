@@ -45,7 +45,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.6b** Answering on the Log: levels and two words
 - [x] **S2.7** The Log's small drawings, and yes or no in Stats
 - [x] **S2.8a** Amounts: the calculation
-- [ ] **S2.8b** Amounts: the cards
+- [x] **S2.8b** Amounts: the cards
 - [ ] **S2.8c** Amounts: the main chart
 - [ ] **S2.9** Months at a glance
 - [ ] **S2.10** By weekday
@@ -571,6 +571,21 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   something else.
 - **All starts by day in a log's first 45 days,** and by month after that.
 
+**S2.8b, amounts: the cards**
+
+- **The words of the capsules' line are in the title** (“Each day · limit 2 a day”) in every range, not beside the chart as
+  in the week's picture. They never touch a capsule, and the capsules have the whole width. The words of “So far” are over
+  its line at the start, or in the title when the goal is met at once or the words are long.
+- **What is left, or when it was met,** is at the end of the title of “So far”: “3 left for 7 days”, “met on 18 Dec”, “limit
+  passed in December”. Today is one of the days left until it is answered, and paused days aren't.
+- **On a phone a card has the capsules alone.** Beside a second box, a day of a month would be 2.5 px, under the 3 px a
+  capsule needs. The main chart has both.
+- **Where the months don't fit at 3 px** (about five years on a laptop, under three on a phone) a capsule is a year.
+- **A small amount is a whole circle,** which never touches a line that the amount hasn't reached.
+- **The label** of a day in “So far” has the total up to that day. The label of a month says in a few words how its goal went.
+  A metric with no unit says “62 times”.
+- **A line grows into the room of a taller card** in its row, up to 96 px, or 64 on a phone.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -626,6 +641,15 @@ Each step adds its lines here as it is merged. How to start is under “To check
    agree with them, and the letters stand under their columns.
 3. Look at Alcohol in a month: a day with a slip is a ring, a day without is a full dot.
 4. The same on a phone, about 390 px wide.
+
+**The cards of an amount (S2.8b)**
+
+1. In Stats, press Month and find Focused study. Move the mouse over its two small charts: a label says the day, its amount
+   and the total up to it, and never covers the capsule it is about. It goes when the mouse leaves.
+2. In Coffee, the capsules over the limit are the strong ones, and the title of the second chart says how many are left.
+3. Press Week, 3 months, Year and All: the capsules become weeks, then months, and the numbers above don't change with them.
+4. On a phone, about 390 px wide, each card has one chart. Tapping it turns the card, with no label.
+5. The same in light and in dark: the two boxes, the pale capsules and the strong ones are all easy to see.
 
 ## To check by hand, session 1
 
