@@ -11,9 +11,12 @@ const places = (page: Page) =>
   page.locator('.statcard').evaluateAll((all) =>
     all.map((c) => {
       const { x, y, width, height } = c.getBoundingClientRect();
-      return [x, y + scrollY, width, height].map(Math.round);
+      return [x, y + scrollY, width, height];
     }),
   );
+/** The cards that are no longer where they were. Less than a pixel is the browser's own rounding as the page scrolls. */
+const moved = (before: number[][], after: number[][]) =>
+  after.flatMap((now, i) => (now.some((v, k) => Math.abs(v - before[i]![k]!) >= 1) ? [{ was: before[i], now }] : []));
 /** Longer than a card takes to turn. */
 const TURNED = 700;
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -28,7 +31,7 @@ for (const width of [1280, 390]) {
     const before = await places(page);
     for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();
     await expect(page.locator('.sc-back')).toHaveCount(before.length);
-    expect(await places(page)).toEqual(before);
+    expect(moved(before, await places(page))).toEqual([]);
     // The range changes the fronts; what is turned stays turned.
     await range(page, '3 months').click();
     await expect(page.locator('.statcard[data-turned]')).toHaveCount(before.length);

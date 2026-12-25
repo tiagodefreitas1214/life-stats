@@ -2,7 +2,7 @@
 // until), then the card greyed with "Paused until" and Resume, at 390 px with nothing sideways; a category from its
 // head; everything from Settings → Metrics, resumed from the Log. Each is said in a message with Undo.
 import type { Page } from '@playwright/test';
-import { categoryMenu, expect, openView, test } from './fixtures';
+import { categoryMenu, expect, openTab, openView, test } from './fixtures';
 
 const card = (page: Page, name: string) =>
   page.locator('.metric').filter({ has: page.getByText(name, { exact: true }) });
@@ -52,14 +52,15 @@ test('a category paused from its head, everything from Settings; Resume everythi
   const mood = await categoryMenu(page, 'Mood');
   await expect(mood.getByRole('button', { name: 'Resume the category Mood' })).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Pause everything…' }).click();
+  // Each in its own section: the Log has the same button, still there for a moment while Settings opens.
+  await openTab(page, 'Settings');
+  await page.locator('#view-settings').getByRole('button', { name: 'Pause everything…' }).click();
   await page.getByRole('dialog', { name: 'Pause everything' }).getByRole('button', { name: 'Pause' }).click();
   await expect(notice(page)).toContainText(/were already paused on some of those days/);
 
-  await page.getByRole('tab', { name: 'Log', exact: true }).click();
+  await openTab(page, 'Log');
   await expect(page.locator('.metric:not(.is-paused)')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Resume everything' }).click();
+  await page.locator('#view-today').getByRole('button', { name: 'Resume everything' }).click();
   await expect(notice(page)).toContainText(/metrics are resumed from today\./);
   await expect(page.locator('.metric.is-paused')).toHaveCount(0);
 });
