@@ -1,8 +1,7 @@
-// The Stats tab: the range, the main chart, every metric as a card with its records behind, months, weekdays and how
-// metrics move together. Where it is (range, grouping, charted metrics) lives in place.ts and in the address; the numbers
-// come from stats.ts and the modules next to this one.
+// The Stats tab: the range, the main chart, every metric as a card with its records behind, months, and the patterns,
+// which keep a range of their own (Patterns.tsx). Where it is (range, grouping, charted metrics) lives in place.ts and in
+// the address; the numbers come from stats.ts and the modules next to this one.
 import { memo, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { CorrelationsPanel } from '../correlations/CorrelationsPanel';
 import { CardBoundary } from '../components/CardBoundary';
 import { usePhone, useWide } from '../components/useWide';
 import { dataStartDay, DEFS, loggedYet, today } from '../data';
@@ -17,7 +16,7 @@ import { useStore } from '../useStore';
 import { scrollToView } from '../util';
 import { chartedOver, MainChart, type Charted } from './MainChart';
 import { MonthsPanel } from './MonthsPanel';
-import { WeekdaysPanel } from './panels';
+import { Patterns } from './Patterns';
 import {
   chartedMetric,
   chooseMetric,
@@ -36,7 +35,7 @@ import type { CardRoom } from './cards';
 import { StatCards } from './StatCards';
 
 /**
- * What the cards, the months, the weekdays and the correlations are drawn from. It stays the same object while only the
+ * What the cards, the months and the patterns are drawn from. It stays the same object while only the
  * chart's metric or grouping changes, so none of them is drawn again for that: on five years it is most of the work.
  */
 interface Basis {
@@ -197,7 +196,6 @@ const Chart = memo(function Chart({ basis, charted }: { basis: Basis; charted: C
 /** Everything under it, whatever it charts. */
 const UnderChart = memo(function UnderChart({ basis, room }: { basis: Basis; room: CardRoom }) {
   const { range, version } = basis;
-  const { from, to } = range;
   return (
     <>
       <div className="sectionhead">
@@ -208,12 +206,7 @@ const UnderChart = memo(function UnderChart({ basis, room }: { basis: Basis; roo
       <CardBoundary name="stats">
         <MonthsPanel version={version} today={today()} onMonth={openMonth} />
       </CardBoundary>
-      <CardBoundary name="stats">
-        <WeekdaysPanel from={from} to={to} onChart={chartMetric} />
-      </CardBoundary>
-      <CardBoundary name="correlations">
-        <CorrelationsPanel from={from} to={to} version={version} />
-      </CardBoundary>
+      <Patterns version={version} today={today()} onChart={chartMetric} />
     </>
   );
 });

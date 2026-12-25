@@ -68,6 +68,15 @@
       "5_other": "{{count}} sábados",
       "6_one": "{{count}} domingo",
       "6_other": "{{count}} domingos"
+    },
+    "many": {
+      "0": "lunes",
+      "1": "martes",
+      "2": "miércoles",
+      "3": "jueves",
+      "4": "viernes",
+      "5": "sábados",
+      "6": "domingos"
     }
   },
   "status": {
@@ -666,19 +675,78 @@
     },
     "foot": "En una nota de 0 a 10, lleno es 10. En un sí o no, lleno es todos los días. En una cantidad sin máximo, como las horas, lleno es tu momento más alto del año."
   },
+  "patterns": {
+    "heading": "Tus patrones",
+    "hint": "Necesitan muchos días, así que tienen su propio rango.",
+    "range": "Rango de tus patrones"
+  },
   "weekdays": {
     "heading": "Por día de la semana",
-    "hint": "La media de cada métrica en cada día de la semana",
-    "cell": "{{name}} {{on}}: {{v}} de media en {{days}}",
-    "cellFew": "{{name}} {{on}}: menos de 2 días registrados",
-    "highest": "ha sido más alto {{on}} hasta ahora: {{v}} frente a {{avg}} en general ({{days}}).",
-    "lowest": "ha sido más bajo {{on}} hasta ahora: {{v}} frente a {{avg}} en general ({{days}}).",
-    "mostCommon": "ha sido más habitual {{on}} hasta ahora: {{v}} frente a {{avg}} en general ({{days}}).",
-    "leastCommon": "ha sido menos habitual {{on}} hasta ahora: {{v}} frente a {{avg}} en general ({{days}}).",
+    "metric": "Métrica",
+    "show": "Mostrar",
+    "shows": {
+      "chance": "Frecuencia",
+      "average": "Media"
+    },
+    "say": {
+      "goal": "{{name}}: {{what}} {{tail}}.",
+      "yes": "Dijiste que sí a {{name}} {{tail}}.",
+      "word": "Respondiste «{{word}}» a {{name}} {{tail}}.",
+      "without": "Pasaste sin {{name}} {{tail}}.",
+      "level": "{{name}} estuvo por encima de «{{level}}» {{tail}}.",
+      "above": "{{name}} estuvo por encima de tu media, {{v}}, {{tail}}.",
+      "aboveADay": "{{name}} estuvo por encima de tu media, {{v}} al día, {{tail}}.",
+      "some": "Hubo algo de {{name}} {{tail}}.",
+      "amount": "{{name}}: lo más alto, los {{best}}, con {{high}} de media; lo más bajo, los {{worst}}, con {{low}}.",
+      "flat": "{{name}}: {{v}} de media, sea cual sea el día de la semana."
+    },
+    "tail": {
+      "two": "el {{high}} de los {{best}} y el {{low}} de los {{worst}}",
+      "one": "el {{high}} de los {{best}}",
+      "same": "el {{high}} de los días, sea cual sea el día de la semana"
+    },
+    "sure": {
+      "clear": "Un hábito claro: {{how}}. {{days}} registrados.",
+      "probable": "Probablemente un hábito: {{how}}. {{days}} registrados.",
+      "alike": "Los días se parecen bastante. {{days}} registrados.",
+      "few": "Aún son pocos para fiarse: {{count}} de un mismo día de la semana como mucho, y hacen falta {{need}}."
+    },
+    "more": "más a menudo {{on}}",
+    "less": "menos a menudo {{on}}",
+    "ofDays": "{{done}} de {{count}} días",
+    "few": "menos de 2 días registrados",
+    "says": "{{day}}: {{what}}",
+    "overDays": "{{v}} de media en {{days}}",
+    "onlyLogged": "solo {{days}} registrados",
+    "asAnyDay": "como cualquier día",
+    "pointsMore_one": "{{count}} punto más que de costumbre",
+    "pointsMore_other": "{{count}} puntos más que de costumbre",
+    "pointsLess_one": "{{count}} punto menos que de costumbre",
+    "pointsLess_other": "{{count}} puntos menos que de costumbre",
+    "dotted": "Línea de puntos: tu media en cualquier día, {{v}}.",
+    "foot": "Las barras empiezan en {{v}}, no en cero.",
+    "press": "Pulsa una barra para ver ese día.",
+    "habits": "Tus hábitos más claros por día de la semana",
+    "habitsHint": "De todas tus métricas, primero los más seguros.",
+    "noHabit": "Ninguno por ahora. En todas las métricas los días de la semana se parecen demasiado, o son pocos, para llamarlo hábito.",
+    "your": "Tus {{day}}",
+    "yourHint": "Cada cuánto pasa cada cosa ese día, primero las que más cambian.",
+    "compareAll": "Comparar todas las métricas",
+    "hideAll": "Ocultar las demás métricas",
+    "showName": "Ver {{name}} en las barras",
     "early": "Con solo {{weeks}} de datos, un día inusual puede mover mucho la media de un día de la semana: tómalas como primeras pistas.",
-    "read": "Las celdas más oscuras son los días de la semana más altos de esa métrica; los hábitos de sí/no muestran el porcentaje de días hechos. Haz clic en un nombre para verlo en el gráfico.",
-    "needMore_one": "{{part}}: falta {{count}} semana más en este rango.",
-    "needMore_other": "{{part}}: faltan {{count}} semanas más en este rango."
+    "read": "Las celdas más oscuras son los días de la semana más altos de esa métrica; los hábitos de sí/no muestran el porcentaje de días hechos. Pulsa un nombre para verlo en las barras.",
+    "readChance": "Cada cuánto pasa cada cosa en cada día. Las celdas más oscuras son los días de la semana más altos de esa métrica. Pulsa un nombre para verlo en las barras.",
+    "needMore_one": "{{part}}: falta {{count}} semana más.",
+    "needMore_other": "{{part}}: faltan {{count}} semanas más.",
+    "nothingFor": "No hay nada registrado de {{name}} en este rango.",
+    "it": {
+      "without": "sin ello",
+      "level": "por encima de «{{level}}»",
+      "average": "sobre la media"
+    },
+    "itSays": "{{it}}: {{what}}",
+    "maybe": "{{how}}, probablemente"
   },
   "ring": {
     "idealSoFar": "En el ideal por ahora",

@@ -9,7 +9,7 @@ import { listDays } from '../util';
 import { daysChange, deltaOf, sparkOf, splitMain } from './cards';
 import { statsLog } from './fixtures';
 import { previousRange, shownRange, type RangeChoice } from './range';
-import { weekdays } from './weekdays';
+import { barsOf, gridCells, weekdays } from './weekdays';
 
 const TODAY = '2026-12-08'; // a Tuesday
 const shown = (key: string): Shown => shownOf(defOf(key), TODAY)!;
@@ -79,26 +79,20 @@ test('the Logging card: its change in days', () => {
 });
 
 test('by weekday: the share of days done, shaded within the row, and the weekday that stands out', () => {
-  const w = weekdays('2026-11-02', '2026-12-07')!;
-  const gym = w.groups.flatMap((g) => g.rows).find((r) => r.s.key === metricId('gym'))!;
-  expect(gym.cells.map((c) => c.text)).toEqual(['100%', '0%', '0%', '100%', '0%', '0%', '0%']);
-  expect(gym.cells[0]).toMatchObject({ shade: 1, title: 'Gym on Mondays: 100% on average over 6 days' });
-  expect(gym.cells[1]?.shade).toBe(0);
-  expect(w.notes.find((n) => n.s.key === metricId('gym'))?.text).toBe(
-    'has been most common on Mondays so far: 100% against 31% overall (6 Mondays).',
-  );
-  expect(w.hint).toBe(
-    "Darker cells are that metric's higher weekdays; yes/no habits show the share of days done. Click a name to chart it.",
-  );
-  expect(weekdays(TODAY, TODAY)).toBeNull();
+  const gym = weekdays('2026-11-02', '2026-12-07').rows.find((r) => r.s.key === metricId('gym'))!;
+  const cells = gridCells(gym, 'average');
+  expect(cells.map((c) => c.text)).toEqual(['100%', '0%', '0%', '100%', '0%', '0%', '0%']);
+  expect(cells[0]).toMatchObject({ shade: 1, title: 'Gym · Mondays: 100% on average over 6 days' });
+  expect(cells[1]?.shade).toBe(0);
+  expect(gym.habit).toMatchObject({ i: 0, more: true, sure: 'probable' });
+  expect(weekdays(TODAY, TODAY).weeks).toBeLessThan(2);
 });
 
 test('the chart’s weeks run Monday to Sunday, and By weekday counts each day under its own', () => {
   const keys = (from: string, to: string) => bucketsOf(from, to, 'week').map((b) => b.key);
   expect(keys('2026-12-05', TODAY)).toEqual(['2026-11-30', '2026-12-07']); // Sat, Sun | Mon, Tue
-  const w = weekdays('2026-11-02', '2026-12-07')!;
-  const gym = w.groups.flatMap((g) => g.rows).find((r) => r.s.key === metricId('gym'))!;
-  expect(gym.cells[0]?.title).toBe('Gym on Mondays: 100% on average over 6 days');
+  const gym = weekdays('2026-11-02', '2026-12-07').rows.find((r) => r.s.key === metricId('gym'))!;
+  expect(barsOf(gym, 'chance')[0]?.says).toBe('Mondays: 6 of 6 days, 100%');
 });
 
 test('a level named only with an emoji: the card’s count says it as it is', () => {

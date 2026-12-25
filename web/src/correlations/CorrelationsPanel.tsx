@@ -1,7 +1,7 @@
 // How your metrics move together: Same day / Next day, the findings worth reading first (Findings.tsx), the All pairs
 // grid (Matrix.tsx), and one pair explained in plain words with its chart (PairDetail.tsx). The rules are in pairs.ts,
 // maths.ts and words.ts; the picked pair and the lag are in selection.ts.
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { groupedDefs } from '../data';
 import { Summary } from '../components/Summary';
 import { t, useLanguage } from '../i18n';
@@ -30,6 +30,7 @@ const pick = (c: Cell, scroll: boolean) => {
 export function CorrelationsPanel({ from, to, version }: { from: string; to: string; version: number }) {
   const { pair, lag } = useSyncExternalStore(subscribeCorr, getCorr);
   const language = useLanguage();
+  const [grid, setGrid] = useState(false);
 
   // Every pair is measured once per range, log, lag and language; picking a pair only changes what is explained.
   const all = useMemo(() => {
@@ -82,13 +83,16 @@ export function CorrelationsPanel({ from, to, version }: { from: string; to: str
       <div id="corr-findings" className="stack tight">
         {all.findings && <FindingList findings={all.findings} cols={all.cols} lag={lag} sel={sel} pick={pick} />}
       </div>
-      <details className="allpairs">
+      <details className="allpairs" onToggle={(e) => setGrid(e.currentTarget.open)}>
         <Summary>
           {t('corr.allPairs')} <span className="hint">{t('corr.allPairsHint')}</span>
         </Summary>
-        <div className="scroll" id="corr-matrix">
-          <PairMatrix ms={all.ms} cells={all.cells} lag={lag} sel={sel} pick={pick} />
-        </div>
+        {/* Drawn once it is open: 200 metrics are 20,000 squares, and the rest of Stats would wait for them. */}
+        {grid ? (
+          <div className="scroll" id="corr-matrix">
+            <PairMatrix ms={all.ms} cells={all.cells} lag={lag} sel={sel} pick={pick} />
+          </div>
+        ) : null}
       </details>
       <div id="corr-detail" className="corrdetail">
         <PairDetail cell={sel} cols={all.cols} lag={lag} />

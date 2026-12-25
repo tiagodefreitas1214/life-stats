@@ -48,7 +48,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.8b** Amounts: the cards
 - [x] **S2.8c** Amounts: the main chart
 - [x] **S2.9** Months at a glance
-- [ ] **S2.10** By weekday
+- [x] **S2.10** By weekday
 - [ ] **S2.11a** How your metrics move together: the links
 - [ ] **S2.11b** How your metrics move together: the chosen pair
 - [ ] **S2.12** The end: pictures in the README, the whole suite, the speed
@@ -628,6 +628,32 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **A row is worked out when it is about to be seen.** With 200 metrics a year is 2,400 cells.
 - **An incomplete month in light** has white dashes on a cell with a goal, as in dark, and grey ones on the water.
 
+**S2.10, By weekday**
+
+- **A heading over the last two parts, “Your patterns”,** as in the working sketch, with their one range: 3 months, 6 months
+  or All. It isn’t kept in the address, and it starts at All each time the app opens. Both parts are worked out after the top
+  of the page shows.
+- **The grid of all pairs is drawn when you open it.** It was drawn hidden, and with 200 metrics it is 20,000 squares, which
+  held up the page. With 200 metrics Stats now opens in 2.2 s instead of 3.3 s, and a new range takes 0.3 s instead of 1.2 s.
+- **It opens on the metric with the clearest habit,** so the first sentence says something. Once you pick one, it stays.
+- **The sentences are the same for every metric,** because the app can’t know the verb of a metric you make: “You said yes to
+  Exercise on…”, “Water was 2.3 L or more on…”, “You went without Alcohol on…”, “There was some German study on…”.
+- **A goal for each day is today’s goal, for every day of the range,** also before it was set. It is one rule for the seven
+  days and the sentence says it. It isn’t a result, so it can differ from “goal met”, which judges each day by the goal it had.
+- **The lists say what a chance is of** when it isn’t “done”: “without it: less often on Sundays”.
+- **The exact chance has to be small too.** 3.5 and 2.6 are standard errors, and with something rare two or three days by
+  chance go that far: 23 rare habits gave a false “clear habit” in 11% of the runs. So the exact chance of so many days must
+  also be as small as those two marks mean. With it, it is about 2% in every case tried. No new number: it is the same two
+  marks, checked in another way.
+- **The bright bar** is the weekday of the habit, which can be a low one, and the highest when there is none.
+- **An average’s bars don’t start at zero,** but a fifth under the lowest weekday, as in the sketch; from zero, 7 and 8 hours of
+  sleep look the same. The line under them says where they start. A total starts at zero, and below zero it hangs.
+- **“Compare every metric” follows the switch:** the average, which is the grid of before, or the chance. A name shows that
+  metric in the bars, as in the sketch, and a button beside it opens it in the main chart, which is what the name did.
+- **The notes over the old grid are gone** (“has been highest on Mondays”): the sentence, the habits and the bars say it, with
+  a stricter mark.
+- **The lists leave archived metrics out;** the bars and the grid have them, with their mark.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -719,6 +745,19 @@ Each step adds its lines here as it is merged. How to start is under “To check
 6. Press any cell: the main chart opens on that metric and that month.
 7. On a phone, or in a narrow window, it opens on the month still running. Move it sideways: the names stay.
 8. With more than a year of days (`?demo-days=700`), the arrows beside the title go to the other years.
+
+**By weekday (S2.10)**
+
+1. In Stats, go down to Your patterns. Press Week at the top of the page: nothing in it changes. Press 3 months in its own
+   range: it does.
+2. Read the sentence and compare it with the bars. 38% should look like 38% of the pale column.
+3. Press Tue: the list beside it becomes Your Tuesdays, and the line under the bars says how many Tuesdays. Press it again and
+   the habits are back.
+4. Press a habit in the list: its bars show, and its weekday is the bright one.
+5. Choose Alcohol: the sentence says “You went without Alcohol”. Choose Water: it says how much counts.
+6. Press Average with Sleep chosen: the line under the bars says where they start.
+7. Press Compare every metric, in Chance and in Average. Press a name: it shows in the bars.
+8. Point at a bar: a label with its days. With the keyboard, Tab goes from bar to bar and Enter opens one.
 
 ## To check by hand, session 1
 

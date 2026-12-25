@@ -25,6 +25,12 @@ beforeEach(() => {
 
 const draw = () => render(<CorrelationsPanel from={FROM} to={TO} version={1} />);
 const detail = () => document.getElementById('corr-detail')!;
+/** Opens the grid of all pairs; jsdom says a <details> was opened only later. */
+function openGrid() {
+  const all = document.querySelector<HTMLDetailsElement>('details.allpairs')!;
+  all.open = true;
+  fireEvent(all, new Event('toggle'));
+}
 
 test('the findings come by direction, and the clearest pair is explained', () => {
   draw();
@@ -52,6 +58,8 @@ test('a finding picks its pair, explains it with a scatter, and goes into the ad
 
 test('a square of the grid picks its pair; a yes/no habit is drawn as rows of dots', () => {
   draw();
+  expect(document.querySelector('.corrcell')).toBeNull(); // drawn once it is opened: many metrics are many squares
+  openGrid();
   fireEvent.click(screen.getByRole('button', { name: /^Sleep × Gym: / }));
   expect(getCorr().pair).toEqual([id('sleep'), id('gym')]);
   expect(within(detail()).getByRole('img', { name: 'Sleep on days with and without Gym' })).toBeTruthy();
@@ -60,6 +68,7 @@ test('a square of the grid picks its pair; a yes/no habit is drawn as rows of do
 
 test('a pair that never changed, or with too few days, says so', () => {
   draw();
+  openGrid();
   fireEvent.click(screen.getByRole('button', { name: /^Sleep × Coffee: / }));
   expect(detail().textContent).toContain('Coffee was the same on every one of these days');
   fireEvent.click(screen.getByRole('button', { name: /^Sleep × Screen time: / }));
@@ -68,6 +77,7 @@ test('a pair that never changed, or with too few days, says so', () => {
 
 test('Next day compares each metric with the others the day after', () => {
   draw();
+  openGrid();
   const next = within(screen.getByRole('group', { name: 'Compare' })).getByRole('button', { name: 'Next day' });
   fireEvent.click(next);
   expect(next.getAttribute('aria-pressed')).toBe('true');

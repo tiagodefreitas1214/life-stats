@@ -64,7 +64,7 @@ export async function useSettings(page: Page, settings: Record<string, string>) 
 
 /** Stats' range by its name ("Week", "All"), or its chart's grouping ("Day"), as radio buttons. */
 export const range = (page: Page, name: string) =>
-  page.getByRole('radiogroup', { name: 'Range' }).getByRole('radio', { name, exact: true });
+  page.getByRole('radiogroup', { name: 'Range', exact: true }).getByRole('radio', { name, exact: true });
 export const groupBy = (page: Page, name: string) =>
   page.getByRole('radiogroup', { name: 'Group by' }).getByRole('radio', { name, exact: true });
 /** The main chart, a slider over its days, weeks or months: a line, or a calendar of dots. */

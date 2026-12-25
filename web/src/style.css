@@ -3623,9 +3623,225 @@ button.mcell {
   height: 12px;
 }
 
-/* stats: by weekday */
+/* stats: the last two parts, over a range of their own (Patterns.tsx) */
+.patterns-head {
+  align-items: center;
+  margin-block: 4px 0;
+}
+.patterns-head > div:first-child {
+  flex: 1 1 260px;
+}
+
+/* stats: by weekday (WeekdaysPanel.tsx) */
+.wd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.wd-head h2 {
+  flex: 1 1 200px;
+}
+.wd-say {
+  margin: 6px 0 -8px;
+  font-size: calc(22px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.wd-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+}
+.wd-chart {
+  position: relative;
+  flex: 999 1 420px;
+  min-width: 0;
+}
+.wd-chart .hint {
+  margin: 0;
+}
+/* The bars are --wd high; over them, room for a number, and under them the weekday's name. */
+.wd-bars {
+  --wd: 178px;
+  --wd-name: calc(14px + 18px * var(--text-scale));
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(4px, 1.2cqi, 10px);
+  margin-bottom: 6px;
+}
+.wd-day {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--quiet);
+  cursor: pointer;
+}
+.wd-column {
+  position: relative;
+  width: 100%;
+  max-width: 74px;
+  height: calc(var(--wd) + 8px + 24px * var(--text-scale));
+}
+/* The pale column is 100%: a chance of 83% looks like 83%. */
+.wd-bars[data-full] .wd-column::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--wd);
+  border-radius: 14px;
+  background: var(--box-sum);
+}
+.wd-bar {
+  position: absolute;
+  inset: auto 0 calc(var(--wd) * var(--at));
+  height: max(4px, calc(var(--wd) * var(--share)));
+  border-radius: 14px;
+  transition:
+    height 0.5s var(--ease),
+    bottom 0.5s var(--ease);
+}
+.wd-day[data-bright] .wd-bar {
+  background: var(--lit);
+  box-shadow: var(--lit-shadow);
+}
+.wd-v {
+  position: absolute;
+  inset: auto -6px calc(var(--wd) * var(--at) + 5px);
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Over the dotted line, which is under the number and not through it. */
+.wd-v > span {
+  position: relative;
+  z-index: 1;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--card);
+}
+.wd-bars[data-full] .wd-v > span {
+  background: var(--box-sum);
+}
+.wd-name {
+  height: var(--wd-name);
+  padding-top: 8px;
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 500;
+}
+.wd-day:is([data-bright], :hover) {
+  color: var(--text);
+}
+.wd-day[data-bright] .wd-name {
+  font-weight: 600;
+}
+.wd-any {
+  position: absolute;
+  inset: auto 0 calc(var(--wd-name) + var(--wd) * var(--at));
+  border-top: 2px dotted var(--text);
+  opacity: 0.75;
+  pointer-events: none;
+  transition: bottom 0.5s var(--ease);
+}
+.wd-list {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.wd-list h3 {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+}
+.wd-list > .hint {
+  margin: 0 0 6px;
+}
+.wd-list ul {
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+.wd-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--text);
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.wd-item:is(:hover, [aria-pressed='true']) {
+  background: var(--control);
+}
+.wd-item > svg {
+  flex: none;
+  width: calc(19px * var(--text-scale));
+  height: calc(19px * var(--text-scale));
+  color: var(--cat);
+}
+.wd-item > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wd-item b {
+  display: block;
+  font-weight: 600;
+}
+.wd-item strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* The name in it can be longer than a phone is wide. */
+.wd-foot .btn {
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.wd-grid {
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .wd-head > .pick,
+  .wd-head > .segment {
+    flex: 1 1 100%;
+  }
+  .wd-v {
+    font-size: calc(12px * var(--text-scale));
+  }
+  .wd-v > span {
+    padding: 0 1px;
+  }
+  .wd-bar,
+  .wd-bars[data-full] .wd-column::before {
+    border-radius: 11px;
+  }
+}
+/* every metric on every weekday */
 table.weekdays {
-  border-spacing: 3px;
+  width: 100%;
 }
 table.weekdays thead th.wkend {
   color: var(--text);

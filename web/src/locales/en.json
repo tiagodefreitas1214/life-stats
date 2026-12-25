@@ -68,6 +68,15 @@
       "5_other": "{{count}} Saturdays",
       "6_one": "{{count}} Sunday",
       "6_other": "{{count}} Sundays"
+    },
+    "many": {
+      "0": "Mondays",
+      "1": "Tuesdays",
+      "2": "Wednesdays",
+      "3": "Thursdays",
+      "4": "Fridays",
+      "5": "Saturdays",
+      "6": "Sundays"
     }
   },
   "status": {
@@ -666,19 +675,78 @@
     },
     "foot": "In a rating from 0 to 10, full is 10. In a yes or no, full is every day. In an amount with no upper limit, such as hours, full is your highest point of the year."
   },
+  "patterns": {
+    "heading": "Your patterns",
+    "hint": "These need many days, so they keep their own range.",
+    "range": "Range for your patterns"
+  },
   "weekdays": {
     "heading": "By weekday",
-    "hint": "Each metric's average on each day of the week",
-    "cell": "{{name}} {{on}}: {{v}} on average over {{days}}",
-    "cellFew": "{{name}} {{on}}: fewer than 2 days logged",
-    "highest": "has been highest {{on}} so far: {{v}} against {{avg}} overall ({{days}}).",
-    "lowest": "has been lowest {{on}} so far: {{v}} against {{avg}} overall ({{days}}).",
-    "mostCommon": "has been most common {{on}} so far: {{v}} against {{avg}} overall ({{days}}).",
-    "leastCommon": "has been least common {{on}} so far: {{v}} against {{avg}} overall ({{days}}).",
+    "metric": "Metric",
+    "show": "Show",
+    "shows": {
+      "chance": "Chance",
+      "average": "Average"
+    },
+    "say": {
+      "goal": "{{name}} was {{what}} {{tail}}.",
+      "yes": "You said yes to {{name}} {{tail}}.",
+      "word": "You answered “{{word}}” to {{name}} {{tail}}.",
+      "without": "You went without {{name}} {{tail}}.",
+      "level": "{{name}} was above “{{level}}” {{tail}}.",
+      "above": "{{name}} was above your average, {{v}}, {{tail}}.",
+      "aboveADay": "{{name}} was above your average, {{v}} a day, {{tail}}.",
+      "some": "There was some {{name}} {{tail}}.",
+      "amount": "{{name}} is highest on {{best}}, {{high}} on average, and lowest on {{worst}}, {{low}}.",
+      "flat": "{{name}} is {{v}} on average, whatever the weekday."
+    },
+    "tail": {
+      "two": "on {{high}} of {{best}}, and on {{low}} of {{worst}}",
+      "one": "on {{high}} of {{best}}",
+      "same": "on {{high}} of days, whatever the weekday"
+    },
+    "sure": {
+      "clear": "A clear habit: {{how}}. {{days}} logged.",
+      "probable": "Probably a habit: {{how}}. {{days}} logged.",
+      "alike": "The days are quite alike. {{days}} logged.",
+      "few": "Too few to trust yet: {{count}} of a weekday at most, and it takes {{need}}."
+    },
+    "more": "more often {{on}}",
+    "less": "less often {{on}}",
+    "ofDays": "{{done}} of {{count}} days",
+    "few": "fewer than 2 days logged",
+    "says": "{{day}}: {{what}}",
+    "overDays": "{{v}} on average over {{days}}",
+    "onlyLogged": "only {{days}} logged",
+    "asAnyDay": "as on any day",
+    "pointsMore_one": "{{count}} point more than usual",
+    "pointsMore_other": "{{count}} points more than usual",
+    "pointsLess_one": "{{count}} point less than usual",
+    "pointsLess_other": "{{count}} points less than usual",
+    "dotted": "Dotted line: your average on any day, {{v}}.",
+    "foot": "The bars start at {{v}}, not at zero.",
+    "press": "Press a bar to see that day.",
+    "habits": "Your clearest weekday habits",
+    "habitsHint": "Out of all your metrics, the surest first.",
+    "noHabit": "None yet. In every metric the weekdays are too alike, or too few, to call it a habit.",
+    "your": "Your {{day}}",
+    "yourHint": "How often each thing happens that day, the ones that change most first.",
+    "compareAll": "Compare every metric",
+    "hideAll": "Hide the other metrics",
+    "showName": "Show {{name}} in the bars",
     "early": "With only {{weeks}} of data, one unusual day can move a weekday average a lot — read these as early hints.",
-    "read": "Darker cells are that metric's higher weekdays; yes/no habits show the share of days done. Click a name to chart it.",
-    "needMore_one": "{{part}} needs {{count}} more week in this range.",
-    "needMore_other": "{{part}} needs {{count}} more weeks in this range."
+    "read": "Darker cells are that metric's higher weekdays; yes/no habits show the share of days done. Press a name to see it in the bars.",
+    "readChance": "How often each thing happens on each day. Darker cells are that metric's higher weekdays. Press a name to see it in the bars.",
+    "needMore_one": "{{part}} needs {{count}} more week.",
+    "needMore_other": "{{part}} needs {{count}} more weeks.",
+    "nothingFor": "Nothing logged for {{name}} in this range.",
+    "it": {
+      "without": "without it",
+      "level": "above “{{level}}”",
+      "average": "above average"
+    },
+    "itSays": "{{it}}: {{what}}",
+    "maybe": "{{how}}, probably"
   },
   "ring": {
     "idealSoFar": "At the ideal so far",

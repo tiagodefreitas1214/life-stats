@@ -460,6 +460,10 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
       const pairs = Array.from({ length: 12 }, (_, i) => [ids[(i * 5) % ids.length]!, ids[(i * 7 + 3) % ids.length]!]);
       act(() => pickPair(pairs[0]![0]!, pairs[0]![1]!));
       act(() => chooseLag(lag));
+      const grid = document.querySelector<HTMLDetailsElement>('details.allpairs')!;
+      grid.open = true;
+      act(() => void fireEvent(grid, new Event('toggle')));
+      expect(document.querySelector('.corrcell')).not.toBeNull();
       for (const [a, b] of pairs.slice(1)) act(() => pickPair(a!, b!));
       expect(document.querySelectorAll('.statcard').length).toBeGreaterThan(0);
     });
