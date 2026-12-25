@@ -46,6 +46,40 @@ const unnamed = (page: Page, scope: string) =>
   }, scope);
 
 /**
+ * The controls with the browser's own look: its border, corners and fill, as a bare one of the same kind has them in
+ * this mode. Ticks and dots of a choice are the browser's on purpose, in the main colour.
+ */
+const bare = (page: Page, scope: string) =>
+  page.evaluate((scope) => {
+    const look = (el: Element) => {
+      const s = getComputedStyle(el);
+      return [s.borderStyle, s.borderWidth, s.borderRadius, s.backgroundColor, s.backgroundImage].join(' ');
+    };
+    const root = document.querySelector(scope) ?? document.body;
+    const kinds =
+      'button, select, textarea, input:not([type=hidden], [type=radio], [type=checkbox], [type=range], [type=file])';
+    const plain = new Map<string, string>();
+    const plainOf = (el: Element) => {
+      const kind = el.tagName + (el.getAttribute('type') ?? '');
+      if (!plain.has(kind)) {
+        const one = document.createElement(el.tagName);
+        if (el.getAttribute('type')) one.setAttribute('type', el.getAttribute('type')!);
+        one.style.setProperty('all', 'revert');
+        root.append(one);
+        plain.set(kind, look(one));
+        one.remove();
+      }
+      return plain.get(kind);
+    };
+    return [...root.querySelectorAll<HTMLElement>(kinds)]
+      .filter((el) => el.checkVisibility() && look(el) === plainOf(el))
+      .map(
+        (el) =>
+          `${el.tagName.toLowerCase()}.${el.className} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}"`,
+      );
+  }, scope);
+
+/**
  * The controls that something else covers: a press on their middle would land on it. Each is scrolled to first, as a
  * person does. A control drawn by its label (a chip, a switch) is pressed on the label, and the side of a card that
  * turns is pressed anywhere, so its middle may be another button's.
@@ -110,6 +144,7 @@ async function check(page: Page, what: string, scope = 'body') {
   expect(await sideways(page), `${what}: nothing sideways`).toEqual([]);
   expect(await unnamed(page, scope), `${what}: every control has a name`).toEqual([]);
   expect(await covered(page, scope), `${what}: nothing is over a control`).toEqual([]);
+  expect(await bare(page, scope), `${what}: no control has the browser's own look`).toEqual([]);
 }
 
 /** The buttons at the foot of the open dialog are in the window, whatever its height. */
@@ -176,6 +211,17 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
     await menu('Energy').click();
     await page.getByRole('button', { name: item, exact: true }).click();
     await seen(what);
+    // The questions these two ask in their place, once something calls for one.
+    if (item === 'Edit') {
+      await dialog.getByRole('button', { name: '3 Goal' }).click();
+      await dialog.getByRole('radio', { name: /^Stay under/ }).check();
+      await expect(dialog.getByRole('button', { name: /^Change to / }).first()).toBeVisible();
+      await seen('the goal screen, asking which way is good');
+    } else if (item === 'History') {
+      await dialog.getByRole('button', { name: /^Undo the change of/ }).first().click(); // prettier-ignore
+      await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
+      await seen('History, asking before an Undo');
+    }
     await close();
   }
 

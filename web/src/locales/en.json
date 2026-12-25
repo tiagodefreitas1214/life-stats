@@ -2030,10 +2030,10 @@
     "line": "This is the demo: made-up days.",
     "start": "Start my own",
     "question": "Start your own log?",
-    "questionText": "This removes the demo, and every change you made in it, and opens an empty log.",
-    "exportFirst": "Export everything first",
-    "exportHint": "If you logged anything of your own in the demo, export it first: the file keeps it, and you can import it later.",
-    "confirm": "Start my own",
+    "questionText": "This deletes the demo, with any change you made in it, and opens an empty log.",
+    "exportFirst": "Save a copy",
+    "exportHint": "Did you log anything of your own in the demo? Save a copy first.",
+    "confirm": "Delete and start",
     "failed": "Not done: {{message}}"
   }
 }

@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
+import { Button } from '../parts/Button';
 import { weekdayAbbr, WEEKDAYS } from '../util';
 import { Choice, Field, FieldProblems, inputId, Switch, TextBox, type Problems } from './fields';
 import {
@@ -94,12 +95,10 @@ function Questions({ form, change }: Pick<ScreenProps, 'form' | 'change'>) {
             {t('editor.goal.betterQuestion', { better: way(form.better), goal: way(better) })}
           </p>
           <div className="ed-actions">
-            <button type="button" onClick={() => change({ better })}>
-              {t('editor.goal.betterChange', { goal: way(better) })}
-            </button>
-            <button type="button" onClick={() => change({ betterKept: better })}>
+            <Button onClick={() => change({ better })}>{t('editor.goal.betterChange', { goal: way(better) })}</Button>
+            <Button onClick={() => change({ betterKept: better })}>
               {t('editor.goal.betterKeep', { better: way(form.better) })}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
@@ -109,12 +108,12 @@ function Questions({ form, change }: Pick<ScreenProps, 'form' | 'change'>) {
             {t('editor.goal.summaryQuestion', { summary: sum(form.summary), goal: sum(summary) })}
           </p>
           <div className="ed-actions">
-            <button type="button" onClick={() => change({ summary })}>
+            <Button onClick={() => change({ summary })}>
               {t('editor.goal.summaryChange', { goal: sum(summary) })}
-            </button>
-            <button type="button" onClick={() => change({ summaryKept: summary })}>
+            </Button>
+            <Button onClick={() => change({ summaryKept: summary })}>
               {t('editor.goal.summaryKeep', { summary: sum(form.summary) })}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}

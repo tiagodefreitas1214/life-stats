@@ -47,7 +47,7 @@ export interface PlanInput {
   months: readonly { start: number; end: number; v: number | null }[];
 }
 
-export type Tone = 'main' | 'ideal' | 'text';
+export type Tone = 'main' | 'ideal' | 'compared';
 
 export interface Zone {
   x0: number;
@@ -151,7 +151,7 @@ export function linePlan(o: PlanInput): LinePlan {
           .slice(1)
           .map((r, i) => smooth([runs[i]!.at(-1)!, r[0]!]))
           .join('');
-    const tone: Tone = k ? 'text' : 'main';
+    const tone: Tone = k ? 'compared' : 'main';
     const zones = alone && s.zoned ? zonesOf(s.goals, (v) => y(k, v), edge, H) : [];
     return {
       d: long.map(smooth).join(''),

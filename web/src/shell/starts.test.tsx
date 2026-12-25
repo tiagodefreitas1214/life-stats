@@ -46,14 +46,14 @@ test('"Start my own" asks once; Cancel changes nothing, and yes empties the demo
   fireEvent.click(screen.getByRole('button', { name: 'Start my own' }));
   let dialog = screen.getByRole('dialog');
   expect(within(dialog).getByRole('heading', { name: 'Start your own log?' })).toBeTruthy();
-  expect(within(dialog).getByRole('button', { name: 'Export everything first' })).toBeTruthy();
+  expect(within(dialog).getByRole('button', { name: 'Save a copy' })).toBeTruthy();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect((await readInfo(db))?.origin).toBe('demo');
 
   fireEvent.click(screen.getByRole('button', { name: 'Start my own' }));
   dialog = screen.getByRole('dialog');
-  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Start my own' })));
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Delete and start' })));
   await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   const info = await readInfo(db);
   expect(info?.origin).toBe('new');
@@ -67,7 +67,7 @@ test('on a database that is not the demo, "Start my own" says why and reloads no
   render(<DemoLine reload={reload} />);
   fireEvent.click(screen.getByRole('button', { name: 'Start my own' }));
   const dialog = screen.getByRole('dialog');
-  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Start my own' })));
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Delete and start' })));
   await vi.waitFor(() => expect(within(dialog).getByRole('status').textContent).toMatch(/^Not done: Only the demo/));
   expect(reload).not.toHaveBeenCalled();
   expect((await readInfo(db))?.origin).toBe('user');

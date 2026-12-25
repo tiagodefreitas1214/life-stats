@@ -6,6 +6,7 @@ import { metricLog, putMetric, repository, today as todayOf } from '../data';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import type { MetricDef } from '../metrics/defs';
+import { Button } from '../parts/Button';
 import { MetricRefused } from '../repository/edit';
 import type { MetricChange } from '../repository/types';
 import { useStore } from '../useStore';
@@ -222,13 +223,13 @@ function UndoQuestion({ change, def, open, onCancel, onUndone }: UndoProps) {
       ) : null}
       <div className="hist-actions">
         {refused ? null : (
-          <button ref={first} className="primary" type="button" disabled={busy} onClick={() => void confirm()}>
+          <Button ref={first} kind="main" saving={busy} onClick={() => void confirm()}>
             {busy ? t('common.saving') : t('history.undoConfirm')}
-          </button>
+          </Button>
         )}
-        <button ref={refused ? first : undefined} type="button" onClick={onCancel}>
+        <Button ref={refused ? first : undefined} onClick={onCancel}>
           {t('common.cancel')}
-        </button>
+        </Button>
       </div>
     </div>
   );

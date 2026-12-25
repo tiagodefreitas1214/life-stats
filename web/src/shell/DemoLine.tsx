@@ -4,6 +4,7 @@
 import { useRef, useState } from 'react';
 import { dataFiles } from '../backup/files';
 import { t } from '../i18n';
+import { Button } from '../parts/Button';
 import { exportNow } from '../settings/YourData';
 import { useModal } from '../components/useModal';
 
@@ -43,7 +44,7 @@ function StartOwnDialog({ onClose, reload }: { onClose: () => void; reload: () =
   return (
     <dialog
       ref={dialog}
-      className="editor deleting"
+      className="editor asking"
       aria-labelledby="demo-question"
       onCancel={(e) => {
         e.preventDefault();
@@ -53,29 +54,23 @@ function StartOwnDialog({ onClose, reload }: { onClose: () => void; reload: () =
       <div className="ed-body">
         <h2 id="demo-question">{t('demo.question')}</h2>
         <p>{t('demo.questionText')}</p>
-        <p className="del-export">
-          <button
-            type="button"
-            className="textbtn"
-            disabled={busy}
-            onClick={() => void exportNow('json').then(setStatus)}
-          >
+        <div className="copybox">
+          <p>{t('demo.exportHint')}</p>
+          <Button disabled={busy} onClick={() => void exportNow('json').then(setStatus)}>
             {t('demo.exportFirst')}
-          </button>
-        </p>
-        <p className="hint">{t('demo.exportHint')}</p>
+          </Button>
+        </div>
         <p className="hint" role="status">
           {status}
         </p>
       </div>
       <div className="ed-foot">
-        <button type="button" disabled={busy} onClick={onClose}>
+        <Button disabled={busy} onClick={onClose}>
           {t('common.cancel')}
-        </button>
-        <span className="spacer" />
-        <button type="button" className="danger" disabled={busy} onClick={() => void start()}>
+        </Button>
+        <Button kind="danger" saving={busy} onClick={() => void start()}>
           {t('demo.confirm')}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

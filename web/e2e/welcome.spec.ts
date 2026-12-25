@@ -64,7 +64,7 @@ test('the demo, then "Start my own": one question, and the welcome screen again'
   await expect(line).toBeVisible();
 
   await line.getByRole('button', { name: 'Start my own' }).click();
-  await dialog.getByRole('button', { name: 'Start my own' }).click();
+  await dialog.getByRole('button', { name: 'Delete and start' }).click();
   await expect(welcome(page, 'What would you like to understand?')).toBeVisible({ timeout: 60_000 });
   await expect(tabs(page)).toHaveCount(0);
   await expect(page.getByRole('note')).toHaveCount(0);

@@ -740,7 +740,7 @@
 :is(.ring, .ring-status)[data-state='missed'] {
   --state: var(--missed);
 }
-.ring svg:first-child {
+.ring svg:first-child:not(.in-place) {
   position: absolute;
   inset: 0;
   width: 100%;

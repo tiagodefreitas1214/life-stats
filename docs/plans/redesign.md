@@ -39,7 +39,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.1** The design in the repository
 - [x] **S2.2** Tests that don't disturb each other
 - [x] **S2.3** Faults of the page and the window: the bar under the mouse, a card pressed while it turns, the window's size
-- [ ] **S2.4** Faults of the look: buttons, fields, the second line, rows that cut their numbers, the calendar's numbers
+- [x] **S2.4** Faults of the look: buttons, fields, the second line, rows that cut their numbers, the calendar's numbers
 - [ ] **S2.5** A database from another version
 - [ ] **S2.6a** Answering on the Log: ratings and amounts
 - [ ] **S2.6b** Answering on the Log: levels and two words
@@ -482,6 +482,18 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **The app's window** opens as large as fits on the screen without the taskbar, up to 1280 × 860, and its smallest size
   shrinks with it. On a Full HD screen at 150% that is 1264 × 632.
 
+**S2.4, faults of the look**
+
+- **The question of the demo** (“Start your own log?”) is drawn as in `messages.jpg`, with its shorter words. “Export
+  everything first” is now “Save a copy”: the same file. On a phone it is a box in the middle, not a whole screen.
+- **The second of two metrics** has two shades in Green & amber, light: `#d4602a` for its line and `#b84d1e` for its words,
+  because the first reads at 3.8:1 on a card. In the other looks one shade does both. The numbers of each axis have the
+  colour of their line too.
+- **The line under a row's name wraps,** and an open row keeps the room of a second line, so nothing moves as its numbers
+  change.
+- **The numbers in the calendar of dots** are written only when every one fits.
+- **Fields changed only in dialogs** (the creator, History, Pause, Delete). Settings and Timeline are session 3.
+
 ## To check by hand, session 2
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
@@ -492,6 +504,14 @@ Each step adds its lines here as it is merged. How to start is under “To check
 2. In Stats, press a card, and at once press where “All” will be, before it has turned. It opens with every record.
 3. In the app (`npm run dev` in `desktop/`), with Windows at 150%, the window opens whole: its title above, and the foot of
    the page over the taskbar.
+
+**The look (S2.4)**
+
+1. At the top of the demo, press “Start my own”: a box with “Save a copy”, “Cancel” and “Delete and start”. Press Cancel.
+2. In Settings choose Spanish and the large text, and look at the Log on a phone: every line under a name shows whole.
+3. In Stats choose “Compare with…”, then try the four palettes in Settings. Each name has the colour of its line.
+4. In Stats, the icon of the “Logging” card is as large as the others.
+5. Create a metric: its fields have an outline you can see.
 
 ## To check by hand, session 1
 

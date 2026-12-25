@@ -173,12 +173,17 @@ for (const width of [360, 1280]) {
               .map((e) => e.outerHTML.slice(0, 80));
           });
         expect(await outside(), `${size}: ${name}`).toEqual([]);
-        // The line is one line, and the name keeps room enough to be read.
-        const { line, words } = await row.evaluate((el) => ({
-          line: el.querySelector('.line')?.getBoundingClientRect().height ?? 0,
-          words: el.querySelector('.words')!.getBoundingClientRect().width,
-        }));
-        expect(line, `${size}: the line of ${name}`).toBeLessThan(26);
+        // The line is whole, on as many lines as it needs, its state's word on one; and the name keeps room to be read.
+        const { cut, state, words } = await row.evaluate((el) => {
+          const line = el.querySelector('.line');
+          return {
+            cut: line ? line.scrollWidth > line.clientWidth || line.scrollHeight > line.clientHeight + 1 : false,
+            state: Math.max(0, ...[...el.querySelectorAll('.line-state')].map((s) => s.getBoundingClientRect().height)),
+            words: el.querySelector('.words')!.getBoundingClientRect().width,
+          };
+        });
+        expect(cut, `${size}: the line of ${name} is cut`).toBe(false);
+        expect(state, `${size}: the state's word of ${name}`).toBeLessThan(26);
         expect(words, `${size}: the room of ${name}`).toBeGreaterThan(80);
         const opener = row.locator('.answer [aria-expanded="false"]');
         if (!(await opener.count())) continue;
