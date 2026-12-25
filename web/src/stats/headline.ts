@@ -2,12 +2,22 @@
 // period before, and how the goal did in the range (stats.ts). Both say it from here, so they always agree.
 import { judgedOf, today } from '../data';
 import { t } from '../i18n';
-import { goalText, goalSummary, isAverage, statOf, type Shown } from '../stats';
+import type { Day } from '../model/types';
+import { goalText, goalSummary, isAverage, statOf, type GoalSummary, type Shown } from '../stats';
 import { plural, uncapital } from '../util';
 import { cardRing, type CardRing } from './cardRing';
 import { deltaOf, splitMain, type Delta } from './cards';
 import { rangeLabel, type Previous, type RangeShown } from './range';
 import type { Mark } from './read';
+
+/** How a goal did, for GoalHow: the goal in words, its numbers, and its colour, sign and word. */
+export interface GoalSaid {
+  text: string;
+  how: string;
+  /** `how` starts with the word itself ("Goal met in 3 of 3 weeks"), so only the sign goes before it. */
+  said: boolean;
+  mark: Mark | null;
+}
 
 export interface Headline {
   /** "7 h 20", "12", with what comes after it smaller: "of 24 days". */
@@ -18,25 +28,25 @@ export interface Headline {
   /** The same with the range's own words before it: "December 2026 · a day on average, over 23 days". */
   about: string;
   change: Delta | null;
-  /**
-   * The goal in words, how it went in the range, and its colour, sign and word; null without one. `said`: `how`
-   * starts with the word itself ("Goal met in 3 of 3 weeks"), so only the sign goes before it.
-   */
-  goal: { text: string; how: string; said: boolean; mark: Mark | null } | null;
+  /** How it went in the range; null without a goal. */
+  goal: GoalSaid | null;
   /** The goal's ring, for the card. */
   ring: CardRing | null;
 }
+
+/** How a goal went over some days, as every place of Stats says it. */
+export const goalSaid = (s: Shown, goal: GoalSummary, to: Day): GoalSaid => ({
+  text: goalText(s, goal.goal, goal.version, to),
+  how: goal.text,
+  said: goal.status === 'ok' && !goal.open && goal.text.startsWith(t('status.ok')),
+  mark: goal.open || goal.status !== 'neutral' ? { status: goal.status, open: goal.open, side: goal.side } : null,
+});
 
 export function headlineOf(s: Shown, range: RangeShown, prev: Previous | null): Headline {
   const { from, to } = range;
   const when = rangeLabel(range, today());
   const goal = goalSummary(s, from, to);
-  const said = goal && {
-    text: goalText(s, goal.goal, goal.version, to),
-    how: goal.text,
-    said: goal.status === 'ok' && !goal.open && goal.text.startsWith(t('status.ok')),
-    mark: goal.open || goal.status !== 'neutral' ? { status: goal.status, open: goal.open, side: goal.side } : null,
-  };
+  const said = goal && goalSaid(s, goal, to);
   const ring = goal && cardRing(s, goal, to);
   if (goal?.goal.direction === 'none') {
     // Its slips are already under the number.

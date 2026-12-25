@@ -556,6 +556,41 @@
     "sinceSlip": "desde el último desliz",
     "without": "sin ningún desliz"
   },
+  "amounts": {
+    "soFar": "Lo que llevas",
+    "each": {
+      "day": "Cada día",
+      "week": "Cada semana",
+      "month": "Cada mes",
+      "year": "Cada año"
+    },
+    "average": "Media al día, por semana",
+    "goal": "objetivo {{v}}",
+    "limit": "límite {{v}}",
+    "between": "objetivo de {{low}} a {{high}}",
+    "metOn": "cumplido el {{when}}",
+    "metIn": "cumplido en {{when}}",
+    "passedOn": "límite pasado el {{when}}",
+    "passedIn": "límite pasado en {{when}}",
+    "left": "quedan {{v}}",
+    "leftFor": "quedan {{v}} para {{days}}",
+    "noneLeft": "no queda nada",
+    "noneLeftFor": "no queda nada para {{days}}",
+    "toGo": "faltan {{v}}",
+    "toGoIn": "faltan {{v}} en {{days}}",
+    "soFarOf": "{{v}} de {{of}} hasta ahí",
+    "soFarAt": "{{v}} hasta ahí",
+    "aDay": "{{v}} al día de media",
+    "week": {
+      "1": "1.ª semana de {{month}}",
+      "2": "2.ª semana de {{month}}",
+      "3": "3.ª semana de {{month}}",
+      "4": "4.ª semana de {{month}}",
+      "5": "5.ª semana de {{month}}"
+    },
+    "logged": "Todo registrado",
+    "notLogged": "Falta algo por registrar"
+  },
   "legend": {
     "label": "Qué significan las marcas",
     "atLeast": {

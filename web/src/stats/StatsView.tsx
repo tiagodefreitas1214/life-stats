@@ -4,7 +4,7 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { CorrelationsPanel } from '../correlations/CorrelationsPanel';
 import { CardBoundary } from '../components/CardBoundary';
-import { usePhone } from '../components/useWide';
+import { usePhone, useWide } from '../components/useWide';
 import { dataStartDay, DEFS, loggedYet, today } from '../data';
 import { t, useLanguage, type Language } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
@@ -31,6 +31,7 @@ import {
 import { previousRange, type RangeShown } from './range';
 import { RangeBar } from './RangeBar';
 import { chartGran } from './series';
+import type { CardRoom } from './cards';
 import { StatCards } from './StatCards';
 
 /**
@@ -63,6 +64,7 @@ export function StatsView({ open }: { open: boolean }) {
   const language = useLanguage();
   const place = useSyncExternalStore(subscribePlace, getPlace);
   const narrow = usePhone();
+  const wide = useWide();
   const [drawn, setDrawn] = useState<Drawn | null>(null);
 
   // Drawn while the tab is open, when the log, the language or the place changes; while a picked date is still
@@ -119,7 +121,7 @@ export function StatsView({ open }: { open: boolean }) {
       {charted ? (
         <>
           <Chart basis={basis} charted={charted} />
-          <UnderChart basis={basis} narrow={narrow} />
+          <UnderChart basis={basis} room={narrow ? 'phone' : wide ? 'wide' : 'middle'} />
         </>
       ) : null}
     </>
@@ -183,7 +185,7 @@ const Chart = memo(function Chart({ basis, charted }: { basis: Basis; charted: C
 });
 
 /** Everything under it, whatever it charts. */
-const UnderChart = memo(function UnderChart({ basis, narrow }: { basis: Basis; narrow: boolean }) {
+const UnderChart = memo(function UnderChart({ basis, room }: { basis: Basis; room: CardRoom }) {
   const { range, version } = basis;
   const { from, to } = range;
   return (
@@ -192,7 +194,7 @@ const UnderChart = memo(function UnderChart({ basis, narrow }: { basis: Basis; n
         <h2>{t('stats.everyMetric')}</h2>
         <span className="hint">{t('cards.hint')}</span>
       </div>
-      <StatCards range={range} prev={previousOf(range)} narrow={narrow} onChart={chartMetric} />
+      <StatCards range={range} prev={previousOf(range)} room={room} onChart={chartMetric} />
       <CardBoundary name="stats">
         <MonthsPanel
           from={from}

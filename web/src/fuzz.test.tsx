@@ -501,7 +501,7 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
 
   test('every card turned, with all its records and those of each year', () => {
     startStatsPlace({ view: 'stats', range: 'month' });
-    render(<StatCards range={currentRange()} prev={null} narrow={false} onChart={() => {}} />);
+    render(<StatCards range={currentRange()} prev={null} room="wide" onChart={() => {}} />);
     const cards = [...document.querySelectorAll<HTMLElement>('.statcard')];
     expect(cards).toHaveLength(metrics.length + 1); // and the days fully logged
     let records = 0;

@@ -3,7 +3,7 @@
 // every record and a year of them, "Chart it" sends it to the main chart, and Esc brings its front back. Then the
 // longest name a metric may have, on the narrowest phone.
 import type { Locator, Page } from '@playwright/test';
-import { allRecords, expect, mainChart, openView, range, statCard, test, turnCard } from './fixtures';
+import { allRecords, expect, finger, mainChart, openView, range, statCard, test, turnCard } from './fixtures';
 
 const boxOf = async (l: Locator) => (await l.boundingBox())!;
 /** Where every card is on the page, whatever is scrolled. */
@@ -11,9 +11,12 @@ const places = (page: Page) =>
   page.locator('.statcard').evaluateAll((all) =>
     all.map((c) => {
       const { x, y, width, height } = c.getBoundingClientRect();
-      return [x, y + scrollY, width, height].map(Math.round);
+      return [x, y + scrollY, width, height];
     }),
   );
+/** The cards that are no longer where they were. Less than a pixel is the browser's own rounding as the page scrolls. */
+const moved = (before: number[][], after: number[][]) =>
+  after.flatMap((now, i) => (now.some((v, k) => Math.abs(v - before[i]![k]!) >= 1) ? [{ was: before[i], now }] : []));
 /** Longer than a card takes to turn. */
 const TURNED = 700;
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -28,7 +31,7 @@ for (const width of [1280, 390]) {
     const before = await places(page);
     for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();
     await expect(page.locator('.sc-back')).toHaveCount(before.length);
-    expect(await places(page)).toEqual(before);
+    expect(moved(before, await places(page))).toEqual([]);
     // The range changes the fronts; what is turned stays turned.
     await range(page, '3 months').click();
     await expect(page.locator('.statcard[data-turned]')).toHaveCount(before.length);
@@ -64,6 +67,99 @@ test('by mouse: a press on its words turns it, and what is behind it can be pres
   await page.mouse.click(heading.x + 40, heading.y + heading.height / 2);
   await expect(sleep).not.toHaveAttribute('data-turned');
   await expect(back).toHaveCount(0);
+});
+
+/** Where the label is, what it is on, and the card, in the window. */
+const labelled = (card: Locator) =>
+  card.evaluate((c) => {
+    const box = (el: Element) => {
+      const { left, top, right, bottom } = el.getBoundingClientRect();
+      return { left, top, right, bottom };
+    };
+    const label = c.querySelector('.card-label');
+    return {
+      card: box(c),
+      label: label && box(label),
+      marks: [...c.querySelectorAll('[data-pointed]')].map(box),
+    };
+  });
+
+for (const width of [1280, 700]) {
+  test(`the mouse on a card’s drawing reads it at ${width} px: a label beside it, inside the card`, async ({
+    page,
+  }) => {
+    test.slow(); // every drawing in four ranges
+    await page.setViewportSize({ width, height: 1000 });
+    for (const shown of ['week', 'month', '3m', 'year']) {
+      await openView(page, 'stats&range=' + shown);
+      for (const name of ['Focused study', 'Coffee', 'Sleep', 'Reading session', 'Alcohol']) {
+        const card = statCard(page, name);
+        await card.scrollIntoViewIfNeeded();
+        for (const plot of await card.locator('[data-plot]').all()) {
+          const on = await boxOf(plot);
+          let read = 0;
+          for (const [x, y] of [
+            [0.03, 0.5],
+            [0.3, 0.3],
+            [0.52, 0.7],
+            [0.75, 0.5],
+            [0.97, 0.9],
+          ] as const) {
+            await page.mouse.move(on.x + on.width * x, on.y + on.height * y);
+            const { card: whole, label, marks } = await labelled(card);
+            if (!label) continue; // nothing there that day
+            read++;
+            const where = `${name}, ${shown}, at ${x}`;
+            expect(marks.length, where).toBeGreaterThan(0);
+            expect(label.left, where).toBeGreaterThanOrEqual(whole.left);
+            expect(label.right, where).toBeLessThanOrEqual(whole.right);
+            expect(label.top, where).toBeGreaterThanOrEqual(whole.top);
+            expect(label.bottom, where).toBeLessThanOrEqual(whole.bottom);
+            for (const m of marks) {
+              const apart =
+                label.right <= m.left || label.left >= m.right || label.bottom <= m.top || label.top >= m.bottom;
+              expect(apart, where).toBe(true);
+            }
+          }
+          expect(read, `${name}, ${shown}`).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+}
+
+test('the label says the day; it goes when the mouse leaves, and a press turns the card all the same', async ({
+  page,
+}) => {
+  await openView(page, 'stats&range=month');
+  const study = statCard(page, 'Focused study');
+  await study.scrollIntoViewIfNeeded();
+  const days = await boxOf(study.locator('[data-plot="each"]'));
+  const label = study.locator('.card-label');
+  await page.mouse.move(days.x + (days.width * 1.5) / 31, days.y + days.height / 2);
+  await expect(label).toContainText(/2 December/);
+  await expect(label).toContainText(/so far/);
+  await expect(study.locator('[data-pointed]')).toHaveCount(2); // the day, in both charts
+  await page.mouse.move(days.x, days.y - 400);
+  await expect(label).toHaveCount(0);
+  await page.mouse.move(days.x + (days.width * 1.5) / 31, days.y + days.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(study).toHaveAttribute('data-turned', 'true');
+  await expect(label).toHaveCount(0);
+});
+
+test('a finger on a card’s drawing turns it, with no label', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await openView(page, 'stats&range=month');
+  const coffee = statCard(page, 'Coffee');
+  await coffee.scrollIntoViewIfNeeded();
+  const days = await boxOf(coffee.locator('[data-plot="each"]'));
+  const touch = await finger(page);
+  await touch.to('touchStart', days.x + days.width / 3, days.y + days.height / 2);
+  await expect(coffee.locator('.card-label')).toHaveCount(0);
+  await touch.lift();
+  await expect(coffee).toHaveAttribute('data-turned', 'true');
 });
 
 test('a new press redirects a turn that is still going', async ({ page }) => {

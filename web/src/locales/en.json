@@ -556,6 +556,41 @@
     "sinceSlip": "since the last slip",
     "without": "without a slip"
   },
+  "amounts": {
+    "soFar": "So far",
+    "each": {
+      "day": "Each day",
+      "week": "Each week",
+      "month": "Each month",
+      "year": "Each year"
+    },
+    "average": "Average a day, by week",
+    "goal": "goal {{v}}",
+    "limit": "limit {{v}}",
+    "between": "goal {{low}} to {{high}}",
+    "metOn": "met on {{when}}",
+    "metIn": "met in {{when}}",
+    "passedOn": "limit passed on {{when}}",
+    "passedIn": "limit passed in {{when}}",
+    "left": "{{v}} left",
+    "leftFor": "{{v}} left for {{days}}",
+    "noneLeft": "none left",
+    "noneLeftFor": "none left for {{days}}",
+    "toGo": "{{v}} to go",
+    "toGoIn": "{{v}} to go in {{days}}",
+    "soFarOf": "{{v}} of {{of}} so far",
+    "soFarAt": "{{v}} so far",
+    "aDay": "{{v}} a day on average",
+    "week": {
+      "1": "1st week of {{month}}",
+      "2": "2nd week of {{month}}",
+      "3": "3rd week of {{month}}",
+      "4": "4th week of {{month}}",
+      "5": "5th week of {{month}}"
+    },
+    "logged": "Fully logged",
+    "notLogged": "Something still missing"
+  },
   "legend": {
     "label": "What the marks mean",
     "atLeast": {

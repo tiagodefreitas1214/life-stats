@@ -41,7 +41,7 @@ test('a card’s figure, its change against the period before, and its small tre
     expect(sparkOf(shown('anger'), rangeOf(range))?.kind).toBe('dots');
   }
   expect(sparkOf(shown('happy'), rangeOf('3m'))?.kind).toBe('line');
-  expect(sparkOf(shown('coffee'), rangeOf('3m'))?.kind).toBe('cols');
+  expect(sparkOf(shown('coffee'), rangeOf('3m'))?.kind).toBe('amounts');
   expect(sparkOf(shown('screen'), rangeOf('custom', '2026-11-02', '2026-12-07'))).toBeNull();
 });
 
@@ -52,8 +52,8 @@ test('a line breaks where nothing was logged, unless the metric keeps its last v
     seedMetrics([m], [loggedOn('2026-12-01', [m, typed(v, 70)]), loggedOn('2026-12-05', [m, typed(v, 72)])]);
     return sparkOf(shownOf(m.def, TODAY)!, rangeOf('custom', '2026-12-01', '2026-12-05'));
   };
-  expect(spark('blank')).toEqual({ kind: 'line', values: [70, null, null, null, 72], joined: false });
-  expect(spark('last')).toEqual({ kind: 'line', values: [70, null, null, null, 72], joined: true });
+  expect(spark('blank')).toMatchObject({ kind: 'line', values: [70, null, null, null, 72], joined: false });
+  expect(spark('last')).toMatchObject({ kind: 'line', values: [70, null, null, null, 72], joined: true });
 });
 
 test('the change waits for a period the metric was there for, and a figure written whole has a whole change', () => {

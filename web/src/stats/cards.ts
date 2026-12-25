@@ -8,12 +8,17 @@ import {
   isAverage,
   startIn,
   statOf,
+  type Bucket,
+  type Gran,
   type Shown,
   type Stat,
 } from '../stats';
 import { fmt, isHM, numText, plural } from '../util';
 import { firstDay } from '../metrics/defs';
+import { amountGran, amountsOf, grouped, type Amounts } from './amounts';
+import { capsuleLineWords, soFarLineWords, turnWords, valuesOver, wordsUnder, type AxisWord } from './amountWords';
 import { dotsFor, type DotDrawing } from './dots';
+import { capsulesIn } from '../charts/capsulePlan';
 import type { Previous, RangeShown } from './range';
 
 /** "12 of 31 days" → ["12", "of 31 days"], so the number can be set large. Times stay whole ("3 h 45 min"). */
@@ -56,19 +61,66 @@ function changeOf(d: number, words: (d: number) => string, prev: Previous): Delt
 /** A number of days more or fewer, for the Logging card. */
 export const daysChange = (d: number, prev: Previous): Delta => changeOf(d, (n) => plural(n, 'day'), prev);
 
+/** What adds up, as its card draws it: the capsules, "So far", and the words round them. */
+export interface AmountDrawing {
+  amounts: Amounts;
+  /** "Each day", and its line's own words: "limit 2 a day". */
+  title: string;
+  line: string;
+  /** "goal 20 h", on the line of "So far". */
+  soFar: string;
+  /** "met on 18 Dec", "3 left for 7 days". */
+  turn: string;
+  /** Over each capsule of a week, where they all fit; and under them. */
+  over: string[] | null;
+  under: AxisWord[];
+}
+
+/** How wide a card's drawing is at least, in pixels: how many capsules it has room for comes from it. */
+export type CardRoom = 'phone' | 'middle' | 'wide';
+export const ROOM: Record<CardRoom, number> = { phone: 134, middle: 196, wide: 270 };
+/** What the box round each of two charts takes from it. */
+export const BOX = 26;
+/** About how wide a letter of the small words is. */
+const LETTER = 6.4;
+
 /**
- * The small drawing at the foot of a card: a line for what is averaged, columns for what adds up, and the same dots in
- * every range for a yes or no and for levels. It is only a shape: the main chart is where a day is read.
+ * The small drawing at the foot of a card: a line for what is averaged, capsules for what adds up, and the same dots in
+ * every range for a yes or no and for levels.
  */
 export type Spark =
-  | { kind: 'line'; values: (number | null)[]; joined: boolean }
-  | { kind: 'cols'; values: (number | null)[] }
+  | { kind: 'line'; values: (number | null)[]; joined: boolean; gran: Gran; places: Bucket[] }
+  | { kind: 'amounts'; drawing: AmountDrawing }
   | { kind: 'dots'; drawing: DotDrawing };
 
-export function sparkOf(s: Shown, range: RangeShown): Spark | null {
+export function amountDrawing(s: Shown, range: RangeShown, room: CardRoom): AmountDrawing | null {
+  const gran = amountGran(range);
+  const all = ROOM[room];
+  const amounts = amountsOf(s, range, grouped(range, gran, capsulesIn(all)));
+  if (!amounts) return null;
+  // Two charts are too narrow to read side by side with another card on a phone: there the main chart has "So far".
+  const both = amounts.soFar !== null && room !== 'phone';
+  const drawn = both ? amounts : { ...amounts, soFar: null };
+  const letters = (both ? all - BOX : all) / amounts.capsules.length / LETTER;
+  return {
+    amounts: drawn,
+    title: t(amounts.each === 'average' ? 'amounts.average' : 'amounts.each.' + amounts.gran),
+    line: capsuleLineWords(s, amounts, range.to),
+    soFar: both ? soFarLineWords(s, amounts.soFar!) : '',
+    turn: turnWords(s, amounts.turn, range.range === 'week'),
+    over: amounts.capsules.length <= 7 && amounts.gran === 'day' ? valuesOver(s, amounts.capsules, letters) : null,
+    under: wordsUnder(amounts, letters),
+  };
+}
+
+export function sparkOf(s: Shown, range: RangeShown, room: CardRoom = 'wide'): Spark | null {
   if (s.summary === 'level' || s.summary === 'yes') {
     const drawing = dotsFor(s, range);
     return drawing && { kind: 'dots', drawing };
+  }
+  if (!isAverage(s)) {
+    const drawing = amountDrawing(s, range, room);
+    return drawing && { kind: 'amounts', drawing };
   }
   const { from, to } = range;
   const gran = granFor(from, to);
@@ -76,8 +128,8 @@ export function sparkOf(s: Shown, range: RangeShown): Spark | null {
   if (start === null) return null;
   const dv = dayValues(s, start, to);
   if (!dv.v.some((v) => v !== null)) return null;
-  const values = bucketsOf(start, to, gran).map((b) => bucketValue(s, dv, b, gran).v);
-  if (!isAverage(s)) return { kind: 'cols', values };
+  const places = bucketsOf(start, to, gran);
+  const values = places.map((b) => bucketValue(s, dv, b, gran).v);
   // What keeps its last value (a weight) is one line, however far apart it is measured, as in the main chart.
-  return { kind: 'line', values, joined: s.version.when_blank === 'last' };
+  return { kind: 'line', values, joined: s.version.when_blank === 'last', gran, places };
 }
