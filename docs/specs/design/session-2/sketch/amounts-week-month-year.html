@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cantidades, versión final</title>
+<!-- A sketch with made-up days. It opens by itself. Its colours and shapes are the ones to copy; its code is not. -->
+<style>
+body{margin:0}
+a{color:#4db2ff}a:hover{color:#8accff}
+html{font-family:Inter,"Segoe UI",system-ui,sans-serif}</style>
+</head>
+<body>
+<template id="t">
+<div style="width: 1160px; height: 1330px; box-sizing: border-box; padding: 26px; background: #0b0b0e; color: #f4f4f6; font-family: Inter, sans-serif; font-variant-numeric: tabular-nums">
+<h1 style="margin: 0 0 4px; font-size: 22px; font-weight: 700">Cantidades: un solo color, y un salto claro al llegar a la meta o pasar el límite</h1>
+<p style="margin: 0 0 18px; font-size: 14px; color: #b0b0ba">Pasa el ratón por encima de cualquiera.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
+<div style="border-radius: 24px; padding: 18px 20px 16px; background: linear-gradient(180deg, #212127, #18181c); border: 1px solid #2e2e35">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px; font-weight: 600">{{c.name}}</h2><span style="font-size: 13px; font-weight: 600; color: {{c.ink}}">{{c.say}}</span></div>
+<div style="margin-bottom: 10px"><span style="font-size: 26px; font-weight: 700">{{c.big}}</span> <span style="font-size: 14px; color: #b0b0ba">{{c.unit}}</span></div>
+<sc-if value="{{c.sum}}" hint-placeholder-val="{{ true }}">
+<div style="border-radius: 16px; background: #101014; border: 1px solid #34343d; padding: 10px 14px 6px; margin-bottom: 12px">
+<div style="display: flex; justify-content: space-between; font-size: 13px"><b style="font-weight: 600">Lo que llevas</b><span style="color: #c4c4cc">{{c.upto}}</span></div>
+<svg viewBox="0 0 470 118" style="width: 100%; display: block; margin-top: 4px" role="img" aria-label="{{c.alt}}, acumulado">
+<defs><linearGradient id="{{c.id}}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4db2ff" stop-opacity="0.5"></stop><stop offset="1" stop-color="#a88bff" stop-opacity="0.05"></stop></linearGradient></defs>
+<defs><clipPath id="{{c.idh}}"><rect x="0" y="0" width="470" height="{{c.gline}}"></rect></clipPath><clipPath id="{{c.idl}}"><rect x="0" y="{{c.gline}}" width="470" height="{{c.rest}}"></rect></clipPath></defs><path d="{{c.fill}}" fill="{{c.paint}}"></path><path d="{{c.fill}}" fill="#c9e9ff" opacity="0.55" clip-path="{{c.ch}}"></path><path d="{{c.line}}" fill="none" stroke="#3d8fce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" clip-path="{{c.cl}}"></path><path d="{{c.line}}" fill="none" stroke="#c9e9ff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" clip-path="{{c.ch}}"></path>
+<path d="{{c.goal}}" fill="none" stroke="#f4f4f6" stroke-width="1.600" stroke-dasharray="1.600 6" stroke-linecap="round"></path><text x="2" y="{{c.gy}}" fill="#f4f4f6" font-size="13" font-family="Inter">{{c.gt}}</text>
+<circle cx="{{c.cx}}" cy="{{c.cy}}" r="5" fill="#0b0b0e" stroke="#f4f4f6" stroke-width="2.500"></circle>
+<sc-for list="{{c.zones}}" as="z" hint-placeholder-count="12"><rect x="{{z.x}}" y="0" width="{{z.w}}" height="118" fill="transparent" onMouseEnter="{{z.on}}"></rect></sc-for>
+</svg></div>
+</sc-if>
+<div style="border-radius: 16px; background: {{c.under}}; border: {{c.frame}}; padding: {{c.pad}}">
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span><b style="font-weight: 600">{{c.each}}</b><span style="color: #c4c4cc">{{c.note}}</span></span><span style="color: #f4f4f6; font-weight: 600">{{c.read}}</span></div>
+<svg viewBox="{{c.box}}" style="width: 100%; display: block; margin-top: 6px" role="img" aria-label="{{c.alt}}">
+<path d="{{c.limit}}" fill="none" stroke="#f4f4f6" stroke-width="1.600" stroke-dasharray="1.600 6" stroke-linecap="round"></path><text x="468" y="{{c.ly}}" text-anchor="end" fill="#f4f4f6" font-size="13" font-family="Inter">{{c.lt}}</text>
+<sc-for list="{{c.bars}}" as="k" hint-placeholder-count="12"><rect x="{{k.x}}" y="{{k.y}}" width="{{k.w}}" height="{{k.h}}" rx="{{k.r}}" fill="{{k.f}}" stroke="{{k.s}}" stroke-width="2"></rect></sc-for>
+<sc-for list="{{c.words}}" as="t" hint-placeholder-count="12"><text x="{{t.x}}" y="{{t.y}}" text-anchor="middle" fill="{{t.f}}" font-size="13" font-family="Inter">{{t.t}}</text></sc-for>
+<sc-for list="{{c.zones}}" as="z" hint-placeholder-count="12"><rect x="{{z.x}}" y="0" width="{{z.w}}" height="210" fill="transparent" onMouseEnter="{{z.on}}"></rect></sc-for>
+</svg></div>
+</div>
+</sc-for>
+</div>
+</div>
+</template>
+<div id="r"></div>
+<script>
+const T=document.getElementById('t').content, R=document.getElementById('r');
+const get=(p,s)=>{p=p.trim(); if(p==='true')return true; if(p==='false')return false; let v=s; for(const k of p.split('.')) v=v==null?undefined:v[k]; return v;};
+const fill=(a,s)=>{const m=a.match(/^\s*\{\{([^}]+)\}\}\s*$/); return m?get(m[1],s):a.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'');};
+function put(from,to,s){for(const n of from.childNodes){ if(n.nodeType===3){to.append(document.createTextNode(n.data.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'')));continue;} if(n.nodeType!==1)continue; const g=n.localName;
+ if(g==='sc-for'){(fill(n.getAttribute('list'),s)||[]).forEach((x,i)=>put(n,to,{...s,[n.getAttribute('as')]:x,$index:i}));continue;}
+ if(g==='sc-if'){if(fill(n.getAttribute('value'),s))put(n,to,s);continue;}
+ const e=n.cloneNode(false); for(const a of [...n.attributes]){const v=fill(a.value,s); if(/^on/i.test(a.name)){e.removeAttribute(a.name); if(typeof v==='function')e.addEventListener(a.name.toLowerCase()==='onchange'?'input':a.name.slice(2).toLowerCase(),v);} else if(a.value.includes('{{'))e.setAttribute(a.name,v===undefined||v===null?'':v); }
+ to.append(e); put(n,e,s); if(g==='input'&&n.hasAttribute('value'))e.value=fill(n.getAttribute('value'),s);}}
+let c, busy=false; class DCLogic{constructor(p){this.props=p||{};} setState(p){this.state={...this.state,...p}; draw();}}
+function draw(){const f=document.activeElement?.getAttribute?.('aria-label'); R.replaceChildren(); put(T,R,c.renderVals()); if(f)[...R.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===f&&e.focus)?.focus({preventScroll:true});}
+
+class Component extends DCLogic {
+  state = { a: 4, b: 0, c: 17, d: 8, e: 7, f: 7 };
+  renderVals() {
+    const D = ({"Focused study": {"week": [0, 1, 1, 1.5, 2.5, 0, 0], "month": [2, 1, 1.5, 0.5, 0.5, 0.5, 1.5, 1.5, 0.5, 1, 2, 1, 1, 0, 1, 1, 1.5, 2.5, 0, 0, 1, 2, 0, 1, null], "half": [10.5, 9.0, 5.0, 9.5, 8.5, 6.5, 7.0, 1.5, 7.5, 5.5, 9.0, 8.5, 7.5, 6.5, 9.0, 3.0, 6.5, 8.0, 8.5, 6.0], "halfFrom": "2026-08-03", "year": [7.45, 8.0, 6.44, 9.1, 7.34, 8.28, 6.1, 8.81, 6.77, 7.79, 9.45, 9.92], "all": [7.44, 7.9, 8.05, 9.6, 7.7, 8.92, 9.6, 8.25, 8.47, 8.63, 7.45, 8.75, 9.26, 7.79, 8.4, 8.24, 8.87, 8.24, 7.45, 8.0, 6.44, 9.1, 7.34, 8.28, 6.1, 8.81, 6.77, 7.79, 9.45, 9.92]}, "Coffee": {"week": [4, 2, 1, 3, 2, 1, 3], "month": [3, 2, 3, 3, 2, 3, 3, 1, 5, 3, 3, 3, 2, 4, 2, 1, 3, 2, 1, 3, 3, 2, 0, 2, null], "half": [18, 23, 18, 15, 13, 16, 15, 14, 14, 12, 12, 16, 19, 14, 13, 13, 16, 18, 20, 16], "halfFrom": "2026-08-03", "year": [1.81, 1.96, 2.03, 2.17, 2.29, 2.03, 1.9, 2.55, 1.77, 1.68, 1.87, 1.88], "all": [1.71, 1.87, 2.0, 2.06, 1.9, 1.87, 1.9, 2.07, 1.9, 2.03, 2.16, 2.13, 1.97, 1.84, 1.93, 2.23, 1.97, 2.26, 1.81, 1.96, 2.03, 2.17, 2.29, 2.03, 1.9, 2.55, 1.77, 1.68, 1.87, 1.88]}, "Sleep": {"half": [7.86, 7.79, 7.5, 6.71, 7.57, 7.36, 7.21, 7.5, 7.0, 7.67, 7.36, 7.58, 7.43, 7.57, 7.5, 7.67, 7.64, 7.5, 7.64, 7.29]}, "yearTotals": [33.0, 32.0, 28.5, 39.0, 32.5, 35.5, 27.0, 39.0, 29.0, 34.5, 40.5, 34.0], "coffeeYear": [56, 55, 63, 65, 71, 61, 59, 79, 53, 52, 56, 45]});
+    const es = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+    const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const mix = (t) => { const S = [[0, '#3f7ba6'], [0.55, '#4db2ff'], [1, '#c9e9ff']]; const k = t < 0.55 ? 0 : 1, [p, a] = S[k], [q, b] = S[k + 1], u = (t - p) / (q - p), x = hex(a), y = hex(b); return 'rgb(' + x.map((n, i) => Math.round(n + (y[i] - n) * u)).join(',') + ')'; };
+    const band = (x, big, goal, over) => { if (!goal) return mix(x / big); const up = over ? x > goal : x >= goal; return mix(up ? 0.62 + 0.38 * Math.min(1, (x - goal) / Math.max(big - goal, 1e-9)) : 0.2 * (x / goal)); };
+    const W7 = ['L', 'M', 'X', 'J', 'V', 'S', 'D'], WL = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'], MS = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], ML = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const make = (id, name, v, n, o) => {
+      const i0 = this.state[id], big = Math.max(...v), H = o.sum ? 74 : 160, floor = H + 18, ask = (i) => (o.asks ? o.asks[i] : o.limit), over = !!o.over, w = (o.side ? 372 : 466) / n, cw = Math.min(o.sum ? 24 : 34, w * 0.64), X = (i) => 2 + (i + 0.5) * w;
+      const top = Math.max(big, ...v.map((_, i) => ask(i) ?? 0));
+      const bars = v.map((x, i) => (x === 0 ? { x: X(i) - 3, y: floor - 6, w: 6, h: 6, r: 3, f: '#85858f', s: 'none' } : (() => { const h = Math.max(cw, (x / top) * H); return { x: X(i) - cw / 2, y: floor - h, w: cw, h, r: cw / 2, f: band(x, big, ask(i), over), s: i === i0 ? '#f4f4f6' : 'none' }; })()));
+      let s = 0; const run = v.map((x) => (s += x)), T = Math.max(o.goal ?? 0, s) * 1.16, y = (x) => 112 - (x / T) * 104;
+      const pts = [[2, 112], ...run.map((x, i) => [2 + (i + 1) * w, y(x)])], line = pts.map(([a, b], i) => (i ? 'L' : 'M') + a.toFixed(1) + ' ' + b.toFixed(1)).join(' ');
+      return {
+        id: 'f' + id, paint: 'url(#f' + id + ')', name, say: o.say, ink: o.ink ?? '#6fe0a4', big: es(s), unit: o.unit, sum: !!o.sum, alt: name, each: o.each, bars, gline: y(o.goal ?? 0).toFixed(1), rest: (118 - y(o.goal ?? 0)).toFixed(1), idl: 'l' + id, idh: 'h' + id, cl: 'url(#l' + id + ')', ch: 'url(#h' + id + ')',
+        under: o.sum ? '#26262d' : 'transparent', frame: o.sum ? '1px solid #3a3a44' : '0 solid transparent', pad: o.sum ? '10px 14px 6px' : '0',
+        box: '0 0 470 ' + (floor + 22), read: o.at(i0) + ': ' + (v[i0] ? es(v[i0]) + ' ' + o.one(v[i0]) : 'nada'), upto: o.sum ? 'hasta ' + o.at(i0) + ': ' + es(run[i0]) + ' ' + o.one(2) : '',
+        line, fill: line + ' L' + pts.at(-1)[0].toFixed(1) + ' 112 L2 112 Z', goal: o.sum ? 'M2 ' + y(o.goal).toFixed(1) + ' H468' : '', gy: y(o.goal ?? 0) - 7, gt: o.gt, cx: pts[i0 + 1][0], cy: pts[i0 + 1][1],
+        limit: ask(0) ? Array.from({ length: n }, (_, i) => 'M' + (2 + i * w).toFixed(1) + ' ' + (floor - ((ask(i) ?? ask(0)) / top) * H).toFixed(1) + ' h' + w.toFixed(1)).join(' ') : '', ly: o.side ? floor - ((ask(0) ?? 0) / top) * H + 4 : 8, lt: o.side ? o.lt : '', note: ask(0) && !o.side ? ' · ' + o.lt : '', low: 'inset(' + (y(o.goal ?? 0)).toFixed(1) + 'px 0 0 0)',
+        words: [...o.labels.map(([t, i]) => ({ t, x: X(i), y: floor + 17, f: '#b0b0ba' })), ...(o.sum ? [] : v.map((x, i) => ({ t: es(x), x: X(i), y: floor - (x ? Math.max(cw, (x / top) * H) : 6) - 7, f: '#f4f4f6' })))],
+        zones: v.map((_, i) => ({ x: 2 + i * w, w, on: () => this.setState({ [id]: i }) })),
+      };
+    };
+    const h = () => 'h', cup = (n) => (n === 1 ? 'café' : 'cafés'), wk = W7.map((t, i) => [t, i]);
+    return { cards: [
+      make('a', 'Estudio · semana', D['Focused study'].week, 7, { say: '✓ 6 de 5 h, cumplida el viernes', unit: 'h', one: h, each: 'Cada día', at: (i) => WL[i], labels: wk }),
+      make('b', 'Cafés · semana', D.Coffee.week, 7, { say: '4 de 7 días dentro del límite', ink: '#ffc76b', unit: 'cafés', one: cup, each: 'Cada día', at: (i) => WL[i], labels: wk, limit: 2, over: true, side: true, lt: 'límite 2 al día' }),
+      make('c', 'Estudio · mes', D['Focused study'].month.filter((x) => x !== null), 31, { sum: true, goal: 20, gt: 'meta 20 h', say: '✓ Cumplida el día 18', unit: 'h', one: h, each: 'Cada día', at: (i) => 'el ' + (i + 1) + ' de dic', labels: [1, 5, 10, 15, 20, 25, 31].map((t) => [String(t), t - 1]) }),
+      make('d', 'Cafés · mes', D.Coffee.month.filter((x) => x !== null), 31, { sum: true, over: true, goal: 62, gt: 'límite 62', say: 'Quedan 3 para 7 días', ink: '#ffc76b', unit: 'cafés', one: cup, each: 'Cada día', at: (i) => 'el ' + (i + 1) + ' de dic', labels: [1, 5, 10, 15, 20, 25, 31].map((t) => [String(t), t - 1]), limit: 2, lt: 'límite 2 al día' }),
+      make('e', 'Estudio · año', D.yearTotals, 12, { sum: true, goal: 260, gt: 'meta 260 h', say: '✓ Cumplida en agosto', unit: 'h', one: h, each: 'Cada mes', at: (i) => ML[i], labels: MS.map((t, i) => [t, i]), asks: MS.map(() => 20), lt: 'meta 20 h al mes' }),
+      make('f', 'Cafés · año', D.coffeeYear, 12, { sum: true, over: true, goal: 730, gt: 'límite 730', say: 'Quedan 15 para 7 días', ink: '#ffc76b', unit: 'cafés', one: cup, each: 'Cada mes', at: (i) => ML[i], labels: MS.map((t, i) => [t, i]), asks: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].map((x) => x * 2), lt: 'límite 2 al día' }),
+    ] };
+  }
+}
+
+c=new Component(Object.fromEntries(new URLSearchParams(location.search))); draw();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Redesign
 
-**Status:** session 1 of 3 is built (24 and 25 December 2026) and waits for the user's check by hand. Session 2 is next.
+**Status:** session 1 of 3 is built and checked by hand (24 and 25 December 2026). Session 2 is in progress.
 
 The design is [`docs/specs/design.md`](../specs/design.md); why there is one look is in
 [ADR 0020](../adr/0020-one-look-four-palettes.md). This file says what is built, what was decided on the way, and what
@@ -31,12 +31,40 @@ One issue, one branch and one PR each, in this order.
 - [x] **R.5b** Stats: range and main chart
 - [x] **R.5c** Stats: cards and records
 
-Session 2: Months at a glance, By weekday, How your metrics move together, and what the check by hand found.
-Session 3: Timeline, Settings, creator, History, delete (R.6), movement (R.7) and the final check (R.8).
+## Session 2: what the check found, and the rest of Stats
+
+One issue, one branch and one PR each, in this order. The pictures are in
+[`docs/specs/design/session-2/`](../specs/design/session-2/README.md).
+
+- [x] **S2.1** The design in the repository
+- [ ] **S2.2** Tests that don't disturb each other
+- [ ] **S2.3** Faults of the page and the window: the bar under the mouse, a card pressed while it turns, the window's size
+- [ ] **S2.4** Faults of the look: buttons, fields, the second line, rows that cut their numbers, the calendar's numbers
+- [ ] **S2.5** A database from another version
+- [ ] **S2.6a** Answering on the Log: ratings and amounts
+- [ ] **S2.6b** Answering on the Log: levels and two words
+- [ ] **S2.7** The Log's small drawings, and yes or no in Stats
+- [ ] **S2.8a** Amounts: the calculation
+- [ ] **S2.8b** Amounts: the cards
+- [ ] **S2.8c** Amounts: the main chart
+- [ ] **S2.9** Months at a glance
+- [ ] **S2.10** By weekday
+- [ ] **S2.11a** How your metrics move together: the links
+- [ ] **S2.11b** How your metrics move together: the chosen pair
+- [ ] **S2.12** The end: pictures in the README, the whole suite, the speed
+
+## Session 3
+
+Timeline, Settings, creator, History, delete (R.6), movement (R.7) and the final check (R.8).
 
 ## Bridges, each with the step that removes it
 
 None is left. The last one, the link to Records in Stats, went in R.5c.
+
+## To look at again before 0.7.0
+
+- **“Start from zero”,** on the screen for a database of another version, empties the same file, so the copy the user
+  saved is the only one left. Real data comes back with 0.7.0: by then the old file has to be kept (S2.5).
 
 ## The app's own numbers
 
@@ -63,6 +91,34 @@ user's word.
 | Up to three months, up to a year, longer | The main chart starts with days, with weeks or with months. In place of the 45 and 200 days it had, which now only the cards use |
 | Over 45 days, over 200 days | A card's small drawing goes by week, or by month (the page's own rule before the redesign) |
 | Six months | The longest range a phone draws day by day |
+| 90 days | The scale of the small drawings on the Log |
+| 5 days with nothing logged | A month is “incomplete” in Months at a glance |
+| 3 days | The waves of a month are smoothed three by three, and a month with fewer days logged is flat |
+| 0.20 and 0.62 | Where the pale part of an amount's colours ends, and where the strong part starts |
+| 3 px | The narrowest capsule |
+| A quarter of the cell | The lowest month of a metric that keeps its last value |
+| 6 of a weekday | Fewer is “too few to trust yet” in By weekday |
+| 3.5 and 2.6 standard errors | “A clear habit” and “probably a habit”. With 23 metrics there are 161 weekdays to compare, so a looser mark finds habits in random days |
+| Up to 5 | “Your clearest weekday habits” |
+| 3 points | A weekday closer than this to any other day is “as on any day” |
+| A fifth of the days | Each group along the “Average” line of a pair |
+
+The 45 and 200 days of the cards also choose how an amount starts in the main chart over two picked dates, and up to
+7 values also means groups side by side for a rating in a pair.
+
+### Where “So far” has no line
+
+The line of a goal is drawn only where it always agrees with the app's judgement. It can't for:
+
+- “stay between”, “none at all” and “every N days”;
+- a goal that counts days, on an amount: the chart adds the amount, the goal counts days;
+- an amount asked for only on set weekdays: the app averages those days, and the chart adds them all;
+- a goal by year seen in a month, or by month in a year with a broken month;
+- a range where the goal changed kind, or the metric its way of measuring;
+- **a single month or year** where line and verdict really differ. Example: every week was met, but the month's own days
+  add up to less than four weeks. The app says “met”, and the words say that every week was.
+
+A value logged on a paused day doesn't remove the line by itself.
 
 ## Safety list: the Log and missing days
 
@@ -99,6 +155,22 @@ Every row must be reachable at the end of R.4e.
 - [x] Slips, last time, days without, days by level, steadiest week, most in a week or month
 - [x] Records of one year or of all time
 - [x] Days fully logged in a row
+
+## The risks of session 2, and the test of each
+
+| Risk | Test | Step |
+| --- | --- | --- |
+| A control works with the keys and not with the mouse | Every control of an open row, with a real mouse and with touch | S2.3, S2.6 |
+| The chart and the words disagree | Random goals and days, over finished months and years | S2.8a |
+| The numbers of two drawings disagree | The capsules add up to the end of “So far”, and to the figure on the card | S2.8 |
+| A 0 and a day with no value look the same | Both, side by side, in every range | S2.8b |
+| A drawing works for the demo only | The “extremes” profile and an empty database, at 360 px, in both languages | S2.8, S2.9 |
+| A month looks incomplete, or whole, for the wrong reason | 4 and 5 empty days; a first month; a pause; a skipped week; the month still running | S2.9 |
+| Something can't be seen | The contrast of every new token in the 8 looks | S2.4, S2.8b, S2.9 |
+| A weekday habit found in random days | Random days and 23 metrics: a false “clear habit” in at most 10% of the runs | S2.10 |
+| A pair of metrics breaks a drawing | Every pair of kinds, both ways | S2.11 |
+| Nothing fits a small window | 720 × 520 and 360 px, large text | S2.3 on |
+| Stats gets slower | `npm run perf` before the first PR and at the end | S2.12 |
 
 ## Decided on the way
 
@@ -392,7 +464,11 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   correlations stay as they are until the range, the log or the language changes.
 - **A row's line on the Log is kept** until its own metric changes, so a tap works out one line and not all of them.
 
-## To check by hand
+## To check by hand, session 2
+
+Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
+
+## To check by hand, session 1
 
 **Before starting.** Nothing here is your real log. In `web/`, run `npm run dev` and open
 <http://localhost:5173/?demo-days=150>. For a phone, make the window about 390 px wide, or press F12 and then

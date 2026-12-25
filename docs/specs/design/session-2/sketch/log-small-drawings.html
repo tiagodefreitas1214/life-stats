@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Minigráficos con escala fija</title>
+<!-- A sketch with made-up days. It opens by itself. Its colours and shapes are the ones to copy; its code is not. -->
+<style>
+body{margin:0}
+a{color:#4db2ff}a:hover{color:#8accff}
+html{font-family:Inter,"Segoe UI",system-ui,sans-serif}</style>
+</head>
+<body>
+<template id="t">
+<div style="width: 720px; min-height: 560px; box-sizing: border-box; padding: 28px; background: #0b0b0e; color: #f4f4f6; font-family: Inter, sans-serif; font-variant-numeric: tabular-nums">
+<h1 style="margin: 0 0 6px; font-size: 22px; font-weight: 700">Los mismos 7 días, con una escala que no exagera</h1>
+<p style="margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: #b0b0ba">Hoy el valor más bajo de la semana toca siempre el suelo y el más alto, el techo. Ahora el suelo y el techo son los de tus últimos 90 días, y un día sin dato se une con puntos.</p>
+<div style="border-radius: 24px; padding: 8px 20px; background: linear-gradient(180deg, #212127, #18181c); border: 1px solid #2e2e35">
+<div style="display: grid; grid-template-columns: 130px 130px 1fr; gap: 16px; padding: 12px 0; font-size: 13px; color: #b0b0ba"><span>Hoy</span><span>Propuesta</span><span></span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 130px 130px 1fr; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid #2e2e35">
+<svg viewBox="0 0 120 52" style="width: 120px" role="img" aria-label="{{r.name}}, dibujo de hoy"><path d="{{r.oldFill}}" fill="#777781" opacity="0.28"></path><path d="{{r.old}}" fill="none" stroke="#b0b0ba" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"></path></svg>
+<svg viewBox="0 0 120 52" style="width: 120px" role="img" aria-label="{{r.name}}, dibujo propuesto"><path d="{{r.freshFill}}" fill="#4db2ff" opacity="0.2"></path><path d="{{r.gap}}" fill="none" stroke="#4db2ff" stroke-width="2.500" stroke-dasharray="1 5" stroke-linecap="round"></path><path d="{{r.fresh}}" fill="none" stroke="#4db2ff" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="110" cy="{{r.last}}" r="4" fill="#4db2ff"></circle></svg>
+<div><b style="font-size: 15px; font-weight: 600">{{r.name}}</b><div style="font-size: 13px; line-height: 1.45; color: #b0b0ba">{{r.say}}</div></div>
+</div>
+</sc-for>
+</div>
+</div>
+</template>
+<div id="r"></div>
+<script>
+const T=document.getElementById('t').content, R=document.getElementById('r');
+const get=(p,s)=>{p=p.trim(); if(p==='true')return true; if(p==='false')return false; let v=s; for(const k of p.split('.')) v=v==null?undefined:v[k]; return v;};
+const fill=(a,s)=>{const m=a.match(/^\s*\{\{([^}]+)\}\}\s*$/); return m?get(m[1],s):a.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'');};
+function put(from,to,s){for(const n of from.childNodes){ if(n.nodeType===3){to.append(document.createTextNode(n.data.replace(/\{\{([^}]+)\}\}/g,(_,p)=>get(p,s)??'')));continue;} if(n.nodeType!==1)continue; const g=n.localName;
+ if(g==='sc-for'){(fill(n.getAttribute('list'),s)||[]).forEach((x,i)=>put(n,to,{...s,[n.getAttribute('as')]:x,$index:i}));continue;}
+ if(g==='sc-if'){if(fill(n.getAttribute('value'),s))put(n,to,s);continue;}
+ const e=n.cloneNode(false); for(const a of [...n.attributes]){const v=fill(a.value,s); if(/^on/i.test(a.name)){e.removeAttribute(a.name); if(typeof v==='function')e.addEventListener(a.name.toLowerCase()==='onchange'?'input':a.name.slice(2).toLowerCase(),v);} else if(a.value.includes('{{'))e.setAttribute(a.name,v===undefined||v===null?'':v); }
+ to.append(e); put(n,e,s); if(g==='input'&&n.hasAttribute('value'))e.value=fill(n.getAttribute('value'),s);}}
+let c, busy=false; class DCLogic{constructor(p){this.props=p||{};} setState(p){this.state={...this.state,...p}; draw();}}
+function draw(){const f=document.activeElement?.getAttribute?.('aria-label'); R.replaceChildren(); put(T,R,c.renderVals()); if(f)[...R.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===f&&e.focus)?.focus({preventScroll:true});}
+
+class Component extends DCLogic {
+  renderVals() {
+    const D = [
+      ['Satisfaction & peace', [7.75, 6.25, 5.5, 6, null, 6.75], 5, 10],
+      ['Happiness & enjoyment', [8.5, 6.5, 6.75, 6.25, null, 6.5], 5, 9.25],
+      ['Stress', [4.25, 3.5, 5.5, 2, null, 4.5], 1, 6.5],
+      ['Sadness', [1.25, 2.25, 2.5, 1, null, 1.75], 0, 4.25],
+    ];
+    const es = (n) => String(n).replace('.', ',');
+    const path = (p) => p.map(([x, y], i) => (i ? 'L' : 'M') + x + ' ' + y.toFixed(1)).join(' ');
+    const rows = D.map(([name, v, lo, hi]) => {
+      const seen = v.filter((n) => n !== null);
+      const at = (a, b) => v.map((n, i) => (n === null ? null : [10 + i * 20, 46 - ((n - a) / (b - a)) * 40]));
+      const o = at(Math.min(...seen), Math.max(...seen)).filter(Boolean);
+      const f = at(lo, hi);
+      const w = f.filter(Boolean);
+      const fill = (p) => path(p) + ' L110 50 L10 50 Z';
+      return { name, old: path(o), oldFill: fill(o), fresh: path(f.slice(0, 4)), gap: path([f[3], f[5]]), freshFill: fill(w), last: f[5][1], say: 'Estos 7 días: de ' + es(Math.min(...seen)) + ' a ' + es(Math.max(...seen)) + '. En 90 días: de ' + es(lo) + ' a ' + es(hi) + '.' };
+    });
+    return { rows };
+  }
+}
+
+c=new Component(Object.fromEntries(new URLSearchParams(location.search))); draw();
+</script>
+</body>
+</html>
