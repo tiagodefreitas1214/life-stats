@@ -82,12 +82,12 @@ export function howAnswered(card: Card): HowAnswered {
 export const opensInRow = (how: HowAnswered): boolean => how !== 'tick' && how !== 'tap' && how !== 'words';
 
 /**
- * True when a yes is all there is to say: a day without a tap is a no. Not when a day must be answered (a no isn't a
- * blank), when the goal is "none at all" (a check would celebrate a slip), or when its maker wrote both words, as in
+ * True when a yes is all there is to say: a day without a tap is a no. Not when a day must be answered or stays blank
+ * (a no has to be said, ADR 0023), when the goal is "none at all" (a check would celebrate a slip), or when its maker wrote both words, as in
  * "Office" and "Home": an empty circle wouldn't say "Home".
  */
 function oneTap({ def, version, reading }: Card): boolean {
-  if (version.required || (version.yes_label && version.no_label)) return false;
+  if (version.required || version.when_blank === 'blank' || (version.yes_label && version.no_label)) return false;
   return goalOn(def, reading.day)?.direction !== 'none';
 }
 

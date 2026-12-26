@@ -149,8 +149,9 @@ value you logged.
      - levels: 2 to 10 named steps, the lowest first.
   3. **A goal, or none:** reach, stay under, stay between, a total, an average, a number of days, or "none at all".
      Each has its period and an optional ideal, and shows an example in your own unit.
-  4. **Preview and save:** the row as the Log will draw it and a line of Stats. Then whether it is required, what a
-     day with nothing logged shows, its category (or "New category…", a name and a colour, made with the metric
+  4. **Preview and save:** the row as the Log will draw it and a line of Stats. Then what a day with nothing logged
+     is (it counts as "no", 0 or the first level; it stays blank; it repeats the last value; or an answer is
+     required), its category (or "New category…", a name and a colour, made with the metric
      when you save), an icon (about 60, found by a word in English or Spanish), a
      colour (one of 8, or its category's), whether it is **Important** (it comes first in its category on the Log and
      in the days to fill in, marked "Important" with a pin; from the sixth one a sentence says that if everything is important,

@@ -41,15 +41,20 @@ test('a category folds once its last answer is stored with Done; a press opens i
   await page.setViewportSize({ width: 390, height: 844 });
   await openView(page, 'today');
   const mind = category(page, 'Mind & learning');
-  await expect(mind.locator('.catcount')).toHaveText('0 of 1');
+  // Two wait: the screen time, and the journal, a yes or no that stays blank until one of its words is pressed.
+  await expect(mind.locator('.catcount')).toHaveText('0 of 2');
+  await row(page, 'Journal entry')
+    .getByRole('button', { name: /^Not today/ })
+    .click();
+  await expect(mind.locator('.catcount')).toHaveText('1 of 2');
   const screen = await openRow(page, 'Phone screen time');
   await screen.getByRole('textbox').fill('2');
-  await expect(mind.locator('.catcount')).toHaveText('0 of 1'); // only shown
+  await expect(mind.locator('.catcount')).toHaveText('1 of 2'); // only shown
   await expect(mind.locator('.metric')).toHaveCount(4);
   await screen.getByRole('textbox').press('Enter');
   await expect(saved(page)).toBeVisible();
   await expect(mind.locator('.metric')).toHaveCount(0);
-  const line = mind.getByRole('button', { name: 'Mind & learning: 1 of 1 answered' });
+  const line = mind.getByRole('button', { name: 'Mind & learning: 2 of 2 answered' });
   await expect(line).toBeFocused();
 
   // The whole line opens it, its name too.

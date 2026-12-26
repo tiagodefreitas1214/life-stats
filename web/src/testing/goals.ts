@@ -32,21 +32,22 @@ export interface GoalCase {
 const FORMS: Record<AnswerKind, [string, Partial<Form>][]> = {
   bool: [
     ['optional', {}],
-    ['required', { required: true }],
+    ['blank', { blankPicked: 'blank' }],
+    ['required', { blankPicked: 'required' }],
   ],
   number: [
     ['cups, +1', { plusOne: true, unit: 'cups' }],
-    ['litres, blank', { unit: 'L', decimals: 2, amountStep: '0.25', whenBlank: 'blank' }],
-    ['minutes, required, at most 90 a day', { unit: 'min', max: '90', required: true }],
-    ['a balance, from −20', { unit: '€', min: '-20', decimals: null, whenBlank: 'blank' }],
+    ['litres, blank', { unit: 'L', decimals: 2, amountStep: '0.25', blankPicked: 'blank' }],
+    ['minutes, required, at most 90 a day', { unit: 'min', max: '90', blankPicked: 'required' }],
+    ['a balance, from −20', { unit: '€', min: '-20', decimals: null, blankPicked: 'blank' }],
   ],
   scale: [
     ['0 to 10', {}],
-    ['−5 to 5, required', { low: '-5', high: '5', step: '1', required: true }],
+    ['−5 to 5, required', { low: '-5', high: '5', step: '1', blankPicked: 'required' }],
   ],
   level: [
-    ['optional', {}],
-    ['blank', { whenBlank: 'blank' }],
+    ['optional', { blankPicked: 'default' }],
+    ['blank', { blankPicked: 'blank' }],
   ],
 };
 
@@ -95,7 +96,7 @@ function choices(answer: AnswerKind, kind: GoalKind): Partial<Form>[] {
       ]);
     }
     case 'none':
-      return [{ strict: false }, { strict: true, required: false }];
+      return [{ strict: false }, { strict: true, blankPicked: 'default' }, { strict: true, blankPicked: 'blank' }];
   }
 }
 

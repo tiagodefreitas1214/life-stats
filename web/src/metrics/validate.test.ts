@@ -68,7 +68,7 @@ test.each<[string, () => TestMetric, string]>([
   ],
   ['a rating step that doesn’t fit its range', () => metric({ ...scale, step: 3 }), 'metric_versions.step'],
   ['a rating step of 0', () => metric({ ...scale, step: 0 }), 'metric_versions.step'],
-  ['an optional yes/no left blank', () => metric({ type: 'bool', when_blank: 'blank' }), 'metric_versions.when_blank'],
+  ['a yes/no keeping its last value', () => metric({ type: 'bool', when_blank: 'last' }), 'metric_versions.when_blank'],
   [
     'an optional +1 amount keeping its last value',
     () => metric({ input: 'increment', increment: 1, when_blank: 'last' }),

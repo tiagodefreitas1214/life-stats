@@ -64,7 +64,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.3** The app's own lists and switches
 - [x] **S3a.4** The Log saves with “Done”: the logic
 - [x] **S3a.5** The Log: an open row, “+1” and “Done”, the look
-- [ ] **S3a.6a** A day with nothing logged: the logic (ADR 0023)
+- [x] **S3a.6a** A day with nothing logged: the logic (ADR 0023)
 - [ ] **S3a.6b** A day with nothing logged: the look
 - [ ] **S3a.7a** Levels and “none at all”: the days
 - [ ] **S3a.7b** Levels: the columns
@@ -616,6 +616,23 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **The quieter main button without a glow** is for every dialog and sheet. A main button on the page itself keeps its own
   until 3b, which draws those screens.
 
+**S3a.6a, a day with nothing logged: the logic**
+
+- **It is worked out from the form,** never copied into it: what was picked by hand, else what the answer and the goal
+  start it at, else what the metric already had. So nothing changes an existing metric but its user, and what was picked
+  comes back with the answer that offers it.
+- **An existing metric changed to “none at all”** becomes required, unless another choice was picked in the same edit. One
+  that had that goal already keeps its rule.
+- **Under “Required” the other choice stays as it was,** except “Repeats the last value”, whose chart would go on joining
+  the days. With “Required” taken away, the user picks again.
+- **A week still asks for its days:** with “3 days a week”, a blank day isn't a day done, and a week with fewer than three
+  is missed, as with any other metric that stays blank.
+- **History says it in one line,** with the number a default counts as in the same words. When only the choice kept under
+  “Required” differs, it says nothing.
+- **The demo's Journal entry stays blank,** so the demo still shows every kind of day with nothing logged. Its days in a row
+  now go over the days nothing was logged on: 8, where a “no” that nobody gave used to end them at 6. No other record of
+  the demo changed.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -870,6 +887,12 @@ Each step adds its lines here as it is merged. How to start is under “To check
 2. Press Coffee's “+1” quickly about twenty times: it neither moves nor blinks, and the total says 20.
 3. In Alcohol, the circles fill from the floor in amber, and “None” is empty.
 4. In dark, open “New metric”: “Next” has no glow and the same quieter colour as “Done”.
+
+**A day with nothing logged (S3a.6a)**
+
+1. In the demo, open yesterday on the Log and Clear “Journal entry”: it asks for “Written” or “Not today”, and its card in
+   Stats counts one day less, not one “no” more.
+2. New metric → Yes / no → on screen 4 pick “Blank”: the preview shows both answers. Pick “No” again: one tap.
 
 ## To check by hand, session 2
 

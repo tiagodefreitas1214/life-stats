@@ -123,7 +123,7 @@ export const METRICS: DemoMetric[] = [
       hint: 'Monday, Wednesday and Friday',
       better: 'higher',
     },
-    version: { type: 'bool', yes_label: 'Written', no_label: 'Not today', ...ZERO_WHEN_BLANK },
+    version: { type: 'bool', yes_label: 'Written', no_label: 'Not today', when_blank: 'blank' },
     goal: { measure: 'day', direction: 'at_least', target: 1, period: 'day', weekdays: MONDAY + WEDNESDAY + FRIDAY },
   },
   {

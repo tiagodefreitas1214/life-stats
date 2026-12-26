@@ -218,7 +218,7 @@ wins.
 Numbered as in the plan round.
 
 1. **Today.** A default counts once the day is over; a value logged today counts at once.
-2. **An optional metric left blank** (a rating, a typed amount) neither adds to a streak nor breaks it. A required one
+2. **An optional metric left blank** (a rating, a typed amount, a yes or no that stays blank) neither adds to a streak nor breaks it. A required one
    ends it until it is answered.
 3. **A week, month or year is judged by the goal in force on its last day,** or on today for the period still open. A
    change "from today" counts for this week; finished weeks keep their goal.

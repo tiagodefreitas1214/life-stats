@@ -46,7 +46,7 @@ test('lists each entry, newest first, with what it changed; Undo asks first, the
   expect(dialog.getByRole('heading', { level: 2 }).textContent).toBe('History');
   expect(document.activeElement).toBe(dialog.getByRole('heading', { level: 2 }));
   expect(entries()).toEqual([
-    expect.stringMatching(/^Changed8 Dec, .*Required: yes → noUndo$/),
+    expect.stringMatching(/^Changed8 Dec, .*If you log nothing one day: required → stays blankUndo$/),
     expect.stringMatching(/^Changed8 Dec, .*Name: Sleep → Night sleepUndo$/),
   ]);
   const list = within(document.querySelector<HTMLElement>('.hist')!);
@@ -66,7 +66,7 @@ test('lists each entry, newest first, with what it changed; Undo asks first, the
   expect(dialog.getByRole('status').textContent).toBe('Undone. The undo is in the history too, and can be undone.');
   expect(entries()).toEqual([
     expect.stringMatching(/^Undid the change of 8 Dec, .*Name: Night sleep → SleepUndo$/),
-    expect.stringMatching(/^Changed8 Dec, .*Required: yes → noUndo$/),
+    expect.stringMatching(/^Changed8 Dec, .*If you log nothing one day: required → stays blankUndo$/),
     expect.stringMatching(/^Changed8 Dec, .*UndoneName: Sleep → Night sleep$/),
   ]);
 });

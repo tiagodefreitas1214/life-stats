@@ -3,12 +3,14 @@
 // field that causes it. No DOM. The metric as it will be is the planner's (preview.ts), so what is said here is what
 // the repository writes; no sentence ever says a logged value changes, because none does.
 import { t } from '../i18n';
+import { blankDayOf } from '../metrics/blank';
 import { liveVersions, sameMeasurement, segmentOf, versionOn, type MetricDef } from '../metrics/defs';
 import { readDay, readDays, type MetricLog, type Reading } from '../metrics/reading';
 import type { Day, MetricVersionRow } from '../model/types';
 import { onMeasure, sameGoal } from '../repository/goals';
 import type { AnswerFields, EditChoices, LevelDraft, MetricDraft } from '../repository/types';
 import { ANSWER_COLUMNS, inPlace, type AnswerColumn } from '../repository/versions';
+import { countsAs } from './blankWords';
 import { goalSaid } from './preview';
 import type { Values } from './say';
 
@@ -46,8 +48,9 @@ function fieldOf(column: AnswerColumn, type: MetricVersionRow['type']): string {
   const fields: Partial<Record<AnswerColumn, string>> = {
     type: 'answer',
     input: 'plusOne',
-    required: 'required',
-    when_blank: 'whenBlank',
+    required: 'blankDay',
+    when_blank: 'blankDay',
+    empty_value: 'blankDay',
     min: scale ? 'low' : 'min',
     max: scale ? 'high' : 'max',
     min_label: 'lowLabel',
@@ -216,16 +219,13 @@ export function effectsOf(i: EditInput): Effect[] {
   }
 
   // Screen 4.
-  if (d.required !== b.required) {
-    if (d.required) {
-      const missing = readDays(after, from, today, i.log, today).filter(
-        (r) => r.kind === 'unanswered' && r.day < today,
-      );
-      add({ field: 'required', key: 'effect.required', values: { count: missing.length, day: from } });
-    } else add({ field: 'required', key: 'effect.optional', values: { day: from } });
-  }
-  if (!fresh && !d.required && d.when_blank !== b.when_blank) {
-    add({ field: 'whenBlank', key: 'effect.whenBlank', values: { day: from } });
+  const [wasDay, isDay] = [blankDayOf(b), blankDayOf(d)];
+  if (isDay !== wasDay && isDay === 'required') {
+    const missing = readDays(after, from, today, i.log, today).filter((r) => r.kind === 'unanswered' && r.day < today);
+    add({ field: 'blankDay', key: 'effect.required', values: { count: missing.length, day: from } });
+  } else if (isDay !== wasDay && (!fresh || wasDay === 'required')) {
+    // A new way to answer starts with its own choice: said only where a day no longer needs an answer.
+    add({ field: 'blankDay', key: 'effect.blankDay.' + isDay, values: { day: from, as: countsAs(after, from) } });
   }
   if (draft.metric.category_id !== base.metric.category_id) {
     add({
@@ -307,9 +307,12 @@ function laterVersions(add: (e: Effect) => void, b: AnswerFields, d: AnswerField
   const start = versionOn(after, from);
   for (const v of liveVersions(after)) {
     if (v.valid_from <= from || !start || !sameMeasurement(v, start)) continue;
-    for (const c of dated) {
-      if (same(v[c], d[c])) continue;
-      const values = { day: v.valid_from, field: t('editor.field.' + c) };
+    // What a day with nothing logged is takes more than one column, and is said once.
+    const kept = dated.filter((c) => !same(v[c], d[c]));
+    const names = kept.map((c) => (fieldOf(c, d.type) === 'blankDay' ? 'blankDay' : c));
+    for (const [i, c] of kept.entries()) {
+      if (names.indexOf(names[i]!) !== i) continue;
+      const values = { day: v.valid_from, field: t('editor.field.' + names[i]!) };
       add({ field: fieldOf(c, d.type), key: 'effect.laterKeeps', values });
     }
   }

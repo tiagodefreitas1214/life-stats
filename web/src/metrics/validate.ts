@@ -140,15 +140,18 @@ function versionIssues(v: MetricVersionRow): Issue[] {
 
 const fitsRange = (span: number, step: number) => Math.abs(span / step - Math.round(span / step)) < 1e-9;
 
-/** What an optional answer of each kind may show on a day with nothing logged (the spec's "When nothing is logged"). */
+/**
+ * What an optional answer of each kind may show on a day with nothing logged (the spec's "When nothing is logged"), in
+ * the order the creator offers it (metrics/blank.ts).
+ */
 export const WHEN_BLANK: Record<
   'bool' | 'increment' | 'number' | 'scale' | 'level',
   { values: MetricVersionRow['when_blank'][]; code: string; reason: string }
 > = {
   bool: {
-    values: ['default'],
+    values: ['default', 'blank'],
     code: 'issue.whenBlankBool',
-    reason: 'an optional yes/no shows No on a day with nothing logged',
+    reason: 'an optional yes/no counts as No on a day with nothing logged, or stays blank',
   },
   increment: {
     values: ['default'],
