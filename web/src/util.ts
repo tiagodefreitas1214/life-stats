@@ -187,9 +187,37 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 /** True with a mouse or a pen: a control may take the focus by itself, with no keyboard coming up over the page. */
 export const finePointer = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
 
-/** Bring an element into view: smoothly, unless the system asks for less motion. */
-export const scrollToView = (node: Element, block?: ScrollLogicalPosition): void =>
-  node.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: block || 'start' });
+/** How long after a jump the page may still correct it, in ms. */
+const ARRIVING = 4000;
+/** Standing still this long after going the rest of the way, the page has arrived, in ms. */
+const ARRIVED = 150;
+let arriving: AbortController | null = null;
+
+/**
+ * Bring an element into view: smoothly, unless the system asks for less motion. What is drawn only as it comes near
+ * (the cards of Stats, the months) can push the element further on the way there, so when the page stops it goes the
+ * rest, unless the user has done something by then. Once there it is over: a later scroll is never taken back.
+ */
+export function scrollToView(node: Element, block: ScrollLogicalPosition = 'start'): void {
+  arriving?.abort();
+  const jump = (arriving = new AbortController());
+  const { signal } = jump;
+  const stop = () => jump.abort();
+  const go = () => node.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block });
+  const until = performance.now() + ARRIVING;
+  let moved = false;
+  const rest = () => {
+    if (performance.now() >= until) return stop();
+    moved = false;
+    go();
+    requestAnimationFrame(() => setTimeout(() => moved || stop(), ARRIVED));
+  };
+  document.addEventListener('scroll', () => (moved = true), { signal, passive: true });
+  document.addEventListener('scrollend', rest, { signal });
+  for (const done of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+    document.addEventListener(done, stop, { signal, passive: true });
+  go();
+}
 
 /**
  * Run a DOM update as a view transition where the browser has them, or instantly. `types` name the kind of change

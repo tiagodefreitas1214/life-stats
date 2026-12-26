@@ -94,6 +94,27 @@ test('both are opened in the main chart, the first one first', async ({ page }) 
   await expect(page).toHaveURL(/metric=[^&]+&compare=[^&]+/);
 });
 
+for (const [width, height] of [
+  [1280, 800],
+  [390, 800],
+] as const)
+  test(`"Explain this pair" goes down to it over cards that were never drawn, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openView(page, 'stats');
+    await page.locator('#chart-metric').selectOption({ label: 'Sleep' });
+    await page.locator('#chart-compare').selectOption({ label: 'Energy' });
+    await page.getByRole('button', { name: 'Explain this pair' }).click();
+    // Where it stays, right under what sticks to the top, however tall the cards on the way turned out to be.
+    const under = await page.locator('#corr-pair').evaluate((el) => {
+      const px = (value: string) => Number.parseFloat(value) || 0;
+      return px(getComputedStyle(el).scrollMarginTop) + px(getComputedStyle(document.documentElement).scrollPaddingTop);
+    });
+    await expect
+      .poll(async () => Math.abs((await page.locator('#corr-pair').boundingBox())!.y - under), { timeout: 10_000 })
+      .toBeLessThan(2);
+    await expect(pair(page).getByRole('heading', { level: 3 })).toContainText('Sleep');
+  });
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
