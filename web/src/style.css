@@ -1774,15 +1774,21 @@ details[open] > .fold .ui-icon {
     gap: 12px;
   }
 }
+/* A card out of view is not laid out nor painted, so two hundred of them open as fast as twenty: until it is seen, its
+   height is a guess, and then the one it had. Its shadow falls outside it. */
 .statcard {
   display: grid;
   min-width: 0;
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-height: auto calc(300px * var(--text-scale));
+  overflow-clip-margin: 60px;
 }
-/* Only a card that turns is in 3D: two hundred of them stay flat. */
+/* Only a card that turns is in 3D: the rest stay flat. */
 .statcard[data-moving] {
   z-index: 1;
   perspective: 1400px;
+  content-visibility: visible;
 }
 .sc-turn {
   display: grid;

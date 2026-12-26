@@ -12,7 +12,7 @@ numbers changed.
 
 It runs on your own computer. Your log stays in one folder on your disk: no account, no cloud, no tracking.
 
-![Stats: two metrics over three months, with goal lines and how they move together](docs/stats.png)
+![Stats: a month of study hours, each day and the total so far against the goal, and a card per metric](docs/stats.png)
 
 ## What it does
 
@@ -29,9 +29,9 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
     each tap is saved on its own, so quick taps all count. Pressing the total corrects it, and the undo button beside
     it takes back the taps made since the last correction.
 - **Stats** — any range, from this week to all time, with arrows to the one before: every metric over time (or two
-  together), as a line or as a calendar with a dot per day, a card
-  per metric with its goal's ring and its change against the previous period, months and weekdays at a glance, and
-  **how your metrics move together**, with the honest caveats a correlation needs.
+  together), as a line, as capsules for what adds up or as a calendar with a dot per day; a card per metric with its
+  goal's ring and its change against the previous period; a year of months and the days of the week at a glance; and
+  **how your metrics move together**, in plain sentences and with the honest caveats a correlation needs.
 - **Records**, behind each card of Stats: press a card and it turns to its streaks, its best calendar weeks (Monday to
   Sunday) and months, its highs and lows, all from the days you actually logged. It stays turned until you press it
   again, so you can read several at once.
@@ -43,11 +43,11 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
 
 | Log | Timeline |
 |---|---|
-| ![Log](docs/log.png) | ![Timeline](docs/timeline.png) |
+| ![Log: a row per metric with its goal's ring, and Sleep open to type its hours](docs/log.png) | ![Timeline](docs/timeline.png) |
 
 | How your metrics move together | Settings |
 |---|---|
-| ![Correlations](docs/correlations.png) | ![Settings](docs/settings.png) |
+| ![How your metrics move together: the strongest links, and one pair explained](docs/correlations.png) | ![Settings](docs/settings.png) |
 
 ## Install on Windows
 

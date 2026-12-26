@@ -1,6 +1,7 @@
 # Redesign
 
-**Status:** session 1 of 3 is built and checked by hand (24 and 25 December 2026). Session 2 is in progress.
+**Status:** session 1 of 3 is built and checked by hand (24 and 25 December 2026). Session 2 is built (25 and
+26 December 2026) and waits for the user’s check by hand.
 
 The design is [`docs/specs/design.md`](../specs/design.md); why there is one look is in
 [ADR 0020](../adr/0020-one-look-four-palettes.md). This file says what is built, what was decided on the way, and what
@@ -51,7 +52,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.10** By weekday
 - [x] **S2.11a** How your metrics move together: the links
 - [x] **S2.11b** How your metrics move together: the chosen pair
-- [ ] **S2.12** The end: pictures in the README, the whole suite, the speed
+- [x] **S2.12** The end: pictures in the README, the whole suite, the speed
 
 ## Session 3
 
@@ -102,6 +103,7 @@ user's word.
 | Up to 5 | “Your clearest weekday habits” |
 | 3 points | A weekday closer than this to any other day is “as on any day” |
 | A fifth of the days | Each group along the “Average” line of a pair |
+| About 4 days | The smallest of those groups, so a pair with few days has fewer of them. Under 7 days a group is pale and says “too few to trust yet”, as a pair needs 7 |
 
 The 45 and 200 days of the cards also choose how an amount starts in the main chart over two picked dates, and up to
 7 values also means groups side by side for a rating in a pair.
@@ -695,6 +697,16 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   cause” are always in view.
 - **“Open both in the main chart” keeps the range that is there.** With the same metric twice there is no button.
 - **The old drawing is gone:** the dial of the correlation, the table of two by two, the cloud of dots and its floating label.
+
+**S2.12, The end**
+
+- **The README's pictures show both looks:** the Log and the Timeline in light; Stats, the links and Settings in dark. They are
+  the demo with some of today's answers given, without the line that says it is the demo.
+- **A card of Stats out of view isn't laid out.** With 200 metrics, opening Stats had become a quarter slower than before the
+  session. Now the browser leaves the cards nobody sees for later, and it is faster than before. Until a card is seen its
+  height is a guess, so the scroll bar can move a little the first time you go down.
+- **A jump goes the rest of the way.** “Explain this pair” passes over those cards, which grow as they are drawn. When the page
+  stops, it goes on to the pair, unless you have touched anything by then.
 
 ## To check by hand, session 2
 

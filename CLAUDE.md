@@ -77,7 +77,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
 - **The Python server is gone** (step 4.4c, ADR 0014): the `v0-python` tag holds it, its tests and its data folder's
   format (`tracker.db`, `config.json`), and `docs/plans/server-checklist.md` says what each of its features became.
 - **`desktop/`**: the Windows app, Tauri 2 (ADR 0004, 0009, 0012): it shows the built page (`web/dist`; the dev
-  server under `npm run dev`). In `src-tauri/src/`: `main.rs` (the window, its navigation limits, single instance, and
+  server under `npm run dev`). In `src-tauri/src/`: `main.rs` (the window, its size within the screen, its navigation limits, single instance, and
   the page's only two commands), `db.rs` (`db_query` and `db_batch` on one `rusqlite` connection: exclusive, WAL, a
   batch is one transaction, and no ATTACH, PRAGMA or extension) and `place.rs` (the data folder, `--data` and what
   it refuses). `capabilities/default.json` allows the two commands and nothing else.
@@ -99,13 +99,15 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and `--control` in all 8 looks, and every text, goal sign and outline where it is used.
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
     settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, bar, the address,
-    loading, Ctrl+S, leaving with unsaved work, the label of a scatter's dots), `shell/` (`views.ts`: the four sections of the bar, and in `hash.ts` where the
+    loading, Ctrl+S, leaving with unsaved work), `shell/` (`views.ts`: the four sections of the bar, and in `hash.ts` where the
     old addresses of Records and Missing data lead; `Header.tsx`, the name, the bar and, on a laptop, what the open section says beside it; `Tabs.tsx`, the bar, at the top, or
     at the bottom up to 640 px wide: `--bar-top` and `--bar-bottom` are the room it takes, which whatever sticks or stands
     at an edge keeps clear of; and the message bar, `NoticeBar.tsx`
     on `notice.ts`: one message after an action done at once, with Undo; `Welcome.tsx`, in place of the tabs while
     the store's `origin()` is 'new': the templates by group, the demo, the import, then the language, the palette and the
-    mode, through `settings/choose.ts`, which Settings uses too; `DemoLine.tsx`, above every tab while it is 'demo', with "Start my own"), and
+    mode, through `settings/choose.ts`, which Settings uses too; `DemoLine.tsx`, above every tab while it is 'demo', with "Start my own"; `OtherVersion.tsx`, in place of the page when the database is the user's
+    and of another schema version, older or newer: nothing is changed, a copy of every row (`copyOfOther`), the demo in memory
+    (`repository/memoryDemo.ts`), or a new start after two yeses), and
     `nav.ts` (tab switching for views).
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
     (`types.ts`: `getDefinitions`, every live metric, active or archived, with every version, goal, level and pause it
@@ -205,7 +207,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     hint that reads the judgements and that no streak, record or result reads; its own numbers in `RING`); its tests
     build definitions with `testing/metric.ts`, every goal the creator can make with
     `testing/goals.ts`, and `testing/extremes.ts` is a profile at the limits of what the app allows (the longest names,
-    the largest numbers, 10 levels); the parts page draws a row for each of its metrics. `lastDays.ts`: the last seven days of a metric without a goal, for its small drawing.
+    the largest numbers, 10 levels); the parts page draws a row for each of its metrics. `lastDays.ts`: the last seven days of a metric without a goal, for its small drawing, as high as they stand among the last 90.
   - One folder per view, its rules (no DOM) next to its components: `log/` (`LogView.tsx`, from the top: the day, its arrows,
     the calendar and its menu, `DayHead.tsx`; the days to fill in, from `missing/`; on today's Log the logging streak,
     `streak.ts` and `StreakCard.tsx`, with, on a laptop, how many goals are in each state; the lists' chips; a card per category, `Category.tsx`: its name opens
@@ -218,7 +220,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     in force on the open day, `MetricRow.tsx`, fed by props so the creator's preview draws the same row: its ring or
     small drawing, its name, which opens its menu, how its goal is going in words, `line.ts`, read from the store (`keptLine`, kept until
     that metric changes) or from a log of its own, and how it is answered, `answers.tsx`: a tick, two words, "+1", or a button that opens the
-    row, one at a time, on its buttons, its bar or its number, with the quick values of `quick.ts`; opening stores
+    row, one at a time, on its buttons, its bar or its number, with the quick values of `quick.ts`; an open row is a panel with large controls, `RowPanel`: a large number over its bar, a
+    box between − and +, a button per value, or a tile per level and for each of two words (`parts/Tile.tsx`), whose check never celebrates a slip
+    (`wordSigns` in `model.ts`), with the goal marked under the bar or as a slim bar (`goalBar.ts`, from the ring); opening stores
     nothing; pressing the ring or the drawing opens the metric in Stats on the days around the open one, `toStats.ts`
     and `rangeAround`, once what is typed is saved, and is the one change of view that adds a step to the browser's
     history: Back, in `App.tsx`, returns to the day and the place kept in that entry, `shell/logPlace.ts`; in each
@@ -271,24 +275,33 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     calendar, and the period a range is compared with; `place.ts`, what Stats is on, kept in the address, where a
     deleted metric leaves the charted place, `forgetChartMetric`; `MainChart.tsx`, one or two metrics picked from a list with their icons (a
     real `<select>`, drawn as the page's own where the browser can), its headline, `headline.ts`, its notes, the picture and its table; and,
-    with no DOM, `series.ts`: each day's, week's or month's value, the line and the goal in force, for one metric or two; `calendar.ts`, the
-    calendar of dots, a yes or no, a total or a level by day; `draw.ts`, a series as what the line draws, and the words of its axes and
+    with no DOM, `series.ts`: each day's, week's or month's value, the line and the goal in force, for one metric or two; `amounts.ts`, what adds up: a capsule for each day,
+    week or month, and for a month or a year "So far", the total growing, with the goal's line only where it can't say something else than the app (what is
+    asked is `metrics/total.ts`'s), its words in `amountWords.ts`; `calendar.ts`, the calendar of dots, a yes or no or levels by day, and each week's total; `draw.ts`, a series as what the line draws, and the words of its axes and
     key; `read.ts`, what one place says when it is pointed at, tapped or walked to, and in the table; the cards, `StatCards.tsx`,
     one per metric in use by category, then the days fully logged, then the archived ones: the headline's own numbers, `GoalHow.tsx`, the ring, `cardRing.ts`, which is closed
-    exactly when the goal was met, and the small drawing, `cards.ts`; `TurnCard.tsx` turns one to its records, `CardRecords.tsx`, drawn only then, and never makes the card taller;
-    a part with too few days is one line that says what it needs, `NeedsMore.tsx`), `correlations/` (inside Stats:
-    the numbers in `maths.ts`, their words in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
-    per range, days with nothing logged at all left out), `records/` (no view of its own: a series' numbers in
+    exactly when the goal was met, and the small drawing, `cards.ts`: a line, the capsules of an amount, or dots, `dots.ts`,
+    each mark as strong as `tones.ts` says, one hue with a step at the goal; `label.ts`, what the label says under the mouse; `TurnCard.tsx` turns one to its records, `CardRecords.tsx`, drawn only then, and never makes the card taller;
+    a card out of view isn't laid out (`content-visibility`), so its height is a guess until it is seen, and `scrollToView` in `util.ts` goes the rest of a jump once the page stops;
+    `MonthsPanel.tsx`, Months at a glance, one calendar year whatever the range, on `months.ts`: how the goal went, in the card's own state and number, or without
+    a goal water as high as its days, a month dashed when days are missing, each row worked out as it comes near (`components/useNear.ts`); `Patterns.tsx`, the last two parts, which keep
+    a range of their own, All at first, and are worked out after the rest shows: `WeekdaysPanel.tsx`, By weekday, on `weekdays.ts` (what counts as "it", one rule per metric; "a clear habit" from 3.5 standard
+    errors, "probably" from 2.6), and the correlations; `MetricPick.tsx`, the list of metrics with their icons they all use;
+    a part with too few days is one line that says what it needs, `NeedsMore.tsx`), `correlations/` (inside Stats, How your metrics move together:
+    the numbers in `maths.ts`, the links' short sentences in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
+    per range, days with nothing logged at all left out; the list, of all metrics or of one, `Findings.tsx`; `selection.ts`, the pair, the lag and whose links; the chosen pair, `PairDetail.tsx`: its days in
+    groups, `groups.ts`, said in `pairWords.ts` and drawn three ways, `PairViews.tsx`; the grid of all pairs, `Matrix.tsx`, drawn once it is opened), `records/` (no view of its own: a series' numbers in
     `calc.ts`; in `rows.ts` each metric's rows from its readings and judgements, in words, which of them a small card shows, `backRows`, what a first one needs, and the days fully logged), `timeline/`, `missing/` (the days to fill in, `DaysToFill.tsx`: one
     line on the Log that opens on them, also from the day's menu, Stats' line and the old address of Missing data,
     `panel.ts`; `days.ts`: a required version's unanswered days, from the
     readings, the important ones first in each day; the days with nothing logged at all, in runs, `nothingLoggedRuns`,
     which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the main chart, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library: `LineChart.tsx` on
-    `linePlan.ts` and `scale.ts`, `DayCalendar.tsx`, the cards' `Sparkline.tsx`, and `Reading.tsx`, how the first two are read, one place at a time by mouse, finger or
-    arrow keys, a slider for a screen reader; `Scatter.tsx` has `tip.tsx`'s label) and `components/` (`CardBoundary.tsx`
+    `linePlan.ts` and `scale.ts`, `AmountChart.tsx` on `amountPlan.ts`, `PairChart.tsx` on `pairPlan.ts`, `DayCalendar.tsx`, and `Reading.tsx`, how those four are read, one place at a time by mouse, finger or
+    arrow keys, a slider for a screen reader; the cards' `Sparkline.tsx`, `AmountCard.tsx` and `DotCard.tsx`, read by the mouse alone, `CardLabel.tsx`; `capsulePlan.ts`, the capsules of cards and chart, `labelPlace.ts`, a label beside its mark, never over it or
+    outside, `wave.ts`, the water of a month, and `useSize.ts`, the real room of a chart) and `components/` (`CardBoundary.tsx`
     goes around each Log row, card of Stats and its records, chart, the correlations and each Timeline month: one that throws
     says so in its place, and tries again once the data changes; `ArchivedMark.tsx` beside an archived metric's
-    name; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `Steady.tsx`, a number that
+    name; `Named.tsx`, a sentence with the user's names marked in it; `ColorChoice.tsx`, the named colour swatches of a metric and of a category; `Steady.tsx`, a number that
     changes while the user presses or drags (the bar's, the +1's total, "x / y done") in a box as
     wide as the widest text it can show, drawn unseen in its place, so nothing beside it moves; `dragOrder.ts`, where a dragged
     row lands and how fast the page scrolls at an edge, with no DOM, run by `useDragOrder.ts` on Pointer Events with
@@ -312,7 +325,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `category_id` null; every new database gets it), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,
-    switch, chips, choice, which may have nothing chosen; `Bar.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Menu.tsx`, `Sheet.tsx`, and
+    switch, chips, choice, which may have nothing chosen; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Menu.tsx`, `Sheet.tsx`, and
     `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered; and in
     `components/`, `Ring.tsx`: the goal ring, its sign and word, and the small drawings, all in one 44 px place, on the
     arcs of `ringArcs.ts`), with their styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,
@@ -338,7 +351,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   that draws `<App>`, which starts the page once per module load, has one test); end to
   end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`
   and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`, with `TABS`, the bar's sections, `turnCard()`
-  and `allRecords()`, a card of Stats turned or opened; `sweep.spec.ts`:
+  and `allRecords()`, a card of Stats turned or opened, and `finger()`, the browser's own touch; `sweep.spec.ts`:
   every tab and dialog in light and dark at 390 px and full width, nothing sideways, every control named, Tab
   never into something hidden); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
   random definitions the validator accepts (a fixed seed), with values that fit and values that don't: nothing may
