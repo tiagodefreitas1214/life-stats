@@ -61,7 +61,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 
 - [x] **S3a.1** The design in the repository
 - [x] **S3a.2** Faults of the look: the bar's handle, a label that stays, the sign of a passed limit, a low capsule, `?demo-days=`
-- [ ] **S3a.3** The app's own lists and switches
+- [x] **S3a.3** The app's own lists and switches
 - [ ] **S3a.4** The Log saves with “Done”: the logic
 - [ ] **S3a.5** The Log: an open row, “+1” and “Done”, the look
 - [ ] **S3a.6a** A day with nothing logged: the logic (ADR 0023)
@@ -569,6 +569,17 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   its first evening made; a metric deleted for good leaves the count short, so as many as were erased are allowed for, and
   a demo with changes in it is never filled again by mistake.
 
+**S3a.3, the app's own lists and switches**
+
+- **One part, `parts/Select.tsx`,** for the six lists: the metrics of Stats and of the pairs, “Comes after”, the category, the
+  lists of the creator's sentences and the events of the dates. “Comes after” now shows the metrics by category, with their
+  icons, as the lists of Stats do.
+- **The check of the chosen one** is drawn with two sides of a box, because the browser's list takes no drawing there.
+- **“New category…” has a plus,** and a list on a line of its own keeps its width whatever is chosen.
+- **Ticks:** what is on or off is a switch, and its label presses it too. The weekdays of a goal are chips. The metrics of a
+  list in Settings have the round tick of a yes or no, smaller, on a line of 44 px. The dots of a choice (“Reach”, “Stay
+  under”…) stay the browser's, in the main colour: the rest of the creator is 3b.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -795,6 +806,14 @@ Each step adds its lines here as it is merged. How to start is under “To check
 3. In Stats, a metric with a limit that was passed (Coffee) has a circle with an exclamation mark, never an arrow down.
 4. In Stats, on Study's card, a short day is a low piece, not a whole circle.
 5. Open `localhost:5173/?demo-days=400`: the demo has 400 days. Log something in it and reload: it stays.
+
+**Lists and switches (S3a.3)**
+
+1. In the creator, step 4, open “Category”: round corners, a dot per category, a check on the chosen one. Then “Comes after”,
+   under “More”.
+2. In step 3, choose “Reach” and “Set weekdays”: the days are chips. “Important” in step 4 is a switch.
+3. In Settings, under Lists, press “New list”: each metric has a round tick, and its whole line presses it.
+4. In Stats, press the dates and open “From an event”: the same look.
 
 ## To check by hand, session 2
 

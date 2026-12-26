@@ -607,7 +607,6 @@ button:disabled {
 }
 input[type='date'],
 input[type='search'],
-select,
 input.text,
 textarea {
   font: inherit;
@@ -2345,7 +2344,10 @@ details[open] > .fold .ui-icon {
   min-width: 0;
   color: var(--quiet);
 }
-.rangebar-pick :is(input, select) {
+.rangebar-pick .pick {
+  max-width: 220px;
+}
+.rangebar-pick input {
   min-height: 44px;
   min-width: 0;
   max-width: 220px;
@@ -2386,137 +2388,6 @@ details[open] > .fold .ui-icon {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-}
-.pick {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  min-width: 0;
-}
-.pick > svg {
-  position: absolute;
-  left: 14px;
-  width: calc(18px * var(--text-scale));
-  height: calc(18px * var(--text-scale));
-  color: var(--cat);
-  pointer-events: none;
-}
-.pick select {
-  min-height: 44px;
-  max-width: 100%;
-  padding-inline: 14px;
-  border: 0;
-  border-radius: var(--round);
-  background: var(--control);
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
-.pick > svg + select {
-  padding-left: calc(22px + 18px * var(--text-scale));
-}
-.pick select.is-empty {
-  color: var(--quiet);
-  font-weight: 500;
-}
-@media (max-width: 640px) {
-  .pick {
-    flex: 1 1 auto; /* side by side where both names fit, else one under the other */
-  }
-  .pick select {
-    width: 100%;
-  }
-}
-.pick option,
-.pick optgroup {
-  color: var(--text);
-  background: var(--card);
-}
-.pick > select + svg {
-  display: none;
-}
-/* A list of the page's own look, each metric with its icon, where the browser lets a real select have one (the app's
-   does). It stays a select: its keys, its typing to find a name and what a screen reader says are the browser's. */
-@supports (appearance: base-select) {
-  .pick select,
-  .pick select::picker(select) {
-    appearance: base-select;
-  }
-  .pick select {
-    display: block;
-    align-content: center;
-    width: 100%;
-    padding-right: 40px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .pick select::picker-icon {
-    display: none;
-  }
-  /* The arrow and its fade have their own room, so a name that fits is whole. On a phone the list is wider than its
-     name already, and this would put the two lists one under the other. */
-  @media (min-width: 641px) {
-    .pick select {
-      padding-right: calc(34px + 18px * var(--text-scale));
-    }
-  }
-  /* A long name fades out before the arrow: the browser keeps it in a box of its own, where it can't end in "…". */
-  .pick > select + svg {
-    display: block;
-    inset: 0 0 0 auto;
-    width: calc(34px + 18px * var(--text-scale));
-    height: 100%;
-    padding: 0 14px 0 20px;
-    border-radius: 0 var(--round) var(--round) 0;
-    background: linear-gradient(to right, transparent, var(--control) 18px);
-    color: var(--quiet);
-  }
-  .pick select::picker(select) {
-    margin-block: 6px;
-    padding: 6px;
-    border: 1px solid var(--edge);
-    border-radius: var(--radius);
-    background: var(--card);
-    box-shadow: var(--shadow-raised);
-  }
-  .pick optgroup {
-    padding-top: 6px;
-    background: none;
-    color: var(--quiet);
-    font-size: calc(13px * var(--text-scale));
-    font-weight: 500;
-  }
-  .pick option {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 6px 12px;
-    border-radius: var(--radius-field);
-    background: none;
-    font-size: calc(15px * var(--text-scale));
-    font-weight: 500;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .pick option:checked {
-    background: var(--main-soft);
-  }
-  .pick option:is(:hover, :focus-visible) {
-    background: var(--control);
-  }
-  .pick option::checkmark {
-    display: none;
-  }
-  .pick option svg {
-    flex: none;
-    width: calc(18px * var(--text-scale));
-    height: calc(18px * var(--text-scale));
-    color: var(--cat);
-  }
-  .pick option .catdot {
-    margin-inline: 4px;
-  }
 }
 .headlines {
   display: flex;
@@ -4976,7 +4847,7 @@ input.text.ed-num {
   width: 7em;
 }
 /* The outline of the field part, and its fill: the card's, also inside a grey box. */
-.ed-body :is(input.text, input[type='search'], input[type='date'], select, textarea) {
+.ed-body :is(input.text, input[type='search'], input[type='date'], textarea) {
   border-color: var(--outline);
   background: var(--card);
 }
@@ -5028,9 +4899,7 @@ input.text.ed-num {
   border-color: var(--main);
   box-shadow: inset 0 0 0 1px var(--main);
 }
-.ed-radio,
-.ed-check,
-.ed-switch label {
+.ed-radio {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -5041,18 +4910,24 @@ input.text.ed-num {
   flex-direction: column;
   gap: 2px;
 }
-.ed-body input[type='radio'],
-.ed-body input[type='checkbox'] {
+.ed-body input[type='radio'] {
   margin: 3px 0 0;
   accent-color: var(--main);
 }
-.ed-check {
+.ed-switch-line {
+  display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 12px;
 }
-.ed-switch label {
-  align-items: center;
+.ed-switch-line label {
+  padding-block: 10px;
   font-weight: 600;
+  cursor: pointer;
+}
+.ed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
 }
 .ed-details,
 .ed-sentence,
@@ -5460,20 +5335,13 @@ input.text.ed-num {
   flex-direction: column;
   gap: 2px;
 }
-.listpick-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
+.catform .ed-field .tickline {
   font-weight: 400;
 }
-.catform .ed-field .listpick-item {
-  font-weight: 400;
-}
-.listpick-item svg {
-  width: 16px;
-  height: 16px;
+.tickline > .icon {
   flex: none;
+  width: calc(18px * var(--text-scale));
+  height: calc(18px * var(--text-scale));
 }
 .listorder {
   display: flex;

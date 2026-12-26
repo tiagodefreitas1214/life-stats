@@ -6,7 +6,9 @@ import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import { Button } from '../parts/Button';
 import { weekdayAbbr, WEEKDAYS } from '../util';
-import { Choice, Field, FieldProblems, inputId, Switch, TextBox, type Problems } from './fields';
+import { Chip } from '../parts/choices';
+import { Option, Select } from '../parts/Select';
+import { Choice, Field, FieldProblems, inputId, SwitchField, TextBox, type Problems } from './fields';
 import {
   betterConflict,
   draftOfForm,
@@ -156,20 +158,19 @@ function Sentence({ kind, form, change, problems, unit }: SentenceProps) {
     />
   );
   const level = (field: 'level' | 'idealLevel', label: string, optional = false) => (
-    <select
+    <Select
       id={inputId(field)}
-      aria-label={label}
+      label={label}
       value={form[field] ?? ''}
-      data-user-text
-      onChange={(e) => change({ [field]: e.currentTarget.value || null })}
+      onChange={(v) => change({ [field]: v || null })}
+      quiet={optional && !form[field]}
+      userText
     >
-      {optional ? <option value="">{t('editor.goal.noIdeal')}</option> : null}
+      {optional ? <Option value="" text={t('editor.goal.noIdeal')} /> : null}
       {form.levels.map((l) => (
-        <option key={l.id} value={l.id}>
-          {l.name}
-        </option>
+        <Option key={l.id} value={l.id} text={l.name} userText />
       ))}
-    </select>
+    </Select>
   );
   const period = (withYear: boolean, each = false) => (
     <Choice
@@ -296,7 +297,7 @@ function Sentence({ kind, form, change, problems, unit }: SentenceProps) {
       );
     case 'none':
       return (
-        <Switch
+        <SwitchField
           field="strict"
           on={form.strict}
           label={t('editor.goal.strict')}
@@ -333,18 +334,15 @@ function WhichDaysField({
       {form.which === 'weekdays' ? (
         <fieldset className="ed-field">
           <legend>{t('editor.goal.weekdays')}</legend>
-          <div className="ed-inline" id={inputId('weekdays')}>
+          <div className="ed-chips" id={inputId('weekdays')}>
             {WEEKDAYS.map((i) => (
-              <label key={i} className="ed-check">
-                <input
-                  type="checkbox"
-                  checked={(form.weekdays & (1 << i)) !== 0}
-                  onChange={(e) =>
-                    change({ weekdays: e.currentTarget.checked ? form.weekdays | (1 << i) : form.weekdays & ~(1 << i) })
-                  }
-                />
-                <span>{weekdayAbbr(i)}</span>
-              </label>
+              <Chip
+                key={i}
+                on={(form.weekdays & (1 << i)) !== 0}
+                onClick={() => change({ weekdays: form.weekdays ^ (1 << i) })}
+              >
+                {weekdayAbbr(i)}
+              </Chip>
             ))}
           </div>
           <FieldProblems field="weekdays" problems={problems} />

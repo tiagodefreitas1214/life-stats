@@ -80,6 +80,23 @@ const bare = (page: Page, scope: string) =>
   }, scope);
 
 /**
+ * The lists and ticks without the app's own look (parts/Select.tsx, TickLine): a list opens with it where the browser
+ * lets a page give it one, as the app's window does, and a tick is drawn by its line.
+ */
+const plainLists = (page: Page, scope: string) =>
+  page.evaluate((scope) => {
+    const root = document.querySelector(scope) ?? document.body;
+    const own = CSS.supports('appearance', 'base-select') ? 'base-select' : 'none';
+    return [...root.querySelectorAll<HTMLElement>('select, input[type=checkbox]')]
+      .filter((el) =>
+        el.matches('select')
+          ? !el.closest('.pick') || getComputedStyle(el).appearance !== own
+          : !el.nextElementSibling?.matches('.tickline-mark') || getComputedStyle(el).opacity !== '0',
+      )
+      .map((el) => `${el.tagName.toLowerCase()}#${el.id} "${el.closest('label')?.textContent?.trim().slice(0, 30)}"`);
+  }, scope);
+
+/**
  * The controls that something else covers: a press on their middle would land on it. Each is scrolled to first, as a
  * person does. A control drawn by its label (a chip, a switch) is pressed on the label, and the side of a card that
  * turns is pressed anywhere, so its middle may be another button's.
@@ -145,6 +162,7 @@ async function check(page: Page, what: string, scope = 'body') {
   expect(await unnamed(page, scope), `${what}: every control has a name`).toEqual([]);
   expect(await covered(page, scope), `${what}: nothing is over a control`).toEqual([]);
   expect(await bare(page, scope), `${what}: no control has the browser's own look`).toEqual([]);
+  expect(await plainLists(page, scope), `${what}: no list or tick has the browser's own look`).toEqual([]);
 }
 
 /** The buttons at the foot of the open dialog are in the window, whatever its height. */
@@ -197,9 +215,18 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
   await dialog.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(dialog.getByRole('heading', { name: /goal/i })).toBeVisible();
   await seen('the creator, screen 3');
+  await dialog.getByRole('radio', { name: /^Reach/ }).check();
+  await dialog.getByRole('combobox', { name: 'Which days' }).selectOption({ label: 'Set weekdays' });
+  await dialog.getByRole('button', { name: 'Mon', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Mon', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('spinbutton').or(dialog.getByRole('textbox')).first().fill('5');
+  await seen('the creator, screen 3, on set weekdays');
   await dialog.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(dialog.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
   await seen('the creator, screen 4');
+  await dialog.getByText('More', { exact: true }).click();
+  await expect(dialog.getByRole('combobox', { name: 'Comes after' })).toBeVisible();
+  await seen('the creator, screen 4 with More');
   await close();
 
   for (const [item, what] of [
@@ -247,6 +274,11 @@ for (const mode of MODES) {
         await openView(page, view === 'stats' ? 'stats&range=3m' : view);
         await check(page, `${name}, ${mode}, ${width} px`, '#view-' + view);
         if (view === 'today') await openRows(page, `${mode}, ${width} px`);
+        if (view === 'settings') {
+          await page.getByRole('button', { name: 'New list' }).click();
+          await expect(page.getByRole('form', { name: 'New list' })).toBeVisible();
+          await check(page, `the form of a list, ${mode}, ${width} px`, 'form.listform');
+        }
         if (view !== 'stats') continue;
         for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();
         await page.locator('.sc-back .sc-actions [aria-expanded="false"]').first().click();

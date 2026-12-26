@@ -5,8 +5,9 @@
 // after ("After…", step 5.12). Editing, it asks from
 // when a change that starts from a day applies, and lists what the edit will do. Then what is still in the way, and
 // Save (in the dialog's footer); editing a metric in use, "Archive this metric" and "Delete this metric" last.
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { colorVar, isColor } from '../colors';
+import { CatDot } from '../components/CatDot';
 import { ColorChoice } from '../components/ColorChoice';
 import {
   activeGroups,
@@ -21,6 +22,7 @@ import {
 } from '../data';
 import { Summary } from '../components/Summary';
 import { t } from '../i18n';
+import { UiIcon } from '../icons/UiIcon';
 import { logSource, rowLine } from '../log/line';
 import { MetricRow } from '../log/MetricRow';
 import { cardOf, shownOf } from '../log/model';
@@ -30,9 +32,11 @@ import { readDays, type MetricLog } from '../metrics/reading';
 import { MAX_NAME } from '../metrics/validate';
 import { newId } from '../model/ids';
 import type { Day, WhenBlank } from '../model/types';
+import { Option, Select } from '../parts/Select';
 import type { Answer } from '../repository/types';
+import { MetricGroup } from '../stats/MetricPick';
 import { daysInclusive } from '../util';
-import { Choice, Field, FieldProblems, inputId, Switch, TextBox } from './fields';
+import { Choice, Field, FieldProblems, inputId, SwitchField, TextBox } from './fields';
 import { blankChoices, type Form } from './form';
 import type { FieldLine } from './entries';
 import { sideWords, type GoalPreview } from './goalPreview';
@@ -41,6 +45,9 @@ import { ColorField } from './ColorField';
 import { IconField } from './IconField';
 import { goalLine, statsLine } from './preview';
 import type { ScreenProps } from './screen';
+
+/** The colour of a category's dot in a list. */
+const dotVars = (color: string) => ({ '--cat': color }) as CSSProperties;
 
 /** Something still in the way of saving, in words, and the screen to fix it on. */
 export interface Blocker {
@@ -107,7 +114,7 @@ export function SaveScreen(props: SaveProps) {
       {edit ? <Changes {...props} /> : null}
       {edit && props.dated ? <FromField {...props} /> : null}
 
-      <Switch
+      <SwitchField
         field="required"
         on={form.required}
         label={t('editor.save.required')}
@@ -121,7 +128,7 @@ export function SaveScreen(props: SaveProps) {
         onChange={(required) => change({ required })}
       />
       {form.required ? null : <BlankField form={form} change={change} problems={problems} />}
-      <Switch
+      <SwitchField
         field="important"
         on={form.important}
         label={t('editor.save.important')}
@@ -455,20 +462,28 @@ function CategoryField({ form, change, problems }: Pick<ScreenProps, 'form' | 'c
   return (
     <>
       <Field field="categoryId" label={t('editor.save.category')} problems={problems}>
-        <select
-          id={inputId('categoryId')}
-          value={made && !made.key ? NEW : (form.categoryId ?? '')}
-          onChange={(e) => pick(e.currentTarget.value)}
-        >
+        <Select id={inputId('categoryId')} value={made && !made.key ? NEW : (form.categoryId ?? '')} onChange={pick}>
           {categories.map((c) => (
-            <option key={c.id} value={isOther(c) ? '' : c.id} data-user-text={ownLabel(c) || undefined}>
-              {categoryLabel(c)}
-            </option>
+            <Option
+              key={c.id}
+              value={isOther(c) ? '' : c.id}
+              text={categoryLabel(c)}
+              mark={<CatDot />}
+              style={dotVars(categoryColor(c.id))}
+              userText={ownLabel(c)}
+            />
           ))}
-          {categories.some(isOther) ? null : <option value="">{t('common.other')}</option>}
-          {group ? <option value={group.id}>{categoryLabel({ ...group, key: group.key ?? null })}</option> : null}
-          <option value={NEW}>{t('editor.save.newCategory')}</option>
-        </select>
+          {categories.some(isOther) ? null : <Option value="" text={t('common.other')} />}
+          {group ? (
+            <Option
+              value={group.id}
+              text={categoryLabel({ ...group, key: group.key ?? null })}
+              mark={<CatDot />}
+              style={dotVars(isColor(group.color) ? colorVar(group.color) : nextSlotColor())}
+            />
+          ) : null}
+          <Option value={NEW} text={t('editor.save.newCategory')} mark={<UiIcon name="plus" />} />
+        </Select>
       </Field>
       {made && !made.key ? (
         <div className="ed-newcat">
@@ -511,10 +526,12 @@ function AfterField({
   problems,
   self,
 }: Pick<ScreenProps, 'form' | 'change' | 'problems'> & { self: string | null }) {
-  const offered = activeGroups().flatMap((g) => g.metrics.filter((d) => d.metric.id !== self));
+  const groups = activeGroups()
+    .map((g) => ({ ...g, metrics: g.metrics.filter((d) => d.metric.id !== self) }))
+    .filter((g) => g.metrics.length);
   const current = form.after;
   const hidden =
-    current && !offered.some((d) => d.metric.id === current)
+    current && !groups.some((g) => g.metrics.some((d) => d.metric.id === current))
       ? (DEFS?.metrics.find((d) => d.metric.id === current) ??
         DEFS?.deleted.find((d) => d.def.metric.id === current)?.def)
       : undefined;
@@ -522,19 +539,18 @@ function AfterField({
     d.metric.deleted_at !== null ? t('editor.save.afterDeleted') : isArchived(d) ? t('editor.save.afterArchived') : '';
   return (
     <Field field="after" label={t('editor.save.after')} problems={problems} hint={t('editor.save.afterHint')}>
-      <select
+      <Select
         id={inputId('after')}
         value={current ?? ''}
-        onChange={(e) => change({ after: e.currentTarget.value || null })}
+        onChange={(v) => change({ after: v || null })}
+        quiet={!current}
       >
-        <option value="">{t('editor.save.afterNone')}</option>
-        {offered.map((d) => (
-          <option key={d.metric.id} value={d.metric.id} data-user-text>
-            {d.metric.name}
-          </option>
+        <Option value="" text={t('editor.save.afterNone')} />
+        {groups.map((g) => (
+          <MetricGroup key={g.cat.key} label={g.cat.label} metrics={g.metrics} />
         ))}
-        {hidden ? <option value={hidden.metric.id}>{hidden.metric.name + ' · ' + mark(hidden)}</option> : null}
-      </select>
+        {hidden ? <Option value={hidden.metric.id} text={hidden.metric.name + ' · ' + mark(hidden)} /> : null}
+      </Select>
     </Field>
   );
 }

@@ -1,11 +1,11 @@
-// A metric chosen from a list with their icons, as the main chart and the parts under the cards choose theirs. A real
-// <select>: its keys, its typing to find a name and what a screen reader says are the browser's.
-import type { ReactNode } from 'react';
+// A metric chosen from a list with their icons, as the main chart, the parts under the cards and the creator's "Comes
+// after" choose theirs.
 import { activeGroups, groupedDefs, isArchived, metricVars } from '../data';
+import { CatDot } from '../components/CatDot';
 import { t } from '../i18n';
 import { Icon } from '../icons/Icon';
-import { UiIcon } from '../icons/UiIcon';
 import type { MetricDef } from '../metrics/defs';
+import { Option, Select } from '../parts/Select';
 
 interface Props {
   id: string;
@@ -15,50 +15,44 @@ interface Props {
   def: MetricDef | null;
   onChange: (key: string) => void;
   /** The words of having none, where that can be chosen. */
-  empty?: ReactNode;
+  empty?: string;
 }
 
 export function MetricPick({ id, label, def, onChange, empty }: Props) {
+  const archived = groupedDefs().flatMap((g) => g.metrics.filter(isArchived));
   return (
-    <span className="pick" style={def ? metricVars(def) : undefined}>
-      {def ? <Icon name={def.metric.icon} /> : null}
-      <select
-        id={id}
-        className={def ? undefined : 'is-empty'}
-        aria-label={label}
-        value={def?.metric.id ?? ''}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {empty ? <option value="">{empty}</option> : null}
-        <MetricOptions />
-      </select>
-      <UiIcon name="chevron-down" />
-    </span>
+    <Select
+      id={id}
+      label={label}
+      value={def?.metric.id ?? ''}
+      onChange={onChange}
+      mark={def ? <Icon name={def.metric.icon} /> : null}
+      style={def ? metricVars(def) : undefined}
+      quiet={!def}
+    >
+      {empty ? <Option value="" text={empty} /> : null}
+      {activeGroups().map((g) => (
+        <MetricGroup key={g.cat.key} label={g.cat.label} metrics={g.metrics} />
+      ))}
+      {archived.length ? <MetricGroup label={t('lifecycle.archivedGroup')} metrics={archived} /> : null}
+    </Select>
   );
 }
 
-/**
- * The metrics in use by category, then the archived ones. Each has its icon where the browser can draw one in a list
- * (style.css, "base-select"); anywhere else they are the names alone.
- */
-function MetricOptions() {
-  const archived = groupedDefs().flatMap((g) => g.metrics.filter(isArchived));
-  const option = (x: MetricDef) => (
-    <option key={x.metric.id} value={x.metric.id} style={metricVars(x)} data-user-text>
-      {x.metric.icon ? <Icon name={x.metric.icon} /> : <i className="catdot" />}
-      {x.metric.name}
-    </option>
+/** The metrics of a category in a list, each with its icon in its colour, or its category's dot. */
+export function MetricGroup({ label, metrics }: { label: string; metrics: readonly MetricDef[] }) {
+  return (
+    <optgroup label={label}>
+      {metrics.map((def) => (
+        <Option
+          key={def.metric.id}
+          value={def.metric.id}
+          text={def.metric.name}
+          mark={def.metric.icon ? <Icon name={def.metric.icon} /> : <CatDot />}
+          style={metricVars(def)}
+          userText
+        />
+      ))}
+    </optgroup>
   );
-  return [
-    ...activeGroups().map((g) => (
-      <optgroup key={g.cat.key} label={g.cat.label}>
-        {g.metrics.map(option)}
-      </optgroup>
-    )),
-    archived.length ? (
-      <optgroup key="archived" label={t('lifecycle.archivedGroup')}>
-        {archived.map(option)}
-      </optgroup>
-    ) : null,
-  ];
 }

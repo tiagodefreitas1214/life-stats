@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { Icon } from '../icons/Icon';
 import { MAX_NAME } from '../metrics/validate';
+import { TickLine } from '../parts/choices';
 import type { ListDef, ListDraft } from '../repository/lists';
 import { useStore } from '../useStore';
 import { deleteListNow, problemOf, saveList } from './lists';
@@ -260,15 +261,14 @@ function ListForm(props: {
               {g.cat.label}
             </div>
             {g.metrics.map((d) => (
-              <label key={d.metric.id} className="listpick-item">
-                <input
-                  type="checkbox"
-                  checked={draft.metrics.includes(d.metric.id)}
-                  onChange={(e) => toggle(d.metric.id, e.currentTarget.checked)}
-                />
+              <TickLine
+                key={d.metric.id}
+                on={draft.metrics.includes(d.metric.id)}
+                onChange={(on) => toggle(d.metric.id, on)}
+              >
                 <Icon name={d.metric.icon} />
                 <span data-user-text>{d.metric.name}</span> <ArchivedMark def={d} />
-              </label>
+              </TickLine>
             ))}
           </div>
         ))}

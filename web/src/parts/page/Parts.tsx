@@ -3,13 +3,16 @@
 // and works.
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { TestMetric } from '../../testing/metric';
+import { CatDot } from '../../components/CatDot';
+import { Icon } from '../../icons/Icon';
 import type { MetricVersionRow } from '../../model/types';
 import { Bar } from '../Bar';
 import { Button, IconButton } from '../Button';
-import { Chip, Choice, Switch, Tick } from '../choices';
+import { Chip, Choice, Switch, Tick, TickLine } from '../choices';
 import { Field } from '../Field';
 import { Menu, MenuItems, type MenuItem } from '../Menu';
 import { RowButton, TapButtons } from '../RowButton';
+import { Option, Select } from '../Select';
 import { Sheet } from '../Sheet';
 import { Card, ChartFrame, Empty, Message } from '../surfaces';
 import { Rings } from './Rings';
@@ -79,6 +82,7 @@ const MENU: readonly MenuItem[] = [
 export function Parts() {
   const [on, setOn] = useState(true);
   const [period, setPeriod] = useState('month');
+  const [list, setList] = useState('sleep');
   const [value, setValue] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
   const say = (unit: string) => (n: number) => n + unit;
@@ -171,6 +175,16 @@ export function Parts() {
         <State name="Tick, off">
           <Tick on={false} onChange={nothing} label="Journal: Done" disabled />
         </State>
+        <State name="Tick in a list">
+          <TickLine on={on} onChange={setOn}>
+            <Icon name="moon" />
+            Sleep
+          </TickLine>
+          <TickLine on={false} onChange={nothing}>
+            <Icon name="dumbbell" />
+            Exercise
+          </TickLine>
+        </State>
         <State name="Switch, off">
           <Switch on={false} onChange={nothing} label="Required" />
         </State>
@@ -199,6 +213,30 @@ export function Parts() {
             value={period}
             onChange={setPeriod}
           />
+        </State>
+      </Group>
+      <Group title="List that opens">
+        <State name="With its icon">
+          <Select label="Metric" value={list} onChange={setList} mark={<Icon name="moon" />}>
+            <optgroup label="Body & health">
+              <Option value="sleep" text="Sleep" mark={<Icon name="moon" />} />
+              <Option value="exercise" text="Exercise" mark={<Icon name="dumbbell" />} />
+            </optgroup>
+          </Select>
+        </State>
+        <State name="Nothing chosen">
+          <Select label="Compare with" value="" onChange={nothing} quiet>
+            <Option value="" text="Compare with…" />
+            <Option value="sleep" text="Sleep" />
+          </Select>
+        </State>
+        <State name="In the creator" wide>
+          <span className="ed-body">
+            <Select label="Category" value="a" onChange={nothing}>
+              <Option value="a" text="A name as long as a category of the user's own can be" mark={<CatDot />} />
+              <Option value="b" text="Mood" mark={<CatDot />} />
+            </Select>
+          </span>
         </State>
       </Group>
       <Group title="Bar">

@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { IconButton } from '../parts/Button';
 import { Choice } from '../parts/choices';
+import { Option, Select } from '../parts/Select';
 import type { Gran } from '../stats';
 import type { AmountGran } from './amounts';
 import { excerpt, shortDate } from '../util';
@@ -99,14 +100,12 @@ function Dates({ place, shown }: { place: StatsPlace; shown: RangeShown }) {
   const event = (id: string, text: string, value: string, none: string, change: (v: string) => void) => (
     <label htmlFor={id}>
       {text}
-      <select id={id} value={days.some((d) => d.day === value) ? value : ''} onChange={(e) => change(e.target.value)}>
-        <option value="">{none}</option>
+      <Select id={id} value={days.some((d) => d.day === value) ? value : ''} onChange={change}>
+        <Option value="" text={none} />
         {days.map((d) => (
-          <option key={d.day} value={d.day} data-user-text>
-            {d.words}
-          </option>
+          <Option key={d.day} value={d.day} text={d.words} userText />
         ))}
-      </select>
+      </Select>
     </label>
   );
   return (

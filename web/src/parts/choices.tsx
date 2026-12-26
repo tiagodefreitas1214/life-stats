@@ -1,4 +1,5 @@
-// What is on or off, or one of a few: the tick of a yes, a switch, chips, and a choice with its options side by side.
+// What is on or off, or one of a few: the tick of a yes or of one of several in a list, a switch, chips, and a choice
+// with its options side by side.
 import { useId, type ReactNode } from 'react';
 import { UiIcon } from '../icons/UiIcon';
 
@@ -26,15 +27,42 @@ export function Tick({ on, onChange, label, disabled }: OnOff) {
   );
 }
 
+/** One of several that can be chosen together, in a list: the same tick, before what it chooses. The line presses it. */
+export function TickLine(p: { on: boolean; onChange: (on: boolean) => void; children: ReactNode; disabled?: boolean }) {
+  return (
+    <label className="tickline">
+      <input
+        type="checkbox"
+        checked={p.on}
+        disabled={p.disabled}
+        onChange={(e) => p.onChange(e.currentTarget.checked)}
+      />
+      <span className="tickline-mark">
+        <UiIcon name="check" />
+      </span>
+      {p.children}
+    </label>
+  );
+}
+
+interface SwitchProps extends Omit<OnOff, 'label'> {
+  /** What it turns on, where no <label> for its `id` says it. */
+  label?: string;
+  id?: string;
+  describedBy?: string;
+}
+
 /** Something that is on or off for good, as a setting is. */
-export function Switch({ on, onChange, label, disabled }: OnOff) {
+export function Switch({ on, onChange, label, disabled, id, describedBy }: SwitchProps) {
   return (
     <button
       type="button"
       className="switch"
       role="switch"
+      id={id}
       aria-checked={on}
       aria-label={label}
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => onChange(!on)}
     >

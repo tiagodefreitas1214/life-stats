@@ -227,6 +227,173 @@
   color: var(--far);
 }
 
+/* ---------------------------------------------------------------- list that opens */
+.pick {
+  --face: var(--control);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+.pick > svg {
+  position: absolute;
+  left: 14px;
+  width: calc(18px * var(--text-scale));
+  height: calc(18px * var(--text-scale));
+  color: var(--cat);
+  pointer-events: none;
+}
+.pick select {
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--face);
+  color: var(--text);
+  font: inherit;
+  font-size: calc(14.5px * var(--text-scale));
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.pick > svg + select {
+  padding-left: calc(22px + 18px * var(--text-scale));
+}
+.pick select.is-empty {
+  color: var(--quiet);
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  .pick {
+    flex: 1 1 auto; /* side by side where both names fit, else one under the other */
+  }
+  .pick select {
+    width: 100%;
+  }
+}
+.pick option,
+.pick optgroup {
+  color: var(--text);
+  background: var(--card);
+}
+.pick > select + svg {
+  display: none;
+}
+/* A list of the page's own look, each metric with its icon, where the browser lets a real select have one (the app's
+   does). It stays a select: its keys, its typing to find a name and what a screen reader says are the browser's. */
+@supports (appearance: base-select) {
+  .pick select,
+  .pick select::picker(select) {
+    appearance: base-select;
+  }
+  .pick select {
+    display: block;
+    align-content: center;
+    width: 100%;
+    padding-right: 40px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .pick select::picker-icon {
+    display: none;
+  }
+  /* The arrow and its fade have their own room, so a name that fits is whole. On a phone the list is wider than its
+     name already, and this would put the two lists one under the other. */
+  @media (min-width: 641px) {
+    .pick select {
+      padding-right: calc(34px + 18px * var(--text-scale));
+    }
+  }
+  /* A long name fades out before the arrow: the browser keeps it in a box of its own, where it can't end in "…". */
+  .pick > select + svg {
+    display: block;
+    inset: 0 0 0 auto;
+    width: calc(34px + 18px * var(--text-scale));
+    height: 100%;
+    padding: 0 14px 0 20px;
+    border-radius: 0 var(--round) var(--round) 0;
+    background: linear-gradient(to right, transparent, var(--face) 18px);
+    color: var(--quiet);
+  }
+  .pick select::picker(select) {
+    margin-block: 6px;
+    padding: 6px;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow-raised);
+  }
+  .pick optgroup {
+    padding-top: 6px;
+    background: none;
+    color: var(--quiet);
+    font-size: calc(13px * var(--text-scale));
+    font-weight: 500;
+  }
+  .pick option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: var(--radius-field);
+    background: none;
+    font-size: calc(15px * var(--text-scale));
+    font-weight: 500;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pick option:checked {
+    background: var(--main-soft);
+    font-weight: 600;
+  }
+  .pick option:is(:hover, :focus-visible) {
+    background: var(--control);
+  }
+  /* The check of the chosen one, at the end of its line: Lucide's, drawn with two sides of a box. */
+  .pick option::checkmark {
+    content: '';
+    order: 1;
+    flex: none;
+    width: 6px;
+    height: 11px;
+    margin: 0 5px 3px auto;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+  .pick option svg {
+    flex: none;
+    width: calc(18px * var(--text-scale));
+    height: calc(18px * var(--text-scale));
+    color: var(--cat);
+  }
+  .pick option .ui-icon {
+    color: var(--quiet);
+  }
+  .pick option .catdot {
+    margin-inline: 4px;
+  }
+}
+/* In the creator, a field like the others: the card's, with its outline. */
+.ed-body .pick {
+  --face: var(--card);
+}
+.ed-body .pick select {
+  border: 1px solid var(--outline);
+  font-weight: 500;
+}
+.ed-body .pick > select + svg {
+  top: 1px;
+  right: 1px;
+  height: calc(100% - 2px);
+}
+/* On a line of its own it keeps its width, whatever is chosen. */
+.ed-field > .pick {
+  min-width: min(210px, 100%);
+}
+
 /* ---------------------------------------------------------------- tick, switch, chips, choice */
 .tickbtn {
   display: inline-grid;
@@ -258,6 +425,50 @@
 }
 .tickbtn[aria-pressed='true'] .ui-icon {
   visibility: visible;
+}
+/* One of several in a list: the same tick, smaller, before its words, on a line of 44 px. */
+.tickline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tickline input {
+  position: absolute;
+  opacity: 0;
+}
+.tickline-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--outline);
+  border-radius: var(--round);
+  color: var(--on-main);
+}
+.tickline-mark .ui-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.8;
+  visibility: hidden;
+}
+.tickline :checked + .tickline-mark {
+  border-color: transparent;
+  background: var(--lit) border-box;
+}
+.tickline :checked + .tickline-mark .ui-icon {
+  visibility: visible;
+}
+.tickline :focus-visible + .tickline-mark {
+  outline: 2px solid var(--main);
+  outline-offset: 3px;
+}
+.tickline:has(:disabled) {
+  opacity: 0.4;
+  cursor: default;
 }
 .switch {
   display: inline-grid;
