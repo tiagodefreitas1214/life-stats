@@ -2207,6 +2207,17 @@ details[open] > .fold .ui-icon {
 .am-zero {
   fill: var(--outline);
 }
+/* The columns of levels: each part over the whole colour, which stays round it as its outline (columnPlan.ts). */
+.am-columns,
+.swatch.is-level {
+  --glass: var(--main);
+}
+:is(.am-columns, .swatch.is-level)[data-slips] {
+  --glass: var(--behind);
+}
+.am-whole {
+  fill: var(--glass);
+}
 .am-line {
   fill: none;
   stroke: var(--text);
@@ -3059,6 +3070,13 @@ details[open] > .fold .ui-icon {
 }
 .swatch.is-tones i {
   width: 8px;
+  border-radius: 4px;
+}
+/* A part of a column of levels, in its tone, with the outline of all of them. */
+.swatch.is-level {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--glass);
   border-radius: 4px;
 }
 .swatch.is-zero {

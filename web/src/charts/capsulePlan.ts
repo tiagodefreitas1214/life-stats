@@ -25,6 +25,16 @@ export interface CapsulePlan {
   ideal: string;
   /** "Stay between", from one value to the other. */
   band: Box[];
+  /** Levels: what is drawn in place of the capsules, each `marks` still the whole of a column (columnPlan.ts). */
+  columns?: ColumnPaths;
+}
+
+/** The parts of every column, a path for each level. */
+export interface ColumnPaths {
+  /** All of them in the whole colour: what stays of it round the paler ones is their outline. */
+  whole: string;
+  /** Inside it, the paler parts of each level; the tone null is the card's own colour, an empty part. */
+  inside: { tone: number | null; path: string }[];
 }
 
 /** The app's own numbers: how much of its place a capsule takes, and the narrowest and the lowest one there is. */

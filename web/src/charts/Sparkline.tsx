@@ -1,10 +1,10 @@
-// The small drawing at the foot of a Stats card (stats/cards.ts): a soft line, the capsules of an amount, or the dots of
-// a yes or no. The mouse reads it (CardLabel.tsx); a finger, the keys and a screen reader read the main chart.
+// The small drawing at the foot of a Stats card (stats/cards.ts): a soft line, the capsules of an amount, the dots of a
+// yes or no, or the circles or the columns of levels. The mouse reads it (CardLabel.tsx); a finger, the keys and a screen reader read the main chart.
 import { useId, useState } from 'react';
 import type { CardRoom, Spark } from '../stats/cards';
 import type { PlacedDot } from '../stats/dots';
 import type { CardWords } from '../stats/label';
-import { AmountCard } from './AmountCard';
+import { AmountCard, ColumnCard } from './AmountCard';
 import { CardLabel, usePointed } from './CardLabel';
 import { DotCard } from './DotCard';
 import { smooth, type Point } from './scale';
@@ -25,6 +25,7 @@ interface Props {
 export function Sparkline({ spark, room, words }: Props) {
   if (spark.kind === 'dots') return <DotCard drawing={spark.drawing} narrow={room === 'phone'} words={words.dot} />;
   if (spark.kind === 'amounts') return <AmountCard drawing={spark.drawing} room={room} words={words.capsule} />;
+  if (spark.kind === 'columns') return <ColumnCard drawing={spark.drawing} room={room} words={words.capsule} />;
   return <Curve {...spark} words={words.line} />;
 }
 

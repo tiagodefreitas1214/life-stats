@@ -9,7 +9,7 @@ import { judgedOver } from '../metrics/goals';
 import type { Day } from '../model/types';
 import { goalSummary, valueText, type Shown } from '../stats';
 import type { AmountGran, Amounts } from './amounts';
-import { capsuleValue, placeTitle, soFarAt, weekDates } from './amountWords';
+import { capsuleValue, partsText, placeTitle, soFarAt, weekDates } from './amountWords';
 import type { PlacedDot } from './dots';
 import { goalSaid, type GoalSaid } from './headline';
 import { readDay } from './read';
@@ -64,6 +64,8 @@ export function capsuleLabel(s: Shown, amounts: Amounts, i: number): CardWords {
   const total = soFar ? soFarAt(s, soFar, last) : '';
   if (gran === 'day') return dayLabel(s, first, total);
   const words = spanLabel(s, gran, first, last, capsuleValue(s, amounts, i));
+  const made = partsText(amounts, i);
+  if (made) words.lines.push(made);
   if (total) words.lines.push(total);
   return words;
 }

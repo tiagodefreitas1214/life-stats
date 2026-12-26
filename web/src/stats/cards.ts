@@ -13,7 +13,7 @@ import {
   type Shown,
   type Stat,
 } from '../stats';
-import { fmt, isHM, numText, plural } from '../util';
+import { daysInclusive, fmt, isHM, numText, plural } from '../util';
 import { firstDay } from '../metrics/defs';
 import { amountGran, amountsOf, grouped, type Amounts } from './amounts';
 import {
@@ -25,9 +25,9 @@ import {
   wordsUnder,
   type AxisWord,
 } from './amountWords';
-import { dotsFor, type DotDrawing } from './dots';
+import { dotsFor, layoutFor, type DotDrawing } from './dots';
 import { capsulesIn } from '../charts/capsulePlan';
-import type { Previous, RangeShown } from './range';
+import { THREE_MONTHS, type Previous, type RangeShown } from './range';
 
 /** "12 of 31 days" → ["12", "of 31 days"], so the number can be set large. Times stay whole ("3 h 45 min"). */
 export function splitMain(s: Shown, text: string): [string, string] {
@@ -84,6 +84,16 @@ export interface AmountDrawing {
   under: AxisWord[];
 }
 
+/** Levels from 6 months on, as their card draws them: columns, and the words over and under them. */
+export interface ColumnDrawing {
+  amounts: Amounts;
+  /** How many days each has, by month or longer, where the first level is "nothing". */
+  over: string[] | null;
+  under: AxisWord[];
+  /** The days that fill the card's height: a week's 7, or null for as many as the tallest has. */
+  most: number | null;
+}
+
 /** How wide a card's drawing is at least, in pixels: how many capsules it has room for comes from it. */
 export type CardRoom = 'phone' | 'middle' | 'wide';
 export const ROOM: Record<CardRoom, number> = { phone: 134, middle: 196, wide: 270 };
@@ -93,13 +103,14 @@ export const BOX = 26;
 const LETTER = 6.4;
 
 /**
- * The small drawing at the foot of a card: a line for what is averaged, capsules for what adds up, and the same dots in
- * every range for a yes or no and for levels.
+ * The small drawing at the foot of a card: a line for what is averaged, capsules for what adds up, dots for a yes or no,
+ * and for levels circles up to three months and columns from there on.
  */
 export type Spark =
   | { kind: 'line'; values: (number | null)[]; joined: boolean; gran: Gran; places: Bucket[] }
   | { kind: 'amounts'; drawing: AmountDrawing }
-  | { kind: 'dots'; drawing: DotDrawing };
+  | { kind: 'dots'; drawing: DotDrawing }
+  | { kind: 'columns'; drawing: ColumnDrawing };
 
 export function amountDrawing(s: Shown, range: RangeShown, room: CardRoom): AmountDrawing | null {
   const gran = amountGran(range);
@@ -121,7 +132,36 @@ export function amountDrawing(s: Shown, range: RangeShown, room: CardRoom): Amou
   };
 }
 
+/** What a column of levels is: a week for six months, a month beyond; null up to three months, where a day is a circle. */
+export function columnGran(range: RangeShown): 'week' | 'month' | null {
+  const layout = layoutFor(range);
+  if (layout === 'week' || layout === 'calendar') return null;
+  if (layout !== 'weeks') return 'month';
+  const { from, to } = range;
+  return range.range === '3m' || (range.range === 'custom' && daysInclusive(from, to) <= THREE_MONTHS) ? null : 'week';
+}
+
+function columnDrawing(s: Shown, range: RangeShown, start: Gran, room: CardRoom): ColumnDrawing | null {
+  const all = ROOM[room];
+  const amounts = amountsOf(s, range, grouped(range, start, capsulesIn(all)));
+  if (!amounts?.parts) return null;
+  const { gran, capsules, parts } = amounts;
+  const letters = all / capsules.length / LETTER;
+  const over = gran !== 'week' && parts.nothing !== null ? valuesOver(s, capsules, letters) : null;
+  return {
+    amounts,
+    over: over && over.map((text) => (text === '0' ? '' : text)), // its dot says it
+    under: wordsUnder(amounts, letters),
+    most: gran === 'week' ? 7 : null,
+  };
+}
+
 export function sparkOf(s: Shown, range: RangeShown, room: CardRoom = 'wide'): Spark | null {
+  const columns = s.summary === 'level' ? columnGran(range) : null;
+  if (columns) {
+    const drawing = columnDrawing(s, range, columns, room);
+    return drawing && { kind: 'columns', drawing };
+  }
   if (s.summary === 'level' || s.summary === 'yes') {
     const drawing = dotsFor(s, range);
     return drawing && { kind: 'dots', drawing };

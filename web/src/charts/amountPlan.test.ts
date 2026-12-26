@@ -34,6 +34,7 @@ const plan = (values: readonly (number | null)[], more: Partial<AmountInput> = {
     text: 1,
     capsules: values.map((v, i) => capsule(v, i, goal)),
     soFar: null,
+    parts: null,
     tick: String,
     whole: false,
     most: null,

@@ -20,6 +20,7 @@ import {
   type WholeRange,
 } from '../stats';
 import { addDays, daysInclusive, firstOfMonth, lastOfMonth, weekStartOf, WEEKDAYS } from '../util';
+import { levelParts, type LevelParts } from './columns';
 import type { RangeShown } from './range';
 import { TONE, toneOf } from './tones';
 
@@ -62,6 +63,8 @@ export interface Amounts {
   soFar: SoFar | null;
   /** For a month, a year and a week whose goal is by week; null for the others. */
   turn: Turn | null;
+  /** Levels: what each column is made of, in days, part by part; its capsule's value is all of them. */
+  parts: (LevelParts & { days: number[][] }) | null;
 }
 
 const EPSILON = 1e-9;
@@ -106,8 +109,11 @@ export function grouped(range: RangeShown, gran: AmountGran, most: number): Amou
   return GRANS.slice(from).find((g) => placesIn(range, g) <= most) ?? 'year';
 }
 
-/** What each day adds: its amount, or 1 for a day done. */
-const adds = (s: Shown, dv: DayValues): readonly (number | null)[] => (s.summary === 'total' ? dv.v : dv.yes);
+/** What each day adds: its amount, 1 for a day done, or 1 for a day that is in a column of levels. */
+function adds(s: Shown, dv: DayValues, parts: LevelParts | null): readonly (number | null)[] {
+  if (parts) return dv.v.map((v, i) => (v === null ? null : parts.partOf[i] === null ? 0 : 1));
+  return s.summary === 'total' ? dv.v : dv.yes;
+}
 
 const reaches = ({ goal, lower }: GoalLine, v: number) => (lower ? v <= goal + EPSILON : v >= goal - EPSILON);
 
@@ -123,6 +129,8 @@ const isSaid = (status: Status, lower: boolean): boolean =>
  * runs, the line is what the whole of it asks, so only what is past it already can disagree.
  */
 function lineOver(s: Shown, whole: WholeRange, total: number): GoalLine | null {
+  // A column of levels has the days of all of them, and its goal is about some.
+  if (s.summary === 'level') return null;
   const asked = askedOf(s, whole);
   if (!asked) return null;
   const summary = goalSummary(s, whole.from, whole.to);
@@ -178,8 +186,8 @@ function lineAt(s: Shown, day: Day, gran: 'day' | 'week', each: Amounts['each'])
 }
 
 /**
- * Everything an amount says over a range, by day, week, month or year; a yes or no and levels, by week or longer. Null
- * with nothing to add up yet.
+ * Everything an amount says over a range, by day, week, month or year; a yes or no and levels, by week or longer, the
+ * levels in columns. Null with nothing to add up yet.
  */
 export function amountsOf(s: Shown, range: RangeShown, gran: AmountGran): Amounts | null {
   const now = today();
@@ -190,12 +198,14 @@ export function amountsOf(s: Shown, range: RangeShown, gran: AmountGran): Amount
   const start = places[0]!.first < began ? began : places[0]!.first;
   const dv = dayValues(s, start, end);
   const each = gran === 'week' && weeksAreAverages(s, range.to) ? 'average' : 'sum';
-  const list = adds(s, dv);
-  const valuesIn = (first: Day, last: Day): number[] => {
-    if (last < start || first > end) return [];
-    const at = first <= start ? 0 : daysInclusive(start, first) - 1;
-    return list.slice(at, daysInclusive(start, last < end ? last : end)).filter((v) => v !== null);
-  };
+  const inParts = s.summary === 'level' ? levelParts(s, dv, range.to) : null;
+  const list = adds(s, dv, inParts);
+  /** The places in `dv` of the days from `first` to `last`. */
+  const placesAt = (first: Day, last: Day): [number, number] =>
+    last < start || first > end
+      ? [0, 0]
+      : [first <= start ? 0 : daysInclusive(start, first) - 1, daysInclusive(start, last < end ? last : end)];
+  const valuesIn = (first: Day, last: Day): number[] => list.slice(...placesAt(first, last)).filter((v) => v !== null);
   const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 
   const capsules = places.map((p): Capsule => {
@@ -228,7 +238,15 @@ export function amountsOf(s: Shown, range: RangeShown, gran: AmountGran): Amount
 
   const soFar = soFarOf(s, range, start, valuesIn);
   const turn = turnOf(s, range, soFar ?? weekSoFar(s, range, start, valuesIn));
-  return { gran, each, capsules, soFar, turn };
+  const parts = inParts && {
+    ...inParts,
+    days: places.map((p) => {
+      const days = inParts.levels.map(() => 0);
+      for (const at of inParts.partOf.slice(...placesAt(p.first, p.last))) if (at !== null) days[at]!++;
+      return days;
+    }),
+  };
+  return { gran, each, capsules, soFar, turn, parts };
 }
 
 /** Whether a month or a year with no line was met, or passed its limit, as the app says it. */

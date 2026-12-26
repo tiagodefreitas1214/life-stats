@@ -61,7 +61,7 @@ import { chooseCompare, chooseDates, chooseMetric } from './place';
 import type { Previous, RangeShown } from './range';
 import { dayPlace, eventsOn, placeRead, spoken, type Mark, type PlaceRead } from './read';
 import { hasValues, mainSeries, type AmountSeries, type LineSeries, type MainSeries, type MonthBand } from './series';
-import { toneColor } from './tones';
+import { levelColor, toneColor } from './tones';
 
 /** What the chart of a range is made of: the metrics picked, as measured at its end, and their days. */
 export interface Charted {
@@ -475,6 +475,14 @@ function SwatchOf({ swatch: w }: { swatch: Swatch }) {
       </span>
     );
   if (w.kind === 'event') return <i className="diamond" />;
+  if (w.kind === 'level')
+    return (
+      <i
+        className="swatch is-level"
+        data-slips={w.slips || undefined}
+        style={{ backgroundColor: levelColor(w.tone) }}
+      />
+    );
   return (
     <i
       className={'swatch is-' + w.kind}

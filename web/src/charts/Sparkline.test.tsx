@@ -30,7 +30,7 @@ const capsules = (values: (number | null)[], goal: number | null = null): Capsul
 const amounts = (values: (number | null)[], more: Partial<AmountDrawing> = {}, goal: number | null = null): Spark => ({
   kind: 'amounts',
   drawing: {
-    amounts: { gran: 'day', each: 'sum', capsules: capsules(values, goal), soFar: null, turn: null },
+    amounts: { gran: 'day', each: 'sum', capsules: capsules(values, goal), soFar: null, turn: null, parts: null },
     title: 'Each day',
     line: '',
     soFar: '',
