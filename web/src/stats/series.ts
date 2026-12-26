@@ -30,15 +30,14 @@ import {
 import { addDays, daysInclusive, lastOfMonth, monthOf, weekStartOf, type Counted } from '../util';
 import { amountGran, amountsOf, grouped, placesIn, type AmountGran, type Amounts } from './amounts';
 import type { CardRoom } from './cards';
-import type { RangeShown } from './range';
+import { THREE_MONTHS, type RangeShown } from './range';
 
 /** What one bucket is, as a counted word. */
 export const UNIT_WORD: Record<Gran, Counted> = { day: 'day', week: 'week', month: 'month' };
 
 // ------------------------------------------------------------ by day, week or month
 
-/** The days of the longest three months, six months and year: what a grouping is chosen by. */
-const THREE_MONTHS = 92;
+/** The days of the longest six months and year: with THREE_MONTHS, what a grouping is chosen by. */
 const SIX_MONTHS = 184;
 const YEAR = 366;
 

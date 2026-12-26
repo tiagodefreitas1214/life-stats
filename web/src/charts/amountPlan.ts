@@ -3,9 +3,10 @@
 // their words at the right end; under the capsules, their days and what each week comes to. AmountChart.tsx draws it at
 // its real pixel width, so its text is never scaled.
 import type { AxisWord } from '../stats/amountWords';
-import type { Capsule, SoFar } from '../stats/amounts';
+import type { Amounts, Capsule, SoFar } from '../stats/amounts';
 import type { Stretch } from '../stats/calendar';
-import { capsulePlan, growPlan, type CapsulePlan, type GrowPlan } from './capsulePlan';
+import { growPlan, type CapsulePlan, type GrowPlan } from './capsulePlan';
+import { amountsPlan } from './columnPlan';
 import { NARROW, placeWords, widthOf } from './linePlan';
 import { scaleOf, ticksOf, type Scale } from './scale';
 
@@ -15,6 +16,8 @@ export interface AmountInput {
   text: number;
   capsules: readonly Capsule[];
   soFar: SoFar | null;
+  /** Levels: their columns in place of the capsules. */
+  parts: Amounts['parts'];
   tick: (v: number) => string;
   /** Every value is a whole number, so its axis has no halves. */
   whole: boolean;
@@ -110,7 +113,7 @@ export function amountPlan(o: AmountInput): AmountPlan {
 
   const over = o.over(letters(step) - 0.6);
   const top = Math.round(over ? 10 + 14 * text : 10);
-  const drawn = capsulePlan(capsules, { width: across, height: plotted, widest: WIDEST, scale });
+  const drawn = amountsPlan(o, { width: across, height: plotted, widest: WIDEST, scale });
   const last = lines.at(-1);
   const at = (pairs: readonly [string, number | null][], down: number): Words[] =>
     titled ? [] : placeWords(pairs.flatMap(([said, y]) => (said && y !== null ? [{ text: said, y: y + down }] : [])), false, text).map((w) => ({ y: w.at, text: w.text })); // prettier-ignore

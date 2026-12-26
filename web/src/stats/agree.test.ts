@@ -149,7 +149,11 @@ function onChart({ figure, n, month }: MonthCell, chart: NonNullable<ReturnType<
     const { buckets, values } = chart.list[0]!;
     return values[buckets.findIndex((b) => b.key === month.key)]!.v!;
   }
-  const { value, counted } = chart.amounts!.capsules.find((c) => c.first <= month.last && c.last >= month.first)!;
+  const { capsules, parts } = chart.amounts!;
+  const at = capsules.findIndex((c) => c.first <= month.last && c.last >= month.first);
+  const counted = capsules[at]!.counted;
+  // A column of levels whose first one happened has its days too, in the empty part.
+  const value = parts?.levels[0]!.tone === null ? capsules[at]!.value! - parts.days[at]![0]! : capsules[at]!.value;
   // Nothing logged, under a limit: the app says it was kept, with nothing to draw.
   if (!counted) return value ?? 0;
   if (figure === 'month') return value!;

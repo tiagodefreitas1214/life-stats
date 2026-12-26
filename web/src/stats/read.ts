@@ -28,7 +28,7 @@ import {
 } from '../stats';
 import { dayDate, daysInclusive, excerpt, fmt, fmt1, numText, plural, shortDate } from '../util';
 import type { AmountGran, Amounts } from './amounts';
-import { capsuleValue, lineWords, placeTitle, soFarAt, weekDates } from './amountWords';
+import { capsuleValue, lineWords, partsText, placeTitle, soFarAt, weekDates } from './amountWords';
 import type { MainSeries, Series } from './series';
 
 /** How a goal did: its colour, its sign and its word come from these together (StatusMark). */
@@ -194,7 +194,8 @@ function readCapsule(s: Shown, amounts: Amounts, i: number): MetricRead {
   const add = (text: string) => out.lines.push({ text });
   const soFar = amounts.soFar ? soFarAt(s, amounts.soFar, c.last) : '';
   if (soFar) out.lines.unshift({ text: soFar });
-  if (c.value !== null && s.summary === 'level') add(levelCounts(s, first, last));
+  const made = partsText(amounts, i);
+  if (made) add(made);
   if (c.line) add(lineWords(s, c.line));
   const count = daysInclusive(first, last);
   if (c.counted < count) add(t('series.countedOf', { counted: c.counted, count }));

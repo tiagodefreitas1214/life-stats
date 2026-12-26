@@ -26,3 +26,11 @@ export function toneColor(tone: number): string {
   const at = up ? (tone - TONE.middle) / (1 - TONE.middle) : tone / TONE.middle;
   return `color-mix(in srgb, var(--tone-${to}) ${Math.round(at * 1000) / 10}%, var(--tone-${from}))`;
 }
+
+/** The colour of a part of a column of levels, over the card: null is an empty one, only its outline. */
+export const levelColor = (tone: number | null): string =>
+  tone === null
+    ? 'var(--card)'
+    : tone >= 1
+      ? 'var(--glass)'
+      : `color-mix(in srgb, var(--glass) ${Math.round(tone * 1000) / 10}%, var(--card))`;

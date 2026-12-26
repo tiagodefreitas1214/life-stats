@@ -67,7 +67,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.6a** A day with nothing logged: the logic (ADR 0023)
 - [x] **S3a.6b** A day with nothing logged: the look
 - [x] **S3a.7a** Levels and “none at all”: the days
-- [ ] **S3a.7b** Levels: the columns
+- [x] **S3a.7b** Levels: the columns
 - [ ] **S3a.8a** The year: the ranges
 - [ ] **S3a.8b** The year on the cards
 - [ ] **S3a.9** The year in the main chart, and the line with its legend
@@ -654,6 +654,23 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **A lower level that was retired** isn't a slip, in the drawing as in the count.
 - **When the goal “none at all” began or ended inside the range,** the legend has the levels and one line more for a slip.
 
+**S3a.7b, levels: the columns**
+
+- **Everything is read on the range's last day,** once for the whole drawing: whether the first level is “nothing”, and how
+  strong each level is. A retired level is there only if a day of the range was logged with it, in its own place.
+- **The tones go from 42% to the whole colour in equal steps,** whatever the number of levels. The first level, where it is
+  something that happened, is an empty part with an outline, at the bottom.
+- **In 6 months a column is 7 days high on every card,** so a week with two days says so beside another metric. By month the
+  highest column fills the card.
+- **A number is over a column only by month or year, only where the first level is “nothing”,** and only when they all fit.
+  Elsewhere a column is every day logged, and the number would say how much was logged.
+- **No goal line,** in the main chart either: a goal is about some of the levels and a column has them all. How the goal went
+  is above it, as always.
+- **A week or a month with nothing but the first level is a dot on the floor,** and what is under the chart names it.
+- **What a column says** is its days and then each level's: “7 days”, “2 bad · 3 ok · 2 good”.
+- **Two picked dates are circles up to 92 days,** columns by week up to 200, and by month from there on.
+- **A week the range cuts is whole,** as the capsules of an amount are.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -925,6 +942,13 @@ Each step adds its lines here as it is merged. How to start is under “To check
    Log. Without alcohol it is an empty ring; with it, amber.
 2. Put Alcohol in the main chart: the days without are joined by a band, and what is under the chart names each level.
 3. In a week, today's ring is in dashes until you answer it.
+
+**Levels in columns (S3a.7b)**
+
+1. In Stats, choose 6 months: Sleep quality has a column a week, with an empty part for “Bad”; Alcohol and Anger have only
+   the days above “None”, and a dot in a week without.
+2. Choose Year: a column a month, with its number over Alcohol and Anger.
+3. Put Sleep quality in the main chart, by week and by month, and point at a column: it says its days level by level.
 
 ## To check by hand, session 2
 

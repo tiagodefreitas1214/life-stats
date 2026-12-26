@@ -5,7 +5,7 @@ import { memo, useMemo, type ReactNode } from 'react';
 import { StatusMark, StatusSign } from '../components/StatusMark';
 import { t } from '../i18n';
 import { textPx } from '../util';
-import { AmountBox, Capsules, Grown, Outline, SoFarDot } from './AmountCard';
+import { AmountBox, Each, Grown, Outline, SoFarDot } from './AmountCard';
 import { amountPlan, type AmountInput, type AmountPlan, type TotalUnder } from './amountPlan';
 import { ChangeMarks, EventMarks } from './LineChart';
 import { Reading } from './Reading';
@@ -34,7 +34,7 @@ const joined = (...parts: string[]) => parts.filter(Boolean).join(' · ');
 export function AmountChart(p: Props) {
   const { input, title, unit, turn, first, count, events, changes, name, spoken, label, onOpen } = p;
   const plan = useMemo(() => amountPlan(input), [input]);
-  const { capsules, soFar, words } = input;
+  const { capsules, soFar, parts, words } = input;
   const { sum, each, titled, x0, step, inset, width } = plan;
   return (
     <Reading
@@ -94,11 +94,11 @@ export function AmountChart(p: Props) {
                 )}
                 <g transform={`translate(${x0} ${each.top})`}>
                   <g className="reveal">
-                    <Capsules capsules={capsules} plan={each.capsules} />
+                    <Each capsules={capsules} plan={each.capsules} parts={parts} />
                   </g>
                   <path className="guide is-goal" d={each.capsules.line} />
                   <path className="guide is-ideal" d={each.capsules.ideal} />
-                  {mark ? <Outline {...mark} /> : null}
+                  {mark ? <Outline {...mark} column={parts !== null} /> : null}
                 </g>
                 <EventMarks at={events.map((e) => x0 + (e + 0.5) * step)} top={each.top} base={each.base} />
                 <ChangeMarks

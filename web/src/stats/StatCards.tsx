@@ -77,7 +77,8 @@ function Plain({ name, children }: { name: string; children: ReactNode }) {
 /** What the label says of each place of a card's drawing. */
 function sparkWords(s: Shown, spark: Spark | null, range: RangeShown): SparkWords {
   if (spark?.kind === 'dots') return { dot: (d) => dotLabel(s, d, dotGran(layoutFor(range))) };
-  if (spark?.kind === 'amounts') return { capsule: (i) => capsuleLabel(s, spark.drawing.amounts, i) };
+  if (spark?.kind === 'amounts' || spark?.kind === 'columns')
+    return { capsule: (i) => capsuleLabel(s, spark.drawing.amounts, i) };
   if (spark?.kind !== 'line') return {};
   return {
     line: (i) => {

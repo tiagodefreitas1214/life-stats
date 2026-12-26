@@ -23,6 +23,9 @@ export const RANGES = ['week', 'month', '3m', '6m', '12m', 'year', 'all'] as con
 
 export type NamedRange = (typeof RANGES)[number];
 
+/** The days of the longest three months: up to them a chart starts by day, and levels are a circle a day. */
+export const THREE_MONTHS = 92;
+
 /** A range by name, or two dates picked by hand. */
 export type RangeChoice = NamedRange | 'custom';
 

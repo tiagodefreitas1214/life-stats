@@ -64,6 +64,14 @@ export function capsuleValue(s: Shown, { capsules, each }: Amounts, i: number): 
   return each === 'average' ? t('amounts.aDay', { v }) : v;
 }
 
+/** What a column of levels is made of, from its foot: "2 bad · 3 ok · 2 good"; '' with nothing in it. */
+export const partsText = ({ parts }: Amounts, i: number): string =>
+  !parts
+    ? ''
+    : parts.levels
+        .flatMap(({ name }, at) => (parts.days[i]![at] ? [parts.days[i]![at] + ' ' + name.toLowerCase()] : []))
+        .join(' · ');
+
 /** The total up to a place of "So far", of what is asked: "20.5 of 20 h so far"; '' before there is one. */
 export function soFarAt(s: Shown, { points, line }: SoFar, last: Day): string {
   const point = points.filter((p) => p.last <= last && p.total !== null).at(-1);

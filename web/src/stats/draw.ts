@@ -56,11 +56,12 @@ export function amountInput(
   amounts: Amounts,
 ): Omit<AmountInput, 'width' | 'text'> {
   const s = shown[0]!;
-  const { soFar, capsules } = amounts;
+  const { soFar, capsules, parts } = amounts;
   const drawn = capsules.filter((c) => c.line && c.first <= range.to).at(-1)?.line ?? null;
   return {
     capsules,
     soFar,
+    parts,
     tick: isHM(s.version) ? fmtClock : fmt1,
     // Cups and days have no halves on their axis.
     whole: s.summary !== 'total' || (!isHM(s.version) && capsules.every((c) => Number.isInteger(c.value ?? 0))),
@@ -71,7 +72,9 @@ export function amountInput(
       soFar: soFar ? soFarLineWords(s, soFar) : '',
       soFarIdeal: soFar ? idealWords(s, soFar.line) : '',
     },
-    over: (room) => (capsules.length <= MANY ? valuesOver(s, capsules, room) : null),
+    // Where the first level is something that happened, a column has every day there is: its number would say nothing.
+    over: (room) =>
+      capsules.length <= MANY && (!parts || parts.nothing !== null) ? valuesOver(s, capsules, room) : null,
     under: (room) => wordsUnder(amounts, room),
     totals: totalsUnder(s, amounts),
   };
@@ -112,6 +115,8 @@ export type Swatch =
   | { kind: 'shape' | 'spread' | 'kept' | 'month' | 'event' | 'change' | 'zero' | 'band' }
   /** The palest capsule of a side of the goal, and the strongest. */
   | { kind: 'tones'; tones: [number, number] }
+  /** A part of a column of levels. */
+  | { kind: 'level'; tone: number | null; slips: boolean }
   | { kind: 'dot'; dot: DotKind; size: number };
 
 export interface LegendItem {
@@ -154,9 +159,17 @@ export function lineLegend(main: LineSeries, events: boolean): LegendItem[] {
   return out;
 }
 
-/** What the capsules mean, only what is on them: each side of the goal, a 0, the band, the ideal's line. */
-export function amountLegend({ capsules, soFar }: Amounts, marks: { events: boolean; changes: boolean }): LegendItem[] {
+/** What the capsules mean, only what is on them: each side of the goal, a 0, the band, the ideal's line; the levels. */
+export function amountLegend(amounts: Amounts, marks: { events: boolean; changes: boolean }): LegendItem[] {
+  const { capsules, soFar, parts } = amounts;
   const out: LegendItem[] = [];
+  if (parts) {
+    // A dot is a week or a month at the first level alone.
+    if (parts.nothing && capsules.some((c) => c.value === 0))
+      out.push({ text: parts.nothing, user: true, swatch: { kind: 'zero' } });
+    for (const { name, tone } of parts.levels)
+      out.push({ text: name, user: true, swatch: { kind: 'level', tone, slips: parts.slips } });
+  }
   const lines = [...capsules.map((c) => c.line), soFar?.line].filter((l) => l !== null && l !== undefined);
   // What the strong and the pale mean, on the capsules themselves: a total growing past its line says it by its line.
   const line = capsules.flatMap((c) => (c.line ? [c.line] : [])).at(-1);
@@ -169,7 +182,7 @@ export function amountLegend({ capsules, soFar }: Amounts, marks: { events: bool
   }
   if (lines.some((l) => l.ideal !== null))
     out.push({ text: t('status.good'), swatch: { kind: 'line', tone: 'ideal' } });
-  if (capsules.some((c) => c.value === 0)) out.push({ text: t('legend.zero'), swatch: { kind: 'zero' } });
+  if (!parts && capsules.some((c) => c.value === 0)) out.push({ text: t('legend.zero'), swatch: { kind: 'zero' } });
   if (marks.events) out.push({ text: t('legend.event'), swatch: { kind: 'event' } });
   if (marks.changes) out.push({ text: t('legend.change'), swatch: { kind: 'change' } });
   return out;
