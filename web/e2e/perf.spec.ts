@@ -172,7 +172,7 @@ test('Stats: ranges and grouping', async ({ page }, testInfo) => {
   // A line by day: an amount has no "Day" over a year, its capsules would be too thin.
   await page.getByRole('combobox').first().selectOption({ label: 'Sleep' });
   const steps: [string, string][] = [
-    ['12 months', 'Range'],
+    ['Year', 'Range'],
     ['All', 'Range'],
     ['Day', 'Group by'],
     ['Week', 'Group by'],

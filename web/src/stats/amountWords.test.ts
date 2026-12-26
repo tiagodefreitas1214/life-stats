@@ -138,7 +138,7 @@ describe('over and under the capsules', () => {
     expect(under(s, rangeOf('month'), 'day', 0.55)).toBe('0:1 9:10 19:20 30:31');
     // The week of 28 September is October's: its Thursday is the 1st.
     expect(under(s, rangeOf('3m'), 'week')).toBe('0:Oct 5:Nov 9:Dec');
-    expect(under(s, rangeOf('12m'), 'month')).toBe('0:J 1:F 2:M 3:A 4:M 5:J 6:J 7:A 8:S 9:O 10:N 11:D');
+    expect(under(s, rangeOf('year'), 'month')).toBe('0:J 1:F 2:M 3:A 4:M 5:J 6:J 7:A 8:S 9:O 10:N 11:D');
     expect(under(s, rangeOf('all'), 'month', 2)).toBe('0:2025 12:2026');
     expect(under(s, rangeOf('all'), 'year')).toBe('0:2025 1:2026');
     expect(under(s, rangeOf('custom', '', '2026-11-20', '2026-12-10'), 'day', 2.2)).toBe(
@@ -164,7 +164,7 @@ test('a card never has more capsules than it has room for: the next grouping tak
   const days = rangeOf('custom', '', '2026-10-10', '2026-11-20'); // 42
   expect([grouped(days, 'day', 67), grouped(days, 'day', 33)]).toEqual(['day', 'week']);
   const s = metric(every('2025-01-01', TODAY, 1));
-  for (const range of ['week', 'month', '3m', '6m', 'year', '12m', 'all'] as const) {
+  for (const range of ['week', 'month', '3m', '6m', 'year', 'all'] as const) {
     const n = amountDrawing(s, rangeOf(range), 'phone')!.amounts.capsules.length;
     expect(134 / n).toBeGreaterThanOrEqual(4); // 3 px and a gap
   }
@@ -230,7 +230,7 @@ describe('the label of a card', () => {
     expect(label.lines).toEqual(['59 of 260 h so far']);
     expect(label.goal).toMatchObject({ how: '28 of 20 h', mark: { status: 'ok' } });
     const plain = metric(every('2026-01-01', TODAY, 1), null, { unit: null });
-    expect(capsuleLabel(plain, amountsOf(plain, rangeOf('12m'), 'month')!, 1)).toMatchObject({
+    expect(capsuleLabel(plain, amountsOf(plain, rangeOf('year'), 'month')!, 1)).toMatchObject({
       value: { text: '28 times' },
       goal: null,
     });

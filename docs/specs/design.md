@@ -1283,7 +1283,7 @@ All three are decided.
 | --- | --- | --- |
 | Chart over time, 7-day average, goal and ideal lines, events | Main chart | Drawn |
 | Week, Month, Year, All, with arrows and a date | Main chart | Drawn |
-| Last 3 and 6 months | Main chart, beside Week, Month, Year and All, all in view | Built in R.5b. “12 months” goes in session 3a |
+| Last 3 and 6 months | Main chart, beside Week, Month, Year and All, all in view | Built in R.5b. “12 months” went in S3a.8a |
 | Group by day, week or month | Its own choice, beside the range | Drawn |
 | Compare two metrics | “Compare with…”, beside the metric | Drawn |
 | Explain this pair | Below the comparison | To draw |

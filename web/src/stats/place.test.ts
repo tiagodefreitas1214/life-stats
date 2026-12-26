@@ -51,6 +51,15 @@ test('the address brings back the range, the charted metrics and the grouping', 
   expect(statsHashParts()).toEqual(['range=3m', 'metric=' + id('happy'), 'compare=' + id('sleep'), 'gran=week']);
 });
 
+test('an old address with 12 months opens Year, with the metric and the grouping it had', () => {
+  startStatsPlace({ view: 'stats', range: '12m', metric: id('happy'), gran: 'month' });
+  expect(statsHashParts()).toEqual(['range=year', 'metric=' + id('happy'), 'gran=month']);
+  startStatsPlace({ view: 'stats', range: '12m', at: '2025-01-01' });
+  expect(statsHashParts()).toEqual(['range=year', 'at=2025-01-01', 'metric=' + id('sleep')]);
+  startStatsPlace({ view: 'stats', range: '12m', at: 'last week' });
+  expect(statsHashParts()).toEqual(['range=year', 'metric=' + id('sleep')]);
+});
+
 test('unknown parts of the address are left out', () => {
   startStatsPlace({ view: 'stats', range: 'decade', metric: 'nope', compare: 'gone', gran: 'year' });
   expect(statsHashParts()).toEqual(['range=week', 'metric=' + id('sleep')]);

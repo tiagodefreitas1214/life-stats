@@ -10,6 +10,7 @@ import { everyGoal } from '../testing/goals';
 import { seedStore } from '../testing/fixtures';
 import { addDays, listDays } from '../util';
 import {
+  isYear,
   monthRange,
   monthsBack,
   previousRange,
@@ -18,6 +19,7 @@ import {
   RANGES,
   shownRange,
   stepRange,
+  yearOfTwelve,
   type NamedRange,
   type RangeAt,
   type RangeShown,
@@ -45,9 +47,31 @@ test('each name covers its whole weeks, months or year, up to today', () => {
   expect(shown(named('month'))).toMatchObject({ from: '2026-12-01', to: TODAY, last: '2026-12-31' });
   expect(days(shown(named('3m')))).toEqual(['2026-10-01', TODAY]);
   expect(days(shown(named('6m')))).toEqual(['2026-07-01', TODAY]);
-  expect(days(shown(named('12m')))).toEqual(['2026-01-01', TODAY]);
   expect(days(shown(named('year')))).toEqual(['2026-01-01', TODAY]);
   expect(days(shown(named('all')))).toEqual([START, TODAY]);
+});
+
+test('all of a log in one year has that year’s frame, past its first weeks, and only its own days and dates', () => {
+  const all = (start: Day, today = TODAY) => shown(named('all'), today, start);
+  // 45 days, and the 46th.
+  expect(all('2026-10-25')).toEqual({ range: 'all', from: '2026-10-25', to: TODAY, first: '2026-10-25', last: TODAY });
+  expect(all('2026-10-24')).toEqual({ range: 'all', from: '2026-10-24', to: TODAY, first: '2026-01-01', last: '2026-12-31' }); // prettier-ignore
+  expect([all('2026-10-25'), all('2026-10-24')].map(isYear)).toEqual([false, true]);
+  expect(rangeLabel(all('2026-10-24'), TODAY)).toBe('24 Oct – 8 Dec 2026');
+  expect(isYear(all('2026-01-01', '2026-12-31'))).toBe(true);
+  // From another year on, it is never one.
+  for (const start of ['2025-12-31', '2024-01-01']) expect(isYear(all(start))).toBe(false);
+  expect(isYear(all('2026-12-31', '2027-03-31'))).toBe(false);
+  expect(isYear(shown(named('year', '2025-01-01')))).toBe(true);
+  expect(isYear(shown(dates('2026-01-01', '2026-12-31')))).toBe(false);
+});
+
+test('an old address with 12 months opens the year of the last of them', () => {
+  expect(yearOfTwelve('', TODAY)).toEqual(named('year'));
+  expect(yearOfTwelve('2026-01-01', TODAY)).toEqual(named('year')); // to December, still running
+  expect(yearOfTwelve('2025-02-01', TODAY)).toEqual(named('year')); // to January
+  expect(yearOfTwelve('2025-01-01', TODAY)).toEqual(named('year', '2025-01-01'));
+  expect(yearOfTwelve('2024-06-01', TODAY)).toEqual(named('year', '2025-01-01'));
 });
 
 test('one that is over is named by its first day; an address from the future is the one running', () => {
@@ -64,7 +88,7 @@ test('months back cross the year', () => {
 
 test('the days shown never start before the log or end after today, and two dates work in either order', () => {
   const start = '2026-11-01';
-  expect(days(shown(named('12m'), TODAY, start))).toEqual([start, TODAY]);
+  expect(days(shown(named('year'), TODAY, start))).toEqual([start, TODAY]);
   expect(days(shown(dates('2026-12-31', '2026-11-20'), TODAY, start))).toEqual(['2026-11-20', TODAY]);
   expect(shownRange(dates('2026-11-20', ''), TODAY, start)).toBeNull();
   // Both dates before the log: never a range that ends before it starts.
@@ -80,7 +104,6 @@ describe('the arrows', () => {
     expect(step(named('month'), -1)).toEqual(named('month', '2026-11-01'));
     expect(step(named('3m'), -1)).toEqual(named('3m', '2026-07-01'));
     expect(step(named('6m'), -1)).toEqual(named('6m', '2026-01-01'));
-    expect(step(named('12m'), -1)).toEqual(named('12m', '2025-01-01'));
     expect(step(named('year'), -1)).toEqual(named('year', '2025-01-01'));
     // The one today is in has no first day of its own: it moves on with today.
     expect(step(named('month', '2026-11-01'), 1)).toEqual(named('month'));

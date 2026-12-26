@@ -68,7 +68,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.6b** A day with nothing logged: the look
 - [x] **S3a.7a** Levels and “none at all”: the days
 - [x] **S3a.7b** Levels: the columns
-- [ ] **S3a.8a** The year: the ranges
+- [x] **S3a.8a** The year: the ranges
 - [ ] **S3a.8b** The year on the cards
 - [ ] **S3a.9** The year in the main chart, and the line with its legend
 - [ ] **S3a.10a** Two picked dates: the calculation (ADR 0024)
@@ -671,6 +671,15 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **Two picked dates are circles up to 92 days,** columns by week up to 200, and by month from there on.
 - **A week the range cuts is whole,** as the capsules of an amount are.
 
+**S3a.8a, the year: the ranges**
+
+- **An old address with “12 months” opens the year its last month is in,** with the metric and the grouping it had.
+- **All, in a log that is in one year, has that year's frame:** January to December, and “So far” for an amount. Its days,
+  its dates and its figures are those of All.
+- **It goes by day up to 45 days,** as before. From the 46th on it is a year.
+- **Where the main chart starts:** 3 and 6 months start with the metric, and so does All over several years. A year, and All
+  inside one, always start in January.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -949,6 +958,11 @@ Each step adds its lines here as it is merged. How to start is under “To check
    the days above “None”, and a dot in a week without.
 2. Choose Year: a column a month, with its number over Alcohol and Anger.
 3. Put Sleep quality in the main chart, by week and by month, and point at a column: it says its days level by level.
+
+**The ranges (S3a.8a)**
+
+1. Stats has Week, Month, 3 months, 6 months, Year and All. There is no “12 months”.
+2. Choose All in a log that began this year: the same drawings as Year, with the dates of your log.
 
 ## To check by hand, session 2
 

@@ -11,6 +11,7 @@ import {
   rangeAround,
   shownRange,
   stepRange,
+  yearOfTwelve,
   type NamedRange,
   type RangeAt,
   type RangeShown,
@@ -47,7 +48,8 @@ const isGran = (v: string | undefined): v is Gran => v === 'day' || v === 'week'
 /** Pick up the range, grouping and charted metrics from the address, once the definitions are loaded. */
 export function startStatsPlace(at: Place) {
   const next: StatsPlace = { ...FIRST };
-  if (isNamedRange(at.range)) Object.assign(next, { range: at.range, at: isDay(at.at) ? at.at : '' });
+  if (at.range === '12m') Object.assign(next, yearOfTwelve(isDay(at.at) ? at.at! : '', today()));
+  else if (isNamedRange(at.range)) Object.assign(next, { range: at.range, at: isDay(at.at) ? at.at : '' });
   else if (isDay(at.from) && isDay(at.to)) Object.assign(next, { range: 'custom', from: at.from, to: at.to });
   if (isGran(at.gran)) next.gran = at.gran;
   if (at.metric && isMetric(at.metric)) next.metric = at.metric;

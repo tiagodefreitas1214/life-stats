@@ -42,8 +42,8 @@ function habit(
 }
 
 test('each range has its layout, and two dates or a young log follow their length', () => {
-  const named = (['week', 'month', '3m', '6m', 'year', '12m', 'all'] as const).map((r) => layoutFor(rangeOf(r)));
-  expect(named).toEqual(['week', 'calendar', 'weeks', 'weeks', 'months', 'years', 'years']);
+  const named = (['week', 'month', '3m', '6m', 'year', 'all'] as const).map((r) => layoutFor(rangeOf(r)));
+  expect(named).toEqual(['week', 'calendar', 'weeks', 'weeks', 'months', 'years']);
   const picks: [Day, Day][] = [
     ['2026-11-02', '2026-11-08'], // a week
     ['2026-11-04', '2026-11-10'], // seven days of two weeks
@@ -55,10 +55,10 @@ test('each range has its layout, and two dates or a young log follow their lengt
   ];
   const layouts = ['week', 'calendar', 'calendar', 'weeks', 'weeks', 'months', 'years'];
   expect(picks.map(([a, b]) => layoutFor(custom(a, b)))).toEqual(layouts);
-  // All time, from the first day of a log on: 45 days, and the 46th.
-  const starts: Day[] = [TODAY, '2026-12-01', '2026-10-27', '2026-10-26', '2025-01-01'];
+  // All time, from the first day of a log on: 45 days, the 46th, which is a year's drawing, and another year.
+  const starts: Day[] = [TODAY, '2026-12-01', '2026-10-27', '2026-10-26', '2026-01-01', '2025-12-31'];
   const all = starts.map((s) => layoutFor(rangeOf('all', '', '', '', s)));
-  expect(all).toEqual(['week', 'calendar', 'calendar', 'years', 'years']);
+  expect(all).toEqual(['week', 'calendar', 'calendar', 'months', 'months', 'years']);
 });
 
 describe('a dot a day', () => {
@@ -204,14 +204,12 @@ describe('a dot a week or a month', () => {
     }
   });
 
-  test('12 months and all time: a dot a month, a row a year, larger and stronger with more of its days', () => {
+  test('all time over several years: a dot a month, a row a year, larger and stronger with more of its days', () => {
     const s = habit('2025-11-15', (day) =>
       day < '2026-10-01' ? 1 : day < '2026-11-01' ? (Number(day.slice(8)) <= 10 ? 1 : 0) : 0,
     );
-    const all = dotsFor(s, rangeOf('12m'))!;
-    expect(all).toMatchObject({ layout: 'years', columns: 12, rows: 1 });
     const two = dotsFor(s, rangeOf('all', '', '', '', '2025-11-15'))!;
-    expect(two).toMatchObject({ layout: 'years', rows: 2 });
+    expect(two).toMatchObject({ layout: 'years', columns: 12, rows: 2 });
     expect(two.down.map((w) => w.text)).toEqual(['2025', '2026']);
     expect(placed(two, '2026-01-05')).toMatchObject({ column: 0, row: 1, done: 31, counted: 31, size: 1, tone: 1 });
     // Half a month there: half as large, and not told as less than its days.
@@ -224,7 +222,7 @@ describe('a dot a week or a month', () => {
 
   test('the days its dots count are the days of the card’s figure, in every range', () => {
     const s = habit('2024-06-03', (_, i) => (i % 5 === 2 ? null : i % 3 ? 1 : 0));
-    for (const r of ['week', 'month', '3m', '6m', 'year', '12m', 'all'] as const) {
+    for (const r of ['week', 'month', '3m', '6m', 'year', 'all'] as const) {
       const range = rangeOf(r);
       const d = dotsFor(s, range)!;
       expect(d.dots.reduce((a, x) => a + x.done, 0)).toBe(statOf(s, range.from, range.to).value);
@@ -248,7 +246,7 @@ describe('a dot a week or a month', () => {
     expect(more).toBeGreaterThan(met!);
     const [under, at, over] = tones({ ...goal, days_limit: 'at_most' });
     expect([under! <= TONE.pale, at! <= TONE.pale, over! >= TONE.strong]).toEqual([true, true, true]);
-    expect(tones(goal, '12m')[0]).toBeCloseTo(11 / 30); // November: its share of days, a week's goal isn't a month's
+    expect(tones(goal, 'all')[0]).toBeCloseTo(11 / 30); // November: its share of days, a week's goal isn't a month's
   });
 
   test('under “none at all” a clean week is empty, and one with a slip fills by its days', () => {

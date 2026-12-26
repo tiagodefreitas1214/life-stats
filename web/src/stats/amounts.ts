@@ -21,7 +21,7 @@ import {
 } from '../stats';
 import { addDays, daysInclusive, firstOfMonth, lastOfMonth, weekStartOf, WEEKDAYS } from '../util';
 import { levelParts, type LevelParts } from './columns';
-import type { RangeShown } from './range';
+import { isYear, LIKE_A_MONTH, type RangeShown } from './range';
 import { TONE, toneOf } from './tones';
 
 /** What a capsule can be: a year too, where there is no room for its months. */
@@ -69,18 +69,18 @@ export interface Amounts {
 
 const EPSILON = 1e-9;
 
-/** Two picked dates have "So far" when they are as long as a month: over a week, and up to these days. */
-const LIKE_A_MONTH = { least: 8, most: 45 };
+/** Two picked dates have "So far" when they are about as long as a month: from these days, over a week, to LIKE_A_MONTH. */
+const OVER_A_WEEK = 8;
 
 /**
  * How an amount starts over a range (design.md's table): by day for a week or a month, by week for 3 and 6 months, by
- * month for a year, 12 months and all time. Two dates follow their length, and so does a log in its first weeks.
+ * month for a year and all time. Two dates follow their length, and so does a log in its first weeks.
  */
 export function amountGran({ range, from, to }: RangeShown): Gran {
   if (range === 'week' || range === 'month') return 'day';
   if (range === '3m' || range === '6m') return 'week';
   if (range === 'custom') return granFor(from, to);
-  return range === 'all' && daysInclusive(from, to) <= LIKE_A_MONTH.most ? 'day' : 'month';
+  return range === 'all' && daysInclusive(from, to) <= LIKE_A_MONTH ? 'day' : 'month';
 }
 
 /** The whole day, week, month or year that `day` is in. */
@@ -259,14 +259,11 @@ function isPlacePast(s: Shown, c: Capsule, now: Day): boolean {
 function soFarOf(s: Shown, range: RangeShown, start: Day, valuesIn: ValuesIn): SoFar | null {
   if (s.summary !== 'total') return null;
   const days = daysInclusive(range.from, range.to);
-  const picked = range.range === 'custom' || range.range === 'all';
-  if (
-    picked ? days < LIKE_A_MONTH.least || days > LIKE_A_MONTH.most : range.range !== 'month' && range.range !== 'year'
-  )
-    return null;
-  return growing(range, range.range === 'year' ? 'month' : 'day', start, valuesIn, (total) =>
-    lineOver(s, range, total),
-  );
+  const year = isYear(range);
+  const byLength = range.range === 'custom' || range.range === 'all';
+  const aboutAMonth = byLength ? days >= OVER_A_WEEK && days <= LIKE_A_MONTH : range.range === 'month';
+  if (!year && !aboutAMonth) return null;
+  return growing(range, year ? 'month' : 'day', start, valuesIn, (total) => lineOver(s, range, total));
 }
 
 type ValuesIn = (first: Day, last: Day) => number[];
