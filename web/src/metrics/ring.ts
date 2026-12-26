@@ -364,6 +364,9 @@ const isPeriodGoal = (g: MetricGoalRow, period: GoalPeriod): boolean =>
 export const isLimit = (g: MetricGoalRow): boolean =>
   g.days_count !== null ? g.days_limit === 'at_most' : g.direction === 'at_most';
 
+/** "Not reached" for a limit: it was passed, which has a sign and a word of its own. */
+export const isPast = (ring: Pick<Ring, 'state' | 'goal'>): boolean => ring.state === 'missed' && isLimit(ring.goal);
+
 /** True when an amount logged today may still move the goal: a day not done yet, or one more thing of a total. */
 const canChange = (v: MetricVersionRow, g: MetricGoalRow, t: Tally): boolean =>
   grows(v) && (g.days_count === null || !t.doneToday);

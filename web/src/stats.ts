@@ -631,13 +631,16 @@ export function goalWords(s: Shown, goal: MetricGoalRow, goalVersion: MetricVers
   return text;
 }
 
-/** "Ideal", "Goal met", "Below the goal", "Far over the limit", "Not reached", "In progress", "Logged", "No data". */
+/** "Ideal", "Goal met", "Below the goal", "Far past the limit", "Not reached", "In progress", "Logged", "No data". */
 export function statusWord(status: Status, open = false, side: Side = 'below'): string {
   if (open) return t('status.open');
   if (status === 'low' || status === 'missed') return t('status.' + status + '.' + side);
   if (status === 'far') return t(side === 'over' ? 'status.far.over' : 'status.far.below');
   return t('status.' + status);
 }
+
+/** A limit that was passed: never an arrow down, which would say that it was too little. */
+export const PAST_LIMIT: UiIconName = 'circle-exclamation-point';
 
 const STATUS_ICONS: Record<Status, UiIconName | null> = {
   good: 'star',
@@ -649,8 +652,11 @@ const STATUS_ICONS: Record<Status, UiIconName | null> = {
   empty: 'circle-dashed',
 };
 /** The sign that goes with a status' word, so its colour never says it alone; null for "Logged", which is no result. */
-export const statusIcon = (status: Status, open = false): UiIconName | null =>
-  open ? 'hourglass' : STATUS_ICONS[status];
+export function statusIcon(status: Status, open: boolean, side: Side): UiIconName | null {
+  if (open) return 'hourglass';
+  const short = status === 'low' || status === 'far' || status === 'missed';
+  return short && side === 'over' ? PAST_LIMIT : STATUS_ICONS[status];
+}
 
 // ------------------------------------------------------------ buckets (day / week / month)
 export const granFor = (from: string, to: string): Gran => {

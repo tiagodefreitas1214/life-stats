@@ -6,7 +6,7 @@
 // draft) and the creator's preview (from a definition not saved yet) show the same row.
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
-import { GoalRing, RING_SIGNS, SmallDrawing } from '../components/Ring';
+import { GoalRing, ringSign, SmallDrawing } from '../components/Ring';
 import { metricVars } from '../data';
 import { Words } from '../editor/History';
 import { t } from '../i18n';
@@ -229,12 +229,12 @@ function Place({ line, def, onStats }: { line: RowLine; def: Card['def']; onStat
  * what a paused or a skipped day says, or a value logged another way, in place of the numbers.
  */
 function Line({ line, instead, from }: { line: RowLine; instead?: string | null; from?: string | null }) {
-  const { state, word, text, change } = line;
+  const { state, past, word, text, change } = line;
   if (instead)
     return (
       <p className="line">
         <span className="line-main ring-status" data-state={state ?? undefined}>
-          {state ? <UiIcon name={RING_SIGNS[state]} lead /> : null}
+          {state ? <UiIcon name={ringSign(state, past)} lead /> : null}
           {word ? (
             <>
               <span className="line-state">{word}</span>
@@ -250,7 +250,7 @@ function Line({ line, instead, from }: { line: RowLine; instead?: string | null;
   return (
     <p className="line">
       <span className="line-main ring-status" data-state={state ?? undefined}>
-        {state ? <UiIcon name={RING_SIGNS[state]} lead /> : null}
+        {state ? <UiIcon name={ringSign(state, past)} lead /> : null}
         <Words pieces={text} />
         {text.length && (change || word) ? ', ' : null}
         {change ? (

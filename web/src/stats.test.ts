@@ -2,7 +2,7 @@
 // percentage on today's range, an average kept apart on each side of a unit of another size, and a goal judged in its
 // own periods close up, and by its total over a month or longer (ADR 0022; the rule itself: metrics/total.test.ts).
 import { beforeEach, expect, test } from 'vitest';
-import { changesIn, goalSummary, measuredBefore, shownOf, statOf, statusWord, type Shown } from './stats';
+import { changesIn, goalSummary, measuredBefore, shownOf, statOf, statusIcon, statusWord, type Shown } from './stats';
 import { readDay } from './stats/read';
 import { seriesOf } from './stats/series';
 import { monthLabel, monthRow, monthsOf } from './stats/months';
@@ -241,10 +241,22 @@ test('an average is kept apart on each side of a unit of another size; the chart
 test('a goal that is missed says which way: a limit passed was never "not reached"', () => {
   expect((['below', 'over', 'off'] as const).map((side) => statusWord('missed', false, side))).toEqual([
     'Not reached',
-    'Over the limit',
+    'Past the limit',
     'Goal not met',
   ]);
+  expect(statusIcon('missed', false, 'below')).toBe('minus');
   // Going on, or met: the side says nothing.
   expect(statusWord('missed', true, 'over')).toBe(statusWord('missed', true, 'below'));
   expect(statusWord('ok', false, 'over')).toBe('Goal met');
+  expect(statusIcon('ok', false, 'over')).toBe('circle-check');
+});
+
+test('a limit that was passed has its own sign, never an arrow down, however far past it', () => {
+  for (const status of ['low', 'far', 'missed'] as const) {
+    expect(statusIcon(status, false, 'over'), status).toBe('circle-exclamation-point');
+    expect(statusIcon(status, false, 'below'), status).not.toBe('circle-exclamation-point');
+    expect(statusWord(status, false, 'over').toLowerCase(), status).toContain('past the limit');
+    // While its period is still running it is in progress, whichever way it goes.
+    expect(statusIcon(status, true, 'over'), status).toBe('hourglass');
+  }
 });

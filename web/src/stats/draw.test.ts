@@ -52,7 +52,7 @@ describe('what the line’s marks mean', () => {
       texts(lineLegend(chart([daily(goal)], '2026-12-07'), false));
     expect(say({ target: 71 })).toEqual(['Below the goal', 'Goal met']);
     expect(say({ target: 71, ideal: 72 })).toEqual(['Below the goal', 'Goal met', 'Ideal']);
-    expect(say({ direction: 'at_most', target: 71 })).toEqual(['Over the limit', 'Within the limit']);
+    expect(say({ direction: 'at_most', target: 71 })).toEqual(['Past the limit', 'Within the limit']);
     expect(say({ direction: 'between', target: 70, target_high: 71 })).toEqual(['Outside', 'Inside']);
   });
 
@@ -142,7 +142,7 @@ describe('what the capsules mean, and their numbers', () => {
   test('each side of the goal, the strong one last; the ideal’s line only with one', () => {
     expect(said(legend({ target: 1 }))).toEqual(['Below the goal', 'Goal met']);
     expect(said(legend({ target: 1, ideal: 2 }))).toEqual(['Below the goal', 'Goal met', 'Ideal']);
-    expect(said(legend({ direction: 'at_most', target: 1 }))).toEqual(['Within the limit', 'Over the limit']);
+    expect(said(legend({ direction: 'at_most', target: 1 }))).toEqual(['Within the limit', 'Past the limit']);
     expect(said(legend({ direction: 'between', target: 1, target_high: 2 }))).toEqual(['Where you want to be']);
     expect(said(legend(null))).toEqual([]);
     // A goal by week judges no single day: its strong days are only the larger ones, and there is nothing to explain.

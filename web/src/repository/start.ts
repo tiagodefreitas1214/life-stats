@@ -1,8 +1,9 @@
 // Opening the page's database at start (step 5.13b): a database with nothing in it yet is made empty and marked 'new',
 // and the page opens on the welcome screen; the demo fills it only when the address asks (?demo-days=150, for the
-// end-to-end and speed tests). A database already made is opened as it is and never filled. One made for another
-// schema version is rebuilt when it is the demo (as the new demo) or new (empty again), and refused, untouched, when it
-// holds the user's data (ADR 0015: no migrations before 0.7.0).
+// end-to-end and speed tests). A database already made is opened as it is and never filled, but the demo when the
+// address asks for another one (other days, other metrics): then it is filled again. One made for another schema version
+// is rebuilt when it is the demo (as the new demo) or new (empty again), and refused, untouched, when it holds the
+// user's data (ADR 0015: no migrations before 0.7.0).
 //
 // Below the Repository, on the driver, as the import is (the plan round's question 2): the welcome's "Open the demo"
 // (startDemo, only on a 'new' database) and the demo's "Start my own" (startOwn, only on the demo), each one
@@ -11,8 +12,9 @@
 // version can read; the page asks twice first (shell/OtherVersion.tsx).
 import type { Row, SqlDriver, Statement } from '../db/driver';
 import { DEMO_DAYS, demoDatabase, demoStatements } from '../demo';
+import { METRICS } from '../demo/metrics';
 import { newDatabaseStatements, newInfo, readInfo } from '../model/database';
-import { DAY_START, dayOf } from '../model/day';
+import { addDays, DAY_START, dayOf } from '../model/day';
 import { makeRows } from '../model/rows';
 import { insert, SCHEMA_VERSION } from '../model/schema';
 import type { DatabaseInfoRow, Origin } from '../model/types';
@@ -66,10 +68,33 @@ export async function openLocal(
     await db.batch([...(await dropping(db)), ...demoStatements(options)]);
   else if (info && info.schema_version !== SCHEMA_VERSION && info.origin === 'new')
     await db.batch([...(await dropping(db)), ...newDatabaseStatements(newInfo('new'))]);
+  else if (demo && info?.origin === 'demo' && (await isAnotherDemo(db, info, demo))) {
+    const fresh = demoDatabase(options);
+    await db.batch([...(await dropping(db)), ...fresh.statements, ...(await kept(db, fresh.info, now.toISOString()))]);
+  }
   // The user's database of another version is refused here, before anything is read or written (OtherSchema).
   const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS, originIfNew: 'new' });
   await repo.eraseDue(now); // what has waited long enough goes, before anything reads it
   return repo;
+}
+
+/**
+ * Whether the address asks for another demo than the one the database holds. That one's days run from the evening its
+ * "Other" was made (it can't be deleted) to its last evening, and its metrics are the ones made that first evening. A
+ * deleted metric is erased a week later, so the count can be short by as many as were erased: any number in between is
+ * the same demo, since one the user has been changing must never be filled again by mistake.
+ */
+async function isAnotherDemo(db: SqlDriver, info: DatabaseInfoRow, ask: DemoAsk): Promise<boolean> {
+  const [made] = await db.query<{ first: string; metrics: number; erased: number }>(
+    `SELECT c.created_at AS first,
+       (SELECT COUNT(*) FROM metrics m WHERE m.created_at = c.created_at) AS metrics,
+       (SELECT COUNT(*) FROM erase_requests e WHERE e.target = 'metric' AND e.done_at IS NOT NULL) AS erased
+     FROM categories c WHERE c.key = 'other'`,
+  );
+  if (!made) return false;
+  const first = addDays(info.created_at.slice(0, 10), 1 - ask.days);
+  const metrics = ask.metrics ?? METRICS.length;
+  return made.first.slice(0, 10) !== first || metrics < made.metrics || metrics > made.metrics + made.erased;
 }
 
 /** Every table (and view, should another version have one) dropped, in the transaction that writes the new one. */

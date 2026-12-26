@@ -27,8 +27,8 @@ export interface CapsulePlan {
   band: Box[];
 }
 
-/** The app's own numbers: how much of its place a capsule takes, and the narrowest one there is. */
-export const CAPSULE = { share: 0.64, least: 3 } as const;
+/** The app's own numbers: how much of its place a capsule takes, and the narrowest and the lowest one there is. */
+export const CAPSULE = { share: 0.64, least: 3, low: 2 } as const;
 
 /** How many fit in a width, each at its narrowest with a gap beside it. */
 export const capsulesIn = (width: number): number => Math.floor(width / (CAPSULE.least + 1));
@@ -51,17 +51,15 @@ export function capsulePlan(capsules: readonly Capsule[], { width, height, wides
   const y = (v: number) => 1 + (height - 1) * (1 - (v - lo) / span);
   const base = y(0);
 
-  const marks = capsules.map(({ value, line, past }, i) => {
+  const marks = capsules.map(({ value }, i) => {
     if (value === null) return null;
     const middle = (i + 0.5) * step;
     if (Math.abs(value) < 1e-9) {
       const r = Math.min(3, wide / 2);
       return { x: middle - r, y: base - 2 * r, width: 2 * r, height: 2 * r, zero: true };
     }
-    // A small amount is a whole circle, but it never touches a line it hasn't reached.
-    const long = Math.abs(y(value) - base);
-    const reach = line && !past && line.goal * value > 0 ? Math.abs(y(line.goal) - base) - 2 : Infinity;
-    const tall = Math.max(long, Math.min(wide, reach), 2);
+    // Exactly as tall as it is worth, however low, and never so low that it is taken for a 0.
+    const tall = Math.max(Math.abs(y(value) - base), CAPSULE.low);
     return { x: middle - wide / 2, y: value > 0 ? base - tall : base, width: wide, height: tall, zero: false };
   });
 

@@ -12,7 +12,7 @@ import { firstDay, levelsOn, versionOn, type MetricDef } from '../metrics/defs';
 import { goalValue } from '../metrics/goals';
 import { LAST_DAYS, lastDaysOf, type LastDays } from '../metrics/lastDays';
 import { readDays, type DayLog, type Reading } from '../metrics/reading';
-import { isLimit, ringOf, type Ring, type RingState } from '../metrics/ring';
+import { isLimit, isPast, ringOf, type Ring, type RingState } from '../metrics/ring';
 import { judgeSlips } from '../metrics/slips';
 import type { Day, MetricVersionRow } from '../model/types';
 import type { Answer } from '../repository/types';
@@ -65,6 +65,8 @@ export interface RowLine {
   place: { ring: Ring } | { days: LastDays };
   /** The state's sign and word, when the goal is judged. */
   state: RingState | null;
+  /** The state is a limit that was passed: its sign is its own. */
+  past: boolean;
   word: string | null;
   /** The numbers, in words; the user's own names marked. Empty with nothing to say. */
   text: readonly Piece[];
@@ -110,7 +112,8 @@ export function rowLine(def: MetricDef, day: Day, draft: Answer | undefined, src
   return {
     place: { ring },
     state: ring.state,
-    word: ring.state && t(ring.idealSoFar ? 'row.state.idealSoFar' : 'row.state.' + ring.state),
+    past: isPast(ring),
+    word: ring.state && t('row.state.' + (ring.idealSoFar ? 'idealSoFar' : isPast(ring) ? 'past' : ring.state)),
     text: [{ text }],
     change: null,
     besides: ring.wholeFrom ? [wholeFrom(ring)] : ring.why === 'undecided' ? [t('row.undecided')] : besides,
@@ -281,7 +284,14 @@ function everyDays(ring: Ring): Said {
 
 /** The last 7 days, or those since it began: an average and how it changed, a total, the yeses, or its best level. */
 function withoutGoal(def: MetricDef, day: Day, readings: readonly Reading[]): Omit<RowLine, 'place'> {
-  const none: Omit<RowLine, 'place'> = { state: null, word: null, text: [], change: null, besides: [] };
+  const none: Omit<RowLine, 'place'> = {
+    state: null,
+    past: false,
+    word: null,
+    text: [],
+    change: null,
+    besides: [],
+  };
   const v = versionOn(def, day);
   const first = firstDay(def);
   if (!v || first === null || day < first) return none;

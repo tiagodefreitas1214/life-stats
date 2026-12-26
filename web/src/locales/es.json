@@ -84,16 +84,16 @@
     "ok": "Objetivo cumplido",
     "low": {
       "below": "Por debajo del objetivo",
-      "over": "Por encima del límite",
+      "over": "Pasaste el límite",
       "off": "Objetivo no cumplido"
     },
     "far": {
       "below": "Muy por debajo del objetivo",
-      "over": "Muy por encima del límite"
+      "over": "Pasaste mucho el límite"
     },
     "missed": {
       "below": "No alcanzado",
-      "over": "Por encima del límite",
+      "over": "Pasaste el límite",
       "off": "Objetivo no cumplido"
     },
     "neutral": "Registrado",
@@ -648,7 +648,7 @@
       "yes": "Objetivo cumplido"
     },
     "atMost": {
-      "no": "Por encima del límite",
+      "no": "Pasado el límite",
       "yes": "Dentro del límite"
     },
     "between": {
@@ -710,10 +710,11 @@
       "full": "{{v}}: lleno"
     },
     "legend": {
-      "low": "Por debajo, o pasado el límite",
-      "far": "Muy por debajo, o muy pasado",
+      "low": "Por debajo del objetivo",
+      "far": "Muy por debajo del objetivo",
       "missed": "No alcanzado",
-      "incomplete": "Incompleto: {{count}} o más días sin nada registrado"
+      "incomplete": "Incompleto: {{count}} o más días sin nada registrado",
+      "past": "Pasaste el límite; en rojo, por mucho"
     },
     "foot": "En una nota de 0 a 10, lleno es 10. En un sí o no, lleno es todos los días. En una cantidad sin máximo, como las horas, lleno es tu momento más alto del año."
   },
@@ -798,7 +799,8 @@
       "far": "Con mucho retraso",
       "met": "Objetivo cumplido",
       "ideal": "Ideal",
-      "missed": "No alcanzado"
+      "missed": "No alcanzado",
+      "past": "Pasaste el límite"
     }
   },
   "row": {
@@ -832,7 +834,8 @@
       "met": "cumplido",
       "ideal": "ideal",
       "missed": "no alcanzado",
-      "idealSoFar": "en el ideal por ahora"
+      "idealSoFar": "en el ideal por ahora",
+      "past": "pasaste el límite"
     },
     "of": "{{value}} de {{target}}",
     "atMostOf": "{{value}} de un máximo de {{target}}",

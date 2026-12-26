@@ -73,7 +73,7 @@ describe('one day', () => {
     seedMetrics([m], [loggedOn('2026-12-01', [m, typed(v, 2)]), loggedOn('2026-12-02', [m, typed(v, 3)])]);
     const s = shownOf(m.def, TODAY)!;
     expect(say(dayPlace([s], '2026-12-01'))).toEqual([['2 cups | Goal met']]);
-    expect(say(dayPlace([s], '2026-12-02'))).toEqual([['3 cups | Over the limit']]);
+    expect(say(dayPlace([s], '2026-12-02'))).toEqual([['3 cups | Past the limit']]);
   });
 
   test('without a goal, what its week comes to; under "none at all", a slip is said and nothing else', () => {

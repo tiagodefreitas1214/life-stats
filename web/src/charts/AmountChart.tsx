@@ -195,7 +195,7 @@ function Total({ total: { stretch, x, width, says } }: { total: TotalUnder }) {
         ) : null
       ) : (
         <span className={'sign s-' + mark.status}>
-          {says === 'all' ? <StatusMark {...mark} /> : <StatusSign status={mark.status} />}
+          {says === 'all' ? <StatusMark {...mark} /> : <StatusSign status={mark.status} side={mark.side} />}
         </span>
       )}
     </div>

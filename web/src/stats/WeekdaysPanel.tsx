@@ -144,7 +144,7 @@ function Bars(p: { r: WeekdayRow; show: Show; day: number | null; onDay: (i: num
   const bright = day ?? brightest(r, show);
   const foot = footText(r, show);
   return (
-    <div className="wd-chart" ref={setBox} onPointerLeave={() => setHere(null)}>
+    <div className="wd-chart" ref={setBox}>
       <div
         className="wd-bars"
         role="group"
@@ -161,6 +161,7 @@ function Bars(p: { r: WeekdayRow; show: Show; day: number | null; onDay: (i: num
             data-bright={bar.i === bright || undefined}
             onClick={() => p.onDay(bar.i)}
             onPointerEnter={(e) => (e.pointerType === 'touch' ? undefined : setHere({ el: e.currentTarget, bar }))}
+            onPointerLeave={() => setHere(null)}
             onFocus={(e) =>
               e.currentTarget.matches(':focus-visible') ? setHere({ el: e.currentTarget, bar }) : undefined
             }

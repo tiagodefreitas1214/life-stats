@@ -60,7 +60,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 [`docs/specs/design/session-3/`](../specs/design/session-3/README.md).
 
 - [x] **S3a.1** The design in the repository
-- [ ] **S3a.2** Faults of the look: the bar's handle, a label that stays, the sign of a passed limit, a low capsule, `?demo-days=`
+- [x] **S3a.2** Faults of the look: the bar's handle, a label that stays, the sign of a passed limit, a low capsule, `?demo-days=`
 - [ ] **S3a.3** The app's own lists and switches
 - [ ] **S3a.4** The Log saves with “Done”: the logic
 - [ ] **S3a.5** The Log: an open row, “+1” and “Done”, the look
@@ -120,7 +120,7 @@ user's word.
 | 5 days with nothing logged | A month is “incomplete” in Months at a glance |
 | 3 days | The waves of a month are smoothed three by three, and a month with fewer days logged is flat |
 | 0.20 and 0.62 | Where the pale part of an amount's colours ends, and where the strong part starts |
-| 3 px | The narrowest capsule |
+| 3 px, 2 px | The narrowest capsule, and the lowest one, so a very small amount is never taken for a 0 |
 | A quarter of the cell | The lowest month of a metric that keeps its last value |
 | 6 of a weekday | Fewer is “too few to trust yet” in By weekday |
 | 3.5 and 2.6 standard errors | “A clear habit” and “probably a habit”. With 23 metrics there are 161 weekdays to compare, so a looser mark finds habits in random days |
@@ -556,6 +556,19 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **“Start from zero” asks twice.** The second question says whether a copy was saved, and offers it again. The look and the
   language stay; everything else goes in one step that finishes whole or changes nothing.
 
+**S3a.2, faults of the look**
+
+- **The bar** is drawn in two parts: the line under the browser's own control and the handle above it, so the goal is a
+  line that crosses the bar and still goes behind the handle, as in `open-row.jpg`. The handle is 24 px and solid, with its
+  ring; a finger still has 48 px.
+- **The sign of a passed limit** (`circle-exclamation-point`) is the same when it is far past, in red and with “Far past
+  the limit”. While its period is still running it stays “In progress”. “Stay between”, “none at all” and “every N days”
+  are no limit, so “Goal not met” keeps its signs. In Months at a glance the legend shows it only with a limit among the
+  goals. On the Log's “This week” the third count is still “not reached”, because it adds goals and limits together.
+- **The demo is filled again** when the address asks for other days or other metrics. How many it has is read from what
+  its first evening made; a metric deleted for good leaves the count short, so as many as were erased are allowed for, and
+  a demo with changes in it is never filled again by mistake.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -772,6 +785,16 @@ Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops
 ## To check by hand, session 3a
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
+
+**Faults of the look (S3a.2)**
+
+1. On the Log, open Energy: the handle of its bar is solid, and the goal is a line across the bar. Try the four palettes in
+   Settings.
+2. In Stats, under Months at a glance, move the mouse from one month to the gap beside it: the label goes. The same between
+   two bars of By weekday.
+3. In Stats, a metric with a limit that was passed (Coffee) has a circle with an exclamation mark, never an arrow down.
+4. In Stats, on Study's card, a short day is a low piece, not a whole circle.
+5. Open `localhost:5173/?demo-days=400`: the demo has 400 days. Log something in it and reload: it stays.
 
 ## To check by hand, session 2
 

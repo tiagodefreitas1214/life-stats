@@ -48,7 +48,7 @@ export const UI_ICONS = [
   'pin', // important
   'star', // the ideal, and only the ideal
   'circle-check', // goal met
-  'circle-exclamation-point', // goal not reached
+  'circle-exclamation-point', // a limit that was passed
   'hourglass', // in progress
   'circle-dashed', // nothing logged
   'flame', // streak

@@ -49,6 +49,13 @@ test('a bar opens its weekday by mouse and by keyboard, and its label is beside 
     const apart = said.x >= mark.x + mark.width || said.x + said.width <= mark.x || said.y >= mark.y + mark.height || said.y + said.height <= mark.y; // prettier-ignore
     expect([day, apart]).toEqual([day, true]);
   }
+  // Off its bar, in the gap before the next, the label goes.
+  await bar(page, 'Mondays').hover();
+  await expect(label).toContainText('Mondays');
+  const [one, next] = [await boxOf(bar(page, 'Mondays')), await boxOf(bar(page, 'Tuesdays'))];
+  expect(next.x).toBeGreaterThan(one.x + one.width);
+  await page.mouse.move((one.x + one.width + next.x) / 2, one.y + one.height / 2);
+  await expect(label).toHaveCount(0);
 });
 
 test('every metric’s numbers fit over their bars at 360 px, in large text and in Spanish', async ({ page }) => {

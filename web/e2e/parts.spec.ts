@@ -106,6 +106,52 @@ for (const mode of MODES) {
   });
 }
 
+/** The colour the page shows at one point of the window, and the colour a token has on `at`. */
+async function seen(at: Locator, x: number, y: number): Promise<number[]> {
+  const png = await at.page().screenshot({ clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 } });
+  return at.evaluate(async (_, data) => {
+    const picture = new Image();
+    picture.src = 'data:image/png;base64,' + data;
+    await picture.decode();
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.drawImage(picture, 0, 0);
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  }, png.toString('base64'));
+}
+const token = (at: Locator, name: string) =>
+  at.evaluate((el, name) => {
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.fillStyle = getComputedStyle(el).getPropertyValue(name);
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  }, name);
+
+test('the bar’s handle is solid, in the eight looks: nothing of the line shows through it', async ({ page }) => {
+  for (const palette of PALETTES)
+    for (const mode of MODES) {
+      await page.goto(`/parts.html?palette=${palette}&mode=${mode}`);
+      const bars = page.locator('.group[aria-label="Bar"] .slide');
+      await bars.first().scrollIntoViewIfNeeded();
+      for (const bar of await bars.all()) {
+        const box = (await bar.locator('input').boundingBox())!;
+        const share = Number(await bar.evaluate((el) => getComputedStyle(el).getPropertyValue('--at')));
+        const untouched = await bar.evaluate((el) => el.classList.contains('is-untouched'));
+        const [x, y] = [box.x + 12 + (box.width - 24) * share, box.y + 24];
+        const [fill, ring] = [await token(bar, untouched ? '--outline' : '--main'), await token(bar, '--knob')];
+        // Its middle, a place on each side of it still inside, and the ring round it.
+        for (const [dx, want] of [
+          [0, fill],
+          [-6, fill],
+          [6, fill],
+          [-10.5, ring],
+          [9.5, ring],
+        ] as const)
+          // prettier-ignore
+          expect(await seen(bar, x + dx, y), `${palette}, ${mode}, ${share}, ${dx}`).toEqual(want);
+      }
+    }
+});
+
 test('the bar, the choice, the menu and the sheet work with the keyboard alone', async ({ page }) => {
   await page.goto('/parts.html?palette=blue-violet&mode=light');
   // Untouched, the bar waits in the middle with nothing filled; one arrow is an answer.

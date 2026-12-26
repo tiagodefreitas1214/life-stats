@@ -7,7 +7,8 @@ import type { UiIconName } from '../icons/interface';
 import { UiIcon } from '../icons/UiIcon';
 import { t } from '../i18n';
 import { LAST_DAYS, type LastDays } from '../metrics/lastDays';
-import type { Ring, RingDrawing, RingState } from '../metrics/ring';
+import { isPast, type Ring, type RingDrawing, type RingState } from '../metrics/ring';
+import { PAST_LIMIT } from '../stats';
 import { MAIN, PLACE, ringArcs, SECOND, THIN, type Arc } from './ringArcs';
 
 const MIDDLE = PLACE / 2;
@@ -22,16 +23,22 @@ export const RING_SIGNS: Record<RingState, UiIconName> = {
   missed: 'minus',
 };
 
+/** The sign of a state, or a passed limit's own. */
+export const ringSign = (state: RingState, past: boolean): UiIconName => (past ? PAST_LIMIT : RING_SIGNS[state]);
+
+/** What a ring's words need of it. */
+type RingSaid = Pick<Ring, 'state' | 'idealSoFar' | 'goal'>;
+
 /** A state in words: "Going well", or "At the ideal so far" for an average that would reach it if it ended now. */
-export const ringWord = (ring: Pick<Ring, 'state' | 'idealSoFar'>): string =>
-  ring.state === null ? '' : ring.idealSoFar ? t('ring.idealSoFar') : t('ring.state.' + ring.state);
+const ringWord = (ring: RingSaid): string =>
+  ring.idealSoFar ? t('ring.idealSoFar') : t('ring.state.' + (isPast(ring) ? 'past' : ring.state));
 
 /** The state's sign and word together, the sign in the state's colour; nothing for a goal nobody judges yet. */
-export function RingStatus({ ring }: { ring: Pick<Ring, 'state' | 'idealSoFar'> }) {
+export function RingStatus({ ring }: { ring: RingSaid }) {
   if (ring.state === null) return null;
   return (
     <span className="ring-status" data-state={ring.state}>
-      <UiIcon name={RING_SIGNS[ring.state]} lead />
+      <UiIcon name={ringSign(ring.state, isPast(ring))} lead />
       {ringWord(ring)}
     </span>
   );
