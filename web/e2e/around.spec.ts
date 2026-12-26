@@ -43,7 +43,9 @@ test('a category folds once its last answer is stored with Done; a press opens i
   const mind = category(page, 'Mind & learning');
   // Two wait: the screen time, and the journal, a yes or no that stays blank until one of its words is pressed.
   await expect(mind.locator('.catcount')).toHaveText('0 of 2');
-  await row(page, 'Journal entry').getByRole('button', { name: /^Not today/ }).click();
+  await row(page, 'Journal entry')
+    .getByRole('button', { name: /^Not today/ })
+    .click();
   await expect(mind.locator('.catcount')).toHaveText('1 of 2');
   const screen = await openRow(page, 'Phone screen time');
   await screen.getByRole('textbox').fill('2');
