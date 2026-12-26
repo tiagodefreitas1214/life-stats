@@ -41,7 +41,7 @@ describe('the button at the end of a row', () => {
     expect(rowAsk(amount)).toBe('Añadir');
   });
 
-  test('with an answer it shows it with a pen; a default alone, in quiet text; open, a check or a cross', () => {
+  test('with an answer it shows it with a pen; a default alone, in quiet text; open, it only closes', () => {
     const { rerender } = render(<RowButton metric="Run" version={amount} answer={null} />);
     const button = screen.getByRole('button');
     expect([button.textContent, iconOf(button), button.getAttribute('aria-label')]).toEqual([
@@ -56,13 +56,12 @@ describe('the button at the end of a row', () => {
     rerender(<RowButton metric="Run" version={amount} answer={null} shows="5 km" />);
     expect([button.textContent, iconOf(button), button.classList.contains('is-default')]).toEqual(['5 km', null, true]);
     expect(button.getAttribute('aria-label')).toBe('5 km unless you answer: Run');
-    const open = (answer: string | null, shows?: string) => {
+    // The same words whatever it holds: it stores nothing, so it never says an answer.
+    for (const [answer, shows] of [['6.5 km'], [null, '5 km'], [null]] as const) {
       rerender(<RowButton metric="Run" version={amount} answer={answer} shows={shows} open />);
-      return [button.textContent, iconOf(button), button.getAttribute('aria-label')];
-    };
-    expect(open('6.5 km')).toEqual(['6.5 km', 'check', '6.5 km, close: Run']);
-    expect(open(null, '5 km')).toEqual(['5 km', 'check', 'Keep 5 km: Run']);
-    expect(open(null)).toEqual(['', 'x', 'Close: Run']);
+      expect([button.textContent, iconOf(button)]).toEqual(['Close', 'chevron-down']);
+      expect(button.getAttribute('aria-label')).toBe('Close: Run');
+    }
     expect(button.getAttribute('aria-expanded')).toBe('true');
   });
 

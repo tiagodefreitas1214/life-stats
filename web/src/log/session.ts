@@ -1,61 +1,91 @@
-// The day open on the Log tab, its unsaved answers (the draft: only what was touched) and their saving. A change is saved shortly after it is
-// made, so a drag or a word typed becomes one save; one save runs at a time; a save that failed is kept and can be
-// retried. No DOM: LogView draws this, and the shell saves it before switching tabs or leaving (App.tsx). What needs
-// the page (asking a question, animating a change of day) comes through setDayUi.
+// The day open on the Log tab: what was answered and is still being written, and the row that is open with what it holds
+// and nobody has kept yet (design.md, "Saving with Done"). No DOM: LogView draws this, and the shell saves it before
+// switching tabs or leaving (App.tsx). What needs the page (asking a question, animating a change of day, the messages
+// with "Recover" and Undo) comes through setDayUi.
 //
-// A +1 metric never enters the draft: its taps, its Undo +1 and the totals typed in its box (a total waits until the
-// typing stops, as the draft does) go on one queue and are written in the order they were made, one at a time and
-// never beside a save of the draft. Each write's answer goes into the store before the next one starts, so no answer
-// read before a write can overwrite it, and 20 quick taps are 20.
-import { loggedDay, putLogDay, repository, today } from '../data';
+// Two things, never mixed:
+// - The writes: an answer given with one press, a row's Done, a +1, a Clear. Each is written at once, in the order they
+//   were made and one at a time; its answer goes into the store before the next one starts, so no answer read before a
+//   write can overwrite it, and 20 quick taps are 20. One that failed waits, with the ones after it, for Retry or the
+//   next answer.
+// - The open row: moving, typing and picking only change what it shows. "Done" makes it a write; closing it any other
+//   way stores nothing, and says so when there was something to lose.
+import { DEFS, loggedDay, putLogDay, repository, today } from '../data';
 import { t } from '../i18n';
-import type { Answer } from '../repository/types';
+import type { Answer, Cleared, LoggedDay } from '../repository/types';
 import { longDate } from '../util';
-import type { Draft, SaveState, TapWrite } from './model';
+import {
+  cardOf,
+  isAnswered,
+  keptOf,
+  saidOf,
+  sameAnswer,
+  shownOf,
+  type Card,
+  type Draft,
+  type SaveState,
+  type Write,
+} from './model';
 
 export interface DayState {
   /** The open day ('YYYY-MM-DD'); null until the data has loaded. */
   day: string | null;
+  /** The answers still to write, in the order they were made; the first may be being written. */
+  writes: readonly Write[];
+  /** What `writes` say of the open day, by metric: what the cards show until the store has it. Taps aren't in it. */
   draft: Draft;
-  /** The draft has changes the repository hasn't confirmed. */
-  dirty: boolean;
+  /** The row open on the day, and what it holds and isn't stored: left out while nothing was touched, null once emptied. */
+  row: { metric: string; change?: Answer } | null;
+  /** The metric answered last since the day was opened. */
+  last: string | null;
   status: SaveState;
-  /** A save failed and can be tried again. */
+  /** A write failed and can be tried again. */
   retry: boolean;
   /** Counts the loads, so the controls start fresh on every one (also when the same day loads again). */
   loads: number;
-  /** The +1 metrics' writes not written yet, in the order they were made; the first may be being written. */
-  writes: readonly TapWrite[];
-  /** Each +1 metric's total being typed, by metric id: it joins the writes once the typing stops. */
-  typing: Readonly<Record<string, Answer>>;
 }
 
-/** What the session needs from the page: a yes/no question, and a way to show the change to another day. */
+/** A row's change that wasn't stored: what "Recover" puts back. */
+export interface Unsaved {
+  day: string;
+  metric: string;
+  /** What the row held; null once it was emptied. */
+  answer: Answer;
+  /** That in words, or, for an emptied one, the answer still stored. */
+  said: string;
+}
+
+/** What the session needs from the page. */
 export interface DayUi {
+  /** A yes/no question. */
   confirm(question: string): boolean;
+  /** Show the change to another day. */
   present(apply: () => void, direction: 'day-back' | 'day-forward'): Promise<void> | void;
+  /** A row was closed without "Done" and held a change. */
+  unsaved(lost: Unsaved): void;
+  /** An answer was cleared; `said` is the answer in words. */
+  cleared(what: Cleared, said: string): void;
 }
 
-/** How long after the last change the day is saved. */
-export const AUTOSAVE_MS = 600;
-
-let state: DayState = {
+const EMPTY: DayState = {
   day: null,
+  writes: [],
   draft: {},
-  dirty: false,
+  row: null,
+  last: null,
   status: { kind: 'none' },
   retry: false,
   loads: 0,
-  writes: [],
-  typing: {},
 };
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
-let typingTimer: ReturnType<typeof setTimeout> | null = null;
-let saving: Promise<boolean> | null = null;
+let state = EMPTY;
+/** What is running against the repository: one thing at a time. */
+let running: Promise<unknown> | null = null;
+/** The writes being written, one after another, while they are. */
 let writing: Promise<boolean> | null = null;
-/** The first of the writes failed: the queue waits, as a failed save does, until Retry or the next tap. */
+/** The first of the writes failed: the rest wait, until Retry or the next answer. */
 let stalled = false;
-let ui: DayUi = { confirm: () => true, present: (apply) => apply() };
+const QUIET: DayUi = { confirm: () => true, present: (apply) => apply(), unsaved: () => {}, cleared: () => {} };
+let ui = QUIET;
 const listeners = new Set<() => void>();
 
 /** Be told after every change; returns how to stop (useSyncExternalStore's subscribe). */
@@ -65,204 +95,251 @@ export function subscribeDay(listener: () => void): () => void {
 }
 /** The current state; a new object after every change (useSyncExternalStore's snapshot). */
 export const getDayState = (): DayState => state;
-/** Something the repository hasn't confirmed: the draft, a +1 metric's write, or a total being typed. */
-export const isDirty = (): boolean => state.dirty || state.writes.length > 0 || Object.keys(state.typing).length > 0;
-export const isSaving = (): boolean => saving !== null || writing !== null;
+/** An answer was given that the repository hasn't confirmed. What an open row holds isn't one: see `isRowChanged`. */
+export const isDirty = (): boolean => state.writes.length > 0;
+export const isSaving = (): boolean => running !== null;
 
 /** Set once at start by the shell. */
-export function setDayUi(next: DayUi) {
-  ui = next;
+export function setDayUi(next: Partial<DayUi>) {
+  ui = { ...QUIET, ...next };
 }
 
 function update(change: Partial<DayState>) {
   state = { ...state, ...change };
+  if ('writes' in change || 'day' in change) state.draft = draftOf(state.day, state.writes);
   for (const listener of listeners) listener();
 }
 
-function stopTimer() {
-  if (saveTimer !== null) clearTimeout(saveTimer);
-  saveTimer = null;
-}
-
-function stopTypingTimer() {
-  if (typingTimer !== null) clearTimeout(typingTimer);
-  typingTimer = null;
+/** What the writes of `day` say, the latest of each metric: a Clear says there is no answer. */
+function draftOf(day: string | null, writes: readonly Write[]): Draft {
+  const draft: Draft = {};
+  for (const w of writes) {
+    if (w.day === day && w.kind !== 'tap') draft[w.metric] = w.kind === 'set' ? w.answer : null;
+  }
+  return draft;
 }
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Open a day as it is stored. Unsaved changes of the day before are dropped: callers save them first (goDay). */
+/** The writes not started yet, dropped: one being written finishes. */
+const started = (): readonly Write[] => (writing ? state.writes.slice(0, 1) : []);
+
+/** Open a day as it is stored, with no row open. What wasn't written of the day before is dropped: goDay writes it first. */
 export function loadDay(day: string) {
-  stopTimer();
-  stopTypingTimer();
   stalled = false;
   const entry = loggedDay(day);
   update({
     day,
-    draft: {},
-    dirty: false,
+    writes: started(),
+    row: null,
+    last: null,
     status: entry ? { kind: 'stored', at: entry.updatedAt } : { kind: 'none' },
     retry: false,
     loads: state.loads + 1,
-    // A write already being written finishes; the rest are dropped with the draft.
-    writes: writing ? state.writes.slice(0, 1) : [],
-    typing: {},
   });
 }
 
 /**
- * The page stayed open into a new day (past dayStartsAtHour): open it, unless another day is open or there are unsaved
- * changes. Either way the tab draws again, since what counts as today moved (the reminder, the eyebrow).
+ * The page stayed open into a new day (past dayStartsAtHour): open it, unless another day is open, or something is not
+ * stored yet. Either way the tab draws again, since what counts as today moved (the reminder, the eyebrow).
  */
 export function newDayStarted(lastToday: string, newToday: string) {
-  if (!isDirty() && state.day === lastToday) loadDay(newToday);
+  if (!isDirty() && !isRowChanged() && state.day === lastToday) loadDay(newToday);
   else update({});
 }
 
-/** One control changed: show it now, save shortly. */
-export function setValue(metricId: string, answer: Answer) {
-  stopTimer();
-  update({ draft: { ...state.draft, [metricId]: answer }, dirty: true, retry: false, status: { kind: 'saving' } });
-  saveTimer = setTimeout(() => void flushSave(), AUTOSAVE_MS);
+// ------------------------------------------------------------ the writes
+
+/** One metric answered on the open day, or its answer taken back (null): written at once. */
+export function setValue(metric: string, answer: Answer) {
+  queue(metric, { kind: 'set', answer });
 }
 
-/** One +1 for a +1 metric on the open day, after every write made before it. */
-export function tapMetric(metricId: string) {
-  queueWrite(metricId, 'tap');
+/** One +1 for a +1 metric on the open day, after everything answered before it. */
+export function tapMetric(metric: string) {
+  queue(metric, { kind: 'tap' });
 }
 
-/** Undo +1 for a +1 metric on the open day, after every write made before it. */
-export function undoTapMetric(metricId: string) {
-  queueWrite(metricId, 'undo');
+/** All the open day holds for a metric, taken back; the page is told, so it can offer Undo. */
+function clearMetric(metric: string) {
+  const card = cardOn(metric);
+  const said = card ? (saidOf(card, shownOf(card, state.draft), metric in state.draft).answer ?? '') : '';
+  queue(metric, { kind: 'clear', said });
 }
 
-/** A total typed in a +1 metric's box (null when emptied): shown now, written as a correction once the typing stops. */
-export function setTotal(metricId: string, answer: Answer) {
-  stopTypingTimer();
-  update({ typing: { ...state.typing, [metricId]: answer }, retry: false, status: { kind: 'saving' } });
-  typingTimer = setTimeout(() => {
-    typingTimer = null;
-    queueTyped();
-    void runWrites();
-  }, AUTOSAVE_MS);
-}
+type What = { kind: 'tap' } | { kind: 'set'; answer: Answer } | { kind: 'clear'; said: string };
 
-function queueWrite(metricId: string, kind: 'tap' | 'undo') {
-  const day = state.day;
+function queue(metric: string, what: What) {
+  const { day } = state;
   if (day === null) return;
-  // A total typed just before is written before the tap that follows it.
-  queueTyped(metricId);
+  // An answer takes the place of the one before it for that metric, unless that one is being written already. A tap
+  // never does: it adds to what is there.
+  const replaced = (w: Write, i: number) =>
+    what.kind !== 'tap' && w.kind !== 'tap' && w.metric === metric && w.day === day && !(writing && i === 0);
   stalled = false;
-  update({ writes: [...state.writes, { day, metric: metricId, kind }], retry: false, status: { kind: 'saving' } });
-  void runWrites();
+  update({
+    writes: [...state.writes.filter((w, i) => !replaced(w, i)), { day, metric, ...what }],
+    last: metric,
+    retry: false,
+    status: { kind: 'saving' },
+  });
+  void write();
 }
 
-/** The totals being typed (one metric's, or all), moved onto the queue. */
-function queueTyped(only?: string) {
-  const day = state.day;
-  const ids = Object.keys(state.typing).filter((id) => only === undefined || id === only);
-  if (day === null || ids.length === 0) return;
-  const typing = { ...state.typing };
-  const writes = [...state.writes];
-  for (const id of ids) {
-    writes.push({ day, metric: id, kind: 'set', answer: typing[id] ?? null });
-    delete typing[id];
-  }
-  if (Object.keys(typing).length === 0) stopTypingTimer();
-  update({ typing, writes });
+/** Run something against the repository, once nothing else of the session is running: at once when nothing is. */
+async function alone<T>(job: () => Promise<T>): Promise<T> {
+  while (running) await running;
+  const run = job();
+  // Those waiting only wait: what failed is for whoever asked for it.
+  const mine = run.then(
+    () => {},
+    () => {},
+  );
+  running = mine;
+  void mine.then(() => {
+    if (running === mine) running = null;
+  });
+  return run;
 }
 
-/** One write of the queue, as the repository does it; each answers with its day as stored. */
-const send = (w: TapWrite) =>
-  w.kind === 'tap'
-    ? repository().tap(w.day, w.metric)
-    : w.kind === 'undo'
-      ? repository().undoTap(w.day, w.metric)
-      : repository().saveValues(w.day, { [w.metric]: w.answer });
+/** One write, as the repository does it: the day as stored after it, and what a Clear took back. */
+async function send(w: Write): Promise<{ saved: LoggedDay | null; cleared?: Cleared | null }> {
+  if (w.kind === 'clear') return repository().clearValue(w.day, w.metric);
+  if (w.kind === 'tap') return { saved: await repository().tap(w.day, w.metric) };
+  return { saved: await repository().saveValues(w.day, { [w.metric]: w.answer }) };
+}
 
-/**
- * Write the queue in order, one at a time, never beside a save of the draft; each answer goes into the store before
- * the next write starts. Resolves false if one failed: it and the ones after it stay, for Retry.
- */
-function runWrites(): Promise<boolean> {
+/** The writes, in order, one at a time. Resolves false if one failed: it and the ones after it stay, for Retry. */
+function write(): Promise<boolean> {
   if (writing) return writing;
   if (stalled) return Promise.resolve(false);
-  if (state.writes.length === 0) return Promise.resolve(true);
-  // Retry stays offered only for a draft that failed too.
-  update({ retry: state.retry && state.dirty, status: { kind: 'saving' } });
+  if (!state.writes.length) return Promise.resolve(true);
+  update({ retry: false, status: { kind: 'saving' } });
   writing = (async () => {
     while (state.writes.length > 0) {
-      while (saving) await saving;
       const w = state.writes[0]!;
       try {
-        const saved = await send(w);
+        const { saved, cleared } = await alone(() => send(w));
         putLogDay(w.day, saved);
-        update({ writes: state.writes.filter((x) => x !== w) });
-        if (w.day === state.day && !isDirty() && !saving) {
-          update({ status: { kind: 'saved', day: w.day, at: saved?.updatedAt } });
-        }
+        const writes = state.writes.filter((x) => x !== w);
+        const done = w.day === state.day && !writes.length;
+        update({ writes, ...(done ? { status: { kind: 'saved', day: w.day, at: saved?.updatedAt } } : {}) });
+        if (w.kind === 'clear' && cleared) ui.cleared(cleared, w.said);
       } catch (e) {
         stalled = true;
+        writing = null;
         update({ retry: true, status: { kind: 'failed', message: messageOf(e) } });
         return false;
       }
     }
-    return true;
-  })().finally(() => {
+    // Before anything else runs, so an answer given next starts writing again.
     writing = null;
-  });
+    return true;
+  })();
   return writing;
 }
 
-/**
- * Save the open day now: the +1 metrics' writes first, then the draft, after any save still running. Resolves false
- * if either failed.
- */
+/** Write what isn't written yet, trying again what failed. Resolves false if something still can't be. */
 export async function flushSave(): Promise<boolean> {
-  stopTimer();
-  queueTyped();
   stalled = false;
-  // With nothing queued and nothing running, the save starts at once (no await before it), so it is running as soon
-  // as this returns.
-  const wrote = state.writes.length > 0 || writing ? await runWrites() : true;
-  while (saving || writing) await (saving ?? writing);
-  const day = state.day;
-  if (!state.dirty || day === null) return wrote && !stalled;
-  // Only what was touched is sent: what is saved leaves the draft, and the cards read it from the store.
-  const sent = state.draft;
-  update({ dirty: false, retry: false, status: { kind: 'saving' } });
-  saving = repository()
-    .saveValues(day, sent)
-    .then((saved) => {
-      putLogDay(day, saved);
-      if (day === state.day) {
-        const draft = { ...state.draft };
-        for (const [id, answer] of Object.entries(sent)) if (draft[id] === answer) delete draft[id];
-        update({ draft });
-      }
-      // A change made while it was saving has its own save coming, and says so.
-      if (day === state.day && !isDirty() && !writing) update({ status: { kind: 'saved', day, at: saved?.updatedAt } });
-      return true;
-    })
-    .catch((e: unknown) => {
-      update({ dirty: true, retry: true, status: { kind: 'failed', message: messageOf(e) } });
-      return false;
-    })
-    .finally(() => {
-      saving = null;
-    });
-  return (await saving) && wrote && !stalled;
+  const wrote = await write();
+  while (running) await running;
+  return wrote;
+}
+
+/** The Undo of a Clear: the rows it took come back. Its day may be another one by now. Rejects with why it can't. */
+export async function undoClear(cleared: Cleared): Promise<void> {
+  await flushSave();
+  putLogDay(cleared.day, await alone(() => repository().undoClear(cleared)));
+}
+
+// ------------------------------------------------------------ the open row
+
+/** The card of a metric on the open day; null for one the Log doesn't have. */
+function cardOn(metric: string): Card | null {
+  const def = DEFS?.metrics.find((d) => d.metric.id === metric);
+  return def && state.day ? cardOf(def, state.day) : null;
 }
 
 /**
- * Open another day, up to today: any past day can be logged. The open day is saved first; if that fails, the person is
- * asked whether to throw the changes away. Resolves false when they keep them, and the day stays open.
+ * What the open row holds that isn't stored, when closing it would lose something: another answer than the one it opened
+ * with, its default included.
+ */
+function changeToLose(): Unsaved | null {
+  const { row, day, draft } = state;
+  if (!row || day === null || row.change === undefined) return null;
+  const card = cardOn(row.metric);
+  if (!card) return null;
+  const { metric, change } = row;
+  const kept = shownOf(card, draft);
+  if (change === null) {
+    const { answer } = saidOf(card, kept, metric in draft);
+    return answer === null ? null : { day, metric, answer: null, said: answer };
+  }
+  if (sameAnswer(change, isAnswered(kept) ? kept : kept.hint)) return null;
+  return { day, metric, answer: change, said: saidOf(card, shownOf(card, { [metric]: change }), true).answer ?? '' };
+}
+
+/** An open row holds a change that isn't stored: leaving the page asks first. */
+export const isRowChanged = (): boolean => changeToLose() !== null;
+
+/** Open a metric's row, closing the one that was open; with a change put back in it, still not stored ("Recover"). */
+export function openRow(metric: string, change?: Answer) {
+  if (state.row?.metric !== metric) closeRow();
+  else if (change === undefined) return;
+  update({ row: change === undefined ? { metric } : { metric, change } });
+}
+
+/** The open row shows another answer: nothing is stored. */
+export function changeRow(change: Answer) {
+  if (state.row) update({ row: { metric: state.row.metric, change } });
+}
+
+/** Close the open row without storing anything; the page is told when it held a change. */
+export function closeRow() {
+  if (!state.row) return;
+  const lost = changeToLose();
+  update({ row: null });
+  if (lost) ui.unsaved(lost);
+}
+
+/**
+ * "Done": what the open row holds is stored, and it closes. A default or the last value it shows is kept for this day;
+ * an emptied one is a Clear; with nothing in it, it only closes.
+ */
+export function keepRow() {
+  const { row, draft } = state;
+  if (!row) return;
+  const card = cardOn(row.metric);
+  const shown = card && shownOf(card, draft);
+  update({ row: null });
+  if (!shown) return;
+  const kept = keptOf(shown, row.change);
+  if (kept) setValue(row.metric, kept);
+  else if (kept === null && isAnswered(shown)) clearMetric(row.metric);
+}
+
+/** "Clear": what is stored for the open row's metric is taken back at once, and the row closes with it. */
+export function clearRow() {
+  const { row } = state;
+  if (!row) return;
+  update({ row: null });
+  clearMetric(row.metric);
+}
+
+// ------------------------------------------------------------ the days
+
+/**
+ * Open another day, up to today: any past day can be logged. The open row closes and the open day is saved first; if
+ * that fails, the person is asked whether to throw the changes away. Resolves false when they keep them, and the day
+ * stays open.
  */
 export async function goDay(to: string): Promise<boolean> {
   const now = today();
   const day = to > now ? now : to;
   const from = state.day;
   if (day === from) return true;
+  closeRow();
   if (!(await flushSave()) && from && !ui.confirm(t('log.discard', { date: longDate(from) }))) {
     return false;
   }
@@ -280,21 +357,22 @@ export async function deleteDay(notShown?: { count: number; list: string }): Pro
     ? t('log.confirmDeleteHidden', { date: longDate(day), count: notShown.count, name: notShown.list })
     : t('log.confirmDelete', { date: longDate(day) });
   if (!ui.confirm(question)) return;
-  // Cancel the pending save and the writes not started first, so they can't bring the day back.
-  const hadChanges = state.dirty;
-  stopTimer();
-  stopTypingTimer();
-  stalled = false;
-  update({ dirty: false, typing: {}, writes: writing ? state.writes.slice(0, 1) : [] });
-  while (saving || writing) await (saving ?? writing);
+  // Drop the writes not started first, so they can't bring the day back; if the delete fails, they stay for Retry.
+  const dropped = state.writes.filter((w) => !started().includes(w));
+  update({ writes: started() });
   try {
-    await repository().deleteDay(day);
+    await alone(() => repository().deleteDay(day));
     // An archived or deleted metric's values that day stay: the store keeps them as the repository does.
     const [left] = await repository().getLog({ from: day, to: day });
     putLogDay(day, left ?? null);
     loadDay(day);
     update({ status: { kind: 'deleted' } });
   } catch (e) {
-    update({ dirty: hadChanges, retry: hadChanges, status: { kind: 'deleteFailed', message: messageOf(e) } });
+    stalled = dropped.length > 0;
+    update({
+      writes: [...state.writes, ...dropped],
+      retry: stalled,
+      status: { kind: 'deleteFailed', message: messageOf(e) },
+    });
   }
 }

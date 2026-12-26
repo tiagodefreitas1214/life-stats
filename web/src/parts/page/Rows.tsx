@@ -1,38 +1,34 @@
 // Metrics' rows on the developers' page, each as the Log draws it from its own made-up days, opened and answered as
 // there: one of each way to answer, all open, and the "extremes" profile, where names, units, words and numbers are at
 // their longest. Nothing is stored.
-import { useState } from 'react';
 import { COLORS, colorVar } from '../../colors';
 import { eachDay } from '../../metrics/calendar';
 import { readDays, type DayLog } from '../../metrics/reading';
 import type { Day, MetricGoalRow, MetricRow as Metric, MetricVersionRow } from '../../model/types';
-import type { Answer } from '../../repository/types';
 import { extremes, type Extreme } from '../../testing/extremes';
 import { logOf, picked, TestMetric, typed } from '../../testing/metric';
 import { logSource, rowLine } from '../../log/line';
 import { MetricRow } from '../../log/MetricRow';
-import { cardOf, shownOf } from '../../log/model';
+import { cardOf } from '../../log/model';
 import { quickValues } from '../../log/quick';
+import { useTrial } from '../../log/useTrial';
 
 const [TODAY] = eachDay('2026-10-16', '2026-10-16') as [Day]; // a Friday
 const FIRST: Day = '2026-10-01';
 
-function Row({ x, i, open, onOpen }: { x: Extreme; i: number; open: boolean; onOpen: (open: boolean) => void }) {
-  const [answer, setAnswer] = useState<Answer | undefined>(undefined);
+function Row({ x, i, startsOpen = false }: { x: Extreme; i: number; startsOpen?: boolean }) {
   const { def } = x.m;
   const src = logSource(x.log, TODAY);
   const card = cardOf(def, TODAY, readDays(def, TODAY, TODAY, x.log, TODAY)[0]);
-  if (!card) return null;
+  const trial = useTrial(card, startsOpen);
+  if (!card || !trial) return null;
+  const { answer, ...row } = trial;
   return (
     <MetricRow
       card={card}
-      shown={shownOf(card, answer === undefined ? {} : { [def.metric.id]: answer })}
-      touched={answer !== undefined}
+      {...row}
       line={rowLine(def, TODAY, answer, src)}
-      open={open}
-      onOpen={onOpen}
-      onChange={setAnswer}
-      quick={open ? quickValues(def, src.all(def), TODAY, TODAY) : undefined}
+      quick={row.open ? quickValues(def, src.all(def), TODAY, TODAY) : undefined}
       color={colorVar(COLORS[i % COLORS.length]!)}
     />
   );
@@ -88,14 +84,13 @@ const OPEN: Extreme[] = [
 ];
 
 export function Rows() {
-  const [open, setOpen] = useState<number | null>(null);
   return (
     <>
       <section className="group" aria-label="A metric's row: open">
         <h2>A metric&#39;s row: open</h2>
         <div className="surface rows">
           {OPEN.map((x, i) => (
-            <Row key={i} x={x} i={i} open onOpen={() => {}} />
+            <Row key={i} x={x} i={i} startsOpen />
           ))}
         </div>
       </section>
@@ -103,7 +98,7 @@ export function Rows() {
         <h2>A metric&#39;s row: extremes</h2>
         <div className="surface rows">
           {extremes(TODAY).map((x, i) => (
-            <Row key={i} x={x} i={i} open={open === i} onOpen={(to) => setOpen(to ? i : null)} />
+            <Row key={i} x={x} i={i} />
           ))}
         </div>
       </section>

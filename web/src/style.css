@@ -1135,17 +1135,7 @@ textarea {
 .metric.is-open + .metric {
   border-top-color: transparent;
 }
-/* The question, and Clear at its end: a button of 44 px in a line of one text, which it doesn't make taller. */
-.panel-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.panel-head:not(:has(> *)) {
-  display: none;
-}
 .metric .question {
-  flex: 1;
   min-width: 0;
   margin: 2px 0 0;
   color: var(--quiet);
@@ -1153,13 +1143,17 @@ textarea {
   line-height: calc(20px * var(--text-scale));
   overflow-wrap: anywhere;
 }
-/* Quieter than the number it takes back. */
+/* What ends an open number: Done, as wide as there is room, and beside it, once something is stored, Clear, quieter. */
+.row-ends {
+  display: flex;
+  gap: 8px;
+}
+.row-ends .row-done {
+  flex: 1;
+}
 .metric .btn.clear {
   color: var(--quiet);
   font-weight: 500;
-}
-.panel-head .clear {
-  margin: calc((20px * var(--text-scale) - 44px) / 2) 0 calc((20px * var(--text-scale) - 44px) / 2) auto;
 }
 /* How a yes or no is answered, once, under the first one. */
 .metric-help {
@@ -1192,6 +1186,16 @@ textarea {
   font-weight: 500;
   line-height: 1.34;
 }
+/* An open row's name closes it. */
+button.namebtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .namebtn .name {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1199,17 +1203,17 @@ textarea {
 .namebtn .importantmark {
   margin-left: 0;
 }
-.words .menu summary::after {
+:is(.words .menu summary, button.namebtn)::after {
   content: '';
   position: absolute;
   inset: -12px 0;
 }
-.words .menu summary:hover .name {
+:is(.words .menu summary, button.namebtn):hover .name {
   text-decoration: underline;
   text-decoration-color: var(--outline);
   text-underline-offset: 3px;
 }
-.words .menu summary:focus-visible {
+:is(.words .menu summary, button.namebtn):focus-visible {
   border-radius: var(--radius-small);
 }
 :is(.words, .cathead) .menu-items {
@@ -1300,10 +1304,6 @@ textarea {
   color: var(--quiet);
   font-size: calc(13px * var(--text-scale));
   text-decoration: underline dotted;
-}
-.taps {
-  display: inline-flex;
-  gap: 6px;
 }
 /* The usual values in equal parts, and a button for each value of a short rating. */
 .metric-panel :is(.quick, .picks:not(.tiles)) {

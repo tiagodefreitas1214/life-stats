@@ -1,11 +1,11 @@
-// The Log tab: one day's values, edited in place and saved automatically. The day and its draft live in session.ts;
+// The Log tab: one day's answers. The day, what is being written and the open row live in session.ts;
 // the rules in model.ts, line.ts, lists.ts and folds.ts; this draws them, from the top: the day (DayHead.tsx: any past
 // day, up to today), the days to fill in, the streak and, on a laptop, the week's goals by state, the lists' chips (once
 // there is a list), then one card per category (Category.tsx) with a row per metric as measured that day (MetricRow.tsx),
-// one row open at a time, in two columns on a laptop. At the foot, how the save went (on a laptop it is in the top bar),
+// one row open at a time, which a press anywhere else closes (pressOutside.ts), in two columns on a laptop. At the foot, how the save went (on a laptop it is in the top bar),
 // and pausing everything or skipping the day (skipping.ts). An answered row offers "Next: Journal" for what comes after
 // it (step 5.12, next.ts).
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { useWide } from '../components/useWide';
 import {
@@ -39,7 +39,7 @@ import { DayHead } from './DayHead';
 import { explainsYesNo, hasFew, noRows, type NoRows } from './first';
 import { countOf, isFinished } from './folds';
 import { MetricRow } from './MetricRow';
-import { cardOf, howAnswered, isTapped, opensInRow, shownOf, tappingOf, type Card, type Shown } from './model';
+import { cardOf, howAnswered, isAnswered, isTapped, opensInRow, pendingTaps, shownOf, type Card } from './model';
 import { keptLine, rowLine } from './line';
 import { Words } from '../editor/History';
 import { named } from '../shell/notice';
@@ -48,10 +48,23 @@ import { chooseList, filterGroups, stillToAnswer, type LogGroup } from './lists'
 import { SaveFailed, SaveStatus } from './SaveStatus';
 import { askDayAgain, askMetricAgain, skipDayNow, skipMetricNow } from './skipping';
 import { StreakCard, WeekCard } from './StreakCard';
+import type { RowActs } from './answers';
 import { cues, nextAfter } from './next';
+import { onPressOutside } from './pressOutside';
 import { quickValues } from './quick';
-import { rowControl } from './showCard';
-import { getDayState, setTotal, setValue, subscribeDay, tapMetric, undoTapMetric, type DayState } from './session';
+import { showCard } from './showCard';
+import {
+  changeRow,
+  clearRow,
+  closeRow,
+  getDayState,
+  keepRow,
+  openRow,
+  setValue,
+  subscribeDay,
+  tapMetric,
+  type DayState,
+} from './session';
 import { openInStats } from './toStats';
 
 export function LogView() {
@@ -61,9 +74,11 @@ export function LogView() {
   const few = !!DEFS && hasFew();
   const two = wide && !few;
   const s = useSyncExternalStore(subscribeDay, getDayState);
-  // One row is open at a time; a day that loads starts with none.
-  const [opened, setOpened] = useState<{ id: string; loads: number } | null>(null);
-  const openRow = opened?.loads === s.loads ? opened.id : null;
+  const opened = s.row?.metric ?? null;
+  useEffect(
+    () => (opened === null ? undefined : onPressOutside(() => document.getElementById('card-' + opened), closeRow)),
+    [opened],
+  );
   // The categories folded or opened by hand on this day, by key; the rest are as `folded` says.
   const [byHand, setByHand] = useState<{ loads: number; folds: Record<string, boolean> }>({ loads: -1, folds: {} });
   const folds = byHand.loads === s.loads ? byHand.folds : {};
@@ -86,18 +101,35 @@ export function LogView() {
 
   /**
    * A finished category folds by itself on today's Log, never on a past day opened to correct, and never under a finger:
-   * once its open row is closed and what was answered is saved. With one or two metrics nothing folds by itself: the Log
-   * would look empty.
+   * once its open row is closed and what was answered is saved, and not while the metric answered last says what comes
+   * after it. With one or two metrics nothing folds by itself: the Log would look empty. An open row is always in view.
    */
-  const settled = !Object.keys(s.draft).length && !s.writes.length && !Object.keys(s.typing).length;
-  const folded = (g: LogGroup): boolean =>
-    folds[g.cat.key] ??
-    (!few && day === now && settled && !g.cards.some((c) => c.def.metric.id === openRow) && isFinished(g.all, s.draft));
+  const folded = (g: LogGroup): boolean => {
+    const holds = (metric: string | null) => g.cards.find((c) => c.def.metric.id === metric);
+    if (holds(opened)) return false;
+    const byHandTo = folds[g.cat.key];
+    if (byHandTo !== undefined) return byHandTo;
+    if (few || day !== now || s.writes.length || !isFinished(g.all, s.draft)) return false;
+    const last = holds(s.last);
+    return !last || !nextOf(last, day!, s).length;
+  };
 
-  const setOpenRow: OpenRow = (id) => {
-    const inside = id && groups.find((g) => g.cards.some((c) => c.def.metric.id === id));
-    if (inside && folded(inside)) fold(inside.cat.key, false); // "Next" goes to a row its category hides
-    setOpened(id === null ? null : { id, loads: getDayState().loads });
+  /** Go to a metric's row, as "Next" does when pressed: a list or a folded category that hides it gives way to it. */
+  const goTo = (metric: string) => {
+    const card =
+      DEFS && day
+        ? cardOf(
+            DEFS.metrics.find((d) => d.metric.id === metric)!,
+            day,
+          )
+        : null;
+    if (!card) return;
+    if (list && !list.metrics.includes(metric)) chooseList(ALL_LISTS);
+    const cat = activeGroups().find((g) => g.metrics.includes(card.def))?.cat;
+    if (cat && folds[cat.key]) fold(cat.key, false);
+    // Opened too, when it is answered inside, since answering it is what "Next" was pressed for.
+    if (opensInRow(howAnswered(card))) openRow(metric);
+    showCard(metric);
   };
 
   const drawn = (g: LogGroup) => (
@@ -110,7 +142,7 @@ export function LogView() {
     >
       {g.cards.map((card) => (
         <CardBoundary key={card.def.metric.id} name="log">
-          <LogRow card={card} day={day!} s={s} open={openRow === card.def.metric.id} setOpenRow={setOpenRow} />
+          <LogRow card={card} day={day!} s={s} goTo={goTo} />
         </CardBoundary>
       ))}
     </Category>
@@ -248,96 +280,64 @@ function ListChips() {
   );
 }
 
-/** Open a metric's row, closing the one that was open; null closes it. */
-type OpenRow = (id: string | null) => void;
-
 interface LogRowProps {
   card: Card;
   day: string;
   s: DayState;
-  open: boolean;
-  setOpenRow: OpenRow;
+  goTo: (metric: string) => void;
 }
 
 /**
- * A metric's row on the open day, as the store and the draft have it (a +1 metric: the store and its writes not written
- * yet): what MetricRow draws, worked out inside its boundary.
+ * A metric's row on the open day: as the store and the writes have it, or, open, with what it holds and isn't stored. It
+ * is worked out here, inside its boundary.
  */
-function LogRow({ card, day, s, open, setOpenRow }: LogRowProps) {
+function LogRow({ card, day, s, goTo }: LogRowProps) {
   const { def } = card;
   const id = def.metric.id;
-  const common = {
-    id: 'card-' + id,
-    card,
-    open,
-    onOpen: (to: boolean) => setOpenRow(to ? id : null),
-    onStats: () => void openInStats(def),
-    menu: (name: ReactNode, head: ReactNode, title: string) => (
-      <RowMenu card={card} day={day} head={head} title={title}>
-        {name}
-      </RowMenu>
-    ),
-    paused: pausedOf(def, day),
-    help: explainsYesNo(card, day) ? t('log.yesNoHelp') : undefined,
+  const open = s.row?.metric === id;
+  const change = open ? s.row!.change : undefined;
+  const answer = change !== undefined ? change : id in s.draft ? s.draft[id] : undefined;
+  const touched = answer !== undefined;
+  const acts: RowActs = {
+    open: () => openRow(id),
+    close: closeRow,
+    change: changeRow,
+    done: keepRow,
+    pick: (picked) => {
+      setValue(id, picked);
+      if (open) closeRow();
+    },
+    clear: clearRow,
   };
-  if (isTapped(card)) {
-    const { shown, touched, answer, tapping } = tappingOf(card, s.writes, s.typing);
-    return (
-      <MetricRow
-        {...common}
-        shown={shown}
-        touched={touched}
-        line={answer === undefined ? keptLine(def, day) : rowLine(def, day, answer)}
-        onChange={(total) => setTotal(id, total)}
-        tapping={{ ...tapping, onTap: () => tapMetric(id), onUndo: () => undoTapMetric(id) }}
-        skipped={touched ? undefined : skippedOf(card, day)}
-        next={nextOf(card, shown, day, s, setOpenRow)}
-      />
-    );
-  }
-  const touched = id in s.draft;
-  const shown = shownOf(card, s.draft);
   return (
     <MetricRow
-      {...common}
-      shown={shown}
+      id={'card-' + id}
+      card={card}
+      shown={shownOf(card, answer === undefined ? {} : { [id]: answer })}
       touched={touched}
-      line={touched ? rowLine(def, day, s.draft[id] ?? null) : keptLine(def, day)}
+      line={answer === undefined ? keptLine(def, day) : rowLine(def, day, answer)}
+      open={open}
+      clearable={isAnswered(shownOf(card, s.draft))}
+      acts={acts}
+      tapping={isTapped(card) ? { pending: pendingTaps(s.writes, day, id), onTap: () => tapMetric(id) } : undefined}
       quick={open ? quickValues(def, readingsOf(def), day, today()) : undefined}
-      onChange={(answer) => setValue(id, answer)}
+      onStats={() => void openInStats(def)}
+      menu={(name: ReactNode, head: ReactNode, title: string) => (
+        <RowMenu card={card} day={day} head={head} title={title}>
+          {name}
+        </RowMenu>
+      )}
+      paused={pausedOf(def, day)}
+      help={explainsYesNo(card, day) ? t('log.yesNoHelp') : undefined}
       skipped={touched ? undefined : skippedOf(card, day)}
-      next={nextOf(card, shown, day, s, setOpenRow)}
+      next={nextOf(card, day, s).map(({ metric }) => ({ id: metric.id, name: metric.name, go: () => goTo(metric.id) }))}
     />
   );
 }
 
-/** "Next: Journal" for each metric that comes after an answered card and is still to answer. */
-function nextOf(card: Card, shown: Shown, day: string, s: DayState, setOpenRow: OpenRow) {
-  if (!cues(card, shown)) return undefined;
-  return nextAfter(card.def, day, s.draft).map((d) => ({
-    id: d.metric.id,
-    name: d.metric.name,
-    go: () => goToRow(cardOf(d, day), setOpenRow),
-  }));
-}
-
-/**
- * Go to a metric's row, open it if it is answered inside it, and put the focus there, as "Next" does when pressed. A
- * list that hides it gives way to "All" first.
- */
-function goToRow(card: Card | null, setOpenRow: OpenRow) {
-  if (!card) return;
-  const id = card.def.metric.id;
-  const list = shownList();
-  if (list && !list.metrics.includes(id)) chooseList(ALL_LISTS);
-  requestAnimationFrame(() => {
-    const row = document.getElementById('card-' + id);
-    if (!row) return;
-    rowControl(row)?.focus(); // opened with a mouse or a keyboard, its control takes it from there
-    // Opened too, since answering it is what "Next" was pressed for.
-    if (opensInRow(howAnswered(card))) setOpenRow(id);
-  });
-}
+/** What comes after a card once it is answered, and is still to answer: as stored, never as an open row shows. */
+const nextOf = (card: Card, day: string, s: DayState): MetricDef[] =>
+  cues(card, shownOf(card, s.draft)) ? nextAfter(card.def, day, s.draft) : [];
 
 /** A metric's pause: one metric, named. */
 const forMetric = (def: MetricDef): PauseFor => ({ scope: { metric: def.metric.id }, name: def.metric.name });

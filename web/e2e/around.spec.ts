@@ -35,7 +35,7 @@ test('the streak: today’s first answer adds a day; filling in a past day never
   await expect.poll(() => inARow(page)).toBe(before + 1);
 });
 
-test('a category folds once its last answer is given and its row is closed; a press opens it, nothing is stored', async ({
+test('a category folds once its last answer is stored with Done; a press opens it, and folding is never stored', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -44,10 +44,10 @@ test('a category folds once its last answer is given and its row is closed; a pr
   await expect(mind.locator('.catcount')).toHaveText('0 of 1');
   const screen = await openRow(page, 'Phone screen time');
   await screen.getByRole('textbox').fill('2');
-  await expect(mind.locator('.catcount')).toHaveText('1 of 1');
-  await expect(saved(page)).toBeVisible();
-  await expect(mind.locator('.metric')).toHaveCount(4); // its row is still open
+  await expect(mind.locator('.catcount')).toHaveText('0 of 1'); // only shown
+  await expect(mind.locator('.metric')).toHaveCount(4);
   await screen.getByRole('textbox').press('Enter');
+  await expect(saved(page)).toBeVisible();
   await expect(mind.locator('.metric')).toHaveCount(0);
   const line = mind.getByRole('button', { name: 'Mind & learning: 1 of 1 answered' });
   await expect(line).toBeFocused();

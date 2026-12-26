@@ -6,7 +6,7 @@
 // the delete questions stay open, each with the focus where a person would type, and Undo brings the metric back; a
 // list's form keeps the focus on ↑ ↓ as its metrics move, and gives it back to the row's Edit once saved.
 import type { Locator, Page } from '@playwright/test';
-import { expect, openView, rowSays, test } from './fixtures';
+import { expect, finish, openRow, openView, rowSays, test } from './fixtures';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 
@@ -65,14 +65,16 @@ test('the creator, the editor and History open and stay open under the dev serve
   await expect(d).toBeHidden();
 });
 
-test('+1 under the dev server: quick taps all count once, and Undo +1 takes one back', async ({ page }) => {
+test('+1 under the dev server: quick taps all count once, and the total, −, Done takes one back', async ({ page }) => {
   test.slow();
   await openView(page, 'today');
   const total = rowSays(page, 'Coffee');
   await expect(total).toHaveText('0'); // the demo's today is empty
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Add 1: Coffee' }).click();
   await expect(total).toHaveText('5');
-  await page.getByRole('button', { name: 'Undo the last +1 of Coffee' }).click();
+  await openRow(page, 'Coffee');
+  await page.getByRole('button', { name: 'Decrease Coffee' }).click();
+  await finish(page, 'Coffee');
   await expect(total).toHaveText('4');
   await page.reload();
   await expect(total).toHaveText('4');

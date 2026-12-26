@@ -16,14 +16,19 @@ let show: ShowView = () => {
   throw new Error('the page has not started yet');
 };
 let save: () => void = () => {};
+let open: () => string = () => 'today';
 
-export function registerNav(fns: { showView: ShowView; saveHash: () => void }) {
+export function registerNav(fns: { showView: ShowView; saveHash: () => void; openView?: () => string }) {
   show = fns.showView;
   save = fns.saveHash;
+  if (fns.openView) open = fns.openView;
 }
 
 /** Open a tab (what it reads is saved and loaded first). */
 export const showView: ShowView = (view, how) => show(view, how);
+
+/** Whether a tab is the one open: opening it again would take the page to its top. */
+export const isOpenView = (view: string): boolean => open() === view;
 
 /** Put the open tab, range and charted metrics in the address, so a reload comes back to them. */
 export const saveHash = () => save();

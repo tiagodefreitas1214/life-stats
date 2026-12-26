@@ -1,7 +1,7 @@
 // The button at the end of a metric's row on the Log: one part for every metric, soft grey with its plus in the main
 // colour. Its words come from how the metric is answered (rowAsk). Once there is an answer it shows it, with a pen; a
-// default or a kept last value shows in quiet text, alone; and while the row is open, a check closes it. A metric
-// counted with +1 has its own pair: the day's total, which opens the row to type it, and the one tap that adds.
+// default or a kept last value shows in quiet text, alone; and while the row is open it only closes it. A metric
+// counted with +1 has its own pair: the day's total, which opens the row to correct it, and the one tap that adds.
 import type { ComponentProps } from 'react';
 import { Steady } from '../components/Steady';
 import { t } from '../i18n';
@@ -9,7 +9,7 @@ import { UiIcon } from '../icons/UiIcon';
 import type { MetricVersionRow } from '../model/types';
 import { numText } from '../util';
 
-/** The widest texts a button can show while its row is open, so nothing beside it moves (Steady). */
+/** The widest texts a number can come to, so nothing beside it moves (Steady). */
 export type Widest = readonly [string] | readonly [string, string];
 
 /** What a row's button asks for, by how the metric is measured. A yes or no has its own: the tick, or its two words. */
@@ -32,23 +32,22 @@ interface RowButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
   shows?: string | null;
   /** What a screen reader says for either, when the words alone say nothing ("😠"). */
   spoken?: string;
-  /** Its row is open: the button closes it, or keeps what is shown for the day. */
+  /** Its row is open: the button closes it, and stores nothing. */
   open?: boolean;
-  widest?: Widest;
 }
 
 /** What the button is for, in a sentence for a screen reader. */
 function nameOf({ metric, version, answer, shows, spoken, open }: RowButtonProps): string {
   const words = spoken ?? answer ?? shows;
-  if (answer !== null) return t(open ? 'row.done' : 'row.change', { answer: words, metric });
-  if (shows) return t(open ? 'row.keep' : 'row.byDefault', { answer: words, metric });
-  return open ? t('row.close', { metric }) : t('row.named', { word: rowAsk(version), metric });
+  if (open) return t('row.closeNamed', { metric });
+  if (answer !== null) return t('row.change', { answer: words, metric });
+  if (shows) return t('row.byDefault', { answer: words, metric });
+  return t('row.named', { word: rowAsk(version), metric });
 }
 
 export function RowButton(props: RowButtonProps) {
-  const { metric, spoken, version, answer, shows, open = false, widest, className, ...rest } = props;
-  const words = answer ?? shows ?? null;
-  const said = words ?? (open ? null : rowAsk(version));
+  const { metric, spoken, version, answer, shows, open = false, className, ...rest } = props;
+  const words = open ? null : (answer ?? shows ?? null);
   const quiet = answer === null && !!shows && !open;
   return (
     <button
@@ -60,8 +59,8 @@ export function RowButton(props: RowButtonProps) {
       {...rest}
     >
       {words === null && !open ? <UiIcon name="plus" className="plus" /> : null}
-      {said === null ? null : widest && open ? <Steady widest={widest}>{said}</Steady> : <span>{said}</span>}
-      {open ? <UiIcon name={words === null ? 'x' : 'check'} className="plus" /> : null}
+      <span>{open ? t('row.close') : (words ?? rowAsk(version))}</span>
+      {open ? <UiIcon name="chevron-down" className="shut" /> : null}
       {answer !== null && !open ? <UiIcon name="square-pen" className="pen" /> : null}
     </button>
   );
@@ -75,7 +74,6 @@ interface TapButtonsProps {
   logged: boolean;
   /** The widest the total can get, so +1 never moves under a finger tapping quickly. */
   widest: Widest;
-  open?: boolean;
   onTotal: () => void;
   onAdd: () => void;
   /** At the metric's highest value one more can't be added: what to say. Still focusable, so a run of taps keeps it. */
@@ -89,9 +87,9 @@ export function TapButtons(p: TapButtonsProps) {
     <span className="tapbtns">
       <button
         type="button"
-        className={'btn tap-total' + (p.logged || p.open ? '' : ' is-default')}
-        aria-label={t(p.open ? 'row.done' : 'row.change', { answer: p.total, metric: p.metric })}
-        aria-expanded={p.open ?? false}
+        className={'btn tap-total' + (p.logged ? '' : ' is-default')}
+        aria-label={t('row.change', { answer: p.total, metric: p.metric })}
+        aria-expanded={false}
         data-user-text
         onClick={p.onTotal}
       >

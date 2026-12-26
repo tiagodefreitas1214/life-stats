@@ -79,18 +79,22 @@
   overflow-wrap: anywhere;
 }
 /* The room of the widest number, but never more than the button has: past that the number wraps, as any answer. */
-:is(.btn-row, .tap-total) .steady {
+.tap-total .steady {
   grid-template-columns: minmax(0, auto);
   min-width: 0;
   overflow: clip;
 }
-:is(.btn-row, .tap-total) .steady > span {
+.tap-total .steady > span {
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 .btn-row .pen {
   color: var(--quiet);
+}
+/* An open row's: it folds the row up. */
+.btn-row .shut {
+  rotate: 180deg;
 }
 .btn-row.is-default {
   color: var(--quiet);

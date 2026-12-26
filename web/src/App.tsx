@@ -8,12 +8,16 @@ import { EditorHost } from './editor/Creator';
 import { editorUnsaved, getEditorState } from './editor/open';
 import { t, useLanguage } from './i18n';
 import { LogView } from './log/LogView';
+import { sayCleared, sayUnsaved } from './log/messages';
 import {
+  closeRow,
   flushSave,
   getDayState,
   goDay,
   isDirty,
+  isRowChanged,
   isSaving,
+  keepRow,
   loadDay,
   newDayStarted,
   setDayUi,
@@ -76,9 +80,10 @@ export function App({ repo }: { repo: Repository }) {
   const showView = useCallback(
     async (to: string, { animate = true, from, back }: Showing = {}) => {
       const v = isView(to) ? to : 'today';
-      if (v !== 'today')
+      if (v !== 'today') {
+        closeRow();
         await flushSave(); // these views read saved data; each save is in the store already
-      else if (back) await goDay(back.day);
+      } else if (back) await goDay(back.day);
       const show = () => {
         if (from) {
           history.scrollRestoration = 'manual'; // the page goes back to its place itself, once the Log is drawn
@@ -99,7 +104,7 @@ export function App({ repo }: { repo: Repository }) {
   );
 
   useEffect(() => {
-    registerNav({ showView, saveHash });
+    registerNav({ showView, saveHash, openView: () => openNow.current });
     if (started) return;
     started = true;
     void (async () => {
@@ -128,6 +133,8 @@ export function App({ repo }: { repo: Repository }) {
       setDayUi({
         confirm: (question) => window.confirm(question),
         present: (apply, direction) => transition(() => flushSync(apply), [direction]),
+        unsaved: sayUnsaved,
+        cleared: sayCleared,
       });
       keepUnsavedWork(() => openNow.current);
       followTheDay();
@@ -169,21 +176,23 @@ export function App({ repo }: { repo: Repository }) {
 }
 
 /**
- * Ctrl+S saves the open day; leaving with unsaved changes saves them, and asks first while they are still saving, or
- * while the creator or an event holds something typed.
+ * Ctrl+S is the open row's Done, and tries again what couldn't be saved. Leaving asks first while something is still
+ * being saved, or while an open row, the creator or an event holds something not saved.
  */
 function keepUnsavedWork(openView: () => View) {
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      if (openView() === 'today' && !getEditorState().open) void flushSave();
+      if (openView() !== 'today' || getEditorState().open) return;
+      keepRow();
+      void flushSave();
     }
   });
   window.addEventListener('beforeunload', (e) => {
     if (isDirty()) void flushSave();
     const draft = (id: string) =>
       document.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)?.value.trim();
-    if (isDirty() || isSaving() || editorUnsaved() || draft('ev-text') || draft('ev-title')) {
+    if (isDirty() || isSaving() || isRowChanged() || editorUnsaved() || draft('ev-text') || draft('ev-title')) {
       e.preventDefault();
       e.returnValue = ''; // what older browsers look for
     }

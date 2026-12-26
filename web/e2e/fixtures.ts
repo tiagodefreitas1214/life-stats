@@ -116,6 +116,12 @@ export async function unfoldAll(page: Page) {
 export const numberIn = async (page: Page, name: string): Promise<Locator> =>
   (await openRow(page, name)).getByRole('textbox', { name, exact: true });
 
+/** Done: what the open row holds is stored, and it closes. */
+export async function finish(page: Page, name: string): Promise<void> {
+  await row(page, name).locator('.row-done').click();
+  await expect(row(page, name)).not.toHaveClass(/is-open/);
+}
+
 /** What the end of a metric's row says: "Add", its answer ("7.5 h"), or a +1 metric's total. */
 export const rowSays = (page: Page, name: string): Locator =>
   row(page, name).locator('.answer :is(.btn-row, .tap-total)');

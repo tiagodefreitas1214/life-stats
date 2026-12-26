@@ -5,7 +5,7 @@
 // after ("After…", step 5.12). Editing, it asks from
 // when a change that starts from a day applies, and lists what the edit will do. Then what is still in the way, and
 // Save (in the dialog's footer); editing a metric in use, "Archive this metric" and "Delete this metric" last.
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { colorVar, isColor } from '../colors';
 import { CatDot } from '../components/CatDot';
 import { ColorChoice } from '../components/ColorChoice';
@@ -25,7 +25,8 @@ import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { logSource, rowLine } from '../log/line';
 import { MetricRow } from '../log/MetricRow';
-import { cardOf, shownOf } from '../log/model';
+import { cardOf } from '../log/model';
+import { useTrial } from '../log/useTrial';
 import { isImportant, type MetricDef } from '../metrics/defs';
 import { addDays } from '../metrics/calendar';
 import { readDays, type MetricLog } from '../metrics/reading';
@@ -33,7 +34,6 @@ import { MAX_NAME } from '../metrics/validate';
 import { newId } from '../model/ids';
 import type { Day, WhenBlank } from '../model/types';
 import { Option, Select } from '../parts/Select';
-import type { Answer } from '../repository/types';
 import { MetricGroup } from '../stats/MetricPick';
 import { daysInclusive } from '../util';
 import { Choice, Field, FieldProblems, inputId, SwitchField, TextBox } from './fields';
@@ -394,23 +394,13 @@ export function PreviewCard({
   /** Its colour as CSS, in place of the metric's: a category not saved yet. */
   color?: string;
 }) {
-  const [answer, setAnswer] = useState<Answer | undefined>(undefined);
-  const [open, setOpen] = useState(false);
   const card = cardOf(def, today, readDays(def, today, today, log, today)[0]);
-  if (!card) return null;
-  const draft = answer === undefined ? {} : { [def.metric.id]: answer };
+  const trial = useTrial(card);
+  if (!card || !trial) return null;
+  const { answer, ...row } = trial;
   return (
     <div className="surface rows">
-      <MetricRow
-        card={card}
-        shown={shownOf(card, draft)}
-        touched={answer !== undefined}
-        line={rowLine(def, today, answer, logSource(log, today))}
-        open={open}
-        onOpen={setOpen}
-        onChange={setAnswer}
-        color={color}
-      />
+      <MetricRow card={card} {...row} line={rowLine(def, today, answer, logSource(log, today))} color={color} />
     </div>
   );
 }

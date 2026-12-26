@@ -6,6 +6,7 @@ import {
   dayMenu,
   expect,
   finger,
+  finish,
   loaded,
   numberIn,
   openRow,
@@ -22,21 +23,18 @@ const HAPPINESS = 'Happiness & enjoyment';
 const coffee = (page: Page) => rowSays(page, 'Coffee');
 const saved = (page: Page) => page.getByRole('status').filter({ hasText: 'Saved for' });
 const plusOne = (page: Page) => page.getByRole('button', { name: 'Add 1: Coffee' });
-const undoPlusOne = (page: Page) => page.getByRole('button', { name: 'Undo the last +1 of Coffee' });
-/** Close the open row with the keyboard, as Esc does from anywhere in it. */
-const closeRow = async (page: Page, name: string) => {
-  await row(page, name).locator('.metric-panel :is(input, button)').first().press('Escape');
-  await expect(row(page, name)).not.toHaveClass(/is-open/);
-};
+/** The message at the foot of the page. */
+const message = (page: Page) => page.locator('.noticebar-box .grow');
 
-/** Start the open day with no Coffee: a correction to nothing, when it holds any. */
-async function clearCoffee(page: Page) {
-  const box = await numberIn(page, 'Coffee');
-  if (await box.inputValue()) {
-    await box.fill('');
-    await expect(saved(page)).toBeVisible();
-  }
-  await closeRow(page, 'Coffee');
+/** Start the open day with nothing logged in a metric: "Clear", when it holds something. The row ends closed. */
+async function clearDay(page: Page, name: string) {
+  const r = await openRow(page, name);
+  const clear = r.getByRole('button', { name: `Clear: ${name}` });
+  if (await clear.isVisible()) {
+    await clear.click();
+    await expect(message(page)).toContainText('was cleared in ' + name);
+  } else await r.getByRole('button', { name: `Close: ${name}` }).click();
+  await expect(r).not.toHaveClass(/is-open/);
 }
 
 /** Press +1 on Coffee `times` times and wait until the day is saved; answers with the total it shows. */
@@ -111,15 +109,6 @@ test('deleting a day empties it', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('Not logged yet');
 });
 
-/** Leave Happiness unrated, its row open: press Clear if it is rated, and wait until Clear is gone. */
-async function unrate(page: Page, name = 'Clear') {
-  const r = await openRow(page, HAPPINESS);
-  const clear = r.getByRole('button', { name });
-  if (await clear.isVisible()) await clear.click();
-  await expect(clear).toBeHidden();
-  return r;
-}
-
 /** Every control of an open row, pressed in the middle the way `press` does, and its bar pressed and dragged. */
 async function useOpenRows(page: Page, press: (el: Locator) => Promise<void>, drag: (bar: Locator) => Promise<void>) {
   await openView(page, 'today');
@@ -133,11 +122,12 @@ async function useOpenRows(page: Page, press: (el: Locator) => Promise<void>, dr
   await expect(bar).toHaveValue(String(now + 0.25));
   await press(water.getByRole('button', { name: 'Decrease Water' }));
   await expect(bar).toHaveValue(String(now));
-  await press(water.getByRole('button', { name: 'Clear' }));
-  await expect(water.getByRole('textbox')).toHaveValue('');
-  await press(water.getByRole('button', { name: 'Increase Water' }));
   await press(water.getByRole('button', { name: /^Done, .*: Water$/ }));
   await expect(water).not.toHaveClass(/is-open/);
+  await openRow(page, 'Water');
+  await press(water.getByRole('button', { name: 'Clear: Water' }));
+  await expect(water).not.toHaveClass(/is-open/);
+  await expect(rowSays(page, 'Water')).toHaveText('Add');
 
   const weight = await openRow(page, 'Weight');
   const number = weight.getByRole('textbox');
@@ -206,6 +196,25 @@ test.describe('by touch, at 390 px', () => {
       await touch.lift();
     });
   });
+
+  test('a press outside with a finger closes the row and says what wasn’t saved; scrolling with it doesn’t', async ({
+    page,
+  }) => {
+    const press = async (el: Locator) => {
+      await el.scrollIntoViewIfNeeded();
+      await el.tap();
+    };
+    await closeOutside(page, press);
+    const happy = await openRow(page, HAPPINESS);
+    const touch = await finger(page);
+    const y0 = await page.evaluate(() => scrollY);
+    const from = (await happy.boundingBox())!.y > 400 ? 200 : 600; // on the page, out of the row
+    await touch.to('touchStart', 195, from);
+    for (const by of [20, 60, 100]) await touch.to('touchMove', 195, from - by);
+    await touch.lift();
+    await expect.poll(() => page.evaluate(() => scrollY)).not.toBe(y0);
+    await expect(happy).toHaveClass(/is-open/);
+  });
 });
 
 /** Where each control sits on the page, to the pixel (a click may scroll, so not on screen). */
@@ -234,41 +243,119 @@ test('one row is open at a time; opening one stores nothing, and Esc closes it w
   await page.keyboard.press('Escape');
   await expect(open).toHaveCount(0);
   await expect(sleep.locator('.answer button')).toBeFocused();
-  await page.waitForTimeout(900); // longer than the autosave waits
   expect(await page.locator('#savestate').textContent()).toBe(before);
+  await expect(message(page)).toHaveCount(0); // nothing was lost
 });
 
-test('a bar waits untouched, with no Clear; one arrow is an answer, and Done closes the row with it', async ({
-  page,
-}) => {
+test('a bar waits untouched, with no Clear; one arrow only shows, and Done stores it', async ({ page }) => {
   await openView(page, 'today');
-  const happy = await unrate(page);
+  await clearDay(page, HAPPINESS);
+  const happy = await openRow(page, HAPPINESS);
+  const clear = happy.getByRole('button', { name: `Clear: ${HAPPINESS}` });
   await expect(happy.locator('.slide')).toHaveClass(/is-untouched/);
   await expect(happy.getByRole('textbox')).toHaveValue('');
   await happy.getByRole('slider').focus();
   await page.keyboard.press('ArrowRight');
   await expect(happy.getByRole('textbox')).toHaveValue('5.25');
-  await expect(happy.getByRole('button', { name: 'Clear' })).toBeVisible();
+  await expect(clear).toHaveCount(0);
   await happy.getByRole('button', { name: `Done, 5.25: ${HAPPINESS}` }).click();
   await expect(happy).not.toHaveClass(/is-open/);
   await expect(rowSays(page, HAPPINESS)).toHaveText('5.25');
+  await openRow(page, HAPPINESS);
+  await expect(clear).toBeVisible();
+});
+
+/** The heading of the day, outside any row, and what a press on it does with a row open and changed. */
+async function closeOutside(page: Page, press: (el: Locator) => Promise<void>) {
+  await openView(page, 'today');
+  await unfoldAll(page);
+  const sleep = row(page, 'Sleep');
+  await clearDay(page, 'Sleep');
+  await (await numberIn(page, 'Sleep')).fill('6.25');
+  await press(page.locator('#day-eyebrow'));
+  await expect(sleep).not.toHaveClass(/is-open/);
+  await expect(message(page)).toHaveText('6.25 h wasn’t saved in Sleep');
+  await press(page.getByRole('button', { name: 'Recover 6.25 h in Sleep' }));
+  await expect(sleep).toHaveClass(/is-open/);
+  await expect(sleep.getByRole('textbox')).toHaveValue('6.25');
+  // Another row's button closes this one and opens that one, with one press.
+  await press(row(page, 'Weight').locator('.btn-row'));
+  await expect(page.locator('#metrics .metric.is-open .name')).toHaveText(['Weight']);
+  await expect(message(page)).toHaveText('6.25 h wasn’t saved in Sleep');
+  // And a +1 pressed with a row open counts once.
+  const before = Number(await coffee(page).textContent());
+  await press(plusOne(page));
+  await expect(coffee(page)).toHaveText(String(before + 1));
+  await expect(page.locator('#metrics .metric.is-open')).toHaveCount(0);
+  await page.reload();
+  await expect(coffee(page)).toHaveText(String(before + 1));
+  await expect(rowSays(page, 'Sleep')).toHaveText('Add');
+}
+
+test('a press outside with the mouse closes the row and says what wasn’t saved; it still does its own thing, once', async ({
+  page,
+}) => {
+  await closeOutside(page, (el) => el.click());
+  // A drag that starts on the bar and ends out of the row leaves it open; scrolling and Tab do too.
+  const happy = await openRow(page, HAPPINESS);
+  await happy.getByRole('slider').scrollIntoViewIfNeeded();
+  const bar = (await happy.getByRole('slider').boundingBox())!;
+  const all = (await happy.boundingBox())!;
+  await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bar.x + bar.width * 0.7, all.y + all.height + 30, { steps: 4 });
+  await page.mouse.up();
+  await page.mouse.wheel(0, 200);
+  for (let i = 0; i < 8; i++) await page.keyboard.press('Tab');
+  await expect(happy).toHaveClass(/is-open/);
+  expect(await happy.evaluate((n) => n.contains(document.activeElement))).toBe(false);
+});
+
+test('closing the page with a change in an open row asks first; without one it doesn’t', async ({ page }) => {
+  await openView(page, 'today');
+  const asked: string[] = [];
+  page.on('dialog', (d) => {
+    asked.push(d.type());
+    void d.accept();
+  });
+  await openRow(page, 'Sleep');
+  await page.reload();
+  expect(asked).toEqual([]);
+  await (await numberIn(page, 'Sleep')).fill('6.25');
+  await page.reload();
+  expect(asked).toEqual(['beforeunload']);
+  await expect(rowSays(page, 'Sleep')).toHaveText('Add');
+});
+
+test('Ctrl+S is the open row’s Done', async ({ page }) => {
+  await openView(page, 'today');
+  await (await numberIn(page, 'Sleep')).fill('6.25');
+  await page.keyboard.press('Control+s');
+  await expect(rowSays(page, 'Sleep')).toHaveText('6.25 h');
+  await expect(saved(page)).toBeVisible();
+  // From anywhere on the page too.
+  await openRow(page, 'Weight');
+  await page.getByRole('button', { name: 'Increase Weight' }).click();
+  await page.locator('#day-eyebrow').focus();
+  await page.keyboard.press('Control+s');
+  await expect(rowSays(page, 'Weight')).toHaveText(/kg$/);
+  await expect(row(page, 'Weight')).not.toHaveClass(/is-open/);
 });
 
 test('the total of a +1 and its button keep their place whatever the total', async ({ page }) => {
   await openView(page, 'today');
-  await clearCoffee(page);
+  await clearDay(page, 'Coffee');
   // To a tenth of a pixel or so: the browser rounds a text's width to 1/32.
   const controls = [coffee(page), plusOne(page)];
   const still = (was: Awaited<ReturnType<typeof places>>) =>
     was.map((box) => Object.fromEntries(Object.entries(box!).map(([side, n]) => [side, expect.closeTo(n, 1)])));
   const blank = still(await places(controls));
   await plusOne(page).click();
-  await expect(undoPlusOne(page)).toBeVisible(); // drawn before them: neither moves
   expect(await places(controls)).toEqual(blank);
-  const box = await numberIn(page, 'Coffee');
-  await box.fill('12');
+  await (await numberIn(page, 'Coffee')).fill('12');
+  await finish(page, 'Coffee');
   await expect(coffee(page)).toHaveText('12');
-  expect(await places(controls), 'typed, the row open').toEqual(blank);
+  expect(await places(controls), 'with two figures').toEqual(blank);
 });
 
 test('on a phone, the menu of the last row opens where the bar at the bottom doesn’t cover it', async ({ page }) => {
@@ -303,17 +390,17 @@ const barRow = (r: Locator) =>
 
 test.describe('nothing beside a bar’s number moves over the whole range', () => {
   // Every value from 0 to 10 in 0.25s, and untouched: the number shows its step's decimals in a box as wide as "10.00",
-  // and Clear keeps its place while there is nothing to clear, so the bar never changes under the finger.
+  // so the bar never changes under the finger.
   for (const language of ['en', 'es'] as const)
     for (const width of [390, 1280])
       test(`${language}, ${width} px`, async ({ page }) => {
-        test.slow(); // 41 values, each saved
+        test.slow(); // 41 values
         await page.setViewportSize({ width, height: 900 });
         await useSettings(page, { language });
         await page.goto('/#today'); // the Log, in either language
         await page.reload();
         await loaded(page);
-        const r = await unrate(page, language === 'es' ? 'Borrar' : 'Clear');
+        const r = await openRow(page, HAPPINESS);
         const slider = r.getByRole('slider');
         const untouched = await barRow(r);
         expect(untouched.number).toBe('');
@@ -337,7 +424,7 @@ test('20 quick taps on +1 make 20, with another value saved in the middle, and a
   page,
 }) => {
   await openView(page, 'today');
-  await clearCoffee(page);
+  await clearDay(page, 'Coffee');
   for (let i = 0; i < 10; i++) await plusOne(page).click();
   await openRow(page, 'Time outdoors');
   await page.getByRole('button', { name: 'Increase Time outdoors' }).click();
@@ -351,24 +438,27 @@ test('20 quick taps on +1 make 20, with another value saved in the middle, and a
   await expect(rowSays(page, 'Time outdoors')).toHaveText(outside);
 });
 
-test('3 taps, a correction to 5 and one more tap make 6; Undo +1 takes back only that tap', async ({ page }) => {
+test('3 taps, a correction to 5 and one more tap make 6; the total, −, Done takes back only that tap', async ({
+  page,
+}) => {
   await openView(page, 'today');
-  await clearCoffee(page);
+  await clearDay(page, 'Coffee');
   for (let i = 0; i < 3; i++) await plusOne(page).click();
   await expect(coffee(page)).toHaveText('3');
   const box = await numberIn(page, 'Coffee');
   await expect(box).toHaveValue('3');
   await box.fill('5');
-  await expect(undoPlusOne(page)).toBeHidden(); // the taps before a correction are part of the total it says
   await box.press('Enter');
   await expect(row(page, 'Coffee')).not.toHaveClass(/is-open/);
   await expect(saved(page)).toBeVisible();
   await plusOne(page).click();
   await expect(coffee(page)).toHaveText('6');
-  await undoPlusOne(page).click();
+  await openRow(page, 'Coffee');
+  await page.getByRole('button', { name: 'Decrease Coffee' }).click();
+  await finish(page, 'Coffee');
   await expect(coffee(page)).toHaveText('5');
-  await expect(undoPlusOne(page)).toBeHidden();
-  await expect(plusOne(page)).toBeFocused();
+  await expect(coffee(page)).toBeFocused();
+  await expect(saved(page)).toBeVisible();
   await page.reload();
   await expect(coffee(page)).toHaveText('5');
 });

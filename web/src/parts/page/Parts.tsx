@@ -65,7 +65,6 @@ const TAPS: [string, Partial<MetricVersionRow>, Partial<ComponentProps<typeof Ta
   ['+1, none yet', { increment: 1 }, { total: '0', logged: false }],
   ['+1', { increment: 1 }, {}],
   ['+1 of a step', { increment: 250, unit: 'ml' }, { total: '1,250', widest: ['8,888'] }],
-  ['+1, its row open', { increment: 1 }, { open: true }],
   ['+1, saving', { increment: 1 }, { saving: 'Saving' }],
   ['+1, at its highest', { increment: 1 }, { full: 'At its highest' }],
 ];
@@ -124,10 +123,7 @@ export function Parts() {
           <RowButton metric="Weight" version={KEPT} answer={null} shows="72.8 kg" />
         </State>
         <State name="Its row open">
-          <span className="pair">
-            <RowButton metric="Weight" version={KEPT} answer={null} open />
-            <RowButton metric="Weight" version={KEPT} answer="72.8 kg" open widest={['888.8 kg']} />
-          </span>
+          <RowButton metric="Weight" version={KEPT} answer="72.8 kg" open />
         </State>
         {TAPS.map(([name, v, props]) => (
           <State key={name} name={name}>
