@@ -4,14 +4,16 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { setLanguage } from '../i18n';
+import { Icon } from '../icons/Icon';
 import type { MetricVersionRow } from '../model/types';
 import { TestMetric } from '../testing/metric';
 import { Bar } from './Bar';
 import { Button } from './Button';
-import { Chip, Choice, Switch, Tick } from './choices';
+import { Chip, Choice, Switch, Tick, TickLine } from './choices';
 import { Field } from './Field';
 import { Menu } from './Menu';
 import { RowButton, rowAsk, TapButtons } from './RowButton';
+import { Option, Select } from './Select';
 import { Sheet } from './Sheet';
 import { Message } from './surfaces';
 
@@ -160,6 +162,58 @@ test('a tick, a switch and a chip say whether they are on, and a choice has one 
   fireEvent.click(screen.getByRole('radio', { name: 'Month' }));
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Month' }).checked).toBe(true);
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Week' }).checked).toBe(false);
+});
+
+test('a tick in a list is pressed by its whole line, and a switch by its own label', () => {
+  const [ticked, switched] = [vi.fn(), vi.fn()];
+  render(
+    <>
+      <TickLine on={false} onChange={ticked}>
+        <span>Sleep</span>
+      </TickLine>
+      <Switch id="important" on onChange={switched} describedBy="why" />
+      <label htmlFor="important">Important</label>
+    </>,
+  );
+  const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Sleep' });
+  expect(box.checked).toBe(false);
+  fireEvent.click(screen.getByText('Sleep'));
+  expect(ticked).toHaveBeenCalledExactlyOnceWith(true);
+  expect(screen.getByRole('switch', { name: 'Important' }).getAttribute('aria-describedby')).toBe('why');
+  fireEvent.click(screen.getByText('Important'));
+  expect(switched).toHaveBeenCalledExactlyOnceWith(false);
+});
+
+test('a list is a real select: its options in their groups, each with its sign, the chosen one’s beside its name', () => {
+  const change = vi.fn();
+  const { container } = render(
+    <Select label="Metric" value="sleep" onChange={change} mark={<Icon name="moon" />}>
+      <Option value="" text="All metrics" />
+      <optgroup label="Body">
+        <Option value="sleep" text="Sleep" mark={<Icon name="moon" />} userText />
+      </optgroup>
+    </Select>,
+  );
+  const list = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Metric' });
+  expect([...list.options].map((o) => o.text)).toEqual(['All metrics', 'Sleep']);
+  expect(list.selectedOptions[0]!.hasAttribute('data-user-text')).toBe(true);
+  expect(container.querySelector('.pick > .icon')).not.toBeNull();
+  fireEvent.change(list, { target: { value: '' } });
+  expect(change).toHaveBeenCalledExactlyOnceWith('');
+});
+
+test('no list and no tick of the page is the browser’s own: each is one of these parts', () => {
+  const code = import.meta.glob<string>(['../**/*.tsx', '!../**/*.test.tsx', '!../testing/**'], {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  });
+  const found = Object.entries(code)
+    .filter(([file]) => !file.startsWith('./'))
+    .filter(([, text]) => /<(select|option)\b|type="checkbox"/.test(text.replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')))
+    .map(([file]) => file);
+  expect(Object.keys(code).length).toBeGreaterThan(80);
+  expect(found).toEqual([]);
 });
 
 test('a choice with nothing chosen, and one that means something when it is pressed again', () => {

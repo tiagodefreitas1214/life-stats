@@ -3,6 +3,8 @@
 // is marked invalid and points at the words that say why. Editing, what the edit will do shows under the field that
 // causes it too (NotesContext), so every field says its own without each screen passing it on.
 import { createContext, useContext, type ReactNode } from 'react';
+import { Switch } from '../parts/choices';
+import { Option, Select } from '../parts/Select';
 
 /** The problems shown at each field of the form, in words. */
 export type Problems = ReadonlyMap<string, readonly string[]>;
@@ -114,7 +116,7 @@ export function TextBox(p: TextProps) {
   );
 }
 
-/** A choice of a few values, as a select. */
+/** A choice of a few values, as a list that opens. */
 export function Choice<V extends string>(p: {
   field: string;
   value: V;
@@ -123,44 +125,31 @@ export function Choice<V extends string>(p: {
   label?: string;
 }) {
   return (
-    <select
-      id={inputId(p.field)}
-      value={p.value}
-      aria-label={p.label}
-      onChange={(e) => p.onChange(e.currentTarget.value as V)}
-    >
+    <Select id={inputId(p.field)} label={p.label} value={p.value} onChange={(v) => p.onChange(v as V)}>
       {p.options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
+        <Option key={o.value} value={o.value} text={o.label} />
       ))}
-    </select>
+    </Select>
   );
 }
 
-/** An on/off switch with its label and an optional line under it. */
-export function Switch(p: {
+/** An on/off switch with its label, which presses it too, and an optional line under it. */
+export function SwitchField(p: {
   field: string;
   on: boolean;
   label: string;
   hint?: ReactNode;
   onChange: (on: boolean) => void;
 }) {
+  const id = inputId(p.field);
   return (
     <div className="ed-field ed-switch">
-      <label>
-        <input
-          type="checkbox"
-          role="switch"
-          id={inputId(p.field)}
-          checked={p.on}
-          aria-describedby={p.hint ? inputId(p.field) + '-hint' : undefined}
-          onChange={(e) => p.onChange(e.currentTarget.checked)}
-        />
-        <span>{p.label}</span>
-      </label>
+      <div className="ed-switch-line">
+        <Switch id={id} on={p.on} describedBy={p.hint ? id + '-hint' : undefined} onChange={p.onChange} />
+        <label htmlFor={id}>{p.label}</label>
+      </div>
       {p.hint ? (
-        <div className="hint" id={inputId(p.field) + '-hint'}>
+        <div className="hint" id={id + '-hint'}>
           {p.hint}
         </div>
       ) : null}

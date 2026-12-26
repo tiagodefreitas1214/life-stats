@@ -10,6 +10,7 @@ GROUPS.push(
   "A row's end button",
   'Field',
   'Tick, switch, chips and choice',
+  'List that opens',
   'Bar',
   'Messages',
   'Card, menu and sheet',

@@ -315,6 +315,9 @@ test('closing with something typed asks first; nothing is stored', async () => {
   expect((await repo.getDefinitions()).metrics.some((d) => d.metric.name === 'Meditation')).toBe(false);
 });
 
+/** Whether a switch is on, by its name. */
+const isOn = (name: string) => screen.getByRole('switch', { name }).getAttribute('aria-checked') === 'true';
+
 test('"none at all" turns "required" on, visibly, and it stays changeable', async () => {
   await open();
   type('Name', 'Smoking');
@@ -323,10 +326,9 @@ test('"none at all" turns "required" on, visibly, and it stays changeable', asyn
   next();
   pick(/^None at all/);
   next();
-  const required = screen.getByRole('switch', { name: 'Required' }) as HTMLInputElement;
-  expect(required.checked).toBe(true);
-  fireEvent.click(required);
-  expect((screen.getByRole('switch', { name: 'Required' }) as HTMLInputElement).checked).toBe(false);
+  expect(isOn('Required')).toBe(true);
+  fireEvent.click(screen.getByRole('switch', { name: 'Required' }));
+  expect(isOn('Required')).toBe(false);
   expect(screen.getByText('A day can stay without an answer.')).toBeTruthy();
 });
 
@@ -615,8 +617,8 @@ test('screen 4: "Important" shows on the preview, says what it does, and is save
   pick(/^Yes \/ no/);
   next();
   next();
-  const important = screen.getByRole('switch', { name: 'Important' }) as HTMLInputElement;
-  expect(important.checked).toBe(false);
+  const important = screen.getByRole('switch', { name: 'Important' });
+  expect(isOn('Important')).toBe(false);
   const hint = document.getElementById(important.getAttribute('aria-describedby')!)!;
   expect(hint.textContent).toBe('It comes first in its category on the Log, and first in the days to fill in.');
   const card = () => screen.getByRole('region', { name: 'Preview' }).querySelector<HTMLElement>('.metric')!;
@@ -664,7 +666,7 @@ describe('from the sixth important metric', () => {
 
   test('one of the five, edited, is not counted against itself', async () => {
     await openEdit('sleep');
-    expect((screen.getByRole('switch', { name: 'Important' }) as HTMLInputElement).checked).toBe(true);
+    expect(isOn('Important')).toBe(true);
     expect(screen.queryByText(/already have/)).toBeNull();
   });
 });
