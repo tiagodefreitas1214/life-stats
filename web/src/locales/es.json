@@ -1357,23 +1357,6 @@
     "save": {
       "preview": "Vista previa",
       "noPreview": "La vista previa aparece cuando los detalles de la respuesta encajan.",
-      "required": "Obligatoria",
-      "requiredHint": "Cada día necesita una respuesta: un día sin responder aparece en los días por rellenar.",
-      "asksPast_one": "Cada día necesita una respuesta, desde el primer día: eso pide también {{count}} día pasado.",
-      "asksPast_other": "Cada día necesita una respuesta, desde el primer día: eso pide también {{count}} días pasados.",
-      "optionalHint": "Un día puede quedarse sin respuesta.",
-      "whenBlank": "Si no se anota nada",
-      "blank": {
-        "bool_default": "No",
-        "increment_default": "0",
-        "number_blank": "En blanco",
-        "number_default": "0",
-        "number_last": "El último valor anotado",
-        "scale_blank": "En blanco: 0 puede ser el peor día posible",
-        "level_default": "El primer nivel ({{level}})",
-        "level_blank": "En blanco",
-        "bool_blank": "En blanco"
-      },
       "category": "Categoría",
       "newCategory": "Nueva categoría…",
       "newCategoryName": "Nombre de la nueva categoría",
@@ -2266,6 +2249,23 @@
       "blank": "se queda en blanco",
       "last": "repite el último valor",
       "required": "es obligatoria"
-    }
+    },
+    "title": "¿Y si un día no anotas nada?",
+    "option": {
+      "default": "Cuenta como {{as}}",
+      "blank": "Se queda en blanco",
+      "last": "Repite el último valor",
+      "required": "Es obligatoria"
+    },
+    "line": {
+      "default": "Se pone solo cuando termina el día.",
+      "blank": "En Estadísticas sale sin información.",
+      "last": "Para lo que cambia poco, como el peso.",
+      "required": "Se te recordará en «Días por rellenar»."
+    },
+    "chosen": "Viene elegida:",
+    "chosenWhy": "con «ninguna vez», un día olvidado no debería contar como un éxito. Puedes cambiarlo.",
+    "asksPast_one": "Desde su primer día, eso pide también {{count}} día pasado.",
+    "asksPast_other": "Desde su primer día, eso pide también {{count}} días pasados."
   }
 }

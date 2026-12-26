@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // What the parts do, one by one; how they look is on the developers' page (e2e/parts.spec.ts).
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { setLanguage } from '../i18n';
@@ -9,7 +9,7 @@ import type { MetricVersionRow } from '../model/types';
 import { TestMetric } from '../testing/metric';
 import { Bar } from './Bar';
 import { Button } from './Button';
-import { Chip, Choice, Switch, Tick, TickLine } from './choices';
+import { Chip, Choice, Options, Switch, Tick, TickLine } from './choices';
 import { Field } from './Field';
 import { Menu } from './Menu';
 import { RowButton, rowAsk, stepShown, TapButtons } from './RowButton';
@@ -200,6 +200,37 @@ test('a tick, a switch and a chip say whether they are on, and a choice has one 
   fireEvent.click(screen.getByRole('radio', { name: 'Month' }));
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Month' }).checked).toBe(true);
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Week' }).checked).toBe(false);
+});
+
+test('one of a few with a line each: a group with what is asked, each named alone and explained by its line', () => {
+  const changed = vi.fn();
+  render(
+    <>
+      <h3 id="asked">What if?</h3>
+      <Options
+        labelledBy="asked"
+        describedBy="why"
+        value="zero"
+        onChange={changed}
+        options={[
+          { value: 'zero', name: 'Counts as 0', line: 'It fills itself in.' },
+          { value: 'blank', name: 'Stays blank', line: 'It shows no information.' },
+        ]}
+      />
+      <p id="why">Chosen for you.</p>
+    </>,
+  );
+  const group = screen.getByRole('radiogroup', { name: 'What if?' });
+  expect(group.getAttribute('aria-describedby')).toBe('why');
+  const [zero, blank] = within(group).getAllByRole<HTMLInputElement>('radio');
+  expect(zero!.checked).toBe(true);
+  expect(zero!.name).toBe(blank!.name); // one group, so the arrow keys move between them
+  expect(within(group).getByRole('radio', { name: 'Stays blank' })).toBe(blank);
+  expect(document.getElementById(blank!.getAttribute('aria-describedby')!)!.textContent).toBe(
+    'It shows no information.',
+  );
+  fireEvent.click(screen.getByText('It shows no information.')); // the whole box presses it
+  expect(changed).toHaveBeenCalledExactlyOnceWith('blank');
 });
 
 test('a tick in a list is pressed by its whole line, and a switch by its own label', () => {
