@@ -596,7 +596,8 @@
     "otherWay": "{{name}} se medía de otra forma hasta el {{date}}: ver esos días",
     "table": "Mostrar como tabla",
     "edit": "Editar",
-    "editDay": "{{day}}: editar en el Registro"
+    "editDay": "{{day}}: editar en el Registro",
+    "pressMonth": "Pulsa un mes para verlo entero."
   },
   "headline": {
     "average": "de media al día, en {{days}}",
@@ -664,7 +665,10 @@
     "band": "Donde quieres estar",
     "zero": "Un 0: un día vacío no lleva marca",
     "skipped": "Omitido",
-    "notAsked": "No se pide"
+    "notAsked": "No se pide",
+    "sevenDays": "Media de 7 días",
+    "eachWeek": "Media de cada semana",
+    "eachMonth": "Media de cada mes"
   },
   "daycal": {
     "week": "La semana",

@@ -44,7 +44,7 @@ function colorAt(p: LinePlan, v: number, i = 0): string {
   const at = p.y(0, v) / p.height;
   for (let k = 0; k < zone.stops.length; k += 2) {
     const [a, b] = [zone.stops[k]!, zone.stops[k + 1]!];
-    if (at >= a.at && at <= b.at) return a.pale ? 'pale' : a.tone;
+    if (at >= a.at && at <= b.at) return a.tone === 'low' ? 'pale' : a.tone;
   }
   throw new Error('no colour at ' + v);
 }
@@ -136,8 +136,8 @@ test('the days to come of a week still running keep their room, with no line on 
 test('the months of a goal by month: each with its own height, and no words for single days', () => {
   const p = plan([metric([5, 6, 7, 8])], {
     months: [
-      { start: 0, end: 1.5, v: 5 },
-      { start: 1.5, end: 4, v: null },
+      { start: 0, end: 1.5, v: 5, under: { start: 0, end: 1.5 } },
+      { start: 1.5, end: 4, v: null, under: { start: 1.5, end: 4 } },
     ],
   });
   expect(p.months.map((m) => m.y === null)).toEqual([false, true]);
@@ -169,6 +169,34 @@ test('the words of the goal and the ideal never cover each other, however near t
       expect(b! - a!).toBeGreaterThanOrEqual(12 * text);
     }
   }
+});
+
+test('in a year the line has its own weeks, with room before and after, and each month its name in its own part', () => {
+  const weeks = Array.from({ length: 12 }, (_, i) => ({
+    start: i * 4.4 - 20,
+    end: (i + 1) * 4.4 - 20,
+    text: 'Sept',
+    short: 'S',
+  }));
+  const goals = Array(3).fill(goal());
+  const year = (width: number, text = 1) =>
+    plan([metric([5, 6, 7], { goals })], { width, text, slots: 53, lead: 20, names: weeks });
+  const p = year(1000);
+  expect(p.x(0)).toBeCloseTo(p.x0 + 20.5 * p.slot);
+  expect(p.start).toBeCloseTo(p.x0 + 20 * p.slot);
+  expect(p.labels.map((l) => l.text)).toEqual(Array(12).fill('Sept'));
+  expect(p.labels[0]!.x).toBeCloseTo(p.x0 + 2.2 * p.slot);
+  const [from, , to] = p.guides[0]!.d.match(/[\d.]+/g)!.map(Number);
+  expect([from, Math.round(to!)]).toEqual([p.start, Math.round(p.x1)]); // from the metric's first week, and on
+  expect(year(390).labels.map((l) => l.text)).toEqual(Array(12).fill('S'));
+  expect(year(460, 1.3).labels.map((l) => l.text)).toEqual(Array(12).fill('S')); // all of them or none
+});
+
+test('a week with nothing measured is no 0 on the scale of its lowest and highest days', () => {
+  const p = plan([
+    metric([73, null, 74], { zero: false, min: 0, spread: [{ lo: 72, hi: 74 }, null, { lo: 73, hi: 75 }] }),
+  ]);
+  expect(p.y(0, 0)).toBeGreaterThan(p.height * 5);
 });
 
 test('at any width and text size, what is written along the days fits and never touches', () => {

@@ -110,6 +110,31 @@ test('with the keyboard: the arrows walk the calendar by days and by weeks, Esca
   await expect(selectedTab(page)).toHaveText('Log');
 });
 
+test('a year of a yes or no is twelve months, read by the day, and a month’s name opens it', async ({ page }) => {
+  await openView(page, 'stats&range=year');
+  await metric(page).selectOption({ label: 'Exercise' });
+  await expect(page.locator('.monthblock')).toHaveCount(12);
+  // A day by the mouse, then its neighbours with the keys.
+  const day = page.locator('.monthblock [data-day]').first();
+  await day.scrollIntoViewIfNeeded();
+  await day.click();
+  const read = label(page).locator('.read-title');
+  const first = await read.textContent();
+  await page.keyboard.press('ArrowRight');
+  await expect(read).not.toHaveText(first!);
+  await page.keyboard.press('ArrowLeft');
+  await expect(read).toHaveText(first!);
+  // Its months are buttons of their own, beside the days and never in them.
+  const month = page.locator('.monthblock-open').first();
+  const name = (await month.getAttribute('aria-label'))!.split(':')[0]!;
+  await month.focus();
+  await page.keyboard.press('Enter');
+  await expect(range(page, 'Month')).toBeChecked();
+  await expect(metric(page).locator('option:checked')).toHaveText('Exercise');
+  await expect(page.locator('#chart-panel')).toBeFocused();
+  await expect(dates(page)).toHaveText(new RegExp(`^(${name}|This month|Last month)$`));
+});
+
 test('the table says the same days, and opens one to change it', async ({ page }) => {
   await openView(page, 'stats&range=month');
   await page.getByRole('button', { name: 'Earlier' }).click();
@@ -142,6 +167,24 @@ test.describe('on a phone', () => {
     }
     // Up and down stay the page's; only across reads the chart.
     expect(await mainChart(page).evaluate((el) => getComputedStyle(el.parentElement!).touchAction)).toBe('pan-y');
+  });
+
+  test('a year is three months a row, and a tap on one opens it', async ({ page }) => {
+    await openView(page, 'stats&range=year');
+    await metric(page).selectOption({ label: 'Anger' });
+    const blocks = page.locator('.monthblock');
+    await expect(blocks).toHaveCount(12);
+    const tops = await blocks.evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect([new Set(tops.slice(0, 3)).size, new Set(tops).size]).toEqual([1, 4]);
+    // Drawn from left to right, a month can be pressed once it is there.
+    await page.locator('.monthgrid').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    // Anywhere on it, as its days are too small for a finger: the last one with days.
+    const month = blocks.filter({ has: page.locator('[data-day]') }).last();
+    await month.scrollIntoViewIfNeeded();
+    const box = await boxOf(month);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.6);
+    await expect(range(page, 'Month')).toBeChecked();
+    await expect(metric(page).locator('option:checked')).toHaveText('Anger');
   });
 
   test('every metric’s chart, by day, week and month: nothing sideways', async ({ page }) => {

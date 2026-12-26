@@ -1,13 +1,13 @@
 // The main chart of a yes or no and of levels, by day: a calendar with a dot per day, with no DOM. A range of up to six
 // weeks is one calendar, a week per row, each with its total and how its goal went; a longer one is a small month beside
-// another, each with its own total and sign. A day with no value has no mark. The same totals go under the capsules of
-// an amount.
+// another, each with its own total and sign, and a year is twelve of them, each a way into its month. A day with no
+// value has no mark. The same totals go under the capsules of an amount.
 import { judgedOf, today } from '../data';
 import { t } from '../i18n';
 import { addDays, periodOf, weekdayOf } from '../metrics/calendar';
 import { firstDay, goalOn, noneLevelOn } from '../metrics/defs';
 import { isDue, judgedOver } from '../metrics/goals';
-import { levelFill } from '../metrics/levels';
+import { isFirstNothing, levelFill } from '../metrics/levels';
 import type { Reading } from '../metrics/reading';
 import type { Day } from '../model/types';
 import { dayValues, goalSummary, type DayValues, type Shown } from '../stats';
@@ -59,6 +59,7 @@ export interface WeekRow {
 export interface MonthBlock {
   /** 'YYYY-MM'. */
   month: string;
+  /** None in a month of a year with no day to show: one to come, or before the metric began. */
   rows: (DayDot | null)[][];
   tally: Tally | null;
 }
@@ -69,6 +70,8 @@ export interface Calendar {
   /** One calendar with a week per row, or a small month beside another. */
   weeks: WeekRow[] | null;
   months: MonthBlock[];
+  /** Its months are the twelve of one year. */
+  year: boolean;
   /** The marks in it, for the legend. */
   kinds: Set<DotKind>;
   events: boolean;
@@ -196,9 +199,10 @@ export function totalsUnder(s: Shown, { gran, capsules }: Amounts): Stretch[][] 
 
 /**
  * The calendar of [from, to]. `until` is the last day of the week or month the range is: one still running shows the
- * days to come as well.
+ * days to come as well. With `year`, [from, until] is one and all its months are there, those to come by name alone; for
+ * levels the number of a month is there only where the first one is "nothing", as over a column of theirs.
  */
-export function calendarOf(s: Shown, from: Day, to: Day, until: Day): Calendar {
+export function calendarOf(s: Shown, from: Day, to: Day, until: Day, year = false): Calendar {
   const monday = weekStartOf(from);
   const sunday = addDays(weekStartOf(until), 6);
   const first = firstDay(s.def) ?? from;
@@ -234,7 +238,7 @@ export function calendarOf(s: Shown, from: Day, to: Day, until: Day): Calendar {
       const start = row[0]!.day;
       return { start, days: row.map((d) => (d.outside && d.off ? null : place(d))), tally: weekTally(s, start, first) };
     });
-    return { days: read, weeks, months: [], kinds, events: hasEvents };
+    return { days: read, weeks, months: [], year, kinds, events: hasEvents };
   }
   const months: MonthBlock[] = [];
   const byMonth = new Map<string, DayDot[]>();
@@ -245,7 +249,12 @@ export function calendarOf(s: Shown, from: Day, to: Day, until: Day): Calendar {
     if (days) days.push(d);
     else byMonth.set(month, [d]);
   }
-  for (let month = monthOf(from); month <= monthOf(to); month = monthOf(addDays(lastOfMonth(month + '-01'), 1))) {
+  const numbered = !year || s.summary !== 'level' || isFirstNothing(s.def, to);
+  for (let month = monthOf(from); month <= monthOf(until); month = monthOf(addDays(lastOfMonth(month + '-01'), 1))) {
+    if (year && !byMonth.has(month)) {
+      months.push({ month, rows: [], tally: null });
+      continue;
+    }
     const lead = weekdayOf(month + '-01');
     const cells = Array<DayDot | null>(Math.ceil((lead + Number(lastOfMonth(month + '-01').slice(8))) / 7) * 7).fill(
       null,
@@ -256,7 +265,7 @@ export function calendarOf(s: Shown, from: Day, to: Day, until: Day): Calendar {
       cells[lead + date - 1] = place({ ...d, joined: d.joined && date > 1 });
     }
     const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
-    months.push({ month, rows: weeks, tally: monthTally(s, month, first) });
+    months.push({ month, rows: weeks, tally: numbered ? monthTally(s, month, first) : null });
   }
-  return { days: read, weeks: null, months, kinds, events: hasEvents };
+  return { days: read, weeks: null, months, year, kinds, events: hasEvents };
 }

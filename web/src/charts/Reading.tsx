@@ -19,6 +19,8 @@ interface Props {
   label: (i: number) => ReactNode;
   /** Enter on a place. */
   onOpen?: (i: number) => void;
+  /** There are buttons in the drawing. What is inside a slider can't be one, so it lies under the drawing. */
+  under?: boolean;
   className?: string;
   children: (i: number | null) => ReactNode;
 }
@@ -75,7 +77,10 @@ export function Reading(p: Props) {
     const r = box.current!.getBoundingClientRect();
     return p.at(box.current!, e.clientX - r.left, e.clientY - r.top);
   };
-  const onLabel = (target: EventTarget) => !!card.current?.contains(target as Node);
+  /** On the label, or on a button of the drawing's own: nothing is read there. */
+  const elsewhere = (target: EventTarget) =>
+    !!card.current?.contains(target as Node) || !!(target as Element).closest('button');
+  const slider = useRef<HTMLDivElement>(null);
 
   function keyDown(e: KeyboardEvent) {
     if (e.key === 'Escape' && here !== null) {
@@ -100,14 +105,15 @@ export function Reading(p: Props) {
   return (
     <div
       className={'reading' + (p.className ? ' ' + p.className : '')}
+      data-under={p.under || undefined}
       ref={box}
       onPointerMove={(e) => {
-        if (onLabel(e.target) || (e.pointerType === 'mouse' && held)) return;
+        if (elsewhere(e.target) || (e.pointerType === 'mouse' && held)) return;
         const at = nearest(e);
         if (at !== null) setI(at);
       }}
       onPointerDown={(e) => {
-        if (onLabel(e.target)) return;
+        if (elsewhere(e.target)) return;
         const at = nearest(e);
         // The same place pressed again with the mouse lets it go.
         if (at === null || (e.pointerType === 'mouse' && held && at === here)) letGo();
@@ -115,6 +121,12 @@ export function Reading(p: Props) {
           setI(at);
           setHeld(true);
         }
+      }}
+      onMouseDown={(e) => {
+        // The keys go on from the place that was pressed, as where the slider holds the drawing.
+        if (!p.under || elsewhere(e.target)) return;
+        e.preventDefault();
+        slider.current?.focus({ preventScroll: true });
       }}
       onPointerCancel={letGo}
       onPointerLeave={(e) => {
@@ -126,6 +138,7 @@ export function Reading(p: Props) {
     >
       <div
         className="reading-chart"
+        ref={slider}
         role="slider"
         tabIndex={0}
         aria-label={p.name}
@@ -135,8 +148,9 @@ export function Reading(p: Props) {
         aria-valuetext={count ? p.spoken(here ?? count - 1) : undefined}
         onKeyDown={keyDown}
       >
-        {p.children(here)}
+        {p.under ? null : p.children(here)}
       </div>
+      {p.under ? p.children(here) : null}
       {here !== null ? (
         <div className={'reading-label' + (held ? ' is-held' : '')} ref={card}>
           {p.label(here)}

@@ -41,7 +41,7 @@ function daily(goal: Parameters<TestMetric['goal']>[1] | null, version: Paramete
   );
   return of(m);
 }
-const chart = (list: Shown[], from: Day, gran: 'day' | 'week' = 'day') =>
+const chart = (list: Shown[], from: Day, gran: 'day' | 'week' | 'month' = 'day') =>
   mainSeries(between(from, TODAY), list, gran) as LineSeries;
 const capsules = (s: Shown, from: Day, gran: 'day' | 'week' = 'day') =>
   mainSeries(between(from, TODAY), [s], gran) as AmountSeries;
@@ -49,24 +49,32 @@ const capsules = (s: Shown, from: Day, gran: 'day' | 'week' = 'day') =>
 describe('what the line’s marks mean', () => {
   test('each kind of goal in its own two words, and the ideal only with one', () => {
     const say = (goal: Parameters<TestMetric['goal']>[1]) =>
-      texts(lineLegend(chart([daily(goal)], '2026-12-07'), false));
+      texts(lineLegend(chart([daily(goal)], '2026-12-07'), false)).slice(1); // after the line's own name
     expect(say({ target: 71 })).toEqual(['Below the goal', 'Goal met']);
     expect(say({ target: 71, ideal: 72 })).toEqual(['Below the goal', 'Goal met', 'Ideal']);
     expect(say({ direction: 'at_most', target: 71 })).toEqual(['Past the limit', 'Within the limit']);
     expect(say({ direction: 'between', target: 70, target_high: 71 })).toEqual(['Outside', 'Inside']);
   });
 
-  test('each day behind an average line, each week’s lowest to highest, and the events of the Timeline', () => {
+  test('first what the line is and what is behind it, larger; then the events of the Timeline', () => {
     const s = daily(null);
-    expect(texts(lineLegend(chart([s], '2026-12-07'), false))).toEqual([]);
-    expect(texts(lineLegend(chart([s], '2026-11-23'), true))).toEqual(['Each day', 'From your Timeline']);
-    expect(texts(lineLegend(chart([s], '2026-11-23', 'week'), false))).toEqual(['Lowest to highest day']);
+    const say = (from: Day, gran: 'day' | 'week' | 'month' = 'day', events = false) =>
+      lineLegend(chart([s], from, gran), events).map((i) => [i.text, i.swatch.kind, !!i.lead]);
+    expect(say('2026-12-07')).toEqual([['Each day', 'line', true]]); // too few for an average
+    expect(say('2026-11-23', 'day', true)).toEqual([
+      ['7-day average', 'line', true],
+      ['Each day', 'shape', true],
+      ['From your Timeline', 'event', false],
+    ]);
+    const spread = ['From the lowest to the highest day', 'spread', true];
+    expect(say('2026-11-23', 'week')).toEqual([['Average of each week', 'line', true], spread]);
+    expect(say('2026-11-23', 'month')).toEqual([['Average of each month', 'line', true], spread]);
   });
 
   test('a goal by month: the line has one colour, and the month its own mark', () => {
     const s = daily({ measure: 'average', period: 'month', target: 71 });
     const main = chart([s], '2026-11-23');
-    expect(texts(lineLegend(main, false))).toEqual(['Each day', 'The month’s average']);
+    expect(texts(lineLegend(main, false))).toEqual(['7-day average', 'Each day', 'The month’s average']);
     expect(lineInput(main.list[0]!, true).zoned).toBe(false);
   });
 
@@ -105,6 +113,14 @@ describe('the numbers of the line', () => {
     expect(input('coffee')).toMatchObject({ min: 0, max: null, zero: true });
     expect(input('gym')).toMatchObject({ min: 0, max: 7, zero: true });
     expect(input('sleep')).toMatchObject({ min: 0, zero: false }); // it starts near its values, and never below 0
+  });
+
+  test('a week or a month with nothing measured has no lowest day, and never a 0', () => {
+    const m = new TestMetric({ name: 'Weight' });
+    const v = m.version('2026-11-02', { unit: 'kg' });
+    seedMetrics([m], [loggedOn('2026-11-03', [m, typed(v, 74)]), loggedOn('2026-11-18', [m, typed(v, 73)])]);
+    const { spread } = lineInput(chart([of(m)], '2026-11-02', 'week').list[0]!, true);
+    expect(spread!.slice(0, 3)).toEqual([{ lo: 74, hi: 74 }, null, { lo: 73, hi: 73 }]);
   });
 
   test('the words of its goal, in the metric’s own numbers', () => {

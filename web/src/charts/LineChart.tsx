@@ -7,9 +7,12 @@ import type { LineInput, LinePlan, PlanInput, Tone } from './linePlan';
 import { linePlan } from './linePlan';
 import { Reading } from './Reading';
 
-const COLOR: Record<Tone, string> = { main: 'var(--main)', ideal: 'var(--ideal)', compared: 'var(--compared)' };
-/** How strong the curve is below the goal: seen, and clearly less than where it is met. */
-const PALE = 0.4;
+const COLOR: Record<Tone, string> = {
+  main: 'var(--main)',
+  low: 'var(--tone-low)',
+  ideal: 'var(--ideal)',
+  compared: 'var(--compared)',
+};
 
 interface Props {
   plan: PlanInput;
@@ -20,11 +23,11 @@ interface Props {
   onOpen?: (i: number) => void;
   /** Over each axis, what it measures; with two metrics, in the colour of their curve. */
   axes: readonly string[];
-  /** The month under its days, for a goal judged by month. */
+  /** The month under its days, for a goal judged by month; in a year, under its name. */
   months?: readonly { key: string; node: ReactNode; tone: string }[];
 }
 
-/** The colour of a curve at one of its values: the ideal's past the ideal. */
+/** The colour of a curve at one of its values, as the place being read has it: the ideal's past the ideal. */
 function toneAt(input: LineInput, tone: Tone, i: number, v: number): Tone {
   const g = input.zoned ? input.goals[i] : null;
   if (tone === 'compared' || !g || g.ideal === null) return tone;
@@ -35,14 +38,14 @@ export function LineChart({ plan: input, name, spoken, label, onOpen, axes, mont
   const plan = useMemo(() => linePlan(input), [input]);
   // The places that can be read: the days that are here, not the ones to come.
   const count = input.list[0]!.line.length;
-  const { width, height, x0, slot, top, base } = plan;
+  const { width, height, start, slot, top, base } = plan;
   return (
     <>
       <Reading
         className="is-line"
         name={name}
         count={count}
-        at={(_, x) => Math.max(0, Math.min(count - 1, Math.floor((x - x0) / slot)))}
+        at={(_, x) => Math.max(0, Math.min(count - 1, Math.floor((x - start) / slot)))}
         labelTop={8}
         spoken={spoken}
         label={label}
@@ -66,7 +69,7 @@ export function LineChart({ plan: input, name, spoken, label, onOpen, axes, mont
                   return (
                     <g key={k}>
                       {own !== null && input.list.length === 1 ? (
-                        <circle className="own" cx={plan.x(i)} cy={plan.y(k, own)} r={3.5} fill="var(--main)" />
+                        <circle className="own" cx={plan.x(i)} cy={plan.y(k, own)} r={3.5} />
                       ) : null}
                       {on === null ? null : (
                         <circle
@@ -89,9 +92,9 @@ export function LineChart({ plan: input, name, spoken, label, onOpen, axes, mont
         )}
       </Reading>
       {months.length ? (
-        <div className="chart-months" aria-hidden="true">
+        <div className="chart-months" data-year={input.names ? true : undefined} aria-hidden="true">
           {months.map((m, k) => (
-            <div key={m.key} style={{ left: plan.months[k]!.x, width: plan.months[k]!.w }}>
+            <div key={m.key} style={{ left: plan.months[k]!.under.x, width: plan.months[k]!.under.w }}>
               {m.node}
             </div>
           ))}
@@ -100,6 +103,9 @@ export function LineChart({ plan: input, name, spoken, label, onOpen, axes, mont
     </>
   );
 }
+
+/** The bar of a month's average, with a little room between two of them. */
+const barOf = (x: number, w: number, y: number) => `M${x + 5} ${y}H${Math.max(x + 6, x + w - 5)}`;
 
 const size = (px: number) => ({ fontSize: textPx(px) });
 const DASHED = { stroke: 'var(--outline)', strokeOpacity: 0.7, strokeDasharray: '2 5' };
@@ -138,10 +144,6 @@ const Marks = memo(function Marks(p: { plan: LinePlan; axes: readonly string[]; 
   return (
     <>
       <defs>
-        <linearGradient id={id + 'shape'} x1="0" y1={top} x2="0" y2={base} gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="var(--main)" style={{ stopOpacity: 'var(--shape-top)' }} />
-          <stop offset="1" stopColor="var(--second)" stopOpacity={0.03} />
-        </linearGradient>
         {plan.curves.flatMap((c, k) =>
           c.zones.flatMap((z, n) => [
             <linearGradient
@@ -154,7 +156,7 @@ const Marks = memo(function Marks(p: { plan: LinePlan; axes: readonly string[]; 
               gradientUnits="userSpaceOnUse"
             >
               {z.stops.map((s, m) => (
-                <stop key={m} offset={s.at} stopColor={COLOR[s.tone]} stopOpacity={s.pale ? PALE : 1} />
+                <stop key={m} offset={s.at} stopColor={COLOR[s.tone]} />
               ))}
             </linearGradient>,
             <clipPath key={'c' + k + n} id={`${id}clip${k}-${n}`}>
@@ -186,27 +188,26 @@ const Marks = memo(function Marks(p: { plan: LinePlan; axes: readonly string[]; 
         <line key={m.x} x1={m.x} x2={m.x} y1={top} y2={base} {...DASHED} />
       ))}
       <g className="reveal">
-        <path d={plan.shape} fill={`url(#${id}shape)`} />
+        <path className="shape" d={plan.shape} />
         <path className="spread" d={plan.spread} fill="var(--main)" />
         {plan.months.map((m, k) =>
           m.y === null ? null : (
-            <line
-              key={m.x}
-              className={'monthbar s-' + (tones[k] ?? 'neutral')}
-              x1={m.x + 5}
-              x2={Math.max(m.x + 6, m.x + m.w - 5)}
-              y1={m.y}
-              y2={m.y}
-            />
+            <g key={m.x} className={'monthbar s-' + (tones[k] ?? 'neutral')}>
+              <path className="edge" d={barOf(m.x, m.w, m.y)} />
+              <path d={barOf(m.x, m.w, m.y)} />
+            </g>
           ),
         )}
         {plan.curves.map((c, k) => (
-          <Curve key={k} curve={c} id={id} k={k} />
+          <Curve key={k} curve={c} id={id} k={k} edged={plan.curves.length === 1} />
         ))}
         <path className="kept" d={plan.kept} />
       </g>
       {plan.guides.map((g) => (
-        <path key={g.kind + g.d} className={'guide is-' + g.kind} d={g.d} />
+        <g key={g.kind + g.d} className={'guide is-' + g.kind}>
+          {g.kind === 'ideal' ? <path className="edge" d={g.d} /> : null}
+          <path d={g.d} />
+        </g>
       ))}
       <line x1={x0} x2={x1} y1={base} y2={base} stroke="var(--outline)" />
       <EventMarks at={plan.events} top={top} base={base} />
@@ -242,23 +243,36 @@ const Marks = memo(function Marks(p: { plan: LinePlan; axes: readonly string[]; 
   );
 });
 
-function Curve({ curve, id, k }: { curve: LinePlan['curves'][number]; id: string; k: number }) {
+interface CurveProps {
+  curve: LinePlan['curves'][number];
+  id: string;
+  k: number;
+  /** Alone in the chart: over the shape of each day an edge in the card's colour parts it from it, all along. */
+  edged: boolean;
+}
+
+function Curve({ curve, id, k, edged }: CurveProps) {
   const plain = COLOR[curve.tone];
   // Under a goal, once per stretch with the same goal, each in its own colours.
   const parts = curve.zones.length
     ? curve.zones.map((_, n) => ({ stroke: `url(#${id}zone${k}-${n})`, clip: `url(#${id}clip${k}-${n})` }))
     : [{ stroke: plain, clip: undefined }];
+  // A length of almost nothing, with round ends: a dot in the curve's own colour at that height.
+  const dots = curve.alone.map(([x, y]) => `M${x} ${y}h0.01v0.01`).join('');
   return (
     <>
       <path className="thin" d={curve.thin} stroke={plain} />
+      {edged ? (
+        <g className="edge">
+          <path className="curve" d={curve.d} />
+          <path className="curve is-dot" d={dots} />
+        </g>
+      ) : null}
       {parts.map((part, n) => (
         <g key={n} clipPath={part.clip} stroke={part.stroke}>
-          <path className="glow" d={curve.d} />
+          {edged ? null : <path className="glow" d={curve.d} />}
           <path className="curve" d={curve.d} />
-          {curve.alone.map(([x, y]) => (
-            // A length of almost nothing, with round ends: a dot in the curve's own colour at that height.
-            <path key={x} className="curve is-dot" d={`M${x} ${y}h0.01v0.01`} />
-          ))}
+          <path className="curve is-dot" d={dots} />
         </g>
       ))}
     </>
