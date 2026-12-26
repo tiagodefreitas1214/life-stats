@@ -40,11 +40,12 @@ for (const palette of PALETTES) {
         const { read, faint } = await tooFaint(look);
         expect(read).toBeGreaterThan(100);
         expect(faint, `${mode}, ${width} px`).toEqual([]);
-        const small = await look.locator('button, summary, input, .segment label').evaluateAll((els) =>
-          // The box's own height: what opens or is pressed is drawn a little smaller for a moment.
+        const small = await look.locator('button, summary, input, .segment label, .tickline').evaluateAll((els) =>
+          // The box's own height: what opens or is pressed is drawn a little smaller for a moment. A tick in a list is
+          // pressed by its whole line.
           els.flatMap((el) => {
             const { offsetHeight: high } = el as HTMLElement;
-            if (el.matches('[type="radio"]') || !high) return [];
+            if (el.matches('[type="radio"], .tickline input') || !high) return [];
             return high < 44 ? [`${el.outerHTML.slice(0, 90)}: ${high}`] : [];
           }),
         );
