@@ -1,8 +1,8 @@
 // The Log tab's rules, with no DOM: each card as measured on the open day, what its control shows, how the controls
-// change a value, the category counts, and the status line's words. The draft holds only what was touched, so a
-// save sends nothing else: no default is ever stored, and a value no one touched keeps its own version.
+// change a value, what "Done" keeps, the category counts, and the status line's words. Only what was answered is ever
+// written: no default is stored unless it is kept for the day, and a value no one touched keeps its own version.
 import type { Outcome } from '../components/StatusLine';
-import { loggedDay, readingOn } from '../data';
+import { readingOn } from '../data';
 import { t } from '../i18n';
 import { iconShapes } from '../icons/icons';
 import { controlOf, MAX_BUTTONS, ratingCount } from '../metrics/control';
@@ -16,8 +16,13 @@ import type { TileSign } from '../parts/Tile';
 import { tidy } from '../repository/save';
 import { daysInclusive, decimalsNeeded, fmtFixed, fmtTime, isHM, numShort, shortDate } from '../util';
 
-/** The open day's changes, by metric id: only the metrics touched since it was loaded or saved. */
+/** The open day's answers not stored yet, by metric id: null for one taken back. */
 export type Draft = Record<string, Answer>;
+
+/** An answer to write, in the order it was made: a +1, an answer (or a day's total), or a Clear, with what it takes. */
+export type Write = { day: Day; metric: string } & (
+  { kind: 'tap' } | { kind: 'set'; answer: Answer } | { kind: 'clear'; said: string }
+);
 
 /** Where the open day's saving stands: what the status line under the cards says. */
 export type SaveState =
@@ -38,8 +43,6 @@ export interface Card {
   levels: MetricLevelRow[];
   /** The id of that retired level, shown with a mark. */
   retired: string | null;
-  /** A +1 metric's taps made since the day's last hand correction, as stored: what Undo +1 can take back. */
-  plusOnes: number;
 }
 
 /**
@@ -53,11 +56,10 @@ export function cardOf(def: MetricDef, day: Day, given?: Reading): Card | null {
   const inUse = levelsOn(def, day);
   const kept = reading.level && !inUse.some((l) => l.id === reading.level!.id) ? [reading.level] : [];
   const levels = def.levels.filter((l) => inUse.includes(l) || kept.includes(l));
-  const plusOnes = given ? 0 : (loggedDay(day)?.taps[def.metric.id] ?? []).reduce((n, t) => n + (t.plusOnes ?? 0), 0);
-  return { def, version, reading, levels, retired: kept[0]?.id ?? null, plusOnes };
+  return { def, version, reading, levels, retired: kept[0]?.id ?? null };
 }
 
-/** A card counted with +1: a "+1" button and the total in a box, written through the session's queue, not the draft. */
+/** A card counted with +1: the day's total and a "+1". */
 export const isTapped = (card: Card): boolean => card.version.type === 'number' && card.version.input === 'increment';
 
 /**
@@ -89,47 +91,13 @@ function oneTap({ def, version, reading }: Card): boolean {
   return goalOn(def, reading.day)?.direction !== 'none';
 }
 
-/** A +1 metric's write, in the order it was made: one tap, Undo +1, or a total typed in its box (null clears it). */
-export type TapWrite = { day: Day; metric: string } & (
-  { kind: 'tap' } | { kind: 'undo' } | { kind: 'set'; answer: Answer }
-);
-
-/** A +1 card beyond its value: the taps still being written (an undo counts −1), and how many Undo +1 can take back. */
-export interface Tapping {
-  pending: number;
-  undoable: number;
-}
-
-/** What a +1 card's control is given on the Log: its taps, and what +1 and Undo +1 do. */
-export type TapControl = Tapping & { onTap: () => void; onUndo: () => void };
-
 /**
- * What a +1 card shows: the total typed or sent last, else the stored one. Taps still being written are never added
- * into it: they show apart, as `pending`, so the total is always one the repository holds or was asked to hold.
- * Undo +1 takes back the taps made since the last correction, so a correction not written yet leaves only the taps
- * after it.
+ * How many of a +1 metric's taps are still being written: the ones after its last total or Clear. They are never added
+ * into the total, which is always one the repository holds or was asked to hold: they show apart.
  */
-export function tappingOf(
-  card: Card,
-  writes: readonly TapWrite[],
-  typing: Readonly<Record<string, Answer>>,
-): { shown: Shown; touched: boolean; answer: Answer | undefined; tapping: Tapping } {
-  const id = card.def.metric.id;
-  const own = writes.filter((w) => w.metric === id);
-  let last = -1;
-  own.forEach((w, i) => {
-    if (w.kind === 'set') last = i;
-  });
-  const set = own[last];
-  const answer = id in typing ? (typing[id] ?? null) : set?.kind === 'set' ? set.answer : undefined;
-  const pending = id in typing ? 0 : own.slice(last + 1).reduce((n, w) => n + (w.kind === 'tap' ? 1 : -1), 0);
-  const stored = answer === undefined ? card.plusOnes : 0;
-  return {
-    shown: shownOf(card, answer === undefined ? {} : { [id]: answer }),
-    touched: answer !== undefined,
-    answer,
-    tapping: { pending, undoable: Math.max(0, stored + pending) },
-  };
+export function pendingTaps(writes: readonly Write[], day: Day, metric: string): number {
+  const own = writes.filter((w) => w.metric === metric && w.day === day);
+  return own.reduce((taps, w) => (w.kind === 'tap' ? taps + 1 : 0), 0);
 }
 
 /**
@@ -157,7 +125,23 @@ export function shownOf(card: Card, draft: Draft): Shown {
 }
 
 /** True when the card holds an answer (touched or logged): what the category counts count. */
-export const isAnswered = (shown: Shown) => shown.value !== null || shown.level !== null;
+export const isAnswered = (shown: Pick<Shown, 'value' | 'level'>) => shown.value !== null || shown.level !== null;
+
+/** Whether an answer is the one shown: the same number, or the same level. */
+export const sameAnswer = (answer: NonNullable<Answer>, shown: Pick<Shown, 'value' | 'level'> | null): boolean =>
+  shown !== null && ('level' in answer ? answer.level === shown.level : answer.value === shown.value);
+
+/**
+ * What "Done" keeps of an open row: its change; with none, the default or the last value it shows; undefined when there
+ * is nothing to store, as the row's answer is stored already or it has none.
+ */
+export function keptOf(shown: Shown, change: Answer | undefined): Answer | undefined {
+  if (change !== undefined) return change;
+  const { hint } = shown;
+  if (isAnswered(shown) || !hint) return undefined;
+  if (hint.level !== null) return { level: hint.level };
+  return hint.value === null ? undefined : { value: hint.value };
+}
 
 /** What a row's button says: the answer, or what a day with nothing logged shows; each null when there is none. */
 export interface Said {

@@ -43,6 +43,8 @@ test('Water after Coffee: once Coffee has a +1, "Next: Water" takes the focus to
   await expect(water).toHaveClass(/is-open/);
   await expect.poll(() => water.evaluate((n) => n.contains(document.activeElement))).toBe(true);
   await water.getByRole('textbox').fill('2');
+  await expect(next).toBeVisible(); // shown, not stored: Water still waits
+  await page.keyboard.press('Enter');
   await expect(next).toHaveCount(0);
 });
 

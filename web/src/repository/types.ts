@@ -81,9 +81,17 @@ export interface LoggedDay {
 
 /**
  * A value to save for one metric: a number (a yes/no's 1 or 0), a level by its id, or null to clear what the day
- * holds for it. A +1 metric's number is the day's total: the difference is saved as a hand correction.
+ * holds for it. A +1 metric's number is the day's total: taking back its newest taps when that leaves it, and otherwise
+ * a hand correction of the difference.
  */
 export type Answer = { value: number } | { level: string } | null;
+
+/** What a "Clear" took back: every row deleted at that instant. Its Undo hands it back to the repository. */
+export interface Cleared {
+  day: Day;
+  metric: string;
+  at: Instant;
+}
 
 /** A timeline event. Its id is text: a UUID in the data model (ADR 0013). */
 export interface TimelineEvent {
@@ -324,10 +332,15 @@ export interface Repository {
    */
   tap(day: string, metricId: string): Promise<LoggedDay>;
   /**
-   * Take back the day's newest +1 made since its newest hand correction (a soft delete); with none, nothing changes.
-   * Answers with the day as stored, or null when it holds nothing.
+   * Take back all that `day` holds for a metric (a soft delete). Answers with the day as stored, null when it holds
+   * nothing, and with what `undoClear` needs to bring back exactly those rows (null when there was nothing to clear).
    */
-  undoTap(day: string, metricId: string): Promise<LoggedDay | null>;
+  clearValue(day: string, metricId: string): Promise<{ saved: LoggedDay | null; cleared: Cleared | null }>;
+  /**
+   * The Undo of a clear: its rows come back as they were, a tap with its time and a value with its own version. Refused
+   * once the metric has another answer that day. Answers with the day as stored.
+   */
+  undoClear(cleared: Cleared): Promise<LoggedDay>;
   /**
    * Delete a day as the Log shows it: the values and +1 taps of the metrics still in use. An archived or deleted
    * metric's values that day stay, so restoring it brings every one of them back.
@@ -336,8 +349,8 @@ export interface Repository {
 
   /**
    * The days on which something was logged that same day, oldest first: what the logging streak counts (ADR 0021).
-   * `saveValues`, `tap`, `undoTap` and `deleteDay` keep it, in their own transaction and only for the user's today: the
-   * first thing logged adds the day, and taking everything back that same day removes it. Filling in or deleting a
+   * `saveValues`, `tap`, `clearValue`, `undoClear` and `deleteDay` keep it, in their own transaction and only for the
+   * user's today: the first thing logged adds the day, and taking everything back that same day removes it. Filling in or deleting a
    * past day changes nothing here.
    */
   getSameDayLogs(): Promise<Day[]>;

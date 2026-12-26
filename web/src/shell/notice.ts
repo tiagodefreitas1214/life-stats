@@ -1,5 +1,6 @@
 // The one short message at the bottom of the page after something was done at once instead of asked about first
-// (archiving or deleting a metric, Clarification h): what happened, in words, and Undo. The next message replaces it;
+// (archiving or deleting a metric, Clarification h), or after a row of the Log closed with something not stored: what
+// happened, in words, and Undo, or "Recover". The next message replaces it;
 // it goes on its own after NOTICE_MS unless the pointer or the focus is on it (NoticeBar). No DOM.
 import type { Piece } from '../editor/entries';
 import { t } from '../i18n';
@@ -8,8 +9,8 @@ export interface Notice {
   /** Counts the messages, so a new one with the same words is still new. */
   id: number;
   words: Piece[];
-  /** What Undo does, or null when there is nothing to undo. */
-  undo: { label: string; run: () => Promise<void> } | null;
+  /** What its button does and its whole name, and its word when it isn't "Undo"; null when there is nothing to undo. */
+  undo: { label: string; word?: string; run: () => Promise<void> } | null;
   /** Put the focus on Undo: what had it (a card's menu) is gone. */
   focus: boolean;
 }

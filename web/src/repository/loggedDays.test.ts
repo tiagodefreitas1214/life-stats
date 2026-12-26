@@ -46,19 +46,27 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await days()).toEqual([TODAY, TOMORROW]);
     });
 
-    test('a +1 counts, and Undo +1 of the only one takes the day back', async () => {
+    test('a +1 counts, and taking the only one back takes the day back; Clear too, and its Undo brings it back', async () => {
       const coffee = draftOf((await repo.getDefinitions()).metrics.find((m) => m.metric.id === id('coffee'))!);
       const answer = { ...coffee.answer, input: 'increment', increment: 1 } as const;
       await repo.editMetric(id('coffee'), { ...coffee, answer }, { from: coffee.firstDay });
       await repo.tap(TODAY, id('coffee'));
       await repo.tap(TODAY, id('coffee'));
       expect(await days()).toEqual([TODAY]);
-      await repo.undoTap(TODAY, id('coffee'));
+      await repo.saveValues(TODAY, { [id('coffee')]: n(1) });
       expect(await days()).toEqual([TODAY]);
-      await repo.undoTap(TODAY, id('coffee'));
+      await repo.saveValues(TODAY, { [id('coffee')]: n(0) });
       expect(await days()).toEqual([]);
       await repo.tap(YESTERDAY, id('coffee'));
       expect(await days()).toEqual([]);
+      await repo.tap(TODAY, id('coffee'));
+      const { cleared } = await repo.clearValue(TODAY, id('coffee'));
+      expect(await days()).toEqual([]);
+      await repo.undoClear(cleared!);
+      expect(await days()).toEqual([TODAY]);
+      const past = await repo.clearValue(YESTERDAY, id('coffee'));
+      await repo.undoClear(past.cleared!);
+      expect(await days()).toEqual([TODAY]);
     });
 
     test('skipping doesn’t count, nor a value the metric refuses', async () => {

@@ -48,7 +48,12 @@ async function create(
 
 const buttons = (group: Locator) => group.getByRole('button').allTextContents();
 /** The buttons that answer a metric in its row, opened first where they are inside it. */
-const answers = async (page: Page, name: string) => buttons((await openRow(page, name)).getByRole('group', { name }));
+const answers = async (page: Page, name: string) => {
+  const texts = await buttons((await openRow(page, name)).getByRole('group', { name }));
+  await page.keyboard.press('Escape'); // closed, its name opens its menu again
+  await expect(card(page, name)).not.toHaveClass(/is-open/);
+  return texts;
+};
 
 test('one metric of each answer: made from the Log, then on the Log, in Stats and in Settings', async ({ page }) => {
   test.slow(); // four metrics, four screens each, then three tabs
@@ -93,7 +98,7 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats an
   await expect(await numberIn(page, 'Pages read')).toBeVisible();
   expect(await answers(page, 'Noise')).toEqual(['None', 'Low', 'Moderate', 'High']);
   expect(await answers(page, 'Calm')).toEqual(['1', '2', '3', '4', '5']);
-  await card(page, 'Calm').getByRole('button', { name: '4', exact: true }).click();
+  await (await openRow(page, 'Calm')).getByRole('button', { name: '4', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved for' })).toBeVisible();
 
   await page.reload();

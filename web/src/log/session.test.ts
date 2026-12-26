@@ -1,31 +1,40 @@
-// The open day's saving: a short wait after the last change, one save at a time, only what was touched sent, failures
-// kept for Retry, the guard against an old list of metrics, deleting, and moving between days.
+// The open day's writes: each answer at once, in the order made, one at a time, failures kept for Retry, the guard against
+// an old list of metrics, deleting, and moving between days. And the open row: what it holds is stored only by "Done",
+// and every other way of closing it says what wasn't.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loggedDay, setDefinitions } from '../data';
 import type { MemoryRepository } from '../repository/memory';
-import type { Answer, LoggedDay, Repository } from '../repository/types';
+import type { Answer, Cleared, LoggedDay, Repository } from '../repository/types';
 import { logged, memoryRepository, seedStore, versionOf, type EditableRows } from '../testing/fixtures';
 import { metricId } from '../testing/local';
 import {
-  AUTOSAVE_MS,
+  changeRow,
+  clearRow,
+  closeRow,
   deleteDay,
   flushSave,
   getDayState,
   goDay,
   isDirty,
+  isRowChanged,
   isSaving,
+  keepRow,
   loadDay,
   newDayStarted,
+  openRow,
   setDayUi,
-  setTotal,
   setValue,
   tapMetric,
-  undoTapMetric,
+  undoClear,
+  type Unsaved,
 } from './session';
 
 let repo: MemoryRepository;
 const confirm = vi.fn<(question: string) => boolean>(() => true);
 const directions: string[] = [];
+/** What the page was told: rows closed with a change, and answers cleared. */
+const lost: Unsaved[] = [];
+const cleared: [Cleared, string][] = [];
 const id = metricId;
 const n = (value: number): Answer => ({ value });
 /** A metric's typed number on a day, as the store holds it. */
@@ -38,8 +47,10 @@ beforeEach(async () => {
   seedStore({ log: await repo.getLog(), repository: repo });
   confirm.mockClear();
   confirm.mockReturnValue(true);
-  directions.length = 0;
+  directions.length = lost.length = cleared.length = 0;
   setDayUi({
+    unsaved: (x) => void lost.push(x),
+    cleared: (what, said) => void cleared.push([what, said]),
     confirm,
     present: (apply, direction) => {
       directions.push(direction);
@@ -53,62 +64,64 @@ afterEach(async () => {
   await flushSave(); // nothing left running into the next test
 });
 
-test('a change is saved a moment after the last one, so quick changes make one save of only what was touched', async () => {
+test('an answer is written at once, alone, and stays on its row until the store has it', async () => {
   const save = vi.spyOn(repo, 'saveValues');
   setValue(id('sleep'), n(7));
-  expect(getDayState().status).toEqual({ kind: 'saving' });
-  await vi.advanceTimersByTimeAsync(AUTOSAVE_MS / 2);
-  setValue(id('sleep'), n(7.5));
-  await vi.advanceTimersByTimeAsync(AUTOSAVE_MS - 1);
-  expect(save).not.toHaveBeenCalled();
-  await vi.advanceTimersByTimeAsync(1);
   expect(save).toHaveBeenCalledTimes(1);
-  expect(save.mock.calls[0]).toEqual(['2026-12-08', { [id('sleep')]: n(7.5) }]);
-  await vi.waitFor(() => expect(getDayState().status.kind).toBe('saved'));
-  expect(getDayState()).toMatchObject({ dirty: false, retry: false, draft: {}, status: { day: '2026-12-08' } });
-  expect(held('2026-12-08', 'sleep')).toBe(7.5);
+  expect(save.mock.calls[0]).toEqual(['2026-12-08', { [id('sleep')]: n(7) }]);
+  expect(getDayState()).toMatchObject({ draft: { [id('sleep')]: n(7) }, status: { kind: 'saving' } });
+  expect(isSaving()).toBe(true);
+  expect(await flushSave()).toBe(true);
+  expect(isSaving()).toBe(false);
+  expect(getDayState()).toMatchObject({ writes: [], retry: false, draft: {}, last: id('sleep') });
+  expect(getDayState().status).toMatchObject({ kind: 'saved', day: '2026-12-08' });
+  expect(held('2026-12-08', 'sleep')).toBe(7);
   expect(Object.keys(loggedDay('2026-12-08')?.values ?? {})).toEqual([id('sleep')]);
 });
 
-test('one save at a time: a second save waits for the first, and a change made meanwhile is kept', async () => {
+test('one write at a time: while one is being written, only the last answer of a metric waits', async () => {
   let finish: (d: LoggedDay | null) => void = () => {};
   const save = vi
     .spyOn(repo as Repository, 'saveValues')
     .mockImplementationOnce(() => new Promise<LoggedDay | null>((resolve) => (finish = resolve)));
   setValue(id('sleep'), n(6));
-  const first = flushSave();
-  expect(isSaving()).toBe(true);
-  setValue(id('sleep'), n(6.5));
-  const second = flushSave();
+  for (const v of [6.25, 6.5]) setValue(id('sleep'), n(v));
+  setValue(id('gym'), n(1));
   await vi.advanceTimersByTimeAsync(0);
   expect(save).toHaveBeenCalledTimes(1);
+  expect(getDayState().draft).toEqual({ [id('sleep')]: n(6.5), [id('gym')]: n(1) });
   finish(logged('2026-12-08', { sleep: 6 }));
-  expect(await first).toBe(true);
-  expect(await second).toBe(true);
-  expect(save).toHaveBeenCalledTimes(2);
-  expect(save.mock.calls[1]?.[1]).toEqual({ [id('sleep')]: n(6.5) });
-  expect(isSaving()).toBe(false);
+  expect(await flushSave()).toBe(true);
+  expect(save.mock.calls.map((c) => c[1])).toEqual([
+    { [id('sleep')]: n(6) },
+    { [id('sleep')]: n(6.5) },
+    { [id('gym')]: n(1) },
+  ]);
   expect(held('2026-12-08', 'sleep')).toBe(6.5);
 });
 
-test('a failed save keeps the changes, says why, and Retry saves them', async () => {
-  vi.spyOn(repo, 'saveValues').mockRejectedValueOnce(new Error("can't reach the tracker server"));
+test('a failed write keeps the answer, says why, and Retry writes it; a new answer takes its place', async () => {
+  const save = vi.spyOn(repo, 'saveValues').mockRejectedValueOnce(new Error('the disk is full'));
   setValue(id('gym'), n(1));
-  expect(await flushSave()).toBe(false);
-  expect(getDayState()).toMatchObject({
-    dirty: true,
-    retry: true,
-    status: { kind: 'failed', message: "can't reach the tracker server" },
-  });
+  await vi.waitFor(() => expect(getDayState().status.kind).toBe('failed'));
+  expect(getDayState()).toMatchObject({ retry: true, status: { message: 'the disk is full' } });
   expect(getDayState().draft[id('gym')]).toEqual(n(1));
+  expect(isDirty()).toBe(true);
   expect(await flushSave()).toBe(true);
-  expect(getDayState()).toMatchObject({ dirty: false, retry: false, status: { kind: 'saved' } });
+  expect(getDayState()).toMatchObject({ writes: [], retry: false, status: { kind: 'saved' } });
   expect(held('2026-12-08', 'gym')).toBe(1);
+
+  // A number the metric can't hold: the next one is written in its place, not after it.
+  setValue(id('sleep'), n(99));
+  await vi.waitFor(() => expect(getDayState().status.kind).toBe('failed'));
+  setValue(id('sleep'), n(9));
+  expect(await flushSave()).toBe(true);
+  expect(save.mock.calls.at(-1)?.[1]).toEqual({ [id('sleep')]: n(9) });
+  expect(held('2026-12-08', 'sleep')).toBe(9);
 });
 
-test('a metric archived since the page loaded is refused, and nothing is saved', async () => {
+test('a metric archived since the page loaded is refused, and says so', async () => {
   await repo.setArchived(id('coffee'), true);
-  setValue(id('sleep'), n(8));
   setValue(id('coffee'), n(2));
   expect(await flushSave()).toBe(false);
   const status = getDayState().status;
@@ -117,17 +130,17 @@ test('a metric archived since the page loaded is refused, and nothing is saved',
   expect(await repo.getLog({ from: '2026-12-08' })).toEqual([]);
 });
 
-test('deleting a day asks first, cancels its pending save and empties it', async () => {
+test('deleting a day asks first, drops what isn’t being written yet, and empties it', async () => {
   loadDay('2026-12-07');
   const save = vi.spyOn(repo, 'saveValues');
-  setValue(id('sleep'), n(6));
+  setValue(id('sleep'), n(6)); // being written already
+  setValue(id('gym'), n(1));
   await deleteDay();
   expect(confirm).toHaveBeenCalledWith('Delete everything logged for Monday, 7 December 2026?');
-  await vi.advanceTimersByTimeAsync(AUTOSAVE_MS * 2);
-  expect(save).not.toHaveBeenCalled();
+  expect(save).toHaveBeenCalledTimes(1);
   expect(await repo.getLog()).toEqual([]);
   expect(loggedDay('2026-12-07')).toBeUndefined();
-  expect(getDayState()).toMatchObject({ day: '2026-12-07', dirty: false, draft: {}, status: { kind: 'deleted' } });
+  expect(getDayState()).toMatchObject({ day: '2026-12-07', writes: [], draft: {}, status: { kind: 'deleted' } });
 });
 
 test('deleting a day keeps, in the store too, the value of a metric the Log no longer shows', async () => {
@@ -148,10 +161,14 @@ test('saying no to deleting changes nothing; a delete that fails keeps the chang
   expect(await repo.getLog()).toHaveLength(1);
 
   vi.spyOn(repo, 'deleteDay').mockRejectedValueOnce(new Error('busy'));
+  vi.spyOn(repo, 'saveValues').mockRejectedValueOnce(new Error('the disk is full'));
   setValue(id('sleep'), n(5));
+  await vi.waitFor(() => expect(getDayState().status.kind).toBe('failed'));
   await deleteDay();
-  expect(getDayState()).toMatchObject({ dirty: true, retry: true, status: { kind: 'deleteFailed', message: 'busy' } });
-  expect(await repo.getLog()).toHaveLength(1);
+  expect(getDayState()).toMatchObject({ retry: true, status: { kind: 'deleteFailed', message: 'busy' } });
+  expect(getDayState().draft[id('sleep')]).toEqual(n(5));
+  expect(await flushSave()).toBe(true);
+  expect(held('2026-12-07', 'sleep')).toBe(5);
 });
 
 test('moving to another day saves the open one first; any past day opens, a future one does not', async () => {
@@ -170,17 +187,18 @@ test('moving to another day saves the open one first; any past day opens, a futu
 test('when the open day cannot be saved, moving away asks; keeping the changes stays on the day', async () => {
   vi.spyOn(repo, 'saveValues').mockRejectedValue(new Error('offline'));
   setValue(id('sleep'), n(9));
+  await flushSave();
   confirm.mockReturnValueOnce(false);
   expect(await goDay('2026-12-07')).toBe(false);
   expect(confirm).toHaveBeenCalledWith("Changes for Tuesday, 8 December 2026 couldn't be saved. Discard them?");
-  expect(getDayState()).toMatchObject({ day: '2026-12-08', dirty: true });
+  expect(getDayState()).toMatchObject({ day: '2026-12-08', draft: { [id('sleep')]: n(9) } });
 
   expect(await goDay('2026-12-07')).toBe(true); // this time they are thrown away
-  expect(getDayState()).toMatchObject({ day: '2026-12-07', dirty: false });
+  expect(getDayState()).toMatchObject({ day: '2026-12-07', writes: [], draft: {} });
   vi.mocked(repo.saveValues).mockRestore();
 });
 
-test('a new day opens by itself when the page stayed open on the old one with nothing unsaved', () => {
+test('a new day opens by itself when the page stayed open on the old one with nothing left to store', async () => {
   newDayStarted('2026-12-08', '2026-12-09');
   expect(getDayState().day).toBe('2026-12-09');
 
@@ -190,9 +208,164 @@ test('a new day opens by itself when the page stayed open on the old one with no
 
   loadDay('2026-12-10');
   setValue(id('sleep'), n(6));
-  const loads = getDayState().loads;
+  const { loads } = getDayState();
   newDayStarted('2026-12-10', '2026-12-11');
-  expect(getDayState()).toMatchObject({ day: '2026-12-10', loads }); // unsaved changes stay
+  expect(getDayState()).toMatchObject({ day: '2026-12-10', loads }); // still being written
+  await flushSave();
+
+  // A number typed at midnight and not kept yet stays, with its row; one only open doesn't hold the day.
+  openRow(id('sleep'));
+  changeRow(n(7));
+  newDayStarted('2026-12-10', '2026-12-11');
+  expect(getDayState()).toMatchObject({ day: '2026-12-10', loads, row: { metric: id('sleep'), change: n(7) } });
+  closeRow();
+  openRow(id('sleep'));
+  newDayStarted('2026-12-10', '2026-12-11');
+  expect(getDayState()).toMatchObject({ day: '2026-12-11', row: null });
+});
+
+describe('an open row', () => {
+  const sleep = id('sleep');
+  const row = () => getDayState().row;
+
+  test('what it holds is only shown: nothing is written, and leaving the page asks first', async () => {
+    const save = vi.spyOn(repo, 'saveValues');
+    openRow(sleep);
+    expect([isRowChanged(), isDirty()]).toEqual([false, false]);
+    for (const v of [6, 6.5, 7]) changeRow(n(v));
+    expect(row()).toEqual({ metric: sleep, change: n(7) });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await flushSave()).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+    expect([isRowChanged(), isDirty(), getDayState().draft]).toEqual([true, false, {}]);
+  });
+
+  test('Done stores it and closes; with nothing in it, it only closes', async () => {
+    openRow(sleep);
+    changeRow(n(7.5));
+    keepRow();
+    expect(row()).toBeNull();
+    await flushSave();
+    expect(held('2026-12-08', 'sleep')).toBe(7.5);
+    openRow(id('screen'));
+    keepRow();
+    expect(row()).toBeNull();
+    await flushSave();
+    expect(Object.keys(loggedDay('2026-12-08')!.values)).toEqual([sleep]);
+    expect(lost).toEqual([]);
+  });
+
+  test('Done keeps a default, or the last value, for the day; closing doesn’t', async () => {
+    await repo.saveValues('2026-12-07', { [id('screen')]: n(3.75) });
+    seedStore({
+      define: (rows) => void (versionOf(rows, 'screen').when_blank = 'last'),
+      log: await repo.getLog(),
+      repository: repo,
+    });
+    loadDay('2026-12-08');
+    for (const key of ['screen', 'coffee', 'anger']) {
+      openRow(id(key));
+      closeRow();
+    }
+    await flushSave();
+    expect(loggedDay('2026-12-08')).toBeUndefined();
+    for (const key of ['screen', 'coffee', 'anger']) {
+      openRow(id(key));
+      keepRow();
+    }
+    await flushSave();
+    expect([held('2026-12-08', 'screen'), held('2026-12-08', 'coffee')]).toEqual([3.75, 0]);
+    expect(loggedDay('2026-12-08')?.values[id('anger')]?.level_id).toBeTruthy();
+    expect(lost).toEqual([]);
+  });
+
+  // Every way out but Done: what each does, and the day or the row it leaves open.
+  const WAYS: [string, () => unknown][] = [
+    ['closing it', closeRow],
+    ['opening another row', () => openRow(id('coffee'))],
+    ['going to another day', () => goDay('2026-12-07')],
+  ];
+  for (const [way, leave] of WAYS) {
+    test(`${way} with a change stores nothing and says what wasn’t; with none it says nothing`, async () => {
+      openRow(sleep);
+      changeRow(n(6.25));
+      await leave();
+      expect(row()?.metric).not.toBe(sleep);
+      expect(lost).toEqual([{ day: '2026-12-08', metric: sleep, answer: n(6.25), said: '6.25 h' }]);
+      await flushSave();
+      expect(held('2026-12-08', 'sleep')).toBeUndefined();
+      expect(isRowChanged()).toBe(false);
+
+      closeRow();
+      await goDay('2026-12-08');
+      lost.length = 0;
+      openRow(sleep);
+      await leave();
+      expect(lost).toEqual([]);
+    });
+  }
+
+  test('a number moved back to what is stored, or to the default shown, is no change; an emptied one is', async () => {
+    setValue(sleep, n(7));
+    await flushSave();
+    openRow(sleep);
+    changeRow(n(8));
+    changeRow(n(7));
+    expect(isRowChanged()).toBe(false);
+    openRow(id('coffee')); // 0 when nothing is logged
+    changeRow(n(1));
+    changeRow(n(0));
+    closeRow();
+    openRow(id('screen'));
+    changeRow(n(1));
+    changeRow(null); // emptied again, with nothing stored
+    closeRow();
+    expect(lost).toEqual([]);
+    openRow(sleep);
+    changeRow(null);
+    closeRow();
+    expect(lost).toEqual([{ day: '2026-12-08', metric: sleep, answer: null, said: '7 h' }]);
+  });
+
+  test('a change put back in the row is still not stored, and Done stores it', async () => {
+    openRow(sleep, n(6.25));
+    expect(row()).toEqual({ metric: sleep, change: n(6.25) });
+    openRow(sleep); // open already: it keeps what it holds
+    expect(row()).toEqual({ metric: sleep, change: n(6.25) });
+    await flushSave();
+    expect(loggedDay('2026-12-08')).toBeUndefined();
+    keepRow();
+    await flushSave();
+    expect(held('2026-12-08', 'sleep')).toBe(6.25);
+  });
+
+  test('Clear takes back what is stored at once, whatever the row holds, and its Undo brings it back', async () => {
+    loadDay('2026-12-07');
+    openRow(sleep);
+    changeRow(n(5));
+    clearRow();
+    expect(row()).toBeNull();
+    expect(getDayState().draft).toEqual({ [sleep]: null });
+    await flushSave();
+    expect(loggedDay('2026-12-07')).toBeUndefined();
+    expect(lost).toEqual([]);
+    expect(cleared).toHaveLength(1);
+    expect(cleared[0]![1]).toBe('7 h');
+    await goDay('2026-12-08'); // its day may not be the open one any more
+    await undoClear(cleared[0]![0]);
+    expect(held('2026-12-07', 'sleep')).toBe(7);
+    await expect(undoClear(cleared[0]![0])).rejects.toThrow('another answer');
+  });
+
+  test('Done on a stored number that was emptied is a Clear, with its Undo', async () => {
+    loadDay('2026-12-07');
+    openRow(sleep);
+    changeRow(null);
+    keepRow();
+    await flushSave();
+    expect(loggedDay('2026-12-07')).toBeUndefined();
+    expect(cleared.map(([, said]) => said)).toEqual(['7 h']);
+  });
 });
 
 describe('a metric counted with +1', () => {
@@ -208,7 +381,7 @@ describe('a metric counted with +1', () => {
     seedStore({ define: plusOne, repository: repo });
     most = 0;
     let running = 0;
-    for (const name of ['saveValues', 'tap', 'undoTap'] as const) {
+    for (const name of ['saveValues', 'tap', 'clearValue', 'undoClear'] as const) {
       const real = repo[name].bind(repo) as (...a: unknown[]) => Promise<unknown>;
       (repo as unknown as Record<string, unknown>)[name] = async (...a: unknown[]) => {
         most = Math.max(most, ++running);
@@ -222,41 +395,65 @@ describe('a metric counted with +1', () => {
     loadDay('2026-12-08');
   });
 
-  test('taps, Undo +1 and a typed total are written in the order made, one at a time, never beside a save', async () => {
+  /** The metric's rows as stored, oldest first: what each adds and when it was made, deleted ones left out. */
+  const rows = () =>
+    (repo.rows().get('metric_increments') ?? [])
+      .filter((r) => r.deleted_at === null)
+      .map((r) => [r.amount, r.created_at]);
+
+  test('quick taps, a total and another metric are written in the order made, one at a time', async () => {
     for (let i = 0; i < 10; i++) tapMetric(id('coffee'));
     setValue(id('sleep'), n(7));
-    void flushSave();
     for (let i = 0; i < 10; i++) tapMetric(id('coffee'));
     expect(isDirty()).toBe(true);
     expect(await flushSave()).toBe(true);
     expect(total('2026-12-08')).toBe(20);
     expect(held('2026-12-08', 'sleep')).toBe(7);
     expect(most).toBe(1);
-    expect(getDayState()).toMatchObject({ draft: {}, writes: [], typing: {}, status: { kind: 'saved' } });
-    // A total typed just before a tap is written before it; Undo +1 then takes back only that tap.
-    setTotal(id('coffee'), n(5));
+    expect(getDayState()).toMatchObject({ draft: {}, writes: [], status: { kind: 'saved' } });
+    // A total kept just before a tap is written before it.
+    setValue(id('coffee'), n(5));
     tapMetric(id('coffee'));
     expect(getDayState().writes.map((w) => w.kind)).toEqual(['set', 'tap']);
     await flushSave();
     expect(total('2026-12-08')).toBe(6);
-    undoTapMetric(id('coffee'));
-    undoTapMetric(id('coffee')); // nothing left to take back: the correction stands
-    await flushSave();
-    expect(total('2026-12-08')).toBe(5);
-    expect(getDayState().draft).toEqual({});
   });
 
-  test('a total typed waits until the typing stops, and is one correction', async () => {
-    const save = vi.spyOn(repo, 'saveValues');
-    setTotal(id('coffee'), n(1));
-    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS / 2);
-    setTotal(id('coffee'), n(12));
-    expect(getDayState().typing).toEqual({ [id('coffee')]: n(12) });
-    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
-    await vi.waitFor(() => expect(getDayState().status.kind).toBe('saved'));
-    expect(save).toHaveBeenCalledTimes(1);
-    expect(save.mock.calls[0]).toEqual(['2026-12-08', { [id('coffee')]: n(12) }]);
-    expect(total('2026-12-08')).toBe(12);
+  test('quick taps, a correction, more taps, and one too many taken back: the taps that stay keep their times', async () => {
+    for (let i = 0; i < 3; i++) tapMetric(id('coffee'));
+    openRow(id('coffee'));
+    changeRow(n(7));
+    keepRow();
+    for (let i = 0; i < 4; i++) tapMetric(id('coffee'));
+    await flushSave();
+    const all = rows();
+    expect(all.map(([amount]) => amount)).toEqual([1, 1, 1, 4, 1, 1, 1, 1]);
+    // The total, −, Done.
+    openRow(id('coffee'));
+    changeRow(n(10));
+    keepRow();
+    await flushSave();
+    expect(total('2026-12-08')).toBe(10);
+    expect(rows()).toEqual(all.slice(0, -1));
+  });
+
+  test('Done on a total never touched stores its 0; every tap taken back leaves the day with nothing logged', async () => {
+    openRow(id('coffee'));
+    keepRow();
+    await flushSave();
+    expect(rows().map(([amount]) => amount)).toEqual([0]);
+    clearRow(); // no row open: nothing happens
+    openRow(id('coffee'));
+    clearRow();
+    tapMetric(id('coffee'));
+    tapMetric(id('coffee'));
+    await flushSave();
+    expect(total('2026-12-08')).toBe(2);
+    openRow(id('coffee'));
+    changeRow(n(0));
+    keepRow();
+    await flushSave();
+    expect(loggedDay('2026-12-08')).toBeUndefined();
   });
 
   test('a write that fails waits with the ones after it, says why, and Retry writes them in order', async () => {
@@ -286,7 +483,7 @@ describe('a metric counted with +1', () => {
     expect(await goDay('2026-12-07')).toBe(false);
     expect(getDayState()).toMatchObject({ day: '2026-12-08', writes: [{ kind: 'tap' }] });
     expect(await goDay('2026-12-07')).toBe(true);
-    expect(getDayState()).toMatchObject({ day: '2026-12-07', writes: [], typing: {} });
+    expect(getDayState()).toMatchObject({ day: '2026-12-07', writes: [], draft: {} });
     expect(isDirty()).toBe(false);
     expect(loggedDay('2026-12-08')).toBeUndefined();
   });

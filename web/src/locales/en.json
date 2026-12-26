@@ -812,9 +812,7 @@
     "addStep": "Add {{step}}: {{metric}}",
     "change": "{{answer}}, change it: {{metric}}",
     "byDefault": "{{answer}} unless you answer: {{metric}}",
-    "keep": "Keep {{answer}}: {{metric}}",
-    "done": "{{answer}}, close: {{metric}}",
-    "close": "Close: {{metric}}",
+    "close": "Close",
     "finished": "Done",
     "doneWith": "Done, {{answer}}: {{metric}}",
     "doneKeeping": "Done, keep {{answer}}: {{metric}}",
@@ -823,7 +821,7 @@
     "limitMark": "limit {{v}}",
     "quick": "Your usual values",
     "from": "from {{date}}",
-    "keepFrom": "Last logged on {{date}}. Press the check if it is still right, or pick another.",
+    "keepFrom": "Last logged on {{date}}. Press the same one if it is still right, or pick another.",
     "keepFromDone": "Last logged on {{date}}. Press Done if it is still right, or type a new one.",
     "up": "up",
     "down": "down",
@@ -888,7 +886,9 @@
     "levelDays_one": "{{name}} {{count}} day in {{of}}",
     "levelDays_other": "{{name}} {{count}} days in {{of}}",
     "aboveDays_one": "Above {{name}} {{count}} day in {{of}}",
-    "aboveDays_other": "Above {{name}} {{count}} days in {{of}}"
+    "aboveDays_other": "Above {{name}} {{count}} days in {{of}}",
+    "closeNamed": "Close: {{metric}}",
+    "clearNamed": "Clear: {{metric}}"
   },
   "log": {
     "done": "Done",
@@ -914,7 +914,6 @@
     "increase": "Increase {{name}}",
     "tapFull": "Already at the highest, {{max}}",
     "tapsPending": "Taps still being saved",
-    "undoTapLabel": "Undo the last +{{step}} of {{name}}",
     "retired": "No longer offered",
     "otherVersion": "Logged when it was measured another way",
     "outOfRange": "Outside its limits, and still counted",
@@ -999,7 +998,15 @@
       "archived": "See the archived ones",
       "deleted": "See the deleted ones",
       "list": "This list has nothing to log on this day."
-    }
+    },
+    "recover": "Recover",
+    "recoverLabel": "Recover {{answer}} in {{name}}",
+    "notKept": "{{answer}} wasn’t saved in {{name}}",
+    "notCleared": "{{answer}} wasn’t cleared in {{name}}",
+    "cantRecover": "{{answer}} can’t go back in {{name}}: the metric changed since",
+    "cleared": "{{answer}} was cleared in {{name}}",
+    "undoClear": "Undo: {{answer}} back in {{name}}",
+    "clearUndone": "{{answer}} is back in {{name}}"
   },
   "timeline": {
     "heading": "Timeline Events",

@@ -8,14 +8,14 @@ import { useId, useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { MetricRow } from '../log/MetricRow';
-import { cardOf, howAnswered, opensInRow, shownOf } from '../log/model';
+import { cardOf, howAnswered, opensInRow } from '../log/model';
+import { useTrial } from '../log/useTrial';
 import type { MetricDef } from '../metrics/defs';
 import { readDays } from '../metrics/reading';
 import { LEVELS, MAX_DECIMALS, MAX_UNIT } from '../metrics/validate';
 import { newId } from '../model/ids';
 import type { Day } from '../model/types';
 import { IconButton } from '../parts/Button';
-import type { Answer } from '../repository/types';
 import { Choice, Field, FieldProblems, inputId, TextBox, type Problems } from './fields';
 import {
   ANSWERS,
@@ -158,23 +158,12 @@ function YesNoHelp() {
 
 /** How a metric not saved yet is answered on the Log: it can be pressed and typed in, and nothing is stored. */
 export function TryControl({ def, today }: { def: MetricDef; today: Day }) {
-  const [answer, setAnswer] = useState<Answer | undefined>(undefined);
-  const [open, setOpen] = useState<boolean | null>(null);
   const card = cardOf(def, today, readDays(def, today, today, new Map(), today)[0]);
-  if (!card) return null;
-  const draft = answer === undefined ? {} : { [def.metric.id]: answer };
-  return (
-    <MetricRow
-      card={card}
-      shown={shownOf(card, draft)}
-      touched={answer !== undefined}
-      line={null}
-      // What opens in the row starts open here: it is what the question looks like.
-      open={open ?? opensInRow(howAnswered(card))}
-      onOpen={setOpen}
-      onChange={setAnswer}
-    />
-  );
+  // What opens in the row starts open here: it is what the question looks like.
+  const trial = useTrial(card, !!card && opensInRow(howAnswered(card)));
+  if (!card || !trial) return null;
+  const { shown, touched, open, clearable, acts } = trial;
+  return <MetricRow {...{ card, shown, touched, open, clearable, acts }} line={null} />;
 }
 
 interface DetailsProps {

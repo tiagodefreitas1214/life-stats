@@ -2,8 +2,9 @@
 // at its start; its name, which opens its menu; under it how its goal goes in words, on one line or on as many as
 // they need; and at its end the button that answers it. What the button opens is a panel across the row, one row at a
 // time. Under it, only where there is something to do besides: Resume on a paused day, Ask again on a skipped one, and
-// "Next: Journal" once it is answered. It never says that it wasn't answered. It draws what it is given, so the Log (from the store and the open day's
-// draft) and the creator's preview (from a definition not saved yet) show the same row.
+// "Next: Journal" once it is answered. It never says that it wasn't answered. While it is open, its name closes it, and
+// so do Esc and the button at its end, storing nothing; Enter and Ctrl+S are its Done. It draws what it is given, so the
+// Log (from the store and the session) and the creator's preview (from a definition not saved yet) show the same row.
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
 import { GoalRing, ringSign, SmallDrawing } from '../components/Ring';
@@ -14,12 +15,12 @@ import { UiIcon } from '../icons/UiIcon';
 import { isImportant } from '../metrics/defs';
 import type { ReadingMark } from '../metrics/reading';
 import { Button } from '../parts/Button';
-import type { Answer } from '../repository/types';
 import { named } from '../shell/notice';
 import { finePointer, shortDate } from '../util';
-import { Clear, FIRST, lineInPanel, RowEnd, RowPanel, type AnswerProps } from './answers';
+import { lineInPanel, RowEnd, RowPanel, type AnswerProps, type RowActs, type TapControl } from './answers';
 import { lineText, type RowLine } from './line';
-import { howAnswered, type Card, type Shown, type TapControl } from './model';
+import { howAnswered, type Card, type Shown } from './model';
+import { FIRST } from './showCard';
 
 export interface MetricRowProps {
   card: Card;
@@ -28,10 +29,12 @@ export interface MetricRowProps {
   touched: boolean;
   /** Its ring and the line under its name; null leaves only the answer, for the creator's "try it". */
   line: RowLine | null;
-  onChange: (answer: Answer) => void;
-  /** Whether its answer is open, and how to open or close it: one row at a time, so whoever draws the rows knows. */
+  /** Whether it is open: one row at a time, so whoever draws the rows knows. */
   open: boolean;
-  onOpen: (open: boolean) => void;
+  /** Something is stored for the day. */
+  clearable: boolean;
+  /** What its controls ask for. */
+  acts: RowActs;
   /** The user's usual values, for an amount that is typed. */
   quick?: readonly number[];
   /** The row's id on the page; the Log's is 'card-' and the metric's id. */
@@ -40,7 +43,7 @@ export interface MetricRowProps {
   menu?: (name: ReactNode, head: ReactNode, tooltip: string) => ReactNode;
   /** Open it in Stats, by its ring or its small drawing; without it they are only drawings. */
   onStats?: () => void;
-  /** A +1 metric on the Log: its taps not written yet, and what +1 and Undo +1 do. */
+  /** A +1 metric on the Log: its taps not written yet, and what +1 does. */
   tapping?: TapControl;
   /** Its colour as CSS, in place of the metric's: the preview's, for a category not saved yet. */
   color?: string;
@@ -55,7 +58,7 @@ export interface MetricRowProps {
 }
 
 export function MetricRow(p: MetricRowProps) {
-  const { card, shown, touched, line, open, onOpen, onChange, menu, paused, skipped, next } = p;
+  const { card, shown, touched, line, open, acts, menu, paused, skipped, next } = p;
   const m = card.def.metric;
   const root = useRef<HTMLDivElement>(null);
   /** The row was closed from inside it, or answered with one press: the focus goes back to its button. */
@@ -82,30 +85,45 @@ export function MetricRow(p: MetricRowProps) {
     opener?.focus({ preventScroll: true });
   });
 
-  const close = () => {
-    refocus.current = true;
-    onOpen(false);
-  };
+  /** From inside the row, whatever closes it gives the focus back to its button. */
+  const inside =
+    <A extends unknown[]>(act: (...args: A) => void) =>
+    (...args: A) => {
+      refocus.current = true;
+      act(...args);
+    };
+  const close = inside(acts.close);
   const answers: AnswerProps = {
     card,
     how,
     shown,
     touched,
     open,
+    clearable: p.clearable,
     tapping: p.tapping,
-    onChange,
-    onOpen: () => onOpen(true),
-    onClose: close,
-    onPick: (answer) => {
-      onChange(answer);
-      close();
+    acts: {
+      open: acts.open,
+      change: acts.change,
+      close,
+      done: inside(acts.done),
+      // A tick or two words answer a closed row, where the focus stays or its button takes it.
+      pick: how === 'tick' || how === 'tap' ? acts.pick : inside(acts.pick),
+      clear: inside(acts.clear),
     },
   };
-  const escape = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || !open) return;
-    e.preventDefault(); // not the dialog's around a preview
-    e.stopPropagation();
-    close();
+  const keys = (e: KeyboardEvent) => {
+    if (!open) return;
+    if (e.key === 'Escape') {
+      e.preventDefault(); // not the dialog's around a preview
+      e.stopPropagation();
+      close();
+    } else if (
+      (e.key === 'Enter' && e.target instanceof HTMLInputElement) ||
+      ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's')
+    ) {
+      e.preventDefault();
+      answers.acts.done();
+    }
   };
 
   const name = (
@@ -122,8 +140,7 @@ export function MetricRow(p: MetricRowProps) {
   const says = line ? (
     <Line line={line} instead={state} from={keptFrom && t('row.from', { date: shortDate(keptFrom) })} />
   ) : null;
-  // Open, a typed amount has how its goal goes beside its number, so what it asks takes the line's place under its name
-  // (or, for a +1 metric, a place beside its Clear: the end of its row stays as it is).
+  // Open, a typed amount has how its goal goes beside its number, so what it asks takes the line's place under its name.
   const below = open && lineInPanel(how, ring);
   const question = m.hint ? (
     <p className="question" data-user-text>
@@ -137,13 +154,17 @@ export function MetricRow(p: MetricRowProps) {
       data-how={how}
       id={p.id}
       style={p.color ? { '--cat': p.color } : metricVars(card.def)}
-      onKeyDown={escape}
+      onKeyDown={keys}
     >
       {line ? (
         <>
           <Place line={line} def={card.def} onStats={p.onStats} />
           <div className="words">
-            {menu ? (
+            {open ? (
+              <button type="button" className="namebtn" title={t('row.closeNamed', { metric: m.name })} onClick={close}>
+                {name}
+              </button>
+            ) : menu ? (
               menu(
                 name,
                 m.hint || whole ? (
@@ -157,7 +178,7 @@ export function MetricRow(p: MetricRowProps) {
             ) : (
               <div className="namebtn">{name}</div>
             )}
-            {!below ? says : how === 'tap' ? null : question}
+            {below ? question : says}
           </div>
         </>
       ) : null}
@@ -166,10 +187,7 @@ export function MetricRow(p: MetricRowProps) {
       </div>
       {open ? (
         <div className="metric-panel">
-          <div className="panel-head">
-            {below && how !== 'tap' ? null : question}
-            {how === 'tap' ? <Clear {...answers} /> : null}
-          </div>
+          {below ? null : question}
           {mark ? <p className="hint">{t(mark)}</p> : null}
           {keptFrom ? (
             <p className="hint">

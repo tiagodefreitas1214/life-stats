@@ -1,10 +1,10 @@
 // How a metric is answered on its row of the Log (design.md, "Answering on the Log"), as measured on the open day. RowEnd
-// is what the row ends in: one tap (a tick, +1), two words, or a button that opens the row, and Clear once a number is
-// open; RowPanel is what opens, across the row: a large number over its bar, a number to type between − and +, or a
-// button for each value, or a tile for each level and each of two words. Each shows what `shown` holds and reports an answer through `onChange`; saving is the
-// session's job. A default or a kept last value is only shown: Done (or the check) keeps it for the day, and nothing is
-// stored before that.
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+// is what the row ends in: one tap (a tick, +1), two words, or a button that opens the row, and closes it; RowPanel is
+// what opens, across the row: a large number over its bar, a number to type between − and +, or a button for each value,
+// or a tile for each level and each of two words. Each shows what `shown` holds and says what was pressed through its
+// `RowActs`: what is moved, stepped or typed is only shown until Done; one press on a value, a level or a word is an
+// answer. What becomes of either is for whoever draws the row (the session on the Log, a trial in the creator).
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n';
 import type { Ring } from '../metrics/ring';
 import type { MetricVersionRow } from '../model/types';
@@ -21,7 +21,6 @@ import {
   answerWords,
   clamp,
   digitsOf,
-  isAnswered,
   ratingValues,
   readout,
   readoutEnds,
@@ -36,8 +35,28 @@ import {
   type Card,
   type HowAnswered,
   type Shown,
-  type TapControl,
 } from './model';
+
+/** What a row can be told (design.md, "Saving with Done"). */
+export interface RowActs {
+  open: () => void;
+  /** Close it without storing what it holds. */
+  close: () => void;
+  /** It shows another answer, not stored. Null once emptied. */
+  change: (answer: Answer) => void;
+  /** "Done": store what it holds, and close it. */
+  done: () => void;
+  /** An answer that says all there is to say in one press: stored at once, and the row closes. Null takes it back. */
+  pick: (answer: Answer) => void;
+  /** Take back what is stored, and close. */
+  clear: () => void;
+}
+
+/** A +1 metric on the Log: its taps still being written, and what "+1" does. */
+export interface TapControl {
+  pending: number;
+  onTap: () => void;
+}
 
 export interface AnswerProps {
   card: Card;
@@ -46,43 +65,32 @@ export interface AnswerProps {
   /** True once the day's answer was touched: what it said before no longer applies. */
   touched: boolean;
   open: boolean;
-  onOpen: () => void;
-  /** Close the row, the focus back on its button. */
-  onClose: () => void;
-  onChange: (answer: Answer) => void;
-  /** An answer that says all there is to say (a word, a level, one of a few values): the row closes with it. */
-  onPick: (answer: Answer) => void;
-  /** A +1 metric on the Log: its taps not written yet, and what +1 and Undo +1 do. A preview's +1 adds to its total. */
+  /** Something is stored: "Clear" takes it back. */
+  clearable: boolean;
+  acts: RowActs;
+  /** On the Log; a preview's +1 adds to its own total. */
   tapping?: TapControl;
 }
 
 // ------------------------------------------------------------ the end of the row
 
 export function RowEnd(p: AnswerProps) {
-  const { card, how, shown, open } = p;
+  const { card, how, shown, open, acts } = p;
   const { answer, shows, spoken } = saidOf(card, shown, p.touched);
   if (how === 'tick') return <OneTap {...p} />;
-  if (how === 'tap') return <Taps {...p} />;
+  if (how === 'tap' && !open) return <Taps {...p} />;
   if (how === 'words' && answer === null && !open) return <TwoWords {...p} />;
-  const button = {
-    metric: card.def.metric.name,
-    version: card.version,
-    answer,
-    shows,
-    spoken,
-    open,
-    onClick: open ? () => keepAndClose(p) : p.onOpen,
-  };
-  // An open number is in the panel, with Done under it: here is what takes it back.
-  return open && clears(how) ? <Clear {...p} /> : <RowButton {...button} />;
-}
-
-/** The check of an open row, and Done. What a day with nothing logged shows (a default, the last value) is kept for this day. */
-function keepAndClose({ shown, onPick, onClose }: AnswerProps) {
-  const { hint } = shown;
-  if (isAnswered(shown) || !hint) return onClose();
-  if (hint.level !== null) return onPick({ level: hint.level });
-  return hint.value !== null ? onPick({ value: hint.value }) : onClose();
+  return (
+    <RowButton
+      metric={card.def.metric.name}
+      version={card.version}
+      answer={answer}
+      shows={shows}
+      spoken={spoken}
+      open={open}
+      onClick={open ? acts.close : acts.open}
+    />
+  );
 }
 
 /** The room a typed number keeps while it changes, in letters: with its step's decimals, and more only once it needs it. */
@@ -96,25 +104,25 @@ function useRoom(v: MetricVersionRow, value: number): number {
 }
 
 /** One tap is a yes, another takes it back: the no of a day without one is worked out, never stored. */
-function OneTap({ card, shown, onChange }: AnswerProps) {
+function OneTap({ card, shown, acts }: AnswerProps) {
   return (
     <Tick
       on={shown.value === 1}
       label={t('row.named', { word: answerWords(card.version).yes, metric: card.def.metric.name })}
-      onChange={(on) => onChange(on ? { value: 1 } : null)}
+      onChange={(on) => acts.pick(on ? { value: 1 } : null)}
     />
   );
 }
 
 /** A yes and a no at the end of a row not answered yet, each with its word. */
-function TwoWords({ card, shown, onPick }: AnswerProps) {
+function TwoWords({ card, shown, acts }: AnswerProps) {
   const words = answerWords(card.version);
   const word = (n: 0 | 1) => (
     <Button
       aria-pressed={shown.value === n}
       className={shown.value === null && shown.hint?.value === n ? 'is-default' : undefined}
       data-user-text={(n === 1 ? words.own.yes : words.own.no) || undefined}
-      onClick={() => onPick(shown.value === n ? null : { value: n })}
+      onClick={() => acts.pick(shown.value === n ? null : { value: n })}
     >
       {n === 1 ? words.yes : words.no}
     </Button>
@@ -128,14 +136,12 @@ function TwoWords({ card, shown, onPick }: AnswerProps) {
 }
 
 /**
- * A metric counted with +1: the day's total, which opens the row to type it, and "+1" (its own step). Taps still being
- * written are never added into the total: it is always one the log holds or was asked to hold. Undo +1 takes back the
- * newest tap since the last correction, and shows while there is one. At the metric's highest value, +1 is off.
+ * A metric counted with +1: the day's total, which opens the row to correct it, and "+1" (its own step). Taps still being
+ * written are never added into the total: it is always one the log holds or was asked to hold. At the metric's highest
+ * value, +1 is off.
  */
-function Taps({ card, shown, tapping, open, onOpen, onClose, onChange }: AnswerProps) {
+function Taps({ card, shown, tapping, acts }: AnswerProps) {
   const v = card.version;
-  const name = card.def.metric.name;
-  const end = useRef<HTMLSpanElement>(null);
   const step = stepOf(v);
   const total = shown.value ?? shown.hint?.value ?? 0;
   const pending = tapping?.pending ?? 0;
@@ -143,35 +149,21 @@ function Taps({ card, shown, tapping, open, onOpen, onClose, onChange }: AnswerP
   const digits = Math.max(2, digitsOf(v.max ?? total));
   const write = (n: number) => numShort({ ...v, unit: null }, n);
   return (
-    <span className="taps" ref={end}>
-      {tapping && tapping.undoable > 0 ? (
-        <IconButton
-          icon="undo-2"
-          label={t('log.undoTapLabel', { step: fmt(step, 3), name })}
-          onClick={() => {
-            // The last tap taken back takes Undo +1 away: the focus goes to +1, not to the page.
-            if (tapping.undoable <= 1) end.current?.querySelector<HTMLElement>('.tap-add')?.focus();
-            tapping.onUndo();
-          }}
-        />
-      ) : null}
-      <TapButtons
-        metric={name}
-        version={v}
-        total={write(total)}
-        logged={shown.value !== null}
-        widest={widestAmount(v, digits, false)}
-        open={open}
-        onTotal={open ? onClose : onOpen}
-        full={full ? t('log.tapFull', { max: fmt(v.max!) }) : null}
-        saving={pending === 0 ? null : t('log.tapsPending')}
-        onAdd={() => {
-          if (full) return;
-          if (tapping) tapping.onTap();
-          else onChange({ value: clamp(tidy(total + step), v) });
-        }}
-      />
-    </span>
+    <TapButtons
+      metric={card.def.metric.name}
+      version={v}
+      total={write(total)}
+      logged={shown.value !== null}
+      widest={widestAmount(v, digits, false)}
+      onTotal={acts.open}
+      full={full ? t('log.tapFull', { max: fmt(v.max!) }) : null}
+      saving={pending === 0 ? null : t('log.tapsPending')}
+      onAdd={() => {
+        if (full) return;
+        if (tapping) tapping.onTap();
+        else acts.pick({ value: clamp(tidy(total + step), v) });
+      }}
+    />
   );
 }
 
@@ -197,15 +189,14 @@ function BarNumber(p: AnswerProps) {
 }
 
 /**
- * A number to type. While it has the focus it keeps what was typed ("7,5", "3h45"); leaving it shows the value as
- * saved ("7.5", "3 h 45"). A number past the limits is kept inside them, and a rating's moves onto its nearest step. A
- * default or a kept last value shows as its placeholder. Emptied, it takes the answer back; Enter closes the row.
+ * A number to type. While it has the focus it keeps what was typed ("7,5", "3h45"); leaving it shows the value as it
+ * would be stored ("7.5", "3 h 45"). A number past the limits is kept inside them, and a rating's moves onto its nearest
+ * step. A default or a kept last value shows as its placeholder. Emptied, Done takes the answer back.
  */
 function NumberBox({
   card,
   shown,
-  onChange,
-  onClose,
+  acts,
   text,
   nothing = '',
 }: AnswerProps & { text: (n: number) => string; /** Shown with no value and no default. */ nothing?: string }) {
@@ -227,14 +218,9 @@ function NumberBox({
         const raw = e.currentTarget.value;
         setTyped(raw);
         const n = parseNumber(raw, v);
-        onChange(n === null ? null : { value: fitted(v, n) });
+        acts.change(n === null ? null : { value: fitted(v, n) });
       }}
       onBlur={() => setTyped(null)}
-      onKeyDown={(e) => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        onClose();
-      }}
     />
   );
 }
@@ -276,36 +262,42 @@ export function RowPanel(p: PanelProps) {
 }
 
 /**
- * Closes an open number, which was saved as it changed. What a day with nothing logged shows is kept for this day, but
- * a +1's total, which its own button only opens and closes.
+ * What ends an open number: Done, which stores it, a default or the last value shown included, and closes the row; and,
+ * only when something is stored, Clear, which takes it back at once.
  */
-function Done(p: AnswerProps) {
-  const { card, shown, how, onClose } = p;
+function Finish({ card, shown, how, clearable, acts }: AnswerProps) {
   const v = card.version;
   const metric = card.def.metric.name;
   const says = (n: number) => (how === 'bar' ? readout(v, n) : numShort(v, n));
-  const kept = how === 'tap' ? null : (shown.hint?.value ?? null);
+  const kept = shown.hint?.value ?? null;
   return (
-    <Button
-      kind="calm"
-      className="row-done"
-      aria-label={
-        shown.value !== null
-          ? t('row.doneWith', { answer: says(shown.value), metric })
-          : kept !== null
-            ? t('row.doneKeeping', { answer: says(kept), metric })
-            : t('row.doneNamed', { metric })
-      }
-      onClick={() => (how === 'tap' ? onClose() : keepAndClose(p))}
-    >
-      {t('row.finished')}
-    </Button>
+    <div className="row-ends">
+      {clearable ? (
+        <Button kind="text" className="clear" aria-label={t('row.clearNamed', { metric })} onClick={acts.clear}>
+          {t('log.clear')}
+        </Button>
+      ) : null}
+      <Button
+        kind="calm"
+        className="row-done"
+        aria-label={
+          shown.value !== null
+            ? t('row.doneWith', { answer: says(shown.value), metric })
+            : kept !== null
+              ? t('row.doneKeeping', { answer: says(kept), metric })
+              : t('row.doneNamed', { metric })
+        }
+        onClick={acts.done}
+      >
+        {t('row.finished')}
+      </Button>
+    </div>
   );
 }
 
 /** − and +, one step each, from what is shown: the value, or else the default or the last one. */
 function Step({ p, dir }: { p: AnswerProps; dir: 1 | -1 }) {
-  const { card, shown, how, onChange } = p;
+  const { card, shown, how, acts } = p;
   const v = card.version;
   const name = card.def.metric.name;
   // An untouched bar moves from its middle, where its handle waits.
@@ -314,39 +306,10 @@ function Step({ p, dir }: { p: AnswerProps; dir: 1 | -1 }) {
     <IconButton
       icon={dir < 0 ? 'minus' : 'plus'}
       label={t(dir < 0 ? 'log.decrease' : 'log.increase', { name })}
-      onClick={() => onChange({ value: fitted(v, stepBy(v, from, dir)) })}
+      onClick={() => acts.change({ value: fitted(v, stepBy(v, from, dir)) })}
     />
   );
 }
-
-/** What Clear takes back: a number. A word, a level or one of a few values is taken back by pressing it again. */
-const clears = (how: HowAnswered): boolean => how === 'bar' || how === 'typed' || how === 'tap';
-
-/**
- * Takes the answer back. Its place is kept while there is nothing to clear, so what is under the finger doesn't move as
- * the first value comes. It goes with the value, so the focus goes to the control it leaves.
- */
-export function Clear(p: AnswerProps) {
-  if (!clears(p.how)) return null;
-  return (
-    <Button
-      kind="text"
-      className="clear"
-      style={{ visibility: isAnswered(p.shown) ? undefined : 'hidden' }}
-      onClick={(e) => {
-        const panel = e.currentTarget.closest('.metric');
-        p.onChange(null);
-        panel?.querySelector<HTMLElement>(FIRST)?.focus();
-      }}
-    >
-      {t('log.clear')}
-    </Button>
-  );
-}
-
-/** What takes the focus as a row opens: its bar, its number, the value chosen, or the first one. */
-export const FIRST =
-  '.metric-panel :is(input[type="range"], .figure input), .metric-panel [aria-pressed="true"], .metric-panel .picks button';
 
 /** A rating, or an amount between two limits: its number, large, over the bar, with − and + at the bar's ends. */
 function BarPanel(p: PanelProps) {
@@ -368,20 +331,20 @@ function BarPanel(p: PanelProps) {
           say={(n) => numShort(v, n) + (v.type === 'scale' ? unit : '')}
           goal={barGoal(v, p.ring)}
           onChange={(n) => {
-            // A press that doesn't move the handle of an answered bar changes nothing, so it saves nothing.
-            if (shown.value !== n) p.onChange({ value: n });
+            // A press that doesn't move the handle of an answered bar changes nothing.
+            if (shown.value !== n) p.acts.change({ value: n });
           }}
         />
         <Step p={p} dir={1} />
       </div>
-      <Done {...p} />
+      <Finish {...p} />
     </>
   );
 }
 
 /** An amount or a time, typed or stepped, with the user's usual values under it, and how its goal goes. */
 function Typed(p: PanelProps) {
-  const { card, shown, quick, onChange, ring, going } = p;
+  const { card, shown, quick, acts, ring, going } = p;
   const v = card.version;
   const unit = v.unit && !isHM(v) ? v.unit : null;
   const room = useRoom(v, shown.value ?? shown.hint?.value ?? 0);
@@ -402,7 +365,7 @@ function Typed(p: PanelProps) {
       {quick.length ? (
         <div className="quick" role="group" aria-label={t('row.quick')}>
           {quick.map((n) => (
-            <Button key={n} aria-pressed={shown.value === n} data-user-text onClick={() => onChange({ value: n })}>
+            <Button key={n} aria-pressed={shown.value === n} data-user-text onClick={() => acts.change({ value: n })}>
               {numShort(v, n)}
             </Button>
           ))}
@@ -414,7 +377,7 @@ function Typed(p: PanelProps) {
           {going}
         </div>
       ) : null}
-      <Done {...p} />
+      <Finish {...p} />
     </>
   );
 }
@@ -437,7 +400,7 @@ function Going({ ring }: { ring: Ring }) {
 }
 
 /** One button per value of a rating with few of them; a value logged on another range shows beside them, marked. */
-function Values({ card, shown, onPick }: AnswerProps) {
+function Values({ card, shown, acts }: AnswerProps) {
   const numbers = ratingValues(card.version);
   const off = shown.value !== null && !numbers.includes(shown.value) ? shown.value : null;
   return (
@@ -448,7 +411,7 @@ function Values({ card, shown, onPick }: AnswerProps) {
           className="btn-round"
           data-value={String(n)}
           aria-pressed={shown.value === n}
-          onClick={() => onPick(shown.value === n ? null : { value: n })}
+          onClick={() => acts.pick(shown.value === n ? null : { value: n })}
         >
           {fmt(n)}
         </Button>
@@ -466,7 +429,7 @@ function Values({ card, shown, onPick }: AnswerProps) {
  * A tile per level in use that day, sent by its id, its circle fuller the further it is from the first one. A retired
  * level the day was logged with stays, marked.
  */
-function Levels({ card, shown, onPick }: AnswerProps) {
+function Levels({ card, shown, acts }: AnswerProps) {
   const last = Math.max(1, card.levels.length - 1);
   return (
     <Tiles label={card.def.metric.name}>
@@ -482,7 +445,7 @@ function Levels({ card, shown, onPick }: AnswerProps) {
             on={shown.level === l.id}
             byDefault={shown.level === null && shown.hint?.level === l.id}
             retired={retired}
-            onPick={() => onPick(shown.level === l.id ? null : { level: l.id })}
+            onPick={() => acts.pick(shown.level === l.id ? null : { level: l.id })}
           />
         );
       })}
@@ -491,7 +454,7 @@ function Levels({ card, shown, onPick }: AnswerProps) {
 }
 
 /** The two words of a yes or no, in the order the closed row has them; what a blank day counts as is in quiet text. */
-function WordTiles({ card, shown, onPick }: AnswerProps) {
+function WordTiles({ card, shown, acts }: AnswerProps) {
   const words = answerWords(card.version);
   const signs = wordSigns(card);
   const tile = (n: 0 | 1) => (
@@ -500,7 +463,7 @@ function WordTiles({ card, shown, onPick }: AnswerProps) {
       name={n === 1 ? words.yes : words.no}
       on={shown.value === n}
       byDefault={shown.value === null && shown.hint?.value === n}
-      onPick={() => onPick(shown.value === n ? null : { value: n })}
+      onPick={() => acts.pick(shown.value === n ? null : { value: n })}
     />
   );
   return (

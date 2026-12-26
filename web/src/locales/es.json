@@ -812,9 +812,7 @@
     "addStep": "Añadir {{step}}: {{metric}}",
     "change": "{{answer}}, cambiarlo: {{metric}}",
     "byDefault": "{{answer}} si no respondes: {{metric}}",
-    "keep": "Dejar {{answer}}: {{metric}}",
-    "done": "{{answer}}, cerrar: {{metric}}",
-    "close": "Cerrar: {{metric}}",
+    "close": "Cerrar",
     "finished": "Listo",
     "doneWith": "Listo, {{answer}}: {{metric}}",
     "doneKeeping": "Listo, dejar {{answer}}: {{metric}}",
@@ -823,7 +821,7 @@
     "limitMark": "límite {{v}}",
     "quick": "Tus valores habituales",
     "from": "del {{date}}",
-    "keepFrom": "Último registro el {{date}}. Pulsa la marca si sigue igual, o elige otro.",
+    "keepFrom": "Último registro el {{date}}. Pulsa el mismo si sigue igual, o elige otro.",
     "keepFromDone": "Último registro el {{date}}. Pulsa Listo si sigue igual, o escribe uno nuevo.",
     "up": "sube",
     "down": "baja",
@@ -888,7 +886,9 @@
     "levelDays_one": "{{name}} {{count}} día de {{of}}",
     "levelDays_other": "{{name}} {{count}} días de {{of}}",
     "aboveDays_one": "Por encima de {{name}} {{count}} día de {{of}}",
-    "aboveDays_other": "Por encima de {{name}} {{count}} días de {{of}}"
+    "aboveDays_other": "Por encima de {{name}} {{count}} días de {{of}}",
+    "closeNamed": "Cerrar: {{metric}}",
+    "clearNamed": "Borrar: {{metric}}"
   },
   "log": {
     "done": "Hecho",
@@ -914,7 +914,6 @@
     "increase": "Aumentar {{name}}",
     "tapFull": "Ya está en el máximo, {{max}}",
     "tapsPending": "Toques que aún se están guardando",
-    "undoTapLabel": "Deshacer el último +{{step}} de {{name}}",
     "retired": "Ya no se ofrece",
     "otherVersion": "Anotado cuando se medía de otra forma",
     "outOfRange": "Fuera de sus límites, y cuenta igual",
@@ -999,7 +998,15 @@
       "archived": "Ver las archivadas",
       "deleted": "Ver las eliminadas",
       "list": "Esta lista no tiene nada que registrar este día."
-    }
+    },
+    "recover": "Recuperar",
+    "recoverLabel": "Recuperar {{answer}} en {{name}}",
+    "notKept": "No se guardó {{answer}} en {{name}}",
+    "notCleared": "No se borró {{answer}} en {{name}}",
+    "cantRecover": "{{answer}} ya no se puede recuperar en {{name}}: la métrica ha cambiado",
+    "cleared": "Se borró {{answer}} en {{name}}",
+    "undoClear": "Deshacer: {{answer}} otra vez en {{name}}",
+    "clearUndone": "{{answer}} vuelve a estar en {{name}}"
   },
   "timeline": {
     "heading": "Eventos de la cronología",

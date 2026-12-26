@@ -33,6 +33,8 @@ const draft = (d: Partial<EventDraft> = {}): EventDraft => ({ day: day(5), title
 /** A test metric's id, by its key. */
 const id = metricId;
 const START = TEST_START;
+/** A day after the metrics' first one, from which one can be measured another way. */
+const LATER = '2026-12-20';
 const n = (value: number): Answer => ({ value });
 
 for (const [name, makeRepository] of REPOSITORIES) {
@@ -225,14 +227,12 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect((await repo.getLog())[0]?.values[id('coffee')]?.value).toBe(5);
     });
 
-    test('20 taps add 20, each its own +1 row under the version in force, and Undo +1 can take each back', async () => {
+    test('20 taps add 20, each its own +1 row under the version in force', async () => {
       await newVersion(repo, id('coffee'), START, { input: 'increment', increment: 1, max: null });
       for (let i = 0; i < 20; i++) await repo.tap(day(2), id('coffee'));
       expect(await reads(day(2), 'coffee')).toBe(20);
       const [logged] = await repo.getLog();
-      expect(logged?.taps[id('coffee')]).toEqual([
-        { amount: 20, version_id: expect.any(String) as string, plusOnes: 20 },
-      ]);
+      expect(logged?.taps[id('coffee')]).toEqual([{ amount: 20, version_id: expect.any(String) as string }]);
       const rows = (await subject.logged()).filter((r) => r.metric_id === id('coffee'));
       expect(rows.map((r) => [r.amount, r.source])).toEqual(Array.from({ length: 20 }, () => [1, 'plus_one']));
       // Another metric's save between taps changes neither.
@@ -242,33 +242,113 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(held((await repo.getLog())[0], 'sleep')).toBe(7);
     });
 
-    test('3 taps, a correction to 5, one tap: 6; Undo +1 takes back only the tap after the correction', async () => {
-      await newVersion(repo, id('coffee'), START, { input: 'increment', increment: 1 });
-      for (let i = 0; i < 3; i++) await repo.tap(day(2), id('coffee'));
-      await repo.saveValues(day(2), { [id('coffee')]: n(5) });
-      expect((await repo.getLog())[0]?.taps[id('coffee')]?.[0]?.plusOnes).toBeUndefined();
-      await repo.tap(day(2), id('coffee'));
-      expect(await reads(day(2), 'coffee')).toBe(6);
-      expect((await repo.getLog())[0]?.taps[id('coffee')]?.[0]?.plusOnes).toBe(1);
-      const back = await repo.undoTap(day(2), id('coffee'));
-      expect(back?.taps[id('coffee')]?.[0]).toEqual({ amount: 5, version_id: expect.any(String) as string });
-      expect(await reads(day(2), 'coffee')).toBe(5);
-      // Nothing more to take back: the correction stands, and nothing is written.
-      const before = await subject.logged();
-      expect(await repo.undoTap(day(2), id('coffee'))).toEqual(back);
-      expect(await subject.logged()).toEqual(before);
-      // The taps taken back are kept, deleted, like every row the page removes.
-      const rows = (await subject.logged()).filter((r) => r.metric_id === id('coffee'));
-      expect(rows.filter((r) => r.deleted_at !== null).map((r) => r.source)).toEqual(['plus_one']);
+    /** Coffee's live rows on a day, oldest first: what each adds, whether a tap or a correction, and when it was made. */
+    const cups = async (on = day(2)) =>
+      (await subject.logged())
+        .filter((r) => r.metric_id === id('coffee') && r.day === on && r.deleted_at === null)
+        .sort((a, b) => (a.created_at! < b.created_at! ? -1 : 1))
+        .map((r) => [r.amount, r.source, r.created_at]);
+
+    test('a total that is what is left without the newest taps takes those back, and the others keep their times', async () => {
+      await newVersion(repo, id('coffee'), START, { input: 'increment', increment: 1, max: null });
+      for (let i = 0; i < 5; i++) await repo.tap(day(2), id('coffee'));
+      const five = await cups();
+      await repo.saveValues(day(2), { [id('coffee')]: n(3) });
+      expect(await reads(day(2), 'coffee')).toBe(3);
+      expect(await cups()).toEqual(five.slice(0, 3));
+      // Taken back, not erased: kept as deleted, like every row the page removes.
+      expect((await subject.logged()).filter((r) => r.metric_id === id('coffee'))).toHaveLength(5);
+      // Every tap taken back leaves the day as if nothing had been logged, not a 0.
+      await repo.saveValues(day(2), { [id('coffee')]: n(0) });
+      expect(await repo.getLog()).toEqual([]);
     });
 
-    test('Undo +1 on a day of taps alone leaves the day empty; a tap of a typed metric or past the highest is refused', async () => {
+    test('quick taps, a correction, more taps: only the taps after the correction are taken back, any other total corrects', async () => {
+      await newVersion(repo, id('coffee'), START, { input: 'increment', increment: 1, max: null });
+      for (let i = 0; i < 3; i++) await repo.tap(day(2), id('coffee'));
+      await repo.saveValues(day(2), { [id('coffee')]: n(5) });
+      for (let i = 0; i < 2; i++) await repo.tap(day(2), id('coffee'));
+      const all = await cups();
+      expect(all.map(([amount, source]) => [amount, source])).toEqual([
+        [1, 'plus_one'],
+        [1, 'plus_one'],
+        [1, 'plus_one'],
+        [2, 'manual'],
+        [1, 'plus_one'],
+        [1, 'plus_one'],
+      ]);
+      await repo.saveValues(day(2), { [id('coffee')]: n(6) });
+      expect(await cups()).toEqual(all.slice(0, 5));
+      await repo.saveValues(day(2), { [id('coffee')]: n(5) });
+      expect(await cups()).toEqual(all.slice(0, 4));
+      // The correction said 5, so 4 is another correction: nothing before it is touched.
+      await repo.saveValues(day(2), { [id('coffee')]: n(4) });
+      expect(await reads(day(2), 'coffee')).toBe(4);
+      const last = await cups();
+      expect(last.slice(0, 4)).toEqual(all.slice(0, 4));
+      expect(last[4]?.slice(0, 2)).toEqual([-1, 'manual']);
+    });
+
+    test('taps of different sizes are taken back by what each added; a total between two of them is a correction', async () => {
+      await newVersion(repo, id('coffee'), START, { input: 'increment', increment: 0.1, decimals: 2, max: null });
+      await repo.tap(LATER, id('coffee'));
+      await repo.tap(LATER, id('coffee'));
+      // The step changes that same day: the taps before it stay what they were.
+      await newVersion(repo, id('coffee'), LATER, { increment: 0.25 });
+      await repo.tap(LATER, id('coffee'));
+      const all = await cups(LATER);
+      expect(all.map(([amount]) => amount)).toEqual([0.1, 0.1, 0.25]);
+      await repo.saveValues(LATER, { [id('coffee')]: n(0.1) }); // 0.45 less 0.25 and 0.1
+      expect(await cups(LATER)).toEqual(all.slice(0, 1));
+      await repo.tap(LATER, id('coffee')); // 0.35
+      await repo.saveValues(LATER, { [id('coffee')]: n(0.2) });
+      expect(await reads(LATER, 'coffee')).toBeCloseTo(0.2, 9);
+      expect((await cups(LATER)).map(([amount, source]) => [amount, source])).toEqual([
+        [0.1, 'plus_one'],
+        [0.25, 'plus_one'],
+        [-0.15, 'manual'],
+      ]);
+    });
+
+    test('Clear and its Undo: the same rows come back, each tap with its time and each value with its own version', async () => {
+      await newVersion(repo, id('coffee'), START, { input: 'increment', increment: 1 });
+      for (let i = 0; i < 3; i++) await repo.tap(LATER, id('coffee'));
+      await repo.saveValues(LATER, { [id('coffee')]: n(5), [id('sleep')]: n(7), [id('anger')]: anger('Low') });
+      await repo.tap(LATER, id('coffee'));
+      await repo.saveValues(LATER, { [id('coffee')]: n(5) }); // one tap taken back: it isn't Clear's to bring back
+      // Asked in another way since: Clear and Undo never move the night to the new version.
+      await newVersion(repo, id('sleep'), LATER, { required: 0, max: 12 });
+      const before = await subject.logged();
+      const [log] = await repo.getLog();
+      for (const key of ['coffee', 'sleep', 'anger']) {
+        const { saved, cleared } = await repo.clearValue(LATER, id(key));
+        expect(saved?.values[id(key)] ?? saved?.taps[id(key)]).toBeUndefined();
+        expect(cleared).toMatchObject({ day: LATER, metric: id(key) });
+        const back = await repo.undoClear(cleared!);
+        expect([back.values, back.taps]).toEqual([log?.values, log?.taps]);
+      }
+      const as = (rows: typeof before) => rows.map((r) => ({ ...r, updated_at: '' }));
+      expect(as(await subject.logged())).toEqual(as(before));
+    });
+
+    test('the Undo of a Clear is refused once there is another answer, or when nothing is left to bring back', async () => {
+      await repo.saveValues(day(2), { [id('sleep')]: n(7) });
+      const { saved, cleared } = await repo.clearValue(day(2), id('sleep'));
+      expect(saved).toBeNull();
+      await repo.saveValues(day(2), { [id('sleep')]: n(8) });
+      await expect(repo.undoClear(cleared!)).rejects.toThrow('another answer');
+      expect(held((await repo.getLog())[0], 'sleep')).toBe(8);
+      await expect(repo.undoClear({ ...cleared!, day: day(3) })).rejects.toThrow('no longer kept');
+      // Nothing to clear: nothing to undo.
+      expect(await repo.clearValue(day(3), id('sleep'))).toEqual({ saved: null, cleared: null });
+    });
+
+    test('a tap of a typed metric or past the highest is refused', async () => {
       await newVersion(repo, id('coffee'), START, { input: 'increment', increment: 2, max: 3 });
       await repo.tap(day(2), id('coffee'));
       expect(await reads(day(2), 'coffee')).toBe(2);
       await expect(repo.tap(day(2), id('coffee'))).rejects.toThrow("Coffee can't go over 3");
-      expect(await repo.undoTap(day(2), id('coffee'))).toBeNull();
-      expect(await repo.getLog()).toEqual([]);
+      await repo.deleteDay(day(2));
       await expect(repo.tap(day(2), id('sleep'))).rejects.toThrow("Sleep isn't counted with +1 on 2026-01-02");
       expect(await repo.getLog()).toEqual([]);
     });

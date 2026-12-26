@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 // The Log tab as the user meets it, on the fake repository: the day and how to move to another, the streak, every way to
-// answer a row (one tap, two words, or what opens in it, one row at a time; a default only shown until it is kept),
-// saving only what was touched, Retry, deleting a day, the mark on a value logged another way, the categories' counts and
+// answer a row (one tap, two words, or what opens in it, one row at a time; what it holds only stored by Done), Retry, deleting a day, the mark on a value logged another way, the categories' counts and
 // folding, the lists' chips, pausing (step 5.11a), skipping a metric's day or the whole day (5.11b), and "Next: Gym"
 // once the metric it comes after is answered (5.12).
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -39,6 +38,7 @@ import { flushSave, loadDay, setDayUi } from './session';
 let repo: MemoryRepository;
 const confirm = vi.fn<(question: string) => boolean>(() => true);
 const showView = vi.fn();
+const unsaved = vi.fn();
 
 beforeEach(async () => {
   fakeToday('2026-12-08'); // a Tuesday
@@ -54,8 +54,10 @@ beforeEach(async () => {
   showView.mockClear();
   confirm.mockReturnValue(true);
   setFillOpen(false);
-  setDayUi({ confirm, present: (apply) => apply() });
+  unsaved.mockClear();
+  setDayUi({ confirm, unsaved });
   registerNav({ showView, saveHash: () => {} });
+  Element.prototype.scrollIntoView = vi.fn(); // jsdom has none
   loadDay('2026-12-08');
 });
 
@@ -63,7 +65,7 @@ afterEach(async () => {
   await act(() => flushSave());
 });
 
-/** Save now instead of waiting for the autosave. */
+/** Let what was answered be written. */
 const save = () => act(() => flushSave());
 /** Do something whose effect comes after a few awaits (moving to a day, deleting it), and let it finish. */
 const settle = (action: () => void) =>
@@ -199,12 +201,20 @@ test('opening a row stores nothing, and never says that nothing was answered; on
     expect(open()).toEqual([name]);
   }
   expect(document.getElementById('metrics')!.textContent).not.toMatch(/not (answered|rated|logged)|yet/i);
-  // Done closes it, and so does Esc, with the focus back on its button.
-  fireEvent.click(inRow('Sleep', 'Done: Sleep'));
-  expect(open()).toEqual([]);
-  fireEvent.keyDown(box('Sleep'), { key: 'Escape' });
-  expect(open()).toEqual([]);
-  expect(document.activeElement).toBe(card('Sleep').querySelector('.answer button'));
+  // Done, its own button, its name and Esc close it, with the focus back on its button.
+  const ways = [
+    () => fireEvent.click(inRow('Sleep', 'Done: Sleep')),
+    () => fireEvent.click(inRow('Sleep', 'Close: Sleep')),
+    () => fireEvent.click(inRow('Sleep', 'Sleep')),
+    () => fireEvent.keyDown(box('Sleep'), { key: 'Escape' }),
+  ];
+  for (const close of ways) {
+    close();
+    expect(open()).toEqual([]);
+    expect(document.activeElement).toBe(card('Sleep').querySelector('.answer button'));
+  }
+  // Closed, its name opens its menu.
+  expect(within(card('Sleep')).getByLabelText('Options for Sleep')).toBeTruthy();
   await save();
   expect(loggedDay('2026-12-08')).toBeUndefined();
   expect(await repo.getLog({ from: '2026-12-08' })).toEqual([]);
@@ -315,21 +325,23 @@ test('amounts: a default shows in quiet text, − and + step from it, typing is 
   expect(box('Sleep').value).toBe('24');
   typeIn('Sleep', '');
   expect(box('Sleep').value).toBe('');
+  finish('Sleep');
   await save();
   expect(held('2026-12-08', 'coffee')).toBe(2);
   expect(Object.keys(loggedDay('2026-12-08')?.values ?? {})).toEqual([metricId('coffee')]); // a blank isn't stored
-  // Clear takes the answer back too, and goes with it.
-  typeIn('Sleep', '8');
-  fireEvent.click(inRow('Sleep', 'Clear'));
-  expect(within(card('Sleep')).queryByRole('button', { name: 'Clear' })).toBeNull();
-  // Enter closes the row, the answer on its button.
+  // Enter is Done too, the answer on the row's button and the focus on it.
   typeIn('Sleep', '8');
   fireEvent.keyDown(box('Sleep'), { key: 'Enter' });
   expect(card('Sleep').classList.contains('is-open')).toBe(false);
   expect(says('Sleep')).toBe('8 h');
+  expect(document.activeElement).toBe(card('Sleep').querySelector('.btn-row'));
+  // And so is Ctrl+S, from anywhere in the row.
+  typeIn('Sleep', '9');
+  fireEvent.keyDown(inRow('Sleep', 'Increase Sleep'), { key: 's', ctrlKey: true });
+  expect(says('Sleep')).toBe('9 h');
 });
 
-test('Done, or the check, keeps what the day shows: a default, or the last value; nothing before that', async () => {
+test('Done keeps what the day shows: a default, or the last value; nothing before that', async () => {
   seedStore({
     define: (rows) => void (versionOf(rows, 'screen').when_blank = 'last'),
     log: [logged('2026-12-05', { screen: 3.75 })],
@@ -346,7 +358,10 @@ test('Done, or the check, keeps what the day shows: a default, or the last value
   expect(loggedDay('2026-12-08')).toBeUndefined();
   fireEvent.click(inRow('Screen time', 'Done, keep 3 h 45: Screen time'));
   expect(card('Screen time').classList.contains('is-open')).toBe(false);
-  fireEvent.click(inRow('Anger', 'Keep None: Anger'));
+  // A level is kept by pressing it; its row's button only closes it.
+  fireEvent.click(inRow('Anger', 'Close: Anger'));
+  expect(says('Anger')).toBe('None');
+  fireEvent.click(inRow('Anger', 'None'));
   await save();
   expect(held('2026-12-08', 'screen')).toBe(3.75);
   expect(loggedDay('2026-12-08')?.values[metricId('anger')]?.level_id).toBe(levelId('anger', 'None'));
@@ -381,6 +396,9 @@ test('quick values: the user’s own usual ones, a press each; none for a metric
   fireEvent.click(values[1]!);
   expect(box('Sleep').value).toBe('7');
   await save();
+  expect(held('2026-12-08', 'sleep')).toBeUndefined();
+  finish('Sleep');
+  await save();
   expect(held('2026-12-08', 'sleep')).toBe(7);
   expect(within(openRow('Coffee')).queryByRole('group', { name: 'Your usual values' })).toBeNull();
 });
@@ -414,13 +432,12 @@ test('an open amount says how its goal goes beside its number, and in the same w
   expect(line().closest('.metric-panel')).toBeNull();
 });
 
-test('a bar waits in the middle and stores nothing until it is touched; Clear puts it back', async () => {
+test('a bar waits in the middle, and stores what it is moved to with Done; Clear, once something is stored', async () => {
   render(<LogView />);
-  const happy = openRow('Happiness');
-  const slider = within(happy).getByRole<HTMLInputElement>('slider', { name: 'Happiness' });
+  const slider = within(openRow('Happiness')).getByRole<HTMLInputElement>('slider', { name: 'Happiness' });
   const unset = () => slider.closest('.slide')!.classList.contains('is-untouched');
+  const clear = () => within(openRow('Happiness')).queryByRole('button', { name: 'Clear: Happiness' });
   expect([slider.value, unset(), box('Happiness').value]).toEqual(['5', true, '']);
-  expect(within(happy).queryByRole('button', { name: 'Clear' })).toBeNull(); // nothing to clear
   fireEvent.click(slider); // tapping the waiting handle rates it there
   expect([slider.value, unset(), box('Happiness').value]).toEqual(['5', false, '5.00']); // its step's decimals
   fireEvent.change(slider, { target: { value: '7.25' } });
@@ -428,12 +445,15 @@ test('a bar waits in the middle and stores nothing until it is touched; Clear pu
   fireEvent.click(inRow('Happiness', 'Increase Happiness'));
   expect(box('Happiness').value).toBe('7.50');
   await save();
+  expect(loggedDay('2026-12-08')).toBeUndefined();
+  expect(clear()).toBeNull(); // nothing stored, so nothing to clear
+  finish('Happiness');
+  await save();
   expect(held('2026-12-08', 'happy')).toBe(7.5);
-  fireEvent.click(inRow('Happiness', 'Clear'));
-  expect(unset()).toBe(true);
-  // Clear goes with the value: the bar has the focus.
-  expect(within(happy).queryByRole('button', { name: 'Clear' })).toBeNull();
-  expect(document.activeElement).toBe(slider);
+  // Clear takes it back at once and closes the row, the focus on its button.
+  fireEvent.click(clear()!);
+  expect(says('Happiness')).toBe('Rate');
+  expect(document.activeElement).toBe(card('Happiness').querySelector('.btn-row'));
   await save();
   expect(loggedDay('2026-12-08')).toBeUndefined();
 });
@@ -499,7 +519,7 @@ test('levels: the lowest shows in quiet text on a new day; one press answers, th
   expect(card('Anger').classList.contains('is-open')).toBe(false); // a day opens with every row closed
 });
 
-test('the category counts, the rings and the lines follow the draft before it is saved', () => {
+test('the category counts, the rings and the lines follow an answer before it is written; an open row only its own line', () => {
   render(<LogView />);
   // Sleep, Gym and Screen time wait for an answer; Coffee starts at 0, so it never does.
   expect(countOf('body')).toBe('0 of 3');
@@ -509,8 +529,15 @@ test('the category counts, the rings and the lines follow the draft before it is
   expect(countOf('body')).toBe('1 of 3');
   expect([ring(), lineOf('Gym')]).toEqual(['met', '2 of 2 days, goal met · ideal 3 days']);
   fireEvent.click(inRow('Coffee', 'Increase Coffee'));
+  finish('Coffee');
   expect(countOf('body')).toBe('1 of 3');
-  for (const name of ['Sleep', 'Screen time']) fireEvent.click(inRow(name, 'Increase ' + name));
+  for (const name of ['Sleep', 'Screen time']) {
+    const before = [countOf('body'), lineOf(name)];
+    fireEvent.click(inRow(name, 'Increase ' + name));
+    expect(countOf('body')).toBe(before[0]); // shown, not stored: it counts only once it is
+    expect(lineOf(name)).not.toBe(before[1]);
+    finish(name);
+  }
   expect(countOf('body')).toBe('3 of 3');
   expect(document.getElementById('count-' + categoryId('body'))!.classList.contains('is-done')).toBe(true);
 });
@@ -521,11 +548,14 @@ const foldButton = (key: string) => category(key).querySelector<HTMLElement>('.c
 test('a category folds to one line once nothing in it is left to answer, its row closed and saved; a press opens it', async () => {
   render(<LogView />);
   fireEvent.click(within(card('Gym')).getByRole('button', { name: 'Done' }));
-  fireEvent.click(inRow('Screen time', 'Increase Screen time'));
-  fireEvent.click(inRow('Sleep', 'Increase Sleep'));
+  typeIn('Screen time', '1');
+  finish('Screen time');
+  typeIn('Sleep', '7');
+  finish('Sleep');
+  openRow('Sleep');
   await save();
   expect(countOf('body')).toBe('3 of 3');
-  expect(isFolded('body')).toBe(false); // Sleep's row is still open: never under a finger
+  expect(isFolded('body')).toBe(false); // Sleep's row is open again: never under a finger
   fireEvent.click(inRow('Sleep', /^Done, .*: Sleep$/));
   await save();
   expect(isFolded('body')).toBe(true);
@@ -586,11 +616,11 @@ test('a save that fails says why, keeps the value, and Retry saves it', async ()
   render(<LogView />);
   expect(screen.queryByRole('alert')).toBeNull();
   fireEvent.click(inRow('Coffee', 'Increase Coffee'));
-  await save();
+  await settle(() => finish('Coffee'));
   const alert = screen.getByRole('alert');
   expect(alert.textContent).toBe("Not saved: can't reach the tracker server" + 'Retry');
   expect(screen.queryByRole('status')).toBeNull(); // said once
-  expect(box('Coffee').value).toBe('1');
+  expect(says('Coffee')).toBe('1 cups');
   await settle(() => fireEvent.click(within(alert).getByRole('button', { name: 'Retry' })));
   expect(status()).toBe('Saved for 8 Dec at 12:00');
   expect(screen.queryByRole('alert')).toBeNull();
@@ -599,8 +629,8 @@ test('a save that fails says why, keeps the value, and Retry saves it', async ()
 
 test('a value the server refuses is not saved, with its reason', async () => {
   render(<LogView />);
-  fireEvent.change(box('Coffee'), { target: { value: '2.5' } });
-  await save();
+  typeIn('Coffee', '2.5');
+  await settle(() => finish('Coffee'));
   expect(screen.getByRole('alert').textContent).toBe('Not saved: Coffee must be a whole number' + 'Retry');
 });
 
@@ -945,7 +975,8 @@ test('Pause… from a row’s menu: its questions, then the card greyed with "Pa
   expect(bar().textContent).toContain('Sleep is paused until 10 Dec.');
   expect(await pausesOf()).toEqual([['2026-12-08', '2026-12-10']]);
   // The card can still be answered.
-  fireEvent.change(box('Sleep'), { target: { value: '6' } });
+  typeIn('Sleep', '6');
+  finish('Sleep');
   await save();
   expect(held('2026-12-08', 'sleep')).toBe(6);
 
@@ -1090,7 +1121,8 @@ test('the day skipped whole: every category folds with no count, not "0 of 0"; o
   expect(foldButton('body').getAttribute('aria-label')).toBe('Body');
   fireEvent.click(foldButton('body'));
   // A card answered on the skipped day counts again, alone.
-  fireEvent.change(box('Sleep'), { target: { value: '7' } });
+  typeIn('Sleep', '7');
+  finish('Sleep');
   expect(countOf('body')).toBe('1 of 1');
 });
 
@@ -1121,8 +1153,10 @@ test('each question looks as its maker chose: an amount on a bar, a rating as a 
   expect([bar.min, bar.max, bar.step]).toEqual(['0', '24', '0.5']);
   expect([...sleep.querySelectorAll('.slide-end')].map((e) => e.textContent)).toEqual(['0 h', '24 h']);
   fireEvent.change(bar, { target: { value: '7.5' } });
+  finish('Sleep');
   // Happiness goes from 0 to 10 in 0.25s: a number typed between two steps lands on the nearest, which can be saved.
-  fireEvent.change(box('Happiness'), { target: { value: '7.3' } });
+  typeIn('Happiness', '7.3');
+  finish('Happiness');
   await save();
   expect([held('2026-12-08', 'sleep'), held('2026-12-08', 'happy')]).toEqual([7.5, 7.25]);
 });
@@ -1144,9 +1178,11 @@ test('Next: once Sleep is answered, its card offers Gym, which comes after it; p
   loadDay('2026-12-08');
   render(<LogView />);
   const next = () => within(card('Sleep')).queryByRole('button', { name: 'Next: Gym' });
-  // Nothing before Sleep is answered, and nothing moves by itself.
+  // Nothing before Sleep is answered, a number only typed included, and nothing moves by itself.
   expect(next()).toBeNull();
-  fireEvent.change(box('Sleep'), { target: { value: '7' } });
+  typeIn('Sleep', '7');
+  expect(next()).toBeNull();
+  finish('Sleep');
   expect(next()).not.toBeNull();
   expect(next()!.querySelector('[data-user-text]')!.textContent).toBe('Gym');
   await pressAndWait(next()!);
@@ -1164,7 +1200,8 @@ test('Next is not offered for Gym skipped, paused or archived; a list that hides
   loadDay('2026-12-08');
   render(<LogView />);
   await settle(() => fireEvent.click(within(chips()!).getByRole('button', { name: 'Morning' })));
-  fireEvent.change(box('Sleep'), { target: { value: '7' } });
+  typeIn('Sleep', '7');
+  finish('Sleep');
   const next = () => within(card('Sleep')).queryByRole('button', { name: 'Next: Gym' });
   expect(screen.queryByText('Gym', { selector: '.name' })).toBeNull();
   await pressAndWait(next()!);
@@ -1202,24 +1239,28 @@ test('a ring, or the small drawing of a metric without a goal, opens its metric 
   expect(saved).not.toHaveBeenCalled();
 });
 
-test('what is being typed is saved before Stats opens; pressing the ring twice is one step', async () => {
+test('what is only typed isn’t stored by opening Stats; pressing the ring twice is one step', async () => {
   render(<LogView />);
-  fireEvent.change(box('Sleep'), { target: { value: '6.5' } });
+  typeIn('Sleep', '6.5');
   await settle(() => {
     fireEvent.click(ring('Sleep'));
     fireEvent.click(ring('Sleep'));
   });
-  expect(held('2026-12-08', 'sleep')).toBe(6.5);
+  expect(held('2026-12-08', 'sleep')).toBeUndefined();
+  expect(unsaved).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ said: '6.5 h' }));
   expect(showView).toHaveBeenCalledTimes(1);
 });
 
-test('when it can’t be saved the Log stays open and says so, with Retry', async () => {
-  vi.spyOn(repo, 'saveValues').mockRejectedValueOnce(new Error('the disk is full'));
+test('when an answer can’t be saved the Log stays open and says so, with Retry', async () => {
+  // Neither as it is kept nor when Stats is opened, which tries again.
+  const full = new Error('the disk is full');
+  vi.spyOn(repo, 'saveValues').mockRejectedValueOnce(full).mockRejectedValueOnce(full);
   render(<LogView />);
-  fireEvent.change(box('Sleep'), { target: { value: '6.5' } });
+  typeIn('Sleep', '6.5');
+  await settle(() => finish('Sleep'));
   await settle(() => fireEvent.click(ring('Sleep')));
   expect(showView).not.toHaveBeenCalled();
-  expect(box('Sleep').value).toBe('6.5');
+  expect(says('Sleep')).toBe('6.5 h');
   const alert = screen.getByRole('alert');
   expect(alert.textContent).toContain('Not saved: the disk is full');
   await settle(() => fireEvent.click(within(alert).getByRole('button', { name: 'Retry' })));

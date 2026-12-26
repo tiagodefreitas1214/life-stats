@@ -1,7 +1,7 @@
 // From a ring on the Log to its metric in Stats, and back (design.md, "From the ring to Stats"), in a real browser: its
 // history, the place on the page and the focus.
 import type { Page } from '@playwright/test';
-import { choose, expect, loaded, numberIn, openView, range, row, rowSays, selectedTab, test } from './fixtures';
+import { choose, expect, loaded, numberIn, openView, range, rowSays, selectedTab, test } from './fixtures';
 
 const ring = (page: Page, name: string) => page.getByRole('button', { name: `See ${name} in Stats`, exact: true });
 const charted = (page: Page) => page.locator('#chart-metric option:checked');
@@ -75,7 +75,7 @@ test('Back after a reload in Stats still returns to the day; a reload on the Log
   await expect(page.locator('#day-eyebrow')).toHaveText('Today');
 });
 
-test('a value half typed is saved by the ring, with the keyboard alone, and is there on coming back', async ({
+test('a value typed and not kept isn’t stored by the ring; the message brings it back, with the keyboard alone', async ({
   page,
 }) => {
   await openView(page, 'today');
@@ -85,9 +85,17 @@ test('a value half typed is saved by the ring, with the keyboard alone, and is t
   await expect(charted(page)).toHaveText('Sleep');
   await expect(page.locator('#chart-panel')).toBeFocused();
   await page.goBack();
-  await expect(row(page, 'Sleep')).toHaveClass(/is-open/); // as it was left
-  await page.reload();
-  await loaded(page);
+  await expect(rowSays(page, 'Sleep')).toHaveText('Add');
+  await expect(selectedTab(page)).toHaveText('Log');
+  // From Stats itself too: back to the day, with the row open and the number in it.
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await expect(selectedTab(page)).toHaveText('Stats');
+  await page.getByRole('button', { name: 'Recover 6.5 h in Sleep' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(selectedTab(page)).toHaveText('Log');
+  await expect(await numberIn(page, 'Sleep')).toHaveValue('6.5');
+  await expect(await numberIn(page, 'Sleep')).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(rowSays(page, 'Sleep')).toHaveText('6.5 h');
 });
 

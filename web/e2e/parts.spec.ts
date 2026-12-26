@@ -42,9 +42,10 @@ for (const palette of PALETTES) {
         expect(faint, `${mode}, ${width} px`).toEqual([]);
         const small = await look.locator('button, summary, input, .segment label, .tickline').evaluateAll((els) =>
           // The box's own height: what opens or is pressed is drawn a little smaller for a moment. A tick in a list is
-          // pressed by its whole line.
+          // pressed by its whole line, and an open row's name by all there is under it (its ::after).
           els.flatMap((el) => {
-            const { offsetHeight: high } = el as HTMLElement;
+            const under = parseFloat(getComputedStyle(el, '::after').height) || 0;
+            const high = Math.max((el as HTMLElement).offsetHeight, el.matches('.namebtn') ? under : 0);
             if (el.matches('[type="radio"], .tickline input') || !high) return [];
             return high < 44 ? [`${el.outerHTML.slice(0, 90)}: ${high}`] : [];
           }),

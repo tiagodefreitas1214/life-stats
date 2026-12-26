@@ -1,10 +1,11 @@
-// From a metric's ring on the Log to that metric in Stats (design.md, "From the ring to Stats"). It never logs a value:
-// what is being typed is saved first, and while it can't be, the Log stays open and says so, with Retry.
+// From a metric's ring on the Log to that metric in Stats (design.md, "From the ring to Stats"). It never logs a value: an
+// open row closes with nothing stored, and says so. What was answered and isn't written yet is written first, and while
+// it can't be, the Log stays open and says so, with Retry.
 import { today } from '../data';
 import type { MetricDef } from '../metrics/defs';
 import { showView } from '../nav';
 import { openAround } from '../stats/place';
-import { flushSave, getDayState } from './session';
+import { closeRow, flushSave, getDayState } from './session';
 
 let going = false;
 
@@ -14,6 +15,7 @@ export async function openInStats(def: MetricDef): Promise<void> {
   try {
     const { metric } = def;
     const place = { y: window.scrollY, metric: metric.id };
+    closeRow();
     if (!(await flushSave())) return; // the Log says "Not saved", with Retry (SaveStatus.tsx)
     const day = getDayState().day ?? today();
     openAround(def, day);

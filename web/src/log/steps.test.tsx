@@ -82,19 +82,21 @@ for (const lang of ['en', 'es'] as const) {
     openRow(sleep);
     press(t('log.increase', { name: sleep }));
     expect(box(sleep).value).toBe(half);
+    finish(sleep);
     await act(() => flushSave());
     expect(await held(sleep)).toBe(0.5);
     // The step never limits what is typed.
     fireEvent.change(box(sleep), { target: { value: lang === 'en' ? '7.3' : '7,3' } });
+    finish(sleep);
     await act(() => flushSave());
     expect(await held(sleep)).toBe(7.3);
 
     await choose(lang === 'en' ? 'screen' : 'pantalla', screenTime);
     await save();
     fireEvent.change(box(screenTime), { target: { value: '3:45' } });
+    finish(screenTime);
     await act(() => flushSave());
     expect(await held(screenTime)).toBe(3.75);
-    fireEvent.blur(box(screenTime));
     expect(box(screenTime).value).toBe('3 h 45');
     press(t('log.increase', { name: screenTime }));
     expect(box(screenTime).value).toBe('4 h');

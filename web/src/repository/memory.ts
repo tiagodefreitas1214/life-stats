@@ -73,9 +73,10 @@ import {
   logListOf,
   userToday,
 } from './rules';
-import { planAnswer, planSameDay, planTap, planUndoTap, plusOnesOf, tidy, type Held, type RowChange } from './save';
+import { planAnswer, planClear, planSameDay, planTap, planUndoClear, tidy, type Held, type RowChange } from './save';
 import type {
   Answer,
+  Cleared,
   DeleteSummary,
   DeletedCategory,
   DeletedMetric,
@@ -197,22 +198,11 @@ export class MemoryRepository implements Repository {
     for (const v of this.values.filter(inRange)) {
       at(v).values[v.metric_id] = { value: v.value, level_id: v.level_id, version_id: v.version_id };
     }
-    const increments = this.increments.filter(inRange);
-    for (const t of increments) {
+    for (const t of this.increments.filter(inRange)) {
       const taps = (at(t).taps[t.metric_id] ??= []);
       const same = taps.find((x) => x.version_id === t.version_id);
       if (same) same.amount = tidy(same.amount + t.amount);
       else taps.push({ amount: t.amount, version_id: t.version_id });
-    }
-    // With each sum, how many of its +1s came after the day's newest hand correction: what Undo +1 can take back.
-    for (const { day, taps } of [...days.values()].map((d) => d.day)) {
-      for (const [metricId, sums] of Object.entries(taps)) {
-        const own = increments.filter((t) => t.day === day && t.metric_id === metricId);
-        for (const sum of sums) {
-          const n = plusOnesOf(own.filter((t) => t.version_id === sum.version_id || t.source === 'manual'));
-          if (n) sum.plusOnes = n;
-        }
-      }
     }
     return [...days.values()]
       .sort((a, b) => (a.day.day < b.day.day ? -1 : 1))
@@ -247,20 +237,30 @@ export class MemoryRepository implements Repository {
     return saved!;
   }
 
-  async undoTap(day: string, metricId: string) {
+  async clearValue(day: string, metricId: string) {
     checkDay(day);
     metricToSave(await this.getDefinitions(), metricId);
-    const now = this.stamp();
-    this.applyDay(day, planUndoTap(this.held(day, metricId), now), now);
+    const at = this.stamp();
+    const changes = planClear(this.held(day, metricId), at);
+    this.applyDay(day, changes, at);
     const [saved] = await this.getLog({ from: day, to: day });
-    return saved ?? null;
+    return { saved: saved ?? null, cleared: changes.length ? { day, metric: metricId, at } : null };
   }
 
-  /** What `day` holds for one metric: its value row (live or deleted) and its live taps. */
-  private held(day: string, id: string): Held {
+  async undoClear(cleared: Cleared) {
+    const { day, metric } = cleared;
+    checkDay(day);
+    const now = this.stamp();
+    this.applyDay(day, planUndoClear(this.held(day, metric, true), cleared.at, now), now);
+    const [saved] = await this.getLog({ from: day, to: day });
+    return saved!;
+  }
+
+  /** What `day` holds for one metric: its value row (live or deleted) and its live taps, or with `deletedToo` all. */
+  private held(day: string, id: string, deletedToo = false): Held {
     return {
       value: this.values.find((v) => v.metric_id === id && v.day === day) ?? null,
-      taps: this.increments.filter((t) => t.metric_id === id && t.day === day && t.deleted_at === null),
+      taps: this.increments.filter((t) => t.metric_id === id && t.day === day && (deletedToo || t.deleted_at === null)),
     };
   }
 

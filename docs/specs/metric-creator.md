@@ -627,7 +627,10 @@ with "Done": see "+1 is one pill with two numbers" in [`design.md`](design.md))
   difference, as before. Undo +1 (`undoTap`) soft-deletes the day's newest live `plus_one` row made after its newest
   live `manual` row; it shows while there is one (`LoggedTap.plusOnes` counts them), so a correction ends what Undo +1
   can take back. With none, `undoTap` writes nothing and answers with the day as stored. When the last one goes, the
-  focus moves to +1.
+  focus moves to +1. *Since step S3a.4 `undoTap` is gone:* a total stored with "Done" soft-deletes the newest taps since
+  the last `manual` row when their amounts are exactly what goes (`newestTaps` in `repository/save.ts`), and is a
+  `manual` row otherwise. "Clear" takes back the whole day of the metric (`clearValue`), and its Undo brings back those
+  same rows (`undoClear`).
 - On the Log, a +1 metric never enters the draft: its taps, its Undo +1 and its typed totals go on one queue, written
   in the order they were made, one at a time and never beside a save of the other values, and each answer goes into
   the store before the next write starts. So 20 quick taps are 20, even with another value saved in the middle. Taps

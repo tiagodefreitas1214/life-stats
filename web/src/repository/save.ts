@@ -6,12 +6,14 @@
 //   metric's first day, under its first version.
 // - Clearing deletes what the day holds for the metric (a soft delete, so it syncs): a live value always holds a
 //   number or a level.
-// - A +1 metric's answer is the day's total: one 'manual' row for the difference, so taps from other devices are
-//   never overwritten. A typed value replaces the day's taps: they are deleted in the same transaction, so going
+// - A +1 metric's answer is the day's total. When it is what is left after taking back the newest taps, those taps are
+//   deleted, so the others keep their times; otherwise one 'manual' row holds the difference, so taps from other
+//   devices are never overwritten. A typed value replaces the day's taps: they are deleted in the same transaction, so going
 //   back to +1 later doesn't add them again.
 // - The first thing logged for the user's today adds the day to `logged_days`, what the logging streak counts, and
 //   taking everything back that same day removes it (ADR 0021): in the save's own transaction, and never for a past day.
-// - A tap is one 'plus_one' row of the metric's step; Undo +1 deletes the newest one since the last hand correction.
+// - A tap is one 'plus_one' row of the metric's step.
+// - "Clear" deletes what the day holds for a metric at one instant, which says which rows its Undo brings back.
 import { sameMeasurement, versionOn, type MetricDef } from '../metrics/defs';
 import { readDay } from '../metrics/reading';
 import type { RowMaker } from '../model/rows';
@@ -91,11 +93,7 @@ export function planAnswer(
   const liveValue = held.value && held.value.deleted_at === null ? held.value : null;
   const dropTaps = (): RowChange[] =>
     held.taps.filter((t) => t.deleted_at === null).map((t) => ({ table: 'metric_increments', id: t.id, set: deleted }));
-  if (answer === null) {
-    const out = dropTaps();
-    if (liveValue) out.push({ table: 'metric_values', id: liveValue.id, set: deleted });
-    return out;
-  }
+  if (answer === null) return planClear(held, now);
   const { number, levelId } = checkAnswer(def, version, day, answer);
   if (version.input === 'increment') {
     // The day's total as it reads now: its typed value plus the taps that measure the same way.
@@ -111,6 +109,8 @@ export function planAnswer(
       current.kind === 'logged' && current.version && sameMeasurement(current.version, version) ? current.value! : 0;
     const amount = tidy(number! - total);
     if (amount === 0 && current.kind === 'logged') return [];
+    const back = amount < 0 ? newestTaps(def, version, held.taps, -amount) : null;
+    if (back) return back.map((t): RowChange => ({ table: 'metric_increments', id: t.id, set: deleted }));
     return [
       {
         table: 'metric_increments',
@@ -166,25 +166,61 @@ export function planTap(def: MetricDef, day: Day, held: Held, rows: RowMaker): R
 }
 
 /**
- * Taking back the day's newest +1 made since its newest hand correction, as a soft delete: a correction says what
- * the total is, so the taps before it are part of that total and are no longer what Undo +1 takes back. Empty when
- * there is none.
+ * The day's newest taps that add up to `amount` exactly, by what each really added (the step may have changed that day),
+ * or null when none do. Only the ones made since the newest hand correction: it says what the total was, so the taps
+ * before it are part of that total. A tap measured another way isn't in the total either.
  */
-export function planUndoTap(held: Held, now: Instant): RowChange[] {
-  const last = undoable(held.taps).at(-1);
-  return last ? [{ table: 'metric_increments', id: last.id, set: { updated_at: now, deleted_at: now } }] : [];
-}
-
-/** How many of the day's taps Undo +1 can take back: the live +1s made since its newest live hand correction. */
-export const plusOnesOf = (taps: readonly MetricIncrementRow[]): number => undoable(taps).length;
-
-/** The live +1s made since the newest live hand correction, oldest first. */
-function undoable(taps: readonly MetricIncrementRow[]): MetricIncrementRow[] {
+function newestTaps(
+  def: MetricDef,
+  version: MetricVersionRow,
+  taps: readonly MetricIncrementRow[],
+  amount: number,
+): MetricIncrementRow[] | null {
   const live = taps.filter((t) => t.deleted_at === null);
   const since = live.reduce((at, t) => (t.source === 'manual' && t.created_at > at ? t.created_at : at), '');
-  return live
-    .filter((t) => t.source === 'plus_one' && t.created_at > since)
-    .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : 1));
+  const sameMeasure = (t: MetricIncrementRow) => {
+    const own = def.versions.find((v) => v.id === t.version_id);
+    return !!own && sameMeasurement(own, version);
+  };
+  const newestFirst = live
+    .filter((t) => t.source === 'plus_one' && t.created_at > since && sameMeasure(t))
+    .sort((a, b) => (a.created_at > b.created_at ? -1 : a.created_at < b.created_at ? 1 : a.id > b.id ? -1 : 1));
+  const back: MetricIncrementRow[] = [];
+  let sum = 0;
+  for (const tap of newestFirst) {
+    back.push(tap);
+    sum = tidy(sum + tap.amount);
+    if (sum >= amount) break;
+  }
+  return sum === amount ? back : null;
+}
+
+/** Taking back all that the day holds for a metric, as a soft delete of every row at one instant. */
+export function planClear(held: Held, now: Instant): RowChange[] {
+  const set = { updated_at: now, deleted_at: now };
+  const out = held.taps
+    .filter((t) => t.deleted_at === null)
+    .map((t): RowChange => ({ table: 'metric_increments', id: t.id, set }));
+  if (held.value?.deleted_at === null) out.push({ table: 'metric_values', id: held.value.id, set });
+  return out;
+}
+
+/**
+ * The Undo of a "Clear": exactly the rows it deleted, back as they were, so a tap keeps its time and a value its own
+ * version. `held` has the deleted taps too, and `at` is when it cleared. Refused once the metric has another answer that
+ * day: bringing the old one back would add to it, or take its place.
+ */
+export function planUndoClear(held: Held, at: Instant, now: Instant): RowChange[] {
+  if (held.value?.deleted_at === null || held.taps.some((t) => t.deleted_at === null)) {
+    throw new Error("there is another answer that day, so the one cleared can't come back");
+  }
+  const set = { updated_at: now, deleted_at: null };
+  const out = held.taps
+    .filter((t) => t.deleted_at === at)
+    .map((t): RowChange => ({ table: 'metric_increments', id: t.id, set }));
+  if (held.value?.deleted_at === at) out.push({ table: 'metric_values', id: held.value.id, set });
+  if (!out.length) throw new Error('what was cleared is no longer kept');
+  return out;
 }
 
 /**
