@@ -706,7 +706,8 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   session. Now the browser leaves the cards nobody sees for later, and it is faster than before. Until a card is seen its
   height is a guess, so the scroll bar can move a little the first time you go down.
 - **A jump goes the rest of the way.** “Explain this pair” passes over those cards, which grow as they are drawn. When the page
-  stops, it goes on to the pair, unless you have touched anything by then.
+  stops, it goes on to the pair, unless you have touched anything by then. Once there it is over: a later scroll is
+  never taken back.
 
 ## To check by hand, session 2
 
@@ -883,6 +884,43 @@ logged there before R.4b: delete it yourself, or use a private window. The insta
 
 17. Press a ring, then go back with Alt+Left, and again with the mouse's back button.
 18. Open the calendar of the Log and the list of metrics over the main chart.
+
+## Speed, before and after session 2
+
+Nothing got slower: at most +9%, where “no slower” means within 10%. With 200 metrics the long ranges and the links of
+Stats are five times faster: the months are drawn as they come near, and the last two parts have a range of their own, so
+a new range at the top no longer works them out again.
+
+Medians of 5 runs of `npm run perf` on this PC, on 26 December 2026: c87033c, before the session, and the page at its
+end, in turns, twice each. The PC was on battery, at a third of its speed (the check loop of `docs/dev-setup.md` read 322
+to 371 ms, and once 454, just after a build). Compare the two with each other, not with a run at full speed. The numbers
+are the mean of both turns. With 200 metrics the PC slowed down further in the second turn, to 441 ms, so that turn was
+left out and measured again, both versions.
+
+| Part | What | 5 years, 23 metrics: before (ms) | after | change | 1 year, 200 metrics: before (ms) | after | change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Load | Log | 1800 | 1795 | 0% | 2841 | 2830 | 0% |
+| Load | Stats, all time | 2681 | 2193 | −18% | 7137 | 3839 | −46% |
+| Tab | Stats | 114 | 124 | +9% | 421 | 355 | −16% |
+| Tab | Timeline | 92 | 98 | +7% | 239 | 204 | −15% |
+| Tab | Settings | 93 | 99 | +7% | 280 | 289 | +3% |
+| Tab | Log | 109 | 97 | −11% | 346 | 362 | +5% |
+| Stats | 12 months | 269 | 136 | −49% | 3413 | 711 | −79% |
+| Stats | All time | 737 | 312 | −58% | 3232 | 655 | −80% |
+| Stats | Day | 84 | 63 | −25% | 56 | 37 | −35% |
+| Stats | Week | 53 | 34 | −35% | 48 | 33 | −31% |
+| Stats | Month | 47 | 26 | −44% | 52 | 35 | −33% |
+| Stats | 3 months | 188 | 94 | −50% | 2559 | 477 | −81% |
+| Cards | turn a card | 44 | 35 | −21% | 31 | 26 | −17% |
+| Cards | all its records | 69 | 44 | −36% | 67 | 34 | −49% |
+| Correlations | pick a pair | 57 | 30 | −47% | 89 | 44 | −51% |
+| Correlations | Next day | 185 | 90 | −51% | 4808 | 964 | −80% |
+| Correlations | Same day | 121 | 58 | −52% | 2419 | 519 | −79% |
+| Correlations | open All pairs | – | 82 | new | – | 4801 | new |
+| Log | Coffee +1 or Undo +1, with the save | 22 | 22 | −4% | 95 | 93 | −2% |
+
+- **“Open All pairs”** is new: the grid was drawn with the page before. With 200 metrics it is 20,000 squares.
+- **The chart is Sleep’s in both,** by day too. An amount has no “Day” over a year any more.
 
 ## Speed, before and after session 1
 
