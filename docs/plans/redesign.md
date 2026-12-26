@@ -1,7 +1,7 @@
 # Redesign
 
 **Status:** session 1 of 3 is built and checked by hand (24 and 25 December 2026). Session 2 is built (25 and
-26 December 2026) and waits for the user’s check by hand.
+26 December 2026) and checked by hand. Session 3 is split in two: 3a is being built, 3b comes after its check.
 
 The design is [`docs/specs/design.md`](../specs/design.md); why there is one look is in
 [ADR 0020](../adr/0020-one-look-four-palettes.md). This file says what is built, what was decided on the way, and what
@@ -54,9 +54,33 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S2.11b** How your metrics move together: the chosen pair
 - [x] **S2.12** The end: pictures in the README, the whole suite, the speed
 
-## Session 3
+## Session 3a: what the check found, a day with nothing logged, and the year
 
-Timeline, Settings, creator, History, delete (R.6), movement (R.7) and the final check (R.8).
+One issue, one branch and one PR each, in this order. The pictures are in
+[`docs/specs/design/session-3/`](../specs/design/session-3/README.md).
+
+- [x] **S3a.1** The design in the repository
+- [ ] **S3a.2** Faults of the look: the bar's handle, a label that stays, the sign of a passed limit, a low capsule, `?demo-days=`
+- [ ] **S3a.3** The app's own lists and switches
+- [ ] **S3a.4** The Log saves with “Done”: the logic
+- [ ] **S3a.5** The Log: an open row, “+1” and “Done”, the look
+- [ ] **S3a.6a** A day with nothing logged: the logic (ADR 0023)
+- [ ] **S3a.6b** A day with nothing logged: the look
+- [ ] **S3a.7a** Levels and “none at all”: the days
+- [ ] **S3a.7b** Levels: the columns
+- [ ] **S3a.8a** The year: the ranges
+- [ ] **S3a.8b** The year on the cards
+- [ ] **S3a.9** The year in the main chart, and the line with its legend
+- [ ] **S3a.10a** Two picked dates: the calculation (ADR 0024)
+- [ ] **S3a.10b** Two picked dates: the words and the drawing
+- [ ] **S3a.11** Months at a glance counts what was asked
+- [ ] **S3a.12** The “i”: how to read a chart
+- [ ] **S3a.13** The end: pictures in the README, the whole suite, the speed
+
+## Session 3b
+
+After the check of 3a: the rest of the creator, Timeline, Settings, History, delete (R.6), movement, with the widening of
+“All 9” (R.7), and the final check (R.8).
 
 ## Bridges, each with the step that removes it
 
@@ -104,6 +128,11 @@ user's word.
 | 3 points | A weekday closer than this to any other day is “as on any day” |
 | A fifth of the days | Each group along the “Average” line of a pair |
 | About 4 days | The smallest of those groups, so a pair with few days has fewer of them. Under 7 days a group is pale and says “too few to trust yet”, as a pair needs 7 |
+| 1.3 | How a level between the first and the last fills its circle: its place, to this power (S3a.5) |
+| 42% | The palest tone of a column of levels (S3a.7b) |
+| 7 days | A whole column of levels in 6 months (S3a.7b) |
+| 46% | How strong the shape of each day is under an average (S3a.9) |
+| The nearest whole day, a half goes up | What two picked dates ask for, in days (S3a.10a) |
 
 The 45 and 200 days of the cards also choose how an amount starts in the main chart over two picked dates, and up to
 7 values also means groups side by side for a rating in a pair.
@@ -158,6 +187,25 @@ Every row must be reachable at the end of R.4e.
 - [x] Slips, last time, days without, days by level, steadiest week, most in a week or month
 - [x] Records of one year or of all time
 - [x] Days fully logged in a row
+
+## The risks of session 3a, and the test of each
+
+| Risk | Test | Step |
+| --- | --- | --- |
+| A number typed is lost without a word | Every way of closing an open row, with and without a change: what is stored, and the message | S3a.4 |
+| “Recover” puts a number in the wrong place | Recover after changing day, after Stats and back, after midnight, and after the metric was archived | S3a.4 |
+| A press outside does something else too | With the mouse and with a finger: a press on another row's button closes one and opens the other, once | S3a.4 |
+| +1 loses or repeats a tap | Quick taps, then a correction, then more taps; the times of the taps that stay | S3a.4 |
+| A blank “no” changes an old result | A profile of today's metrics gives the same streaks, records and Stats before and after | S3a.6a |
+| A choice isn't offered, or stays when it can't | Every answer × every goal: what is offered, where it starts, and that the user's own choice survives | S3a.6a |
+| The Log and Stats disagree on how full a level is | One function; levels 2 to 10; a level added, retired or moved halfway through a range | S3a.5, S3a.7a |
+| “Bad” disappears, or “none” is counted | The four cases of “is the first level nothing?” | S3a.7b |
+| Two dates contradict the weeks inside them | Random goals and days over random dates: the two fair rules, and no line of “So far” against the verdict | S3a.10a, S3a.10b |
+| The same days have two answers | Two dates equal to a month and to a year, beside Month and Year | S3a.10a |
+| An explanation talks about a drawing that isn't there | Every range × grouping × kind of metric has its own text, in both languages | S3a.12 |
+| Something can't be seen | The contrast of every new token, tone and outline in the 8 looks | S3a.5, S3a.7, S3a.9, S3a.12 |
+| It works for the demo only | The “extremes” profile and an empty database, at 360 px, in both languages | Every step with a drawing |
+| Nothing fits a small window | 720 × 520 and 360 px, large text | Every step with a drawing |
 
 ## The risks of session 2, and the test of each
 
@@ -508,6 +556,18 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **“Start from zero” asks twice.** The second question says whether a copy was saved, and offers it again. The look and the
   language stay; everything else goes in one step that finishes whole or changes nothing.
 
+**What session 3a makes untrue**
+
+Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
+
+- An open row saves only with “Done”; it no longer saves as it changes, and pressing the ring no longer saves first (S3a.4).
+- The check or the cross at the end of an open row is “Close” with an arrow up, and Undo +1 goes (S3a.4).
+- A small amount is as high as its value, not a whole circle (S3a.2).
+- A limit that was passed has a sign of its own, not an arrow down or a dash (S3a.2).
+- Under “none at all” a clean day is an empty ring and a slip fills (S3a.7a).
+- “12 months” goes, and a dot per week for a year with it (S3a.8a, S3a.8b).
+- Two picked dates add up every day in them (S3a.10a).
+
 **S2.6a, answering on the Log: ratings and amounts**
 
 - **The mark under a bar** is drawn only when the goal is on the value itself: each day's, an average, or the days that
@@ -708,6 +768,10 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **A jump goes the rest of the way.** “Explain this pair” passes over those cards, which grow as they are drawn. When the page
   stops, it goes on to the pair, unless you have touched anything by then. Once there it is over: a later scroll is
   never taken back.
+
+## To check by hand, session 3a
+
+Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”.
 
 ## To check by hand, session 2
 
