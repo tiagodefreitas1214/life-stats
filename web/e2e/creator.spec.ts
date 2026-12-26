@@ -257,7 +257,7 @@ test('each answer changed from a day and for every day, then the older change un
 
   // Yes / no: required from today, then its word for yes; the undo takes "required" back and keeps the word.
   await create(page, 'Stretched', /^Yes \/ no/);
-  await edit(page, 'Stretched', (d) => d.getByRole('switch', { name: 'Required' }).check());
+  await edit(page, 'Stretched', (d) => d.getByRole('radio', { name: 'Required' }).check());
   await edit(page, 'Stretched', async (d) => {
     await onScreen(d, '2 Answer');
     await d.getByRole('textbox', { name: 'Word for yes' }).fill('Stretched it');
@@ -266,7 +266,7 @@ test('each answer changed from a day and for every day, then the older change un
   // Optional again, one tap is all it takes: a circle, said with the word that was kept.
   await expect(card(page, 'Stretched').getByRole('button', { name: 'Stretched it: Stretched' })).toBeVisible();
   await fromMenu(page, 'Stretched', 'Edit');
-  await expect(dialog(page).getByRole('switch', { name: 'Required' })).not.toBeChecked();
+  await expect(dialog(page).getByRole('radio', { name: 'Counts as “no”' })).toBeChecked();
   await page.keyboard.press('Escape'); // nothing typed: it closes at once
   await expect(dialog(page)).toBeHidden();
 

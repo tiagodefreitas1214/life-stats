@@ -1,5 +1,5 @@
-// What is on or off, or one of a few: the tick of a yes or of one of several in a list, a switch, chips, and a choice
-// with its options side by side.
+// What is on or off, or one of a few: the tick of a yes or of one of several in a list, a switch, chips, a choice with
+// its options side by side, and one with a line for each that says what it means.
 import { useId, type ReactNode } from 'react';
 import { UiIcon } from '../icons/UiIcon';
 
@@ -89,6 +89,43 @@ export interface ChoiceProps<T extends string> {
   onChange: (value: T) => void;
   /** The chosen one pressed again, where that means something. */
   onAgain?: (value: T) => void;
+}
+
+interface OptionsProps<T extends string> {
+  /** The id of what is asked, the heading over them. */
+  labelledBy: string;
+  /** The id of what is said about the choice as it is. */
+  describedBy?: string;
+  options: readonly { value: T; name: ReactNode; line: ReactNode }[];
+  value: T;
+  onChange: (value: T) => void;
+}
+
+/** One of a few that need a word each: its name, and a line of what it means. The arrow keys move between them. */
+export function Options<T extends string>({ labelledBy, describedBy, options, value, onChange }: OptionsProps<T>) {
+  const id = useId();
+  return (
+    <div className="options" role="radiogroup" aria-labelledby={labelledBy} aria-describedby={describedBy}>
+      {options.map((o) => (
+        <label key={o.value} className="option">
+          <input
+            type="radio"
+            name={id}
+            value={o.value}
+            checked={o.value === value}
+            aria-labelledby={id + o.value}
+            aria-describedby={id + o.value + '-line'}
+            onChange={() => onChange(o.value)}
+          />
+          <span className="option-mark" />
+          <span className="option-words">
+            <b id={id + o.value}>{o.name}</b>
+            <span id={id + o.value + '-line'}>{o.line}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+  );
 }
 
 /** One of a few, side by side. They are radio buttons, so the arrow keys move between them as everywhere else. */

@@ -8,7 +8,7 @@ import { Icon } from '../../icons/Icon';
 import type { MetricVersionRow } from '../../model/types';
 import { Bar } from '../Bar';
 import { Button, IconButton } from '../Button';
-import { Chip, Choice, Switch, Tick, TickLine } from '../choices';
+import { Chip, Choice, Options, Switch, Tick, TickLine } from '../choices';
 import { Field } from '../Field';
 import { Menu, MenuItems, type MenuItem } from '../Menu';
 import { RowButton, TapButtons } from '../RowButton';
@@ -83,6 +83,7 @@ export function Parts() {
   const [on, setOn] = useState(true);
   const [period, setPeriod] = useState('month');
   const [list, setList] = useState('sleep');
+  const [option, setOption] = useState<'zero' | 'blank'>('zero');
   const [value, setValue] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
   const say = (unit: string) => (n: number) => n + unit;
@@ -182,8 +183,20 @@ export function Parts() {
             Exercise
           </TickLine>
         </State>
+        <State name="One of a few, each with a line" wide>
+          <h4 id="options-asked">What if you log nothing one day?</h4>
+          <Options
+            labelledBy="options-asked"
+            value={option}
+            onChange={setOption}
+            options={[
+              { value: 'zero', name: 'Counts as 0', line: 'It fills itself in when the day ends.' },
+              { value: 'blank', name: 'Stays blank', line: 'In Stats it shows no information.' },
+            ]}
+          />
+        </State>
         <State name="Switch, off">
-          <Switch on={false} onChange={nothing} label="Required" />
+          <Switch on={false} onChange={nothing} label="Remind me" />
         </State>
         <State name="Switch, on">
           <Switch on={on} onChange={setOn} label="Important" />

@@ -4935,6 +4935,21 @@ input.text.ed-num {
   margin: 3px 0 0;
   accent-color: var(--main);
 }
+/* What a day with nothing logged is: a question with a heading of its own, and a line between it and the fields. */
+.ed-blank {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.ed-blank h3 {
+  font-size: calc(17px * var(--text-scale));
+}
+.ed-blank p {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale));
+}
 .ed-switch-line {
   display: flex;
   align-items: center;

@@ -2,7 +2,7 @@
 // The creator as the user meets it, on the fake repository: Back, Next and the step bar keep what was typed; each
 // problem shows at its field; the preview draws the Log's own control; nothing is stored until Save, and Save puts
 // the metric on the Log with its "created" entry; closing with something typed asks first; "none at all" turns
-// "required" on; a metric that already has the word can be opened in the editor instead.
+// "Required" chosen; a metric that already has the word can be opened in the editor instead.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -315,10 +315,48 @@ test('closing with something typed asks first; nothing is stored', async () => {
   expect((await repo.getDefinitions()).metrics.some((d) => d.metric.name === 'Meditation')).toBe(false);
 });
 
-/** Whether a switch is on, by its name. */
-const isOn = (name: string) => screen.getByRole('switch', { name }).getAttribute('aria-checked') === 'true';
+/** What a day with nothing logged can be, in its group, and the one chosen. */
+const blankDays = () => within(screen.getByRole('radiogroup', { name: 'What if you log nothing one day?' }));
+const choices = () => blankDays().getAllByRole<HTMLInputElement>('radio');
+const chosenDay = () => choices().find((r) => r.checked)!;
+const nameOf = (r: HTMLElement) => document.getElementById(r.getAttribute('aria-labelledby')!)!.textContent;
+const lineOf = (r: HTMLElement) => document.getElementById(r.getAttribute('aria-describedby')!)!.textContent;
 
-test('"none at all" turns "required" on, visibly, and it stays changeable', async () => {
+test('a day with nothing logged is one question: what the answer offers, each with a line of what it means', async () => {
+  await open();
+  type('Name', 'Weight');
+  next();
+  pick(/^Amount/);
+  next();
+  next();
+  expect(choices().map((r) => [nameOf(r), lineOf(r)])).toEqual([
+    ['Stays blank', 'In Stats it shows no information.'],
+    ['Counts as 0', 'It fills itself in when the day ends.'],
+    ['Repeats the last value', 'For what changes little, like your weight.'],
+    ['Required', 'You will be reminded in “Days to fill in”.'],
+  ]);
+  expect(nameOf(chosenDay())).toBe('Stays blank');
+  fireEvent.click(blankDays().getByRole('radio', { name: 'Repeats the last value' }));
+  await save();
+  const saved = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Weight')!;
+  expect(saved.versions[0]).toMatchObject({ required: 0, when_blank: 'last' });
+});
+
+test('levels name the first one, the user’s own word, and start blank when more is better', async () => {
+  await open();
+  type('Name', 'Sleep quality');
+  next();
+  pick(/^Levels/);
+  next();
+  next();
+  expect(choices().map(nameOf)).toEqual(['Counts as “None”', 'Stays blank', 'Required']);
+  pick(/^Higher/);
+  expect(choices().map(nameOf)).toEqual(['Stays blank', 'Counts as “None”', 'Required']);
+  expect(blankDays().getByText('None').hasAttribute('data-user-text')).toBe(true);
+  expect(nameOf(chosenDay())).toBe('Stays blank');
+});
+
+test('"none at all" comes with "Required" chosen, says why, and it stays changeable', async () => {
   await open();
   type('Name', 'Smoking');
   next();
@@ -326,10 +364,11 @@ test('"none at all" turns "required" on, visibly, and it stays changeable', asyn
   next();
   pick(/^None at all/);
   next();
-  expect(isOn('Required')).toBe(true);
-  fireEvent.click(screen.getByRole('switch', { name: 'Required' }));
-  expect(isOn('Required')).toBe(false);
-  expect(screen.getByText('A day can stay without an answer.')).toBeTruthy();
+  expect(nameOf(chosenDay())).toBe('Required');
+  expect(screen.getByText(/a forgotten day shouldn’t count as a success/)).toBeTruthy();
+  fireEvent.click(blankDays().getByRole('radio', { name: 'Stays blank' }));
+  expect(nameOf(chosenDay())).toBe('Stays blank');
+  expect(screen.queryByText(/a forgotten day shouldn’t count as a success/)).toBeNull();
 });
 
 test('a required metric started on an earlier day says how many past days it asks for', async () => {
@@ -339,7 +378,7 @@ test('a required metric started on an earlier day says how many past days it ask
   pick(/^Amount/);
   next();
   next();
-  fireEvent.click(screen.getByRole('switch', { name: 'Required' }));
+  fireEvent.click(blankDays().getByRole('radio', { name: 'Required' }));
   fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2026-12-01' } });
   expect(screen.getByText(/that asks for 7 past days too/)).toBeTruthy();
 });
@@ -618,7 +657,7 @@ test('screen 4: "Important" shows on the preview, says what it does, and is save
   next();
   next();
   const important = screen.getByRole('switch', { name: 'Important' });
-  expect(isOn('Important')).toBe(false);
+  expect(important.getAttribute('aria-checked')).toBe('false');
   const hint = document.getElementById(important.getAttribute('aria-describedby')!)!;
   expect(hint.textContent).toBe('It comes first in its category on the Log, and first in the days to fill in.');
   const card = () => screen.getByRole('region', { name: 'Preview' }).querySelector<HTMLElement>('.metric')!;
@@ -666,7 +705,7 @@ describe('from the sixth important metric', () => {
 
   test('one of the five, edited, is not counted against itself', async () => {
     await openEdit('sleep');
-    expect(isOn('Important')).toBe(true);
+    expect(screen.getByRole('switch', { name: 'Important' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.queryByText(/already have/)).toBeNull();
   });
 });

@@ -65,7 +65,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.4** The Log saves with “Done”: the logic
 - [x] **S3a.5** The Log: an open row, “+1” and “Done”, the look
 - [x] **S3a.6a** A day with nothing logged: the logic (ADR 0023)
-- [ ] **S3a.6b** A day with nothing logged: the look
+- [x] **S3a.6b** A day with nothing logged: the look
 - [ ] **S3a.7a** Levels and “none at all”: the days
 - [ ] **S3a.7b** Levels: the columns
 - [ ] **S3a.8a** The year: the ranges
@@ -633,6 +633,14 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   now go over the days nothing was logged on: 8, where a “no” that nobody gave used to end them at 6. No other record of
   the demo changed.
 
+**S3a.6b, a day with nothing logged: the look**
+
+- **It is a part of its own** (`Options` in `parts/choices.tsx`): one of a few, each with its name in bold and a line of
+  what it means, pressed anywhere in its box. The answers and the goals of screens 2 and 3 can take it in 3b.
+- **When editing,** it stands after “What changes” and “Applies from”, and what the edit will do is said under it.
+- **How many past days “Required” asks for** is a line under the choices, for a new metric that starts before today.
+- **The rest of screen 4 is as it was.** A thin line parts them, as in the picture.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -892,7 +900,11 @@ Each step adds its lines here as it is merged. How to start is under “To check
 
 1. In the demo, open yesterday on the Log and Clear “Journal entry”: it asks for “Written” or “Not today”, and its card in
    Stats counts one day less, not one “no” more.
-2. New metric → Yes / no → on screen 4 pick “Blank”: the preview shows both answers. Pick “No” again: one tap.
+2. New metric → Yes / no → on screen 4, under “What if you log nothing one day?”, pick “Stays blank”: the preview shows both
+   answers. Pick “Counts as “no””: one tap again.
+3. The same with an amount, a rating and levels: what it offers changes with the answer. With the goal “None at all”,
+   “Required” comes chosen, and a line says why. Pick another, change the goal, and it stays.
+4. Edit “Diet”, pick “Stays blank” and save. Its History says it in one line, and Undo brings “required” back.
 
 ## To check by hand, session 2
 

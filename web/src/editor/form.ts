@@ -463,12 +463,6 @@ const blankStart = (f: Form): BlankRule => (mustAnswer(f) ? 'required' : (ownBla
 const pickedBlankDay = (f: Form): BlankRule | null =>
   f.blankPicked && blankChoices(f).includes(f.blankPicked) ? f.blankPicked : null;
 
-/** The choice that isn't "Required", for a form that stops asking for every day. */
-export const optionalDay = (f: Form): BlankRule => {
-  const own = ownBlankDay(f);
-  return own && own !== 'required' ? own : blankChoices(f)[0]!;
-};
-
 /** What a day with nothing logged is, as the form says it. */
 export const blankDay = (f: Form): BlankRule => pickedBlankDay(f) ?? blankStart(f);
 

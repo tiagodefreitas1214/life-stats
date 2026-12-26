@@ -1357,23 +1357,6 @@
     "save": {
       "preview": "Preview",
       "noPreview": "The preview shows once the answer's details fit.",
-      "required": "Required",
-      "requiredHint": "Every day needs an answer: an unanswered day is listed in the days to fill in.",
-      "asksPast_one": "Every day needs an answer, from the first day: that asks for {{count}} past day too.",
-      "asksPast_other": "Every day needs an answer, from the first day: that asks for {{count}} past days too.",
-      "optionalHint": "A day can stay without an answer.",
-      "whenBlank": "If nothing is logged",
-      "blank": {
-        "bool_default": "No",
-        "increment_default": "0",
-        "number_blank": "Blank",
-        "number_default": "0",
-        "number_last": "The last value logged",
-        "scale_blank": "Blank: 0 can mean the worst possible day",
-        "level_default": "The first level ({{level}})",
-        "level_blank": "Blank",
-        "bool_blank": "Blank"
-      },
       "category": "Category",
       "newCategory": "New category…",
       "newCategoryName": "Name of the new category",
@@ -2266,6 +2249,23 @@
       "blank": "stays blank",
       "last": "repeats the last value",
       "required": "required"
-    }
+    },
+    "title": "What if you log nothing one day?",
+    "option": {
+      "default": "Counts as {{as}}",
+      "blank": "Stays blank",
+      "last": "Repeats the last value",
+      "required": "Required"
+    },
+    "line": {
+      "default": "It fills itself in when the day ends.",
+      "blank": "In Stats it shows no information.",
+      "last": "For what changes little, like your weight.",
+      "required": "You will be reminded in “Days to fill in”."
+    },
+    "chosen": "Chosen for you:",
+    "chosenWhy": "with “none at all”, a forgotten day shouldn’t count as a success. You can change it.",
+    "asksPast_one": "From its first day on, that asks for {{count}} past day too.",
+    "asksPast_other": "From its first day on, that asks for {{count}} past days too."
   }
 }
