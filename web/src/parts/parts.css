@@ -35,9 +35,10 @@
   box-shadow: var(--lit-shadow);
   color: var(--on-main);
 }
-/* The main colour without its light, for what ends something small. */
+/* "Done": the main colour without its light, and quieter in dark. A dialog's main button has the same (style.css). */
 .btn-calm {
-  background: var(--lit-calm);
+  background: var(--press);
+  box-shadow: var(--press-shadow);
   color: var(--on-main);
 }
 .btn-soft {
@@ -51,7 +52,6 @@
 /* Outside a card the main colour is too light to read over the page's glow: there only the icon has it. */
 .btn-text .ui-icon,
 .btn-row .plus,
-.tap-add .plus,
 .btn-icon.plus,
 :is(.surface, .sc-face, .sheet) .btn-text {
   color: var(--main);
@@ -100,21 +100,24 @@
   color: var(--quiet);
   font-weight: 500;
 }
-/* A metric counted with +1: the day's total and the one tap that adds, as one button in two halves. */
+/* A metric counted with +1: one pill with the day's total and a raised piece with what one press adds. Each is as tall
+   as the pill; the piece stands 3 px inside it. */
 .tapbtns {
   display: inline-flex;
   min-width: 0;
   border-radius: var(--round);
-  background: var(--control);
+  background: var(--pill);
 }
 .tapbtns .btn {
-  padding-inline: 12px;
+  min-height: 46px;
+  color: var(--text);
+  font-size: calc(15.5px * var(--text-scale));
   font-weight: 600;
 }
 .tapbtns .tap-total {
   flex: 0 1 auto;
-  min-width: 0;
-  padding-right: 4px;
+  min-width: 44px;
+  padding: 3px 10px 3px 16px;
   border-radius: var(--round) 0 0 var(--round);
 }
 .tapbtns .tap-total.is-default {
@@ -123,28 +126,39 @@
 }
 .tapbtns .tap-add {
   flex: 0 1 auto;
-  gap: 2px;
+  min-width: 46px;
+  padding: 3px;
   overflow-wrap: anywhere;
 }
-.tap-sign {
+.tap-face {
   position: relative;
-  display: inline-flex;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 0;
+  min-height: 40px;
+  padding-inline: 15px;
+  border-radius: var(--round);
+  background: var(--pill-add);
+  box-shadow: var(--pill-add-shadow);
 }
-.tap-sign .ui-icon {
-  width: calc(16px * var(--text-scale));
-  height: calc(16px * var(--text-scale));
-}
-/* The circle comes only once saving lasts, in the plus's place: a quick tap changes nothing but the total. */
-.tap-sign .turning {
+/* The circle comes only once saving lasts since the last press, in place of the words, which keep their room: a quick
+   tap changes nothing but the total. */
+.tap-face .turning {
   position: absolute;
-  inset: 0;
+  inset: calc(50% - 9px * var(--text-scale)) auto auto calc(50% - 9px * var(--text-scale));
   opacity: 0;
   animation:
     turning 0.9s linear infinite,
     tap-saving 0.1s linear 0.4s forwards;
 }
-.tap-sign.is-saving .plus {
-  animation: tap-saving 0.1s linear 0.4s reverse both;
+.tap-face.is-saving .tap-word {
+  animation: tap-gone 0.1s linear 0.4s forwards;
+}
+@keyframes tap-gone {
+  to {
+    opacity: 0;
+  }
 }
 @keyframes tap-saving {
   to {
@@ -1118,15 +1132,13 @@
   justify-content: flex-start;
   gap: 4px;
   min-width: 0;
-  min-height: 124px;
-  padding: 16px 8px 14px;
-  border-radius: 18px;
+  min-height: 84px;
+  padding: 12px 6px 10px;
+  border-radius: 16px;
   overflow-wrap: anywhere;
 }
 .is-words .btn.tile {
   justify-content: center;
-  min-height: 96px;
-  padding-block: 14px;
 }
 .btn.tile .tile-sign {
   flex: none;
@@ -1139,7 +1151,11 @@
   width: 28px;
   height: 28px;
 }
-svg.tile-sign > circle {
+/* A slip of "none at all" is never in the main colour, which is for the days without. */
+.btn.tile .tile-sign[data-slip] {
+  color: var(--behind);
+}
+svg.tile-sign > path {
   fill: currentColor;
 }
 svg.tile-sign > .tile-ring {

@@ -6,7 +6,7 @@ import { eachDay } from '../../metrics/calendar';
 import { readDays, type DayLog } from '../../metrics/reading';
 import type { Day, MetricGoalRow, MetricRow as Metric, MetricVersionRow } from '../../model/types';
 import { extremes, type Extreme } from '../../testing/extremes';
-import { logOf, picked, TestMetric, typed } from '../../testing/metric';
+import { logOf, picked, taps, TestMetric, typed } from '../../testing/metric';
 import { logSource, rowLine } from '../../log/line';
 import { MetricRow } from '../../log/MetricRow';
 import { cardOf } from '../../log/model';
@@ -49,7 +49,8 @@ function usual(
   const named = levels.map((l, i) => m.level(l, { hint: hints[i] || null }));
   if (goal) m.goal(FIRST, goal);
   const log: Record<Day, DayLog> = {};
-  const say = (n: number) => ({ value: named.length ? picked(v, named[n]!) : typed(v, n) });
+  const say = (n: number) =>
+    v.input === 'increment' ? { taps: taps(v, n) } : { value: named.length ? picked(v, named[n]!) : typed(v, n) };
   eachDay(FIRST, TODAY).forEach((day, at, days) => {
     const ago = days.length - 1 - at;
     const n = ago ? values[(ago - 1) % values.length]! : today;
@@ -78,6 +79,13 @@ const OPEN: Extreme[] = [
   usual({ name: 'Focus' }, { type: 'scale', min: 1, max: 5, step: 1 }, { target: 4 }, [3, 4], 4),
   usual({ name: 'Anger' }, { type: 'level' }, null, [0, 1], 1, ['None', 'Low', 'Moderate', 'High'], ['', 'It went away', 'A while, and I said something', 'Most of the day']), // prettier-ignore
   usual({ name: 'Noise' }, { type: 'level', when_blank: 'default' }, null, [0, 1], null, ['Quiet', 'Some', 'A lot']),
+  usual({ name: 'Drinks, none at all' }, { type: 'level' }, { direction: 'none', target: null }, [0, 0, 1], 1, [
+    'None',
+    'A few',
+    'A lot',
+  ]),
+  usual({ name: 'Coffee, counted' }, { type: 'number', unit: 'cups', decimals: 0, input: 'increment', increment: 1 }, { direction: 'at_most', target: 3 }, [2, 1, 3], 2), // prettier-ignore
+  usual({ name: 'Walks, counted by time' }, { unit: 'h', time_format: 'hm', input: 'increment', increment: 0.5 }, { target: 1 }, [1, 0.5], 0.5), // prettier-ignore
   usual({ name: 'Smoking', icon: 'cigarette' }, { type: 'bool', yes_label: 'I did', no_label: 'None' }, { direction: 'none', target: null }, [0], 0), // prettier-ignore
   usual({ name: 'Office or home' }, { type: 'bool', yes_label: 'Office', no_label: 'Home' }, null, [0, 1], 1),
   usual({ name: 'Made the bed' }, { type: 'bool', required: 1 }, { target: 1 }, [1, 1, 0], 1),

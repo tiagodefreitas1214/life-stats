@@ -1,10 +1,11 @@
 // One metric's row on the Log (design.md, "Answering on the Log"): how its goal is going, or its last days, in the place
 // at its start; its name, which opens its menu; under it how its goal goes in words, on one line or on as many as
-// they need; and at its end the button that answers it. What the button opens is a panel across the row, one row at a
-// time. Under it, only where there is something to do besides: Resume on a paused day, Ask again on a skipped one, and
-// "Next: Journal" once it is answered. It never says that it wasn't answered. While it is open, its name closes it, and
-// so do Esc and the button at its end, storing nothing; Enter and Ctrl+S are its Done. It draws what it is given, so the
-// Log (from the store and the session) and the creator's preview (from a definition not saved yet) show the same row.
+// they need; and at its end the button that answers it. What the button opens is a sunken box across the row, under all
+// that, which stays where it was (KeepTop.tsx), one row at a time. Under it, only where there is something to do
+// besides: Resume on a paused day, Ask again on a skipped one, and "Next: Journal" once it is answered. It never says
+// that it wasn't answered. While it is open, its name closes it, and so do Esc and the button at its end, storing
+// nothing; Enter and Ctrl+S are its Done. It draws what it is given, so the Log (from the store and the session) and the
+// creator's preview (from a definition not saved yet) show the same row.
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
 import { GoalRing, ringSign, SmallDrawing } from '../components/Ring';
@@ -17,7 +18,8 @@ import type { ReadingMark } from '../metrics/reading';
 import { Button } from '../parts/Button';
 import { named } from '../shell/notice';
 import { finePointer, shortDate } from '../util';
-import { lineInPanel, RowEnd, RowPanel, type AnswerProps, type RowActs, type TapControl } from './answers';
+import { RowEnd, RowPanel, type AnswerProps, type RowActs, type TapControl } from './answers';
+import { KeepTop } from './KeepTop';
 import { lineText, type RowLine } from './line';
 import { howAnswered, type Card, type Shown } from './model';
 import { FIRST } from './showCard';
@@ -140,13 +142,6 @@ export function MetricRow(p: MetricRowProps) {
   const says = line ? (
     <Line line={line} instead={state} from={keptFrom && t('row.from', { date: shortDate(keptFrom) })} />
   ) : null;
-  // Open, a typed amount has how its goal goes beside its number, so what it asks takes the line's place under its name.
-  const below = open && lineInPanel(how, ring);
-  const question = m.hint ? (
-    <p className="question" data-user-text>
-      {m.hint}
-    </p>
-  ) : null;
   return (
     <div
       ref={root}
@@ -156,6 +151,7 @@ export function MetricRow(p: MetricRowProps) {
       style={p.color ? { '--cat': p.color } : metricVars(card.def)}
       onKeyDown={keys}
     >
+      <KeepTop open={open} row={root} />
       {line ? (
         <>
           <Place line={line} def={card.def} onStats={p.onStats} />
@@ -178,7 +174,7 @@ export function MetricRow(p: MetricRowProps) {
             ) : (
               <div className="namebtn">{name}</div>
             )}
-            {below ? question : says}
+            {says}
           </div>
         </>
       ) : null}
@@ -187,14 +183,18 @@ export function MetricRow(p: MetricRowProps) {
       </div>
       {open ? (
         <div className="metric-panel">
-          {below ? null : question}
+          {m.hint ? (
+            <p className="question" data-user-text>
+              {m.hint}
+            </p>
+          ) : null}
           {mark ? <p className="hint">{t(mark)}</p> : null}
           {keptFrom ? (
             <p className="hint">
               {t(how === 'bar' || how === 'typed' ? 'row.keepFromDone' : 'row.keepFrom', { date: shortDate(keptFrom) })}
             </p>
           ) : null}
-          <RowPanel {...answers} quick={p.quick ?? []} ring={ring} going={says} />
+          <RowPanel {...answers} quick={p.quick ?? []} ring={ring} />
         </div>
       ) : null}
       {p.help ? <p className="metric-help hint">{p.help}</p> : null}
