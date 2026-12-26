@@ -5,8 +5,9 @@
 // against the last 90, so a calm week looks calm and not like a storm of its own.
 import type { Day } from '../model/types';
 import { addDays, daysFrom, eachDay } from './calendar';
-import { firstDay, levelsOn, versionOn, type MetricDef } from './defs';
+import { firstDay, versionOn, type MetricDef } from './defs';
 import { goalValue } from './goals';
+import { levelFill } from './levels';
 import type { Reading } from './reading';
 
 /** How many days the small drawings show. */
@@ -45,7 +46,7 @@ export function lastDaysOf(def: MetricDef, day: Day, readings: readonly Reading[
   });
   const size = (d: Day, n: number): number => {
     if (kind === 'curve') return high > low ? (n - low) / (high - low) : 0.5;
-    if (kind === 'levels') return shareOfLevels(def, d, n);
+    if (kind === 'levels') return levelFill(def, d, n);
     // From 0, so half the dot is half the amount.
     return high > 0 && n > 0 ? n / high : 0;
   };
@@ -56,13 +57,4 @@ export function lastDaysOf(def: MetricDef, day: Day, readings: readonly Reading[
 function kindOf(def: MetricDef, type: string | undefined): LastDays['kind'] {
   if (type === 'level') return 'levels';
   return type === 'bool' || (type === 'number' && def.metric.summary === 'total') ? 'dots' : 'curve';
-}
-
-/** How high a level is among the ones of its day: 0 the lowest, 1 the highest. */
-function shareOfLevels(def: MetricDef, day: Day, score: number): number {
-  const scores = levelsOn(def, day)
-    .map((l) => l.score)
-    .sort((a, b) => a - b);
-  const below = scores.filter((s) => s < score).length;
-  return scores.length > 1 ? Math.min(1, below / (scores.length - 1)) : 1;
 }

@@ -5,8 +5,9 @@
 import { judgedOf, today } from '../data';
 import { t } from '../i18n';
 import { addDays, periodOf, weekdayOf } from '../metrics/calendar';
-import { firstDay, goalOn, levelsOn, noneLevelOn } from '../metrics/defs';
+import { firstDay, goalOn, noneLevelOn } from '../metrics/defs';
 import { isDue, judgedOver } from '../metrics/goals';
+import { levelFill } from '../metrics/levels';
 import type { Reading } from '../metrics/reading';
 import type { Day } from '../model/types';
 import { dayValues, goalSummary, type DayValues, type Shown } from '../stats';
@@ -15,21 +16,22 @@ import type { Amounts } from './amounts';
 import { eventsOn, type Mark } from './read';
 
 /**
- * What a day's dot says. 'full': a yes, or a day without one under "none at all"; 'tiny': a no; 'level': an outer ring,
- * fuller with each level; 'slip': the same ring, in the colour of a limit passed; then a pause, a skip, and a day the
- * goal doesn't ask for; 'none': no value, no mark.
+ * What a day's dot says. 'full': a yes; 'tiny': a no; 'level': a circle that fills like a glass, empty at the first level
+ * and full at the last; under "none at all", 'clean': an empty circle, a day without it, and 'slip': one that fills in the
+ * colour of a limit passed, whole for a yes. Then a pause, a skip, and a day the goal doesn't ask for; 'none': no value,
+ * no mark.
  */
-export type DotKind = 'full' | 'tiny' | 'level' | 'slip' | 'paused' | 'skipped' | 'notAsked' | 'none';
+export type DotKind = 'full' | 'tiny' | 'level' | 'clean' | 'slip' | 'paused' | 'skipped' | 'notAsked' | 'none';
 
 export interface Dot {
   dot: DotKind;
-  /** How full: 0 to 1 of the largest dot. */
+  /** How full a level or a slip is, 0 to 1. */
   size: number;
 }
 
 export interface DayDot extends Dot {
   day: Day;
-  /** Joined to the day before it in its row by a soft band: yes days in a row, or days without. */
+  /** Joined to the day before it in its row by a soft band: yes days in a row, or under "none at all" days without. */
   joined: boolean;
   /** Not in the range: a day of its first or last week, drawn fainter, so the week's total still adds up. */
   outside: boolean;
@@ -86,26 +88,18 @@ function dotOf(s: Shown, r: Reading, v: number | null): Dot {
     const unanswered = r.kind === 'blank' || r.kind === 'unanswered' || r.kind === 'default';
     return mark(unanswered && !asked ? 'notAsked' : 'none');
   }
-  const none = noneLevelOn(s.def, r.day)?.score;
-  const isNo = s.summary === 'level' ? v === none : v === 0;
-  const size = s.summary === 'level' ? levelShare(s, r.day, v) : 1;
-  if (goal?.direction === 'none') return isNo ? mark('full', 1) : mark('slip', size);
+  const levels = s.summary === 'level';
+  // A lower level that was retired since is no slip either, as the slips themselves are counted.
+  const isNo = levels ? v <= (noneLevelOn(s.def, r.day)?.score ?? -Infinity) : v === 0;
+  const size = levels ? levelFill(s.def, r.day, v) : 1;
+  if (goal?.direction === 'none') return isNo ? mark('clean') : mark('slip', size);
   if (isNo && !asked) return mark('notAsked');
-  // The lowest level is a "no" where the metric takes it for one with nothing logged; else it is an answer like others.
-  if (s.summary === 'level')
-    return isNo && (r.version ?? s.version).when_blank === 'default' ? mark('tiny') : mark('level', size);
+  if (levels) return mark('level', size);
   return isNo ? mark('tiny') : mark('full', 1);
 }
 
 /** The marks alone, without a calendar round them, for the small drawing of a card. */
 export const dotsOf = (s: Shown, dv: DayValues): Dot[] => dv.readings.map((r, i) => dotOf(s, r, dv.v[i]!));
-
-/** Where a level stands among those in use that day: the lowest of three is a third. */
-function levelShare(s: Shown, day: Day, score: number): number {
-  const scores = [...new Set(levelsOn(s.def, day).map((l) => l.score))].sort((a, b) => a - b);
-  const at = scores.indexOf(score);
-  return at < 0 ? 0.5 : (at + 1) / scores.length;
-}
 
 /** What the days of [from, to] add up to: an amount, or the days done; null with none that counts. */
 function totalOf(s: Shown, from: Day, to: Day): Pick<Tally, 'text' | 'short'> | null {
@@ -218,7 +212,8 @@ export function calendarOf(s: Shown, from: Day, to: Day, until: Day): Calendar {
   });
   dots.forEach((d, i) => {
     const before = i % 7 ? dots[i - 1] : undefined; // a Monday starts its row
-    d.joined = !!before && d.dot === 'full' && before.dot === 'full' && !d.outside && !before.outside;
+    const [one, other] = [d.dot, before?.dot];
+    d.joined = !!before && one === other && (one === 'full' || one === 'clean') && !d.outside && !before.outside;
   });
 
   const kinds = new Set<DotKind>();

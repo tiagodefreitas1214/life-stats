@@ -2104,17 +2104,19 @@ details[open] > .fold .ui-icon {
 .dotcard :is([data-dot='tiny'], [data-dot='coming']) {
   fill: var(--outline);
 }
-.dotcard :is([data-dot='no'], [data-dot='today'], [data-dot='level'], [data-dot='slip']) {
+.dotcard :is([data-dot='no'], [data-dot='today'], [data-dot='level'], [data-dot='clean'], [data-dot='slip']) {
   fill: none;
   stroke: var(--outline);
 }
 .dotcard [data-dot='coming'] {
   fill: var(--track);
 }
+/* Still to answer: in dashes, so it is never taken for an empty day. */
 .dotcard [data-dot='today'] {
   stroke: var(--text);
+  stroke-dasharray: 3 3;
 }
-.dotcard [data-dot='level'] {
+.dotcard :is([data-dot='level'], [data-dot='clean']) {
   stroke: var(--main);
 }
 .dotcard [data-dot='slip'] {
@@ -2887,20 +2889,20 @@ details[open] > .fold .ui-icon {
   border-radius: 1px;
   background: var(--outline);
 }
-/* A level is a ring, fuller with each one: the ring says it was answered, so the lowest is never an empty day. */
-.dot:is([data-dot='level'], [data-dot='slip']) {
-  border: 1.5px solid var(--main);
-  border-radius: 50%;
-}
-.dot:is([data-dot='level'], [data-dot='slip']) .ink {
-  width: calc((100% - 4px) * max(var(--share), 0.26));
-  background: var(--main);
+/* A level, and a day under "none at all", is a glass: its ring says it was answered, so an empty one is never a day with
+   nothing logged, and what is in it stands on its floor (components/glass.ts, metrics/levels.ts). */
+.dot:is([data-dot='level'], [data-dot='clean'], [data-dot='slip']) {
+  --glass: var(--main);
 }
 .dot[data-dot='slip'] {
-  border-color: var(--behind);
+  --glass: var(--behind);
 }
-.dot[data-dot='slip'] .ink {
-  background: var(--behind);
+.dot:is([data-dot='level'], [data-dot='clean'], [data-dot='slip']) .ink {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1.5px solid var(--glass);
+  /* Its empty part is the card's own colour: the band behind it must never look like something in it. */
+  background: linear-gradient(to top, var(--glass) calc(100% * var(--share)), var(--card) 0) border-box;
 }
 .dot .ui-icon {
   width: calc(var(--dot) * 0.62);

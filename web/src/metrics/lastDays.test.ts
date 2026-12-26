@@ -104,7 +104,7 @@ describe('yes or no', () => {
   });
 });
 
-test('levels are fuller the higher they are, whatever their scores', () => {
+test('a level fills its circle by its place, whatever its score', () => {
   const { m, v } = metric({ type: 'level' });
   const [low, mid, high] = [m.level('Bad'), m.level('OK', { score: 7 }), m.level('Good', { score: 40 })];
   const entries = { [day(0)]: picked(v, low), [day(1)]: picked(v, mid), [day(2)]: picked(v, high) };
@@ -112,7 +112,7 @@ test('levels are fuller the higher they are, whatever their scores', () => {
     kind: 'levels',
     marks: [
       { at: 0, size: 0 },
-      { at: 1, size: 0.5 },
+      { at: 1, size: 0.5 ** 1.3 },
       { at: 2, size: 1 },
     ],
   });

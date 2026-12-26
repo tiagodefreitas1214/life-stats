@@ -158,14 +158,18 @@ describe('a dot a day', () => {
     seedMetrics([m], days);
     const week = dotsFor(shownOf(m.def, TODAY)!, rangeOf('week'))!;
     expect(week.dots.slice(0, 3).map((d) => [d.dot, +d.size.toFixed(2)])).toEqual([
-      ['tiny', 0],
-      ['level', 0.67],
+      ['level', 0],
+      ['level', 0.41],
       ['level', 1],
     ]);
     m.goal('2026-12-01', { direction: 'none', target: null });
     seedMetrics([m], days);
     const slips = dotsFor(shownOf(m.def, TODAY)!, rangeOf('week'))!;
-    expect(slips.dots.slice(0, 3).map((d) => d.dot)).toEqual(['full', 'slip', 'slip']);
+    expect(slips.dots.slice(0, 3).map((d) => [d.dot, +d.size.toFixed(2)])).toEqual([
+      ['clean', 0],
+      ['slip', 0.41],
+      ['slip', 1],
+    ]);
   });
 });
 
@@ -247,11 +251,11 @@ describe('a dot a week or a month', () => {
     expect(tones(goal, '12m')[0]).toBeCloseTo(11 / 30); // November: its share of days, a week's goal isn't a month's
   });
 
-  test('under “none at all” a clean week is full, and one with a slip says so', () => {
+  test('under “none at all” a clean week is empty, and one with a slip fills by its days', () => {
     const s = habit('2026-01-01', (day) => (day === '2026-11-04' ? 1 : 0), { direction: 'none', target: null });
     const year = dotsFor(s, rangeOf('year'))!;
-    expect(placed(year, '2026-10-28')).toMatchObject({ dot: 'full', done: 7 });
-    expect(placed(year, '2026-11-04')).toMatchObject({ dot: 'slip', done: 6 });
+    expect(placed(year, '2026-10-28')).toMatchObject({ dot: 'clean', done: 7, size: 0 });
+    expect(placed(year, '2026-11-04')).toMatchObject({ dot: 'slip', done: 6, size: 1 / 7 });
   });
 });
 

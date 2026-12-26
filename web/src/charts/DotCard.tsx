@@ -3,6 +3,7 @@
 // stay light; one that is a week or a month is larger and stronger with more days. The words of its rows and columns
 // are the page's own text round the picture, so they keep their size however narrow the card is.
 import { useState, type CSSProperties } from 'react';
+import { glassPath } from '../components/glass';
 import type { DotDrawing, DotLayout, PlacedDot } from '../stats/dots';
 import type { CardWords } from '../stats/label';
 import { toneColor } from '../stats/tones';
@@ -43,34 +44,34 @@ const round = (n: number) => +n.toFixed(2);
 const circle = (x: number, y: number, r: number) =>
   `M${round(x - r)} ${round(y)}a${round(r)} ${round(r)} 0 1 0 ${round(2 * r)} 0a${round(r)} ${round(r)} 0 1 0 ${round(-2 * r)} 0`;
 
-/** Under this size a ring has no room for anything inside it. */
-const SMALL = 3.4;
-
 const strokeOf = (most: number) => Math.min(1.4, most * 0.45);
 const tinyOf = (most: number) => Math.max(most < 6 ? 0.8 : 1.6, most * 0.22);
 
-/** The marks a day's dot is made of: which path each circle goes in, and how large it is. */
-function marksOf(d: PlacedDot, layout: DotLayout, most: number): [string, number][] {
-  const week = layout === 'week';
+/** The marks a dot at (x, y) is made of: which path each one goes in, and its shape. */
+function marksOf(d: PlacedDot, layout: DotLayout, most: number, x: number, y: number): [string, string][] {
   const ring = most - strokeOf(most) / 2; // its stroke is drawn half outside
-  // What is inside a ring is never so small that it reads as an empty one.
-  const inner = Math.max(most * 0.28, (most - (week ? most * 0.24 : 1.9)) * d.size);
+  // A glass: its ring, and what is in it up to the middle of the ring's stroke.
+  const glass = (outline: string, inside: string): [string, string][] => [
+    [outline, circle(x, y, ring)],
+    [inside, glassPath(round(x), round(y), ring, d.size)],
+  ];
   switch (d.dot) {
     case 'full':
-      return [['full', most]];
+      return [['full', circle(x, y, most)]];
     case 'level':
-      if (most < SMALL) return [['full', most * Math.max(0.55, Math.sqrt(d.size))]];
-      return d.size >= 1 ? [['full', most]] : [['level', ring], ['full', inner]]; // prettier-ignore
+      return glass('level', 'full');
+    case 'clean':
+      return [['clean', circle(x, y, ring)]];
     case 'slip':
-      return most < SMALL ? [['slip', ring]] : [['slip', ring], ['slipped', inner]]; // prettier-ignore
+      return glass('slip', 'slipped');
     case 'tiny':
-      return [week ? ['no', ring] : ['tiny', tinyOf(most)]];
+      return [layout === 'week' ? ['no', circle(x, y, ring)] : ['tiny', circle(x, y, tinyOf(most))]];
     case 'notAsked':
-      return [['tiny', tinyOf(most)]];
+      return [['tiny', circle(x, y, tinyOf(most))]];
     case 'today':
-      return [['today', ring]];
+      return [['today', circle(x, y, ring)]];
     case 'coming':
-      return [['coming', most * 0.18]];
+      return [['coming', circle(x, y, most * 0.18)]];
     default:
       return [];
   }
@@ -95,11 +96,11 @@ export function DotCard({ drawing, narrow, words: wordsOf }: Props) {
   const shape = shapeOf(drawing, narrow);
   const at = (d: PlacedDot) => [(d.column + 0.5) * shape.across, (d.row + 0.5) * shape.down] as const;
   const paths = new Map<string, string>();
-  const add = (kind: string, d: PlacedDot, r: number) => paths.set(kind, (paths.get(kind) ?? '') + circle(...at(d), r));
   for (const d of dots) {
-    if (d.tone === null) for (const [kind, r] of marksOf(d, layout, shape.most)) add(kind, d, r);
-    else if (d.dot === 'tiny') add('tiny', d, tinyOf(shape.most));
-    else if (d.dot === 'slip') add('slip', d, shape.most - strokeOf(shape.most) / 2);
+    // A week or a month that is done on some of its days has a circle of its own, below: its tone is its own too.
+    if (d.tone !== null && d.dot === 'full') continue;
+    for (const [kind, path] of marksOf(d, layout, shape.most, ...at(d)))
+      if (path) paths.set(kind, (paths.get(kind) ?? '') + path);
   }
   const words = across.map((w) => (
     <span key={w.at} style={{ gridColumn: w.at + 1 }}>

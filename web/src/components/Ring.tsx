@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { LAST_DAYS, type LastDays } from '../metrics/lastDays';
 import { isPast, type Ring, type RingDrawing, type RingState } from '../metrics/ring';
 import { PAST_LIMIT } from '../stats';
+import { glassPath } from './glass';
 import { MAIN, PLACE, ringArcs, SECOND, THIN, type Arc } from './ringArcs';
 
 const MIDDLE = PLACE / 2;
@@ -119,7 +120,7 @@ export function SmallDrawing({ days, icon: name }: { days: LastDays; icon: strin
             days.kind === 'levels' ? (
               <g key={at}>
                 <circle className="level" cx={across(at)} cy={middle} r={DOT.most - 0.4} />
-                {size > 0 ? <circle className="day" cx={across(at)} cy={middle} r={(DOT.most - 0.4) * size} /> : null}
+                {size > 0 ? <path className="day" d={glassPath(across(at), middle, DOT.most - 0.4, size)} /> : null}
               </g>
             ) : (
               <circle

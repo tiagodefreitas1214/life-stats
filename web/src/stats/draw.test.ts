@@ -189,7 +189,7 @@ describe('what the dots mean', () => {
     ]);
   });
 
-  test('levels from the lowest that has a ring, each by its name; under "none at all" they are the slips', () => {
+  test('each level from the first, as full as its days, by its name; under "none at all" they are the slips', () => {
     const levels = (goal: boolean, blank: 'default' | 'blank') => {
       const m = new TestMetric({ name: 'Alcohol' });
       const all = ['None', 'Low', 'High'].map((name, i) => m.level(name, { score: i }));
@@ -203,11 +203,45 @@ describe('what the dots mean', () => {
         [m],
         [0, 1, 2].map((l, i) => loggedOn(addDays('2026-12-01', i), [m, picked(v, all[l]!)])),
       );
-      return texts(legend(of(m)));
+      return legend(of(m)).map((i) => {
+        const { dot, size } = i.swatch as { dot: string; size: number };
+        return [i.text, dot, Math.round(size * 100) / 100];
+      });
     };
-    expect(levels(false, 'blank')).toEqual(['None', 'Low', 'High']);
-    expect(levels(false, 'default').slice(0, 3)).toEqual(['None', 'Low', 'High']);
-    expect(levels(true, 'default').slice(0, 3)).toEqual(['A day without', 'Low', 'High']);
+    const each = [
+      ['None', 'level', 0],
+      ['Low', 'level', 0.41],
+      ['High', 'level', 1],
+    ];
+    expect(levels(false, 'blank')).toEqual(each);
+    expect(levels(false, 'default')).toEqual(each); // what a blank day counts as changes no circle
+    expect(levels(true, 'default')).toEqual([
+      ['A day without', 'clean', 0],
+      ['Low', 'slip', 0.41],
+      ['High', 'slip', 1],
+    ]);
+  });
+
+  test('a yes or no under "none at all": the day without, and the slip in its own colour', () => {
+    const m = new TestMetric({ name: 'Smoked' });
+    const v = m.version('2026-12-01', { type: 'bool' });
+    m.goal('2026-12-01', { direction: 'none', target: null });
+    seedMetrics([m], [loggedOn('2026-12-02', [m, typed(v, 1)])]);
+    expect(legend(of(m)).map((i) => [i.text, i.swatch])).toEqual([
+      ['A day without', { kind: 'dot', dot: 'clean', size: 0 }],
+      ['1 slip', { kind: 'dot', dot: 'slip', size: 1 }],
+    ]);
+  });
+
+  test('a goal of "none at all" that ended on the way: its slips have their colour, and the levels theirs', () => {
+    const m = new TestMetric({ name: 'Alcohol' });
+    const [, some] = ['None', 'Some'].map((name) => m.level(name));
+    const v = m.version('2026-11-30', { type: 'level', when_blank: 'default' });
+    m.goal('2026-11-30', { direction: 'none', target: null });
+    m.goal('2026-12-04', { target: null }); // it ended here
+    const days = ['2026-12-01', '2026-12-04'].map((d) => loggedOn(d, [m, picked(v, some!)]));
+    seedMetrics([m], days);
+    expect(texts(legend(of(m)))).toEqual(['A day without', 'None', 'Some', '1 slip']);
   });
 
   test('what isn’t in the range isn’t explained', () => {
