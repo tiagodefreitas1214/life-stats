@@ -109,21 +109,23 @@ for (const mode of MODES) {
   });
 }
 
-/** The colours the page shows at some points of a strip one pixel high, from its left end. */
-async function seen(at: Locator, strip: { x: number; y: number; width: number }, points: number[]) {
-  const png = await at.page().screenshot({ clip: { ...strip, height: 1 } });
+/** The colours the page shows at some of its points inside `at`: one picture, however many there are. */
+async function seen(at: Locator, points: [x: number, y: number][]) {
+  const png = await at.screenshot();
+  const box = (await at.boundingBox())!;
+  const [left, top] = [Math.floor(box.x), Math.floor(box.y)];
   return at.evaluate(
     async (_, { data, points }) => {
       const picture = new Image();
       picture.src = 'data:image/png;base64,' + data;
       await picture.decode();
       const canvas = document.createElement('canvas');
-      canvas.width = picture.width;
+      [canvas.width, canvas.height] = [picture.width, picture.height];
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(picture, 0, 0);
-      return points.map((x) => [...ctx.getImageData(x, 0, 1, 1).data].slice(0, 3));
+      return points.map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3));
     },
-    { data: png.toString('base64'), points },
+    { data: png.toString('base64'), points: points.map(([x, y]) => [x - left, y - top] as const) },
   );
 }
 const token = (at: Locator, name: string) =>
@@ -140,25 +142,48 @@ for (const palette of PALETTES) {
   }) => {
     for (const mode of MODES) {
       await page.goto(`/parts.html?palette=${palette}&mode=${mode}`);
+      const group = page.locator('.group[aria-label="Bar"]');
+      await group.scrollIntoViewIfNeeded(); // where the picture leaves it
       // Not the one that is off, which is faded as a whole.
-      for (const bar of await page.locator('.group[aria-label="Bar"] .slide:not(:has(:disabled))').all()) {
-        await bar.scrollIntoViewIfNeeded();
-        const box = (await bar.locator('input').boundingBox())!;
-        const [share, untouched] = await bar.evaluate((el) => [
-          Number(getComputedStyle(el).getPropertyValue('--at')),
-          el.classList.contains('is-untouched'),
-        ]);
-        const left = Math.round(box.x + (box.width - 24) * share); // where the handle's 24 px start
-        const [fill, ring] = [await token(bar, untouched ? '--outline' : '--main'), await token(bar, '--knob')];
-        // The ring at each side, a place inside each, and the middle.
-        expect(
-          await seen(bar, { x: left, y: Math.round(box.y + 24), width: 24 }, [1, 6, 12, 17, 22]),
-          `${mode}, ${share}`,
-        ).toEqual([ring, fill, fill, fill, ring]);
+      const bars = await group.locator('.slide:not(:has(:disabled))').evaluateAll((all) =>
+        all.map((el) => {
+          const box = el.querySelector('input')!.getBoundingClientRect();
+          const share = Number(getComputedStyle(el).getPropertyValue('--at'));
+          const left = Math.round(box.x + (box.width - 24) * share); // where the handle's 24 px start
+          return { share, left, y: Math.round(box.y + 24), untouched: el.classList.contains('is-untouched') };
+        }),
+      );
+      expect(bars.length).toBeGreaterThan(5);
+      const [main, outline, ring] = [
+        await token(group, '--main'),
+        await token(group, '--outline'),
+        await token(group, '--knob'),
+      ];
+      // The ring at each side, a place inside each, and the middle.
+      const places = [1, 6, 12, 17, 22];
+      const shown = await seen(
+        group,
+        bars.flatMap((b) => places.map((x): [number, number] => [b.left + x, b.y])),
+      );
+      for (const [i, b] of bars.entries()) {
+        const fill = b.untouched ? outline : main;
+        const own = shown.slice(i * places.length, (i + 1) * places.length);
+        expect(own, `${mode}, ${b.share}`).toEqual([ring, fill, fill, fill, ring]);
       }
     }
   });
 }
+
+test('while “+1” is being saved the circle takes the place of its words, in the same room', async ({ page }) => {
+  await page.goto('/parts.html?palette=ink-mint&mode=light');
+  const pill = (of: string) => page.getByRole('button', { name: `Add 1: ${of}`, exact: true });
+  const [resting, saving] = [pill('+1'), pill('+1, saving')];
+  await expect(saving.locator('.tap-word')).toHaveCSS('opacity', '0');
+  await expect(saving.locator('.turning')).toHaveCSS('opacity', '1');
+  await expect(resting.locator('.tap-word')).toHaveCSS('opacity', '1');
+  const width = async (b: typeof saving) => (await b.boundingBox())!.width;
+  expect(await width(saving)).toBeCloseTo(await width(resting), 1);
+});
 
 test('the bar, the choice, the menu and the sheet work with the keyboard alone', async ({ page }) => {
   await page.goto('/parts.html?palette=blue-violet&mode=light');
@@ -228,11 +253,16 @@ for (const width of [360, 1280]) {
         const name = await row.locator('.name').textContent();
         const outside = () =>
           row.evaluate((el) => {
-            const box = el.getBoundingClientRect();
+            // What opens reaches out of the row a little, on its card.
+            const [row, around] = [el, el.closest('.surface')!].map((e) => e.getBoundingClientRect()) as [
+              DOMRect,
+              DOMRect,
+            ];
             const all = [...el.querySelectorAll('.place, .namebtn, .line, .answer *, .metric-panel, .metric-panel *')];
             return all
               .filter((e) => {
                 const b = e.getBoundingClientRect();
+                const box = e.matches('.metric-panel') ? around : row;
                 return b.width > 0 && !e.closest('.vh') && (b.right > box.right + 1 || b.left < box.left - 1);
               })
               .map((e) => e.outerHTML.slice(0, 80));

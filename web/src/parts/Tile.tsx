@@ -1,13 +1,15 @@
 // A large answer that says all there is to say in one press (design.md, "An open row"): a sign, its word and what it
 // means. Levels and the two words of a yes or no are answered with them; the one chosen has the main colour's edge.
 import type { ReactNode } from 'react';
+import { glassPath } from '../components/glass';
 import { Icon } from '../icons/Icon';
 import { UiIcon } from '../icons/UiIcon';
 
 /**
- * What a tile has over its word: a check, a dash, the metric's own icon, or a circle filled from 0 (empty) to 1 (full).
+ * What a tile has over its word: a check, a dash, the metric's own icon, or a circle that fills like a glass, from 0
+ * (empty) to 1 (full), in amber for a slip of "none at all".
  */
-export type TileSign = 'check' | 'dash' | { icon: string } | { fill: number };
+export type TileSign = 'check' | 'dash' | { icon: string } | { fill: number; slip?: boolean };
 
 export interface TileProps {
   sign: TileSign;
@@ -45,9 +47,9 @@ function Sign({ sign }: { sign: TileSign }) {
   if (sign === 'dash') return <UiIcon name="minus" className="tile-sign" />;
   if ('icon' in sign) return <Icon name={sign.icon} className="tile-sign" />;
   return (
-    <svg className="tile-sign" viewBox="0 0 34 34" aria-hidden="true">
+    <svg className="tile-sign" viewBox="0 0 34 34" data-slip={sign.slip || undefined} aria-hidden="true">
       <circle className="tile-ring" cx="17" cy="17" r="14" />
-      {sign.fill > 0 ? <circle cx="17" cy="17" r={Math.max(2, sign.fill * 14)} /> : null}
+      {sign.fill > 0 ? <path d={glassPath(17, 17, 14, sign.fill)} /> : null}
     </svg>
   );
 }

@@ -63,7 +63,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.2** Faults of the look: the bar's handle, a label that stays, the sign of a passed limit, a low capsule, `?demo-days=`
 - [x] **S3a.3** The app's own lists and switches
 - [x] **S3a.4** The Log saves with “Done”: the logic
-- [ ] **S3a.5** The Log: an open row, “+1” and “Done”, the look
+- [x] **S3a.5** The Log: an open row, “+1” and “Done”, the look
 - [ ] **S3a.6a** A day with nothing logged: the logic (ADR 0023)
 - [ ] **S3a.6b** A day with nothing logged: the look
 - [ ] **S3a.7a** Levels and “none at all”: the days
@@ -601,6 +601,21 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **A category doesn't fold while the last answer in it offers “Next: …”,** so the button is there to press.
 - **Ctrl+S is “Done”** from anywhere on the Log. In the creator's preview only from inside its row.
 
+**S3a.5, an open row, “+1” and “Done”: the look**
+
+- **The words of the goal are said once,** in the line under the name, which stays where it was. A typed amount keeps the
+  slim bar of its goal in the box, without words. The question of the metric goes in the box, over the number.
+- **Nothing in the top of the row moves as it opens.** On a phone “Close” is wider than what it replaces and the line can
+  need one more row of text: that room is kept from the start while a number is open.
+- **A typed amount keeps its outlined field between − and +,** and the total of a “+1” is a large number without one, as in
+  the picture, with “by 1” between − and +. Both keep the usual values.
+- **How full a level is** is its place among the levels in use that day, by their score, to the power of 1.3
+  (`metrics/levels.ts`), and the circle fills by its height, like a glass (`components/glass.ts`). A retired level that the
+  day was logged with keeps its place between its neighbours. The small drawing of the Log takes the same in S3a.7a.
+- **With “none at all”,** every level above the first is drawn in amber in the row, whatever its colour elsewhere.
+- **The quieter main button without a glow** is for every dialog and sheet. A main button on the page itself keeps its own
+  until 3b, which draws those screens.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -847,6 +862,14 @@ Each step adds its lines here as it is merged. How to start is under “To check
    with a tick.
 5. Press Coffee's “+1” three times. Open its total, press − and “Done”: 2.
 6. Type a number in an open row and reload the page: the browser asks first.
+
+**An open row, “+1” and “Done” (S3a.5)**
+
+1. On the Log, open Diet, Sleep, Alcohol and Coffee's total one after the other, in light and in dark: a sunken box, with
+   what is pressed standing out of it, and the name, the line and the ring where they were.
+2. Press Coffee's “+1” quickly about twenty times: it neither moves nor blinks, and the total says 20.
+3. In Alcohol, the circles fill from the floor in amber, and “None” is empty.
+4. In dark, open “New metric”: “Next” has no glow and the same quieter colour as “Done”.
 
 ## To check by hand, session 2
 

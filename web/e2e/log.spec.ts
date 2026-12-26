@@ -358,6 +358,62 @@ test('the total of a +1 and its button keep their place whatever the total', asy
   expect(await places(controls), 'with two figures').toEqual(blank);
 });
 
+test('twenty quick presses: "+1" never moves, never blinks and never changes its words', async ({ page }) => {
+  await openView(page, 'today');
+  await clearDay(page, 'Coffee');
+  await page.evaluate(() => document.fonts.ready);
+  // In the page itself, so nothing outside slows them down: a press every 60 ms, and every frame, what is drawn of the
+  // piece: where it is, its words, how much of them shows and how much of a turning circle.
+  const seen = await plusOne(page).evaluate(async (button) => {
+    const looks = new Set<string>();
+    let pressing = true;
+    const look = () => {
+      if (!pressing) return;
+      const { x, y, width, height } = button.getBoundingClientRect();
+      const shown = (part: string) => {
+        const el = button.querySelector(part);
+        return el ? getComputedStyle(el).opacity : 'none';
+      };
+      const circle = shown('.turning') === 'none' ? '0' : shown('.turning');
+      looks.add(
+        JSON.stringify([[x, y, width, height].map(Math.round), button.textContent, shown('.tap-word'), circle]),
+      );
+      requestAnimationFrame(look);
+    };
+    look();
+    for (let i = 0; i < 20; i++) {
+      (button as HTMLElement).click();
+      await new Promise((next) => setTimeout(next, 60));
+    }
+    pressing = false;
+    return [...looks].map((l) => JSON.parse(l) as [number[], string, string, string]);
+  });
+  expect(seen).toEqual([[seen[0]![0], '+1', '1', '0']]);
+  await expect(coffee(page)).toHaveText('20');
+});
+
+for (const width of [1280, 390, 360]) {
+  test(`the top of a row stays where it was as it opens, whatever answers it, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openView(page, 'today');
+    await unfoldAll(page);
+    for (const name of [HAPPINESS, 'Sleep', 'Weight', 'Coffee', 'Alcohol', 'Focused study', 'Energy']) {
+      const r = row(page, name);
+      await r.scrollIntoViewIfNeeded();
+      const top = [r.locator('.place'), r.locator('.name'), r.locator('.line')];
+      const from = async () => {
+        const [whole, ...parts] = await places([r, ...top]);
+        return parts.map((p) => [p!.x - whole!.x, p!.y - whole!.y].map(Math.round));
+      };
+      const closed = await from();
+      await openRow(page, name);
+      expect(await from(), name).toEqual(closed);
+      await page.keyboard.press('Escape');
+      await expect(r).not.toHaveClass(/is-open/);
+    }
+  });
+}
+
 test('on a phone, the menu of the last row opens where the bar at the bottom doesn’t cover it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openView(page, 'today');

@@ -97,6 +97,21 @@ const plainLists = (page: Page, scope: string) =>
   }, scope);
 
 /**
+ * The main buttons that shine: in a dialog they have the main colour, a quieter one in dark, with no light of it around
+ * them (design.md, "An open row"), which is every shadow but a black one.
+ */
+const shining = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('dialog[open] :is(.primary, .btn-main)')]
+      .filter((el) => {
+        const { boxShadow, backgroundImage } = getComputedStyle(el);
+        const colours = boxShadow.match(/[\w-]+\([^)]*\)/g) ?? [];
+        return backgroundImage !== 'none' || colours.some((c) => !c.startsWith('rgba(0, 0, 0,'));
+      })
+      .map((el) => `"${el.textContent}": ${getComputedStyle(el).boxShadow}`),
+  );
+
+/**
  * The controls that something else covers: a press on their middle would land on it. Each is scrolled to first, as a
  * person does. A control drawn by its label (a chip, a switch) is pressed on the label, and the side of a card that
  * turns is pressed anywhere, so its middle may be another button's.
@@ -193,6 +208,7 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
   const seen = async (what: string) => {
     await expect(dialog).toBeVisible();
     await check(page, `${label}, ${what}`, 'dialog[open]');
+    expect(await shining(page), `${label}, ${what}: no main button shines`).toEqual([]);
     await also?.(what);
     if (keyboard) await tabThrough(page, 'dialog[open]', 12);
   };

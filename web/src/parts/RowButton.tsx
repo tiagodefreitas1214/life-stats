@@ -1,21 +1,27 @@
 // The button at the end of a metric's row on the Log: one part for every metric, soft grey with its plus in the main
 // colour. Its words come from how the metric is answered (rowAsk). Once there is an answer it shows it, with a pen; a
 // default or a kept last value shows in quiet text, alone; and while the row is open it only closes it. A metric
-// counted with +1 has its own pair: the day's total, which opens the row to correct it, and the one tap that adds.
+// counted with +1 has one pill with two numbers (design.md): the day's total, which opens the row to correct it, and a
+// raised piece with what one press adds.
 import type { ComponentProps } from 'react';
 import { Steady } from '../components/Steady';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import type { MetricVersionRow } from '../model/types';
-import { numText } from '../util';
+import { fmt, isHM, numShort, numText } from '../util';
 
 /** The widest texts a number can come to, so nothing beside it moves (Steady). */
 export type Widest = readonly [string] | readonly [string, string];
 
+/** What one press of a +1 metric adds, as its pill says it: "+1", "+0.25", "+30 min". Its unit is said aloud only. */
+export function stepShown(v: MetricVersionRow): string {
+  const n = v.increment ?? 1;
+  return '+' + (isHM(v) ? numShort(v, n) : fmt(n, v.decimals === 3 ? 3 : 2));
+}
+
 /** What a row's button asks for, by how the metric is measured. A yes or no has its own: the tick, or its two words. */
 export function rowAsk(v: MetricVersionRow): string {
-  // One tap adds one step, so the button says how much that is, in the user's own step and unit: "+250 ml". Adding
-  // one says only that: "+1".
+  // One tap adds one step, said aloud in the user's own step and unit: "Add 250 ml: Water".
   if (v.input === 'increment') return v.increment === null || v.increment === 1 ? '1' : numText(v, v.increment);
   if (v.type === 'scale') return t('row.rate');
   if (v.type === 'level') return t('row.pick');
@@ -78,7 +84,7 @@ interface TapButtonsProps {
   onAdd: () => void;
   /** At the metric's highest value one more can't be added: what to say. Still focusable, so a run of taps keeps it. */
   full?: string | null;
-  /** Taps still being saved: what to say, with a turning circle once it lasts. */
+  /** Taps still being saved: what to say, with a turning circle in place of the words once it lasts. */
   saving?: string | null;
 }
 
@@ -104,11 +110,11 @@ export function TapButtons(p: TapButtonsProps) {
         data-user-text
         onClick={p.onAdd}
       >
-        <span className={'tap-sign' + (p.saving ? ' is-saving' : '')}>
-          <UiIcon name="plus" className="plus" />
+        {/* Another total starts the wait again, so pressing quickly never shows the circle, however long it all saves. */}
+        <span key={p.total} className={'tap-face' + (p.saving ? ' is-saving' : '')}>
+          <span className="tap-word">{stepShown(p.version)}</span>
           {p.saving ? <UiIcon name="loader-circle" className="turning" /> : null}
         </span>
-        {rowAsk(p.version)}
       </button>
     </span>
   );
