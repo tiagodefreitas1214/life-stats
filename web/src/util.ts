@@ -189,20 +189,31 @@ export const finePointer = (): boolean => typeof matchMedia === 'function' && ma
 
 /** How long after a jump the page may still correct it, in ms. */
 const ARRIVING = 4000;
+/** Standing still this long after going the rest of the way, the page has arrived, in ms. */
+const ARRIVED = 150;
 let arriving: AbortController | null = null;
 
 /**
  * Bring an element into view: smoothly, unless the system asks for less motion. What is drawn only as it comes near
  * (the cards of Stats, the months) can push the element further on the way there, so when the page stops it goes the
- * rest, unless the user has done something by then.
+ * rest, unless the user has done something by then. Once there it is over: a later scroll is never taken back.
  */
 export function scrollToView(node: Element, block: ScrollLogicalPosition = 'start'): void {
   arriving?.abort();
-  const { signal } = (arriving = new AbortController());
-  const stop = () => arriving?.abort();
+  const jump = (arriving = new AbortController());
+  const { signal } = jump;
+  const stop = () => jump.abort();
   const go = () => node.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block });
   const until = performance.now() + ARRIVING;
-  document.addEventListener('scrollend', () => (performance.now() < until ? go() : stop()), { signal });
+  let moved = false;
+  const rest = () => {
+    if (performance.now() >= until) return stop();
+    moved = false;
+    go();
+    requestAnimationFrame(() => setTimeout(() => moved || stop(), ARRIVED));
+  };
+  document.addEventListener('scroll', () => (moved = true), { signal, passive: true });
+  document.addEventListener('scrollend', rest, { signal });
   for (const done of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
     document.addEventListener(done, stop, { signal, passive: true });
   go();

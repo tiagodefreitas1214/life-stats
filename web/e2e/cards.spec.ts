@@ -19,6 +19,15 @@ const moved = (before: number[][], after: number[][]) =>
   after.flatMap((now, i) => (now.some((v, k) => Math.abs(v - before[i]![k]!) >= 1) ? [{ was: before[i], now }] : []));
 /** Longer than a card takes to turn. */
 const TURNED = 700;
+/** Once the page stands still: a jump goes the rest of its way each time it stops (scrollToView in util.ts). */
+const arrived = (page: Page) =>
+  page.evaluate(async () => {
+    let [at, since] = [scrollY, performance.now()];
+    while (performance.now() - since < 400) {
+      await new Promise((r) => setTimeout(r, 50));
+      if (scrollY !== at) [at, since] = [scrollY, performance.now()];
+    }
+  });
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 
 for (const width of [1280, 390]) {
@@ -28,6 +37,8 @@ for (const width of [1280, 390]) {
     await openView(page, 'stats&range=month');
     await expect(page.locator('.statcard').first()).toBeVisible();
     await expect(page.locator('.sc-back')).toHaveCount(0); // nothing is drawn behind them until then
+    // A card has a guessed height until it is seen (`content-visibility` in style.css): each is seen once, first.
+    for (const card of await page.locator('.statcard').all()) await card.scrollIntoViewIfNeeded();
     const before = await places(page);
     for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();
     await expect(page.locator('.sc-back')).toHaveCount(before.length);
@@ -60,6 +71,7 @@ test('by mouse: a press on its words turns it, and what is behind it can be pres
   await expect(mainChart(page)).toHaveAccessibleName('Sleep, one place at a time');
   await expect(mainChart(page)).toBeInViewport();
   await expect(sleep).toHaveAttribute('data-turned', 'true');
+  await arrived(page);
 
   // Between its buttons, a press turns it back; what was behind is taken away once it has turned.
   await sleep.scrollIntoViewIfNeeded();

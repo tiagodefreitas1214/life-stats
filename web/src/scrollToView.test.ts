@@ -30,6 +30,20 @@ test('it goes the rest of the way each time the page stops, for a few seconds', 
   now.mockRestore();
 });
 
+test('once in its place the jump is over: a later scroll is never taken back', () => {
+  vi.useFakeTimers();
+  scrollToView(node);
+  stops(); // it wasn't there yet: it moves again
+  document.dispatchEvent(new Event('scroll'));
+  vi.advanceTimersByTime(1000);
+  stops(); // and now nothing moves
+  vi.advanceTimersByTime(1000);
+  expect(scrolled).toHaveBeenCalledTimes(3);
+  stops();
+  expect(scrolled).toHaveBeenCalledTimes(3);
+  vi.useRealTimers();
+});
+
 test.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])('not once the user does something (%s)', (what) => {
   scrollToView(node, 'center');
   document.dispatchEvent(new Event(what));
