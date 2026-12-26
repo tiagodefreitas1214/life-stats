@@ -12,10 +12,11 @@ import { Button } from './Button';
 import { Chip, Choice, Switch, Tick, TickLine } from './choices';
 import { Field } from './Field';
 import { Menu } from './Menu';
-import { RowButton, rowAsk, TapButtons } from './RowButton';
+import { RowButton, rowAsk, stepShown, TapButtons } from './RowButton';
 import { Option, Select } from './Select';
 import { Sheet } from './Sheet';
 import { Message } from './surfaces';
+import { Tile } from './Tile';
 
 const version = (p: Partial<MetricVersionRow>) => new TestMetric().version('2026-01-01', p);
 const iconOf = (el: Element) => el.querySelector('[data-icon]')?.getAttribute('data-icon') ?? null;
@@ -39,6 +40,24 @@ describe('the button at the end of a row', () => {
     );
     setLanguage('es');
     expect(rowAsk(amount)).toBe('Añadir');
+  });
+
+  test('in the pill, what one press adds is a number and its sign, a time in its own form', () => {
+    const adds = (increment: number | null, p: Partial<MetricVersionRow> = {}) =>
+      stepShown(version({ type: 'number', input: 'increment', increment, ...p }));
+    expect([adds(null), adds(1, { unit: 'cups' }), adds(250, { unit: 'ml' }), adds(0.25, { unit: 'h' })]).toEqual([
+      '+1',
+      '+1',
+      '+250',
+      '+0.25',
+    ]);
+    expect([adds(0.5, { time_format: 'hm', unit: 'h' }), adds(1.5, { time_format: 'hm', unit: 'h' })]).toEqual([
+      '+30 min',
+      '+1 h 30',
+    ]);
+    expect(adds(0.125, { decimals: 3 })).toBe('+0.125');
+    setLanguage('es');
+    expect(adds(0.25)).toBe('+0,25');
   });
 
   test('with an answer it shows it with a pen; a default alone, in quiet text; open, it only closes', () => {
@@ -82,7 +101,7 @@ describe('the button at the end of a row', () => {
     );
     const { rerender } = render(pair({}));
     const [sum, plus] = screen.getAllByRole('button') as [HTMLElement, HTMLElement];
-    expect([sum.textContent, plus.textContent, iconOf(plus)]).toEqual(['1,250', '250 ml', 'plus']);
+    expect([sum.textContent, plus.textContent, iconOf(plus)]).toEqual(['1,250', '+250', null]);
     expect([sum, plus].map((b) => b.getAttribute('aria-label'))).toEqual([
       '1,250, change it: Water',
       'Add 250 ml: Water',
@@ -94,7 +113,27 @@ describe('the button at the end of a row', () => {
     expect(sum.classList.contains('is-default')).toBe(true);
     rerender(pair({ full: 'At its highest' }));
     expect([plus.getAttribute('aria-disabled'), plus.title]).toEqual(['true', 'At its highest']);
+    // While its taps are being saved the circle turns inside the piece, and its words stay in the page: the same width.
+    rerender(pair({ saving: 'Saving' }));
+    expect([plus.textContent, iconOf(plus), plus.getAttribute('aria-disabled')]).toEqual([
+      '+250',
+      'loader-circle',
+      null,
+    ]);
   });
+});
+
+test('a level fills its circle from the floor: nothing for the first, all of it for the last, a slip marked', () => {
+  const drawn = (fill: number, slip?: boolean) => {
+    const { container, unmount } = render(<Tile sign={{ fill, slip }} name="Low" on={false} onPick={() => {}} />);
+    const svg = container.querySelector('svg')!;
+    const found = [svg.querySelector('path')?.getAttribute('d') ?? null, svg.getAttribute('data-slip')];
+    unmount();
+    return found;
+  };
+  expect(drawn(0)).toEqual([null, null]);
+  expect(drawn(0.5)).toEqual(['M3 17A14 14 0 0 0 31 17Z', null]);
+  expect(drawn(1, true)).toEqual(['M3 17a14 14 0 1 0 28 0a14 14 0 1 0 -28 0Z', 'true']);
 });
 
 test('a button that is saving shows it, and a press does nothing until it is done', () => {

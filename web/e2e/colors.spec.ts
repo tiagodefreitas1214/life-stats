@@ -65,13 +65,16 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   // On the main button, from one end of its colour to the other, and on the button that deletes.
   const lit = light ? mix(v('main'), 86, '#000000') : mix(v('main'), 84, '#ffffff');
   all([v('on-main')], [v('main'), lit, v('far')], TEXT);
-  // Done, without that light: its own two ends in dark, the main colour in light.
-  if (!light) all([v('on-main')], [90, 76].map((n) => mix(v('main'), n, v('card'))), TEXT); // prettier-ignore
-  // An open row, where its light is strongest: what it says, its goal's sign and the outline of its number; and what is
-  // pressed in it.
-  const open = mix(v('main'), light ? 12 : 14, v('card'));
-  all([v('text'), v('quiet')], [open, v('raised')], TEXT);
-  all([v('open-outline'), ...states.map(v)], [open], GRAPHIC);
+  // Done and a dialog's main button, without that light.
+  all([v('on-main')], [v('press')], TEXT);
+  // An open row: what its sunken box says and what is pressed in it; the outline of a number typed there, against the box
+  // and against its own face; the bar's fill and how full a goal is, against the box round their track.
+  all([v('text'), v('quiet')], [v('sunk'), v('raised')], TEXT);
+  all([v('open-outline')], [v('sunk'), v(light ? 'card' : 'page')], GRAPHIC);
+  all([v('main'), ...states.map(v)], [v('sunk')], GRAPHIC);
+  // "+1": the day's total, quiet while it is only the default, and what a press adds.
+  all([v('text'), v('quiet')], [v('pill')], TEXT);
+  all([v('text')], [v('pill-add')], TEXT);
   // On a tint: the chosen step, a goal's status, an error, and the strongest squares of By weekday and of the
   // correlations (stats/WeekdaysPanel.tsx stops at 44%, correlations/pairs.ts at 42%).
   all([v('text')], [v('main-soft'), mix(v('far'), 14, v('card'))], TEXT);
@@ -93,8 +96,8 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   all(tones, [v('page'), v('card'), ...boxes], GRAPHIC);
   all([v('outline'), v('main')], boxes, GRAPHIC);
   all([v('text'), v('quiet')], boxes, TEXT);
-  // The sign of a level or a word, on its tile and on the one chosen.
-  all([v('main')], [v('raised'), v('chosen')], GRAPHIC);
+  // The sign of a level or a word, on its tile and on the one chosen; in amber, a slip of "none at all".
+  all([v('main'), v('behind')], [v('card'), v('chosen')], GRAPHIC);
   all([v('text')], [v('chosen')], TEXT);
   // A month at a glance: its sign and number on the state's solid colour, under the lines of an incomplete one too, and
   // each cell on the card; then the empty days over it.

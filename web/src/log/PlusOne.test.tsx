@@ -39,7 +39,7 @@ const rows = () => taps().map((r) => r.amount);
 test('20 quick taps make 20, with another metric saved in the middle, and +1 replaces − and +', async () => {
   render(<LogView />);
   expect(within(card('Coffee')).queryByRole('button', { name: 'Increase Coffee' })).toBeNull();
-  expect(plus().textContent).toBe('1'); // its plus is an icon
+  expect(plus().textContent).toBe('+1'); // one word, not an icon and a number
   expect(says('Coffee')).toBe('0'); // the default, in quiet text
   expect(card('Coffee').querySelector('.tap-total')!.classList.contains('is-default')).toBe(true);
   expect(within(card('Coffee').querySelector('.answer') as HTMLElement).getAllByRole('button').length).toBe(2); // the total and "+1"

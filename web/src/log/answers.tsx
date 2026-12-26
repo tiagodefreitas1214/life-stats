@@ -1,11 +1,13 @@
 // How a metric is answered on its row of the Log (design.md, "Answering on the Log"), as measured on the open day. RowEnd
 // is what the row ends in: one tap (a tick, +1), two words, or a button that opens the row, and closes it; RowPanel is
-// what opens, across the row: a large number over its bar, a number to type between − and +, or a button for each value,
-// or a tile for each level and each of two words. Each shows what `shown` holds and says what was pressed through its
+// what opens, in a sunken box across the row: a large number over its bar, a number to type between − and +, the total of
+// a +1, or a button for each value, or a tile for each level and each of two words. Each shows what `shown` holds and says what was pressed through its
 // `RowActs`: what is moved, stepped or typed is only shown until Done; one press on a value, a level or a word is an
 // answer. What becomes of either is for whoever draws the row (the session on the Log, a trial in the creator).
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n';
+import { goalOn } from '../metrics/defs';
+import { levelFill } from '../metrics/levels';
 import type { Ring } from '../metrics/ring';
 import type { MetricVersionRow } from '../model/types';
 import { Bar } from '../parts/Bar';
@@ -95,11 +97,12 @@ export function RowEnd(p: AnswerProps) {
 
 /** The room a typed number keeps while it changes, in letters: with its step's decimals, and more only once it needs it. */
 function useRoom(v: MetricVersionRow, value: number): number {
-  const now = digitsOf(value);
-  const [digits, setDigits] = useState(now);
-  if (now > digits) setDigits(now);
-  const decimals = Math.min(3, Math.max(v.decimals ?? 0, decimalsNeeded(stepOf(v))));
-  const widest = widestAmount({ ...v, unit: isHM(v) ? v.unit : null, decimals }, digits);
+  const now = { digits: digitsOf(value), decimals: Math.min(3, decimalsNeeded(value)) };
+  const [most, setMost] = useState(now);
+  if (now.digits > most.digits || now.decimals > most.decimals)
+    setMost({ digits: Math.max(now.digits, most.digits), decimals: Math.max(now.decimals, most.decimals) });
+  const decimals = Math.min(3, Math.max(v.decimals ?? 0, decimalsNeeded(stepOf(v)), most.decimals));
+  const widest = widestAmount({ ...v, unit: isHM(v) ? v.unit : null, decimals }, most.digits);
   return Math.max(...widest.map((s) => s.length));
 }
 
@@ -170,18 +173,27 @@ function Taps({ card, shown, tapping, acts }: AnswerProps) {
 /**
  * The number of an open bar, large and in the middle, which can be typed too. It always has its step's decimals, in
  * figures of one width, in a box as wide as the range's widest end: nothing moves as the bar does. "/ 10" says what a
- * rating is out of; an amount has its unit.
+ * rating is out of; an amount has its unit, and so has the total of a +1.
  */
 function BarNumber(p: AnswerProps) {
   const v = p.card.version;
   const unit = v.unit && !isHM(v) ? v.unit : null;
   const room = Math.max(...readoutEnds(v).map((s) => s.length));
   return (
-    <span className="bar-number" style={{ '--room': room } as CSSProperties}>
+    <LargeNumber room={room} unit={v.type === 'scale' ? '/ ' + fmt(v.max ?? 10) + (unit ? ' ' + unit : '') : unit}>
       <NumberBox {...p} text={(n) => readout(v, n)} nothing="–" />
-      {v.type === 'scale' || unit ? (
+    </LargeNumber>
+  );
+}
+
+/** A number on its own line, and what it is in beside it. `room`: the letters of the widest it can be. */
+function LargeNumber({ room, unit, children }: { room: number; unit: string | null; children: ReactNode }) {
+  return (
+    <span className={'bar-number' + (unit ? ' has-unit' : '')} style={{ '--room': room } as CSSProperties}>
+      {children}
+      {unit ? (
         <span className="unit" data-user-text>
-          {v.type === 'scale' ? '/ ' + fmt(v.max ?? 10) + (unit ? ' ' + unit : '') : unit}
+          {unit}
         </span>
       ) : null}
     </span>
@@ -235,13 +247,7 @@ export interface PanelProps extends AnswerProps {
   quick: readonly number[];
   /** Its goal's ring: where the bar is marked, and how full a typed amount's goal is. Null without a goal. */
   ring: Ring | null;
-  /** How that goal goes in words, under a typed amount. */
-  going: ReactNode;
 }
-
-/** Whether the row's line goes to the foot of what opens, beside the number it follows: a typed amount with a goal. */
-export const lineInPanel = (how: HowAnswered, ring: Ring | null): boolean =>
-  ring !== null && (how === 'typed' || how === 'tap');
 
 /** What opens under a row's name, as wide as the row. */
 export function RowPanel(p: PanelProps) {
@@ -256,6 +262,8 @@ export function RowPanel(p: PanelProps) {
       return <Levels {...p} />;
     case 'bar':
       return <BarPanel {...p} />;
+    case 'tap':
+      return <Total {...p} />;
     default:
       return <Typed {...p} />;
   }
@@ -342,9 +350,9 @@ function BarPanel(p: PanelProps) {
   );
 }
 
-/** An amount or a time, typed or stepped, with the user's usual values under it, and how its goal goes. */
+/** An amount or a time, typed or stepped, with the user's usual values under it, and how full its goal is. */
 function Typed(p: PanelProps) {
-  const { card, shown, quick, acts, ring, going } = p;
+  const { card, shown, ring } = p;
   const v = card.version;
   const unit = v.unit && !isHM(v) ? v.unit : null;
   const room = useRoom(v, shown.value ?? shown.hint?.value ?? 0);
@@ -362,23 +370,49 @@ function Typed(p: PanelProps) {
         </span>
         <Step p={p} dir={1} />
       </div>
-      {quick.length ? (
-        <div className="quick" role="group" aria-label={t('row.quick')}>
-          {quick.map((n) => (
-            <Button key={n} aria-pressed={shown.value === n} data-user-text onClick={() => acts.change({ value: n })}>
-              {numShort(v, n)}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-      {ring ? (
-        <div className="goes">
-          <Going ring={ring} />
-          {going}
-        </div>
-      ) : null}
+      <Quick {...p} />
+      {ring ? <Going ring={ring} /> : null}
       <Finish {...p} />
     </>
+  );
+}
+
+/**
+ * The day's total of a metric counted with +1: a large number, typed or stepped by what one press adds. Taking back a
+ * press too many is − and Done.
+ */
+function Total(p: PanelProps) {
+  const { card, shown } = p;
+  const v = card.version;
+  const room = useRoom(v, shown.value ?? shown.hint?.value ?? 0);
+  const step = stepOf(v);
+  return (
+    <>
+      <LargeNumber room={room} unit={isHM(v) ? null : v.unit}>
+        <NumberBox {...p} text={(n) => (isHM(v) ? numShort(v, n) : inputNumber(n))} />
+      </LargeNumber>
+      <div className="typed-row">
+        <Step p={p} dir={-1} />
+        <span className="by">{t('row.by', { step: isHM(v) ? numShort(v, step) : fmt(step, 3) })}</span>
+        <Step p={p} dir={1} />
+      </div>
+      <Quick {...p} />
+      <Finish {...p} />
+    </>
+  );
+}
+
+/** The user's own usual values, each shown with one press and stored with Done. */
+function Quick({ card, shown, quick, acts }: PanelProps) {
+  if (!quick.length) return null;
+  return (
+    <div className="quick" role="group" aria-label={t('row.quick')}>
+      {quick.map((n) => (
+        <Button key={n} aria-pressed={shown.value === n} data-user-text onClick={() => acts.change({ value: n })}>
+          {numShort(card.version, n)}
+        </Button>
+      ))}
+    </div>
   );
 }
 
@@ -426,19 +460,22 @@ function Values({ card, shown, acts }: AnswerProps) {
 }
 
 /**
- * A tile per level in use that day, sent by its id, its circle fuller the further it is from the first one. A retired
- * level the day was logged with stays, marked.
+ * A tile per level in use that day, sent by its id, its circle fuller the further it is from the first one, as Stats
+ * draws the day. With "none at all" every level but the first is a slip, in amber. A retired level the day was logged
+ * with stays, marked.
  */
 function Levels({ card, shown, acts }: AnswerProps) {
-  const last = Math.max(1, card.levels.length - 1);
+  const { day } = card.reading;
+  const clean = goalOn(card.def, day)?.direction === 'none';
   return (
     <Tiles label={card.def.metric.name}>
-      {card.levels.map((l, i) => {
+      {card.levels.map((l) => {
+        const fill = levelFill(card.def, day, l.score);
         const retired = l.id === card.retired;
         return (
           <Tile
             key={l.id}
-            sign={{ fill: i / last }}
+            sign={{ fill, slip: clean && fill > 0 }}
             name={l.name}
             hint={retired ? t('log.retired') : l.hint}
             spoken={spokenLevel(l) ?? l.name}

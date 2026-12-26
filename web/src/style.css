@@ -78,14 +78,16 @@
   /* the main button and the chosen option; a soft tint of the main colour; the glow at the top of the page */
   --lit: linear-gradient(180deg, var(--main), color-mix(in srgb, var(--main) 86%, #000000));
   --main-soft: color-mix(in srgb, var(--main) 10%, var(--card));
-  /* a row open on the Log: its face, its edge, what is pressed or typed in it, the one chosen, and its Done, calmer
-     than a main button */
-  --open-face: linear-gradient(180deg, color-mix(in srgb, var(--main) 12%, var(--card)), var(--card) 70%);
-  --open-edge: color-mix(in srgb, var(--main) 34%, var(--card));
+  /* the box sunk under an open row of the Log, the outline of the number typed in it, and the answer chosen there; the
+     label of a chart */
+  --sunk: #e3e3ea;
   --open-outline: color-mix(in srgb, var(--text) 15%, var(--outline));
-  --raised: #ffffff;
   --chosen: color-mix(in srgb, var(--main) 22%, var(--card));
-  --lit-calm: var(--main);
+  --raised: #ffffff;
+  /* Done and the main button of a dialog, with no light of their own; "+1": the day's total, and what a press adds */
+  --press: var(--main);
+  --pill: #d2e5fe;
+  --pill-add: #8ebdfd;
   /* the bar's handle, light in the dark too */
   --knob: #ffffff;
   --glow: 13%;
@@ -147,17 +149,14 @@
 
   --lit: linear-gradient(180deg, color-mix(in srgb, var(--main) 84%, #ffffff), var(--main));
   --main-soft: color-mix(in srgb, var(--main) 18%, var(--card));
-  --open-face: linear-gradient(180deg, color-mix(in srgb, var(--main) 14%, var(--card)), var(--card) 70%);
-  --open-edge: color-mix(in srgb, var(--main) 34%, var(--card));
+  --sunk: #101014;
   --open-outline: color-mix(in srgb, var(--text) 25%, var(--outline));
-  --raised: #33333c;
   --chosen: color-mix(in srgb, var(--main) 26%, var(--card));
+  --raised: #33333c;
+  --press: #2692dd;
+  --pill: #0f304a;
+  --pill-add: #08659f;
   --knob: #ffffff;
-  --lit-calm: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--main) 90%, var(--card)),
-    color-mix(in srgb, var(--main) 76%, var(--card))
-  );
   --glow: 20%;
   --well: inset 0 1px 2px rgba(0, 0, 0, 0.45);
   --shadow:
@@ -171,6 +170,17 @@
 [data-mode] {
   --lit-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 14px -5px color-mix(in srgb, var(--main) 62%, transparent);
+  --press-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.6);
+  /* the line between two rows of the Log; how deep the box of an open one is; and what stands out of it */
+  --row-line: 1.5px solid color-mix(in srgb, var(--outline) 52%, var(--card));
+  --sunk-shadow:
+    inset 0 6px 14px rgba(10, 10, 30, 0.36), inset 0 1px 3px rgba(10, 10, 30, 0.4),
+    inset 0 0 0 1px color-mix(in srgb, var(--outline) 42%, transparent), 0 1px 0 rgba(255, 255, 255, 0.12);
+  --stands:
+    inset 0 0 0 1px color-mix(in srgb, var(--outline) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 6px 14px -2px rgba(10, 10, 30, 0.42);
+  --stands-chosen: inset 0 0 0 2px var(--main), 0 6px 14px -2px rgba(10, 10, 30, 0.42);
+  --pill-add-shadow: 0 2px 6px -1px rgba(10, 10, 30, 0.38);
   /* the second of two metrics compared: its line, and its words, which need a shade that reads as text */
   --compared: var(--text);
   --compared-words: var(--compared);
@@ -190,6 +200,8 @@
   --second: #4a4fd0;
   --ideal: #4a4fd0;
   --far: #9b1040;
+  --pill: #ffd9d0;
+  --pill-add: #fe9d87;
   --tone-low: #d56f55;
   --tone-middle: #c23f22;
   --tone-high: #6a1d0c;
@@ -199,6 +211,9 @@
   --second: #969bff;
   --ideal: #969bff;
   --far: #ff5c93;
+  --press: #dc6b47;
+  --pill: #472217;
+  --pill-add: #984329;
   --tone-low: #a8614c;
   --tone-middle: #ff8a66;
   --tone-high: #ffd9cc;
@@ -209,6 +224,8 @@
   --ideal: #17171a;
   --compared: #d4602a;
   --compared-words: #b84d1e;
+  --pill: #c6efd0;
+  --pill-add: #77d293;
   --tone-low: #5b9672;
   --tone-middle: #1f6b3c;
   --tone-high: #0a331b;
@@ -220,6 +237,9 @@
   --ideal-solid: var(--ideal);
   --on-ideal: #17171a;
   --compared: #ff8a5c;
+  --press: #97cfaf;
+  --pill: #0b3723;
+  --pill-add: #017349;
   --tone-low: #5b8a70;
   --tone-middle: #a4e0bd;
   --tone-high: #e6fff1;
@@ -229,6 +249,9 @@
   --second: #00806a;
   --ideal: #007f86;
   --compared: #00806a;
+  --chosen: color-mix(in srgb, var(--main) 18%, var(--card)); /* black: a little less of it, or amber fades on it */
+  --pill: #baf1e1;
+  --pill-add: #4ed4b6;
   --tone-low: #8c8c92;
   --tone-middle: #4a4a50;
   --tone-high: #17171a;
@@ -239,6 +262,9 @@
   --ideal: #2fd6d6;
   --ideal-solid: color-mix(in srgb, var(--ideal) 50%, var(--card));
   --compared: #1fc7a2;
+  --press: #d0d0d0;
+  --pill: #02372c;
+  --pill-add: #05715c;
   --tone-low: #77777f;
   --tone-middle: #c4c4cc;
   --tone-high: #ffffff;
@@ -1076,7 +1102,7 @@ textarea {
   scroll-margin: calc(var(--bar-top) + 8px) 0 calc(var(--bar-bottom) + 12px);
 }
 .rows > * + * {
-  border-top: 1px solid var(--edge);
+  border-top: var(--row-line);
 }
 .metric .place {
   grid-area: place;
@@ -1110,30 +1136,22 @@ textarea {
   justify-content: flex-end;
   min-width: 0;
 }
+/* What opens is a box sunk into the category's card, under a top that stays as it was. It reaches out a little to the
+   sides, and what is pressed in it stands out of it. */
 .metric-panel {
   grid-area: panel;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 6px;
-  padding-bottom: 4px;
+  gap: 14px;
+  min-width: 0;
+  margin: 10px -6px 2px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--sunk);
+  box-shadow: var(--sunk-shadow);
 }
 .metric-panel p {
   margin: 0;
-}
-/* An open row is a panel over its category's card: the palette's soft light on top, fading into the card. It reaches
-   out a little to the sides, so what was in the row stays where it was. */
-.metric.is-open {
-  --out: 10px;
-  margin-inline: calc(var(--out) * -1);
-  padding-inline: var(--out);
-  border-top-color: transparent;
-  border-radius: var(--radius);
-  background: var(--open-face);
-  box-shadow: 0 0 0 1px var(--open-edge);
-}
-.metric.is-open + .metric {
-  border-top-color: transparent;
 }
 .metric .question {
   min-width: 0;
@@ -1143,17 +1161,21 @@ textarea {
   line-height: calc(20px * var(--text-scale));
   overflow-wrap: anywhere;
 }
-/* What ends an open number: Done, as wide as there is room, and beside it, once something is stored, Clear, quieter. */
+/* What ends an open number: Done, as wide as there is room, and beside it, once something is stored, Clear, outlined. */
 .row-ends {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 .row-ends .row-done {
   flex: 1;
 }
 .metric .btn.clear {
-  color: var(--quiet);
-  font-weight: 500;
+  min-height: 48px;
+  padding-inline: 18px;
+  box-shadow: inset 0 0 0 1px var(--outline);
+  color: var(--text);
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
 }
 /* How a yes or no is answered, once, under the first one. */
 .metric-help {
@@ -1220,8 +1242,7 @@ button.namebtn {
   right: auto;
   transform-origin: top left;
 }
-/* Whole, on as many lines as it needs; the state's word is never split. While a bar is open it keeps the room of a
-   second line: its numbers change under a finger, and nothing may move. */
+/* Whole, on as many lines as it needs; the state's word is never split. */
 .metric .line {
   margin: 2px 0 0;
   color: var(--quiet);
@@ -1229,19 +1250,27 @@ button.namebtn {
   line-height: calc(18px * var(--text-scale));
   overflow-wrap: anywhere;
 }
-.metric.is-open[data-how='bar'] .line {
-  min-height: calc(36px * var(--text-scale));
+/* An open row's top, where it was while closed (KeepTop.tsx). */
+.metric[data-kept] {
+  & > .place {
+    align-self: start;
+    margin-top: var(--place-top);
+  }
+  & > .words {
+    align-self: start;
+    margin-top: var(--words-top);
+  }
+  & > .answer {
+    align-self: start;
+    margin-top: var(--answer-top);
+  }
 }
-/* That room is under the line: the name, the ring and the button stay where they were in the middle of a closed row. */
-.metric.is-open {
-  align-items: start;
-}
-.metric.is-open .words {
-  padding-top: calc(2px * var(--text-scale));
-}
-.metric.is-open .words:not(:has(p:not(.menu-items *))) {
-  align-self: center;
-  padding-top: 0;
+/* Its numbers change under a finger while a number is open, and the box under them may not move: on a phone, where they
+   often need a second line, that room is kept. */
+@media (max-width: 640px) {
+  .metric.is-open:is([data-how='bar'], [data-how='typed'], [data-how='tap']) .line {
+    min-height: calc(36px * var(--text-scale));
+  }
 }
 .line-main .ui-icon {
   width: calc(14px * var(--text-scale));
@@ -1279,14 +1308,14 @@ button.namebtn {
   box-shadow: var(--lit-shadow);
   color: var(--on-main);
 }
-/* What is pressed inside an open row stands out from its face, in light and in dark. */
-.metric-panel .btn-soft {
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--open-edge);
+/* What is pressed inside an open row stands out of its box, in light and in dark. */
+.metric-panel :is(.btn-soft, .btn-icon) {
+  background: var(--card);
+  box-shadow: var(--stands);
 }
 .metric-panel .btn-soft[aria-pressed='true'] {
   background: var(--chosen);
-  box-shadow: inset 0 0 0 1.5px var(--main);
+  box-shadow: var(--stands-chosen);
   color: var(--text);
 }
 /* What a day with nothing logged shows: a default, or the last value. */
@@ -1351,8 +1380,12 @@ button.namebtn {
   text-align: right;
 }
 .bar-number input {
-  --most: calc(52px * var(--text-scale));
-  height: calc(60px * var(--text-scale));
+  --most: calc(42px * var(--text-scale));
+  height: calc(48px * var(--text-scale));
+}
+/* With no unit beside it, in the middle. */
+.bar-number:not(.has-unit) input {
+  text-align: center;
 }
 /* Nothing to say yet: a dash in the middle. */
 .bar-number input.is-open-ended:placeholder-shown {
@@ -1362,8 +1395,8 @@ button.namebtn {
   min-height: 48px;
   font-size: calc(16px * var(--text-scale));
 }
-/* What a bar asks, over its number. */
-[data-how='bar'] .question {
+/* What a number asks, over it. */
+:is([data-how='bar'], [data-how='typed'], [data-how='tap']) .question {
   text-align: center;
 }
 .bar-number .unit {
@@ -1375,7 +1408,7 @@ button.namebtn {
 .figure {
   flex: 1;
   align-items: center;
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--card);
   box-shadow: inset 0 0 0 1.5px var(--open-outline);
 }
@@ -1384,7 +1417,7 @@ button.namebtn {
 }
 .figure input {
   --most: calc(38px * var(--text-scale));
-  height: calc(72px * var(--text-scale));
+  height: calc(64px * var(--text-scale));
 }
 .figure:not(.has-unit) input {
   flex: 1;
@@ -1432,21 +1465,22 @@ button.namebtn {
   width: 48px;
   height: 48px;
 }
-.typed-row > .btn-icon {
-  width: 56px;
-  height: 56px;
+/* What − and + change the total of a +1 by, between them. */
+.typed-row > .by {
+  flex: 1;
+  min-width: 0;
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 .bar-row .slide {
   flex: 1;
 }
-/* How the goal of a typed amount goes: a slim bar in its state's colour, and the row's own line under it. */
-.goes {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+/* How full the goal of a typed amount is: a slim bar in its state's colour. The row's own line says it in words. */
 .goes-bar {
   position: relative;
+  flex: none;
   height: 10px;
   overflow: hidden;
   border-radius: var(--round);
@@ -1473,18 +1507,6 @@ button.namebtn {
   left: calc(var(--at) * (100% - 10px));
   width: 10px;
   background: var(--text);
-}
-/* Its numbers under the start of the bar, and what is asked under its end. */
-.metric.is-open .goes .line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
-  min-height: 0;
-  margin: 0;
-}
-.goes .line-dot {
-  display: none;
 }
 
 /* On a phone the two words of a yes or no have a line of their own, so the name keeps its room. */
@@ -5392,7 +5414,12 @@ form.ed-body .del-actions {
   flex-direction: row;
   justify-content: space-between;
 }
-.primary.danger {
+/* The main button of a dialog has no light of its own, and in dark a quieter colour (design.md, "An open row"). */
+:is(dialog, .sheet) :is(.primary, .btn-main) {
+  background: var(--press);
+  box-shadow: var(--press-shadow);
+}
+:is(dialog, .sheet) .primary.danger {
   background: var(--far);
   color: var(--on-main);
 }

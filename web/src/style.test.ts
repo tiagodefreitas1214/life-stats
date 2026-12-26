@@ -71,7 +71,10 @@ test('every colour outside the token blocks is a token, and every token used is 
   const rules = css.slice(start).replace(/\/\*[\s\S]*?\*\//g, '');
   // Black alone, see-through, may dim what is behind a dialog or under a bar: it is the same in every palette.
   expect(rules.match(/#[0-9a-f]{3,8}\b|\brgba?\((?!0, 0, 0, )|\bhsla?\(/gi) ?? []).toEqual([]);
-  const inline = ['--n', '--at', '--cat', '--tag', '--swatch', '--share', '--room', '--columns', '--rows']; // set on an element by the page's code
+  // Set on an element by the page's code.
+  const inline = ['--n', '--at', '--cat', '--tag', '--swatch', '--share', '--room', '--columns', '--rows'].concat(
+    ['place', 'words', 'answer'].map((part) => `--${part}-top`),
+  );
   const declared = new Set([...inline, ...[...css.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]!)]);
   const code = Object.values(sources).join('\n');
   const used = [...css.matchAll(/var\((--[\w-]+)/g), ...code.matchAll(/var\((--[a-z0-9-]+)[),]/g)].map((m) => m[1]!);

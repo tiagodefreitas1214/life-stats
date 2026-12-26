@@ -888,7 +888,8 @@
     "aboveDays_one": "Por encima de {{name}} {{count}} día de {{of}}",
     "aboveDays_other": "Por encima de {{name}} {{count}} días de {{of}}",
     "closeNamed": "Cerrar: {{metric}}",
-    "clearNamed": "Borrar: {{metric}}"
+    "clearNamed": "Borrar: {{metric}}",
+    "by": "de {{step}} en {{step}}"
   },
   "log": {
     "done": "Hecho",

@@ -5,7 +5,9 @@
 // once the metric it comes after is answered (5.12).
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { glassPath } from '../components/glass';
 import { activeGroups, loggedDay, putLists, putMetric, readingOn, setDefinitions, setSkipped } from '../data';
+import { levelFill } from '../metrics/levels';
 import { makeRows } from '../model/rows';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
@@ -416,20 +418,24 @@ test('a quick value shows which one is chosen, and the row stays open for a chan
   expect(pressed(quick())).toEqual([]);
 });
 
-test('an open amount says how its goal goes beside its number, and in the same words as closed', () => {
+test('the top of a row is the same open as closed: its line stays under its name, and its question goes in the box', () => {
+  putMetric({ ...defOf('sleep'), metric: { ...defOf('sleep').metric, hint: 'Hours in bed' } });
   render(<LogView />);
   const closed = lineOf('Sleep');
   const line = () => card('Sleep').querySelector('.line')!;
-  expect(line().closest('.metric-panel')).toBeNull();
+  const top = line().parentElement;
   openRow('Sleep');
-  expect(line().closest('.goes')).toBeTruthy();
+  expect(line().parentElement).toBe(top);
+  expect(line().closest('.metric-panel')).toBeNull();
+  expect(card('Sleep').querySelectorAll('.line')).toHaveLength(1); // said once
+  expect(card('Sleep').querySelector('.metric-panel .question')!.textContent).toBe('Hours in bed');
   expect(lineOf('Sleep')).toBe(closed);
   const bar = () => card('Sleep').querySelector<HTMLElement>('.goes-bar')!.style.getPropertyValue('--at');
   const before = bar();
   typeIn('Sleep', '10');
   expect(Number(bar())).toBeGreaterThan(Number(before));
   finish('Sleep');
-  expect(line().closest('.metric-panel')).toBeNull();
+  expect(line().parentElement).toBe(top);
 });
 
 test('a bar waits in the middle, and stores what it is moved to with Done; Clear, once something is stored', async () => {
@@ -503,9 +509,13 @@ test('levels: the lowest shows in quiet text on a new day; one press answers, th
   expect(pressed(anger())).toEqual([]);
   expect(level('None').classList.contains('is-default')).toBe(true);
   expect(level('High').textContent).toBe('HighMost of the day');
-  // Each circle is fuller than the one before it: empty for the first level, full for the last.
-  const filled = [...anger().querySelectorAll('.tile')].map((b) => b.querySelector('circle:not(.tile-ring)'));
-  expect(filled.map((c) => (c ? Math.round(Number(c.getAttribute('r'))) : null))).toEqual([null, 5, 9, 14]);
+  // Each circle is fuller than the one before it, by the one calculation: empty for the first level, full for the last.
+  const def = defOf('anger');
+  const paths = def.levels.map((l) => glassPath(17, 17, 14, levelFill(def, '2026-12-08', l.score)));
+  const drawn = [...anger().querySelectorAll('.tile')].map((b) => b.querySelector('path')?.getAttribute('d') ?? '');
+  expect(drawn).toEqual(paths);
+  expect([drawn[0], new Set(drawn).size]).toEqual(['', 4]);
+  expect(anger().querySelector('[data-slip]')).toBeNull(); // no "none at all" here: the main colour
   fireEvent.click(level('Moderate'));
   expect(says('Anger')).toBe('Moderate');
   expect(pressed(anger())).toEqual(['Moderate']);
@@ -517,6 +527,26 @@ test('levels: the lowest shows in quiet text on a new day; one press answers, th
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Previous day' })));
   expect(says('Anger')).toBe('Low');
   expect(card('Anger').classList.contains('is-open')).toBe(false); // a day opens with every row closed
+});
+
+test('levels with "none at all": every level above the lowest is a slip, wherever it stands on screen', () => {
+  const anger = defOf('anger');
+  const [none, low, ...rest] = anger.levels;
+  putMetric({
+    ...anger,
+    goals: [makeRows(TEST_PROFILE, NOW).goal(metricId('anger'), '2026-11-01', { direction: 'none' })],
+    levels: [{ ...low!, position: 0 }, { ...none!, position: 1 }, ...rest],
+  });
+  render(<LogView />);
+  const signs = [...within(openRow('Anger')).getByRole('group', { name: 'Anger' }).querySelectorAll('.tile')].map(
+    (b) => [b.querySelector('.tile-name')!.textContent, !!b.querySelector('path'), !!b.querySelector('[data-slip]')],
+  );
+  expect(signs.find(([name]) => name === 'None')).toEqual(['None', false, false]);
+  expect(signs.filter(([name]) => name !== 'None').map((s) => s.slice(1))).toEqual([
+    [true, true],
+    [true, true],
+    [true, true],
+  ]);
 });
 
 test('the category counts, the rings and the lines follow an answer before it is written; an open row only its own line', () => {

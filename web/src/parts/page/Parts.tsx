@@ -65,6 +65,7 @@ const TAPS: [string, Partial<MetricVersionRow>, Partial<ComponentProps<typeof Ta
   ['+1, none yet', { increment: 1 }, { total: '0', logged: false }],
   ['+1', { increment: 1 }, {}],
   ['+1 of a step', { increment: 250, unit: 'ml' }, { total: '1,250', widest: ['8,888'] }],
+  ['+1 of a time', { increment: 0.5, unit: 'h', time_format: 'hm' }, { total: '1 h 30', widest: ['88 h 88'] }],
   ['+1, saving', { increment: 1 }, { saving: 'Saving' }],
   ['+1, at its highest', { increment: 1 }, { full: 'At its highest' }],
 ];
