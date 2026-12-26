@@ -23,6 +23,7 @@ async function firstValue(page: Page, words: { group: string; metric: string; sa
 
   const box = await numberIn(page, words.metric);
   await box.fill('6000');
+  await box.press('Enter'); // typing only shows it: Enter is Done
   await expect(page.getByRole('status').filter({ hasText: words.saved })).toBeVisible();
   await page.reload();
   await expect(tabs(page)).toBeVisible();
