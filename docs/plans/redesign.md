@@ -62,7 +62,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.1** The design in the repository
 - [x] **S3a.2** Faults of the look: the bar's handle, a label that stays, the sign of a passed limit, a low capsule, `?demo-days=`
 - [x] **S3a.3** The app's own lists and switches
-- [ ] **S3a.4** The Log saves with “Done”: the logic
+- [x] **S3a.4** The Log saves with “Done”: the logic
 - [ ] **S3a.5** The Log: an open row, “+1” and “Done”, the look
 - [ ] **S3a.6a** A day with nothing logged: the logic (ADR 0023)
 - [ ] **S3a.6b** A day with nothing logged: the look
@@ -580,6 +580,27 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   list in Settings have the round tick of a yes or no, smaller, on a line of 44 px. The dots of a choice (“Reach”, “Stay
   under”…) stay the browser's, in the main colour: the rest of the creator is 3b.
 
+**S3a.4, saving with “Done”: the logic**
+
+- **Every answer is written at once, one at a time and in the order made,** the taps of “+1” with the rest. The wait of
+  600 ms went with the saving of what is being typed.
+- **What an open row shows and what is stored are two things.** Its ring and its line follow the number shown. The counts,
+  the folding of a category and “Next: …” follow what is stored.
+- **A change is another answer than the one the row opened with.** A number moved back to what is stored, or to the
+  default it showed, is none, so closing it says nothing. An emptied number closed without “Done” says “7 h wasn't
+  cleared in Sleep”, and with “Done” it is a Clear, with Undo.
+- **“Recover”** gives way as “Next” does: a list that hides the metric goes to “All”, and a folded category opens. If the
+  metric was archived or measures another way since, it says it can't and changes nothing.
+- **Undo of “Clear” brings back the rows it took,** taps with their times, so the repository has `clearValue` and
+  `undoClear`. It is refused, with why, once that day has another answer.
+- **A “+1” taken back** needs no action of its own: the total stored with “Done” takes back the newest taps when what is left
+  is that total, comparing their real amounts, and is a correction otherwise. `undoTap` went.
+- **A press outside is a click,** so scrolling, Tab and a drag that starts in the row close nothing. The message bar and a
+  failed save with its Retry don't count as outside. The rows tried in the creator close by their own button, their name or
+  Esc, not by a press elsewhere in the dialog.
+- **A category doesn't fold while the last answer in it offers “Next: …”,** so the button is there to press.
+- **Ctrl+S is “Done”** from anywhere on the Log. In the creator's preview only from inside its row.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -814,6 +835,18 @@ Each step adds its lines here as it is merged. How to start is under “To check
 2. In step 3, choose “Reach” and “Set weekdays”: the days are chips. “Important” in step 4 is a switch.
 3. In Settings, under Lists, press “New list”: each metric has a round tick, and its whole line presses it.
 4. In Stats, press the dates and open “From an event”: the same look.
+
+**Saving with “Done” (S3a.4)**
+
+1. On the Log, open Sleep, type 6.25 and press the page beside it: the row closes, and the message says “6.25 h wasn't saved
+   in Sleep”. Press “Recover”: the number is back in the row. Press “Done”, and only now it is stored.
+2. Do the same, but press the arrow to yesterday, the ring, or Stats in the bar, and “Recover” from there: it comes back to
+   the day and the row.
+3. Open Sleep again and press “Clear”: it goes at once. Press “Undo” in the message.
+4. With a row open, press another row's button: one closes and the other opens, with one press. Then the same with “+1” and
+   with a tick.
+5. Press Coffee's “+1” three times. Open its total, press − and “Done”: 2.
+6. Type a number in an open row and reload the page: the browser asks first.
 
 ## To check by hand, session 2
 

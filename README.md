@@ -17,7 +17,10 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
 ## What it does
 
 - **Log** — one row per metric, grouped by category, each answered in place: a tick, two words, **+1**, or a
-  button that opens the row, one at a time, on its buttons, its bar or its number. Changes save as you go.
+  button that opens the row, one at a time, on its buttons, its bar or its number.
+  - One press answers at once. A number you move or type is stored only with **Done**, or Enter. Close the row any other
+    way and it isn't, and a message says so, with **Recover** to put it back. **Clear** takes a stored answer back, with
+    Undo.
   - **The ring** beside the name shows how the goal is going, with a sign and a word (a check for met, "Behind", "Not
     reached"), and the line under the name says it in numbers: "1 of 5 h this week". A metric without a goal has a
     small drawing of its last seven days there. Press either to see the metric in Stats, on that week, month or year;
@@ -26,8 +29,8 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
     once you keep or change it. Opening a row stores nothing.
   - A number offers up to four of the values you use most, once there are enough to choose from.
   - A metric counted with **+1** (cups of coffee, glasses of water) shows the day's total beside the **+1** button:
-    each tap is saved on its own, so quick taps all count. Pressing the total corrects it, and the undo button beside
-    it takes back the taps made since the last correction.
+    each tap is saved on its own, so quick taps all count. Pressing the total opens it to correct it: one tap less
+    takes back the newest, and the others keep their times.
 - **Stats** — any range, from this week to all time, with arrows to the one before: every metric over time (or two
   together), as a line, as capsules for what adds up or as a calendar with a dot per day; a card per metric with its
   goal's ring and its change against the previous period; a year of months and the days of the week at a glance; and
