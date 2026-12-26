@@ -106,17 +106,22 @@ for (const mode of MODES) {
   });
 }
 
-/** The colour the page shows at one point of the window, and the colour a token has on `at`. */
-async function seen(at: Locator, x: number, y: number): Promise<number[]> {
-  const png = await at.page().screenshot({ clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 } });
-  return at.evaluate(async (_, data) => {
-    const picture = new Image();
-    picture.src = 'data:image/png;base64,' + data;
-    await picture.decode();
-    const ctx = document.createElement('canvas').getContext('2d')!;
-    ctx.drawImage(picture, 0, 0);
-    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
-  }, png.toString('base64'));
+/** The colours the page shows at some points of a strip one pixel high, from its left end. */
+async function seen(at: Locator, strip: { x: number; y: number; width: number }, points: number[]) {
+  const png = await at.page().screenshot({ clip: { ...strip, height: 1 } });
+  return at.evaluate(
+    async (_, { data, points }) => {
+      const picture = new Image();
+      picture.src = 'data:image/png;base64,' + data;
+      await picture.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = picture.width;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(picture, 0, 0);
+      return points.map((x) => [...ctx.getImageData(x, 0, 1, 1).data].slice(0, 3));
+    },
+    { data: png.toString('base64'), points },
+  );
 }
 const token = (at: Locator, name: string) =>
   at.evaluate((el, name) => {
@@ -126,31 +131,31 @@ const token = (at: Locator, name: string) =>
     return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
   }, name);
 
-test('the bar’s handle is solid, in the eight looks: nothing of the line shows through it', async ({ page }) => {
-  for (const palette of PALETTES)
+for (const palette of PALETTES) {
+  test(`${palette}: the bar’s handle is solid, in light and dark: nothing of the line shows through it`, async ({
+    page,
+  }) => {
     for (const mode of MODES) {
       await page.goto(`/parts.html?palette=${palette}&mode=${mode}`);
-      const bars = page.locator('.group[aria-label="Bar"] .slide');
-      await bars.first().scrollIntoViewIfNeeded();
-      for (const bar of await bars.all()) {
+      // Not the one that is off, which is faded as a whole.
+      for (const bar of await page.locator('.group[aria-label="Bar"] .slide:not(:has(:disabled))').all()) {
+        await bar.scrollIntoViewIfNeeded();
         const box = (await bar.locator('input').boundingBox())!;
-        const share = Number(await bar.evaluate((el) => getComputedStyle(el).getPropertyValue('--at')));
-        const untouched = await bar.evaluate((el) => el.classList.contains('is-untouched'));
-        const [x, y] = [box.x + 12 + (box.width - 24) * share, box.y + 24];
+        const [share, untouched] = await bar.evaluate((el) => [
+          Number(getComputedStyle(el).getPropertyValue('--at')),
+          el.classList.contains('is-untouched'),
+        ]);
+        const left = Math.round(box.x + (box.width - 24) * share); // where the handle's 24 px start
         const [fill, ring] = [await token(bar, untouched ? '--outline' : '--main'), await token(bar, '--knob')];
-        // Its middle, a place on each side of it still inside, and the ring round it.
-        for (const [dx, want] of [
-          [0, fill],
-          [-6, fill],
-          [6, fill],
-          [-10.5, ring],
-          [9.5, ring],
-        ] as const)
-          // prettier-ignore
-          expect(await seen(bar, x + dx, y), `${palette}, ${mode}, ${share}, ${dx}`).toEqual(want);
+        // The ring at each side, a place inside each, and the middle.
+        expect(
+          await seen(bar, { x: left, y: Math.round(box.y + 24), width: 24 }, [1, 6, 12, 17, 22]),
+          `${mode}, ${share}`,
+        ).toEqual([ring, fill, fill, fill, ring]);
       }
     }
-});
+  });
+}
 
 test('the bar, the choice, the menu and the sheet work with the keyboard alone', async ({ page }) => {
   await page.goto('/parts.html?palette=blue-violet&mode=light');
