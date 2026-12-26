@@ -3,20 +3,22 @@
 // would do comes from the repository's own planner (planUndo), in the sentences an edit uses (effects.ts), with the
 // fields that stay because a later change set them again. No DOM.
 import { DEFS } from '../data';
+import { blankDayOf } from '../metrics/blank';
 import { addDays } from '../metrics/calendar';
 import { liveVersions, versionOn, type MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import { hasWords, type Issue } from '../metrics/validate';
 import { makeRows } from '../model/rows';
-import type { Day, MetricVersionRow } from '../model/types';
+import type { Day, MetricVersionRow, WhenBlank } from '../model/types';
 import { t } from '../i18n';
 import { colorLabel, isColor } from '../colors';
 import { iconLabel, isIcon } from '../icons/icons';
 import { draftOf, fieldsChanged, goalColumns, MetricRefused } from '../repository/edit';
-import type { EditChoices, EditContext, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
+import type { EditChoices, EditContext, FieldChange, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
 import { planUndo } from '../repository/undo';
 import { goalWords, shownOf } from '../stats';
 import { fmt, fmtClock, fmtTime, localDayOf, shortDate } from '../util';
+import { blankDayWords } from './blankWords';
 import { effectsOf, type Effect } from './effects';
 import { contextOf } from './preview';
 
@@ -57,9 +59,7 @@ const LABELS: Readonly<Record<string, string>> = {
   max_label: 'editor.answer.highLabel',
   time_format: 'history.field.time_format',
   log_control: 'editor.answer.control',
-  required: 'editor.save.required',
-  when_blank: 'editor.save.whenBlank',
-  empty_value: 'history.field.empty_value',
+  blank_day: 'blankDay.label',
   levels: 'history.field.levels',
   goal: 'editor.goal.target',
   icon: 'history.field.icon',
@@ -76,6 +76,44 @@ const LABELS: Readonly<Record<string, string>> = {
 
 /** Fields History never shows: which template a metric came from is not something the user changes. */
 const shownField = (f: { field: string }) => f.field !== 'template_key';
+
+/** The columns that say one thing, what a day with nothing logged is: in words they are one field. */
+type BlankColumns = Pick<MetricVersionRow, 'required' | 'when_blank' | 'empty_value'>;
+const BLANK_COLUMNS: ReadonlySet<string> = new Set([
+  'required',
+  'when_blank',
+  'empty_value',
+] satisfies (keyof BlankColumns)[]);
+
+/**
+ * The fields with that one said once, where the first of them was, and not at all when it says the same (the choice kept
+ * under a required answer). A column that didn't change is read on the metric, on the day before and after.
+ */
+function oneBlankDay(
+  fields: readonly FieldChange[],
+  was: MetricVersionRow | null,
+  is: MetricVersionRow | null,
+): readonly FieldChange[] {
+  const own = fields.filter((f) => BLANK_COLUMNS.has(f.field));
+  if (!own.length) return fields;
+  const read = (side: 'before' | 'after', v: MetricVersionRow | null): BlankColumns => {
+    const of = (column: keyof BlankColumns) => {
+      const changed = own.find((f) => f.field === column);
+      return changed ? changed[side] : v?.[column];
+    };
+    return {
+      required: of('required') ? 1 : 0,
+      when_blank: (of('when_blank') ?? 'blank') as WhenBlank,
+      empty_value: (of('empty_value') ?? null) as number | null,
+    };
+  };
+  const one = { field: 'blank_day', before: read('before', was), after: read('after', is) };
+  const [before, after] = [one.before, one.after].map((v) => {
+    const day = blankDayOf(v);
+    return day === 'default' ? `${day} ${v.empty_value ?? 0}` : day;
+  });
+  return fields.flatMap((f) => (f === own[0] ? (before === after ? [] : [one]) : own.includes(f) ? [] : [f]));
+}
 
 /** A metric's name, live or deleted; null for one erased since. */
 const metricName = (id: string): string | null =>
@@ -132,10 +170,12 @@ function pauseWords(value: unknown): string {
 /** What each field of an entry said before and after, in words. */
 export function linesOf(change: MetricChange, def: MetricDef, categoryOf: (id: string | null) => Piece): FieldLine[] {
   const from = change.from ?? localDayOf(change.at);
-  return change.fields.filter(shownField).map((f) => ({
+  const then = dayBefore(def, from);
+  const fields = oneBlankDay(change.fields.filter(shownField), versionOn(def, then), versionOn(def, from));
+  return fields.map((f) => ({
     field: f.field,
     label: labelOf(f.field),
-    before: valueOf(f.field, f.before, def, dayBefore(def, from), categoryOf),
+    before: valueOf(f.field, f.before, def, then, categoryOf),
     after: valueOf(f.field, f.after, def, from, categoryOf),
   }));
 }
@@ -150,14 +190,17 @@ export function changedLines(
   today: Day,
   categoryOf: (id: string | null) => Piece,
 ): FieldLine[] {
-  return fieldsChanged(draftOf(before), draftOf(after))
-    .filter(shownField)
-    .map((f) => ({
-      field: f.field,
-      label: labelOf(f.field),
-      before: valueOf(f.field, f.before, before, today, categoryOf),
-      after: valueOf(f.field, f.after, after, today, categoryOf),
-    }));
+  const fields = fieldsChanged(draftOf(before), draftOf(after)).filter(shownField);
+  const [was, is] = [before, after].map((def) => liveVersions(def).at(-1) ?? null) as [
+    MetricVersionRow,
+    MetricVersionRow,
+  ];
+  return oneBlankDay(fields, was, is).map((f) => ({
+    field: f.field,
+    label: labelOf(f.field),
+    before: valueOf(f.field, f.before, before, today, categoryOf),
+    after: valueOf(f.field, f.after, after, today, categoryOf),
+  }));
 }
 
 /** The day before `day`, unless that is before the metric's first day: a goal's words read on a version of then. */
@@ -234,13 +277,14 @@ function valueOf(
       return said(t(value === 'hm' ? 'history.timeFormat.hm' : 'history.timeFormat.decimal'));
     case 'log_control':
       return said(t(value ? 'editor.answer.controls.' + String(value) : 'history.control.auto'));
-    case 'required':
     case 'in_records':
     case 'name_from_template':
     case 'hint_from_template':
       return said(t(value ? 'history.yes' : 'history.no'));
-    case 'when_blank':
-      return said(t('history.whenBlank.' + String(value)));
+    case 'blank_day': {
+      const v = value as BlankColumns;
+      return said(blankDayWords(blankDayOf(v), def, day, v.empty_value));
+    }
     case 'state':
       return said(t('history.state.' + String(value)));
     case 'priority':
@@ -350,7 +394,8 @@ function keptFields(kept: readonly string[]): string[] {
     const dot = item.lastIndexOf('.');
     const table = item.slice(0, item.indexOf('/'));
     const column = item.slice(dot + 1);
-    const field = table === 'metric_levels' ? 'levels' : table === 'metric_goals' ? 'goal' : column;
+    const own = BLANK_COLUMNS.has(column) ? 'blank_day' : column;
+    const field = table === 'metric_levels' ? 'levels' : table === 'metric_goals' ? 'goal' : own;
     if (field in LABELS && !out.includes(field)) out.push(field);
   }
   return out;

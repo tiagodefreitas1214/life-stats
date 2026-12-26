@@ -3,7 +3,7 @@
 // again, or why it is refused.
 import { beforeEach, describe, expect, test } from 'vitest';
 import { metricLog, setLog } from '../data';
-import type { MetricDef } from '../metrics/defs';
+import { liveVersions, type MetricDef } from '../metrics/defs';
 import { answerWith, draftOf, METRIC_COLUMNS } from '../repository/edit';
 import { ENDING } from '../repository/goals';
 import type { MemoryRepository } from '../repository/memory';
@@ -74,8 +74,29 @@ describe('entries', () => {
       'Category: «Body» → Other',
       'Unit: «h» → «hours»',
       'Decimals: As typed → 1 decimal',
-      'Required: yes → no',
+      'If you log nothing one day: required → stays blank',
     ]);
+  });
+
+  test('what a day with nothing logged is: one line whichever columns hold it, and the undo brings them all back', async () => {
+    await edit('read', (d) => void (d.answer.when_blank = 'blank'));
+    await edit('gym', (d) => void Object.assign(d.answer, { required: 0, when_blank: 'blank' }));
+    await edit('coffee', (d) => void Object.assign(d.answer, { when_blank: 'last', empty_value: null }));
+    const one = async (key: string) => linesSaid(key, (await history(key))[0]!);
+    expect(await one('read')).toEqual(['If you log nothing one day: counts as “no” → stays blank']);
+    expect(await one('gym')).toEqual(['If you log nothing one day: required → stays blank']);
+    expect(await one('coffee')).toEqual(['If you log nothing one day: counts as 0 → repeats the last value']);
+
+    const [change] = await history('gym');
+    await repo.undoChange(change!.id);
+    const back = liveVersions(await def('gym')).at(-1)!;
+    expect(back).toMatchObject({ required: 1, when_blank: 'default' });
+    expect(await one('gym')).toEqual(['If you log nothing one day: stays blank → required']);
+  });
+
+  test('the choice kept under a required answer is no news: no line for it', async () => {
+    await edit('gym', (d) => void (d.answer.when_blank = 'blank'));
+    expect(await linesSaid('gym', (await history('gym'))[0]!)).toEqual([]);
   });
 
   test('a rating’s new range from a day, with its goal in words on each range', async () => {
@@ -272,6 +293,8 @@ describe('an undo, before it is written', () => {
 });
 
 describe('what changes, before saving', () => {
+  /** The columns said as one line: what a day with nothing logged is. */
+  const BLANK = new Set(['required', 'when_blank', 'empty_value']);
   /** Each field of a draft, changed on its own on a metric that has it. */
   const CASES: [field: string, key: string, change: (d: MetricDraft) => void, choices?: Partial<EditChoices>][] = [
     ['name', 'sleep', (d) => (d.metric.name = 'Rest')],
@@ -342,7 +365,7 @@ describe('what changes, before saving', () => {
     const preview = previewEdit(before, draft, { from: TODAY, ...choices }, context, TODAY);
     expect(preview.issues).toEqual([]);
     const lines = changedLines(before, preview.def!, TODAY, categoryOf);
-    const line = lines.find((l) => l.field === field);
+    const line = lines.find((l) => l.field === (BLANK.has(field) ? 'blank_day' : field));
     expect(line, `${field} in ${lines.map((l) => l.field).join(', ')}`).toBeDefined();
     expect(line!.label).not.toBe(field);
     expect(line!.label).not.toMatch(/^history\./);

@@ -206,17 +206,25 @@ describe('goals', () => {
   });
 });
 
-describe('required, an empty day, the first day', () => {
+describe('a day with nothing logged, the first day', () => {
   test('required from a day: how many days since then have no answer', () => {
-    expect(said('happy', { required: true }, { from: '2026-12-01' })).toEqual([
+    expect(said('happy', { blankPicked: 'required' }, { from: '2026-12-01' })).toEqual([
       'From 1 Dec, a day without an answer is missing: 6 days since then have none.',
     ]);
-    expect(said('sleep', { required: false })).toEqual(['From 8 Dec, a day can stay without an answer.']);
+    expect(said('sleep', { blankPicked: 'blank' })).toEqual([
+      'From 8 Dec, a day with nothing logged stays blank. Days before keep the old rule.',
+    ]);
   });
 
-  test('what a day with nothing logged shows: days before keep the old rule', () => {
-    expect(said('screen', { whenBlank: 'last' })).toEqual([
-      'From 8 Dec, days with nothing logged follow the new rule; days before keep the old one.',
+  test('what a day with nothing logged is: one sentence, and days before keep the old rule', () => {
+    expect(said('screen', { blankPicked: 'last' })).toEqual([
+      'From 8 Dec, a day with nothing logged repeats the last value. Days before keep the old rule.',
+    ]);
+    expect(said('screen', { blankPicked: 'default' })).toEqual([
+      'From 8 Dec, a day with nothing logged counts as 0. Days before keep the old rule.',
+    ]);
+    expect(said('gym', { blankPicked: 'blank' })).toEqual([
+      'From 8 Dec, a day with nothing logged stays blank. Days before keep the old rule.',
     ]);
   });
 
@@ -236,9 +244,9 @@ describe('required, an empty day, the first day', () => {
     });
     expect(metricId('happy')).toBe(defOf('happy').metric.id);
     expect(versionId('happy')).not.toBe('happy-v2');
-    expect(said('happy', { required: false }, { from: '2026-12-01' })).toEqual([
-      'From 1 Dec, a day can stay without an answer.',
-      'From 5 Dec, required stays as a later change set it.',
+    expect(said('happy', { blankPicked: 'blank' }, { from: '2026-12-01' })).toEqual([
+      'From 1 Dec, a day with nothing logged stays blank. Days before keep the old rule.',
+      'From 5 Dec, what a day with nothing logged is stays as a later change set it.',
     ]);
   });
 });

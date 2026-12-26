@@ -19,8 +19,7 @@ import { IconButton } from '../parts/Button';
 import { Choice, Field, FieldProblems, inputId, TextBox, type Problems } from './fields';
 import {
   ANSWERS,
-  blankChoices,
-  blankStart,
+  blankDay,
   controlQuestion,
   decimalsToFit,
   draftOfForm,
@@ -38,11 +37,6 @@ import type { EditProps, ScreenProps } from './screen';
 /** The metric an answer would make, to try its control: the form's details of it, or its defaults if they don't fit. */
 export function sampleDef(form: Form, kind: AnswerKind, today: Day): MetricDef | null {
   const name = t('editor.answer.try', { answer: t('editor.answer.' + kind) });
-  // What a day with nothing logged shows: one this answer offers (a new form's "No" is a yes/no's, not a rating's).
-  const blank = (f: Form) => {
-    const as = { answer: kind, plusOne: f.plusOne };
-    return blankChoices(as).includes(f.whenBlank) ? f.whenBlank : blankStart(as);
-  };
   const as = (f: Form) =>
     draftOfForm({
       ...f,
@@ -51,8 +45,9 @@ export function sampleDef(form: Form, kind: AnswerKind, today: Day): MetricDef |
       answer: kind,
       answerPicked: true,
       goal: null,
-      required: false,
-      whenBlank: blank(f),
+      answerFrom: f.answerFrom?.required ? null : f.answerFrom,
+      // As it is answered on a day that asks for nothing: a day with nothing logged is what the user picked, or its start.
+      blankPicked: f.blankPicked === 'required' ? null : f.blankPicked,
     });
   const own = as(form).draft;
   const def = own ? previewOf(own, today).def : null;
@@ -124,7 +119,9 @@ function AnswerOption({ kind, form, today, onPick, children }: OptionProps) {
         </span>
       </label>
       {/* Not on one that must be answered, nor with both words: there a no is answered too. */}
-      {kind === 'bool' && !form.required && !(form.yesLabel.trim() && form.noLabel.trim()) ? <YesNoHelp /> : null}
+      {kind === 'bool' && blankDay(form) === 'default' && !(form.yesLabel.trim() && form.noLabel.trim()) ? (
+        <YesNoHelp />
+      ) : null}
       {def ? (
         <div className="ed-try" onClickCapture={() => !picked && onPick()}>
           <TryControl def={def} today={today} />

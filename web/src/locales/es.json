@@ -1371,7 +1371,8 @@
         "number_last": "El último valor anotado",
         "scale_blank": "En blanco: 0 puede ser el peor día posible",
         "level_default": "El primer nivel ({{level}})",
-        "level_blank": "En blanco"
+        "level_blank": "En blanco",
+        "bool_blank": "En blanco"
       },
       "category": "Categoría",
       "newCategory": "Nueva categoría…",
@@ -1465,9 +1466,7 @@
       "input": "cómo se responde",
       "min": "el mínimo",
       "max": "el máximo",
-      "required": "obligatorio",
-      "when_blank": "lo que muestra un día sin nada registrado",
-      "empty_value": "lo que cuenta un día sin nada registrado"
+      "blankDay": "lo que es un día sin nada anotado"
     }
   },
   "history": {
@@ -1490,7 +1489,6 @@
     "field": {
       "type": "Respuesta",
       "time_format": "Horas escritas como",
-      "empty_value": "Un día sin nada registrado cuenta como",
       "levels": "Niveles",
       "icon": "Icono",
       "color": "Color",
@@ -1508,11 +1506,6 @@
     "timeFormat": {
       "hm": "horas y minutos (3:45)",
       "decimal": "un número (3,75)"
-    },
-    "whenBlank": {
-      "default": "su valor por defecto",
-      "blank": "en blanco",
-      "last": "el último valor registrado"
     },
     "priority": {
       "high": "sí",
@@ -1563,7 +1556,7 @@
     "ratingEnds": "Una valoración necesita su mínimo y su máximo.",
     "ratingOrder": "El mínimo debe ser menor que el máximo.",
     "ratingStep": "El paso debe ser mayor que 0 e ir del mínimo al máximo un número entero de veces.",
-    "whenBlankBool": "Un sí/no opcional muestra No en un día sin nada anotado.",
+    "whenBlankBool": "En un día sin nada anotado, un sí o no opcional cuenta como No o se queda en blanco.",
     "whenBlankIncrement": "Una cantidad +1 opcional muestra 0 en un día sin nada anotado.",
     "whenBlankNumber": "Una cantidad muestra 0, un blanco o su último valor en un día sin nada anotado.",
     "whenBlankScale": "Una valoración opcional queda en blanco en un día sin nada anotado.",
@@ -1661,8 +1654,6 @@
     "required_zero": "Desde el {{day}}, un día sin respuesta falta.",
     "required_one": "Desde el {{day}}, un día sin respuesta falta: 1 día desde entonces no la tiene.",
     "required_other": "Desde el {{day}}, un día sin respuesta falta: {{count}} días desde entonces no la tienen.",
-    "optional": "Desde el {{day}}, un día puede quedarse sin respuesta.",
-    "whenBlank": "Desde el {{day}}, los días sin nada registrado siguen la nueva regla; los anteriores conservan la antigua.",
     "category": "Pasa al final de {{category}}.",
     "summary": {
       "total": "Las estadísticas lo suman, en todos los días. Ningún valor cambia.",
@@ -1678,7 +1669,12 @@
     "retired_one": "«{{name}}» ya no se ofrece. 1 día lo usó: lo conserva, como nivel retirado.",
     "retired_other": "«{{name}}» ya no se ofrece. {{count}} días lo usaron: lo conservan, como nivel retirado.",
     "levelBack": "«{{name}}» se ofrece de nuevo.",
-    "laterKeeps": "Desde el {{day}}, {{field}} se queda como lo puso un cambio posterior."
+    "laterKeeps": "Desde el {{day}}, {{field}} se queda como lo puso un cambio posterior.",
+    "blankDay": {
+      "default": "Desde el {{day}}, un día sin nada anotado cuenta como {{as}}. Los anteriores conservan la regla antigua.",
+      "blank": "Desde el {{day}}, un día sin nada anotado se queda en blanco. Los anteriores conservan la regla antigua.",
+      "last": "Desde el {{day}}, un día sin nada anotado repite el último valor. Los anteriores conservan la regla antigua."
+    }
   },
   "lifecycle": {
     "archived": "Archivada",
@@ -2260,5 +2256,16 @@
     "copyAgain": "¿No sabes si la tienes? Guárdala otra vez.",
     "confirm": "Borrar y empezar",
     "failed": "No se borró nada: {{message}}"
+  },
+  "blankDay": {
+    "label": "Si un día no anotas nada",
+    "no": "«no»",
+    "quoted": "«{{name}}»",
+    "is": {
+      "default": "cuenta como {{as}}",
+      "blank": "se queda en blanco",
+      "last": "repite el último valor",
+      "required": "es obligatoria"
+    }
   }
 }

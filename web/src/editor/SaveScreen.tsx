@@ -27,17 +27,18 @@ import { logSource, rowLine } from '../log/line';
 import { MetricRow } from '../log/MetricRow';
 import { cardOf } from '../log/model';
 import { useTrial } from '../log/useTrial';
-import { isImportant, type MetricDef } from '../metrics/defs';
+import { isImportant, noneLevelOn, type MetricDef } from '../metrics/defs';
 import { addDays } from '../metrics/calendar';
 import { readDays, type MetricLog } from '../metrics/reading';
 import { MAX_NAME } from '../metrics/validate';
 import { newId } from '../model/ids';
-import type { Day, WhenBlank } from '../model/types';
+import type { BlankRule } from '../metrics/blank';
+import type { Day } from '../model/types';
 import { Option, Select } from '../parts/Select';
 import { MetricGroup } from '../stats/MetricPick';
 import { daysInclusive } from '../util';
 import { Choice, Field, FieldProblems, inputId, SwitchField, TextBox } from './fields';
-import { blankChoices, type Form } from './form';
+import { blankChoices, blankDay, liveLevels, optionalDay, type Form } from './form';
 import type { FieldLine } from './entries';
 import { sideWords, type GoalPreview } from './goalPreview';
 import { Words } from './History';
@@ -86,7 +87,8 @@ interface SaveProps extends ScreenProps {
 
 export function SaveScreen(props: SaveProps) {
   const { form, change, problems, today, def, warnings, blockers, onGo, edit, log } = props;
-  const past = form.required && !edit ? daysInclusive(form.firstDay, today) - 1 : 0;
+  const required = blankDay(form) === 'required';
+  const past = required && !edit ? daysInclusive(form.firstDay, today) - 1 : 0;
   const made = form.newCategory && form.categoryId === form.newCategory.id ? form.newCategory : null;
   // A category not saved yet has no place in the store: its own colour, or the one its place will give it.
   const madeColor = made ? (isColor(made.color) ? colorVar(made.color) : nextSlotColor()) : null;
@@ -115,19 +117,19 @@ export function SaveScreen(props: SaveProps) {
       {edit && props.dated ? <FromField {...props} /> : null}
 
       <SwitchField
-        field="required"
-        on={form.required}
+        field="blankDay"
+        on={required}
         label={t('editor.save.required')}
         hint={
-          form.required
+          required
             ? past > 0
               ? t('editor.save.asksPast', { count: past })
               : t('editor.save.requiredHint')
             : t('editor.save.optionalHint')
         }
-        onChange={(required) => change({ required })}
+        onChange={(on) => change({ blankPicked: on ? 'required' : optionalDay(form) })}
       />
-      {form.required ? null : <BlankField form={form} change={change} problems={problems} />}
+      {required ? null : <BlankField form={form} change={change} problems={problems} def={def} />}
       <SwitchField
         field="important"
         on={form.important}
@@ -357,10 +359,17 @@ function Changes({ today, edit, lines, effects, changed, goal }: SaveProps) {
 }
 
 /** What an optional day with nothing logged shows: the choices the answer offers, in its own words. */
-function BlankField({ form, change, problems }: Pick<ScreenProps, 'form' | 'change' | 'problems'>) {
-  const choices = blankChoices(form);
+function BlankField({
+  form,
+  change,
+  problems,
+  def,
+}: Pick<ScreenProps, 'form' | 'change' | 'problems'> & { def: MetricDef | null }) {
+  const choices = blankChoices(form).filter((c) => c !== 'required');
   const kind = form.answer === 'number' && form.plusOne ? 'increment' : form.answer;
-  const label = (w: WhenBlank) => t('editor.save.blank.' + kind + '_' + w, { level: form.levels[0]?.name ?? '' });
+  // The first level is the one with the lowest score, wherever it stands on screen.
+  const level = (def && noneLevelOn(def, form.firstDay)?.name) ?? liveLevels(form)[0]?.name ?? '';
+  const label = (day: BlankRule) => t('editor.save.blank.' + kind + '_' + day, { level });
   if (choices.length === 1) {
     return (
       <div className="ed-field">
@@ -373,9 +382,9 @@ function BlankField({ form, change, problems }: Pick<ScreenProps, 'form' | 'chan
     <Field field="whenBlank" label={t('editor.save.whenBlank')} problems={problems}>
       <Choice
         field="whenBlank"
-        value={form.whenBlank}
+        value={blankDay(form)}
         options={choices.map((w) => ({ value: w, label: label(w) }))}
-        onChange={(whenBlank) => change({ whenBlank })}
+        onChange={(day) => change({ blankPicked: day })}
       />
     </Field>
   );

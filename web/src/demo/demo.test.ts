@@ -166,6 +166,7 @@ test('between them the demo’s metrics show every kind of goal, of "which days"
     new Set([
       'required',
       'bool: default',
+      'bool: blank',
       'with +1 amount: 0',
       'level: default',
       'level: blank',

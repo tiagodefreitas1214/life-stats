@@ -8,7 +8,8 @@
 // rest come from the validator, through the planner the repository runs (preview.ts), each at its field.
 import { language, t } from '../i18n';
 import { automaticControl, controlChoices, controlOf } from '../metrics/control';
-import { MAX_DECIMALS, MAX_NAME, WHEN_BLANK, type Issue } from '../metrics/validate';
+import { blankDayOf, blankDays, type BlankRule } from '../metrics/blank';
+import { MAX_DECIMALS, MAX_NAME, type Issue } from '../metrics/validate';
 import { newId } from '../model/ids';
 import type { Better, Day, DaysLimit, LogControl, MetricType, Priority, WhenBlank } from '../model/types';
 import { answerWith } from '../repository/edit';
@@ -117,8 +118,11 @@ export interface Form {
   everyDays: string;
   strict: boolean;
   // screen 4
-  required: boolean;
-  whenBlank: WhenBlank;
+  /**
+   * What a day with nothing logged is, picked by hand: it stays whatever else changes, and while an answer doesn't offer
+   * it, it waits. Null: what the answer and the goal start it at (blankDay).
+   */
+  blankPicked: BlankRule | null;
   categoryId: string | null;
   /**
    * A category made here ("New category…"), saved with the metric while `categoryId` is its id. Kept when another is
@@ -203,8 +207,7 @@ export function newForm(name: string, today: Day): Form {
     weekdays: 0,
     everyDays: '7',
     strict: false,
-    required: false,
-    whenBlank: 'default',
+    blankPicked: null,
     categoryId: null,
     newCategory: null,
     icon: null,
@@ -313,8 +316,6 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
         }))
       : start.levels,
     ...goalFormOf(d.goal, a.type),
-    required: a.required === 1,
-    whenBlank: a.when_blank,
     categoryId: d.metric.category_id,
     newCategory: null,
     icon: d.metric.icon,
@@ -433,13 +434,59 @@ export const liveLevels = (f: Pick<Form, 'levels'>): LevelForm[] => f.levels.fil
 /** The unit shown beside a goal's numbers: an amount's own, as typed. */
 export const unitOf = (f: Pick<Form, 'answer' | 'unit'>): string => (f.answer === 'number' ? f.unit.trim() : '');
 
-/** Which of WHEN_BLANK's choices an answer offers when it isn't required (a +1 amount has its own). */
-export const blankChoices = (f: Pick<Form, 'answer' | 'plusOne'>): readonly WhenBlank[] =>
-  WHEN_BLANK[f.answer === 'number' && f.plusOne ? 'increment' : f.answer].values;
+/** What a day with nothing logged can be, in the order screen 4 offers it (a +1 amount has its own). */
+export const blankChoices = (f: Pick<Form, 'answer' | 'plusOne' | 'better'>): readonly BlankRule[] =>
+  blankDays(f.answer === 'number' && f.plusOne ? 'increment' : f.answer, f.better);
 
-/** What an optional day with nothing logged starts by showing: No, 0, the first level; a blank for typed amounts and ratings. */
-export const blankStart = (f: Pick<Form, 'answer' | 'plusOne'>): WhenBlank =>
-  f.answer === 'scale' || (f.answer === 'number' && !f.plusOne) ? 'blank' : 'default';
+/** True while the form's answer is of the same kind as the one it came with: a metric's or a template's own. */
+const sameKind = (f: Form, own: AnswerFields): boolean =>
+  own.type === f.answer && (own.type !== 'number' || (own.input === 'increment') === f.plusOne);
+
+/**
+ * What the metric being edited has, or a template: an existing one never changes by itself, and one that is required
+ * stays so whatever it asks. A template's levels follow which way is good, as any new metric's.
+ */
+function ownBlankDay(f: Form): BlankRule | null {
+  if (!f.answerFrom) return null;
+  const own = blankDayOf(f.answerFrom);
+  if (f.base && own === 'required') return own;
+  return sameKind(f, f.answerFrom) && (f.base || f.answer !== 'level') ? own : null;
+}
+
+/** With "none at all" a day must be answered, unless the metric had that goal already and another choice. */
+const mustAnswer = (f: Form): boolean => f.goal === 'none' && f.base?.goal?.direction !== 'none';
+
+/** What a day with nothing logged is until the user picks another. */
+const blankStart = (f: Form): BlankRule => (mustAnswer(f) ? 'required' : (ownBlankDay(f) ?? blankChoices(f)[0]!));
+
+/** The user's own choice, while the answer offers it. */
+const pickedBlankDay = (f: Form): BlankRule | null =>
+  f.blankPicked && blankChoices(f).includes(f.blankPicked) ? f.blankPicked : null;
+
+/** The choice that isn't "Required", for a form that stops asking for every day. */
+export const optionalDay = (f: Form): BlankRule => {
+  const own = ownBlankDay(f);
+  return own && own !== 'required' ? own : blankChoices(f)[0]!;
+};
+
+/** What a day with nothing logged is, as the form says it. */
+export const blankDay = (f: Form): BlankRule => pickedBlankDay(f) ?? blankStart(f);
+
+/** True while "Required" is there only because of "none at all": a line says why, and that it can change. */
+export const isBlankDayChosen = (f: Form): boolean =>
+  mustAnswer(f) && pickedBlankDay(f) === null && ownBlankDay(f) !== 'required';
+
+/**
+ * The choice in the two columns that hold it. A required answer keeps what is under it as it was, except a value kept
+ * from other days, which a chart would go on joining.
+ */
+function blankColumns(f: Form): Pick<AnswerFields, 'required' | 'when_blank'> {
+  const day = blankDay(f);
+  if (day !== 'required') return { required: 0, when_blank: day };
+  const own = f.answerFrom && sameKind(f, f.answerFrom) ? f.answerFrom : null;
+  if (own && (own.required || own.when_blank !== 'last')) return { required: 1, when_blank: own.when_blank };
+  return { required: 1, when_blank: blankChoices(f)[0] as WhenBlank };
+}
 
 /** Which way is good, as a goal says it: more is better, less is better, or neither (a range, or no goal). */
 export function betterOf(f: Pick<Form, 'goal' | 'limit' | 'condition' | 'answer'>): Better {
@@ -464,8 +511,8 @@ export function betterOf(f: Pick<Form, 'goal' | 'limit' | 'condition' | 'answer'
 
 /**
  * The form with some fields changed, and what follows from them: a goal fills in which way is good and, for an
- * amount, whether it is summed or averaged; "none at all" turns "required" on (it stays changeable); an answer that
- * doesn't offer the goal drops it; what an optional day shows stays one the answer offers.
+ * amount, whether it is summed or averaged; an answer that doesn't offer the goal drops it. What a day with nothing
+ * logged is follows from the whole form (blankDay).
  */
 export function withChange(f: Form, patch: Partial<Form>): Form {
   const next = { ...f, ...patch };
@@ -490,14 +537,10 @@ export function withChange(f: Form, patch: Partial<Form>): Form {
     next.better = betterOf(next);
     next.betterAuto = true;
   }
-  if (next.goal === 'none' && f.goal !== 'none' && !told('required')) next.required = true;
   if (told('summary')) next.summaryAuto = false;
   else if ((next.goal !== f.goal || next.plusOne !== f.plusOne) && next.summaryAuto) {
     next.summary = next.goal === 'total' || next.goal === 'average' ? next.goal : next.plusOne ? 'total' : 'average';
   }
-  // Each answer starts with what the spec's "When nothing is logged" gives it; the user can pick another.
-  if ((next.answer !== f.answer || next.plusOne !== f.plusOne) && !told('whenBlank')) next.whenBlank = blankStart(next);
-  if (!blankChoices(next).includes(next.whenBlank)) next.whenBlank = blankStart(next);
   return next;
 }
 
@@ -823,7 +866,7 @@ function stepProblems(answer: AnswerFields, same: AnswerFields | null): Problem[
 /** The version's fields that the answer picked shows: its own details and screen 4's two. */
 function answerOfForm(f: Form, n: Numbers): Partial<AnswerFields> & Pick<AnswerFields, 'type'> {
   const text = (s: string) => s.trim() || null;
-  const common = { required: f.required ? 1 : 0, when_blank: f.whenBlank } as const;
+  const common = blankColumns(f);
   switch (f.answer) {
     case 'bool':
       return { type: 'bool', yes_label: text(f.yesLabel), no_label: text(f.noLabel), ...common };
@@ -948,7 +991,7 @@ export function fieldOfIssue(issue: Issue, f: Pick<Form, 'answer'>): string {
     case 'metric_versions':
       if (issue.field === 'min') return scale ? 'low' : 'min';
       if (issue.field === 'step' && f.answer === 'number') return 'amountStep';
-      if (issue.field === 'when_blank') return 'whenBlank';
+      if (issue.field === 'when_blank' || issue.field === 'required') return 'blankDay';
       if (issue.field === 'log_control') return 'control';
       return issue.field;
     case 'metric_goals': {

@@ -1,7 +1,8 @@
 // The creator's form: each answer starts as the spec's table says, every goal each answer offers makes a definition
-// the validator accepts, what follows from a choice (which way is good, "required" with "none at all"), the problems
+// the validator accepts, what follows from a choice (which way is good, what a day with nothing logged is), the problems
 // it finds itself, and where the validator's issues show.
 import { beforeEach, describe, expect, test } from 'vitest';
+import { blankDayOf, type BlankRule } from '../metrics/blank';
 import { liveVersions } from '../metrics/defs';
 import type { Issue } from '../metrics/validate';
 import { DEFS } from '../data';
@@ -15,6 +16,8 @@ import {
   ANSWERS,
   betterConflict,
   betterOf,
+  blankChoices,
+  blankDay,
   controlQuestion,
   decimalsToFit,
   draftOfForm,
@@ -22,7 +25,9 @@ import {
   fieldOfIssue,
   formOfDraft,
   formOfNew,
+  formOfTemplate,
   GOALS_OF,
+  isBlankDayChosen,
   liveLevels,
   newForm,
   pickControl,
@@ -197,14 +202,18 @@ describe('what follows from a choice', () => {
     expect(withChange(picked('number'), { goal: null }).better).toBe('neither');
   });
 
-  test('"none at all" turns "required" on, and it stays changeable', () => {
+  test('"none at all" asks for an answer every day, and it stays changeable', () => {
     const quit = withChange(picked('bool'), { goal: 'none' });
-    expect(quit.required).toBe(true);
-    expect(draftOf(quit).answer.required).toBe(1);
-    const off = withChange(quit, { required: false });
-    expect(off.required).toBe(false);
-    expect(withChange(off, { strict: true }).required).toBe(false);
-    expect(picked('bool').required).toBe(false);
+    expect(blankDay(quit)).toBe('required');
+    expect(isBlankDayChosen(quit)).toBe(true);
+    expect(draftOf(quit).answer).toMatchObject({ required: 1, when_blank: 'default' });
+    const off = withChange(quit, { blankPicked: 'blank' });
+    expect(isBlankDayChosen(off)).toBe(false);
+    expect(blankDay(withChange(off, { strict: true }))).toBe('blank');
+    // Another goal gives back what the answer starts at, and what was picked by hand stays through all of it.
+    expect(blankDay(withChange(quit, { goal: 'days' }))).toBe('default');
+    expect(blankDay(withChange(withChange(off, { goal: 'days' }), { goal: 'none' }))).toBe('blank');
+    expect(blankDay(picked('bool'))).toBe('default');
   });
 
   test('an answer that doesn’t offer the goal drops it', () => {
@@ -215,6 +224,100 @@ describe('what follows from a choice', () => {
   test('a total or average goal says how an amount sums up', () => {
     expect(withChange(picked('number'), { goal: 'total' }).summary).toBe('total');
     expect(withChange(picked('number', { plusOne: true }), { goal: 'average' }).summary).toBe('average');
+  });
+});
+
+describe('a day with nothing logged', () => {
+  /** What each answer offers, in the order of the table in metric-creator.md: the first is where a new one starts. */
+  const OFFERS: readonly [string, Partial<Form>, readonly BlankRule[]][] = [
+    ['yes or no', { answer: 'bool' }, ['default', 'blank', 'required']],
+    ['an amount with +1', { answer: 'number', plusOne: true }, ['default', 'required']],
+    ['a typed amount', { answer: 'number' }, ['blank', 'default', 'last', 'required']],
+    ['a rating', { answer: 'scale' }, ['blank', 'required']],
+    ['levels', { answer: 'level' }, ['default', 'blank', 'required']],
+  ];
+  const LEVELS_UP: readonly BlankRule[] = ['blank', 'default', 'required'];
+  /** Every goal an answer offers and none, each way it can go, on a new metric. */
+  const everyGoalOf = (given: Partial<Form>): Form[] =>
+    [null, ...GOALS_OF[given.answer!]].flatMap((goal) =>
+      (['at_least', 'at_most'] as const).map((limit) => {
+        const f = withChange(picked(given.answer!), { ...given, max: '120' });
+        return withChange(withChange(f, { goal }), { target: '6', targetHigh: '8', limit, condition: 'at_least' });
+      }),
+    );
+
+  test.each(OFFERS)('%s: what it offers with every goal, and where it starts', (name, given, offers) => {
+    for (const f of everyGoalOf(given)) {
+      const choices = name === 'levels' && f.better === 'higher' ? LEVELS_UP : offers;
+      const which = `${f.goal} ${f.limit}`;
+      expect(blankChoices(f), which).toEqual(choices);
+      expect(blankDay(f), which).toBe(f.goal === 'none' ? 'required' : choices[0]);
+      expect(isBlankDayChosen(f), which).toBe(f.goal === 'none');
+    }
+  });
+
+  test.each(OFFERS)('%s: each choice is saved, and stays whatever the goal becomes', (_, given, offers) => {
+    for (const day of offers) {
+      for (const f of everyGoalOf(given)) {
+        const mine = withChange(f, { blankPicked: day });
+        const draft = draftOf(mine);
+        expect(blankDayOf(draft.answer)).toBe(day);
+        expect(previewOf(draft, TODAY).issues).toEqual([]);
+        expect(blankDay(formOfDraft(draft, TODAY))).toBe(day);
+        for (const goal of [null, ...GOALS_OF[f.answer]]) expect(blankDay(withChange(mine, { goal }))).toBe(day);
+      }
+    }
+  });
+
+  test('a choice the new answer doesn’t offer waits, and comes back with the answer', () => {
+    const last = withChange(picked('number'), { blankPicked: 'last' });
+    const rating = withChange(last, { answer: 'scale' });
+    expect(blankDay(rating)).toBe('blank');
+    expect(blankDay(withChange(rating, { answer: 'number' }))).toBe('last');
+  });
+
+  test('a saved metric never changes by itself: not with its goal, nor with which way is good', () => {
+    for (const def of DEFS!.metrics) {
+      const stored = storedDraft(def);
+      const was = blankDayOf(stored.answer);
+      const f = formOfDraft(stored, TODAY);
+      expect(draftOf(f).answer, def.metric.name).toEqual(stored.answer);
+      for (const goal of [null, ...GOALS_OF[f.answer]]) {
+        const day = blankDay(withChange(f, { goal }));
+        // Only a new "none at all" asks for more than the metric did, and it says so.
+        expect(day, `${def.metric.name} ${goal}`).toBe(
+          goal === 'none' && stored.goal?.direction !== 'none' ? 'required' : was,
+        );
+      }
+    }
+  });
+
+  test('a metric that had "none at all" and no need of an answer keeps it so', () => {
+    const quit = storedDraft(defOf('gym'));
+    const { draft } = draftOfForm(withChange(formOfDraft(quit, TODAY), { goal: 'none' }));
+    expect(draft!.goal!.direction).toBe('none');
+    const f = formOfDraft({ ...draft!, answer: { ...draft!.answer, required: 0 } }, TODAY);
+    expect(f.goal).toBe('none');
+    expect(blankDay(f)).toBe('default');
+    expect(isBlankDayChosen(f)).toBe(false);
+  });
+
+  test('under "Required" the other choice is kept as it was, but never the last value', () => {
+    const weight = withChange(picked('number'), { blankPicked: 'last' });
+    const stored = draftOf(weight);
+    expect(stored.answer).toMatchObject({ required: 0, when_blank: 'last' });
+    const asked = draftOf(withChange(formOfDraft(stored, TODAY), { blankPicked: 'required' }));
+    expect(asked.answer).toMatchObject({ required: 1, when_blank: 'blank' });
+    const zero = draftOf(withChange(picked('number'), { blankPicked: 'default' }));
+    const askedToo = draftOf(withChange(formOfDraft(zero, TODAY), { blankPicked: 'required' }));
+    expect(askedToo.answer).toMatchObject({ required: 1, when_blank: 'default' });
+  });
+
+  test('no template changes: each starts as it always did', () => {
+    const starts = Object.fromEntries(
+      TEMPLATES.map((tpl) => [tpl.key, blankDay(formOfTemplate(tpl, TODAY, { id: null, made: null }))]),
+    );
+    expect(starts).toEqual(Object.fromEntries(TEMPLATES.map((tpl) => [tpl.key, tpl.answer.when_blank ?? 'default'])));
   });
 });
 
@@ -536,7 +639,7 @@ describe('a template’s metric keeps every field its template sets', () => {
       const d = draftOfTemplate(tpl(key), TODAY, null);
       let f = formOf(d);
       f = withChange(f, { name: 'Mine', goal: f.answer === 'level' ? 'days' : 'reach', target: '3' });
-      f = withChange(f, { goal: null, required: true, icon: null, important: true });
+      f = withChange(f, { goal: null, blankPicked: 'required', icon: null, important: true });
       f = withChange(f, { answer: f.answer === 'bool' ? 'number' : 'bool' });
       f = withChange(f, { answer: d.answer.type });
       expect(draftOf(f).answer, key).toEqual({ ...d.answer, required: 1 });
