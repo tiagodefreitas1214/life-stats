@@ -392,7 +392,7 @@ function MonthUnder({ s, m }: { s: Shown; m: MonthBand }) {
           {numShort(s.version, m.v)}
           {m.open ? null : (
             <span className={'sign s-' + m.status}>
-              <StatusSign status={m.status} />
+              <StatusSign status={m.status} side={m.side} />
             </span>
           )}
         </b>

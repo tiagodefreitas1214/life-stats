@@ -54,6 +54,21 @@ test('the label is beside its cell, inside the panel, over none of what it is ab
   await expect(label).toHaveCount(0);
 });
 
+test('the label goes as soon as the mouse is off its cell, in the gap between two of them', async ({ page }) => {
+  await openView(page, 'stats');
+  await allDrawn(page);
+  const label = panel(page).locator('.card-label');
+  const all = row(page, 'Water').locator('button.mcell');
+  await all.nth(0).hover();
+  await expect(label).toBeVisible();
+  const [one, next] = [await boxOf(all.nth(0)), await boxOf(all.nth(1))];
+  expect(next.x).toBeGreaterThan(one.x + one.width);
+  await page.mouse.move((one.x + one.width + next.x) / 2, one.y + one.height / 2);
+  await expect(label).toHaveCount(0);
+  await all.nth(1).hover();
+  await expect(label).toBeVisible();
+});
+
 test('with the keyboard a cell says its label, and Enter opens it', async ({ page }) => {
   await openView(page, 'stats&range=week');
   await allDrawn(page);

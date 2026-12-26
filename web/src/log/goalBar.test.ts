@@ -76,7 +76,8 @@ describe('the goal under a bar', () => {
     expect(at(5)).toEqual(['free', 'free']);
     expect(at(10)).toEqual(['free', 'taken']);
     expect(at(0)).toEqual(['taken', 'free']);
-    expect(at(9)).toEqual(['free', 'tight']);
+    expect(at(9)).toEqual(['free', 'taken']);
+    expect(at(8.75)).toEqual(['free', 'tight']);
     const [low, high] = at(300_000, { type: 'number', min: 0, max: 1_000_000, step: 1 });
     expect([low, high]).toEqual(['free', 'free']);
   });

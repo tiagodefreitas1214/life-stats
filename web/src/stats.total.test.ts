@@ -42,7 +42,7 @@ describe('a month by its total: its words, its sign and what it reached', () => 
     const below = goalOver({ type: 'bool' }, GYM, on(days.slice(0, 7)), ...NOV);
     expect(said(below)).toEqual(['7 of 12 days · goal met in 2 of 6 weeks', 'Below the goal']);
     const far = goalOver({ type: 'bool' }, GYM, on(days.slice(0, 6)), ...NOV);
-    expect([far.status, statusWord(far.status), statusIcon(far.status)]).toEqual([
+    expect([far.status, statusWord(far.status), statusIcon(far.status, far.open, far.side)]).toEqual([
       'far',
       'Far below the goal',
       'chevrons-down',
@@ -53,8 +53,8 @@ describe('a month by its total: its words, its sign and what it reached', () => 
     const limit: Goal = { direction: 'at_most', measure: 'total', period: 'week', target: 7 };
     const cups = (n: number) => goalOver({ unit: 'cups' }, limit, on(listDays(...NOV).slice(0, n), 2), ...NOV);
     expect(said(cups(17))[0]).toBe('34 cups, at most 35 cups · goal met in 4 of 6 weeks');
-    expect(said(cups(20))[1]).toBe('Over the limit');
-    expect(said(cups(30))[1]).toBe('Far over the limit');
+    expect(said(cups(20))[1]).toBe('Past the limit');
+    expect(said(cups(30))[1]).toBe('Far past the limit');
   });
 
   test('an average says how many days it comes from', () => {
@@ -136,7 +136,7 @@ describe('close up, and the goals that don’t add up', () => {
   test('one week alone is reached or not, as the Log says it; two of three weeks met are the goal met', () => {
     const week = goalOver({ type: 'bool' }, GYM, on(['2026-11-24']), '2026-11-23', '2026-11-29');
     expect(said(week)).toEqual(['Goal met in 0 of 1 week', 'Not reached']);
-    expect(statusIcon(week.status)).toBe('minus');
+    expect(statusIcon(week.status, week.open, week.side)).toBe('minus');
     const days = ['02', '03', '04', '09', '10', '11'].map((d) => '2026-11-' + d);
     const weeks = goalOver({ type: 'bool' }, GYM, on(days), '2026-11-02', '2026-11-22');
     expect(said(weeks)).toEqual(['Goal met in 2 of 3 weeks', 'Goal met']);

@@ -6,13 +6,12 @@ Lucide is installed: the page draws them itself (`../UiIcon.tsx`). Lucide's lice
 `web/public/third-party-notices.txt`; it covers these files too.
 
 They are kept apart from the icons a person picks for a metric (`../lucide/`), and none is ever one of those: each has
-one meaning in the whole app, in the tables under "Icons" in `docs/specs/design.md`. Six of that list are Lucide's
+one meaning in the whole app, in the tables under "Icons" in `docs/specs/design.md`. Five of that list are Lucide's
 older names; the files here have the release's:
 
 | In `design.md`    | File                                 |
 | ----------------- | ------------------------------------ |
 | `archive-restore` | `archive-arrow-up`                   |
-| `circle-alert`    | `circle-exclamation-point`           |
 | `history`         | `rotate-ccw-clock`                   |
 | `trash-2`         | `trash`                              |
 | `triangle-alert`  | `triangle-exclamation-point`         |

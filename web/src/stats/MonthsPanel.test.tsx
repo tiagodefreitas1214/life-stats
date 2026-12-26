@@ -107,7 +107,7 @@ test('the label: under the mouse and with the keyboard, never under a finger, an
   fireEvent.click(cell(/^Mood, September 2026/));
   expect(label()).toBeNull();
   fireEvent.pointerEnter(september, { pointerType: 'mouse' });
-  fireEvent.pointerLeave(document.querySelector('.months-panel')!);
+  fireEvent.pointerLeave(september);
   expect(label()).toBeNull();
   // jsdom takes every focus for one of the keyboard.
   act(() => september.focus());

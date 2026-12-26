@@ -1,6 +1,6 @@
 // The page's database at start (step 5.13b): an empty one comes up empty and marked 'new' (the welcome screen), and
-// filled with the demo only when the address asks; one already made is opened as it is and never filled (again). One
-// made for another schema version is rebuilt when it is the demo or new, and refused, untouched, when it is the
+// filled with the demo only when the address asks; one already made is opened as it is and never filled (again), but
+// the demo when the address asks for another one. One made for another schema version is rebuilt when it is the demo or new, and refused, untouched, when it is the
 // user's (ADR 0015). "Open the demo" works only on a new database and "Start my own" only on the demo; each keeps
 // this device's look and the language.
 import { expect, test } from 'vitest';
@@ -9,6 +9,7 @@ import type { SqlDriver } from '../db/driver';
 import { checkModel } from '../model/check';
 import { OtherSchema, openDatabase, readInfo } from '../model/database';
 import { SCHEMA_VERSION } from '../model/schema';
+import { fakeToday } from '../testing/clock';
 import { demoIn, openLocal, startAgain, startDemo, StartRefused, startOwn } from './start';
 
 const NOON = new Date(2026, 11, 15, 12);
@@ -50,6 +51,56 @@ test('the demo is filled once: opening it again adds nothing', async () => {
   const before = await count();
   await openLocal(db, DEMO, new Date(2026, 11, 20, 12));
   expect(await count()).toBe(before);
+});
+
+test('the same demo, asked for again, keeps every change made in it, a metric erased for good included', async () => {
+  fakeToday('2026-12-15');
+  const db = await memoryDriver();
+  const repo = await openLocal(db, DEMO, NOON);
+  await repo.createEvent({ day: '2026-12-10', title: 'Mine', text: '', tags: [] });
+  const [metric] = (await repo.getDefinitions()).metrics;
+  await repo.deleteMetric(metric!.metric.id, metric!.metric.name);
+  // Two weeks later the deleted metric is erased as the database opens; then it is opened once more.
+  for (const day of [15, 29, 30]) await openLocal(db, DEMO, new Date(2026, 11, day, 12));
+  expect(await db.query('SELECT id FROM metrics WHERE id = ?', [metric!.metric.id])).toEqual([]);
+  expect((await repo.listEvents()).map((e) => e.title)).toContain('Mine');
+});
+
+test('an address that asks for other days or other metrics fills the demo again, keeping the look and the language', async () => {
+  for (const [ask, metrics, first] of [
+    [{ days: 40 }, 23, '2026-11-05'],
+    [{ days: 20, metrics: 30 }, 30, '2026-11-25'],
+    [{ days: 20, metrics: 5 }, 5, '2026-11-25'],
+  ] as const) {
+    const db = await memoryDriver();
+    const repo = await openLocal(db, DEMO, NOON);
+    await repo.saveSettings({ language: 'es', mode: 'dark', palette: 'ink-mint' });
+    await repo.createEvent({ day: '2026-12-10', title: 'Mine', text: '', tags: [] });
+    const before = await settings(db);
+    const again = await openLocal(db, ask, NOON);
+    const defs = (await again.getDefinitions()).metrics;
+    expect(defs).toHaveLength(metrics);
+    expect(defs[0]!.versions[0]!.valid_from).toBe(first);
+    expect((await again.listEvents()).map((e) => e.title)).not.toContain('Mine');
+    expect((await readInfo(db))?.origin).toBe('demo');
+    expect(await settings(db)).toEqual(before);
+    expect(await checkModel(db)).toEqual([]);
+  }
+});
+
+test('a new database and the user’s are never filled by an address that asks for a demo, and the demo not without one', async () => {
+  for (const origin of ['new', 'user'] as const) {
+    const db = await memoryDriver();
+    await openDatabase(db, origin);
+    const before = await everything(db);
+    await openLocal(db, { days: 40, metrics: 30 }, NOON);
+    expect(await everything(db), origin).toEqual(before);
+  }
+  const demo = await memoryDriver();
+  await openLocal(demo, DEMO, NOON);
+  const before = await everything(demo);
+  await openLocal(demo, null, NOON);
+  expect(await everything(demo)).toEqual(before);
 });
 
 test('the address asks for the demo, and for a longer one or more metrics, within reason', () => {

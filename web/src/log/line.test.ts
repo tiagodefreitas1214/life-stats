@@ -87,7 +87,7 @@ describe('with a goal', () => {
     });
     expect(says({ [MON]: 1, [TUE]: 1 }, THU)).toBe('3 cups left, going well · this week');
     expect(says({ [MON]: 5 }, SUN)).toBe('None left, going well · this week');
-    expect(says({ [MON]: 7 }, THU)).toBe('2 cups over, not reached · this week');
+    expect(says({ [MON]: 7 }, THU)).toBe('2 cups over, past the limit · this week');
     expect(says({ [MON]: 4 }, SUN, '2026-10-19')).toBe('4 of at most 5 cups, goal met');
   });
 
@@ -140,7 +140,7 @@ describe('with a goal', () => {
     // A limit: what is left today, then how much over.
     const cups = made({ v: { unit: 'cups', decimals: 0 }, g: { direction: 'at_most', target: 2 } });
     expect(cups.says({ [WED]: 1 }, WED)).toBe('1 cups left, goal met · 1 of 1 day');
-    expect(cups.says({ [WED]: 3 }, WED)).toBe('1 cups over, not reached · 0 of 1 day');
+    expect(cups.says({ [WED]: 3 }, WED)).toBe('1 cups over, past the limit · 0 of 1 day');
     // A yes says itself at the end of the row: only the days are left to say.
     expect(made({ v: { type: 'bool' }, g: { target: 1 } }).says({ [MON]: 1, [TUE]: 1 }, WED)).toBe(
       '2 of 2 days, going well',

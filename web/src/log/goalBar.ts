@@ -49,8 +49,8 @@ function roomFor(away: number, words: string, end: string): BarMark['low'] {
   const LETTER = 7;
   const [NARROW, WIDE] = [150, 320];
   const own = end.length * LETTER;
-  // A short number is in the middle of the handle's place, 32 px; a long one goes on inwards.
-  const reach = Math.max(own / 2, own - 16) + 6;
+  // A short number is in the middle of the handle's place, 24 px; a long one goes on inwards.
+  const reach = Math.max(own / 2, own - 12) + 6;
   const fits = (width: number) => away * Math.max(0, width - words.length * LETTER) >= reach;
   return fits(NARROW) ? 'free' : fits(WIDE) ? 'tight' : 'taken';
 }

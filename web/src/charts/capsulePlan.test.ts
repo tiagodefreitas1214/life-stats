@@ -1,4 +1,4 @@
-// Where each capsule goes: from zero, never thinner than it can be seen, and never past a line it hasn't reached.
+// Where each capsule goes: from zero, exactly as tall as it is worth, and never thinner or lower than it can be seen.
 import { expect, test } from 'vitest';
 import { seeded } from '../demo/random';
 import type { Capsule } from '../stats/amounts';
@@ -21,6 +21,14 @@ test('a value is as tall as it is worth, a 0 is a dot on the floor, and nothing 
   expect(marks[0]!.height).toBeCloseTo(2 * marks[1]!.height);
   expect(marks[2]).toMatchObject({ zero: true, width: 6, height: 6, y: 94 });
   expect(marks[3]).toBeNull();
+});
+
+test('a low value is as low as it is worth, never a whole circle, and never lower than it is seen', () => {
+  const { marks, y, base } = capsulePlan([capsule(100), capsule(5), capsule(0.01), capsule(-0.01)], ROOM);
+  expect(marks[1]!.height).toBeCloseTo(base - y(5));
+  expect(marks[1]!.height).toBeLessThan(marks[1]!.width);
+  expect(marks[2]!.height).toBe(CAPSULE.low);
+  expect(marks[3]!.height).toBe(CAPSULE.low);
 });
 
 test('a total grows from zero where its metric began, and stops where today is', () => {
@@ -54,7 +62,7 @@ test('“stay between” is a band from one value to the other, with a line at e
   expect(line.match(/M/g)).toHaveLength(2);
 });
 
-test('however many there are, whatever they are worth: none too thin, none past a line it has not reached', () => {
+test('however many there are, whatever they are worth: none too thin, each as tall as its value', () => {
   const { next } = seeded(8);
   for (let round = 0; round < 500; round++) {
     const width = 134 + next() * 200;
@@ -68,10 +76,7 @@ test('however many there are, whatever they are worth: none too thin, none past 
       expect(m!.width).toBeGreaterThanOrEqual(CAPSULE.least);
       expect(m!.x).toBeGreaterThanOrEqual(i * (width / n));
       expect(m!.x + m!.width).toBeLessThanOrEqual((i + 1) * (width / n) + 1e-9);
-      const top = base - m!.height;
-      if (list[i]!.past) expect(top).toBeLessThanOrEqual(y(goal) + 1e-9);
-      // Two pixels is the least that is seen at all, over a line that is lower still.
-      else if (m!.height > 2) expect(top).toBeGreaterThanOrEqual(y(goal) - 1e-9);
+      expect(m!.height).toBeCloseTo(Math.max(base - y(list[i]!.value!), CAPSULE.low), 9);
     });
   }
 });

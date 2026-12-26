@@ -383,14 +383,32 @@
 }
 
 /* ---------------------------------------------------------------- bar */
+/* The line is drawn by the box, under the browser's own control, so the goal's mark can cross it and stay behind the
+   handle. */
 .slide {
-  --knob: 32px;
+  --handle: 24px;
   container-type: inline-size;
+  position: relative;
   display: block;
   min-width: 0;
 }
+.slide::before {
+  content: '';
+  position: absolute;
+  inset: 17px 0 auto;
+  height: 14px;
+  border-radius: var(--round);
+  background: linear-gradient(
+    to right,
+    var(--main) calc(var(--handle) / 2 + (100% - var(--handle)) * var(--at)),
+    var(--track) 0
+  );
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28);
+}
 .slide input {
   appearance: none;
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 48px;
@@ -400,34 +418,29 @@
   touch-action: pan-y;
 }
 .slide input::-webkit-slider-runnable-track {
-  height: 16px;
-  border-radius: var(--round);
-  background: linear-gradient(
-    to right,
-    var(--main) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--at)),
-    var(--track) 0
-  );
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
+  height: 14px;
+  background: none;
 }
 .slide input::-webkit-slider-thumb {
   appearance: none;
-  width: var(--knob);
-  height: var(--knob);
-  margin-top: -8px;
-  border: 0;
+  box-sizing: border-box;
+  width: var(--handle);
+  height: var(--handle);
+  margin-top: -5px;
+  border: 3px solid var(--knob);
   border-radius: var(--round);
-  background: radial-gradient(circle, var(--main) 9px, var(--knob) 9.7px);
+  background: var(--main);
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.12),
-    0 2px 8px rgba(0, 0, 0, 0.35);
+    0 0 0 1px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.35);
 }
-.slide.is-untouched input::-webkit-slider-runnable-track {
+.slide.is-untouched::before {
   background: var(--track);
 }
 .slide.is-untouched input::-webkit-slider-thumb {
-  background: radial-gradient(circle, var(--outline) 3px, var(--knob) 3.7px);
+  background: var(--outline);
 }
-/* Under the bar: its two ends, each under the handle there, and the goal: a mark at its place and its words, which start
+/* Under the bar: its two ends, each under the handle there, and the goal: a line across the bar and its words, which start
    at the bar's start for a goal at its lowest and end at its end for one at its highest, so they never stick out. */
 .slide-under {
   position: relative;
@@ -441,31 +454,31 @@
   white-space: nowrap;
 }
 .slide-end {
-  min-width: var(--knob);
+  min-width: var(--handle);
   text-align: center;
 }
 .slide-end[data-room='taken'] {
   visibility: hidden;
 }
-@container (max-width: 352px) {
+@container (max-width: 344px) {
   .slide-end[data-room='tight'] {
     visibility: hidden;
   }
 }
 .slide-goal {
   position: absolute;
-  inset: 0 calc(var(--knob) / 2);
+  inset: 0 calc(var(--handle) / 2);
   color: var(--text);
   font-weight: 600;
 }
 .slide-goal i {
   position: absolute;
-  top: -5px;
-  left: calc(var(--at) * 100% - 5px);
-  width: 10px;
-  height: 8px;
+  top: -37px;
+  left: calc(var(--at) * 100% - 1.5px);
+  width: 3px;
+  height: 26px;
+  border-radius: 9px;
   background: var(--text);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 .slide-goal span {
   position: absolute;

@@ -84,16 +84,16 @@
     "ok": "Goal met",
     "low": {
       "below": "Below the goal",
-      "over": "Over the limit",
+      "over": "Past the limit",
       "off": "Goal not met"
     },
     "far": {
       "below": "Far below the goal",
-      "over": "Far over the limit"
+      "over": "Far past the limit"
     },
     "missed": {
       "below": "Not reached",
-      "over": "Over the limit",
+      "over": "Past the limit",
       "off": "Goal not met"
     },
     "neutral": "Logged",
@@ -648,7 +648,7 @@
       "yes": "Goal met"
     },
     "atMost": {
-      "no": "Over the limit",
+      "no": "Past the limit",
       "yes": "Within the limit"
     },
     "between": {
@@ -710,10 +710,11 @@
       "full": "{{v}}: full"
     },
     "legend": {
-      "low": "Below it, or over a limit",
-      "far": "Far below, or far over",
+      "low": "Below the goal",
+      "far": "Far below the goal",
       "missed": "Not reached",
-      "incomplete": "Incomplete: {{count}} or more days with nothing logged"
+      "incomplete": "Incomplete: {{count}} or more days with nothing logged",
+      "past": "Past the limit; in red, far past it"
     },
     "foot": "In a rating from 0 to 10, full is 10. In a yes or no, full is every day. In an amount with no upper limit, such as hours, full is your highest point of the year."
   },
@@ -798,7 +799,8 @@
       "far": "Far behind",
       "met": "Goal met",
       "ideal": "Ideal",
-      "missed": "Not reached"
+      "missed": "Not reached",
+      "past": "Past the limit"
     }
   },
   "row": {
@@ -832,7 +834,8 @@
       "met": "goal met",
       "ideal": "ideal",
       "missed": "not reached",
-      "idealSoFar": "at the ideal so far"
+      "idealSoFar": "at the ideal so far",
+      "past": "past the limit"
     },
     "of": "{{value}} of {{target}}",
     "atMostOf": "{{value}} of at most {{target}}",

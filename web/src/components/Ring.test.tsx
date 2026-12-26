@@ -6,13 +6,21 @@ import { describe, expect, test } from 'vitest';
 import { setLanguage } from '../i18n';
 import { lastDaysOf } from '../metrics/lastDays';
 import { readDays } from '../metrics/reading';
-import { ringOf, type Ring, type RingState } from '../metrics/ring';
+import { isPast, ringOf, type Ring, type RingState } from '../metrics/ring';
 import { judgeSlips } from '../metrics/slips';
 import { MAX_NAME, MAX_UNIT, validateMetric } from '../metrics/validate';
 import { extremes } from '../testing/extremes';
 import { GoalRing, RING_SIGNS, RingStatus, SmallDrawing } from './Ring';
 
 const STATES = Object.keys(RING_SIGNS) as RingState[];
+/** A goal to reach, and a limit: by the amount or by the days. */
+const GOALS = {
+  reach: { days_count: null, direction: 'at_least' },
+  limit: { days_count: null, direction: 'at_most' },
+  days: { days_count: 3, days_limit: 'at_least', direction: 'at_least' },
+  daysLimit: { days_count: 3, days_limit: 'at_most', direction: 'at_least' },
+} as unknown as Record<string, Ring['goal']>;
+const goal = GOALS.reach!;
 const html = (node: Parameters<typeof renderToStaticMarkup>[0]) => {
   const box = document.createElement('div');
   box.innerHTML = renderToStaticMarkup(node);
@@ -21,7 +29,7 @@ const html = (node: Parameters<typeof renderToStaticMarkup>[0]) => {
 
 describe('colour, sign and word are always together', () => {
   test.each(STATES)('%s', (state) => {
-    const ring = { state, idealSoFar: false } as Ring;
+    const ring = { state, idealSoFar: false, goal };
     const status = html(<RingStatus ring={ring} />).querySelector('.ring-status')!;
     expect(status.getAttribute('data-state')).toBe(state);
     expect(status.querySelector('svg')!.getAttribute('data-icon')).toBe(RING_SIGNS[state]);
@@ -32,18 +40,34 @@ describe('colour, sign and word are always together', () => {
     expect(new Set(Object.values(RING_SIGNS)).size).toBe(STATES.length);
     for (const language of ['en', 'es']) {
       await setLanguage(language);
-      const words = STATES.map((state) => html(<RingStatus ring={{ state, idealSoFar: false }} />).textContent);
+      const words = STATES.map((state) => html(<RingStatus ring={{ state, idealSoFar: false, goal }} />).textContent);
       expect(new Set(words).size, language).toBe(STATES.length);
     }
     await setLanguage('en');
   });
 
+  test('a limit that was passed says so with its own sign, in the same quiet state; every other state is as it was', () => {
+    for (const [name, goal] of Object.entries(GOALS))
+      for (const state of STATES) {
+        const ring = { state, idealSoFar: false, goal };
+        const past = state === 'missed' && name.toLowerCase().includes('limit');
+        expect(isPast(ring), `${name}, ${state}`).toBe(past);
+        const status = html(<RingStatus ring={ring} />).querySelector('.ring-status')!;
+        expect(status.getAttribute('data-state')).toBe(state);
+        const sign = status.querySelector('svg')!.getAttribute('data-icon');
+        expect(sign, `${name}, ${state}`).toBe(past ? 'circle-exclamation-point' : RING_SIGNS[state]);
+        expect(status.textContent === 'Past the limit', `${name}, ${state}`).toBe(past);
+      }
+  });
+
   test('a goal nobody judges yet has no sign and no word', () => {
-    expect(html(<RingStatus ring={{ state: null, idealSoFar: false }} />).innerHTML).toBe('');
+    expect(html(<RingStatus ring={{ state: null, idealSoFar: false, goal }} />).innerHTML).toBe('');
   });
 
   test('an average that would reach the ideal says “so far”, never “Ideal”', () => {
-    expect(html(<RingStatus ring={{ state: 'going', idealSoFar: true }} />).textContent).toBe('At the ideal so far');
+    expect(html(<RingStatus ring={{ state: 'going', idealSoFar: true, goal }} />).textContent).toBe(
+      'At the ideal so far',
+    );
   });
 });
 

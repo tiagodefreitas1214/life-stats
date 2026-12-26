@@ -109,7 +109,7 @@ function WeekTally({ tally }: { tally: Tally }) {
     <>
       {mark && !mark.open ? (
         <span className={'sign s-' + mark.status}>
-          <StatusSign status={mark.status} />
+          <StatusSign status={mark.status} side={mark.side} />
         </span>
       ) : null}
       <span className="tally-words">
@@ -134,7 +134,7 @@ const Month = memo(function Month({ block, on }: { block: MonthBlock; on: Day | 
             {tally.text}
             {tally.mark ? (
               <span className={'sign s-' + tally.mark.status}>
-                <StatusSign status={tally.mark.status} />
+                <StatusSign status={tally.mark.status} side={tally.mark.side} />
               </span>
             ) : null}
           </span>

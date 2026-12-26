@@ -10,7 +10,8 @@ import { StatusSign } from '../components/StatusMark';
 import { useNear } from '../components/useNear';
 import { metricVars } from '../data';
 import { t } from '../i18n';
-import type { MetricDef } from '../metrics/defs';
+import { goalOn, type MetricDef } from '../metrics/defs';
+import { isLimit } from '../metrics/ring';
 import type { Day } from '../model/types';
 import { IconButton } from '../parts/Button';
 import { statusWord, type Status } from '../stats';
@@ -82,7 +83,7 @@ export const MonthsPanel = memo(function MonthsPanel({ version, today, onMonth }
       <Row key={def.metric.id} def={def} year={year} months={months} onMonth={onMonth} onHere={setHere} />
     ));
   return (
-    <div className="panel months-panel" ref={setPanel} onPointerLeave={() => setHere(null)}>
+    <div className="panel months-panel" ref={setPanel}>
       <div className="panelhead months-head">
         <div>
           <div className="months-title">
@@ -138,7 +139,7 @@ export const MonthsPanel = memo(function MonthsPanel({ version, today, onMonth }
           ) : null}
         </table>
       </div>
-      <Legend goals={goals.length > 0} incomplete={months.some((m) => m.incomplete)} />
+      <Legend goals={goals} end={months.at(-1)!.last} incomplete={months.some((m) => m.incomplete)} />
       {others.length ? <p className="hint">{t('months.foot')}</p> : null}
       {here && panel ? <LabelBeside within={panel} marks={() => [here.el]} words={monthLabel(here.cell)} /> : null}
     </div>
@@ -198,7 +199,7 @@ const Row = memo(function Row({ def, year, months, onMonth, onHere }: RowProps) 
 
 function Cell(p: { cell: MonthCell; onOpen: () => void; onHere: RowProps['onHere'] }) {
   const { cell, onOpen, onHere } = p;
-  const { month, status, water, text } = cell;
+  const { month, status, side, water, text } = cell;
   const show = (e: { currentTarget: HTMLElement }) => onHere({ el: e.currentTarget, cell });
   return (
     <button
@@ -207,6 +208,7 @@ function Cell(p: { cell: MonthCell; onOpen: () => void; onHere: RowProps['onHere
       data-incomplete={month.incomplete || undefined}
       aria-label={cell.says}
       onPointerEnter={(e) => (e.pointerType === 'touch' ? undefined : show(e))}
+      onPointerLeave={() => onHere(null)}
       onFocus={(e) => (e.currentTarget.matches(':focus-visible') ? show(e) : undefined)}
       onBlur={() => onHere(null)}
       onClick={() => {
@@ -214,7 +216,7 @@ function Cell(p: { cell: MonthCell; onOpen: () => void; onHere: RowProps['onHere
         onOpen();
       }}
     >
-      {water ? <Water points={water} /> : <StatusSign status={status === 'empty' ? 'neutral' : status} />}
+      {water ? <Water points={water} /> : <StatusSign status={status === 'empty' ? 'neutral' : status} side={side} />}
       <span className="mcell-n">{text || '·'}</span>
     </button>
   );
@@ -256,20 +258,40 @@ function WaterKey({ of }: { of: MetricDef }) {
 
 const STATES: readonly Status[] = ['good', 'ok', 'low', 'far', 'missed'];
 
-function Legend({ goals, incomplete }: { goals: boolean; incomplete: boolean }) {
-  if (!goals && !incomplete) return null;
+interface LegendProps {
+  /** The metrics with a goal, as it is at the end of the year. */
+  goals: readonly MetricDef[];
+  end: Day;
+  incomplete: boolean;
+}
+
+/** Each sign with its words; a passed limit's only where there is a limit. */
+function Legend({ goals, end, incomplete }: LegendProps) {
+  if (!goals.length && !incomplete) return null;
+  const limits = goals.some((def) => {
+    const goal = goalOn(def, end);
+    return goal !== null && isLimit(goal);
+  });
   return (
     <ul className="months-legend">
-      {goals
+      {goals.length
         ? STATES.map((s) => (
             <li key={s}>
               <span className={'mcell s-' + s}>
-                <StatusSign status={s} />
+                <StatusSign status={s} side="below" />
               </span>
               {s === 'good' || s === 'ok' ? statusWord(s) : t('months.legend.' + s)}
             </li>
           ))
         : null}
+      {limits ? (
+        <li>
+          <span className="mcell s-low">
+            <StatusSign status="low" side="over" />
+          </span>
+          {t('months.legend.past')}
+        </li>
+      ) : null}
       {incomplete ? (
         <li>
           <span className="mcell s-neutral" data-incomplete />
