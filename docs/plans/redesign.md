@@ -66,7 +66,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.5** The Log: an open row, “+1” and “Done”, the look
 - [x] **S3a.6a** A day with nothing logged: the logic (ADR 0023)
 - [x] **S3a.6b** A day with nothing logged: the look
-- [ ] **S3a.7a** Levels and “none at all”: the days
+- [x] **S3a.7a** Levels and “none at all”: the days
 - [ ] **S3a.7b** Levels: the columns
 - [ ] **S3a.8a** The year: the ranges
 - [ ] **S3a.8b** The year on the cards
@@ -641,6 +641,19 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **How many past days “Required” asks for** is a line under the choices, for a new metric that starts before today.
 - **The rest of screen 4 is as it was.** A thin line parts them, as in the picture.
 
+**S3a.7a, levels and “none at all”: the days**
+
+- **The band is only in the main chart,** as before: a card's circles stand apart, as in the picture. It goes between the
+  circles and never behind an empty one, where it looked like something in it.
+- **Today, still to answer, is a ring in dashes** on the card of a week. It was a plain ring in the text's colour, which in
+  Ink & mint is the very ring of an empty day.
+- **On the card of a week a “no” stays a grey ring,** as in `corrections.jpg`, because there the small dot is a day still to
+  come. In the calendars, and from a month on, it is the small dot.
+- **A circle that is a week or a month** under “none at all” speaks as its days do: empty without a slip, and filled in amber
+  by the share of its days that have one. Those of levels become columns in S3a.7b.
+- **A lower level that was retired** isn't a slip, in the drawing as in the count.
+- **When the goal “none at all” began or ended inside the range,** the legend has the levels and one line more for a slip.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -905,6 +918,13 @@ Each step adds its lines here as it is merged. How to start is under “To check
 3. The same with an amount, a rating and levels: what it offers changes with the answer. With the goal “None at all”,
    “Required” comes chosen, and a line says why. Pick another, change the goal, and it stays.
 4. Edit “Diet”, pick “Stays blank” and save. Its History says it in one line, and Undo brings “required” back.
+
+**Levels and “none at all”, by day (S3a.7a)**
+
+1. In Stats, by month, look at the cards of Alcohol, Sugary drinks and Sleep quality: circles that fill like those of the
+   Log. Without alcohol it is an empty ring; with it, amber.
+2. Put Alcohol in the main chart: the days without are joined by a band, and what is under the chart names each level.
+3. In a week, today's ring is in dashes until you answer it.
 
 ## To check by hand, session 2
 

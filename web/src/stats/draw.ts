@@ -6,7 +6,7 @@ import type { LineInput } from '../charts/linePlan';
 import { t } from '../i18n';
 import { answerWords } from '../log/model';
 import { goalOn, levelsOn } from '../metrics/defs';
-import { goalKind } from '../metrics/goals';
+import { levelFill } from '../metrics/levels';
 import type { Day } from '../model/types';
 import { isAverage, levelNameOf, yLabelFor, type Shown } from '../stats';
 import { fmt, fmt1, fmtClock, isHM } from '../util';
@@ -182,23 +182,19 @@ export function dotLegend(s: Shown, c: Calendar, day: Day): LegendItem[] {
   const dot = (kind: DotKind, size: number, text: string, user = false) =>
     out.push({ text, user, swatch: { kind: 'dot', dot: kind, size } });
   const words = answerWords(s.version);
-  const goal = goalOn(s.def, day);
-  const without = goal !== null && goalKind(goal) === 'none';
-  if (has('full') && without) dot('full', 1, t('legend.without'));
-  else if (has('full')) dot('full', 1, words.yes, words.own.yes);
-  if (has('tiny')) {
-    if (s.summary === 'yes') dot('tiny', 0, words.no, words.own.no);
-    else dot('tiny', 0, t('legend.none'));
-  }
-  if (has('level') || (has('slip') && s.summary === 'level')) {
-    // Every level that a ring can say, from the lowest; one that has a dot of its own above isn't said twice.
+  if (has('clean')) dot('clean', 0, t('legend.without'));
+  if (has('full')) dot('full', 1, words.yes, words.own.yes);
+  if (has('tiny')) dot('tiny', 0, words.no, words.own.no);
+  const levels = has('level') || s.summary === 'level';
+  if (levels && (has('level') || has('slip'))) {
+    // Every level a circle can say, from the first; under "none at all" that one is the day without, said above.
     const scores = [...new Set(levelsOn(s.def, day).map((l) => l.score))].sort((a, b) => a - b);
-    const shown = has('tiny') || without ? scores.slice(1) : scores;
-    for (const score of shown) {
-      const size = (scores.indexOf(score) + 1) / scores.length;
-      dot(without ? 'slip' : 'level', size, levelNameOf(s, score, day), true);
-    }
-  } else if (has('slip')) dot('slip', 1, t('goal.slips', { count: 1 }));
+    const kind = has('level') ? 'level' : 'slip';
+    for (const score of kind === 'slip' ? scores.slice(1) : scores)
+      dot(kind, levelFill(s.def, day, score), levelNameOf(s, score, day), true);
+  }
+  // One colour more where the goal began or ended on the way.
+  if (has('slip') && (!levels || has('level'))) dot('slip', 1, t('goal.slips', { count: 1 }));
   if (has('paused')) dot('paused', 0, t('series.paused'));
   if (has('skipped')) dot('skipped', 0, t('legend.skipped'));
   if (has('notAsked')) dot('notAsked', 0, t('legend.notAsked'));

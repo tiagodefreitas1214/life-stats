@@ -31,7 +31,7 @@ export const dotGran = (layout: DotLayout): Gran =>
 export interface PlacedDot {
   /** 'today': not answered yet; 'coming': a day of this week that isn't here yet. */
   dot: DotKind | 'today' | 'coming';
-  /** 0 to 1: how large, or how full a level's ring is. */
+  /** 0 to 1: how large, or how full a level or a slip is. */
   size: number;
   /** How strong, for a dot that is more than one day; null for a day, which has one tone. */
   tone: number | null;
@@ -102,18 +102,21 @@ function byDay({ start, marks, done }: Marks, range: RangeShown, place: (day: Da
 }
 
 /** A dot for each week or month: larger the more of its days are done, and stronger, with a step at its goal. */
-function byBucket(m: Marks, range: RangeShown, gran: Gran, place: (day: Day) => [number, number]) {
+function byBucket(m: Marks, range: RangeShown, gran: Gran, placeOf: (day: Day) => [number, number]) {
   return bucketsOf(m.start, range.to, gran).flatMap((b): PlacedDot[] => {
     const [from, to] = [b.days[0]!, b.days.at(-1)!];
     const at = daysFrom(m.start, from);
     const values = m.done.slice(at, at + b.days.length).filter((v) => v !== null);
     if (!values.length) return [];
-    const [column, row] = place(from);
+    const [column, row] = placeOf(from);
+    const counted = values.length;
     const yes = values.filter((v) => v === 1).length;
+    const place = { column, row, from, to, done: yes, counted };
+    // "None at all" speaks as its days do: empty with no slip, and filled by the share of the days that have one.
+    const slips = m.slips ? counted - yes : 0;
+    if (m.slips) return [{ ...place, dot: slips ? 'slip' : 'clean', size: slips / counted, tone: 0 }];
     const whole = gran === 'week' ? 7 : Number(lastOfMonth(from).slice(8));
-    const dot = m.slips && yes < values.length ? 'slip' : yes ? 'full' : 'tiny';
-    const tone = toneOf(yes, whole, m.step(from, yes));
-    return [{ dot, size: yes / whole, tone, column, row, from, to, done: yes, counted: values.length }];
+    return [{ ...place, dot: yes ? 'full' : 'tiny', size: yes / whole, tone: toneOf(yes, whole, m.step(from, yes)) }];
   });
 }
 
@@ -208,7 +211,7 @@ export function dotsFor(s: Shown, range: RangeShown): DotDrawing | null {
   const waits = !isArchived(s.def);
   if (!dv.v.some((v) => v !== null) && !(waits && range.range === 'week')) return null;
   const marks = dotsOf(s, dv);
-  const done = marks.map((m, i) => (m.dot === 'full' ? 1 : m.dot === 'slip' ? 0 : dv.yes[i]!));
+  const done = marks.map((m, i) => (m.dot === 'clean' ? 1 : m.dot === 'slip' ? 0 : dv.yes[i]!));
   const layout = layoutFor(range);
   const step = s.summary === 'yes' ? stepOf(s, layout === 'months' ? 'week' : 'month') : () => null;
   const slips = goalOn(s.def, range.to)?.direction === 'none';

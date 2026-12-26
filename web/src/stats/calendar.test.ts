@@ -1,6 +1,8 @@
 // The calendar of things done on days: what each dot says, what is joined, a week's and a month's total and result.
 import { beforeEach, describe, expect, test } from 'vitest';
-import { setSkipped } from '../data';
+import { judgedOf, readingsIn, setSkipped } from '../data';
+import { lastDaysOf } from '../metrics/lastDays';
+import { levelFill } from '../metrics/levels';
 import type { Day } from '../model/types';
 import { shownOf, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
@@ -9,6 +11,7 @@ import { loggedOn, picked, TestMetric, typed } from '../testing/metric';
 import { addDays, listDays } from '../util';
 import { amountsOf } from './amounts';
 import { calendarOf, totalsUnder, type Calendar, type DayDot } from './calendar';
+import { dotsFor } from './dots';
 import { statsLog } from './fixtures';
 
 const TODAY = '2026-12-08'; // a Tuesday
@@ -143,28 +146,93 @@ function drinks(goal: boolean, blank: 'default' | 'blank') {
 }
 
 describe('levels', () => {
-  test('a ring that is fuller with each level; the lowest is a tiny dot only where it is what a blank day means', () => {
+  test('a circle that fills with each level, empty at the first, whatever a blank day counts as', () => {
     const answers = (blank: 'default' | 'blank') => {
       const { m, log } = drinks(false, blank);
       seedMetrics([m], log);
       return listDays('2026-11-30', '2026-12-03').map((d) => dot(month(of(m)), d));
     };
-    expect(answers('default').map((d) => d.dot)).toEqual(['tiny', 'level', 'level', 'tiny']);
-    const asked = answers('blank');
-    expect(asked.map((d) => d.dot)).toEqual(['level', 'level', 'level', 'level']);
-    expect(asked.map((d) => d.size)).toEqual([1 / 3, 2 / 3, 1, 1 / 3]);
+    for (const blank of ['default', 'blank'] as const) {
+      expect(answers(blank).map((d) => d.dot)).toEqual(['level', 'level', 'level', 'level']);
+      expect(answers(blank).map((d) => +d.size.toFixed(2))).toEqual([0, 0.41, 1, 0]);
+    }
   });
 
-  test('"none at all": the days without are the full ones, a slip is a ring, and weeks aren’t added up', () => {
+  test('"none at all": a day without is an empty circle, a slip fills by its level, and weeks aren’t added up', () => {
     const { m, log } = drinks(true, 'default');
     seedMetrics([m], log);
     const c = month(of(m));
-    expect(listDays('2026-11-30', '2026-12-03').map((d) => dot(c, d).dot)).toEqual(['full', 'slip', 'slip', 'full']);
+    const days = listDays('2026-11-30', '2026-12-03').map((d) => dot(c, d));
+    expect(days.map((d) => [d.dot, +d.size.toFixed(2)])).toEqual([
+      ['clean', 0],
+      ['slip', 0.41],
+      ['slip', 1],
+      ['clean', 0],
+    ]);
     expect(c.weeks!.every((w) => w.tally === null)).toBe(true);
     // Over months, how many slips there were.
     const months = calendarOf(of(m), '2026-10-01', TODAY, TODAY).months;
     expect(months.at(-1)!.tally!.text).toBe('2 slips');
   });
+});
+
+test('"none at all" on a yes or no: the days without are joined, a yes is a whole slip, a blank day has no circle', () => {
+  const m = new TestMetric({ name: 'Smoked' });
+  const v = m.version('2026-11-30', { type: 'bool', when_blank: 'blank' });
+  m.goal('2026-11-30', { direction: 'none', target: null });
+  const answers = [0, 0, 1, 0, null, 0, 0];
+  seedMetrics(
+    [m],
+    answers.flatMap((a, i) => (a === null ? [] : [loggedOn(addDays('2026-11-30', i), [m, typed(v, a)])])),
+  );
+  const c = calendarOf(of(m), '2026-11-30', '2026-12-06', '2026-12-06');
+  expect(dots(c).map((d) => d.dot)).toEqual(['clean', 'clean', 'slip', 'clean', 'none', 'clean', 'clean']);
+  expect(dot(c, '2026-12-02').size).toBe(1);
+  expect(dots(c).flatMap((d) => (d.joined ? [d.day.slice(8)] : []))).toEqual(['01', '06']);
+  expect([...c.kinds].sort()).toEqual(['clean', 'none', 'slip']);
+});
+
+test('a day logged with a lower level that was retired since is no slip, as the slips are counted', () => {
+  const m = new TestMetric({ name: 'Alcohol' });
+  const [zero, some] = [m.level('Not one', { retired_from: '2026-12-03' }), m.level('A sip'), m.level('Lots')];
+  const v = m.version('2026-11-30', { type: 'level', when_blank: 'blank' });
+  m.goal('2026-11-30', { direction: 'none', target: null });
+  seedMetrics([m], [loggedOn('2026-12-04', [m, picked(v, zero!)]), loggedOn('2026-12-05', [m, picked(v, some!)])]);
+  const c = month(of(m));
+  expect([dot(c, '2026-12-04').dot, dot(c, '2026-12-05').dot]).toEqual(['clean', 'clean']);
+  expect(judgedOf(m.def).slips!.slips).toEqual([]);
+});
+
+test('the Log, its small drawing, the cards and the main chart fill a level the same, while its levels change', () => {
+  const m = new TestMetric({ name: 'Sleep' });
+  const bad = m.level('Bad', { score: 1 });
+  const ok = m.level('OK', { score: 5 });
+  const fair = m.level('Fair', { score: 3, retired_from: '2026-12-05' });
+  const great = m.level('Great', { score: 9, from_day: '2026-12-04' });
+  const v = m.version('2026-11-30', { type: 'level', when_blank: 'blank' });
+  const days: [Day, typeof bad, number][] = [
+    ['2026-12-02', bad, 0],
+    ['2026-12-03', ok, 1], // the last one, until Great came
+    ['2026-12-04', ok, 0.59],
+    ['2026-12-05', fair, 0.24], // retired that day, and in its place all the same
+    ['2026-12-06', ok, 0.41],
+    ['2026-12-07', great, 1],
+  ];
+  seedMetrics(
+    [m],
+    days.map(([d, l]) => loggedOn(d, [m, picked(v, l)])),
+  );
+  const s = of(m);
+  const c = month(s);
+  const card = dotsFor(s, { range: 'custom', from: '2026-12-01', to: TODAY, first: '2026-12-01', last: TODAY })!;
+  const small = lastDaysOf(m.def, '2026-12-08', readingsIn(m.def, '2026-11-30', TODAY));
+  for (const [day, level, fill] of days) {
+    const log = levelFill(m.def, day, level.score);
+    expect(+log.toFixed(2)).toBe(fill);
+    expect(dot(c, day)).toMatchObject({ dot: 'level', size: log });
+    expect(card.dots.find((d) => d.from === day)).toMatchObject({ dot: 'level', size: log });
+    expect(small.marks.find((x) => addDays('2026-12-02', x.at) === day)!.size).toBe(log);
+  }
 });
 
 describe('what a week comes to', () => {
