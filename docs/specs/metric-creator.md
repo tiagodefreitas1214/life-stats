@@ -13,7 +13,7 @@ Design of step 5.1, 22 Dec 2026. Anyone can create a metric in four short screen
 | 3. Do you have a goal? | "No, just observe" is selected; or one sentence to fill in | Offers only the goals that fit the answer |
 | 4. Preview and save | Nothing: every field is already filled in | Shows the Log card and one line of Stats in plain words, such as "average 7.2 h a day" |
 
-Fields on screen 4: required, if nothing is logged, category, icon and colour. Under "More": priority, which way is good, average or total, first day, short name and description. The first day is today unless the user picks an earlier one.
+Fields on screen 4: what a day with nothing logged is (one question, right under the preview), category, icon and colour. Under "More": priority, which way is good, average or total, first day, short name and description. The first day is today unless the user picks an earlier one.
 
 | Answer | Type in the model | Details it asks | Starts as |
 |---|---|---|---|
@@ -62,20 +62,36 @@ An optional second number beyond the goal: the goal is realistic, the ideal is t
 - With the goal's "strict" switch on, the first slip breaks it.
 - The app shows two numbers: the streak, and the time since the last slip, which always restarts.
 - Every slip shows in the stats. The app never says how many slips are left.
-- The metric starts as required, because the day someone slips is the day they are most likely to log nothing. The user can switch it off.
+- The metric starts as required, because the day someone slips is the day they are most likely to log nothing. A line under the choice says so, and the user can change it.
 
 ## When nothing is logged
 
 A required metric has no default: every day needs an answer. An optional one falls back to a default, stays blank or keeps its last value.
 
-| Metric | What the day shows |
+**One question, since 26 December 2026** (session 3a of the Redesign). Screen 4 had two controls, "Required" and "If nothing is logged". They are one part with a heading of its own, "What if you log nothing one day?" (es: "¿Y si un día no anotas nada?"), because the answer and the goal decide what it offers.
+
+| Answer | Choices, in this order; the first is where a new metric starts |
 |---|---|
-| Required, any answer | Unanswered, and listed in Missing data until it is answered or skipped |
-| Optional yes / no | No |
-| Optional amount with +1 | 0 |
-| Optional levels | The first level. The user can pick "stays blank" when the first level isn't "none" (Bad, OK, Good) |
-| Optional typed amount | Blank. The user can pick 0 or "keep the last value" (weight) |
-| Optional rating | Blank: 0 can mean "the worst possible day" |
+| Yes / no | Counts as "no" · Stays blank (new; it always counted as "no") · Required |
+| Amount with +1 | Counts as 0 · Required |
+| Typed amount | Stays blank · Counts as 0 · Repeats the last value · Required |
+| Rating | Stays blank · Required |
+| Levels, where less is better or there is no better | Counts as the first level, by its name · Stays blank · Required |
+| Levels, where more is better | Stays blank · Counts as the first level · Required (it started by counting as the first level) |
+
+| Choice | On the Log | In Stats | With the goal | Days to fill in |
+|---|---|---|---|---|
+| Counts as … | Quiet, not logged yet | Counts, once the day is over | As that value | No |
+| Stays blank | No answer | Left out | Neither adds nor breaks | No |
+| Repeats the last value | Quiet, with its date | Left out | Neither adds nor breaks | No |
+| Required | No answer, and it waits | Left out until answered | Undecided until answered | Yes, until answered or skipped |
+
+- **What is stored doesn't change:** `required` and `when_blank`, on each version. No metric that exists changes by itself.
+- **Why levels change:** a forgotten night shouldn't count as the worst one. "The first level" is the one with the lowest score in use that day.
+- **"None at all" starts as Required,** and a line says why: "Chosen for you: with "none at all", a forgotten day shouldn't count as a success. You can change it." What the user picks by hand always stays, whatever they change after.
+- **A yes / no that stays blank has both answers on the Log,** as a required one does: with one tap, a "no" couldn't be told from a blank.
+- **Its count on the Log:** a metric that stays blank is one of the "2 of 4" of its category, as a required one, and keeps the category open. Only a required one is listed in the days to fill in.
+- **History** has one entry in words for the choice, and its Undo brings both fields back.
 
 - **A default counts** in stats, goals and streaks like a logged value, from the metric's first day. Today counts once it is logged or over.
 - **A default is never stored.** It is worked out when a day is read, so the app always knows what the user really logged.
@@ -107,8 +123,8 @@ No change ever rewrites, converts or deletes a logged value. Before saving, the 
 |---|---|
 | Name, description, icon, colour, category, order, priority | The new one shows everywhere |
 | Goal, ideal target, strict | Past days keep the goal they had. The user can also pick a start date, or "since the start", after a preview |
-| Required | Asked from today, or from a chosen day. It never creates missing days before it |
-| What shows when nothing is logged | Past days keep the old rule |
+| Required | Asked from today, or from a chosen day. It never creates missing days before it, and the editor says how many past days it asks for |
+| What a day with nothing logged is | Past days keep the old rule |
 | Average or total | Recalculated for all days; no value changes |
 | Spelling of the unit, words at the ends, words for yes and no | The new words show on all days |
 | Wider limits of an amount | Nothing |
@@ -427,8 +443,8 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 
 **Required**
 
-- On screen 4 the "required" switch starts off for a new metric. It turns on by itself when the goal "none at all" is
-  picked, and stays changeable.
+- On screen 4 a new metric doesn't start as required. It turns on by itself when the goal "none at all" is
+  picked, and stays changeable. Since session 3a of the Redesign it is one of the choices of "When nothing is logged".
 - When it is on, it applies from the metric's first day, and the preview says how many past days that asks for.
 - When editing, picking "none at all" turns it on too, visibly, from the goal's day and never earlier.
 
@@ -521,7 +537,8 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 **Undo instead of asking**
 
 - 5.6: after Archive or Delete from a card, a message with "Undo", instead of asking first.
-- 5.7: after a hand correction, "Undo +1" covers only the taps made after it. It deletes the newest live +1 row
+- 5.7 (the button goes in session 3a of the Redesign: lowering the total takes back the newest taps, by the same rule):
+  after a hand correction, "Undo +1" covers only the taps made after it. It deletes the newest live +1 row
   created after the day's newest hand correction, and isn't offered when there is none.
 
 **How it is built**
@@ -599,7 +616,8 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 - Asking for an erase and cancelling one write no History entry: the `erase_requests` row is their record, and the
   History goes with the metric.
 
-**Several +1 taps a day** (step 5.7)
+**Several +1 taps a day** (step 5.7; in session 3a of the Redesign the box and Undo +1 became the total of one pill, saved
+with "Done": see "+1 is one pill with two numbers" in [`design.md`](design.md))
 
 - A +1 card shows the day's total in a box and a "+1" button in its own step, in place of − and +. Each tap is one
   `plus_one` row of that step, under the version in force that day (`tap`), so taps add up and none overwrites
