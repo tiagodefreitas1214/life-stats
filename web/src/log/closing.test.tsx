@@ -45,7 +45,8 @@ beforeEach(() => {
   showView.mockClear();
   registerNav({ showView, saveHash: () => {}, openView: () => open });
   setDayUi({ unsaved: sayUnsaved, cleared: sayCleared });
-  Element.prototype.scrollIntoView = vi.fn(); // jsdom has none
+  Element.prototype.scrollIntoView = vi.fn(); // jsdom has neither this nor the next: less motion, and no mouse
+  window.matchMedia = vi.fn((asked: string) => ({ matches: asked.includes('reduced-motion') })) as never;
 });
 
 afterEach(async () => {

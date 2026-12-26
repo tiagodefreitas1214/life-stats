@@ -98,7 +98,7 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats an
   await expect(await numberIn(page, 'Pages read')).toBeVisible();
   expect(await answers(page, 'Noise')).toEqual(['None', 'Low', 'Moderate', 'High']);
   expect(await answers(page, 'Calm')).toEqual(['1', '2', '3', '4', '5']);
-  await card(page, 'Calm').getByRole('button', { name: '4', exact: true }).click();
+  await (await openRow(page, 'Calm')).getByRole('button', { name: '4', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved for' })).toBeVisible();
 
   await page.reload();
