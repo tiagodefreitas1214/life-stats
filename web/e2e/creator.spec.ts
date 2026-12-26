@@ -48,7 +48,12 @@ async function create(
 
 const buttons = (group: Locator) => group.getByRole('button').allTextContents();
 /** The buttons that answer a metric in its row, opened first where they are inside it. */
-const answers = async (page: Page, name: string) => buttons((await openRow(page, name)).getByRole('group', { name }));
+const answers = async (page: Page, name: string) => {
+  const texts = await buttons((await openRow(page, name)).getByRole('group', { name }));
+  await page.keyboard.press('Escape'); // closed, its name opens its menu again
+  await expect(card(page, name)).not.toHaveClass(/is-open/);
+  return texts;
+};
 
 test('one metric of each answer: made from the Log, then on the Log, in Stats and in Settings', async ({ page }) => {
   test.slow(); // four metrics, four screens each, then three tabs

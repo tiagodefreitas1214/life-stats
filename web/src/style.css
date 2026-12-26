@@ -1192,7 +1192,6 @@ button.namebtn {
   border: 0;
   background: none;
   color: inherit;
-  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
