@@ -43,7 +43,7 @@ function habit(
 
 test('each range has its layout, and two dates or a young log follow their length', () => {
   const named = (['week', 'month', '3m', '6m', 'year', 'all'] as const).map((r) => layoutFor(rangeOf(r)));
-  expect(named).toEqual(['week', 'calendar', 'weeks', 'weeks', 'months', 'years']);
+  expect(named).toEqual(['week', 'calendar', 'weeks', 'weeks', 'year', 'years']);
   const picks: [Day, Day][] = [
     ['2026-11-02', '2026-11-08'], // a week
     ['2026-11-04', '2026-11-10'], // seven days of two weeks
@@ -53,12 +53,12 @@ test('each range has its layout, and two dates or a young log follow their lengt
     ['2026-01-01', '2026-07-20'],
     ['2025-12-31', '2026-07-20'], // two years
   ];
-  const layouts = ['week', 'calendar', 'calendar', 'weeks', 'weeks', 'months', 'years'];
+  const layouts = ['week', 'calendar', 'calendar', 'weeks', 'weeks', 'year', 'years'];
   expect(picks.map(([a, b]) => layoutFor(custom(a, b)))).toEqual(layouts);
   // All time, from the first day of a log on: 45 days, the 46th, which is a year's drawing, and another year.
   const starts: Day[] = [TODAY, '2026-12-01', '2026-10-27', '2026-10-26', '2026-01-01', '2025-12-31'];
   const all = starts.map((s) => layoutFor(rangeOf('all', '', '', '', s)));
-  expect(all).toEqual(['week', 'calendar', 'calendar', 'months', 'months', 'years']);
+  expect(all).toEqual(['week', 'calendar', 'calendar', 'year', 'year', 'years']);
 });
 
 describe('a dot a day', () => {
@@ -173,35 +173,66 @@ describe('a dot a day', () => {
   });
 });
 
-describe('a dot a week or a month', () => {
-  test('a year: weeks down each month, by the month of their Thursday, and the cut ones where their days are', () => {
-    const s = habit('2024-06-01', () => 1);
-    const year = dotsFor(s, rangeOf('year', '2025-01-01'))!;
-    expect(year).toMatchObject({ layout: 'months', columns: 12 });
-    // No two weeks share a place, and every day of the year is in one dot.
-    expect(new Set(year.dots.map((d) => d.column + ' ' + d.row)).size).toBe(year.dots.length);
-    expect(year.dots.reduce((a, d) => a + d.counted, 0)).toBe(365);
-    expect(Math.max(...year.dots.map((d) => d.row))).toBeLessThan(year.rows);
-    // The week of 28 April has its Thursday on 1 May: May's first.
-    expect(placed(year, '2025-04-28')).toMatchObject({ column: 4, row: 0 });
-    // The last days of December belong to January's week, but January isn't here.
-    expect(placed(year, '2025-12-31')).toMatchObject({ column: 11, counted: 3 });
-    expect(year.across.map((w) => w.text).join('')).toBe('JFMAMJJASOND');
+describe('a year in circles, and a dot a month', () => {
+  const year = (r: RangeChoice = 'year', at: Day | '' = '', start = START) => rangeOf(r, at, '', '', start);
+  const months = (d: DotDrawing | null) => d!.dots.map((x) => [x.dot, x.done, x.counted]);
+
+  test('one circle a month, filled by its share of the days that count; a month to come and an empty one are no zero', () => {
+    // From 16 March on, answered but on Sundays: every day of April, eight of May, none of June, nothing in July.
+    const s = habit('2026-03-16', (day) => {
+      if (day.startsWith('2026-07') || new Date(day).getUTCDay() === 0) return null;
+      return day < '2026-05-01' || (day >= '2026-05-22' && day < '2026-06-01') || day >= '2026-08-01' ? 1 : 0;
+    });
+    const drawing = dotsFor(s, year())!;
+    expect(drawing).toMatchObject({ layout: 'year', columns: 12, rows: 1, down: [] });
+    expect(drawing.across.map((w) => w.text).join('')).toBe('JFMAMJJASOND');
+    expect(drawing.dots.map((d) => d.column)).toEqual([...Array(12).keys()]);
+    expect(months(drawing).slice(0, 8)).toEqual([
+      ['blank', 0, 0], // before it began
+      ['blank', 0, 0],
+      ['level', 14, 14],
+      ['level', 26, 26],
+      ['level', 8, 26],
+      ['level', 0, 26], // a real zero
+      ['blank', 0, 0], // nothing logged
+      ['level', 26, 26],
+    ]);
+    expect(drawing.dots[4]!.size).toBeCloseTo(8 / 26);
+    // December is running: only the days up to today.
+    expect(drawing.dots[11]).toMatchObject({ from: '2026-12-01', to: TODAY, done: 9, counted: 9 });
+
+    fakeToday('2026-10-05');
+    const early = dotsFor(s, shownRange({ range: 'year', at: '', from: '', to: '' }, '2026-10-05', START)!)!;
+    expect(early.dots.slice(9).map((d) => d.dot)).toEqual(['level', 'coming', 'coming']);
+    expect(early.dots[11]).toMatchObject({ from: '2026-12-01', to: '2026-12-31' });
   });
 
-  test('every year from 2015 to 2040 has room for each of its weeks, in its month', () => {
-    for (let y = 2015; y <= 2040; y++) {
-      fakeToday(`${y}-12-31`);
-      const m = new TestMetric();
-      const v = m.version(`${y}-01-01`, { type: 'bool' });
-      seedMetrics([m], [loggedOn(`${y}-01-01`, [m, typed(v, 1)])]);
-      const s = shownOf(m.def, `${y}-12-31`)!;
-      const year = dotsFor(s, shownRange({ range: 'year', at: '', from: '', to: '' }, `${y}-12-31`, `${y}-01-01`)!)!;
-      const places = year.dots.map((d) => d.column * 10 + d.row);
-      expect(new Set(places).size).toBe(places.length);
-      expect(places).toEqual([...places].sort((a, b) => a - b)); // in order, down each month
-      expect(year.rows).toBeLessThanOrEqual(6);
-    }
+  test('“none at all”: empty with no slip, and filled by the days that had one', () => {
+    const s = habit('2026-10-01', (day) => (day === '2026-11-04' ? 1 : 0), { direction: 'none', target: null });
+    const [oct, nov] = dotsFor(s, year())!.dots.slice(9);
+    expect(oct).toMatchObject({ dot: 'clean', done: 31, counted: 31, size: 0 });
+    expect(nov).toMatchObject({ dot: 'slip', done: 29, counted: 30, size: 1 / 30 });
+  });
+
+  test('“none at all” set halfway: each month speaks as its goal did then, never a day without as a slip', () => {
+    const m = new TestMetric({ name: 'Smoked' });
+    const v = m.version('2026-01-01', { type: 'bool' });
+    m.goal('2026-06-01', { direction: 'none', target: null });
+    seedMetrics(
+      [m],
+      listDays('2026-01-01', TODAY).map((d) => loggedOn(d, [m, typed(v, d.endsWith('-05') ? 1 : 0)])),
+    );
+    const { dots } = dotsFor(shownOf(m.def, TODAY)!, year('year', '', '2026-01-01'))!;
+    expect(dots[2]).toMatchObject({ dot: 'level', done: 1, counted: 31, size: 1 / 31 });
+    expect(dots[6]).toMatchObject({ dot: 'slip', done: 30, counted: 31, size: 1 / 31 });
+  });
+
+  test('all of a log in one year has the twelve, and two long dates in one year the months they touch', () => {
+    const s = habit('2026-02-10', () => 1);
+    expect(dotsFor(s, year('all', '', '2026-02-10'))).toEqual(dotsFor(s, year('year', '', '2026-02-10')));
+    const picked = dotsFor(s, custom('2026-03-20', '2026-10-31'))!;
+    expect(picked.across.map((w) => w.text).join('')).toBe('MAMJJASO');
+    expect(picked.dots[0]).toMatchObject({ from: '2026-03-20', to: '2026-03-31', counted: 12 });
   });
 
   test('all time over several years: a dot a month, a row a year, larger and stronger with more of its days', () => {
@@ -229,31 +260,22 @@ describe('a dot a week or a month', () => {
     }
   });
 
-  test('a goal of days a week has its step on a year’s dots, a limit too; by the month it has none', () => {
-    // The first week of November has 2 days, the second 4, the third 5; the goal is 4.
-    const yes = (day: Day) => {
-      const n = { '2026-11-02': 2, '2026-11-09': 4, '2026-11-16': 5 } as Record<Day, number>;
-      return Object.entries(n).some(([from, k]) => day >= from && day < addDays(from, k)) ? 1 : 0;
-    };
-    const goal = { target: 1, days_count: 4, days_limit: 'at_least', period: 'week' } as const;
-    const tones = (g: Parameters<TestMetric['goal']>[1], r: RangeChoice = 'year') => {
-      const d = dotsFor(habit('2026-01-01', yes, g), rangeOf(r));
-      return ['2026-11-03', '2026-11-10', '2026-11-17'].map((day) => placed(d, day).tone!);
+  test('a goal of days a month has its step on all time’s dots, a limit too; one of days a week has none', () => {
+    // 4 days in September, 10 in October, 15 in November; the goal is 10.
+    const n: Record<string, number> = { '09': 4, '10': 10, '11': 15 };
+    const yes = (day: Day) => (Number(day.slice(8)) <= (n[day.slice(5, 7)] ?? 0) ? 1 : 0);
+    const goal = { target: 1, days_count: 10, days_limit: 'at_least', period: 'month' } as const;
+    const tones = (g: Parameters<TestMetric['goal']>[1]) => {
+      const d = dotsFor(habit('2026-01-01', yes, g), rangeOf('all'));
+      return ['2026-09-03', '2026-10-10', '2026-11-17'].map((day) => placed(d, day).tone!);
     };
     const [few, met, more] = tones(goal);
-    expect(few).toBeCloseTo((TONE.pale * 2) / 4);
+    expect(few).toBeCloseTo((TONE.pale * 4) / 10);
     expect(met).toBeCloseTo(TONE.strong);
     expect(more).toBeGreaterThan(met!);
     const [under, at, over] = tones({ ...goal, days_limit: 'at_most' });
     expect([under! <= TONE.pale, at! <= TONE.pale, over! >= TONE.strong]).toEqual([true, true, true]);
-    expect(tones(goal, 'all')[0]).toBeCloseTo(11 / 30); // November: its share of days, a week's goal isn't a month's
-  });
-
-  test('under “none at all” a clean week is empty, and one with a slip fills by its days', () => {
-    const s = habit('2026-01-01', (day) => (day === '2026-11-04' ? 1 : 0), { direction: 'none', target: null });
-    const year = dotsFor(s, rangeOf('year'))!;
-    expect(placed(year, '2026-10-28')).toMatchObject({ dot: 'clean', done: 7, size: 0 });
-    expect(placed(year, '2026-11-04')).toMatchObject({ dot: 'slip', done: 6, size: 1 / 7 });
+    expect(tones({ ...goal, days_count: 4, period: 'week' })[2]).toBeCloseTo(15 / 30); // its share of days
   });
 });
 

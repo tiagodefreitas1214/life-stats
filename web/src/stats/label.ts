@@ -70,9 +70,11 @@ export function capsuleLabel(s: Shown, amounts: Amounts, i: number): CardWords {
   return words;
 }
 
-/** A dot: a day, or the days done of a week or a month. */
+/** A dot: a day, or the days done of a month. */
 export function dotLabel(s: Shown, d: PlacedDot, gran: AmountGran): CardWords {
   if (d.tone === null) return dayLabel(s, d.from);
+  if (d.dot === 'blank')
+    return { title: placeTitle(gran, d.from), value: { text: t('stat.nothingLogged') }, lines: [], goal: null };
   if (goalOn(s.def, d.to)?.direction !== 'none')
     return spanLabel(s, gran, d.from, d.to, t('stat.ofDays', { done: d.done, count: d.counted }));
   // "None at all" is about its slips.
@@ -80,7 +82,7 @@ export function dotLabel(s: Shown, d: PlacedDot, gran: AmountGran): CardWords {
   return spanLabel(s, gran, d.from, d.to, slips ? t('goal.slips', { count: slips }) : t('goal.noSlips'));
 }
 
-/** A dot of the Logging card: a day fully logged or not, or how many of a week or a month. */
+/** A dot of the Logging card: a day fully logged or not, or how many of a month. */
 export function loggingLabel(d: PlacedDot, gran: AmountGran): CardWords {
   const title = placeTitle(gran, d.from);
   if (d.tone === null) {
@@ -88,8 +90,7 @@ export function loggingLabel(d: PlacedDot, gran: AmountGran): CardWords {
     return { title, value: { text }, lines: [], goal: null };
   }
   const text = t('stat.ofDays', { done: d.done, count: d.counted });
-  const lines = [...(gran === 'week' ? [weekDates(d.from)] : []), t('records.fullyLogged')];
-  return { title, value: { text }, lines, goal: null };
+  return { title, value: { text }, lines: [t('records.fullyLogged')], goal: null };
 }
 
 /** A place of a line: a day, or the average of a week or a month. */

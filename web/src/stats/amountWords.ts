@@ -139,7 +139,7 @@ export function turnWords(s: Shown, turn: Turn | null, inWeek: boolean): string 
 }
 
 /** The value over each capsule, short: "1.5", "3:45". Either all of them fit in `room` letters or none is written. */
-export function valuesOver(s: Shown, capsules: readonly Capsule[], room: number): string[] | null {
+export function valuesOver(s: Shown, capsules: readonly Pick<Capsule, 'value'>[], room: number): string[] | null {
   const words = capsules.map(({ value }) => (value === null ? '' : isHM(s.version) ? fmtClock(value) : fmt1(value)));
   // A point, a comma and a colon take half a letter.
   return words.every((w) => w.length - (w.match(/[.,:]/g)?.length ?? 0) / 2 <= room) ? words : null;

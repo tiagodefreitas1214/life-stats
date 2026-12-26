@@ -96,6 +96,45 @@ const labelled = (card: Locator) =>
     };
   });
 
+for (const width of [1280, 390]) {
+  test(`at ${width} px no card has an empty band: every drawing fills its place, centred, and dots grow into it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const shown of ['week', '3m', 'year']) {
+      await openView(page, 'stats&range=' + shown);
+      const cards = page.locator('.statcard');
+      await expect(cards.first()).toBeVisible();
+      for (const card of await cards.all()) await card.scrollIntoViewIfNeeded(); // each has its own height once seen
+      const drawn = await cards.evaluateAll((all) =>
+        all.flatMap((card) => {
+          const trend = card.querySelector('.sc-front .sc-trend');
+          if (!trend?.firstElementChild) return [];
+          const [room, whole] = [trend, trend.firstElementChild].map((el) => el.getBoundingClientRect());
+          const dots = [...trend.querySelectorAll('.dc-plot')].map((plot) => {
+            const box = plot.getBoundingClientRect();
+            const marks = [...plot.querySelectorAll('[data-dot]')].map((m) => m.getBoundingClientRect());
+            const over = Math.min(...marks.map((m) => m.top)) - box.top;
+            const under = box.bottom - Math.max(...marks.map((m) => m.bottom));
+            return { off: Math.abs(over - under), place: [box.width, box.height], tall: marks[0]!.height };
+          });
+          const left = room!.height - parseFloat(getComputedStyle(trend).paddingTop) - whole!.height;
+          return [{ name: card.getAttribute('data-key'), left, dots: dots[0] ?? null }];
+        }),
+      );
+      expect(drawn.length).toBeGreaterThan(10);
+      for (const { name, left, dots } of drawn) {
+        expect(left, `${name}, ${shown}`).toBeLessThan(1);
+        if (dots) expect(dots.off, `${name}, ${shown}`).toBeLessThan(3);
+      }
+      // The same width and more height, as beside a taller card: larger dots, or as large as their columns allow. On a
+      // phone each card has a row of its own, and so the height it needs.
+      const plots = drawn.flatMap(({ dots }) => dots ?? []).sort((a, b) => a.place[1]! - b.place[1]!);
+      if (shown === '3m' && width === 1280) expect(plots.at(-1)!.tall).toBeGreaterThan(plots[0]!.tall);
+    }
+  });
+}
+
 for (const width of [1280, 700]) {
   test(`the mouse on a card’s drawing reads it at ${width} px: a label beside it, inside the card`, async ({
     page,

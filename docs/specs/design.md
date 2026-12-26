@@ -684,7 +684,7 @@ January to December of one year, with its arrows. “12 months” goes; an old a
 | --- | --- | --- |
 | Amount that adds up | “So far” above and “Each month” below. On a phone only “Each month” | The same two charts |
 | Average | A line a week with a soft band from its lowest to its highest day, the letter of each month, and under it that month’s average. On a phone, no averages | The same line and band, with the axis |
-| Yes or no | Twelve circles, one a month, with the number of days inside, filled by its share of the days that count. “None at all”: amber, and empty in the main colour with none | Twelve small calendars, a dot a day, each month with its name and its number |
+| Yes or no | Twelve circles, one a month, with the number of days inside, filled by its share of the days that count. “None at all”: its slips inside, filled in amber, and empty in the main colour with none | Twelve small calendars, a dot a day, each month with its name and its number |
 | Levels | Columns by month | Twelve small calendars, a glass a day; the month’s number only where the first level is “nothing” |
 
 - A month to come is a faint empty circle, never a zero. A month with nothing logged is not a zero either.

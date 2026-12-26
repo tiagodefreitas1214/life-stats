@@ -1,37 +1,29 @@
 // The dots of a Stats card (docs/specs/design.md, "Yes or no in each range"), with no DOM: the same dots whatever the
 // range, for a yes or no, for levels and for the days fully logged. A dot a day up to six months: seven in a line for a
-// week, a calendar for a month, weeks across and days down beyond. Then a dot a week, in columns by month, for a year;
-// and a dot a month, in rows by year, for all time over several years, larger and stronger with more days.
+// week, a calendar for a month, weeks across and days down beyond. Then twelve circles for a year, one a month, filled
+// by its share of the days; and a dot a month, in rows by year, for all time over several years, larger and stronger
+// with more days.
 import { isArchived, judgedOf, today } from '../data';
 import { addDays, daysFrom, weekdayOf } from '../metrics/calendar';
 import { goalOn } from '../metrics/defs';
 import { goalKind, judgedOver, type Judged } from '../metrics/goals';
-import type { Day } from '../model/types';
+import type { Day, MetricGoalRow } from '../model/types';
 import { bucketsOf, dayValues, startIn, type Gran, type Shown } from '../stats';
-import {
-  daysInclusive,
-  firstOfMonth,
-  fmtDate,
-  lastOfMonth,
-  monthOf,
-  weekdayLetter,
-  WEEKDAYS,
-  weekStartOf,
-} from '../util';
+import { daysInclusive, firstOfMonth, fmtDate, lastOfMonth, weekdayLetter, WEEKDAYS, weekStartOf } from '../util';
 import { dotsOf, type Dot, type DotKind } from './calendar';
 import { isYear, LIKE_A_MONTH, type RangeShown } from './range';
 import { toneOf, type Step } from './tones';
 
-export type DotLayout = 'week' | 'calendar' | 'weeks' | 'months' | 'years';
+export type DotLayout = 'week' | 'calendar' | 'weeks' | 'year' | 'years';
 
 /** What one dot is in each of them. */
-export const dotGran = (layout: DotLayout): Gran =>
-  layout === 'months' ? 'week' : layout === 'years' ? 'month' : 'day';
+export const dotGran = (layout: DotLayout): Gran => (layout === 'year' || layout === 'years' ? 'month' : 'day');
 
 export interface PlacedDot {
-  /** 'today': not answered yet; 'coming': a day of this week that isn't here yet. */
-  dot: DotKind | 'today' | 'coming';
-  /** 0 to 1: how large, or how full a level or a slip is. */
+  /** 'today': not answered yet; 'coming': a day of this week, or a month, that isn't here yet; 'blank': a month with
+      nothing that counts. */
+  dot: DotKind | 'today' | 'coming' | 'blank';
+  /** 0 to 1: how large, or how full a level, a slip or a month of a year is. */
   size: number;
   /** How strong, for a dot that is more than one day; null for a day, which has one tone. */
   tone: number | null;
@@ -65,13 +57,13 @@ export function layoutFor(shown: RangeShown): DotLayout {
   if (range === 'week') return 'week';
   if (range === 'month') return 'calendar';
   if (range === '3m' || range === '6m') return 'weeks';
-  if (isYear(shown)) return 'months';
+  if (isYear(shown)) return 'year';
   if (weekStartOf(from) === weekStartOf(to)) return 'week';
   const days = daysInclusive(from, to);
   if (days <= LIKE_A_MONTH) return 'calendar';
   if (range === 'all') return 'years';
   if (days <= 200) return 'weeks';
-  return from.slice(0, 4) === to.slice(0, 4) ? 'months' : 'years';
+  return from.slice(0, 4) === to.slice(0, 4) ? 'year' : 'years';
 }
 
 /** What each day of a range says: its own mark, and whether it is a yes, a no or nothing that counts. */
@@ -80,9 +72,9 @@ interface Marks {
   start: Day;
   marks: readonly Dot[];
   done: readonly (0 | 1 | null)[];
-  /** "None at all": what isn't done is a slip, so a week with one says so. */
-  slips: boolean;
-  /** The goal of a whole week or month, where there is one judged by it: its days, and whether they are reached. */
+  /** Whether the goal is "none at all" on a day: a month that ends under it speaks of its slips. */
+  slipsOn: (day: Day) => boolean;
+  /** The goal of a whole month, where there is one judged by it: its days, and whether they are reached. */
   step: (from: Day, done: number) => Step | null;
   /** Still in use: this week shows today's place and the days to come. */
   waits: boolean;
@@ -101,22 +93,48 @@ function byDay({ start, marks, done }: Marks, range: RangeShown, place: (day: Da
   });
 }
 
-/** A dot for each week or month: larger the more of its days are done, and stronger, with a step at its goal. */
-function byBucket(m: Marks, range: RangeShown, gran: Gran, placeOf: (day: Day) => [number, number]) {
-  return bucketsOf(m.start, range.to, gran).flatMap((b): PlacedDot[] => {
+/**
+ * How many of the days of a month count, and how many of them are a yes. Under "none at all", as its last day has it, how
+ * many are no slip, and how it is drawn: empty without one, and filled by the share of the days that have one.
+ */
+function monthOf({ start, done, marks, slipsOn }: Marks, from: Day, to: Day) {
+  const [a, z] = [Math.max(0, daysFrom(start, from)), Math.max(0, daysFrom(start, to) + 1)];
+  const values = done.slice(a, z).filter((v) => v !== null);
+  const counted = values.length;
+  if (!counted || !slipsOn(to)) return { counted, yes: values.filter((v) => v === 1).length, slipped: null };
+  const slips = marks.slice(a, z).filter((m) => m.dot === 'slip').length;
+  const slipped: Pick<PlacedDot, 'dot' | 'size'> = { dot: slips ? 'slip' : 'clean', size: slips / counted };
+  return { counted, yes: counted - slips, slipped };
+}
+
+/** A dot for each month, in rows by year: larger the more of its days are done, and stronger, with a step at its goal. */
+function byMonth(m: Marks, range: RangeShown, firstYear: number): PlacedDot[] {
+  return bucketsOf(m.start, range.to, 'month').flatMap((b): PlacedDot[] => {
     const [from, to] = [b.days[0]!, b.days.at(-1)!];
-    const at = daysFrom(m.start, from);
-    const values = m.done.slice(at, at + b.days.length).filter((v) => v !== null);
-    if (!values.length) return [];
-    const [column, row] = placeOf(from);
-    const counted = values.length;
-    const yes = values.filter((v) => v === 1).length;
-    const place = { column, row, from, to, done: yes, counted };
-    // "None at all" speaks as its days do: empty with no slip, and filled by the share of the days that have one.
-    const slips = m.slips ? counted - yes : 0;
-    if (m.slips) return [{ ...place, dot: slips ? 'slip' : 'clean', size: slips / counted, tone: 0 }];
-    const whole = gran === 'week' ? 7 : Number(lastOfMonth(from).slice(8));
+    const { counted, yes, slipped } = monthOf(m, from, to);
+    if (!counted) return [];
+    const place = { column: monthIndex(from), row: yearOf(from) - firstYear, from, to, done: yes, counted };
+    if (slipped) return [{ ...place, ...slipped, tone: 0 }];
+    const whole = Number(lastOfMonth(from).slice(8));
     return [{ ...place, dot: yes ? 'full' : 'tiny', size: yes / whole, tone: toneOf(yes, whole, m.step(from, yes)) }];
+  });
+}
+
+/**
+ * The circles of a year: every month of it, filled by the share of its days that count which are a yes. One to come is
+ * there and faint, and one with nothing that counts too: neither is a zero.
+ */
+function circlesOf(m: Marks, { first, last, from: begin, to: end }: RangeShown): PlacedDot[] {
+  return bucketsOf(firstOfMonth(first), lastOfMonth(last), 'month').map(({ days }, column) => {
+    const [one, whole] = [days[0]!, days.at(-1)!];
+    // Only the days of the range: the first and the last month of two picked dates may be there in part.
+    const from = one < begin && whole >= begin ? begin : one;
+    const to = whole > end ? end : whole;
+    const place = { column, row: 0, from, to, tone: 0 };
+    if (from > end) return { ...place, to: whole, dot: 'coming', size: 0, done: 0, counted: 0 };
+    const { counted, yes, slipped } = monthOf(m, from, to);
+    if (!counted) return { ...place, dot: 'blank', size: 0, done: 0, counted: 0 };
+    return { ...place, dot: 'level', size: yes / counted, ...slipped, done: yes, counted };
   });
 }
 
@@ -161,15 +179,14 @@ function drawn(m: Marks, range: RangeShown): DotDrawing {
       const down = letters().map((w) => ({ ...w, short: w.at % 2 ? '' : w.text }));
       return { layout, columns: weeks, rows: 7, dots, across, down };
     }
-    case 'months': {
-      // A week belongs to the month of its Thursday; one that the range cuts, to the month its days are in.
-      const dots = byBucket(m, range, 'week', (from) => weekInMonth(from, first, last));
-      const rows = 1 + Math.max(4, ...dots.map((d) => d.row));
-      return { layout, columns: 12, rows, dots, across: yearNames(first), down: [] };
+    case 'year': {
+      const dots = circlesOf(m, range);
+      const across = dots.map(({ column: at, from }) => ({ at, ...sameWord(letterOf(from)) }));
+      return { layout, columns: dots.length, rows: 1, dots, across, down: [] };
     }
     case 'years': {
       const year = yearOf(first);
-      const dots = byBucket(m, range, 'month', (from) => [monthIndex(from), yearOf(from) - year]);
+      const dots = byMonth(m, range, year);
       const rows = yearOf(last) - year + 1;
       const down = Array.from({ length: rows }, (_, at) => ({
         at,
@@ -183,25 +200,11 @@ function drawn(m: Marks, range: RangeShown): DotDrawing {
 
 const yearOf = (day: Day): number => Number(day.slice(0, 4));
 const monthIndex = (day: Day): number => Number(day.slice(5, 7)) - 1;
-/** Twelve narrow columns: a letter each, on a laptop too. */
+/** Twelve narrow columns, or circles: a letter each, on a laptop too. */
+export const letterOf = (day: Day): string => fmtDate(day, { month: 'narrow' });
+const sameWord = (text: string) => ({ text, short: text });
 const yearNames = (day: Day) =>
   monthNames(yearOf(day) + '-01-01', yearOf(day) + '-12-31', monthIndex).map((m) => ({ ...m, text: m.short }));
-
-/**
- * The column (month) and the row of the week that holds `day`, in a year. A week belongs to the month of its Thursday,
- * and its row is its place among that month's weeks. One the year cuts goes where its days inside are: the first days
- * of January that end December's week come before January's own, the last of December after its own.
- */
-function weekInMonth(day: Day, first: Day, last: Day): [number, number] {
-  const thursday = addDays(weekStartOf(day), 3);
-  const rowOf = (thu: Day) => {
-    const cut = monthOf(addDays(weekStartOf(first), 3)) < monthOf(first) && monthOf(thu) === monthOf(first);
-    return Math.floor((Number(thu.slice(8)) - 1) / 7) + (cut ? 1 : 0);
-  };
-  if (monthOf(thursday) < monthOf(first)) return [monthIndex(first), 0];
-  if (monthOf(thursday) > monthOf(last)) return [monthIndex(last), rowOf(addDays(thursday, -7)) + 1];
-  return [monthIndex(thursday), rowOf(thursday)];
-}
 
 /** The dots of a yes or no or of levels, or null with nothing to show yet. */
 export function dotsFor(s: Shown, range: RangeShown): DotDrawing | null {
@@ -211,11 +214,10 @@ export function dotsFor(s: Shown, range: RangeShown): DotDrawing | null {
   const waits = !isArchived(s.def);
   if (!dv.v.some((v) => v !== null) && !(waits && range.range === 'week')) return null;
   const marks = dotsOf(s, dv);
-  const done = marks.map((m, i) => (m.dot === 'clean' ? 1 : m.dot === 'slip' ? 0 : dv.yes[i]!));
   const layout = layoutFor(range);
-  const step = s.summary === 'yes' ? stepOf(s, layout === 'months' ? 'week' : 'month') : () => null;
-  const slips = goalOn(s.def, range.to)?.direction === 'none';
-  return drawn({ start, marks, done, slips, step, waits }, range);
+  const step = s.summary === 'yes' && layout === 'years' ? stepOf(s) : () => null;
+  const slipsOn = (day: Day) => goalOn(s.def, day)?.direction === 'none';
+  return drawn({ start, marks, done: dv.yes, slipsOn, step, waits }, range);
 }
 
 /**
@@ -227,23 +229,23 @@ export function loggingDots(all: readonly (boolean | undefined)[], range: RangeS
   const days = running ? [...all.slice(0, -1), undefined] : all;
   const marks = days.map((v): Dot => ({ dot: v ? 'full' : v === false ? 'tiny' : 'none', size: v ? 1 : 0 }));
   const done = days.map((v) => (v === undefined ? null : v ? 1 : 0));
-  return drawn({ start: range.from, marks, done, slips: false, step: () => null, waits: true }, range);
+  return drawn({ start: range.from, marks, done, slipsOn: () => false, step: () => null, waits: true }, range);
 }
 
 /**
- * A goal of days a week, on a dot that is a week, or of days a month on a month's: a count of the very days the dot
- * counts. Whether it is reached, or a limit passed, is what the app judged.
+ * A goal of days a month, on a dot that is a month: a count of the very days the dot counts. Whether it is reached, or
+ * a limit passed, is what the app judged.
  */
-function stepOf(s: Shown, unit: 'week' | 'month'): Marks['step'] {
+function stepOf(s: Shown): Marks['step'] {
   const goals = s.def.goals.filter((g) => g.deleted_at === null);
-  if (!goals.some((g) => goalKind(g) === 'days' && judgedOver(g) === unit)) return () => null;
+  const isIts = (g: MetricGoalRow) => goalKind(g) === 'days' && judgedOver(g) === 'month';
+  if (!goals.some(isIts)) return () => null;
   const judged = new Map<Day, Judged>();
   for (const r of judgedOf(s.def).results) {
-    if (goalKind(r.goal) === 'days' && judgedOver(r.goal) === unit && r.goal.direction === 'at_least')
-      judged.set(r.start, r);
+    if (isIts(r.goal) && r.goal.direction === 'at_least') judged.set(r.start, r);
   }
   return (from, done) => {
-    const r = judged.get(unit === 'week' ? weekStartOf(from) : firstOfMonth(from));
+    const r = judged.get(firstOfMonth(from));
     if (!r) return null;
     const line = r.goal.days_count!;
     const limit = r.goal.days_limit === 'at_most';
