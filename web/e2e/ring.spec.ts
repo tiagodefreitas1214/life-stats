@@ -48,14 +48,14 @@ for (const width of [390, 1280])
     const there = await press(page, 'Energy');
     await expect(chosen(page)).toHaveValue('week'); // the week of that day, not this one
     await expect(dates(page)).not.toHaveText('This week');
-    await range(page, '12 months').click();
-    await expect(chosen(page)).toHaveValue('12m');
+    await range(page, 'Year').click();
+    await expect(chosen(page)).toHaveValue('year');
     await page.goBack();
     await expect(page.locator('#day-label')).toHaveText(day!);
     await expect.poll(() => scrolled(page)).toBe(there);
     // Forward again: the range left there.
     await page.goForward();
-    await expect(chosen(page)).toHaveValue('12m');
+    await expect(chosen(page)).toHaveValue('year');
     await expect(charted(page)).toHaveText('Energy');
   });
 

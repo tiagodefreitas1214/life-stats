@@ -271,7 +271,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `formOfTemplate`, and opens screen 4; the form follows a template's words while each box reads as them in the
     page's language, `followsTemplate`), `stats/` (`StatsView.tsx` keeps all under the main chart while only its metric or grouping changes, `Basis`;
     step R.5b: `RangeBar.tsx`, the ranges, their arrows and "Group by", on `range.ts`: the days of a
-    week, a month, 3, 6 or 12 months, a year, all time or two dates, never before the data starts or after today, which arrows follow the
+    week, a month, 3 or 6 months, a year, all time or two dates, never before the data starts or after today, which arrows follow the
     calendar, and the period a range is compared with; `place.ts`, what Stats is on, kept in the address, where a
     deleted metric leaves the charted place, `forgetChartMetric`; `MainChart.tsx`, one or two metrics picked from a list with their icons (a
     real `<select>`, drawn as the page's own where the browser can), its headline, `headline.ts`, its notes, the picture and its table; and,

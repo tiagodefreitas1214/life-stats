@@ -1,4 +1,4 @@
-// The Stats range, with no DOM: a week, a month, 3, 6 or 12 months, a year, all time or two dates; the days each one
+// The Stats range, with no DOM: a week, a month, 3 or 6 months, a year, all time or two dates; the days each one
 // covers, never before the data starts or after today; the arrows, which follow the calendar; its words; and the period
 // it is compared with.
 import { t } from '../i18n';
@@ -19,12 +19,15 @@ import {
 } from '../util';
 
 /** The ranges that have a name, shortest first; each one's word is `range.<key>` in the locales. */
-export const RANGES = ['week', 'month', '3m', '6m', '12m', 'year', 'all'] as const;
+export const RANGES = ['week', 'month', '3m', '6m', 'year', 'all'] as const;
 
 export type NamedRange = (typeof RANGES)[number];
 
 /** The days of the longest three months: up to them a chart starts by day, and levels are a circle a day. */
 export const THREE_MONTHS = 92;
+
+/** The most days that are drawn as a month is, a day at a time: two picked dates, or all of a log in its first weeks. */
+export const LIKE_A_MONTH = 45;
 
 /** A range by name, or two dates picked by hand. */
 export type RangeChoice = NamedRange | 'custom';
@@ -52,7 +55,11 @@ export interface RangeShown {
   last: Day;
 }
 
-const MONTHS: Partial<Record<RangeChoice, number>> = { month: 1, '3m': 3, '6m': 6, '12m': 12 };
+const MONTHS: Partial<Record<RangeChoice, number>> = { month: 1, '3m': 3, '6m': 6 };
+
+/** January to December of one year: Year, and all time while every day of the log is in one. */
+export const isYear = ({ range, first, last }: RangeShown): boolean =>
+  range === 'year' || (range === 'all' && first.endsWith('-01-01') && last === first.slice(0, 4) + '-12-31');
 
 /** First day of the month k months before the one containing s: "3 months" in October starts on 1 August. */
 export function monthsBack(s: string, k: number): string {
@@ -67,7 +74,11 @@ function wholePeriod(range: NamedRange, at: Day | '', today: Day, start: Day): [
     const first = at ? firstOfMonth(at) : monthsBack(today, months - 1);
     return [first, lastOfMonth(monthsBack(first, 1 - months))];
   }
-  if (range === 'all') return [start, today];
+  if (range === 'all') {
+    // A log that is all in one year has that year's frame, once it is past its first weeks.
+    const oneYear = start.slice(0, 4) === today.slice(0, 4) && daysInclusive(start, today) > LIKE_A_MONTH;
+    return oneYear ? wholePeriod('year', '', today, start) : [start, today];
+  }
   const { start: first, end } = periodOf(at || today, range as 'week' | 'year');
   return [first, end];
 }
@@ -129,6 +140,12 @@ export function rangeAround(goal: MetricGoalRow | null, day: Day, today: Day): R
   const unit = !goal || goal.direction === 'none' || goal.every_days !== null ? 'month' : judgedOver(goal);
   const range = unit === 'day' ? 'week' : unit;
   return starting(range, periodOf(day, range).start, today, day);
+}
+
+/** "12 months", a range until session 3a, in an old address: the year its last month is in. */
+export function yearOfTwelve(at: Day | '', today: Day): RangeAt {
+  const last = at ? monthsBack(at, -11) : today;
+  return starting('year', periodOf(last, 'year').start, today, last);
 }
 
 /** A whole month, by any of its days. */

@@ -30,7 +30,7 @@ import {
 import { addDays, daysInclusive, lastOfMonth, monthOf, weekStartOf, type Counted } from '../util';
 import { amountGran, amountsOf, grouped, placesIn, type AmountGran, type Amounts } from './amounts';
 import type { CardRoom } from './cards';
-import { THREE_MONTHS, type RangeShown } from './range';
+import { isYear, THREE_MONTHS, type RangeShown } from './range';
 
 /** What one bucket is, as a counted word. */
 export const UNIT_WORD: Record<Gran, Counted> = { day: 'day', week: 'week', month: 'month' };
@@ -90,10 +90,11 @@ export function chartGran(chosen: Gran | null, chart: ChartOf, start = chart.ran
 
 /**
  * The range as the capsules of a metric that started inside it have it: a week, a month and a year keep their whole
- * frame, as a calendar does, and so do two dates the user picked. Any other starts with the metric.
+ * frame, as a calendar does, and so do two dates the user picked, and all of a log that is in one year. Any other starts
+ * with the metric.
  */
 const fromItsStart = (range: RangeShown, start: Day): RangeShown =>
-  ['week', 'month', 'year', 'custom'].includes(range.range) || start <= range.first
+  isYear(range) || ['week', 'month', 'custom'].includes(range.range) || start <= range.first
     ? range
     : { ...range, first: start, from: start };
 

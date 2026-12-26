@@ -271,7 +271,7 @@ value you logged.
   far"), and says "not reached" only once that is certain. "None at all" shows
   the slips and the days since the last one. When a goal's unit changes ("1 a day", then "20 a week"), only the
   periods since then count, in the new unit, and its streak starts again; a new target alone changes nothing.
-- **The range** is a week, a month, 3, 6 or 12 months, a year, all time, or two dates, which can be two events of the
+- **The range** is a week, a month, 3 or 6 months, a year, all time, or two dates, which can be two events of the
   Timeline ("since the move"). Its arrows go to the whole week, month or year before or after, or by as many days as were
   picked. The change is against the period before, and against its same days while this one still runs.
 - **The main chart** groups by day, week or month. An average (sleep, mood, weight) is a line: by day its 7-day average

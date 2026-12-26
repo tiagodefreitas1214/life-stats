@@ -57,8 +57,8 @@ describe('by day, week or month', () => {
         alone: shown('coffee'),
         room,
       });
-    const ranges: NamedRange[] = ['week', 'month', '3m', '6m', 'year', '12m', 'all'];
-    expect(ranges.map((r) => start(r))).toEqual(['day', 'day', 'week', 'week', 'month', 'month', 'month']);
+    const ranges: NamedRange[] = ['week', 'month', '3m', '6m', 'year', 'all'];
+    expect(ranges.map((r) => start(r))).toEqual(['day', 'day', 'week', 'week', 'month', 'month']);
     expect(start('year', '2026-12-01')).toBe('month'); // eight days of it
     expect(start('all', '2026-11-20')).toBe('day'); // a log's first weeks
   });
@@ -207,18 +207,15 @@ describe('the chart', () => {
     expect(kinds('week')).toEqual(['amounts', 'amounts', 'amounts', 'line', 'line']);
   });
 
-  test('all time and 12 months start with the metric; a month and a year keep their whole frame', () => {
-    const first = (range: NamedRange) => {
-      const main = mainSeries(
-        shownRange({ range, at: '', from: '', to: '' }, TODAY, '2025-01-01')!,
-        [shown('coffee')],
-        null,
-      );
+  test('six months and all time start with the metric; a year keeps its whole frame, and a log all in one with it', () => {
+    const first = (range: NamedRange, log = '2025-01-01') => {
+      const main = mainSeries(shownRange({ range, at: '', from: '', to: '' }, TODAY, log)!, [shown('coffee')], null);
       return main?.kind === 'amounts' ? main.amounts!.capsules[0]!.first : null;
     };
     expect(first('all')).toBe('2026-11-01'); // its first day, in a log that is older
-    expect(first('12m')).toBe('2026-11-01');
+    expect(first('6m')).toBe('2026-10-26'); // the week of that day
     expect(first('year')).toBe('2026-01-01');
+    expect(first('all', '2026-03-01')).toBe('2026-01-01');
   });
 
   test('beside another metric, a yes or no by day is its last 7 days, never single days as a line', () => {

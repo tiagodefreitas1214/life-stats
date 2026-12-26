@@ -51,8 +51,8 @@ const WEEKLY: Goal = { measure: 'total', period: 'week', target: 5 };
 const LIMIT: Goal = { direction: 'at_most', target: 2 }; // 2 a day
 
 test('how an amount starts: by day, by week, by month, and a calendar year always by month', () => {
-  const starts = (['week', 'month', '3m', '6m', 'year', '12m', 'all'] as const).map((r) => amountGran(rangeOf(r)));
-  expect(starts).toEqual(['day', 'day', 'week', 'week', 'month', 'month', 'month']);
+  const starts = (['week', 'month', '3m', '6m', 'year', 'all'] as const).map((r) => amountGran(rangeOf(r)));
+  expect(starts).toEqual(['day', 'day', 'week', 'week', 'month', 'month']);
   const early = shownRange({ range: 'year', at: '', from: '', to: '' }, '2026-01-09', '2026-01-02')!;
   expect(amountGran(early)).toBe('month');
   const picks: [Day, Day][] = [

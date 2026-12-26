@@ -35,7 +35,7 @@ test('a card’s figure, its change against the period before, and its small tre
   });
   expect(deltaOf(sleep, s, null)).toBeNull();
   // A yes or no is dots in every range (dots.test.ts); levels are circles, and columns from 6 months on (columns.test.ts).
-  for (const range of ['week', 'month', '3m', '6m', 'year', '12m', 'all'] as const) {
+  for (const range of ['week', 'month', '3m', '6m', 'year', 'all'] as const) {
     expect(sparkOf(shown('gym'), rangeOf(range))?.kind).toBe('dots');
     const byDay = ['week', 'month', '3m'].includes(range);
     expect(sparkOf(shown('anger'), rangeOf(range))?.kind).toBe(byDay ? 'dots' : 'columns');

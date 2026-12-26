@@ -1,7 +1,7 @@
 // The dots of a Stats card (docs/specs/design.md, "Yes or no in each range"), with no DOM: the same dots whatever the
 // range, for a yes or no, for levels and for the days fully logged. A dot a day up to six months: seven in a line for a
 // week, a calendar for a month, weeks across and days down beyond. Then a dot a week, in columns by month, for a year;
-// and a dot a month, in rows by year, for 12 months and all time, larger and stronger with more days.
+// and a dot a month, in rows by year, for all time over several years, larger and stronger with more days.
 import { isArchived, judgedOf, today } from '../data';
 import { addDays, daysFrom, weekdayOf } from '../metrics/calendar';
 import { goalOn } from '../metrics/defs';
@@ -19,7 +19,7 @@ import {
   weekStartOf,
 } from '../util';
 import { dotsOf, type Dot, type DotKind } from './calendar';
-import type { RangeShown } from './range';
+import { isYear, LIKE_A_MONTH, type RangeShown } from './range';
 import { toneOf, type Step } from './tones';
 
 export type DotLayout = 'week' | 'calendar' | 'weeks' | 'months' | 'years';
@@ -60,15 +60,15 @@ export interface DotDrawing {
  * Which drawing a range has. Two dates picked by hand follow the named range nearest to their length. All time is a dot
  * a month, but by the day in a log's first weeks: one dot for the whole of it would say nothing.
  */
-export function layoutFor({ range, from, to }: RangeShown): DotLayout {
+export function layoutFor(shown: RangeShown): DotLayout {
+  const { range, from, to } = shown;
   if (range === 'week') return 'week';
   if (range === 'month') return 'calendar';
   if (range === '3m' || range === '6m') return 'weeks';
-  if (range === 'year') return 'months';
-  if (range === '12m') return 'years';
+  if (isYear(shown)) return 'months';
   if (weekStartOf(from) === weekStartOf(to)) return 'week';
   const days = daysInclusive(from, to);
-  if (days <= 45) return 'calendar';
+  if (days <= LIKE_A_MONTH) return 'calendar';
   if (range === 'all') return 'years';
   if (days <= 200) return 'weeks';
   return from.slice(0, 4) === to.slice(0, 4) ? 'months' : 'years';
