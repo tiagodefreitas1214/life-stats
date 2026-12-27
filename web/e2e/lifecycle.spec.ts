@@ -119,7 +119,7 @@ test('archived from its card: off the Log, marked and last in Stats, marked in t
   await expect(page.locator('#stat-cards > section').last()).toContainText('Water');
   await expect((await turnCard(page, 'Water')).getByRole('term').first()).toBeVisible(); // its records stay
   await tab(page, 'Timeline');
-  await page.locator('#view-timeline details.ev-numbers > summary').first().click();
+  await page.locator('#view-timeline button.ev-strip').first().click();
   await expect(
     page
       .locator('#view-timeline tr')

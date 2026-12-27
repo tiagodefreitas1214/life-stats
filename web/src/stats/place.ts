@@ -86,6 +86,9 @@ export function openAround(def: MetricDef, day: Day) {
 export const chooseMonth = (def: MetricDef, day: Day) =>
   update({ ...monthRange(day, today()), gran: null, metric: def.metric.id });
 
+/** The month of a day, from the Timeline, on what is charted. */
+export const openMonthOf = (day: Day) => update({ ...monthRange(day, today()), gran: null });
+
 export const chooseGran = (gran: Gran) => update({ gran });
 export const chooseMetric = (key: string) => update({ metric: key });
 export const chooseCompare = (key: string) => update({ compare: key });

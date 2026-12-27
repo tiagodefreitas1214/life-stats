@@ -5,20 +5,12 @@ import { putCategories, putMetric, repository } from '../data';
 import { t } from '../i18n';
 import { showCard } from '../log/showCard';
 import type { MetricDef } from '../metrics/defs';
-import { ask, type Question } from '../parts/ask';
+import { ask, discardTyped } from '../parts/ask';
 import { useOver } from '../parts/useOver';
 import { MetricRefused } from '../repository/edit';
 import type { MetricDraft } from '../repository/types';
 import { closeEditor, getEditorState, setEditorUnsaved } from './open';
 import { issueText } from './say';
-
-/** Closing with something typed. */
-const discardTyped = (): Question => ({
-  title: t('editor.discard.title'),
-  text: t('editor.discard.text'),
-  action: t('editor.discard.action'),
-  safe: t('editor.discard.keep'),
-});
 
 /**
  * `typed`: there is something to lose. `escape`: what Esc and the browser's Back do in place of closing it all, while

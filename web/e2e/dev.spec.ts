@@ -63,6 +63,22 @@ test('the creator, the editor and History open and stay open under the dev serve
   await expect(d).toBeHidden();
 });
 
+test('the form of an event opens with its first box ready under the dev server, and saves', async ({ page }) => {
+  test.slow();
+  await openView(page, 'timeline');
+  await page.getByRole('button', { name: 'New event' }).click();
+  const form = dialog(page);
+  await expect(form.getByRole('textbox', { name: 'What happened' })).toBeFocused(); // StrictMode's second run keeps it
+  await page.keyboard.press('Escape');
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New event' })).toBeFocused();
+  await page.getByRole('button', { name: 'New event' }).click();
+  await form.getByRole('textbox', { name: 'What happened' }).fill('Dance classes');
+  await form.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Dance classes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Options for Dance classes' })).toBeFocused();
+});
+
 test('+1 under the dev server: quick taps all count once, and the total, −, Done takes one back', async ({ page }) => {
   test.slow();
   await openView(page, 'today');

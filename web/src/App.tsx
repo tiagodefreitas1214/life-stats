@@ -41,6 +41,7 @@ import { placeIn, stateOf } from './shell/logPlace';
 import { Panel } from './shell/Panel';
 import { Tabs } from './shell/Tabs';
 import { TimelineView } from './timeline/TimelineView';
+import { eventUnsaved } from './timeline/unsaved';
 import { VIEWS, isView, type View } from './shell/views';
 import { startStatsPlace, statsHashParts } from './stats/place';
 import { StatsView } from './stats/StatsView';
@@ -196,9 +197,7 @@ function keepUnsavedWork(openView: () => View) {
   });
   window.addEventListener('beforeunload', (e) => {
     if (isDirty()) void flushSave();
-    const draft = (id: string) =>
-      document.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)?.value.trim();
-    if (isDirty() || isSaving() || isRowChanged() || editorUnsaved() || draft('ev-text') || draft('ev-title')) {
+    if (isDirty() || isSaving() || isRowChanged() || editorUnsaved() || eventUnsaved()) {
       e.preventDefault();
       e.returnValue = ''; // what older browsers look for
     }

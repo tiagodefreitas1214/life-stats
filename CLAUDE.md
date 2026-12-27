@@ -118,7 +118,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `deleteDay`, the values of the metrics the Log shows; `saveValues(day, answers)`, only the metrics named, under the version
     in force that day, and a +1 metric's lower total that is what is left without its newest taps takes those back, the others
     keeping their times; `tap`, a +1 metric's one row per tap; `clearValue` and `undoClear`, all that a day holds for a
-    metric taken back, and exactly those rows put back; settings, events and skips (`skip`, any metric in use that day;
+    metric taken back, and exactly those rows put back; settings, events (`deleteEvent` marks the row and `restoreEvent` takes the mark back) and skips (`skip`, any metric in use that day;
     `skipDays` and `unskipDay`, the whole day as one mark, `Skip.metric` null, step 5.11b); `createMetric`, `editMetric(id, draft, choices)` (a goal from
     the edit's day or since the start, `goalFrom`; a `newCategory` in the draft is made in the same transaction),
     `moveMetric` (with a `toCategory`, step 5.9d: into another category at the drop's place, a History entry,
@@ -293,7 +293,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     step R.5b: `RangeBar.tsx`, the ranges, their arrows and "Group by"; `DatesWindow.tsx`, two dates on one calendar, in boxes or from an event, on `twoDates.ts`, where nothing swaps and nothing changes until "See N days"; `range.ts`: the days of a
     week, a month, 3 or 6 months, a year from January to December (`isYear`: all time too, while it lies in one; an old address with 12 months opens it, `yearOfTwelve`), all time or two dates, never before the data starts or after today, which arrows follow the
     calendar, and the period a range is compared with; `place.ts`, what Stats is on, kept in the address, where a
-    deleted metric leaves the charted place, `forgetChartMetric`; `MainChart.tsx`, one or two metrics picked from a list with their icons, its headline, `headline.ts`, its notes, the picture and its table; and,
+    deleted metric leaves the charted place, `forgetChartMetric`, and `openMonthOf`, a day's month from the Timeline; `MainChart.tsx`, one or two metrics picked from a list with their icons, its headline, `headline.ts`, its notes, the picture and its table; and,
     with no DOM, `series.ts`: each day's, week's or month's value, the line and the goal in force, for one metric or two; `amounts.ts`, what adds up: a capsule for each day,
     week or month, or a column of levels, `columns.ts` (as high as its days, a part per level, the first one out where it means "nothing"), and for a month, a year
     or two picked dates "So far", the total growing, with the goal's line only where it can't say something else than the app (what is
@@ -316,7 +316,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     the numbers in `maths.ts`, the links' short sentences in `words.ts`, which pairs in `pairs.ts`, each metric's column read once
     per range, days with nothing logged at all left out; the list, of all metrics or of one, `Findings.tsx`; `selection.ts`, the pair, the lag and whose links; the chosen pair, `PairDetail.tsx`: its days in
     groups, `groups.ts`, said in `pairWords.ts` and drawn three ways, `PairViews.tsx`; the grid of all pairs, `Matrix.tsx`, drawn once it is opened), `records/` (no view of its own: a series' numbers in
-    `calc.ts`; in `rows.ts` each metric's rows from its readings and judgements, in words, which of them a small card shows, `backRows`, what a first one needs, and the days fully logged), `timeline/`, `missing/` (the days to fill in, `DaysToFill.tsx`: one
+    `calc.ts`; in `rows.ts` each metric's rows from its readings and judgements, in words, which of them a small card shows, `backRows`, what a first one needs, and the days fully logged), `timeline/` (`TimelineView.tsx`, the events by month, the search behind its button
+    and one row of tags; `EventForm.tsx`, the only form, new or edit: a panel beside the events from 1000 px wide, else a sheet, kept while another section is open, and what is typed in it is known to
+    `unsaved.ts`; `EventCard.tsx`, whose "⋯" has all that can be done; `tags.tsx`: the built-in tags, `model/tags.ts`, are always offered, and a log holds a row for each once an event uses it; `change.ts`, a delete at once with Undo; `MonthNumbers.tsx`, three metrics that open into all of them, on `month.ts`: Stats' own
+    range and change, a month still running against the same days of the month before), `missing/` (the days to fill in, `DaysToFill.tsx`: one
     line on the Log that opens on them, also from the day's menu, Stats' line and the old address of Missing data,
     `panel.ts`; `days.ts`: a required version's unanswered days, from the
     readings, the important ones first in each day; the days with nothing logged at all, in runs, `nothingLoggedRuns`,

@@ -17,6 +17,7 @@ import { inOrder } from '../model/positions';
 import { makeRows, type RowMaker } from '../model/rows';
 import { insert, update } from '../model/schema';
 import { settingRow } from '../model/settings';
+import { BUILT_IN_TAGS } from '../model/tags';
 import type {
   CategoryRow,
   DatabaseInfoRow,
@@ -468,6 +469,12 @@ export class LocalRepository implements Repository {
     await this.event(id);
     const now = this.stamp();
     await this.db.batch([update('events', id, { deleted_at: now, updated_at: now })]);
+  }
+
+  async restoreEvent(id: string) {
+    const deleted = await this.db.query('SELECT id FROM events WHERE id = ? AND deleted_at IS NOT NULL', [id]);
+    if (deleted.length) await this.db.batch([update('events', id, { deleted_at: null, updated_at: this.stamp() })]);
+    return this.event(id);
   }
 
   // ------------------------------------------------------------------ skipped values
@@ -932,19 +939,29 @@ export class LocalRepository implements Repository {
   }
 
   /**
-   * The tags named, as an event carries them: a built-in tag by its key, the user's own by its name. A name no tag
-   * has yet becomes a new tag, at the end of the list.
+   * The tags named, as an event carries them: a built-in tag by its key, the user's own by its name. One no row has yet
+   * gets its row here: a built-in tag in its place, with an id from its key, so two devices make the same one; any
+   * other as a tag of the user's own, at the end of the list.
    */
   private async tagsNamed(rows: RowMaker, names: string[]) {
     const tags = await this.db.query<TagRow & Record<string, string>>('SELECT * FROM tags WHERE deleted_at IS NULL');
-    let last = Math.max(-1, ...tags.map((t) => t.position));
+    let last = Math.max(BUILT_IN_TAGS.length - 1, ...tags.map((t) => t.position));
     const statements: Statement[] = [];
     const tagIds: string[] = [];
     for (const name of names) {
       let tag: TagRow | undefined =
         tags.find((t) => t.key === name) ?? tags.find((t) => t.key === null && t.name === name);
       if (!tag) {
-        tag = rows.tag({ name, position: ++last });
+        const place = BUILT_IN_TAGS.findIndex(([key]) => key === name);
+        const builtIn = BUILT_IN_TAGS[place];
+        tag = builtIn
+          ? rows.tag({
+              id: derivedId('tag', this.info.profile_id, name),
+              key: name,
+              name: builtIn[1],
+              position: place,
+            })
+          : rows.tag({ name, position: ++last });
         tags.push(tag as TagRow & Record<string, string>);
         statements.push(insert('tags', tag));
       }

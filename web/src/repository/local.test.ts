@@ -8,6 +8,7 @@ import { memoryDriver } from '../db/memory';
 import { fillDemo } from '../demo';
 import { checkModel } from '../model/check';
 import { readInfo } from '../model/database';
+import { derivedId } from '../model/ids';
 import { makeRows } from '../model/rows';
 import { insert, TABLE_NAMES, TABLES, update } from '../model/schema';
 import { SETTING_SCOPES } from '../model/settings';
@@ -377,6 +378,23 @@ test('an event carries a built-in tag by its key and the user’s own by name; a
   const tags = (await repo.getDefinitions()).tags;
   expect(tags.at(-1)).toMatchObject({ key: null, name: 'Climbing' });
   expect(tags.find((t) => t.key === 'health')).toMatchObject({ name: 'Health' });
+});
+
+test('in a log with no tags yet, a built-in one gets its row the first time an event uses it, and only once', async () => {
+  const db = await memoryDriver();
+  open.push(db);
+  const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
+  expect((await repo.getDefinitions()).tags).toEqual([]);
+  const at = (tags: string[]) => repo.createEvent({ day: '2026-01-03', title: 'Moved', text: '', tags });
+  expect((await at(['work', 'Climbing', 'change'])).tags).toEqual(['change', 'work', 'Climbing']); // in the tags' order
+  await at(['change', 'Climbing']);
+  const { tags } = await repo.getDefinitions();
+  expect(tags.map((t) => [t.key, t.name])).toEqual([
+    ['change', 'Life change'],
+    ['work', 'Work & study'],
+    [null, 'Climbing'],
+  ]);
+  expect(tags[0]!.id).toBe(derivedId('tag', tags[0]!.user_id, 'change')); // another device makes the same one
 });
 
 test('an empty database is made as the user’s; the demo’s stays the demo’s', async () => {

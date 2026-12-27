@@ -2,7 +2,7 @@
 // A metric's icon sits beside its name wherever the name heads it: inside the ring of its row on the Log, the Stats card and chart, the
 // Timeline's month in numbers and Settings → Metrics. It is hidden from screen readers (the name says it), and a name
 // this version doesn't offer draws nothing.
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { LogView } from '../log/LogView';
 import { loadDay, setDayUi } from '../log/session';
@@ -64,6 +64,7 @@ test('on the Stats card and above its chart', () => {
 
 test('in the Timeline’s month in numbers, and in Settings → Metrics', () => {
   render(<MonthNumbers month="2026-11" />);
+  fireEvent.click(screen.getByRole('button', { name: /^The month in numbers/ }));
   expect(iconBeside(named('Sleep', 'th[scope="row"]'))).not.toBeNull();
   expect(iconBeside(named('Coffee', 'th[scope="row"]'))).toBeNull();
   render(<Metrics />);

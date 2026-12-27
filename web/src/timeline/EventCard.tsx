@@ -1,142 +1,72 @@
-// One event on the timeline: its date, title, tags and description, with Edit (in place) and Delete.
-import { useState } from 'react';
-import { events, repository, setEvents, today } from '../data';
+// One event on the timeline: its day, its title, what it says, and its tags as dots with words. Its "⋯" has all that can be
+// done with it, and says whose it is.
+import { dataStartDay, today } from '../data';
 import { t } from '../i18n';
-import { ask } from '../parts/ask';
-import { DateBox } from '../parts/DateField';
+import { UiIcon } from '../icons/UiIcon';
+import { focusMenu, Menu, type MenuItem } from '../parts/Menu';
 import type { TimelineEvent } from '../repository/types';
-import { fmtDate } from '../util';
-import { byDay, problem } from './events';
-import { TagChip, TagPicker, toggled } from './tags';
+import { dayDate, fmtDate, lastOfMonth, longDate, scrollToView } from '../util';
+import { nameOf } from './change';
+import { TagWords } from './tags';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
-/** `onProblem` shows a message under the add form, where a failed delete is reported. */
-export function EventCard({ ev, onProblem }: { ev: TimelineEvent; onProblem: (text: string) => void }) {
-  const [editing, setEditing] = useState(false);
-
-  async function remove() {
-    const name = ev.title || fmtDate(ev.day, { day: 'numeric', month: 'long', year: 'numeric' });
-    const yes = await ask({
-      title: t('timeline.deleteTitle'),
-      text: t('timeline.deleteText', { name }),
-      names: ev.title ? [ev.title] : [],
-      action: t('common.delete'),
-    });
-    if (!yes) return;
-    try {
-      await repository().deleteEvent(ev.id);
-      setEvents(events.filter((x) => x.id !== ev.id));
-    } catch (e) {
-      onProblem(t('common.notDeleted', { message: message(e) }));
-    }
-  }
-
-  return (
-    <article className="event">
-      {editing ? (
-        <EventEdit ev={ev} onClose={() => setEditing(false)} />
-      ) : (
-        <>
-          <div
-            className="ev-date"
-            title={fmtDate(ev.day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-          >
-            <b>{fmtDate(ev.day, { day: 'numeric' })}</b>
-            <span>{fmtDate(ev.day, { weekday: 'short' })}</span>
-          </div>
-          <div className="ev-body">
-            {ev.title ? (
-              <h4 className="ev-title" data-user-text>
-                {ev.title}
-              </h4>
-            ) : null}
-            {ev.tags.length ? (
-              <div className="tags">
-                {ev.tags.map((k) => (
-                  <TagChip key={k} tag={k} />
-                ))}
-              </div>
-            ) : null}
-            {ev.text ? (
-              <p className="ev-text" data-user-text>
-                {ev.text}
-              </p>
-            ) : null}
-            <div className="ev-actions">
-              <button className="textbtn" type="button" onClick={() => setEditing(true)}>
-                {t('common.edit')}
-              </button>
-              <button className="textbtn danger" type="button" onClick={() => void remove()}>
-                {t('common.delete')}
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-    </article>
-  );
+export interface EventActs {
+  onEdit: (ev: TimelineEvent) => void;
+  onStats: (ev: TimelineEvent) => void;
+  onDelete: (ev: TimelineEvent) => void;
 }
 
-/** The event's fields to change in place; Save keeps them, Cancel goes back to the event as it was. */
-function EventEdit({ ev, onClose }: { ev: TimelineEvent; onClose: () => void }) {
-  const [day, setDay] = useState(ev.day);
-  const [title, setTitle] = useState(ev.title);
-  const [text, setText] = useState(ev.text);
-  const [tags, setTags] = useState(ev.tags);
-  const [status, setStatus] = useState('');
+const cardId = (id: string) => 'event-' + id;
 
-  async function save() {
-    const draft = { day, title: title.trim(), text: text.trim(), tags };
-    const p = problem(draft.day, draft.title, draft.text, today());
-    if (p) {
-      setStatus(p);
-      return;
-    }
-    setStatus(t('common.saving'));
-    try {
-      const saved = await repository().updateEvent(ev.id, draft);
-      setEvents(events.map((x) => (x.id === ev.id ? saved : x)).sort(byDay));
-      onClose();
-    } catch (e) {
-      setStatus(t('common.notSaved', { message: message(e) }));
-    }
-  }
+/** Brings an event into view, with the focus on its menu: once it is drawn. */
+export function showEvent(id: string) {
+  requestAnimationFrame(() => {
+    const card = document.getElementById(cardId(id));
+    if (!card) return;
+    focusMenu(card);
+    scrollToView(card, 'center');
+  });
+}
 
+export function EventCard({ ev, onEdit, onStats, onDelete }: { ev: TimelineEvent } & EventActs) {
+  const start = dataStartDay();
+  const items = (): MenuItem[] => [
+    { icon: 'square-pen', text: t('common.edit'), onPick: () => onEdit(ev) },
+    // Not of a month that ended before anything was logged: Stats has nothing of it.
+    ...(start && lastOfMonth(ev.day) >= start
+      ? [{ icon: 'chart-line' as const, text: t('timeline.toStats'), onPick: () => onStats(ev) }]
+      : []),
+    { icon: 'trash', text: t('common.delete'), danger: true, onPick: () => onDelete(ev) },
+  ];
+  const name = nameOf(ev);
   return (
-    <div className="ev-edit">
-      <div className="formrow">
-        <div className="field">
-          <DateBox label={t('timeline.date')} value={day} onChange={setDay} today={today()} max={today()} />
-        </div>
-        <input
-          className="text"
-          maxLength={120}
-          aria-label={t('timeline.title')}
-          placeholder={t('timeline.titleOptional')}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          autoFocus
-        />
+    <article className="event surface" id={cardId(ev.id)}>
+      <div className="ev-date" title={longDate(ev.day)}>
+        <b>{fmtDate(ev.day, { day: 'numeric' })}</b>
+        <span>{fmtDate(ev.day, { weekday: 'short' })}</span>
       </div>
-      <TagPicker label={t('timeline.tags')} selected={tags} onToggle={(k) => setTags((t) => toggled(t, k))} />
-      <textarea
-        maxLength={5000}
-        aria-label={t('timeline.description')}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
+      <div className="ev-body">
+        {ev.title ? (
+          <h4 className="ev-title" data-user-text>
+            {ev.title}
+          </h4>
+        ) : null}
+        {ev.text ? (
+          <p className="ev-text" data-user-text>
+            {ev.text}
+          </p>
+        ) : null}
+        {ev.tags.length ? <TagWords tags={ev.tags} /> : null}
+      </div>
+      <Menu
+        label={t('timeline.options', { name })}
+        title={{
+          mark: <UiIcon name="milestone" />,
+          name,
+          own: !!ev.title,
+          line: ev.title ? dayDate(ev.day, today()) : null,
+        }}
+        items={items}
       />
-      <div className="actions">
-        <button className="primary" type="button" onClick={() => void save()}>
-          {t('common.save')}
-        </button>
-        <button className="textbtn" type="button" onClick={onClose}>
-          {t('common.cancel')}
-        </button>
-        <span className="savestate" role="status">
-          {status}
-        </span>
-      </div>
-    </div>
+    </article>
   );
 }

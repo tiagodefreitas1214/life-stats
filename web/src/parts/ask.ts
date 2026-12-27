@@ -1,6 +1,7 @@
 // The app's own yes-or-no question (design.md, "The app's own questions"), asked from anywhere and drawn by
 // QuestionSheet.tsx, which the page has once. One at a time: while one is open nothing else can be asked, and what asked is
 // told no. No DOM.
+import { t } from '../i18n';
 import { isAsking, openedOver } from './over';
 
 export interface Question {
@@ -35,6 +36,14 @@ function update(next: Asked | null) {
   asked = next;
   for (const listener of listeners) listener();
 }
+
+/** Closing a form with something typed. */
+export const discardTyped = (): Question => ({
+  title: t('editor.discard.title'),
+  text: t('editor.discard.text'),
+  action: t('editor.discard.action'),
+  safe: t('editor.discard.keep'),
+});
 
 /** Ask, and wait: true once the person presses the button that does it, false for any other way out. */
 export function ask(question: Question): Promise<boolean> {
