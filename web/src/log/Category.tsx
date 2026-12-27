@@ -1,15 +1,14 @@
-// A category on the Log: one card with its name, which opens its menu, how many of its metrics that wait for an answer
-// have one, and its rows. It folds to one line, by hand or once nothing in it is left to answer today (LogView.tsx says
+// A category on the Log: one card with its name, which opens its menu, as the "⋯" on its line does, how many of its metrics
+// that wait for an answer have one, and its rows. It folds to one line, by hand or once nothing in it is left to answer today (LogView.tsx says
 // when); nothing is stored either way.
 import { useLayoutEffect, useRef, type FocusEvent, type ReactNode } from 'react';
 import { CatDot } from '../components/CatDot';
 import { Steady } from '../components/Steady';
 import { catVars, type CategoryWithSlot } from '../data';
-import { openPause } from '../editor/open';
-import { metricsIn, pausedToday, resumeNow, type PauseFor } from '../editor/pause';
+import { categoryChoices, metricsOf } from '../editor/choices';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
-import { Menu, type MenuItem } from '../parts/Menu';
+import { focusMenu, useMenu } from '../parts/Menu';
 
 interface CategoryProps {
   cat: CategoryWithSlot;
@@ -20,6 +19,8 @@ interface CategoryProps {
 }
 
 export function Category({ cat, count: { done, total }, folded, onFold, children }: CategoryProps) {
+  const root = useRef<HTMLElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const fold = useRef<HTMLButtonElement>(null);
   /** The focus was in it when it was last drawn: as it folds by itself, its line takes it. */
   const focused = useRef(false);
@@ -34,9 +35,22 @@ export function Category({ cat, count: { done, total }, folded, onFold, children
       {cat.label}
     </h2>
   );
-  const items = folded ? [] : itemsOf(cat);
+  const menu = useMenu(
+    {
+      label: t('log.categoryMenu', { name: cat.label }),
+      title: {
+        mark: <CatDot />,
+        name: cat.label,
+        own: cat.own,
+        line: t('menu.category', { count: metricsOf(cat) }),
+      },
+      items: () => categoryChoices(cat, () => focusMenu(root.current)),
+    },
+    head,
+  );
   return (
     <section
+      ref={root}
       className={'surface cat' + (folded ? ' is-folded' : '')}
       id={'log-' + cat.key}
       style={catVars(cat)}
@@ -45,14 +59,10 @@ export function Category({ cat, count: { done, total }, folded, onFold, children
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) focused.current = false;
       }}
     >
-      <div className="cathead">
-        {items.length ? (
-          <Menu label={t('log.categoryMenu', { name: cat.label })} items={items}>
-            <span className="namebtn">{name}</span>
-          </Menu>
-        ) : (
-          name
-        )}
+      <div className="cathead" ref={head}>
+        {/* Folded, a press anywhere on its line opens it: only the "⋯" opens the menu. */}
+        {folded ? name : menu.name(name)}
+        <span className="dots">{menu.dots(folded)}</span>
         <button
           ref={fold}
           type="button"
@@ -75,28 +85,4 @@ export function Category({ cat, count: { done, total }, folded, onFold, children
       {folded ? null : <div className="rows">{children}</div>}
     </section>
   );
-}
-
-/** "Pause…", or "Resume" once every metric of it in use is paused today. None for an "Other" that isn't stored. */
-function itemsOf(cat: CategoryWithSlot): MenuItem[] {
-  if (cat.id === null) return [];
-  const f: PauseFor = { scope: { category: cat.id }, name: cat.label };
-  const metrics = metricsIn(f.scope);
-  if (metrics.length && metrics.every(pausedToday))
-    return [
-      {
-        icon: 'circle-play',
-        text: t('pause.resume'),
-        label: t('pause.resumeCategoryLabel', { name: cat.label }),
-        onPick: () => void resumeNow(f),
-      },
-    ];
-  return [
-    {
-      icon: 'circle-pause',
-      text: t('pause.menu'),
-      label: t('pause.categoryLabel', { name: cat.label }),
-      onPick: () => openPause({ for: f, options: {} }),
-    },
-  ];
 }

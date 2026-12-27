@@ -5,7 +5,7 @@
 // one row open at a time, which a press anywhere else closes (pressOutside.ts), in two columns on a laptop. At the foot, how the save went (on a laptop it is in the top bar),
 // and pausing everything or skipping the day (skipping.ts). An answered row offers "Next: Journal" for what comes after
 // it (step 5.12, next.ts).
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { useWide } from '../components/useWide';
 import {
@@ -22,18 +22,17 @@ import {
 import { t } from '../i18n';
 import { showView } from '../nav';
 import { useStore } from '../useStore';
-import { askDelete, changeNow } from '../editor/lifecycle';
-import { openCreator, openEditor, openHistory, openPause } from '../editor/open';
-import { pauseOn, pausedToday, resumeNow, type PauseFor } from '../editor/pause';
+import { forMetric, metricChoices } from '../editor/choices';
+import { openCreator } from '../editor/open';
+import { pauseOn, pausedToday, resumeNow } from '../editor/pause';
 import { PauseEverything } from '../editor/PauseButtons';
 import type { MetricDef } from '../metrics/defs';
-import type { ReadingKind } from '../metrics/reading';
 import { DaysToFill } from '../missing/DaysToFill';
 import { Button } from '../parts/Button';
 import { Chip } from '../parts/choices';
 import { Empty } from '../parts/surfaces';
 import { scrollToView, shortDate } from '../util';
-import { Menu, type MenuItem } from '../parts/Menu';
+import { focusMenu } from '../parts/Menu';
 import { Category } from './Category';
 import { DayHead } from './DayHead';
 import { explainsYesNo, hasFew, noRows, type NoRows } from './first';
@@ -46,7 +45,7 @@ import { named } from '../shell/notice';
 import { ALL_LISTS } from '../repository/rules';
 import { chooseList, filterGroups, stillToAnswer, type LogGroup } from './lists';
 import { SaveFailed, SaveStatus } from './SaveStatus';
-import { askDayAgain, askMetricAgain, skipDayNow, skipMetricNow } from './skipping';
+import { askDayAgain, askMetricAgain, skipDayNow } from './skipping';
 import { StreakCard, WeekCard } from './StreakCard';
 import type { RowActs } from './answers';
 import { cues, nextAfter } from './next';
@@ -322,11 +321,19 @@ function LogRow({ card, day, s, goTo }: LogRowProps) {
       tapping={isTapped(card) ? { pending: pendingTaps(s.writes, day, id), onTap: () => tapMetric(id) } : undefined}
       quick={open ? quickValues(def, readingsOf(def), day, today()) : undefined}
       onStats={() => void openInStats(def)}
-      menu={(name: ReactNode, head: ReactNode, title: string) => (
-        <RowMenu card={card} day={day} head={head} title={title}>
-          {name}
-        </RowMenu>
-      )}
+      menu={() => {
+        const choices = metricChoices(def, { day, kind: card.reading.kind }, () => focusRowMenu(id));
+        // From an open row, what is chosen closes it first, as a press on anything else of the page does.
+        return open
+          ? choices.map((c) => ({
+              ...c,
+              onPick: () => {
+                closeRow();
+                c.onPick();
+              },
+            }))
+          : choices;
+      }}
       paused={pausedOf(def, day)}
       help={explainsYesNo(card, day) ? t('log.yesNoHelp') : undefined}
       skipped={touched ? undefined : skippedOf(card, day)}
@@ -339,9 +346,6 @@ function LogRow({ card, day, s, goTo }: LogRowProps) {
 const nextOf = (card: Card, day: string, s: DayState): MetricDef[] =>
   cues(card, shownOf(card, s.draft)) ? nextAfter(card.def, day, s.draft) : [];
 
-/** A metric's pause: one metric, named. */
-const forMetric = (def: MetricDef): PauseFor => ({ scope: { metric: def.metric.id }, name: def.metric.name });
-
 /**
  * What a card says on a paused day: "Paused until 5 Jan", or "Paused" for a pause until resumed; with Resume while the
  * pause covers today. Undefined on a day not paused.
@@ -352,13 +356,10 @@ function pausedOf(def: MetricDef, day: string): { text: string; resume?: () => v
   return {
     text: pause.to_day ? t('pause.pausedUntil', { date: shortDate(pause.to_day) }) : t('pause.paused'),
     resume: pausedToday(def)
-      ? () => void resumeNow(forMetric(def), { focusAfterUndo: () => focusMenu(def.metric.id) })
+      ? () => void resumeNow(forMetric(def), { focusAfterUndo: () => focusRowMenu(def.metric.id) })
       : undefined,
   };
 }
-
-/** What a day reads as when nothing is logged on it and it is still asked for: what Skip can be offered on. */
-const ASKED: ReadonlySet<ReadingKind> = new Set(['default', 'last', 'blank', 'unanswered']);
 
 /**
  * What a card says on a skipped day with nothing logged: "Skipped" with Ask again for its own skip, or that it went
@@ -368,7 +369,7 @@ function skippedOf(card: Card, day: string): { text: string; askAgain?: () => vo
   if (card.reading.kind !== 'skipped') return undefined;
   const { id, name } = card.def.metric;
   if (!isSkippedAlone(day, id)) return { text: t('log.skippedWhole') };
-  return { text: t('log.skipped'), askAgain: () => void askMetricAgain(day, id, name).then(() => focusMenu(id)) };
+  return { text: t('log.skipped'), askAgain: () => void askMetricAgain(day, id, name).then(() => focusRowMenu(id)) };
 }
 
 /**
@@ -390,65 +391,5 @@ function SkipDay({ day, whole }: { day: string; whole: boolean }) {
   );
 }
 
-/**
- * A metric's menu, opened by its name: above its choices, its description and its whole line, which a narrow row may
- * have no room for. Edit opens the editor, History the metric's history with its Undo; Skip (or Ask again) for the open
- * day, while nothing is logged on it; Pause… its questions (Resume, at once, while it is paused today); Archive and
- * Delete happen at once, with no question first, and the message that says so offers Undo (the row is gone, so the
- * focus goes there; Undo brings it back to this menu).
- */
-function RowMenu(p: { card: Card; day: string; head: ReactNode; title: string; children: ReactNode }) {
-  const { card, day } = p;
-  const def = card.def;
-  const { id, name } = def.metric;
-  const back = () => focusMenu(id);
-  // A logged value wins over a skip, and a paused day isn't asked for: Skip is offered only on a day still asked for.
-  const skip: MenuItem[] = isSkippedAlone(day, id)
-    ? [{ icon: 'undo-2', text: t('log.askAgain'), onPick: () => void askMetricAgain(day, id, name).then(back) }]
-    : ASKED.has(card.reading.kind)
-      ? [
-          {
-            icon: 'skip-forward',
-            text: t('log.skip'),
-            hint: t('log.skipHint'),
-            onPick: () => void skipMetricNow(day, id, name).then(back),
-          },
-        ]
-      : [];
-  const items: MenuItem[] = [
-    { icon: 'square-pen', text: t('log.edit'), onPick: () => void openEditor(id) },
-    { icon: 'rotate-ccw-clock', text: t('history.open'), onPick: () => void openHistory(id) },
-    ...skip,
-    pausedToday(def)
-      ? {
-          icon: 'circle-play',
-          text: t('pause.resume'),
-          onPick: () => void resumeNow(forMetric(def), { focusAfterUndo: back }),
-        }
-      : {
-          icon: 'circle-pause',
-          text: t('pause.menu'),
-          onPick: () => openPause({ for: forMetric(def), options: { focusAfterUndo: back } }),
-        },
-    {
-      icon: 'archive',
-      text: t('lifecycle.archive'),
-      onPick: () => void changeNow(def, 'archive', { focus: true, focusAfterUndo: back }),
-    },
-    {
-      icon: 'trash',
-      text: t('common.delete'),
-      danger: true,
-      onPick: () => void askDelete({ metric: id }, { focusAfterUndo: back }),
-    },
-  ];
-  return (
-    <Menu label={t('log.menu', { name })} title={p.title || undefined} head={p.head} items={items}>
-      <span className="namebtn">{p.children}</span>
-    </Menu>
-  );
-}
-
 /** The focus back on a metric's menu, once Undo has brought its row back. */
-const focusMenu = (id: string) =>
-  document.querySelector<HTMLElement>('#card-' + CSS.escape(id) + ' .menu summary')?.focus();
+const focusRowMenu = (id: string) => focusMenu(document.getElementById('card-' + id));

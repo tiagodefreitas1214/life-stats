@@ -215,7 +215,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     the largest numbers, 10 levels); the parts page draws a row for each of its metrics. `lastDays.ts`: the last seven days of a metric without a goal, for its small drawing, as high as they stand among the last 90.
   - One folder per view, its rules (no DOM) next to its components: `log/` (`LogView.tsx`, from the top: the day, its arrows,
     the calendar and its menu, `DayHead.tsx`; the days to fill in, from `missing/`; on today's Log the logging streak,
-    `streak.ts` and `StreakCard.tsx`, with, on a laptop, how many goals are in each state; the lists' chips; a card per category, `Category.tsx`: its name opens
+    `streak.ts` and `StreakCard.tsx`, with, on a laptop, how many goals are in each state; the lists' chips; a card per category, `Category.tsx`: its name, or the "⋯" on its line, opens
     its menu, its count is of the metrics that wait for an answer (`folds.ts`: required, or blank without one), and it
     folds to one line by hand, or by itself on today's Log once nothing in it is left to answer, no row of it is open and
     everything is saved, nothing stored; two columns from 1000 px wide, `components/useWide.ts` (and `usePhone`, up to 640 px); with one or two metrics,
@@ -223,7 +223,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `SaveStatus.tsx`, in the top bar on a laptop and at the foot on a phone, a failed one a message that stays in view,
     with Retry; a row per metric drawn with the version
     in force on the open day, `MetricRow.tsx`, fed by props so the creator's preview draws the same row: its ring or
-    small drawing, its name, which opens its menu, how its goal is going in words, `line.ts`, read from the store (`keptLine`, kept until
+    small drawing, its name, which opens its menu (so does a "⋯" for the mouse, and only that on an open row), how its goal is going in words, `line.ts`, read from the store (`keptLine`, kept until
     that metric changes) or from a log of its own, and how it is answered, `answers.tsx`: a tick, two words, the "+1" pill, whose total opens the row, or a button that opens the
     row, one at a time, on its buttons, its bar or its number, with the quick values of `quick.ts`; an open row is a panel with large controls, `RowPanel`: a large number over its bar, a
     box between − and +, a button per value, or a tile per level and for each of two words (`parts/Tile.tsx`), whose check never celebrates a slip
@@ -239,7 +239,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     marked "Important" with a pin (`components/ImportantMark.tsx`), each part in the user's order; a default shows
     quiet, and is stored only when kept or changed; a rating or an amount is
     drawn as `controlOf` says, a button per value, the bar, whose number shows its step's decimals (`readout`), or a
-    number box; each row's menu holds Edit, History, Skip (or Ask again), Pause… (or Resume), Archive and Delete (so do each
+    number box; what a metric's menu and a category's offer is decided in one place, `editor/choices.ts`, wherever they open: Edit, History, See in Stats,
+    Skip (or Ask again), Pause… (or Resume), Archive and Delete; and New metric here (which wins over a template's group), name and colour
+    (`editor/CategorySheet.tsx`), order, Pause, Archive and Delete (Edit, History, Archive and Delete are also in each
     metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4, but for
     the skip and the pause); Skip, while nothing is logged that day, and "Skip this day" at the Log's foot ("Skip the
     whole day" with a list open), each at once with Undo (`skipping.ts`), and a skipped row says so, with Ask again
@@ -341,7 +343,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,
     switch, chips, choice, which may have nothing chosen, `TickLine`, a tick with its words, and `Options`, a group of choices with a line
-    under each; `Select.tsx`, every list to choose one from, a real `<select>` with the app's look where the browser can; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Menu.tsx`, `Sheet.tsx`, and
+    under each; `Select.tsx`, every list to choose one from, a real `<select>` with the app's look where the browser can; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Menu.tsx`, whose title says whose it is, opened by a name or by a "⋯" (`useMenu`), in the page only while it is open, so a closed one takes no press; `Sheet.tsx`, and
     `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered; and in
     `components/`, `Ring.tsx`: the goal ring, its sign and word, and the small drawings, all in one 44 px place, on the
     arcs of `ringArcs.ts`), with their styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,

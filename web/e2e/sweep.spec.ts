@@ -249,7 +249,7 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
     ['Edit', 'the editor'],
     ['History', 'History'],
     ['Pause…', 'Pause'],
-    ['Delete', 'Delete'],
+    ['Delete…', 'Delete'],
   ] as const) {
     await menu('Energy').click();
     await page.getByRole('button', { name: item, exact: true }).click();
@@ -267,6 +267,11 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
     }
     await close();
   }
+
+  await menu('Mind & learning').click();
+  await page.getByRole('button', { name: 'Change name and colour' }).click();
+  await seen('the name and colour of a category');
+  await close();
 
   await page.getByRole('note').getByRole('button', { name: 'Start my own' }).click();
   await seen('Start my own');

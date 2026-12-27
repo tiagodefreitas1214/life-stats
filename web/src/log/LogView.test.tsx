@@ -78,18 +78,25 @@ const settle = (action: () => void) =>
 const status = () => screen.getByRole('status').textContent;
 /** The day's menu, opened: what it offers, or a press on one of them. */
 const dayMenu = () => {
-  const menu = screen.getByLabelText('Options for this day').closest('details')!;
-  if (!menu.open) fireEvent.click(menu.querySelector('summary')!);
-  return menu;
+  const opener = screen.getByLabelText('Options for this day');
+  if (opener.getAttribute('aria-expanded') === 'false') fireEvent.click(opener);
+  return opener.parentElement!;
 };
-const dayOffers = () => [...dayMenu().querySelectorAll('.menu-items button')].map((b) => b.textContent);
-const inDayMenu = (name: string) => settle(() => fireEvent.click(within(dayMenu()).getByRole('button', { name })));
+const dayOffers = () => {
+  const offers = [...dayMenu().querySelectorAll('.menu-items button')].map((b) => b.textContent);
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  return offers;
+};
+const inDayMenu = (name: string) => {
+  const menu = dayMenu();
+  return settle(() => fireEvent.click(within(menu).getByRole('button', { name })));
+};
 /** A category's card, and its count: "1 of 3", with nothing when nothing in it waits for an answer. */
 const category = (key: string) => document.getElementById('log-' + categoryId(key))!;
 const countOf = (key: string) => document.getElementById('count-' + categoryId(key))?.textContent;
 /** A category's own menu, opened by its name. */
 const inCategoryMenu = (key: string, name: string) => {
-  fireEvent.click(category(key).querySelector('summary')!);
+  fireEvent.click(category(key).querySelector('.cathead .namebtn')!);
   return within(category(key)).getByRole('button', { name });
 };
 /** A control of a row, opening it first. */
@@ -782,7 +789,7 @@ test('each row’s menu opens the editor of its metric, the open day saved first
   fireEvent.click(within(card).getByLabelText('Options for Sleep'));
   await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'Edit' })));
   expect(within(screen.getByRole('dialog')).getByRole('heading', { level: 2 }).textContent).toBe('Preview and save');
-  expect((card.querySelector('details.menu') as HTMLDetailsElement).open).toBe(false);
+  expect(card.querySelector('.menu-items')).toBeNull();
   act(() => closeEditor());
 });
 
@@ -790,13 +797,13 @@ test('a choice in a row’s menu leaves the focus on its name, where a dialog it
   render(<LogView />); // no dialog drawn: the focus as the menu leaves it
   const card = document.getElementById('card-' + metricId('sleep'))!;
   const menu = within(card).getByLabelText('Options for Sleep');
-  for (const choice of ['Edit', 'History', 'Pause…', 'Delete']) {
+  for (const choice of ['Edit', 'History', 'Pause…', 'Delete…']) {
     fireEvent.click(menu);
     const button = within(card).getByRole('button', { name: choice });
     button.focus();
     await act(async () => fireEvent.click(button));
     expect(document.activeElement, choice).toBe(menu);
-    expect((card.querySelector('details.menu') as HTMLDetailsElement).open).toBe(false);
+    expect(card.querySelector('.menu-items')).toBeNull();
   }
   act(() => closeEditor());
 });
@@ -813,7 +820,7 @@ test('each row’s menu opens its metric’s History', async () => {
   await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'History' })));
   const dialog = within(screen.getByRole('dialog'));
   expect(dialog.getByRole('heading', { level: 2 }).textContent).toBe('History');
-  expect((card.querySelector('details.menu') as HTMLDetailsElement).open).toBe(false);
+  expect(card.querySelector('.menu-items')).toBeNull();
   act(() => closeEditor());
 });
 
@@ -847,7 +854,7 @@ test('Archive in a row’s menu happens at once, with Undo; Delete asks first wh
 
   // Gym has a value: the two questions open (DeleteDialog.test.tsx), and nothing is deleted yet.
   act(() => closeNotice());
-  await choose('gym', 'Gym', 'Delete');
+  await choose('gym', 'Gym', 'Delete…');
   expect(screen.getByRole('dialog', { name: 'Delete Gym?' })).toBeTruthy();
   expect(document.getElementById('card-' + metricId('gym'))).not.toBeNull();
   expect((await repo.getDefinitions()).deleted).toEqual([]);
@@ -1053,12 +1060,12 @@ test('a category’s Pause… pauses its metrics in use; once all are paused tod
     </>,
   );
   const bar = () => document.querySelector('.noticebar') as HTMLElement;
-  fireEvent.click(inCategoryMenu('mood', 'Pause the category Mood…'));
+  fireEvent.click(inCategoryMenu('mood', 'Pause its metrics…'));
   const dialog = screen.getByRole('dialog', { name: 'Pause the category Mood' });
   expect(dialog.textContent).toContain('This pauses 4 metrics in use.');
   await settle(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Pause' })));
   expect(bar().textContent).toContain('4 metrics of Mood are paused until resumed.');
-  expect(inCategoryMenu('mood', 'Resume the category Mood')).toBeTruthy();
+  expect(inCategoryMenu('mood', 'Resume')).toBeTruthy();
   expect(document.querySelectorAll('.metric.is-paused')).toHaveLength(4);
 
   fireEvent.click(screen.getByRole('button', { name: 'Pause everything…' }));

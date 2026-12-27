@@ -67,7 +67,7 @@ export function Welcome({ reload = () => location.reload() }: { reload?: () => v
                 type="button"
                 className="surface welcome-card"
                 disabled={busy}
-                onClick={() => void openCreator('', tpl.key)}
+                onClick={() => void openCreator('', { template: tpl.key })}
               >
                 <Icon name={tpl.icon} />
                 {t('templates.' + tpl.key + '.name')}

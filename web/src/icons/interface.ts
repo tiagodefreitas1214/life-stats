@@ -28,6 +28,7 @@ export const UI_ICONS = [
   'arrow-down',
   'search',
   'list',
+  'layout-list', // metrics and categories, and their order
   // answering, and changing a metric
   'plus',
   'minus',

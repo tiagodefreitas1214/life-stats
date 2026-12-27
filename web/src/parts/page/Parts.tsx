@@ -10,12 +10,13 @@ import { Bar } from '../Bar';
 import { Button, IconButton } from '../Button';
 import { Chip, Choice, Options, Switch, Tick, TickLine } from '../choices';
 import { Field } from '../Field';
-import { Menu, MenuItems, type MenuItem } from '../Menu';
+import { Menu, MenuItems, type MenuTitle } from '../Menu';
 import { RowButton, TapButtons } from '../RowButton';
 import { Option, Select } from '../Select';
 import { Sheet } from '../Sheet';
 import { Card, ChartFrame, Empty, Message } from '../surfaces';
 import { Examples } from './Examples';
+import { MENU } from './menu';
 import { Rings } from './Rings';
 import { Rows } from './Rows';
 
@@ -71,14 +72,7 @@ const TAPS: [string, Partial<MetricVersionRow>, Partial<ComponentProps<typeof Ta
   ['+1, at its highest', { increment: 1 }, { full: 'At its highest' }],
 ];
 
-const MENU: readonly MenuItem[] = [
-  { icon: 'square-pen', text: 'Edit', onPick: nothing },
-  { icon: 'rotate-ccw-clock', text: 'History', onPick: nothing },
-  { icon: 'skip-forward', text: 'Skip', onPick: nothing },
-  { icon: 'circle-pause', text: 'Pause…', onPick: nothing },
-  { icon: 'archive', text: 'Archive', onPick: nothing },
-  { icon: 'trash', text: 'Delete', danger: true, onPick: nothing },
-];
+const WHOSE: MenuTitle = { mark: <CatDot />, name: 'Mind & learning', own: true, line: 'Category · 2 metrics' };
 
 export function Parts() {
   const [on, setOn] = useState(true);
@@ -335,12 +329,12 @@ export function Parts() {
         </State>
         <State name="What a menu holds" wide>
           <div className="menu-shown">
-            <MenuItems items={MENU} />
+            <MenuItems title={WHOSE} items={MENU} />
           </div>
         </State>
         <State name="A menu and a sheet">
           <span className="pair">
-            <Menu label="Sleep: options" items={MENU} />
+            <Menu label="Options for Mind & learning" title={WHOSE} items={() => MENU} />
             <Button onClick={() => setSheet(true)}>Open the sheet</Button>
           </span>
         </State>

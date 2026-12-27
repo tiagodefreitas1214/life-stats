@@ -824,6 +824,17 @@
       "past": "Pasaste el límite"
     }
   },
+  "menu": {
+    "inStats": "Ver en Estadísticas",
+    "delete": "Eliminar…",
+    "newHere": "Nueva métrica aquí",
+    "nameAndColour": "Cambiar nombre y color",
+    "order": "Ordenar sus métricas",
+    "pauseCategory": "Pausar sus métricas…",
+    "archiveCategory": "Archivar con sus métricas",
+    "category_one": "Categoría · {{count}} métrica",
+    "category_other": "Categoría · {{count}} métricas"
+  },
   "row": {
     "inStats": "Ver {{name}} en Estadísticas",
     "add": "Añadir",
@@ -2106,8 +2117,6 @@
     "pausedUntil": "En pausa hasta el {{date}}",
     "resume": "Reanudar",
     "resumeLabel": "Reanudar {{name}}",
-    "categoryLabel": "Pausar la categoría {{name}}…",
-    "resumeCategoryLabel": "Reanudar la categoría {{name}}",
     "everything": "Pausarlo todo…",
     "resumeEverything": "Reanudarlo todo"
   },

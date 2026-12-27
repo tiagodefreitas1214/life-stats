@@ -1,12 +1,12 @@
 // One metric's row on the Log (design.md, "Answering on the Log"): how its goal is going, or its last days, in the place
-// at its start; its name, which opens its menu; under it how its goal goes in words, on one line or on as many as
+// at its start; its name, which opens its menu, and before its end the "⋯" that opens it too; under it how its goal goes in words, on one line or on as many as
 // they need; and at its end the button that answers it. What the button opens is a sunken box across the row, under all
 // that, which stays where it was (KeepTop.tsx), one row at a time. Under it, only where there is something to do
 // besides: Resume on a paused day, Ask again on a skipped one, and "Next: Journal" once it is answered. It never says
-// that it wasn't answered. While it is open, its name closes it, and so do Esc and the button at its end, storing
-// nothing; Enter and Ctrl+S are its Done. It draws what it is given, so the Log (from the store and the session) and the
+// that it wasn't answered. While it is open, its name closes it (its "⋯" still opens the menu), and so do Esc and the
+// button at its end, storing nothing; Enter and Ctrl+S are its Done. It draws what it is given, so the Log (from the store and the session) and the
 // creator's preview (from a definition not saved yet) show the same row.
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
 import { GoalRing, ringSign, SmallDrawing } from '../components/Ring';
 import { metricVars } from '../data';
@@ -16,6 +16,7 @@ import { UiIcon } from '../icons/UiIcon';
 import { isImportant } from '../metrics/defs';
 import type { ReadingMark } from '../metrics/reading';
 import { Button } from '../parts/Button';
+import { useMenu, type MenuItem } from '../parts/Menu';
 import { named } from '../shell/notice';
 import { finePointer, shortDate } from '../util';
 import { RowEnd, RowPanel, type AnswerProps, type RowActs, type TapControl } from './answers';
@@ -41,8 +42,8 @@ export interface MetricRowProps {
   quick?: readonly number[];
   /** The row's id on the page; the Log's is 'card-' and the metric's id. */
   id?: string;
-  /** The metric's menu, opened by its name: given the name to show and what to say above the choices. */
-  menu?: (name: ReactNode, head: ReactNode, tooltip: string) => ReactNode;
+  /** What the metric's menu offers, worked out as it opens; without it there is none. */
+  menu?: () => readonly MenuItem[];
   /** Open it in Stats, by its ring or its small drawing; without it they are only drawings. */
   onStats?: () => void;
   /** A +1 metric on the Log: its taps not written yet, and what +1 does. */
@@ -60,9 +61,10 @@ export interface MetricRowProps {
 }
 
 export function MetricRow(p: MetricRowProps) {
-  const { card, shown, touched, line, open, acts, menu, paused, skipped, next } = p;
+  const { card, shown, touched, line, open, acts, paused, skipped, next } = p;
   const m = card.def.metric;
   const root = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   /** The row was closed from inside it, or answered with one press: the focus goes back to its button. */
   const refocus = useRef(false);
   const how = howAnswered(card);
@@ -136,16 +138,31 @@ export function MetricRow(p: MetricRowProps) {
       <ImportantMark on={isImportant(card.def)} />
     </>
   );
-  const whole = line ? lineText(line) : '';
   const ring = line && 'ring' in line.place ? line.place.ring : null;
   const state = paused?.text ?? skipped?.text ?? (mark && t(mark));
   const says = line ? (
     <Line line={line} instead={state} from={keptFrom && t('row.from', { date: shortDate(keptFrom) })} />
   ) : null;
+  const menu = useMenu(
+    p.menu && line
+      ? {
+          label: t('log.menu', { name: m.name }),
+          title: {
+            mark: <Drawing line={line} icon={m.icon} />,
+            name: m.name,
+            own: true,
+            line: state ?? lineText(line),
+            about: m.hint,
+          },
+          items: p.menu,
+        }
+      : undefined,
+    words,
+  );
   return (
     <div
       ref={root}
-      className={'metric' + (paused ? ' is-paused' : '') + (open ? ' is-open' : '')}
+      className={'metric' + (paused ? ' is-paused' : '') + (open ? ' is-open' : '') + (p.menu ? ' has-menu' : '')}
       data-how={how}
       id={p.id}
       style={p.color ? { '--cat': p.color } : metricVars(card.def)}
@@ -155,27 +172,17 @@ export function MetricRow(p: MetricRowProps) {
       {line ? (
         <>
           <Place line={line} def={card.def} onStats={p.onStats} />
-          <div className="words">
+          <div className="words" ref={words}>
             {open ? (
               <button type="button" className="namebtn" title={t('row.closeNamed', { metric: m.name })} onClick={close}>
                 {name}
               </button>
-            ) : menu ? (
-              menu(
-                name,
-                m.hint || whole ? (
-                  <>
-                    {m.hint ? <p data-user-text>{m.hint}</p> : null}
-                    {whole ? <p>{whole}</p> : null}
-                  </>
-                ) : null,
-                whole,
-              )
             ) : (
-              <div className="namebtn">{name}</div>
+              (menu.name(name) ?? <div className="namebtn">{name}</div>)
             )}
             {says}
           </div>
+          {p.menu ? <span className="dots">{menu.dots(open)}</span> : null}
         </>
       ) : null}
       <div className="answer">
@@ -223,15 +230,14 @@ export function MetricRow(p: MetricRowProps) {
   );
 }
 
+/** How its goal goes, as the ring, or the last days of a metric without one. */
+const Drawing = ({ line: { place }, icon }: { line: RowLine; icon: string | null }) =>
+  'ring' in place ? <GoalRing ring={place.ring} icon={icon} /> : <SmallDrawing days={place.days} icon={icon} />;
+
 /** The ring, or the last days of a metric without a goal: pressed on the Log, it opens the metric in Stats. */
 function Place({ line, def, onStats }: { line: RowLine; def: Card['def']; onStats?: () => void }) {
   const { name, icon } = def.metric;
-  const drawn =
-    'ring' in line.place ? (
-      <GoalRing ring={line.place.ring} icon={icon} />
-    ) : (
-      <SmallDrawing days={line.place.days} icon={icon} />
-    );
+  const drawn = <Drawing line={line} icon={icon} />;
   if (!onStats) return <div className="place">{drawn}</div>;
   const label = t('row.inStats', { name });
   return (

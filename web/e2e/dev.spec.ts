@@ -117,7 +117,7 @@ test('the delete questions under the dev server: they stay open, the focus is wh
   await openView(page, 'today');
   const water = card(page, 'Water');
   await water.getByLabel('Options for Water').click();
-  await water.getByRole('button', { name: 'Delete', exact: true }).click();
+  await water.getByRole('button', { name: 'Delete…' }).click();
   await staysOpen(page);
   await expect(dialog(page).getByRole('heading', { name: 'Delete Water?' })).toBeFocused();
   await dialog(page).getByRole('button', { name: 'Continue to delete…' }).click();

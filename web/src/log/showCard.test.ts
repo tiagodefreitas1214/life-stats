@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // After a save, the focus goes to the card's control once the card is drawn, even some frames later (the first metric
-// on the welcome screen brings the tabs first); never to a choice its closed menu hides; and not to a hidden card.
+// on the welcome screen brings the tabs first); never to what opens its menu; and not to a hidden card.
 import { afterEach, expect, test, vi } from 'vitest';
 import { showCard } from './showCard';
 
 const CARD = `
   <div class="metric" id="card-walks">
-    <details class="menu"><summary>Walks</summary><div><button type="button">Edit</button></div></details>
+    <div class="words"><button type="button" class="namebtn">Walks</button></div>
+    <span class="dots"><button type="button">…</button></span>
     <div class="answer"><button type="button" aria-label="Add: Walks">Add</button></div>
   </div>`;
 

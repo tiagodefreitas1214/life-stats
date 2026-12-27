@@ -216,10 +216,10 @@ test('the bar, the choice, the menu and the sheet work with the keyboard alone',
   await page.keyboard.press('ArrowRight'); // past "Off", which can't be chosen
   await expect(page.getByRole('radio', { name: 'Week' })).toBeChecked();
 
-  const menu = page.locator('summary');
+  const menu = page.getByRole('button', { name: 'Options for Mind & learning' });
   await menu.focus();
   await page.keyboard.press('Enter');
-  const edit = page.locator('details[open]').getByRole('button', { name: 'Edit' });
+  const edit = page.locator('.menu').getByRole('button', { name: 'Edit' });
   await expect(edit).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(edit).toBeFocused();

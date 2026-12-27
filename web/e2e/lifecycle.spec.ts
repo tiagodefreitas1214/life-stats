@@ -51,7 +51,7 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
   await tab(page, 'Log');
   const card = page.locator('#card-' + energy);
   await card.getByLabel('Options for Energy').click();
-  await card.getByRole('button', { name: 'Delete' }).click();
+  await card.getByRole('button', { name: 'Delete…' }).click();
   const ask = page.getByRole('dialog', { name: 'Delete Energy?' });
   await expect(ask).toContainText('This goes, and is erased for good on');
   await expect(ask.locator('.del-list li').first()).toHaveText(/^Energy: \d+ values on \d+ days$/);
@@ -146,7 +146,7 @@ test('the delete question: Cancel and Esc delete nothing; "Archive instead" arch
   const ask = page.getByRole('dialog', { name: 'Delete Water?' });
   const openAsk = async () => {
     await card.getByLabel('Options for Water').click();
-    await card.getByRole('button', { name: 'Delete' }).click();
+    await card.getByRole('button', { name: 'Delete…' }).click();
     await expect(ask).toBeVisible();
   };
   await openAsk();
@@ -239,7 +239,7 @@ test('a metric deleted from its Settings row, from its editor and from its card:
   };
 
   await card(fromCard).getByLabel(`Options for ${fromCard}`).click();
-  await card(fromCard).getByRole('button', { name: 'Delete' }).click();
+  await card(fromCard).getByRole('button', { name: 'Delete…' }).click();
   await confirmDelete(fromCard);
 
   await card(fromEditor).getByLabel(`Options for ${fromEditor}`).click();

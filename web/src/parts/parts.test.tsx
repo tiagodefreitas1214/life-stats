@@ -11,7 +11,7 @@ import { Bar } from './Bar';
 import { Button } from './Button';
 import { Chip, Choice, Options, Switch, Tick, TickLine } from './choices';
 import { Field } from './Field';
-import { Menu } from './Menu';
+import { Menu, type MenuItem } from './Menu';
 import { RowButton, rowAsk, stepShown, TapButtons } from './RowButton';
 import { Option, Select } from './Select';
 import { Sheet } from './Sheet';
@@ -353,55 +353,97 @@ test('a bar whose lowest and highest are the same divides by nothing', () => {
 });
 
 describe('a menu', () => {
-  const pick = vi.fn(() => expect(document.activeElement?.tagName).toBe('SUMMARY'));
+  const opener = () => screen.getByRole('button', { name: 'Options for Sleep' });
+  const pick = vi.fn(() => expect(document.activeElement).toBe(opener()));
+  const items = vi.fn((): MenuItem[] => [
+    { icon: 'square-pen', text: 'Edit', onPick: pick },
+    { icon: 'trash', text: 'Delete…', danger: true, onPick: () => {} },
+  ]);
+  /** The choices of the menus that are open: none is in the page otherwise. */
+  const choices = () => [...document.querySelectorAll('.menu-items button')].map((x) => x.textContent);
   const draw = () => {
     pick.mockClear();
+    items.mockClear();
     render(
       <>
-        <Menu
-          label="Sleep: options"
-          items={[
-            { icon: 'square-pen', text: 'Edit', onPick: pick },
-            { icon: 'trash', text: 'Delete', danger: true, onPick: () => {} },
-          ]}
-        />
+        <Menu label="Options for Sleep" title={{ name: 'Sleep', own: true, line: '7 of 8 h' }} items={items} />
+        <Menu label="Options for Mood" title={{ name: 'Mood' }} items={() => []} />
         <p>Outside</p>
       </>,
     );
-    const menu = document.querySelector('details')!;
-    menu.open = true;
-    return menu;
   };
 
+  test('says whose it is, and works out its choices only once it opens', () => {
+    draw();
+    expect([choices(), items.mock.calls.length, opener().getAttribute('aria-expanded')]).toEqual([[], 0, 'false']);
+    fireEvent.click(opener());
+    const group = screen.getByRole('group', { name: 'Sleep' });
+    expect(group.querySelector('.menu-title')!.textContent).toBe('Sleep7 of 8 h');
+    expect([choices(), opener().getAttribute('aria-expanded')]).toEqual([['Edit', 'Delete…'], 'true']);
+  });
+
   test('choosing closes it and gives the focus back to its button first, for a dialog to return to', () => {
-    const menu = draw();
+    draw();
+    fireEvent.click(opener());
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(pick).toHaveBeenCalledOnce();
-    expect(menu.open).toBe(false);
+    expect(choices()).toEqual([]);
   });
 
-  test('Escape closes it, and so does a press outside; one inside doesn’t', () => {
-    const menu = draw();
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Edit' }), { key: 'Escape' });
-    expect([menu.open, document.activeElement?.tagName]).toEqual([false, 'SUMMARY']);
-    menu.open = true;
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Edit' }));
-    expect(menu.open).toBe(true);
-    fireEvent.pointerDown(screen.getByText('Outside'));
-    expect(menu.open).toBe(false);
+  test('its button, Escape, a press outside, the focus elsewhere and another menu all take it out of the page', () => {
+    draw();
+    const inside = () => screen.getByRole('button', { name: 'Edit' });
+    const ways: [string, () => void][] = [
+      ['its button', () => fireEvent.click(opener())],
+      ['Escape', () => fireEvent.keyDown(inside(), { key: 'Escape' })],
+      ['a press outside', () => fireEvent.pointerDown(screen.getByText('Outside'))],
+      ['the focus elsewhere', () => fireEvent.focusIn(screen.getByRole('button', { name: 'Options for Mood' }))],
+      ['another menu', () => fireEvent.click(screen.getByRole('button', { name: 'Options for Mood' }))],
+    ];
+    for (const [way, close] of ways) {
+      fireEvent.click(opener());
+      fireEvent.pointerDown(inside());
+      fireEvent.focusIn(inside());
+      expect(choices(), way).toEqual(['Edit', 'Delete…']);
+      close();
+      expect(choices(), way).toEqual([]);
+      if (way === 'Escape') expect(document.activeElement).toBe(opener());
+    }
   });
 
-  // A window 768 px high (jsdom's) and a menu of 300 px, its button's top at each height.
+  test('Escape closes the menu alone: nothing around it hears it', () => {
+    draw();
+    const heard = vi.fn();
+    document.addEventListener('keydown', heard);
+    fireEvent.click(opener());
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect([choices(), heard.mock.calls.length]).toEqual([[], 0]);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(heard).toHaveBeenCalledOnce();
+    document.removeEventListener('keydown', heard);
+  });
+
+  // A window 1024 by 768 px (jsdom's) and a menu of 260 by 300 px, its button at each place.
   test.each([
-    [100, false, 768 - 144 - 6],
-    [600, true, 600 - 6],
-  ])('its button at %i px: upwards %s, never higher than the room there is', (top, up, room) => {
-    const menu = draw();
-    const items = menu.querySelector<HTMLElement>('.menu-items')!;
-    Object.defineProperty(items, 'offsetHeight', { value: 300 });
-    menu.querySelector('summary')!.getBoundingClientRect = () => new DOMRect(0, top, 44, 44);
-    fireEvent(menu, new Event('toggle'));
-    expect([menu.hasAttribute('data-up'), items.style.maxHeight]).toEqual([up, `${room}px`]);
+    { at: [500, 100], up: false, room: 768 - 144 - 6, top: 150, left: 284 },
+    { at: [500, 600], up: true, room: 600 - 6, top: 294, left: 284 },
+    { at: [10, 100], up: false, room: 768 - 144 - 6, top: 150, left: 8 },
+  ])('its button at $at: upwards $up, inside the window, never higher than the room there is', (p) => {
+    const size = { offsetHeight: 300, offsetWidth: 260 };
+    for (const [key, value] of Object.entries(size))
+      vi.spyOn(HTMLElement.prototype, key as keyof typeof size, 'get').mockReturnValue(value);
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024);
+    draw();
+    for (const el of [opener(), opener().parentElement!])
+      el.getBoundingClientRect = () => new DOMRect(p.at[0], p.at[1], 44, 44);
+    fireEvent.click(opener());
+    const { style, dataset } = document.querySelector<HTMLElement>('.menu-items')!;
+    expect(['up' in dataset, style.maxHeight, style.top, style.left]).toEqual([
+      p.up,
+      `${p.room}px`,
+      `${p.top}px`,
+      `${p.left}px`,
+    ]);
   });
 });
 

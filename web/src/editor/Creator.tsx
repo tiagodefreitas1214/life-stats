@@ -52,6 +52,7 @@ import { SaveScreen, type Blocker, type Said } from './SaveScreen';
 import { categoryOf, issueText, say } from './say';
 import { changedLines } from './entries';
 import { goalPreview } from './goalPreview';
+import { CategorySheet } from './CategorySheet';
 import { DeleteDialog } from './DeleteDialog';
 import { PauseDialog } from './PauseDialog';
 import { askDelete, bringBack, changeNow } from './lifecycle';
@@ -61,13 +62,14 @@ const NO_LOG: MetricLog = new Map();
 const SCREENS: readonly Screen[] = [1, 2, 3, 4];
 
 /**
- * Draws the creator, the editor, a metric's History, or the questions of a delete or a pause, while it is open; each
- * opening starts a new form.
+ * Draws the creator, the editor, a metric's History, a category's name and colour, or the questions of a delete or a
+ * pause, while it is open; each opening starts a new form.
  */
 export function EditorHost() {
   const s = useSyncExternalStore(subscribeEditor, getEditorState);
   if (s.deleting) return <DeleteDialog key={s.opens} open={s.deleting} />;
   if (s.pausing) return <PauseDialog key={s.opens} open={s.pausing} />;
+  if (s.naming) return <CategorySheet key={s.opens} id={s.naming} />;
   const shown = s.history ? DEFS?.metrics.find((d) => d.metric.id === s.history!.id) : undefined;
   if (s.history && shown) return <History key={s.opens} open={s.history} def={shown} />;
   if (!s.open) return null;
@@ -80,6 +82,7 @@ export function EditorHost() {
       key={s.opens}
       name={s.name}
       template={s.editing ? null : (templateOf(s.template) ?? null)}
+      category={s.category}
       editing={s.editing && def ? { ...s.editing, def } : null}
     />
   );
@@ -108,23 +111,32 @@ function problemsOf(form: Form, problems: readonly Problem[], issues: readonly I
 function Creator({
   name,
   template,
+  category,
   editing,
 }: {
   name: string;
   /** Opened filled in from a template (the welcome screen's), on its last screen. */
   template: Template | null;
+  /** The category whose menu opened it, null being "Other": it wins over a template's group. */
+  category?: string | null;
   editing: (Editing & { def: MetricDef }) | null;
 }) {
   useStore(); // the categories and the other metrics can change while it is open
   const today = todayOf();
   // Editing: the metric as it was when the editor opened, which the edit is planned against.
   const [before] = useState(() => editing?.def ?? null);
+  const filledFrom = (tpl: Template) =>
+    formOfTemplate(
+      tpl,
+      today,
+      category === undefined ? groupCategory(tpl.group, DEFS?.categories ?? []) : { id: category, made: null },
+    );
   const [form, setForm] = useState(() =>
     before
       ? formOfDraft(draftOf(before), today)
       : template
-        ? formOfTemplate(template, today, groupCategory(template.group, DEFS?.categories ?? []))
-        : newForm(name, today),
+        ? filledFrom(template)
+        : { ...newForm(name, today), categoryId: category ?? null },
   );
   const [choices, setChoices] = useState<EditChoices>({ from: today });
   const [touched, setTouched] = useState(!!template);
@@ -268,12 +280,12 @@ function Creator({
   };
 
   /**
-   * A template chosen on screen 1 (step 5.13a): every screen filled in from it, in its group's category, and screen 4
-   * open to look it over and save. Work on the other screens is asked about first.
+   * A template chosen on screen 1 (step 5.13a): every screen filled in from it, in its group's category or the one whose
+   * menu opened the creator, and screen 4 open to look it over and save. Work on the other screens is asked about first.
    */
   const fromTemplate = (tpl: Template) => {
     if (touched && reached > 1 && !window.confirm(t('editor.discard'))) return;
-    setForm(formOfTemplate(tpl, today, groupCategory(tpl.group, DEFS?.categories ?? [])));
+    setForm(filledFrom(tpl));
     setTouched(true);
     setChecked(new Set());
     setFailed('');

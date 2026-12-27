@@ -128,9 +128,10 @@ export const rowSays = (page: Page, name: string): Locator =>
 
 /** The menu of the open day on the Log, opened. */
 export async function dayMenu(page: Page): Promise<Locator> {
-  const menu = page.locator('.dayhead details');
-  if (!(await menu.evaluate((d) => (d as HTMLDetailsElement).open))) await menu.locator('summary').click();
-  await expect(menu.getByRole('button').first()).toBeVisible(); // it opens over a few frames: what it holds counts then
+  const menu = page.locator('.dayhead .menu');
+  const opener = menu.getByLabel('Options for this day');
+  if ((await opener.getAttribute('aria-expanded')) === 'false') await opener.click();
+  await expect(menu.locator('.menu-items')).toBeVisible();
   return menu;
 }
 
