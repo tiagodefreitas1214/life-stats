@@ -14,6 +14,7 @@ import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
 import type { TestDefs } from '../testing/definitions';
 import { memoryRepository, seedStore } from '../testing/fixtures';
+import { answering } from '../testing/questions';
 import { box, finish, lineOf, openRow, says } from '../testing/rows';
 import { LogView } from './LogView';
 import { flushSave, loadDay, setDayUi } from './session';
@@ -39,8 +40,8 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList); // jsdom has none: less motion
   registerNav({ showView: vi.fn(), saveHash: () => {} });
-  setDayUi({ confirm: () => true, present: (apply) => apply() });
-  window.confirm = () => true;
+  setDayUi({ present: (apply) => apply() });
+  answering();
 });
 
 afterEach(async () => {

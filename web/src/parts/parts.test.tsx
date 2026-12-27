@@ -271,8 +271,8 @@ test('a list is a real select: its options in their groups, each with its sign, 
   expect(change).toHaveBeenCalledExactlyOnceWith('');
 });
 
-test('no list, no tick and no calendar of the page is the browser’s own: each is one of these parts', () => {
-  const code = import.meta.glob<string>(['../**/*.tsx', '!../**/*.test.tsx', '!../testing/**'], {
+test('no list, tick, calendar or question of the page is the browser’s own: each is one of these parts', () => {
+  const code = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../testing/**'], {
     query: '?raw',
     import: 'default',
     eager: true,
@@ -282,6 +282,8 @@ test('no list, no tick and no calendar of the page is the browser’s own: each 
       const bare = text.replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
       // No part draws the browser's calendar either: ours is Calendar.tsx.
       if (/type="(date|month|week|datetime-local)"/.test(bare)) return true;
+      // Nor its questions: ours is QuestionSheet.tsx. Only closing the window or the tab keeps the browser's.
+      if (/(?<![\w.])(window\.|globalThis\.)?(confirm|alert|prompt)\(/.test(bare)) return true;
       return !file.startsWith('./') && /<(select|option)\b|type="checkbox"/.test(bare);
     })
     .map(([file]) => file);

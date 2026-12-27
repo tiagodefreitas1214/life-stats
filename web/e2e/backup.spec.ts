@@ -1,7 +1,7 @@
 // Your data, end to end on the demo (step 4.6): the exports download, the warning that they are not encrypted is
 // there, an export imports back in place of the demo after a yes, and a log of the user's own is never overwritten.
 import type { Download, Page } from '@playwright/test';
-import { expect, openView, test } from './fixtures';
+import { answer, expect, openView, question, test } from './fixtures';
 
 interface Exported {
   format: string;
@@ -70,16 +70,9 @@ test('an export imports back in place of the demo after a yes, and exports as th
   const json = await exportFile(page, 'Everything (JSON)');
   const before = JSON.parse(json.text) as Exported;
 
-  const asked: string[] = [];
-  page.once('dialog', (dialog) => {
-    asked.push(dialog.message());
-    void dialog.accept();
-  });
-  await Promise.all([
-    page.waitForEvent('load'),
-    page.getByLabel('Choose an export…').setInputFiles((await json.download.path())!),
-  ]);
-  expect(asked).toEqual(["Replace the demo with this export? The demo's made-up days are deleted."]);
+  await page.getByLabel('Choose an export…').setInputFiles((await json.download.path())!);
+  await expect(question(page)).toContainText('Replace the demo?');
+  await Promise.all([page.waitForEvent('load'), answer(page, 'Replace the demo')]);
 
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   const after = await everything(page);
@@ -89,19 +82,17 @@ test('an export imports back in place of the demo after a yes, and exports as th
 test("once the app holds the user's own log, an import never overwrites it", async ({ page }) => {
   await openView(page, 'settings');
   const mine = { ...(await everything(page)), origin: 'user' };
-  page.once('dialog', (dialog) => void dialog.accept());
-  await Promise.all([page.waitForEvent('load'), chooseText(page, JSON.stringify(mine))]);
+  await chooseText(page, JSON.stringify(mine));
+  await Promise.all([page.waitForEvent('load'), answer(page, 'Replace the demo')]);
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   expect((await everything(page)).origin).toBe('user');
 
   // Nobody is asked: the import is refused outright, and the log is as it was.
-  page.on('dialog', (dialog) => {
-    throw new Error('asked: ' + dialog.message());
-  });
   await chooseText(page, JSON.stringify({ ...mine, origin: 'demo' }));
   await expect(page.locator('#settings-status')).toHaveText(
     'Not imported: this app already holds your own log, and an import never overwrites it.',
   );
+  await expect(question(page)).toHaveCount(0);
   await page.reload();
   const still = await everything(page);
   expect({ ...still, exported_at: '' }).toEqual({ ...mine, exported_at: '' });

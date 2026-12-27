@@ -28,6 +28,9 @@ import { SaveStatus } from './log/SaveStatus';
 import { setFillOpen } from './missing/panel';
 import { useWide } from './components/useWide';
 import { registerNav, type Showing, type ShowView } from './nav';
+import { ask } from './parts/ask';
+import { isAsking, onceAnswered, stayedUnder } from './parts/over';
+import { Questions } from './parts/QuestionSheet';
 import type { Repository } from './repository/types';
 import { SettingsView } from './settings/SettingsView';
 import { DemoLine } from './shell/DemoLine';
@@ -75,16 +78,18 @@ export function App({ repo }: { repo: Repository }) {
   /**
    * Switch tabs. What the new tab reads is saved and loaded first, so it fades in complete. A tab takes the place of the
    * last one in the browser's history; only a ring on the Log makes a step of its own (`from`), and Back undoes it
-   * (`back`).
+   * (`back`). While a question is open, nothing behind it changes: a tab pressed just before it opened stays closed.
    */
   const showView = useCallback(
     async (to: string, { animate = true, from, back }: Showing = {}) => {
       const v = isView(to) ? to : 'today';
+      if (isAsking()) return;
       if (v !== 'today') {
         closeRow();
         await flushSave(); // these views read saved data; each save is in the store already
       } else if (back) await goDay(back.day);
       const show = () => {
+        if (isAsking()) return;
         if (from) {
           history.scrollRestoration = 'manual'; // the page goes back to its place itself, once the Log is drawn
           history.replaceState(stateOf(from), '');
@@ -131,7 +136,7 @@ export function App({ repo }: { repo: Repository }) {
       startStatsPlace(at);
       startCorr(at);
       setDayUi({
-        confirm: (question) => window.confirm(question),
+        ask,
         present: (apply, direction) => transition(() => flushSync(apply), [direction]),
         unsaved: sayUnsaved,
         cleared: sayCleared,
@@ -171,6 +176,7 @@ export function App({ repo }: { repo: Repository }) {
       </main>
       <EditorHost />
       <NoticeBar />
+      <Questions />
     </>
   );
 }
@@ -183,7 +189,7 @@ function keepUnsavedWork(openView: () => View) {
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      if (openView() !== 'today' || getEditorState().open) return;
+      if (openView() !== 'today' || getEditorState().open || isAsking()) return;
       keepRow();
       void flushSave();
     }
@@ -202,10 +208,11 @@ function keepUnsavedWork(openView: () => View) {
 /**
  * Back and Forward, also the phone's: the view of the address they go to, with its range and metrics, and the Log at the
  * day and the place it was left. The day kept with the Log follows the one open, so going forward and back again is right
- * too.
+ * too. With a sheet or a question open they only close it, as Escape does.
  */
 function followTheHistory(openView: () => View, showView: ShowView) {
   window.addEventListener('popstate', (e) => {
+    if (stayedUnder()) return;
     const at = readHash(location.hash);
     if (asksToFill(location.hash)) setFillOpen(true);
     if (at.view === 'stats') {
@@ -221,14 +228,16 @@ function followTheHistory(openView: () => View, showView: ShowView) {
   });
 }
 
-/** If the page stays open past midnight (well, past 4 am), move on to the new day. */
+/** If the page stays open past midnight (well, past 4 am), move on to the new day: once an open question is answered. */
 function followTheDay() {
   let lastToday = today();
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+  const follow = () => {
     const now = today();
     if (now === lastToday) return;
     newDayStarted(lastToday, now);
     lastToday = now;
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') onceAnswered(follow);
   });
 }

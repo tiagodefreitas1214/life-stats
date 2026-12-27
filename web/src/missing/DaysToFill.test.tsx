@@ -39,7 +39,7 @@ beforeEach(() => {
   repo = memoryRepository(DEFS, [], define);
   seed('2026-12-05', '2026-12-06');
   registerNav({ showView: vi.fn(), saveHash: () => {} });
-  setDayUi({ confirm: () => true, present: (apply) => apply() });
+  setDayUi({ present: (apply) => apply() });
   setFillOpen(false);
   closeNotice();
 });

@@ -59,7 +59,7 @@ test('the demo, then "Start my own": one question, and the welcome screen again'
   await expect(page.locator('[id^="card-"]').first()).toBeVisible();
 
   await line.getByRole('button', { name: 'Start my own' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Start your own log?' });
+  const dialog = page.getByRole('alertdialog', { name: 'Start your own log?' });
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   await expect(line).toBeVisible();

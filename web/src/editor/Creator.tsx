@@ -23,7 +23,9 @@ import { templateOf, type Template } from '../templates/templates';
 import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
+import { ask, type Question } from '../parts/ask';
 import { isDay } from '../parts/readDate';
+import { useOver } from '../parts/useOver';
 import { newCategoryIssues } from '../repository/categories';
 import { draftOf, fieldsChanged, MetricRefused } from '../repository/edit';
 import type { EditChoices } from '../repository/types';
@@ -31,7 +33,7 @@ import { useStore } from '../useStore';
 import { AnswerScreen } from './AnswerScreen';
 import { effectsOf, isDated, type Effect } from './effects';
 import { inputId, NotesContext, type Problems } from './fields';
-import { useModal } from '../components/useModal';
+import { closesWith, useModal } from '../components/useModal';
 import { showCard } from '../log/showCard';
 import {
   draftOfForm,
@@ -88,6 +90,14 @@ export function EditorHost() {
     />
   );
 }
+
+/** Closing with something typed. */
+const discardTyped = (): Question => ({
+  title: t('editor.discard.title'),
+  text: t('editor.discard.text'),
+  action: t('editor.discard.action'),
+  safe: t('editor.discard.keep'),
+});
 
 /** The sentences of what an edit will do, at their fields. */
 function notesOf(effects: readonly Effect[]): Map<string, string[]> {
@@ -231,10 +241,19 @@ function Creator({
   const next = () => {
     if (check(screen) && screen < 4) go((screen + 1) as Screen);
   };
-  const close = () => {
-    if (touched && !window.confirm(t('editor.discard'))) return;
-    closeEditor();
+  /** Whether what was typed may go: at once when there is nothing, else asked. Not while it is being saved. */
+  const mayDiscard = async (question = discardTyped()): Promise<boolean> => {
+    if (saving) return false;
+    if (!touched) return true;
+    const { opens } = getEditorState();
+    const yes = await ask(question);
+    // Only the form that was asked about.
+    return yes && getEditorState().open && getEditorState().opens === opens;
   };
+  const close = async () => {
+    if (await mayDiscard()) closeEditor();
+  };
+  useOver(() => void close());
   const save = async () => {
     setChecked(new Set(SCREENS));
     const firstBad = SCREENS.find((n) => onScreen(n).length);
@@ -264,18 +283,25 @@ function Creator({
    * Archive or delete the metric being edited (step 5.14a), as its card's menu and its Settings row do: with changes
    * not saved, it asks first whether to leave them. The editor closes; Delete then asks its own questions.
    */
-  const lifecycle = (action: 'archive' | 'delete') => {
+  const lifecycle = async (action: 'archive' | 'delete') => {
     if (!before) return;
     const shown = asShown(before, language());
     const name = shown.metric.name;
-    if (touched && !window.confirm(t('editor.save.' + action + 'Unsaved', { name }))) return;
+    const question = {
+      title: t('editor.save.unsavedTitle'),
+      text: t('editor.save.unsavedText', { name }),
+      names: [name],
+      action: t('editor.save.' + action + 'Unsaved'),
+      safe: t('editor.discard.keep'),
+    };
+    if (!(await mayDiscard(question))) return;
     closeEditor();
     if (action === 'archive') void changeNow(shown, 'archive', { focus: true });
     else void askDelete({ metric: before.metric.id });
   };
   /** Open a metric already yours in the editor; one archived or deleted is brought back first, with its values. */
-  const openExisting = (def: MetricDef) => {
-    if (touched && !window.confirm(t('editor.discard'))) return;
+  const openExisting = async (def: MetricDef) => {
+    if (!(await mayDiscard())) return;
     bringBack(def)
       .then(() => openEditor(def.metric.id))
       .catch((e: unknown) =>
@@ -287,8 +313,8 @@ function Creator({
    * A template chosen on screen 1 (step 5.13a): every screen filled in from it, in its group's category or the one whose
    * menu opened the creator, and screen 4 open to look it over and save. Work on the other screens is asked about first.
    */
-  const fromTemplate = (tpl: Template) => {
-    if (touched && reached > 1 && !window.confirm(t('editor.discard'))) return;
+  const fromTemplate = async (tpl: Template) => {
+    if (reached > 1 && !(await mayDiscard())) return;
     setForm(filledFrom(tpl));
     setTouched(true);
     setChecked(new Set());
@@ -316,20 +342,7 @@ function Creator({
   const notes = notesOf(effects);
 
   return (
-    <dialog
-      ref={dialog}
-      className="editor"
-      aria-labelledby="ed-heading"
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-      onClose={(e) => {
-        // Development's StrictMode opens the dialog, closes it and opens it again: the first close's event arrives
-        // once it is open again, and must not close it.
-        if (!e.currentTarget.open && getEditorState().open) closeEditor();
-      }}
-    >
+    <dialog ref={dialog} className="editor" aria-labelledby="ed-heading" {...closesWith(() => void close())}>
       <div className="ed-top">
         <button
           className="iconbtn"
@@ -344,7 +357,7 @@ function Creator({
           <span data-user-text={form.name.trim() ? true : undefined}>{title}</span>
           <span className="hint">{t('editor.of', { n: screen, count: 4 })}</span>
         </div>
-        <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={close}>
+        <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={() => void close()}>
           <UiIcon name="x" />
         </button>
       </div>
@@ -372,8 +385,8 @@ function Creator({
           {screen === 1 ? (
             <NameScreen
               {...props}
-              onOpen={openExisting}
-              onTemplate={before ? undefined : fromTemplate}
+              onOpen={(def) => void openExisting(def)}
+              onTemplate={before ? undefined : (tpl) => void fromTemplate(tpl)}
               self={before?.metric.id}
             />
           ) : null}
@@ -384,7 +397,7 @@ function Creator({
               {...props}
               def={preview?.def ? asShown(preview.def, language()) : null}
               self={before?.metric.id ?? null}
-              onLifecycle={before && before.metric.state === 'active' ? lifecycle : null}
+              onLifecycle={before && before.metric.state === 'active' ? (action) => void lifecycle(action) : null}
               warnings={(preview?.warnings ?? []).map(issueText)}
               blockers={blockers}
               onGo={go}

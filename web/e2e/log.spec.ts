@@ -3,6 +3,7 @@
 // changes. Values are compared with what the day held before, since
 // other tests change the same demo log.
 import {
+  answer,
   dayMenu,
   expect,
   finger,
@@ -100,8 +101,8 @@ test('deleting a day empties it', async ({ page }) => {
   await expect(page.locator('#day-eyebrow')).toHaveText(/days ago$/);
   await addCoffee(page, 1); // so the day surely holds something
 
-  page.once('dialog', (dialog) => void dialog.accept());
   await (await dayMenu(page)).getByRole('button', { name: 'Delete this day' }).click();
+  await answer(page, 'Delete');
   await expect(page.getByRole('status')).toHaveText('Deleted');
   await expect((await dayMenu(page)).getByRole('button', { name: 'Delete this day' })).toHaveCount(0);
 

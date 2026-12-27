@@ -7,6 +7,7 @@ import { dataFiles, download, fileName, type FileKind } from '../backup/files';
 import { readBackup } from '../backup/import';
 import { repository, today } from '../data';
 import { t } from '../i18n';
+import { ask } from '../parts/ask';
 import { tagLabel } from '../timeline/tags';
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -39,7 +40,14 @@ export async function importChosen(file: File, onStatus: (text: string) => void,
     const backup = readBackup(await file.text());
     const target = await dataFiles().target();
     if (target === 'user') return onStatus(t('backup.import.refused'));
-    if (target === 'demo' && !window.confirm(t('backup.import.replaceDemo'))) return onStatus('');
+    const yes =
+      target !== 'demo' ||
+      (await ask({
+        title: t('backup.import.replaceTitle'),
+        text: t('backup.import.replaceText'),
+        action: t('backup.import.replace'),
+      }));
+    if (!yes) return onStatus('');
     onStatus(t('backup.import.importing'));
     await dataFiles().import(backup, target === 'demo');
     onStatus(t('backup.import.done'));

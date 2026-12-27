@@ -3,6 +3,7 @@
 // and every other way of closing it says what wasn't.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loggedDay, setDefinitions } from '../data';
+import { answer, ask, getQuestion } from '../parts/ask';
 import type { MemoryRepository } from '../repository/memory';
 import type { Answer, Cleared, LoggedDay, Repository } from '../repository/types';
 import { logged, memoryRepository, seedStore, versionOf, type EditableRows } from '../testing/fixtures';
@@ -26,11 +27,12 @@ import {
   setValue,
   tapMetric,
   undoClear,
+  type DayUi,
   type Unsaved,
 } from './session';
 
 let repo: MemoryRepository;
-const confirm = vi.fn<(question: string) => boolean>(() => true);
+const asked = vi.fn<DayUi['ask']>();
 const directions: string[] = [];
 /** What the page was told: rows closed with a change, and answers cleared. */
 const lost: Unsaved[] = [];
@@ -45,13 +47,13 @@ beforeEach(async () => {
   repo = memoryRepository();
   await repo.saveValues('2026-12-07', { [id('sleep')]: n(7) });
   seedStore({ log: await repo.getLog(), repository: repo });
-  confirm.mockClear();
-  confirm.mockReturnValue(true);
+  asked.mockReset();
+  asked.mockResolvedValue(true);
   directions.length = lost.length = cleared.length = 0;
   setDayUi({
     unsaved: (x) => void lost.push(x),
     cleared: (what, said) => void cleared.push([what, said]),
-    confirm,
+    ask: asked,
     present: (apply, direction) => {
       directions.push(direction);
       apply();
@@ -136,7 +138,7 @@ test('deleting a day asks first, drops what isn’t being written yet, and empti
   setValue(id('sleep'), n(6)); // being written already
   setValue(id('gym'), n(1));
   await deleteDay();
-  expect(confirm).toHaveBeenCalledWith('Delete everything logged for Monday, 7 December 2026?');
+  expect(asked.mock.calls[0]?.[0]).toMatchObject({ title: 'Delete this day?', action: 'Delete' });
   expect(save).toHaveBeenCalledTimes(1);
   expect(await repo.getLog()).toEqual([]);
   expect(loggedDay('2026-12-07')).toBeUndefined();
@@ -156,7 +158,7 @@ test('deleting a day keeps, in the store too, the value of a metric the Log no l
 
 test('saying no to deleting changes nothing; a delete that fails keeps the changes', async () => {
   loadDay('2026-12-07');
-  confirm.mockReturnValueOnce(false);
+  asked.mockResolvedValueOnce(false);
   await deleteDay();
   expect(await repo.getLog()).toHaveLength(1);
 
@@ -188,14 +190,66 @@ test('when the open day cannot be saved, moving away asks; keeping the changes s
   vi.spyOn(repo, 'saveValues').mockRejectedValue(new Error('offline'));
   setValue(id('sleep'), n(9));
   await flushSave();
-  confirm.mockReturnValueOnce(false);
+  asked.mockResolvedValueOnce(false);
   expect(await goDay('2026-12-07')).toBe(false);
-  expect(confirm).toHaveBeenCalledWith("Changes for Tuesday, 8 December 2026 couldn't be saved. Discard them?");
+  expect(asked).toHaveBeenCalledWith({
+    title: 'Discard what isn’t saved?',
+    text: 'Your answers for Tuesday, 8 December 2026 couldn’t be saved. If you open another day now, they are lost.',
+    action: 'Discard',
+    safe: 'Stay on this day',
+  });
   expect(getDayState()).toMatchObject({ day: '2026-12-08', draft: { [id('sleep')]: n(9) } });
 
   expect(await goDay('2026-12-07')).toBe(true); // this time they are thrown away
   expect(getDayState()).toMatchObject({ day: '2026-12-07', writes: [], draft: {} });
   vi.mocked(repo.saveValues).mockRestore();
+});
+
+test('two quick presses ask once, and the first answer decides', async () => {
+  vi.spyOn(repo, 'saveValues').mockRejectedValue(new Error('offline'));
+  setValue(id('sleep'), n(9));
+  await flushSave();
+  setDayUi({ ask });
+  const moves = [goDay('2026-12-07'), goDay('2026-12-06')];
+  await vi.advanceTimersByTimeAsync(0);
+  expect(getQuestion()?.title).toBe('Discard what isn’t saved?');
+  answer(true);
+  expect(await Promise.all(moves)).toEqual([true, false]);
+  expect(getQuestion()).toBeNull();
+  expect(getDayState()).toMatchObject({ day: '2026-12-07', writes: [] });
+});
+
+test('a move that was waiting to save when a question opened leaves the day as it is', async () => {
+  let finish: (saved: LoggedDay | null) => void = () => {};
+  vi.spyOn(repo as Repository, 'saveValues').mockImplementationOnce(
+    () => new Promise<LoggedDay | null>((resolve) => (finish = resolve)),
+  );
+  loadDay('2026-12-07');
+  setDayUi({ ask });
+  setValue(id('gym'), n(1));
+  const move = goDay('2026-12-08');
+  const gone = deleteDay();
+  expect(getQuestion()?.title).toBe('Delete this day?');
+  finish(logged('2026-12-07', { sleep: 7, gym: 1 }));
+  expect(await move).toBe(false);
+  expect(getDayState().day).toBe('2026-12-07');
+  answer(true);
+  await gone;
+  // The day asked about, and no other.
+  expect(getDayState()).toMatchObject({ day: '2026-12-07', status: { kind: 'deleted' } });
+  expect(held('2026-12-07', 'sleep')).toBeUndefined();
+});
+
+test('an answer given once another day is open does nothing', async () => {
+  loadDay('2026-12-07');
+  let say: (yes: boolean) => void = () => {};
+  asked.mockImplementationOnce(() => new Promise((resolve) => (say = resolve)));
+  const gone = deleteDay();
+  loadDay('2026-12-08');
+  say(true);
+  await gone;
+  expect(held('2026-12-07', 'sleep')).toBe(7);
+  expect(getDayState().day).toBe('2026-12-08');
 });
 
 test('a new day opens by itself when the page stayed open on the old one with nothing left to store', async () => {
@@ -479,7 +533,7 @@ describe('a metric counted with +1', () => {
     repo.tap = () => Promise.reject(new Error('the disk is full'));
     tapMetric(id('coffee'));
     await vi.waitFor(() => expect(getDayState().status.kind).toBe('failed'));
-    confirm.mockReturnValueOnce(false);
+    asked.mockResolvedValueOnce(false);
     expect(await goDay('2026-12-07')).toBe(false);
     expect(getDayState()).toMatchObject({ day: '2026-12-08', writes: [{ kind: 'tap' }] });
     expect(await goDay('2026-12-07')).toBe(true);

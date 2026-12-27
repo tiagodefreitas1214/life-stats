@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { events, repository, setEvents, today } from '../data';
 import { t } from '../i18n';
+import { ask } from '../parts/ask';
 import { DateBox } from '../parts/DateField';
 import type { TimelineEvent } from '../repository/types';
 import { fmtDate } from '../util';
@@ -16,7 +17,13 @@ export function EventCard({ ev, onProblem }: { ev: TimelineEvent; onProblem: (te
 
   async function remove() {
     const name = ev.title || fmtDate(ev.day, { day: 'numeric', month: 'long', year: 'numeric' });
-    if (!confirm(t('timeline.confirmDelete', { name }))) return;
+    const yes = await ask({
+      title: t('timeline.deleteTitle'),
+      text: t('timeline.deleteText', { name }),
+      names: ev.title ? [ev.title] : [],
+      action: t('common.delete'),
+    });
+    if (!yes) return;
     try {
       await repository().deleteEvent(ev.id);
       setEvents(events.filter((x) => x.id !== ev.id));

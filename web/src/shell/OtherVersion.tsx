@@ -1,10 +1,10 @@
 // What the page shows instead of itself when its database was made for another schema version and holds the user's own
 // data (session 2 of the Redesign): that nothing was changed, a copy of everything to keep, the demo (in memory, so the
 // data stays as it is) and "Start from zero", which asks twice. What each one does is main.tsx's, passed in.
-import { useEffect, useRef, useState } from 'react';
-import { useModal } from '../components/useModal';
+import { useState } from 'react';
 import { t } from '../i18n';
 import { Button } from '../parts/Button';
+import { QuestionSheet } from '../parts/QuestionSheet';
 import { Header } from './Header';
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -99,15 +99,9 @@ function StartAgain({
   startAgain: () => Promise<void>;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [step, setStep] = useState<1 | 2>(1);
+  const [second, setSecond] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-
-  useModal(dialog, heading);
-  // The second question takes the focus as the first did: a press meant for the first never answers it.
-  useEffect(() => heading.current?.focus(), [step]);
 
   async function start() {
     setBusy(true);
@@ -119,50 +113,43 @@ function StartAgain({
     }
   }
 
-  return (
-    <dialog
-      ref={dialog}
-      className="editor asking"
-      aria-labelledby="start-again"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) onClose();
-      }}
-    >
-      <div className="ed-body">
-        <h2 id="start-again" ref={heading} tabIndex={-1}>
-          {t(step === 1 ? 'otherVersion.first' : 'otherVersion.second')}
-        </h2>
-        {step === 1 ? (
-          <p>{t('otherVersion.firstText')}</p>
-        ) : (
-          <>
-            <p role="status">
-              {copying.saved ? t('otherVersion.secondSaved', { file: copying.saved }) : t('otherVersion.secondUnsaved')}
-            </p>
-            <CopyBox
-              text={t(copying.saved ? 'otherVersion.copyAgain' : 'otherVersion.copyNow')}
-              said={copying.failed}
-              copying={copying}
-            />
-          </>
-        )}
-        {problem ? <p role="alert">{problem}</p> : null}
-      </div>
-      <div className="ed-foot">
-        <Button disabled={busy} onClick={onClose}>
-          {t('common.cancel')}
-        </Button>
-        {step === 1 ? (
-          <Button key="first" kind="main" onClick={() => setStep(2)}>
+  if (!second)
+    return (
+      <QuestionSheet
+        key="first"
+        title={t('otherVersion.first')}
+        onSafe={onClose}
+        action={
+          <Button kind="main" onClick={() => setSecond(true)}>
             {t('otherVersion.continue')}
           </Button>
-        ) : (
-          <Button key="second" kind="danger" saving={busy} onClick={() => void start()}>
-            {t('otherVersion.confirm')}
-          </Button>
-        )}
-      </div>
-    </dialog>
+        }
+      >
+        <p>{t('otherVersion.firstText')}</p>
+      </QuestionSheet>
+    );
+  // A sheet of its own, with the focus on its safe button: a press meant for the first one never answers it.
+  return (
+    <QuestionSheet
+      key="second"
+      title={t('otherVersion.second')}
+      onSafe={onClose}
+      busy={busy}
+      action={
+        <Button kind="danger" saving={busy} onClick={() => void start()}>
+          {t('otherVersion.confirm')}
+        </Button>
+      }
+    >
+      <p role="status">
+        {copying.saved ? t('otherVersion.secondSaved', { file: copying.saved }) : t('otherVersion.secondUnsaved')}
+      </p>
+      <CopyBox
+        text={t(copying.saved ? 'otherVersion.copyAgain' : 'otherVersion.copyNow')}
+        said={copying.failed}
+        copying={copying}
+      />
+      {problem ? <p role="alert">{problem}</p> : null}
+    </QuestionSheet>
   );
 }

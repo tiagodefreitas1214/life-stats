@@ -28,7 +28,7 @@ beforeEach(() => {
   window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList);
   seedStore({ ...statsLog(), define: icons });
   registerNav({ showView: vi.fn(), saveHash: () => {} });
-  setDayUi({ confirm: () => true, present: (apply) => apply() });
+  setDayUi({ present: (apply) => apply() });
 });
 
 /** The icon drawn in the element that holds a metric's name, if any; that element must be there. */

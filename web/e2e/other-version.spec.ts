@@ -8,7 +8,7 @@ import { expect, openTab, test } from './fixtures';
 
 test.use({ demoDays: null });
 
-const dialog = (page: Page) => page.getByRole('dialog');
+const dialog = (page: Page) => page.getByRole('alertdialog');
 const older = (page: Page) => page.getByRole('heading', { name: 'Your data is from an earlier version' });
 
 /** Put it in this browser from a page that opens no database of its own (parts.html), then open the app. */

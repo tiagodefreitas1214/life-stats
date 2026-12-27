@@ -6035,8 +6035,8 @@ form.ed-body .del-actions {
   color: var(--on-main);
 }
 
-/* A question about everything there is ("Start your own log?"): what happens, a copy to save first in a box of its own,
-   and two buttons of the same size. */
+/* The screen for data of another version: what happens, a copy to save first in a box of its own, and two buttons of the
+   same size. */
 .surface.otherversion {
   width: min(540px, 100%);
   margin: 24px auto;
@@ -6047,14 +6047,6 @@ form.ed-body .del-actions {
   flex: 1 1 100%;
   text-align: center;
 }
-dialog.asking {
-  width: min(540px, calc(100vw - 32px));
-  height: fit-content;
-  max-height: calc(100dvh - 32px);
-  margin: auto;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-sheet);
-}
 .asking :is(h2, p) {
   margin: 0;
 }
@@ -6063,9 +6055,6 @@ dialog.asking {
   font-weight: 700;
   line-height: 1.25;
   text-wrap: balance;
-}
-.asking .hint:empty {
-  display: none;
 }
 .copybox {
   display: flex;

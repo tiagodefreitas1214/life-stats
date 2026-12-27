@@ -3,7 +3,7 @@
 // open, "Delete the whole day" says how many values are not on screen, and deletes them too; a list deleted at once
 // comes back with Undo.
 import type { Page } from '@playwright/test';
-import { dayMenu, expect, openTab as tab, openView, test } from './fixtures';
+import { answer, dayMenu, expect, openTab as tab, openView, test } from './fixtures';
 
 const chips = (page: Page) => page.getByRole('group', { name: 'Which metrics to show' });
 const body = (page: Page) =>
@@ -50,14 +50,10 @@ test('with a list open, "Delete the whole day" says how many values are not on s
   await chips(page).getByRole('button', { name: 'Morning' }).click();
   await page.getByRole('button', { name: 'Previous day' }).click();
   await expect(page.locator('#day-eyebrow')).toHaveText('Yesterday');
-  let asked = '';
-  page.once('dialog', (dialog) => {
-    asked = dialog.message();
-    void dialog.accept();
-  });
   await (await dayMenu(page)).getByRole('button', { name: 'Delete the whole day' }).click();
+  const asked = await answer(page, 'Delete');
   await expect(page.getByRole('status')).toHaveText('Deleted');
-  expect(asked).toMatch(/every metric included\? \d+ values are not on screen: Morning doesn’t show them\.$/);
+  expect(asked).toMatch(/in every metric\. \d+ values are not on screen: Morning doesn’t show them\./);
   // Every metric's value went, not only Morning's: the whole day reads as empty with all of them shown.
   await chips(page).getByRole('button', { name: 'All' }).click();
   await page.reload();

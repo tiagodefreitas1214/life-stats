@@ -94,20 +94,21 @@ test('a copy that can’t be made says why, and is not taken for one', async () 
   expect(screen.getByRole('status').textContent).toBe("The copy wasn't saved: no room");
   await press('Start from zero');
   await press('Continue');
-  expect(screen.getByRole('dialog').textContent).toContain("You haven't saved a copy here.");
+  expect(screen.getByRole('alertdialog').textContent).toContain("You haven't saved a copy here.");
 });
 
 test('"Start from zero" takes two yeses; each question’s Cancel changes nothing', async () => {
   await shown(SCHEMA_VERSION - 1);
   await press('Start from zero');
-  expect(document.activeElement?.textContent).toBe('Start from zero?');
-  await press('Cancel', screen.getByRole('dialog'));
-  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByRole('alertdialog', { name: 'Start from zero?' })).toBeTruthy();
+  expect(document.activeElement?.textContent).toBe('Cancel');
+  await press('Cancel', screen.getByRole('alertdialog'));
+  expect(screen.queryByRole('alertdialog')).toBeNull();
 
   await press('Start from zero');
   await press('Continue');
-  const dialog = screen.getByRole('dialog');
-  expect(document.activeElement?.textContent).toBe('Delete your data for good?');
+  const dialog = screen.getByRole('alertdialog', { name: 'Delete your data for good?' });
+  expect(document.activeElement?.textContent).toBe('Cancel'); // a press meant for the first one never answers it
   expect(dialog.textContent).toContain("You haven't saved a copy here.");
   await press('Save a copy', dialog);
   expect(dialog.textContent).toContain('life-stats-version.json, will be the only one left');
@@ -115,7 +116,7 @@ test('"Start from zero" takes two yeses; each question’s Cancel changes nothin
   expect(await everythingIn(db)).toEqual(before);
 
   await press('Start from zero');
-  expect(screen.getByRole('dialog').textContent).toContain('Start from zero?'); // from the first question again
+  expect(screen.getByRole('alertdialog').textContent).toContain('Start from zero?'); // from the first question again
   await press('Continue');
   expect(await everythingIn(db)).toEqual(before);
   await press('Delete and start');

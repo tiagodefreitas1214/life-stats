@@ -9,6 +9,7 @@ import {
   numberIn,
   openRow,
   openView,
+  question,
   row as card,
   rowSays,
   statCard,
@@ -125,14 +126,16 @@ test('the keyboard makes a metric from Settings; Escape asks before closing with
   await expect(name).toBeFocused();
   await page.keyboard.type('Stretched');
 
-  let asked = '';
-  page.once('dialog', (question) => {
-    asked = question.message();
-    void question.dismiss();
-  });
-  await page.keyboard.press('Escape');
-  await expect.poll(() => asked).toBe('Close without saving what you typed?');
-  await expect(d).toBeVisible();
+  // However many times: the browser closes a dialog by itself on a second one in a row, and ours asks again.
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Escape');
+    await expect(question(page).getByRole('button', { name: 'Keep editing' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(question(page)).toHaveCount(0);
+    await expect(d).toBeVisible();
+  }
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Stretched');
 
   await page.keyboard.press('Enter'); // the name box's Enter goes on, like "Create"
   await expect(d.getByRole('heading', { name: 'How will you answer each day?' })).toBeFocused();

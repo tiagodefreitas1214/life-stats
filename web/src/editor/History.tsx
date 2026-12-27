@@ -182,7 +182,7 @@ function UndoQuestion({ change, def, open, onCancel, onUndone }: UndoProps) {
   if (preview.kept.length) {
     sentences.push(t('history.kept', { fields: preview.kept.map(labelOf).join(', ') }));
   }
-  const confirm = async () => {
+  const undoNow = async () => {
     setBusy(true);
     try {
       putMetric(await repository().undoChange(change.id));
@@ -223,7 +223,7 @@ function UndoQuestion({ change, def, open, onCancel, onUndone }: UndoProps) {
       ) : null}
       <div className="hist-actions">
         {refused ? null : (
-          <Button ref={first} kind="main" saving={busy} onClick={() => void confirm()}>
+          <Button ref={first} kind="main" saving={busy} onClick={() => void undoNow()}>
             {busy ? t('common.saving') : t('history.undoConfirm')}
           </Button>
         )}

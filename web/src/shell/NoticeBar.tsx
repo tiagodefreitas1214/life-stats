@@ -6,12 +6,15 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Words } from '../editor/History';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
+import { isAsking, subscribeOver } from '../parts/over';
 import { closeNotice, getNotice, NOTICE_MS, subscribeNotice } from './notice';
 
 export function NoticeBar() {
   const n = useSyncExternalStore(subscribeNotice, getNotice);
   const [held, setHeld] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Behind a question nobody can press Undo: its time doesn't run.
+  const asking = useSyncExternalStore(subscribeOver, isAsking);
   const undo = useRef<HTMLButtonElement>(null);
   const id = n?.id;
   const focus = n?.focus ?? false;
@@ -20,10 +23,10 @@ export function NoticeBar() {
     if (id !== undefined && focus) undo.current?.focus();
   }, [id, focus]);
   useEffect(() => {
-    if (id === undefined || held || busy) return;
+    if (id === undefined || held || busy || asking) return;
     const timer = setTimeout(() => closeNotice(id), NOTICE_MS);
     return () => clearTimeout(timer);
-  }, [id, held, busy]);
+  }, [id, held, busy, asking]);
 
   return (
     <div
