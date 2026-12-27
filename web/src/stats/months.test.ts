@@ -107,6 +107,8 @@ describe('each kind of metric and of goal: its number in November, its unit and 
   const weekly: Goal = { measure: 'total', period: 'week', target: 7 };
   const bool = { version: { type: 'bool', unit: null } } as const;
   const kept = { metric: { summary: 'average' }, version: { unit: 'kg', when_blank: 'last' } } as const;
+  /** Monday, Wednesday and Friday. */
+  const MWF = 21;
   const scale = { metric: { summary: 'average' }, version: { type: 'scale', unit: null, min: 0, max: 10 } } as const;
   /** Each: what is logged, how it is made, and what its cell and its row say. */
   const KINDS: [string, (d: Day, i: number) => number | null, Given, string, string, string][] = [
@@ -151,6 +153,39 @@ describe('each kind of metric and of goal: its number in November, its unit and 
     ],
     ['a yes or no every day', () => 1, { ...bool, goal: { target: 1 } }, '100%', 'of its days', 'ok'],
     [
+      'a yes or no on set weekdays',
+      (d) => (weekday(d) % 2 ? 1 : 0),
+      { ...bool, goal: { target: 1, weekdays: MWF } },
+      '13 of 13',
+      'Mon, Wed, Fri',
+      'ok',
+    ],
+    [
+      'and done on other days too, which weren’t asked for',
+      (d) => (weekday(d) < 3 ? 1 : 0), // Sunday, Monday and Tuesday
+      { ...bool, goal: { target: 1, weekdays: MWF } },
+      '5 of 13',
+      'Mon, Wed, Fri',
+      'far',
+    ],
+    ['an amount on set weekdays', () => 1.5, { goal: { target: 2, weekdays: MWF } }, '1.5', 'h a day', 'low'],
+    [
+      'a yes or no every 14 days',
+      (_, i) => (i % 14 ? 0 : 1),
+      { ...bool, goal: { target: 1, every_days: 14 } },
+      '2 times',
+      'every 14 days',
+      'ok',
+    ],
+    [
+      'an amount every 14 days, by the days that reach it',
+      (_, i) => (i % 14 ? 1 : 6),
+      { goal: { target: 5, every_days: 14 } },
+      '2 times',
+      'every 14 days',
+      'ok',
+    ],
+    [
       'none at all',
       (d) => (/-1[25]$/.test(d) ? 1 : 0),
       { ...bool, goal: { direction: 'none', target: null } },
@@ -191,6 +226,72 @@ describe('each kind of metric and of goal: its number in November, its unit and 
     expect([cell.text, rowFor(m).unit]).toEqual(['50%', 'of its days, above the first level']);
     expect(cell.n).toBeCloseTo(15 / 30);
     expect(monthLabel(cell).lines).toEqual(['50% of its days', '7 low · 8 high']);
+  });
+
+  test('levels on set weekdays: the days that reached the goal’s level, of the ones asked for', () => {
+    const m = new TestMetric({ name: 'Energy', summary: null });
+    const v = m.version('2026-10-01', { type: 'level' });
+    const [low, good, high] = [m.level('Low'), m.level('Good'), m.level('High')];
+    m.goal('2026-10-01', { target: good.score, weekdays: MWF });
+    const log = listDays('2026-10-01', '2026-11-30').map((d) =>
+      loggedOn(d, [m, picked(v, weekday(d) === 1 ? high : weekday(d) === 5 ? good : low)]),
+    );
+    seedMetrics([m], log);
+    const cell = cellOf(m, 11);
+    expect([cell.text, cell.short, rowFor(m).unit, cell.status]).toEqual(['9 of 13', '9/13', 'Mon, Wed, Fri', 'low']);
+    expect(cell.says).toContain('Below the goal · 9 of 13 days');
+  });
+
+  test('a goal changed inside the month asks for the days of each part', () => {
+    const odd = (d: Day) => (weekday(d) % 2 ? 1 : 0);
+    const m = given(odd, {
+      ...bool,
+      goal: { target: 1, weekdays: MWF },
+      change: (it) => it.goal('2026-11-16', { target: 1, weekdays: 10 }), // Tuesday and Thursday
+    });
+    expect([cellOf(m, 11).text, cellOf(m, 10).text, rowFor(m).unit]).toEqual(['6 of 10', '13 of 13', 'Tue, Thu']);
+  });
+
+  test('a month under another goal says its own: days of the ones asked, times, or a share', () => {
+    const odd = (d: Day) => (weekday(d) % 2 ? 1 : 0);
+    const both = (before: Goal | null, after: Goal) => {
+      const m = given(odd, { ...bool, goal: before, change: (it) => it.goal('2026-12-01', after) });
+      return [cellOf(m, 11).text, cellOf(m, 12).text, rowFor(m).unit];
+    };
+    const three: Goal = { target: 1, days_count: 3, days_limit: 'at_least', period: 'week' };
+    const [set, often] = [{ target: 1, weekdays: MWF }, { target: 1, every_days: 3 }] as const; // prettier-ignore
+    expect(both({ target: 1 }, set)).toEqual(['13 of 30', '10 of 10', 'Mon, Wed, Fri']);
+    // The week that the new goal cuts isn't judged, so its Monday isn't there.
+    expect(both(three, set)).toEqual(['12 of 12', '10 of 10', 'Mon, Wed, Fri']);
+    expect(both(null, set)).toEqual(['43%', '10 of 10', 'Mon, Wed, Fri']);
+    expect(both(often, set)).toEqual(['13 times', '10 of 10', 'Mon, Wed, Fri']);
+    expect(both(set, { target: 1 })).toEqual(['13 of 13', '42%', 'of its days']);
+    expect(both(set, often)).toEqual(['13 of 13', '10 times', 'every 3 days']);
+  });
+
+  test('the first days of a month, before any that is asked for, have no number yet', () => {
+    fakeToday('2026-12-01'); // a Tuesday
+    const goal = { ...bool, until: '2026-12-01', goal: { target: 1, weekdays: MWF } };
+    expect(cellOf(given(() => 1, goal), 12)).toMatchObject({ n: null, text: '', short: null, status: 'empty' }); // prettier-ignore
+    fakeToday('2026-12-03');
+    expect(
+      cellOf(
+        given(() => 1, { ...goal, until: '2026-12-03' }),
+        12,
+      ).text,
+    ).toBe('1 of 1');
+  });
+
+  test('a day paused isn’t a time, and a month without one is 0 of them', () => {
+    const goal = { ...bool, goal: { target: 1, every_days: 14 } };
+    const m = given((d) => (d === '2026-10-05' || d === '2026-10-20' ? 1 : 0), {
+      ...goal,
+      change: (it) => it.pause('2026-10-19', '2026-10-21'),
+    });
+    expect([10, 11].map((n) => cellOf(m, n).text)).toEqual(['1 time', '0 times']);
+    // An amount says its times beside its total, which is another number.
+    const hours = given((_, i) => (i % 14 ? 1 : 6), { goal: { target: 5, every_days: 14 } });
+    expect(monthLabel(cellOf(hours, 11)).lines).toEqual(['2 times']);
   });
 
   test('with no day logged a month has no number, no colour and no water', () => {

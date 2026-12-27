@@ -3613,6 +3613,14 @@ td.none {
   gap: 2px;
   font-size: calc(13px * var(--text-scale));
 }
+/* The longest, "18 of 23", is as large as its cell lets it be: a character is about 0.57 of its height wide. */
+[data-letters='long'] > td > .mcell:not(.is-water) {
+  container-type: inline-size;
+  padding: 0 1px;
+}
+[data-letters='long'] > td > .mcell:not(.is-water) > .mcell-n {
+  font-size: min(calc(13px * var(--text-scale)), calc(100cqi / (0.57 * var(--letters))));
+}
 @container (max-width: 1080px) {
   .months-year .mcell:not(.is-water) {
     flex-direction: column;
