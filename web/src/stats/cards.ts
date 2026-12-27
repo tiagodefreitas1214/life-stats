@@ -109,7 +109,14 @@ const LETTER = 6.4;
  * and circles for a year of it, and for levels circles up to three months and columns from there on.
  */
 export type Spark =
-  | { kind: 'line'; values: (number | null)[]; joined: boolean; gran: Gran; places: Bucket[]; year: YearLine | null }
+  | {
+      kind: 'line';
+      values: (number | null)[];
+      joined: boolean;
+      gran: Gran;
+      places: readonly Bucket[];
+      year: YearLine | null;
+    }
   | { kind: 'amounts'; drawing: AmountDrawing }
   | { kind: 'dots'; drawing: DotDrawing }
   | { kind: 'columns'; drawing: ColumnDrawing };

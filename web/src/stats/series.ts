@@ -135,7 +135,7 @@ export interface MonthBand {
 export interface Series {
   s: Shown;
   gran: Gran;
-  buckets: Bucket[];
+  buckets: readonly Bucket[];
   dv: DayValues;
   values: BucketValue[];
   /** A week or month that is over and that the metric was there for: only those can be judged, and are on the line. */
@@ -157,7 +157,7 @@ export interface Series {
 const AVERAGE_FROM = 10;
 
 /** The whole weeks or months a range touches, up to today: a week cut by the range's edge is still a week. */
-function wholeBuckets(from: Day, to: Day, gran: Gran, first: Day): Bucket[] {
+function wholeBuckets(from: Day, to: Day, gran: Gran, first: Day): readonly Bucket[] {
   if (gran === 'day') return bucketsOf(from, to, gran);
   const start = gran === 'week' ? weekStartOf(from) : monthOf(from) + '-01';
   const end = gran === 'week' ? addDays(weekStartOf(to), 6) : lastOfMonth(to);

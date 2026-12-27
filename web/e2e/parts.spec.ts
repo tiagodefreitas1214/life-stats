@@ -174,6 +174,20 @@ for (const palette of PALETTES) {
   });
 }
 
+test('in an open row the slim bar of a goal is carved in as the line of a bar is, so what isn’t filled yet is seen', async ({
+  page,
+}) => {
+  await page.goto('/parts.html?palette=blue-violet&mode=light');
+  const line = await page
+    .locator('.slide')
+    .first()
+    .evaluate((el) => getComputedStyle(el, '::before').boxShadow);
+  expect(line).toContain('inset');
+  const slim = page.locator('.metric.is-open .goes-bar');
+  expect(await slim.count()).toBeGreaterThan(0);
+  for (const bar of await slim.all()) await expect(bar).toHaveCSS('box-shadow', line);
+});
+
 test('while “+1” is being saved the circle takes the place of its words, in the same room', async ({ page }) => {
   await page.goto('/parts.html?palette=ink-mint&mode=light');
   const pill = (of: string) => page.getByRole('button', { name: `Add 1: ${of}`, exact: true });

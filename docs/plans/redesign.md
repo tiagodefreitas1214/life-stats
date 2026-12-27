@@ -1,7 +1,8 @@
 # Redesign
 
 **Status:** session 1 of 3 is built and checked by hand (24 and 25 December 2026). Session 2 is built (25 and
-26 December 2026) and checked by hand. Session 3 is split in two: 3a is being built, 3b comes after its check.
+26 December 2026) and checked by hand. Session 3 is split in two: 3a is built (26 and 27 December 2026) and waits for its
+check by hand, and 3b comes after it.
 
 The design is [`docs/specs/design.md`](../specs/design.md); why there is one look is in
 [ADR 0020](../adr/0020-one-look-four-palettes.md). This file says what is built, what was decided on the way, and what
@@ -75,7 +76,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.10b** Two picked dates: the words and the drawing
 - [x] **S3a.11** Months at a glance counts what was asked
 - [x] **S3a.12** The “i”: how to read a chart
-- [ ] **S3a.13** The end: pictures in the README, the whole suite, the speed
+- [x] **S3a.13** The end: pictures in the README, the whole suite, the speed
 
 ## Session 3b
 
@@ -754,6 +755,16 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **The panel moves beside its button** where it doesn't fit under it, and scrolls inside in a window too low for it.
 - **The examples are on the developers' page** (`/parts.html`), all of them, where the contrast is read in the 8 looks.
 
+**S3a.13, the end**
+
+- **The slim bar of a goal, in an open row of a typed amount, is carved in** as the line of a bar is. In light the sunken box is
+  almost the colour of its empty part, so nobody saw where it ended.
+- **The changelog has both sessions,** the second one too, which it had missed, and no longer names “12 months”.
+- **A range is split into its weeks or months once** and kept for every card (the last 40 kept), which is what made “Year” slow
+  with many metrics.
+- **The README's pictures** are taken as in session 2: the demo with some of an evening's answers given, the Log and the
+  Timeline in light, the rest in dark.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -1251,6 +1262,46 @@ logged there before R.4b: delete it yourself, or use a private window. The insta
 
 17. Press a ring, then go back with Alt+Left, and again with the mouse's back button.
 18. Open the calendar of the Log and the list of metrics over the main chart.
+
+## Speed, before and after session 3a
+
+Nothing got slower: at most +9%, where “no slower” means within 10%. “Year” and “All” are faster than before the session.
+They weren't at first: with 200 metrics a year took 40% longer than “12 months” did, because every card listed the days of
+the year again to split them into weeks and months. Now they are split once for all of them (`bucketsOf` in `stats.ts`),
+which “All” gains from too.
+
+Medians of 5 runs of `npm run perf` on this PC, on 27 December 2026: b73c1c8, the end of session 2, and the page at the end
+of this one, twice each. The PC was at a third of its speed or less: the check loop of `docs/dev-setup.md` read 310 to 381 ms
+with 23 metrics, and with 200 metrics 317 to 332 ms in one turn and 390 to 494 in the other, each version just after the
+other there. So the milliseconds with 200 metrics are higher than in the table of session 2; compare a row with itself. The
+numbers are the mean of both turns. A turn in which the PC took over two minutes to make the 200 metrics was left out, and
+both versions measured again.
+
+| Part | What | 5 years, 23 metrics: before (ms) | after | change | 1 year, 200 metrics: before (ms) | after | change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Load | Log | 1824 | 1895 | +4% | 3913 | 3628 | −7% |
+| Load | Stats, all time | 2281 | 2264 | −1% | 5132 | 4658 | −9% |
+| Tab | Stats | 130 | 117 | −10% | 468 | 461 | −1% |
+| Tab | Timeline | 95 | 101 | +6% | 250 | 264 | +6% |
+| Tab | Settings | 90 | 95 | +6% | 358 | 358 | 0% |
+| Tab | Log | 102 | 106 | +4% | 461 | 444 | −4% |
+| Stats | Year (before: 12 months) | 135 | 127 | −5% | 756 | 686 | −9% |
+| Stats | All | 297 | 211 | −29% | 746 | 573 | −23% |
+| Stats | Day | 63 | 56 | −10% | 43 | 43 | 0% |
+| Stats | Week | 34 | 26 | −26% | 38 | 36 | −5% |
+| Stats | Month | 27 | 26 | −3% | 37 | 37 | +1% |
+| Stats | 3 months | 91 | 91 | 0% | 534 | 548 | +3% |
+| Cards | turn a card | 31 | 33 | +9% | 32 | 31 | −4% |
+| Cards | all its records | 44 | 45 | +1% | 34 | 29 | −13% |
+| Correlations | pick a pair | 28 | 30 | +6% | 49 | 52 | +5% |
+| Correlations | Next day | 83 | 84 | +1% | 1150 | 1168 | +2% |
+| Correlations | Same day | 57 | 56 | −3% | 609 | 640 | +5% |
+| Correlations | open All pairs | 86 | 83 | −3% | 5470 | 5866 | +7% |
+| Log | Coffee +1, with the save (before: or Undo +1) | 23 | 21 | −8% | 110 | 101 | −9% |
+
+- **“Year” and “12 months” aren't the same drawing:** twelve calendars for a yes or no and for levels, a band round each line,
+  and always from January to December. They are the nearest there is.
+- **“Undo +1” is gone,** so that row is now only the press of “+1”.
 
 ## Speed, before and after session 2
 

@@ -32,9 +32,10 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
     each tap is saved on its own, so quick taps all count. Pressing the total opens it to correct it: one tap less
     takes back the newest, and the others keep their times.
 - **Stats** — any range, from this week to all time, with arrows to the one before: every metric over time (or two
-  together), as a line, as capsules for what adds up or as a calendar with a dot per day; a card per metric with its
+  together), as a line, as capsules for what adds up, or as a calendar with a circle per day; a card per metric with its
   goal's ring and its change against the previous period; a year of months and the days of the week at a glance; and
-  **how your metrics move together**, in plain sentences and with the honest caveats a correlation needs.
+  **how your metrics move together**, in plain sentences and with the honest caveats a correlation needs. An **"i"** on
+  each of these parts, but not on the cards, says how to read what is drawn there now, with a small made-up example.
 - **Records**, behind each card of Stats: press a card and it turns to its streaks, its best calendar weeks (Monday to
   Sunday) and months, its highs and lows, all from the days you actually logged. It stays turned until you press it
   again, so you can read several at once.
@@ -252,7 +253,7 @@ value you logged.
   logged. There is no start date to set. Each metric counts from its own first day.
 - **What counts.** A metric's default (no, 0, its lowest level, or its own empty value) counts on a day you didn't
   log, once the day is over. A value kept from an earlier day is only shown, never counted. A day left blank,
-  unanswered, skipped or paused is unknown and never counts as zero.
+  unanswered, skipped or paused is unknown and never counts as zero, nor as a "no".
 - **Ratings, types and units.** A rating whose range changed (0–5, then 0–10) is compared by percentage and shown
   on today's range. A new type, or a unit of another size, starts again: averages and totals are kept apart on
   each side; the chart plots the measurement in force at the end of the range, marks the day it changed, and offers
@@ -265,20 +266,33 @@ value you logged.
   its total, however it was spread, with the periods after it: "12 of 12 days · goal met in 3 of 4 weeks". A month asks
   for the whole weeks that fit in it, 4 in every month (for a limit it allows 5 from 29 days on), so whoever meets every
   week meets the month. Days before the metric began, paused, skipped or never answered ask for nothing. A star is the
-  ideal, a check the goal, one arrow down in amber below it, and two in red at half of it or less (for a limit, passed by
-  half or more); never colour alone. While no finished week was missed, a month is met or not judged yet, never below.
+  ideal, a check the goal, one arrow down in amber below it, and two in red at half of it or less. A limit that was
+  passed has an exclamation mark in a circle, in amber, and in red once passed by half or more. Never colour alone. While no finished week was missed, a month is met or not judged yet, never below.
   A range inside a period still running (this week) shows its progress so far against the whole goal ("1 of 3 days so
   far"), and says "not reached" only once that is certain. "None at all" shows
   the slips and the days since the last one. When a goal's unit changes ("1 a day", then "20 a week"), only the
   periods since then count, in the new unit, and its streak starts again; a new target alone changes nothing.
-- **The range** is a week, a month, 3 or 6 months, a year, all time, or two dates, which can be two events of the
-  Timeline ("since the move"). Its arrows go to the whole week, month or year before or after, or by as many days as were
-  picked. The change is against the period before, and against its same days while this one still runs.
+- **Two picked dates,** of more than 7 days, count every day in them, and ask for the goal of that many days (ADR 0024):
+  5 h a week over 18 days is 5 × 18 ÷ 7 = 12.9 h, and 3 days a week is 7.7, so 8 days, the nearest whole one. What the page
+  says is asked is what decides. Two fair rules win over that sum, and the words then say it: whoever met every week that
+  the dates touch met the goal, and while no finished week was missed it is never below. Two dates that are exactly a month,
+  a year or another range of the list are read as that range.
+- **The range** is a week, a month, 3 or 6 months, a year from January to December, all time, or two dates, which can be
+  two events of the Timeline ("since the move"). Its arrows go to the whole week, month or year before or after, or by as
+  many days as were picked. The change is against the period before, and against its same days while this one still runs.
 - **The main chart** groups by day, week or month. An average (sleep, mood, weight) is a line: by day its 7-day average
   (once 4 of 7 days count) over a soft shape of the days; by week or month each one's own value, with its lowest to
   highest day as a band. What adds up (hours, cups, kilometres) is capsules from zero, one per day, week or month, and a
-  month or a year has its total growing over them, "So far". A yes or no and levels are by day a calendar with a dot per
-  day, and by week or month capsules of days done.
+  month, a year or two picked dates have their total growing over them, "So far". A yes or no and levels are by day a
+  calendar, and a year of them is twelve small ones, each under its month's name, which opens that month. By week or
+  month, a yes or no is capsules of days done, and levels are columns: as high as their days, a part for each level.
+  - In a calendar, a yes is a full circle and a "no" a small dot. A level fills its circle like a glass: empty is the
+    first, full is the last, the same as on the Log. With a "none at all" goal it is the other way round: a day without is
+    an empty ring, joined to the one before by a band, and a slip is filled, in amber.
+  - In a column of levels, the days of the first one are left out where it means "nothing": with a "none at all" goal,
+    where less is better, or where neither is and a day with nothing logged counts as it. Elsewhere they are an empty part
+    at the bottom.
+  - The line by day is named under the chart, "7-day average", before the shape, "Each day".
   - The line is pale while the goal isn't met, full once it is, and in the ideal's colour from the ideal on. The goal is
     a line of dots and the ideal one of dashes, and both step where the goal changed. Only whole weeks and months are on
     the line. For a goal by month the line has one colour, and each month its own bar, value and sign.
@@ -289,9 +303,11 @@ value you logged.
     Timeline says. A press holds it, with **Open in the Log**. **Show as table** lists it all.
   - Two metrics are two lines, each with its own scale, and no goal lines.
 - **Months at a glance** is one calendar year, whatever the range: a cell per month of each metric. With a goal it is in
-  its state's colour, with its sign and that month's average, per day or per week as the goal is. Without one it fills like
-  water, as high as its days were between the metric's lowest and highest value. A month with 5 days or more with nothing
-  logged at all is marked as incomplete. Press a cell to open that month in the main chart.
+  its state's colour, with its sign and that month's average, per day or per week as the goal is. For a goal on set
+  weekdays the number is the days done out of the days asked for ("6 of 13"), and for one every N days, the times ("2
+  times"). Without a goal it fills like water, as high as its days were between the metric's lowest and highest value. A
+  month with 5 days or more with nothing logged at all is marked as incomplete. Press a cell to open that month in the
+  main chart.
 - **By weekday** says how often something happens on each day of the week, or its usual amount. What counts is one rule per
   metric, and the sentence says it: a yes; your goal for each day, reached; a day without, for "none at all"; above the
   first level; or above your own average. "A clear habit" is a weekday at least 3.5 standard errors away from any day, and
@@ -310,7 +326,9 @@ value you logged.
   weeks and for weekends, and what it could and couldn't mean. A correlation is a pattern in your log, not a cause. A
   button opens both in the main chart.
 - **The cards** follow the range too: the figure, the change against the period before, how the goal went and a small
-  drawing of the days, weeks or months. While the range lies inside one period of the goal, its ring is the Log's; over
+  drawing of the days, weeks or months. Over a year that is a line with a point per week in its band, a capsule per month,
+  twelve circles for a yes or no, each filled by its share of the days and with their number, or a column per month for
+  levels. While the range lies inside one period of the goal, its ring is the Log's; over
   more of them, it is what was reached of what was asked, and it closes only when the goal was met. The last card,
   Logging, counts the days fully logged: every required answer there, or skipped on purpose.
 - **Records** are behind each card: press it and it turns, and stays turned until you press it again. A small card has

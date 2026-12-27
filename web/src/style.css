@@ -1485,6 +1485,8 @@ button.namebtn {
   overflow: hidden;
   border-radius: var(--round);
   background: var(--track);
+  /* Carved in, as the line of a bar is: the sunken box is almost the colour of what isn't filled yet. */
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28);
 }
 .goes-bar i {
   position: absolute;
