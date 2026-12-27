@@ -31,8 +31,8 @@ Every notable change to Life Stats, newest first. The format follows
 - In Stats, a calendar month or longer is judged by its total: with 3 days a week, 12 days meet the month, however they
   were spread. The text gives the total first, then the weeks. Below the goal is amber, and half of it or less is red. A
   day or a week is still judged alone, and streaks and records don't change.
-- Stats has a new range bar: a week, a month, 3, 6 or 12 months, a year, all time or two dates, which can be two events of
-  the Timeline. Its arrows go to the period before and after.
+- Stats has a new range bar: a week, a month, 3 or 6 months, a year from January to December, all time or two dates, which
+  can be two events of the Timeline. Its arrows go to the period before and after.
 - The main chart is drawn again. The line is pale below the goal and full once it is met; what is done on days is a
   calendar with a dot per day; two metrics share one chart. A day is read with the mouse, a finger or the arrow keys, and
   opens in the Log.
@@ -43,8 +43,30 @@ Every notable change to Life Stats, newest first. The format follows
 - The day starts at 4:00 for everyone: a log at 1:00 still counts for the day before.
 - Drawn icons in place of typed symbols. An important metric has a pin: the star is only for a goal's ideal.
 - The gamepad, monitor and timer icons show the lines they were missing.
+- What adds up (hours, cups, kilometres) is drawn as capsules from zero, one per day, week or month, and over a month, a
+  year or two dates with the total growing above them, "So far".
+- Months at a glance is one calendar year: each month in the colour of its goal, with its sign and its number ("6 of 13" for
+  a goal on set weekdays), or filled like water when the metric has no goal. A press opens the month in the main chart.
+- By weekday says in a sentence whether something is a clear habit of a day of the week, and How your metrics move together
+  starts from the strongest links, in plain sentences. Both keep a range of their own.
+- An open row of the Log saves only with "Done" or Enter. Closed any other way it stores nothing, and says so, with
+  "Recover". One press on a tick, a word, a level or "+1" still answers at once, and "Clear" has an Undo.
+- "+1" is one button with two numbers: the day's total, which opens the row, and what a press adds. Lowering the total takes
+  back the newest taps.
+- A new metric asks one question, "What if you log nothing one day?", in place of "Required" and "If nothing is logged". A
+  yes or no can stay blank too, and levels where more is better start blank.
+- A level fills its circle like a glass, the same on the Log and in Stats, and from 6 months on levels are columns of days.
+  With "none at all", a day without is an empty ring and a slip is filled, in amber.
+- A year has a drawing for each kind of metric: a line of its weeks, capsules by month, twelve circles, or columns; and in the
+  main chart twelve small months, each opening its own.
+- Two picked dates count every day in them, and ask for the goal of that many days.
+- A limit that was passed has a sign of its own, in place of an arrow down.
+
+### Added
+- An "i" on four parts of Stats says how to read what is drawn there, with a small made-up example.
 
 ### Removed
+- The range "12 months", as "Year" stays, and the "Undo +1" button.
 - The Log's "Jump to a category" chips.
 - The styles Field Notes, Graphite and Daylight, their light and dark palettes, the accents, the choice of cards or
   compact rows, the choice of font, and "Week starts on".

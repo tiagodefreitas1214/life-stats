@@ -713,23 +713,33 @@ export const granFor = (from: string, to: string): Gran => {
 
 /** A day, a calendar week (keyed by its first day) or a calendar month ('YYYY-MM'), with its days. */
 export interface Bucket {
-  key: string;
-  days: string[];
+  readonly key: string;
+  readonly days: readonly string[];
 }
 
-/** The days from `from` to `to` by day, calendar week or month. */
-export function bucketsOf(from: string, to: string, gran: Gran): Bucket[] {
-  const out: Bucket[] = [],
-    index = new Map<string, Bucket>();
+/** The last ranges split: every card of Stats asks for the same few, and with 200 metrics that was half its time. */
+const SPLIT = new Map<string, readonly Bucket[]>();
+const SPLITS_KEPT = 40;
+
+/** The days from `from` to `to` by day, calendar week or month: the same list to whoever asks, never to be changed. */
+export function bucketsOf(from: string, to: string, gran: Gran): readonly Bucket[] {
+  const id = [from, to, gran].join(' ');
+  let kept = SPLIT.get(id);
+  if (!kept) {
+    kept = split(from, to, gran);
+    if (SPLIT.size >= SPLITS_KEPT) SPLIT.clear();
+    SPLIT.set(id, kept);
+  }
+  return kept;
+}
+
+function split(from: string, to: string, gran: Gran): Bucket[] {
+  const out: { key: string; days: string[] }[] = [];
   for (const d of listDays(from, to)) {
-    const k = gran === 'day' ? d : gran === 'week' ? weekStartOf(d) : monthOf(d);
-    let b = index.get(k);
-    if (!b) {
-      b = { key: k, days: [] };
-      index.set(k, b);
-      out.push(b);
-    }
-    b.days.push(d);
+    const key = gran === 'day' ? d : gran === 'week' ? weekStartOf(d) : monthOf(d);
+    const last = out.at(-1);
+    if (last?.key === key) last.days.push(d);
+    else out.push({ key, days: [d] });
   }
   return out;
 }

@@ -2,7 +2,17 @@
 // percentage on today's range, an average kept apart on each side of a unit of another size, and a goal judged in its
 // own periods close up, and by its total over a month or longer (ADR 0022; the rule itself: metrics/total.test.ts).
 import { beforeEach, expect, test } from 'vitest';
-import { changesIn, goalSummary, measuredBefore, shownOf, statOf, statusIcon, statusWord, type Shown } from './stats';
+import {
+  bucketsOf,
+  changesIn,
+  goalSummary,
+  measuredBefore,
+  shownOf,
+  statOf,
+  statusIcon,
+  statusWord,
+  type Shown,
+} from './stats';
 import { readDay } from './stats/read';
 import { seriesOf } from './stats/series';
 import { monthLabel, monthRow, monthsOf } from './stats/months';
@@ -259,4 +269,14 @@ test('a limit that was passed has its own sign, never an arrow down, however far
     // While its period is still running it is in progress, whichever way it goes.
     expect(statusIcon(status, true, 'over'), status).toBe('hourglass');
   }
+});
+
+test('a range is split into its weeks or months once, whichever card asks, and each of its days is in one of them', () => {
+  const weeks = bucketsOf('2026-01-01', '2026-12-31', 'week');
+  expect(bucketsOf('2026-01-01', '2026-12-31', 'week')).toBe(weeks);
+  expect(weeks.map((b) => b.key).slice(0, 2)).toEqual(['2025-12-29', '2026-01-05']);
+  expect(weeks[0]!.days).toEqual(['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04']);
+  const months = bucketsOf('2026-01-01', '2026-12-31', 'month');
+  expect(months.map((b) => b.days.length)).toEqual([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]);
+  for (const list of [weeks, months]) expect(list.flatMap((b) => b.days)).toEqual(listDays('2026-01-01', '2026-12-31'));
 });
