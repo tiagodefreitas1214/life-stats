@@ -1049,7 +1049,6 @@
     "heading": "Eventos de la cronología",
     "hint": "Lo que pasaba en tu vida, para leer tus números más adelante",
     "pickDate": "Elige primero una fecha.",
-    "future": "Un evento no puede tener una fecha futura.",
     "writeSomething": "Escribe primero un título o una descripción.",
     "countOf_one": "{{count}} evento de {{total}}",
     "countOf_other": "{{count}} eventos de {{total}}",
@@ -1080,6 +1079,25 @@
     "travel": "Viajes",
     "work": "Trabajo y estudios",
     "social": "Vida social"
+  },
+  "calendar": {
+    "today": "Hoy",
+    "open": "Abrir el calendario",
+    "openFor": "Abrir el calendario: {{label}}",
+    "months": "{{month}}, elegir otro mes",
+    "earlierMonth": "Mes anterior",
+    "laterMonth": "Mes siguiente",
+    "earlierYear": "Año anterior",
+    "laterYear": "Año siguiente",
+    "toFill": "Te falta algo por anotar"
+  },
+  "date": {
+    "hint": "También entiende «22/12» y «ayer».",
+    "unclear": "Aún no es una fecha. Escríbela como «22 dic 2026» o «22/12».",
+    "none": "Ese día no existe. El día va primero, como en «22/12».",
+    "notToCome": "Elige hoy o un día anterior.",
+    "early": "El primer día que puedes elegir es el {{date}}.",
+    "late": "El último día que puedes elegir es el {{date}}."
   },
   "missing": {
     "intro": "Rellénalos u omite lo que dejes en blanco a propósito. Hoy aparece aquí cuando termine.",
@@ -2115,7 +2133,6 @@
     "toHint": "El último día en pausa. Déjalo vacío para pausar hasta reanudar.",
     "confirm": "Pausar",
     "badFrom": "Elige hoy o un día pasado.",
-    "badTo": "El último día en pausa no puede ser anterior al primero.",
     "menu": "Pausar…",
     "paused": "En pausa",
     "pausedUntil": "En pausa hasta el {{date}}",

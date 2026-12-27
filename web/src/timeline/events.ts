@@ -1,6 +1,7 @@
 // The timeline's rules, with no DOM: what may be saved, which events the search and tags show, how they group by
 // year and month, and which days a month's numbers cover.
 import { t } from '../i18n';
+import { dateProblem } from '../parts/readDate';
 import type { TimelineEvent } from '../repository/types';
 import { addDays, lastOfMonth, monthOf, plural } from '../util';
 
@@ -13,7 +14,9 @@ export const byDay = (a: TimelineEvent, b: TimelineEvent): number =>
 /** Why an event can't be saved yet, or null. */
 export function problem(day: string, title: string, text: string, today: string): string | null {
   if (!day) return t('timeline.pickDate');
-  if (day > today) return t('timeline.future');
+  // The same words as under the box: a day to come, one that doesn't exist, or something that isn't a date.
+  const wrong = dateProblem(day, { today, max: today });
+  if (wrong) return wrong;
   if (!title && !text) return t('timeline.writeSomething');
   return null;
 }

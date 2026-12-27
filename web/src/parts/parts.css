@@ -45,7 +45,7 @@
   background: var(--control);
 }
 /* On the page itself, in light, that grey is the page's own: there it is as light as a card, with its edge. */
-[data-mode='light'] .btn-soft:not(:is(.surface, .sc-face, .sheet, .panel, dialog) *) {
+[data-mode='light'] .btn-soft:not(:is(.surface, .sc-face, .sheet, .panel, .popup, dialog) *) {
   background: var(--card);
   box-shadow: inset 0 0 0 1px var(--edge);
 }
@@ -208,7 +208,7 @@
   font-size: calc(14px * var(--text-scale));
   font-weight: 500;
 }
-.field input {
+:is(.field, .datebox) input {
   width: 100%;
   min-height: 48px;
   padding: 8px 14px;
@@ -219,12 +219,12 @@
   font: inherit;
   font-size: calc(15px * var(--text-scale));
 }
-.field input:is(:focus, [data-show='focus']) {
+:is(.field, .datebox) input:is(:focus, [data-show='focus']) {
   outline: none;
   border-color: var(--main);
   box-shadow: inset 0 0 0 1px var(--main);
 }
-.field input[aria-invalid='true'] {
+:is(.field, .datebox) input[aria-invalid='true'] {
   border-color: var(--far);
   box-shadow: inset 0 0 0 1px var(--far);
 }
@@ -236,8 +236,10 @@
   font-size: calc(13px * var(--text-scale));
   color: var(--quiet);
 }
-.field .field-problem {
+p.field-problem {
+  margin: 0;
   color: var(--text);
+  font-size: calc(13px * var(--text-scale));
   font-weight: 500;
 }
 .field-problem .ui-icon {
@@ -1093,6 +1095,263 @@
     opacity: 0;
     translate: 0 32px;
   }
+}
+
+/* A small one, as the calendar on a phone: a line at its top in place of a title and a ✕. */
+.sheet.is-bare {
+  padding: 22px 18px max(16px, env(safe-area-inset-bottom));
+}
+.sheet.is-bare::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 44px;
+  height: 4px;
+  margin-left: -22px;
+  border-radius: var(--round);
+  background: var(--track);
+}
+.sheet.is-bare .sheet-body {
+  padding: 0;
+}
+
+/* ---------------------------------------------------------------- the calendar, and the box a date is typed in */
+/* What opens beside a button, over everything: placed by Popup.tsx. */
+.popup {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+  animation: menu-open 0.3s var(--ease);
+}
+.calendar {
+  width: calc(44px * 7);
+  max-width: 100%;
+}
+.sheet .calendar {
+  width: 100%;
+}
+.cal-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+.cal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-right: auto;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+}
+button.cal-title {
+  cursor: pointer;
+}
+button.cal-title:hover {
+  background: var(--control);
+}
+.cal-title .ui-icon {
+  width: calc(18px * var(--text-scale));
+  height: calc(18px * var(--text-scale));
+}
+.cal-days {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+}
+/* On a phone it stands on the bottom edge: as tall in every month, so its arrows stay under the finger. */
+.sheet .cal-days {
+  display: block;
+  min-height: calc(24px + 6 * 44px);
+}
+.sheet .cal-days :is(thead, tbody) {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+.cal-days :is(th, td) {
+  height: auto;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+.cal-days th {
+  height: 24px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 400;
+}
+.cal-before {
+  color: var(--quiet);
+  font-size: calc(15px * var(--text-scale));
+  opacity: 0.55;
+}
+.cal-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--text-scale));
+  cursor: pointer;
+}
+.cal-day > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--round);
+}
+.cal-day:hover > span {
+  background: var(--control);
+}
+.cal-day:active > span {
+  background: var(--track);
+}
+.cal-day:focus-visible {
+  outline: none;
+}
+.cal-day:focus-visible > span {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+.cal-day[aria-current] > span {
+  box-shadow: inset 0 0 0 1.5px var(--main);
+  font-weight: 600;
+}
+[aria-selected='true'] > .cal-day > span {
+  background: var(--main);
+  color: var(--on-main);
+  font-weight: 600;
+}
+.cal-day:disabled {
+  color: var(--quiet);
+  opacity: 0.55;
+  cursor: default;
+}
+.cal-day:disabled > span {
+  background: none;
+}
+.cal-day.has-dot::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: var(--round);
+  background: var(--behind);
+}
+[aria-selected='true'] > .cal-day.has-dot::after {
+  background: var(--on-main);
+}
+.cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 8px;
+  border-top: 1px solid var(--edge);
+}
+.cal-foot p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 0 6px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.cal-foot p::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--round);
+  background: var(--behind);
+}
+.cal-foot .btn-text {
+  padding-inline: 10px;
+  color: var(--main);
+  font-weight: 600;
+}
+.cal-months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding-top: 8px;
+}
+.cal-months button {
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--text-scale));
+  cursor: pointer;
+}
+.cal-months button:hover {
+  background: var(--control);
+}
+.cal-months button[aria-pressed='true'] {
+  background: var(--main);
+  color: var(--on-main);
+  font-weight: 600;
+}
+.cal-months button:disabled {
+  background: none;
+  color: var(--quiet);
+  opacity: 0.55;
+  cursor: default;
+}
+.datebox {
+  position: relative;
+}
+.datebox input {
+  min-width: calc(170px * var(--text-scale));
+  padding-right: 50px;
+}
+.datebox-open {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius-field) - 2px);
+  background: none;
+  color: var(--main);
+  cursor: pointer;
+}
+.datebox-open:hover {
+  background: var(--control);
 }
 
 /* ---------------------------------------------------------------- the goal ring, and the small drawings in its place */

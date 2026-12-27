@@ -6,7 +6,7 @@
 import { useMemo, useRef } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
 import { Summary } from '../components/Summary';
-import { loggedAtAll, today } from '../data';
+import { today } from '../data';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { goDay } from '../log/session';
@@ -15,21 +15,12 @@ import { Button } from '../parts/Button';
 import { Card } from '../parts/surfaces';
 import { useStore } from '../useStore';
 import { dayDate, listDays, longDate, plural, shortDate } from '../util';
-import {
-  missingDays,
-  nothingLoggedRuns,
-  skippedDays,
-  skippedWhole,
-  type BlankDay,
-  type BlankMetric,
-  type DayRun,
-} from './days';
+import { skippedDays, skippedWhole, toFill, type BlankDay, type BlankMetric, type DayRun } from './days';
 import { setFillOpen, useFillOpen } from './panel';
 
-/** What the list holds. A day with nothing logged at all is said once, in its run, not metric by metric too. */
-function toFill() {
-  const some = missingDays().filter((x) => loggedAtAll(x.day));
-  const runs = nothingLoggedRuns();
+/** What the list holds, and what was skipped, to ask for it again. */
+function listed() {
+  const { some, runs } = toFill();
   const count = some.length + runs.reduce((n, r) => n + r.days, 0);
   return { some, runs, count, skipped: skippedDays(), whole: skippedWhole() };
 }
@@ -38,7 +29,7 @@ export function DaysToFill() {
   const version = useStore();
   const now = today();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the store's version stands for what it holds
-  const { some, runs, count, skipped, whole } = useMemo(() => toFill(), [version, now]);
+  const { some, runs, count, skipped, whole } = useMemo(() => listed(), [version, now]);
   const open = useFillOpen();
   const head = useRef<HTMLButtonElement>(null);
   if (!count && !open) return null;

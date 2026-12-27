@@ -11,6 +11,7 @@ import {
   numberIn,
   openRow,
   openView,
+  pickDay,
   row,
   rowSays,
   test,
@@ -95,7 +96,7 @@ test("moving to another day and back keeps both days' values", async ({ page }) 
 test('deleting a day empties it', async ({ page }) => {
   await openView(page, 'today');
   const day = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
-  await page.getByLabel('Pick a day').fill(day);
+  await pickDay(page, day);
   await expect(page.locator('#day-eyebrow')).toHaveText(/days ago$/);
   await addCoffee(page, 1); // so the day surely holds something
 
@@ -105,7 +106,7 @@ test('deleting a day empties it', async ({ page }) => {
   await expect((await dayMenu(page)).getByRole('button', { name: 'Delete this day' })).toHaveCount(0);
 
   await page.reload();
-  await page.getByLabel('Pick a day').fill(day);
+  await pickDay(page, day);
   await expect(page.getByRole('status')).toHaveText('Not logged yet');
 });
 

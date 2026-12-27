@@ -126,6 +126,25 @@ export async function finish(page: Page, name: string): Promise<void> {
 export const rowSays = (page: Page, name: string): Locator =>
   row(page, name).locator('.answer :is(.btn-row, .tap-total)');
 
+/** Open a day on the Log from its calendar, as a person would: by its month and its year when they aren't on screen. */
+export async function pickDay(page: Page, day: string): Promise<void> {
+  await page.getByRole('button', { name: 'Pick a day' }).click();
+  const calendar = page.locator('.calendar');
+  const cell = calendar.locator(`[data-day="${day}"]`);
+  await expect(calendar.locator('.cal-day').first()).toBeVisible();
+  if (!(await cell.count())) {
+    await calendar.locator('.cal-title').click();
+    while ((await calendar.locator('.cal-title').textContent()) !== day.slice(0, 4))
+      await calendar.getByRole('button', { name: 'Previous year' }).click();
+    await calendar
+      .locator('.cal-months button')
+      .nth(Number(day.slice(5, 7)) - 1)
+      .click();
+  }
+  await cell.click();
+  await expect(calendar).toBeHidden();
+}
+
 /** The menu of the open day on the Log, opened. */
 export async function dayMenu(page: Page): Promise<Locator> {
   const menu = page.locator('.dayhead .menu');
@@ -147,7 +166,7 @@ export async function categoryMenu(page: Page, name: string): Promise<Locator> {
  */
 export async function emptyDay(page: Page): Promise<string> {
   await openView(page, 'today');
-  await page.getByLabel('Pick a day').fill(daysAgo(20));
+  await pickDay(page, daysAgo(20));
   await expect(page.locator('#day-eyebrow')).toHaveText(/days ago$/);
   const menu = await dayMenu(page);
   const del = menu.getByRole('button', { name: 'Delete this day' });

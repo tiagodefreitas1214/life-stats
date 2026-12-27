@@ -9,10 +9,10 @@ import { Option, Select } from '../parts/Select';
 /** The problems shown at each field of the form, in words. */
 export type Problems = ReadonlyMap<string, readonly string[]>;
 
-const NONE: Problems = new Map();
+export const NO_PROBLEMS: Problems = new Map();
 
 /** What an edit will do, in words, at each field (effects.ts). Empty for a new metric. */
-export const NotesContext = createContext<Problems>(NONE);
+export const NotesContext = createContext<Problems>(NO_PROBLEMS);
 
 /** The id of a field's input, from its name on the form. */
 export const inputId = (field: string) => 'ed-' + field.replace(/[^a-zA-Z0-9-]/g, '-');
@@ -24,7 +24,7 @@ export function invalid(field: string, problems: Problems) {
 }
 
 /** A field's problems, under it, then what the edit will do there. */
-export function FieldProblems({ field, problems = NONE }: { field: string; problems?: Problems }) {
+export function FieldProblems({ field, problems = NO_PROBLEMS }: { field: string; problems?: Problems }) {
   const said = problems.get(field);
   const notes = useContext(NotesContext).get(field);
   return (

@@ -8,7 +8,9 @@ import { Icon } from '../../icons/Icon';
 import type { MetricVersionRow } from '../../model/types';
 import { Bar } from '../Bar';
 import { Button, IconButton } from '../Button';
+import { Calendar, type Dots } from '../Calendar';
 import { Chip, Choice, Options, Switch, Tick, TickLine } from '../choices';
+import { DateField } from '../DateField';
 import { Field } from '../Field';
 import { Menu, MenuItems, type MenuTitle } from '../Menu';
 import { RowButton, TapButtons } from '../RowButton';
@@ -72,6 +74,11 @@ const TAPS: [string, Partial<MetricVersionRow>, Partial<ComponentProps<typeof Ta
   ['+1, at its highest', { increment: 1 }, { full: 'At its highest' }],
 ];
 
+const TODAY = '2026-12-27';
+const DOTS: Dots = {
+  on: () => new Set(['2026-12-09', '2026-12-14', '2026-12-19', '2026-12-22']),
+  means: 'Something still to fill in',
+};
 const WHOSE: MenuTitle = { mark: <CatDot />, name: 'Mind & learning', own: true, line: 'Category · 2 metrics' };
 
 export function Parts() {
@@ -81,6 +88,8 @@ export function Parts() {
   const [option, setOption] = useState<'zero' | 'blank'>('zero');
   const [value, setValue] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
+  const [day, setDay] = useState('2026-12-22');
+  const [late, setLate] = useState('28/12/2026');
   const say = (unit: string) => (n: number) => n + unit;
   return (
     <>
@@ -337,6 +346,23 @@ export function Parts() {
             <Menu label="Options for Mind & learning" title={WHOSE} items={() => MENU} />
             <Button onClick={() => setSheet(true)}>Open the sheet</Button>
           </span>
+        </State>
+      </Group>
+      <Group title="Calendar">
+        <State name="A month: its name opens the twelve of the year" wide>
+          <div className="on-card">
+            <Calendar value={day} today={TODAY} max={TODAY} onPick={setDay} dots={DOTS} />
+          </div>
+        </State>
+        <State name="A date in a form" wide>
+          <div className="on-card">
+            <DateField label="Date" value={day} onChange={setDay} today={TODAY} max={TODAY} />
+          </div>
+        </State>
+        <State name="A date that can’t be used" wide>
+          <div className="on-card">
+            <DateField label="First day" value={late} onChange={setLate} today={TODAY} max={TODAY} />
+          </div>
         </State>
       </Group>
       <Group title="Chart frame">

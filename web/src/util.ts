@@ -63,6 +63,9 @@ export const weekdayShort = (s: string): string => fmtDate(s, { weekday: 'short'
 export const monthName = (m: string): string => fmtDate(m + '-01', { month: 'long', year: 'numeric' });
 /** With a capital first letter, as a title or a label starts: Spanish writes its months without one. */
 export const capital = (text: string): string => text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
+/** A month as a title: "Diciembre 2026", with no "de". */
+export const monthTitle = (m: string): string =>
+  capital(fmtDate(m + '-01', { month: 'long' })) + ' ' + Number(m.slice(0, 4));
 /** Said after something else: "· goal met in 3 of 4 weeks". */
 export const uncapital = (text: string): string => text.charAt(0).toLocaleLowerCase(locale()) + text.slice(1);
 /** From one day to another, as short as it can be said: "7 – 13 Dec 2026", "Oct – Dec 2026", "28 Dec 2026 – 3 Jan 2027". */

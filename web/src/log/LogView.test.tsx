@@ -12,6 +12,7 @@ import { makeRows } from '../model/rows';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
+import { dayIn, openCalendar, pickDay, typeDate } from '../testing/dates';
 import {
   ANGER_FACES,
   defOf,
@@ -27,9 +28,10 @@ import { TEST_DEFS } from '../testing/definitions';
 import { box, finish, lineOf, openRow, rowOf as card, says, type as typeIn } from '../testing/rows';
 import { categoryId, levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
-import { addDays, longDate } from '../util';
+import { addDays, listDays, longDate } from '../util';
 import { EditorHost } from '../editor/Creator';
 import { closeEditor } from '../editor/open';
+import { toFill } from '../missing/days';
 import { setFillOpen } from '../missing/panel';
 import { closeNotice } from '../shell/notice';
 import { NoticeBar } from '../shell/NoticeBar';
@@ -125,17 +127,34 @@ test('the top of the Log: Today, Yesterday, the way back, and buttons that stop 
   expect(screen.getByRole('button', { name: 'Next day' }).hasAttribute('disabled')).toBe(false);
   expect(status()).toBe('Saved on 8 Dec at 12:00');
   expect(dayOffers()).toEqual(['Days to fill in, and skipped', 'Delete this day']);
-  expect((screen.getByLabelText('Pick a day') as HTMLInputElement).value).toBe('2026-12-07');
+  fireEvent.click(screen.getByRole('button', { name: 'Pick a day' }));
+  expect(within(openCalendar()).getByRole('gridcell', { selected: true }).textContent).toBe('7');
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Back to today' })));
   expect(screen.getByRole('heading', { name: 'Today' })).toBeTruthy();
 });
 
-test('picking a date opens it', async () => {
+test('a day picked from the calendar opens, and the calendar closes; no day to come can be picked', async () => {
   render(<LogView />);
-  const picker = screen.getByLabelText('Pick a day') as HTMLInputElement;
-  picker.value = '2026-12-01';
-  await settle(() => picker.dispatchEvent(new Event('change')));
+  await pickDay('Pick a day', '2026-12-01');
+  await settle(() => {});
   expect(screen.getByRole('heading', { name: '7 days ago' })).toBeTruthy();
+  expect(openCalendar()).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Pick a day' }));
+  expect([dayIn('2026-12-08').disabled, dayIn('2026-12-09').disabled]).toEqual([false, true]);
+});
+
+test('the calendar has a dot on each day with something to fill in, and follows it as it is answered', async () => {
+  render(<LogView />);
+  fireEvent.click(screen.getByRole('button', { name: 'Pick a day' }));
+  const dots = () => [...openCalendar().querySelectorAll('.has-dot')].map((d) => d.getAttribute('data-day'));
+  const { some, runs } = toFill({ from: '2026-12-01', to: '2026-12-31' });
+  const list = [...some.map((x) => x.day), ...runs.flatMap((r) => listDays(r.from, r.to))].sort();
+  expect(list.length).toBeGreaterThan(0);
+  expect(dots()).toEqual(list);
+  const [first] = list as [string];
+  expect(dayIn(first).getAttribute('aria-label')).toBe(longDate(first) + ', Something still to fill in');
+  act(() => setSkipped([{ day: first, metric: null }]));
+  expect(dots()).toEqual(list.filter((d) => d !== first));
 });
 
 test('a day of another year says which', async () => {
@@ -999,11 +1018,15 @@ test('Pause… from a row’s menu: its questions, then the card greyed with "Pa
   fireEvent.click(within(sleep()).getByLabelText('Options for Sleep'));
   fireEvent.click(within(sleep()).getByRole('button', { name: 'Pause…' }));
   const dialog = screen.getByRole('dialog', { name: 'Pause Sleep' });
-  expect(within(dialog).getByLabelText('From')).toHaveProperty('value', '2026-12-08');
-  fireEvent.change(within(dialog).getByLabelText('Until (optional)'), { target: { value: '2026-12-07' } });
+  expect(within(dialog).getByLabelText('From')).toHaveProperty('value', '8 Dec 2026');
+  const until = within(dialog).getByLabelText('Until (optional)');
+  typeDate(until, '7/12/2026');
   expect(within(dialog).getByRole('button', { name: 'Pause' })).toHaveProperty('disabled', true);
-  expect(dialog.textContent).toContain('The last paused day can’t be before the first.');
-  fireEvent.change(within(dialog).getByLabelText('Until (optional)'), { target: { value: '2026-12-10' } });
+  expect(dialog.textContent).toContain('The first day you can choose is 8 Dec 2026.');
+  // A day to come: with no year it is the next one.
+  typeDate(until, '3/1');
+  expect(until).toHaveProperty('value', '3 Jan 2027');
+  typeDate(until, '10 dec');
   await settle(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Pause' })));
 
   expect(screen.queryByRole('dialog')).toBeNull();

@@ -186,7 +186,7 @@ test('a rating’s range changed from a past day: what changes is said before sa
   await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('20');
   await d.getByRole('button', { name: '4 Save' }).click();
   await d.getByRole('radio', { name: 'A day' }).check();
-  await d.getByLabel('The day it applies from').fill(daysAgo(10));
+  await d.getByRole('textbox', { name: 'The day it applies from' }).fill(daysAgo(10));
 
   // The demo logs Energy on 0 to 10 since halfway: the days from the one picked keep their range, with a mark.
   const changes = d.locator('.ed-changes');

@@ -23,6 +23,7 @@ import { templateOf, type Template } from '../templates/templates';
 import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
+import { isDay } from '../parts/readDate';
 import { newCategoryIssues } from '../repository/categories';
 import { draftOf, fieldsChanged, MetricRefused } from '../repository/edit';
 import type { EditChoices } from '../repository/types';
@@ -153,7 +154,9 @@ function Creator({
   const drafted = draftOfForm(form);
   // A change that applies to every day has no "from": the planner gets today.
   const dated = !!(form.base && drafted.draft && isDated(form.base, drafted.draft, choices));
-  const applied: EditChoices = dated ? choices : { ...choices, from: today };
+  // What was typed as that day and isn't one: today is previewed, and Save waits.
+  const badFrom = dated && !isDay(choices.from);
+  const applied: EditChoices = dated && !badFrom ? choices : { ...choices, from: today };
   const plan = (draft: NonNullable<typeof drafted.draft>) =>
     before && editing ? previewEdit(before, draft, applied, editing.context, today) : previewOf(draft, today);
   const preview = drafted.draft ? plan(drafted.draft) : null;
@@ -189,6 +192,7 @@ function Creator({
         })
       : [];
   const all = problemsOf(form, drafted.problems, issues);
+  if (badFrom) all.set('from', [t('date.unclear')]);
   const onScreen = (n: Screen) => [...all.keys()].filter((field) => screenOf(field) === n);
   const shown: Problems = new Map([...all].filter(([field]) => checked.has(screenOf(field))));
 

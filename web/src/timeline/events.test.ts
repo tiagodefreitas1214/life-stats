@@ -20,7 +20,7 @@ const titles = (list: TimelineEvent[]) => list.map((e) => e.title);
 
 test('an event needs a date, not in the future, and a title or a description', () => {
   expect(problem('', 'x', '', '2026-12-07')).toBe('Pick a date first.');
-  expect(problem('2026-12-08', 'x', '', '2026-12-07')).toBe("An event can't be dated in the future.");
+  expect(problem('2026-12-08', 'x', '', '2026-12-07')).toBe('Choose today or a day before it.');
   expect(problem('2026-12-07', '', '', '2026-12-07')).toBe('Write a title or a description first.');
   expect(problem('2026-12-07', '', 'Only a description', '2026-12-07')).toBeNull();
   expect(problem('2026-12-07', 'Only a title', '', '2026-12-07')).toBeNull();

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { events, repository, setEvents, today } from '../data';
 import { t } from '../i18n';
+import { DateBox } from '../parts/DateField';
 import type { TimelineEvent } from '../repository/types';
 import { fmtDate } from '../util';
 import { byDay, problem } from './events';
@@ -98,13 +99,9 @@ function EventEdit({ ev, onClose }: { ev: TimelineEvent; onClose: () => void }) 
   return (
     <div className="ev-edit">
       <div className="formrow">
-        <input
-          type="date"
-          max={today()}
-          aria-label={t('timeline.date')}
-          value={day}
-          onChange={(e) => setDay(e.target.value)}
-        />
+        <div className="field">
+          <DateBox label={t('timeline.date')} value={day} onChange={setDay} today={today()} max={today()} />
+        </div>
         <input
           className="text"
           maxLength={120}

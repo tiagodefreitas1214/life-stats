@@ -2,7 +2,7 @@
 // category that folds, one column or two, the calendar with the keyboard, and nothing sideways at 360 px. The days to
 // fill in are in skip.spec.ts, the lists in lists.spec.ts.
 import type { Page } from '@playwright/test';
-import { categoryMenu, choose, dayMenu, daysAgo, expect, openRow, openView, row, test } from './fixtures';
+import { categoryMenu, choose, dayMenu, daysAgo, expect, openRow, openView, pickDay, row, test } from './fixtures';
 
 const streak = (page: Page) => page.locator('.streak h2');
 /** How long it says it is: "1 day in a row", or no number at all while it is 0. The demo's depends on today's date. */
@@ -21,7 +21,7 @@ test('the streak: today’s first answer adds a day; filling in a past day never
   await expect(today).toHaveAttribute('data-day', 'none');
 
   // A day this streak doesn't have: filled in now, it repairs nothing.
-  await page.getByLabel('Pick a day').fill(daysAgo(before + 1));
+  await pickDay(page, daysAgo(before + 1));
   await expect(streak(page)).toHaveCount(0);
   await addCoffee(page);
   await expect(saved(page)).toBeVisible();
@@ -102,16 +102,24 @@ test('on a phone of 360 px the menus of the day and of a category open inside th
   }
 });
 
-test('the calendar with the keyboard: the date itself shows, and typing one opens that day', async ({ page }) => {
+test('the calendar with the keyboard: it opens on the day that is open, the arrows move it, and Enter opens that one', async ({
+  page,
+}) => {
   await openView(page, 'today');
-  const picker = page.getByLabel('Pick a day');
-  await expect(picker).toHaveCSS('opacity', '0');
+  const picker = page.getByRole('button', { name: 'Pick a day' });
   await page.getByRole('button', { name: 'Previous day' }).focus();
   await page.keyboard.press('Tab'); // the next day is off today, so the calendar comes after the previous one
   await expect(picker).toBeFocused();
-  await expect(picker).toHaveCSS('opacity', '1');
-  await picker.fill(daysAgo(3));
-  await expect(page.locator('#day-eyebrow')).toHaveText(/^[2-4] days ago$/); // by the hour and the zone
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cal-day[aria-current="date"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.calendar')).toHaveCount(0);
+  await expect(picker).toBeFocused();
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#day-eyebrow')).toHaveText('3 days ago');
+  await expect(picker).toBeFocused();
 });
 
 for (const [language, choice] of [
