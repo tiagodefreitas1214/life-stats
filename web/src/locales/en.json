@@ -1276,14 +1276,14 @@
     "close": "Close",
     "next": "Next",
     "create": "Create “{{name}}”",
-    "of": "{{n}} of {{count}}",
     "steps": "Steps",
     "step": {
-      "1": "{{n}} Name",
-      "2": "{{n}} Answer",
-      "3": "{{n}} Goal",
-      "4": "{{n}} Save"
+      "1": "Name",
+      "2": "Answer",
+      "3": "Goal",
+      "4": "Save"
     },
+    "stepN": "Step {{n}}: {{name}}",
     "title": {
       "1": "What do you want to track?",
       "2": "How will you answer each day?",
@@ -1292,40 +1292,38 @@
     },
     "name": {
       "label": "Name",
-      "placeholder": "Sleep, water, reading…",
-      "yours": "Already yours",
-      "open": "Open",
-      "openOne": "Open {{name}}",
-      "templates": "Templates",
-      "choose": "Choose",
-      "chooseOne": "Choose the template {{name}}",
+      "placeholder": "Search or write a name",
+      "foot": "Press a template and it’s ready. Everything can be changed.",
+      "yoursHead": "Already yours",
+      "open": "Open it",
+      "yours": "Already yours: open it",
+      "archived": "Archived: use it again",
+      "deleted": "Deleted: restore it",
       "noTemplate": "No template has that word: create your own.",
-      "already": "already yours",
-      "plusOne": "+1"
+      "range": "{{min}} to {{max}}"
     },
     "answer": {
-      "bool": "Yes / no",
-      "boolHint": "Done or not: the gym, reading",
+      "bool": "Yes or no",
+      "boolHint": "Done or not",
       "number": "Amount",
-      "numberHint": "A number, with its unit: hours, glasses, km",
+      "numberHint": "Minutes, glasses, km",
       "scale": "Rating",
-      "scaleHint": "A score between two ends: mood, energy",
+      "scaleHint": "A score: mood, energy",
       "level": "Levels",
-      "levelHint": "A few named steps: none, low, high",
-      "try": "Try it: {{answer}}",
+      "levelHint": "Steps with a name",
+      "try": "Try it: this is how it will look on your Log",
       "details": "Details",
       "yesLabel": "Word for yes",
       "noLabel": "Word for no",
       "unit": "Unit",
-      "unitHint": "Up to 12 characters: h, min, km, glasses",
-      "unitPlaceholder": "none",
+      "unitPlaceholder": "min, glasses",
       "decimals": "Decimals",
-      "decimalsN_zero": "Whole numbers",
+      "decimalsN_zero": "None",
       "decimalsN_one": "{{count}} decimal",
       "decimalsN_other": "{{count}} decimals",
-      "input": "Answer by",
-      "typed": "Typing the number",
-      "plusOne": "Tapping +1",
+      "input": "How you log it",
+      "typed": "Type the number",
+      "plusOne": "+1 button",
       "increment": "Each +1 adds",
       "min": "From",
       "max": "To",
@@ -1344,7 +1342,7 @@
       "highLabel": "Word at the highest",
       "optional": "optional",
       "levels": "Levels, from the lowest",
-      "levelsHint": "2 to 10. Put them in order: the first is the lowest, and an optional day with nothing logged shows it.",
+      "levelsHint": "From 2 to 10, in order: the first is the lowest.",
       "levelName": "Name of level {{n}}",
       "levelDescription": "Description of level {{n}}",
       "levelHintPlaceholder": "Description (optional)",
@@ -1358,7 +1356,9 @@
       "levelBackN": "Offer level {{n}} again",
       "levelRetired": "Retired: the days that used it keep it.",
       "decimalsAny": "As typed",
-      "how": "How a yes or no is answered"
+      "limits": "Limits and step",
+      "limitsOnly": "Limits",
+      "range": "From {{low}} to {{high}}, in steps of {{step}}"
     },
     "level": {
       "none": "None",
@@ -1501,13 +1501,25 @@
     "edit": {
       "unitQuestion": "The unit was “{{was}}” and is now “{{now}}”. Is it:",
       "unit": {
-        "spelling": "The same unit, written differently: the new words show on every day",
-        "size": "A unit of another size: a new measurement, from a day"
+        "spelling": {
+          "name": "The same unit, written differently",
+          "line": "The new words show on every day."
+        },
+        "size": {
+          "name": "A unit of another size",
+          "line": "A new measurement, from a day."
+        }
       },
       "orderQuestion": "The levels are in another order. What changes?",
       "order": {
-        "screen": "Only the order on screen: each level keeps its ranking",
-        "ranking": "The ranking too, for every day: goals follow their level"
+        "screen": {
+          "name": "Only the order on screen",
+          "line": "Each level keeps its ranking."
+        },
+        "ranking": {
+          "name": "The ranking too, for every day",
+          "line": "Goals follow their level."
+        }
       },
       "from": "Applies from",
       "fromToday": "Today",
@@ -2173,7 +2185,8 @@
       "name": "Sleep",
       "hint": "Hours slept last night",
       "words": "sleep, rest, bed, night, hours, nap",
-      "unit": "h"
+      "unit": "h",
+      "counts": "Hours"
     },
     "exercise": {
       "name": "Exercise",
@@ -2184,19 +2197,22 @@
       "name": "Steps",
       "hint": "From your phone or watch",
       "words": "walk, walking, pedometer",
-      "unit": "steps"
+      "unit": "steps",
+      "counts": "Amount"
     },
     "water": {
       "name": "Water",
       "hint": "Litres today",
       "words": "drink, hydration, glasses",
-      "unit": "L"
+      "unit": "L",
+      "counts": "Litres"
     },
     "weight": {
       "name": "Weight",
       "hint": "Weighed now and then",
       "words": "body weight, scale, kilos",
-      "unit": "kg"
+      "unit": "kg",
+      "counts": "Kilos"
     },
     "mood": {
       "name": "Mood",
@@ -2217,7 +2233,8 @@
       "name": "Meditation",
       "hint": "Minutes today",
       "words": "mindfulness, breathing, calm, meditate",
-      "unit": "min"
+      "unit": "min",
+      "counts": "Minutes"
     },
     "reading": {
       "name": "Reading",
@@ -2228,19 +2245,22 @@
       "name": "Study",
       "hint": "Hours of study today",
       "words": "learning, homework, course, exam, revision",
-      "unit": "h"
+      "unit": "h",
+      "counts": "Hours"
     },
     "outdoors": {
       "name": "Time outdoors",
       "hint": "Type 1:30 or 1.5",
       "words": "outside, nature, walk, sun, fresh air",
-      "unit": "h"
+      "unit": "h",
+      "counts": "Hours"
     },
     "screenTime": {
       "name": "Screen time",
       "hint": "From your phone's screen-time page · type 3:45 or 3.75",
       "words": "phone, mobile, social media, tv, screens",
-      "unit": "h"
+      "unit": "h",
+      "counts": "Hours"
     },
     "alcohol": {
       "name": "Alcohol",
@@ -2257,13 +2277,15 @@
       "name": "Smoking",
       "hint": "Cigarettes today",
       "words": "cigarettes, tobacco, smoke, vape",
-      "unit": "cigarettes"
+      "unit": "cigarettes",
+      "counts": "Cigarettes"
     },
     "coffee": {
       "name": "Coffee",
       "hint": "Cups today",
       "words": "caffeine, espresso, cups",
-      "unit": "cups"
+      "unit": "cups",
+      "counts": "Cups"
     }
   },
   "welcome": {

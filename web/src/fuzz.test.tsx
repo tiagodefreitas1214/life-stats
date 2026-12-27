@@ -14,7 +14,7 @@ import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setS
 import { effectsOf } from './editor/effects';
 import { draftOfForm, formOfDraft, GOALS_OF } from './editor/form';
 import { exampleText, goalLine, previewEdit, statsLine } from './editor/preview';
-import { PreviewCard } from './editor/SaveScreen';
+import { TryRow } from './editor/TryRow';
 import { seeded } from './demo/random';
 import { LogView } from './log/LogView';
 import { loadDay, setDayUi } from './log/session';
@@ -531,7 +531,7 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     for (const def of DEFS!.metrics) {
       render(
         <CardBoundary name="preview">
-          <PreviewCard def={def} today={TODAY} />
+          <TryRow def={def} today={TODAY} />
         </CardBoundary>,
       ).unmount();
       expect(statsLine(def, metricLog(def.metric.id), TODAY)).not.toBe('');

@@ -21,6 +21,9 @@ import {
 const dialog = (page: Page) => page.getByRole('dialog');
 const next = (page: Page) => dialog(page).getByRole('button', { name: 'Next', exact: true }).click();
 
+/** What most metrics never change is behind a button. */
+const openLimits = (d: Locator) => d.getByRole('button', { name: 'Limits and step' }).click();
+
 /** A metric made in the creator: its name, its answer, its details on screen 2, its goal on screen 3, its look on 4. */
 async function create(
   page: Page,
@@ -62,7 +65,7 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats an
   await create(
     page,
     'Meditated',
-    /^Yes \/ no/,
+    /^Yes or no/,
     async (d) => {
       await d.getByRole('textbox', { name: 'Word for yes' }).fill('Sat');
       await d.getByRole('textbox', { name: 'Word for no' }).fill('Did not');
@@ -85,6 +88,7 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats an
     },
   );
   await create(page, 'Calm', /^Rating/, async (d) => {
+    await openLimits(d);
     await d.getByRole('textbox', { name: 'Lowest', exact: true }).fill('1');
     await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('5');
     await d.getByRole('textbox', { name: 'Step', exact: true }).fill('1');
@@ -141,7 +145,7 @@ test('the keyboard makes a metric from Settings; Escape asks before closing with
   await expect(d.getByRole('heading', { name: 'How will you answer each day?' })).toBeFocused();
   await page.keyboard.press('Tab'); // the first answer
   await page.keyboard.press('Space');
-  await expect(d.getByRole('radio', { name: /^Yes \/ no/ })).toBeChecked();
+  await expect(d.getByRole('radio', { name: /^Yes or no/ })).toBeChecked();
   await next(page);
   await next(page);
   // The icon: a word in the search box, Enter does nothing there, Tab to the icons, an arrow key to the first found.
@@ -157,6 +161,80 @@ test('the keyboard makes a metric from Settings; Escape asks before closing with
   await expect(d).toBeHidden();
   await expect(page.locator('#setting-metrics').getByText('Stretched', { exact: true })).toBeVisible();
   await expect(page.locator('#setting-metrics li').filter({ hasText: 'Stretched' }).locator('svg.icon')).toBeVisible();
+});
+
+/** Where a control is on the screen, to the pixel. */
+const placeOf = async (at: Locator) => {
+  const box = (await at.boundingBox())!;
+  return [Math.round(box.x + box.width), Math.round(box.y + box.height)];
+};
+
+for (const { size, width, height } of [
+  { size: 'a laptop', width: 1280, height: 900 },
+  { size: 'a low window', width: 720, height: 520 },
+  { size: 'a phone', width: 390, height: 844 },
+])
+  test(`from step to step, "Back" and the main button stay in one place, in view, on ${size}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openView(page, 'today');
+    await page.getByRole('button', { name: 'New metric' }).click();
+    const d = dialog(page);
+    const main = d.locator('.cr-foot .btn-main');
+    await d.getByRole('textbox', { name: 'Name' }).fill('Guitar');
+    const place = await placeOf(main);
+    expect(place[1]).toBeLessThanOrEqual(height);
+    await main.click();
+    await d.getByRole('radio', { name: /^Amount/ }).check();
+    const back = await placeOf(d.getByRole('button', { name: 'Back' }));
+    for (const heading of ['How will you answer each day?', 'Do you have a goal?', 'Preview and save']) {
+      await expect(d.getByRole('heading', { name: heading })).toBeInViewport();
+      expect(await placeOf(main)).toEqual(place);
+      expect(await placeOf(d.getByRole('button', { name: 'Back' }))).toEqual(back);
+      if (heading !== 'Preview and save') await main.click();
+    }
+    // A step already reached is one press away, and what was typed is there.
+    await d.getByRole('button', { name: 'Step 1: Name' }).click();
+    await expect(d.getByRole('textbox', { name: 'Name' })).toHaveValue('Guitar');
+    await d.getByRole('button', { name: 'Step 2: Answer' }).click();
+    await expect(d.getByRole('radio', { name: /^Amount/ })).toBeChecked();
+  });
+
+test('the row to try, with a real mouse: it opens, its bar moves, "Done" keeps it there, and the Log has nothing of it', async ({
+  page,
+}) => {
+  await openView(page, 'today');
+  const rows = await page.locator('#metrics .metric').count();
+  await page.getByRole('button', { name: 'New metric' }).click();
+  const d = dialog(page);
+  await d.getByRole('textbox', { name: 'Name' }).fill('Focus');
+  await page.keyboard.press('Enter');
+  await d.getByRole('radio', { name: /^Rating/ }).check();
+  const row = d.getByRole('region', { name: /^Try it/ });
+  await row.getByRole('button', { name: 'Rate: Focus' }).click();
+  const bar = (await row.getByRole('slider').boundingBox())!;
+  await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bar.x + bar.width, bar.y + bar.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(row.getByRole('slider')).toHaveValue('10');
+  // Esc closes the row and not the dialog; open again, "Done" keeps what it shows.
+  await page.keyboard.press('Escape');
+  await expect(row.getByRole('slider')).toHaveCount(0);
+  await expect(d).toBeVisible();
+  await expect(question(page)).toHaveCount(0);
+  await row.getByRole('button', { name: 'Rate: Focus' }).click();
+  await row.getByRole('button', { name: 'Increase Focus' }).click();
+  await row.getByRole('button', { name: /^Done/ }).click();
+  await expect(row.getByRole('button', { name: '5.25, change it: Focus' })).toBeVisible();
+
+  // A press beside the dialog loses nothing; ✕ asks.
+  await page.mouse.click(20, 450);
+  await expect(d.getByRole('radio', { name: /^Rating/ })).toBeChecked();
+  await d.getByRole('button', { name: 'Close', exact: true }).click();
+  await question(page).getByRole('button', { name: 'Discard' }).click();
+  await expect(d).toBeHidden();
+  await expect(page.locator('#metrics .metric')).toHaveCount(rows);
+  await expect(page.getByText('Not logged yet')).toBeVisible();
 });
 
 test('Escape with nothing typed closes at once', async ({ page }) => {
@@ -185,9 +263,10 @@ test('a rating’s range changed from a past day: what changes is said before sa
   await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
   await expect(d).toContainText('Nothing has changed yet.');
 
-  await d.getByRole('button', { name: '2 Answer' }).click();
+  await d.getByRole('button', { name: 'Step 2: Answer' }).click();
+  await openLimits(d);
   await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('20');
-  await d.getByRole('button', { name: '4 Save' }).click();
+  await d.getByRole('button', { name: 'Step 4: Save' }).click();
   await d.getByRole('radio', { name: 'A day' }).check();
   await d.getByRole('textbox', { name: 'The day it applies from' }).fill(daysAgo(10));
 
@@ -220,11 +299,12 @@ async function edit(page: Page, name: string, steps: (d: Locator) => Promise<voi
   const d = dialog(page);
   await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
   await steps(d);
-  await d.getByRole('button', { name: '4 Save' }).click();
+  await d.getByRole('button', { name: 'Step 4: Save' }).click();
   await d.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(d).toBeHidden();
 }
-const onScreen = (d: Locator, screen: '1 Name' | '2 Answer') => d.getByRole('button', { name: screen }).click();
+const onScreen = (d: Locator, screen: 'Step 1: Name' | 'Step 2: Answer') =>
+  d.getByRole('button', { name: screen }).click();
 
 /**
  * Undo the older of a metric's two changes from its History, the newer one standing on top of it: the question says
@@ -258,11 +338,11 @@ test('each answer changed from a day and for every day, then the older change un
   test.slow(); // four metrics, each made, changed twice and undone
   await openView(page, 'today');
 
-  // Yes / no: required from today, then its word for yes; the undo takes "required" back and keeps the word.
-  await create(page, 'Stretched', /^Yes \/ no/);
+  // Yes or no: required from today, then its word for yes; the undo takes "required" back and keeps the word.
+  await create(page, 'Stretched', /^Yes or no/);
   await edit(page, 'Stretched', (d) => d.getByRole('radio', { name: 'Required' }).check());
   await edit(page, 'Stretched', async (d) => {
-    await onScreen(d, '2 Answer');
+    await onScreen(d, 'Step 2: Answer');
     await d.getByRole('textbox', { name: 'Word for yes' }).fill('Stretched it');
   });
   await undoOlder(page, 'Stretched');
@@ -276,12 +356,12 @@ test('each answer changed from a day and for every day, then the older change un
   // An amount: a unit of another size, a new measurement, then its name; the undo brings the old unit back.
   await create(page, 'Pages', /^Amount/, (d) => d.getByRole('textbox', { name: 'Unit' }).fill('pages'));
   await edit(page, 'Pages', async (d) => {
-    await onScreen(d, '2 Answer');
+    await onScreen(d, 'Step 2: Answer');
     await d.getByRole('textbox', { name: 'Unit' }).fill('chapters');
     await d.getByRole('radio', { name: /^A unit of another size/ }).check();
   });
   await edit(page, 'Pages', async (d) => {
-    await onScreen(d, '1 Name');
+    await onScreen(d, 'Step 1: Name');
     await d.getByRole('textbox', { name: 'Name' }).fill('Book pages');
   });
   await undoOlder(page, 'Book pages', /the break in the charts goes/);
@@ -290,17 +370,19 @@ test('each answer changed from a day and for every day, then the older change un
 
   // A rating: a new range from today, then its name; the undo brings the old range back under the new name.
   await create(page, 'Calm', /^Rating/, async (d) => {
+    await openLimits(d);
     await d.getByRole('textbox', { name: 'Lowest', exact: true }).fill('1');
     await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('5');
     await d.getByRole('textbox', { name: 'Step', exact: true }).fill('1');
   });
   await edit(page, 'Calm', async (d) => {
-    await onScreen(d, '2 Answer');
+    await onScreen(d, 'Step 2: Answer');
+    await openLimits(d);
     await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('7');
   });
   expect(await answers(page, 'Calm')).toHaveLength(7);
   await edit(page, 'Calm', async (d) => {
-    await onScreen(d, '1 Name');
+    await onScreen(d, 'Step 1: Name');
     await d.getByRole('textbox', { name: 'Name' }).fill('Calmness');
   });
   await undoOlder(page, 'Calmness', /a new version, 1 to 5\./);
@@ -309,12 +391,12 @@ test('each answer changed from a day and for every day, then the older change un
   // Levels: one added from today, then another renamed; the undo takes the added one away and keeps the new name.
   await create(page, 'Noise', /^Levels/);
   await edit(page, 'Noise', async (d) => {
-    await onScreen(d, '2 Answer');
+    await onScreen(d, 'Step 2: Answer');
     await d.getByRole('button', { name: 'Add a level' }).click();
     await d.getByRole('textbox', { name: 'Name of level 5' }).fill('Loud');
   });
   await edit(page, 'Noise', async (d) => {
-    await onScreen(d, '2 Answer');
+    await onScreen(d, 'Step 2: Answer');
     await d.getByRole('textbox', { name: 'Name of level 2' }).fill('Quiet');
   });
   await undoOlder(page, 'Noise');
@@ -338,9 +420,9 @@ test('a value logged, then the type changed the same day: the value still reads,
 
   await fromMenu(page, 'Glasses', 'Edit');
   const d = dialog(page);
-  await onScreen(d, '2 Answer');
+  await onScreen(d, 'Step 2: Answer');
   await d.getByRole('radio', { name: /^Rating/ }).check();
-  await d.getByRole('button', { name: '4 Save' }).click();
+  await d.getByRole('button', { name: 'Step 4: Save' }).click();
   await expect(d.locator('.ed-changes')).toContainText('Today’s value won’t count until today is answered again.');
   await d.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(d).toBeHidden();
@@ -360,9 +442,9 @@ test('a goal set since the start: the past is judged again before saving, and Hi
   await openView(page, 'today');
   await fromMenu(page, 'Water', 'Edit');
   const d = dialog(page);
-  await d.getByRole('button', { name: '3 Goal' }).click();
+  await d.getByRole('button', { name: 'Step 3: Goal' }).click();
   await d.getByRole('textbox', { name: 'Goal', exact: true }).fill('2.75');
-  await d.getByRole('button', { name: '4 Save' }).click();
+  await d.getByRole('button', { name: 'Step 4: Save' }).click();
   const judged = d.getByRole('region', { name: 'The past, judged again' });
   await expect(judged).toHaveCount(0); // from today, no past day changes
   await d.getByRole('radio', { name: 'Since the start' }).check();
@@ -389,10 +471,10 @@ test('a template: "gym" finds Exercise; Meditation, chosen, opens on screen 4 an
   for (const group of ['Body', 'Mind', 'Habits', 'Cut down'])
     await expect(d.getByRole('group', { name: group })).toBeVisible();
   await d.getByRole('textbox', { name: 'Name' }).fill('gym');
-  await expect(d.getByRole('button', { name: /^Choose the template / })).toHaveCount(1);
-  await expect(d.getByRole('button', { name: 'Choose the template Exercise' })).toBeVisible();
+  await expect(d.locator('.cr-cards button')).toHaveCount(1);
+  await expect(d.getByRole('button', { name: 'Exercise Yes or no' })).toBeVisible();
   await d.getByRole('textbox', { name: 'Name' }).fill('meditate');
-  await d.getByRole('button', { name: 'Choose the template Meditation' }).click();
+  await d.getByRole('button', { name: /^Meditation/ }).click();
   await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
   await expect(d.getByRole('combobox', { name: 'Category' })).toHaveValue(/.+/);
   await d.getByRole('button', { name: 'Save', exact: true }).click();

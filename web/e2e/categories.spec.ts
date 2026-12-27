@@ -62,7 +62,7 @@ test('"New category…" on screen 4 makes one with the metric; an empty one is d
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Name' }).fill('Piano');
   await d.getByRole('button', { name: 'Create “Piano”' }).click();
-  await d.getByRole('radio', { name: /^Yes \/ no/ }).check();
+  await d.getByRole('radio', { name: /^Yes or no/ }).check();
   await d.getByRole('button', { name: 'Next', exact: true }).click();
   await d.getByRole('button', { name: 'Next', exact: true }).click();
   await d.getByRole('combobox', { name: 'Category' }).selectOption({ label: 'New category…' });

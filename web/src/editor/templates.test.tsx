@@ -36,10 +36,13 @@ afterEach(() => {
   act(() => setLanguage('en'));
 });
 
+/** A step's button, in the page's language. */
+const step = (n: number) => t('editor.stepN', { n, name: t('editor.step.' + n) });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const nameBox = () => screen.getByRole('textbox', { name: t('editor.name.label') }) as HTMLInputElement;
 const type = (text: string) => fireEvent.change(nameBox(), { target: { value: text } });
-const chosen = () => screen.queryAllByRole('button', { name: /^Choose the template / }).map((b) => b.ariaLabel);
+/** The cards of the templates, as they read. */
+const cards = () => [...document.querySelectorAll('.cr-card')].map((c) => c.textContent);
 const heading = () => screen.getByRole('heading', { level: 2 }).textContent;
 const save = () => act(async () => press(t('common.save')));
 const byName = async (name: string) => (await repo.getDefinitions()).metrics.find((d) => d.metric.name === name)!;
@@ -49,7 +52,7 @@ const shownName = (id: string) => DEFS?.metrics.find((d) => d.metric.id === id)?
 async function make(word: string, template: string) {
   await act(() => openCreator());
   type(word);
-  press(t('editor.name.chooseOne', { name: template }));
+  press(new RegExp('^' + template));
   await save();
   expect(screen.queryByRole('dialog')).toBeNull();
 }
@@ -58,14 +61,32 @@ test('with nothing typed, the four groups and their sixteen templates; a word in
   await act(() => openCreator());
   for (const group of ['Body', 'Mind', 'Habits', 'Cut down'])
     expect(screen.getByRole('group', { name: group })).toBeTruthy();
-  expect(chosen()).toHaveLength(16);
+  expect(cards()).toEqual([
+    'Sleep Hours',
+    'Exercise Yes or no',
+    'Steps Amount',
+    'Water Litres',
+    'Weight Kilos',
+    'Mood 1 to 10',
+    'Energy 1 to 10',
+    'Stress 1 to 10',
+    'Meditation Minutes',
+    'Reading Yes or no',
+    'Study Hours',
+    'Time outdoors Hours',
+    'Screen time Hours',
+    'Alcohol Levels',
+    'Smoking Cigarettes',
+    'Coffee Cups',
+  ]);
+  // What is already the user's with that word comes first.
   type('gym');
-  expect(chosen()).toEqual(['Choose the template Exercise']);
+  expect(cards()).toEqual(['Gym Open it', 'Exercise Yes or no']);
   type('Gimnasio');
-  expect(chosen()).toEqual(['Choose the template Exercise']);
+  expect(cards()).toEqual(['Exercise Yes or no']);
   // The foot's button still makes one of the user's own with the word.
   type('Juggling');
-  expect(chosen()).toEqual([]);
+  expect(cards()).toEqual([]);
   expect(screen.getByText(t('editor.name.noTemplate'))).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Create “Juggling”' })).toBeTruthy();
 });
@@ -73,9 +94,9 @@ test('with nothing typed, the four groups and their sixteen templates; a word in
 test('Choose fills every screen and opens screen 4; Save makes it in its group’s category, following its words', async () => {
   await act(() => openCreator());
   type('meditate');
-  press('Choose the template Meditation');
+  press('Meditation Minutes');
   expect(heading()).toBe('Preview and save');
-  for (const n of ['1 Name', '2 Answer', '3 Goal'])
+  for (const n of ['Step 1: Name', 'Step 2: Answer', 'Step 3: Goal'])
     expect((screen.getByRole('button', { name: n }) as HTMLButtonElement).disabled).toBe(false);
   const preview = within(screen.getByRole('region', { name: 'Preview' }));
   expect(preview.getAllByText('Meditation').length).toBeGreaterThan(0);
@@ -95,7 +116,7 @@ test('Choose fills every screen and opens screen 4; Save makes it in its group�
 test('Mood opens with the bar, 1 to 10 in 0.25s; its range and step can still change before saving', async () => {
   await act(() => openCreator());
   type('mood');
-  press('Choose the template Mood');
+  press('Mood 1 to 10');
   const preview = () => within(screen.getByRole('region', { name: 'Preview' }));
   const rate = () => fireEvent.click(preview().getByRole('button', { name: 'Rate: Mood' }));
   rate();
@@ -104,11 +125,12 @@ test('Mood opens with the bar, 1 to 10 in 0.25s; its range and step can still ch
   fireEvent.click(preview().getByRole('button', { name: 'Increase Mood' })); // from the middle, 5.5
   expect((preview().getByRole('textbox', { name: 'Mood' }) as HTMLInputElement).value).toBe('5.75');
 
-  press('2 Answer');
+  press('Step 2: Answer');
+  press('Limits and step');
   const box = (name: string) => screen.getByRole('textbox', { name }) as HTMLInputElement;
   fireEvent.change(box('Highest'), { target: { value: '5' } });
   fireEvent.change(box('Step'), { target: { value: '1' } });
-  press('4 Save');
+  press('Step 4: Save');
   rate();
   expect(preview().queryByRole('slider')).toBeNull();
   expect(preview().getAllByRole('button', { name: /^[1-5]$/ })).toHaveLength(5);
@@ -117,14 +139,22 @@ test('Mood opens with the bar, 1 to 10 in 0.25s; its range and step can still ch
   expect(made.versions[0]).toMatchObject({ type: 'scale', min: 1, max: 5, step: 1 });
 });
 
+test('in Spanish a new rating starts with its step written as there: “0,25”', async () => {
+  act(() => setLanguage('es'));
+  await act(() => openCreator());
+  type('Calma');
+  press('Crear «Calma»');
+  fireEvent.click(screen.getByRole('radio', { name: /^Valoración/ }));
+  expect(screen.getByText('Del 0 al 10, de 0,25 en 0,25')).toBeTruthy();
+});
+
 test('a template already the user’s is offered back: Open opens its editor', async () => {
   const sleep = defOf('sleep');
   putMetric({ ...sleep, metric: { ...sleep.metric, template_key: 'sleep' } });
   await act(() => openCreator());
   type('sleep');
-  expect(chosen()).toEqual([]);
-  expect(screen.getByText(t('editor.name.already'))).toBeTruthy();
-  await act(async () => press('Open Sleep'));
+  expect(cards()).toEqual(['Sleep Already yours: open it']);
+  await act(async () => press('Sleep Already yours: open it'));
   expect(heading()).toBe('Preview and save');
 });
 
@@ -152,17 +182,17 @@ test('a name the user changed stays theirs through a change of language and back
 
   // The editor shows the words in Spanish, and saving them as they are changes nothing.
   await act(() => openEditor(steps));
-  press(t('editor.step.1', { n: 1 }));
+  press(step(1));
   expect(nameBox().value).toBe('Pasos');
-  press(t('editor.step.4', { n: 4 }));
+  press(step(4));
   await save();
   expect((await repo.getHistory(steps)).map((c) => c.kind)).toEqual(['create']);
 
   // Renamed in Spanish, the name is the user's: it stays through English and back.
   await act(() => openEditor(water));
-  press(t('editor.step.1', { n: 1 }));
+  press(step(1));
   type('Agua del grifo');
-  press(t('editor.step.4', { n: 4 }));
+  press(step(4));
   await save();
   const [renamed] = await repo.getHistory(water);
   expect(renamed!.fields).toEqual([

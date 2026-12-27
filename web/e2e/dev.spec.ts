@@ -38,9 +38,9 @@ test('the creator, the editor and History open and stay open under the dev serve
   await fromMenu(card(page, 'Energy'), 'Energy', 'Edit');
   await staysOpen(page);
   const d = dialog(page);
-  await d.getByRole('button', { name: '1 Name' }).click();
+  await d.getByRole('button', { name: 'Step 1: Name' }).click();
   await d.getByRole('textbox', { name: 'Name' }).fill('Energy level');
-  await d.getByRole('button', { name: '4 Save' }).click();
+  await d.getByRole('button', { name: 'Step 4: Save' }).click();
   await d.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(d).toBeHidden();
   await expect(card(page, 'Energy level')).toBeVisible();

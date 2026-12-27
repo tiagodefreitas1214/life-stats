@@ -101,14 +101,21 @@ test('in Spanish no English is left on any view, and the choice stays after a re
     left.push(...(await englishOn(page)).map((x) => view + ': ' + x));
   }
 
-  // The creator's last screen, in Spanish too; and an icon found by a Spanish word.
+  // The creator, in Spanish too: its templates, each answer with what it folds away, and its last screen; and an icon
+  // found by a Spanish word.
   await page.goto('/#settings');
   await page.reload();
   await page.locator('#setting-metrics').getByRole('button', { name: 'Nueva métrica' }).click();
   const d = page.getByRole('dialog');
+  left.push(...(await englishOn(page)).map((x) => 'templates: ' + x));
   await d.getByRole('textbox', { name: 'Nombre' }).fill('Descanso');
   await d.getByRole('button', { name: 'Crear «Descanso»' }).click();
-  await d.getByRole('radio', { name: /^Sí \/ no/ }).check();
+  for (const kind of ['Cantidad', 'Valoración', 'Niveles', 'Sí o no']) {
+    await d.getByRole('radio', { name: new RegExp('^' + kind) }).check();
+    const limits = d.getByRole('button', { name: 'Límites y paso' });
+    if (await limits.count()) await limits.click();
+    left.push(...(await englishOn(page)).map((x) => kind + ': ' + x));
+  }
   await d.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await d.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await d.getByRole('searchbox', { name: 'Buscar iconos' }).fill('sueño');
@@ -138,7 +145,7 @@ test('in Spanish, "gimnasio" finds Exercise: made as "Ejercicio", it reads "Exer
   await page.locator('#setting-metrics').getByRole('button', { name: 'Nueva métrica' }).click();
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Nombre' }).fill('gimnasio');
-  await d.getByRole('button', { name: 'Elegir la plantilla Ejercicio' }).click();
+  await d.getByRole('button', { name: 'Ejercicio Sí o no' }).click();
   await d.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(d).toBeHidden();
   const named = (name: string) => page.locator('#setting-metrics').getByText(name, { exact: true });

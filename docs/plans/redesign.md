@@ -90,7 +90,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.4** The calendar: the part, the Log and every form
 - [x] **S3b.5** Two dates in Stats
 - [x] **S3b.6** The app's own questions
-- [ ] **S3b.7** The creator: the frame, Name and Answer
+- [x] **S3b.7** The creator: the frame, Name and Answer
 - [ ] **S3b.8a** The creator: the goal's form
 - [ ] **S3b.8b** The creator: the goal's look
 - [ ] **S3b.9a** The creator: Save
@@ -226,24 +226,24 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 
 **A new metric: Name**
 
-- [ ] Search the templates in both languages, accents aside, and see them by group
-- [ ] Choose a template: every step filled in, on Save
-- [ ] Name a metric of your own, and create it with that name whatever matches
-- [ ] A metric already yours with that name or template: open it; archived or deleted: bring it back
-- [ ] Go back to any step already reached, with everything typed kept, each answer's own fields too
-- [ ] Close with something typed: it asks first
+- [x] Search the templates in both languages, accents aside, and see them by group
+- [x] Choose a template: every step filled in, on Save (its whole card is pressed)
+- [x] Name a metric of your own, and create it with that name whatever matches
+- [x] A metric already yours with that name or template: open it; archived or deleted: bring it back (its card, first in the list)
+- [x] Go back to any step already reached, with everything typed kept, each answer's own fields too
+- [x] Close with something typed: it asks first
 
 **A new metric: Answer**
 
-- [ ] The four answers, each to be tried before choosing it
-- [ ] Yes or no: your own words for each
-- [ ] Amount: unit; decimals, 0 to 3 or as typed; typed or with +1, and what each +1 adds; its step, also as a time; from and to
-- [ ] Decimals rise to fit the step; a step too fine is said
-- [ ] A new unit: the same one written another way, or one of another size
-- [ ] Rating: lowest, highest, step, a word at each end
-- [ ] Levels: 2 to 10, each with a name and a description; add, remove, move up and down; retire one in use and offer it again
-- [ ] Levels in another order: only on screen, or the ranking too
-- [ ] How a rating or an amount with two limits looks on the Log: bar, number or buttons
+- [x] The four answers, each to be tried: choose one, and the row under it is the Log's own. Choosing another loses nothing
+- [x] Yes or no: your own words for each
+- [x] Amount: unit; decimals, 0 to 3 or as typed; typed or with +1, and what each +1 adds; its step, also as a time; from and to (these three in “Limits and step”)
+- [x] Decimals rise to fit the step; a step too fine is said
+- [x] A new unit: the same one written another way, or one of another size
+- [x] Rating: lowest, highest, step, a word at each end (in “Limits and step”)
+- [x] Levels: 2 to 10, each with a name and a description; add, remove, move up and down; retire one in use and offer it again
+- [x] Levels in another order: only on screen, or the ranking too
+- [x] How a rating or an amount with two limits looks on the Log: bar, number or buttons (in “Limits and step”)
 
 **A new metric: Goal**
 
@@ -1230,10 +1230,47 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **“Start my own” and “Start from zero”** are the same sheet, with the copy to save first inside it.
 - **Each question says what is lost** under its title, and the ones that can't be undone say so.
 
+**S3b.7, the creator: the frame, Name and Answer**
+
+- **The window keeps one size from step to step,** 560 by 840 px or what the screen has, so “Back” and the main button never
+  move. The list of templates scrolls inside it.
+- **On Name with nothing typed there is no main button,** as in the picture: only what to do. Enter there says that a name is
+  missing.
+- **What is already yours comes before the templates,** and its card says what the press does: “Open it”, “Archived: use it
+  again”, “Deleted: restore it”.
+- **A template's icon has the colour of its group:** your own category's if you have one, else blue, violet, green and
+  orange.
+- **A rating's range is in view in words,** “From 0 to 10, in steps of 0.25”, because its numbers are behind “Limits and
+  step”.
+- **“Limits and step” can't be closed while something in it is wrong,** and it doesn't close by itself once it is right.
+- **The row to try starts closed,** as on the Log. If it is open and the answer changes, the new one is open too. While what
+  is typed doesn't make a metric yet, it shows that answer as it starts.
+- **With no goal and no icon, the row to try has only the name,** as on the Log, and not “No goal yet” as in the picture.
+- **“How you log it” is two buttons:** “Type the number” and “+1 button”. History uses the same words now, and “Yes or no”
+  is written the same way everywhere.
+- **The hints under Unit and Levels are shorter.** The examples of a unit are inside its box.
+- **A new kind of button, outlined:** the way back beside a main button.
+- **Goal, Save and the editor keep their old look inside the new frame** until S3b.8b, S3b.9a and S3b.9b. Nothing stops
+  working.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
 first in the message at the end.
+
+**The creator: the frame, Name and Answer (S3b.7)**
+
+1. Press “New metric”. Press a template, Meditation: it opens Save, filled in. Press “Name” above, and what you had is there.
+2. Open it again and write “gym”, then “gimnasio”: both find Exercise. Write the name of a metric you have: its card is
+   first, and pressing it opens it.
+3. Write “Guitar” and press “Create “Guitar””. Press the four answers, one after another: the card under them changes, and
+   “Back” and “Next” don't move.
+4. In Amount, write “min” and use the row under “Try it”: press “+ Add”, move it, press “Done”. Then “+1 button”, and press
+   it. Close everything with “Discard”: the Log has nothing of it.
+5. In Amount, open “Limits and step” and write From 20 and To 10. Close it and press “Next”: it opens by itself on the
+   mistake.
+6. In Rating, open “Limits and step”, write 1 to 5 in steps of 1, and choose “Buttons”, then “Number”: the row follows.
+7. The same on a phone: it fills the screen, with the buttons always at the foot.
 
 **The menus (S3b.2)**
 

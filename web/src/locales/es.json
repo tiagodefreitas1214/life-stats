@@ -1276,14 +1276,14 @@
     "close": "Cerrar",
     "next": "Siguiente",
     "create": "Crear «{{name}}»",
-    "of": "{{n}} de {{count}}",
     "steps": "Pasos",
     "step": {
-      "1": "{{n}} Nombre",
-      "2": "{{n}} Respuesta",
-      "3": "{{n}} Objetivo",
-      "4": "{{n}} Guardar"
+      "1": "Nombre",
+      "2": "Respuesta",
+      "3": "Objetivo",
+      "4": "Guardar"
     },
+    "stepN": "Paso {{n}}: {{name}}",
     "title": {
       "1": "¿Qué quieres registrar?",
       "2": "¿Cómo responderás cada día?",
@@ -1292,40 +1292,38 @@
     },
     "name": {
       "label": "Nombre",
-      "placeholder": "Sueño, agua, lectura…",
-      "yours": "Ya la tienes",
-      "open": "Abrir",
-      "openOne": "Abrir {{name}}",
-      "templates": "Plantillas",
-      "choose": "Elegir",
-      "chooseOne": "Elegir la plantilla {{name}}",
+      "placeholder": "Busca o escribe un nombre",
+      "foot": "Pulsa una plantilla y queda lista. Todo se puede cambiar.",
+      "yoursHead": "Ya las tienes",
+      "open": "Ábrela",
+      "yours": "Ya la tienes: ábrela",
+      "archived": "Archivada: vuelve a usarla",
+      "deleted": "Eliminada: restáurala",
       "noTemplate": "Ninguna plantilla tiene esa palabra: crea la tuya.",
-      "already": "ya es tuyo",
-      "plusOne": "+1"
+      "range": "Del {{min}} al {{max}}"
     },
     "answer": {
-      "bool": "Sí / no",
-      "boolHint": "Hecho o no: el gimnasio, leer",
+      "bool": "Sí o no",
+      "boolHint": "Lo hice o no",
       "number": "Cantidad",
-      "numberHint": "Un número, con su unidad: horas, vasos, km",
+      "numberHint": "Minutos, vasos, km",
       "scale": "Valoración",
-      "scaleHint": "Una nota entre dos extremos: ánimo, energía",
+      "scaleHint": "Una nota: ánimo, energía",
       "level": "Niveles",
-      "levelHint": "Unos pocos pasos con nombre: nada, bajo, alto",
-      "try": "Pruébalo: {{answer}}",
+      "levelHint": "Pasos con nombre",
+      "try": "Pruébalo: así saldrá en tu Registro",
       "details": "Detalles",
       "yesLabel": "Palabra para sí",
       "noLabel": "Palabra para no",
       "unit": "Unidad",
-      "unitHint": "Hasta 12 caracteres: h, min, km, vasos",
-      "unitPlaceholder": "ninguna",
+      "unitPlaceholder": "min, vasos",
       "decimals": "Decimales",
-      "decimalsN_zero": "Números enteros",
+      "decimalsN_zero": "Ninguno",
       "decimalsN_one": "{{count}} decimal",
       "decimalsN_other": "{{count}} decimales",
-      "input": "Se responde",
-      "typed": "Escribiendo el número",
-      "plusOne": "Pulsando +1",
+      "input": "Cómo lo anotas",
+      "typed": "Escribir el número",
+      "plusOne": "Botón +1",
       "increment": "Cada +1 suma",
       "min": "Desde",
       "max": "Hasta",
@@ -1344,7 +1342,7 @@
       "highLabel": "Palabra en el máximo",
       "optional": "opcional",
       "levels": "Niveles, del más bajo al más alto",
-      "levelsHint": "De 2 a 10. Ponlos en orden: el primero es el más bajo, y un día opcional sin nada anotado lo muestra.",
+      "levelsHint": "De 2 a 10, en orden: el primero es el más bajo.",
       "levelName": "Nombre del nivel {{n}}",
       "levelDescription": "Descripción del nivel {{n}}",
       "levelHintPlaceholder": "Descripción (opcional)",
@@ -1358,7 +1356,9 @@
       "levelBackN": "Ofrecer de nuevo el nivel {{n}}",
       "levelRetired": "Retirado: los días que lo usaron lo conservan.",
       "decimalsAny": "Como se escriba",
-      "how": "Cómo se responde un sí o no"
+      "limits": "Límites y paso",
+      "limitsOnly": "Límites",
+      "range": "Del {{low}} al {{high}}, de {{step}} en {{step}}"
     },
     "level": {
       "none": "Nada",
@@ -1501,13 +1501,25 @@
     "edit": {
       "unitQuestion": "La unidad era «{{was}}» y ahora es «{{now}}». ¿Es:",
       "unit": {
-        "spelling": "La misma unidad, escrita de otra forma: las nuevas palabras se ven en todos los días",
-        "size": "Una unidad de otro tamaño: una nueva medida, desde un día"
+        "spelling": {
+          "name": "La misma unidad, escrita de otra forma",
+          "line": "Las nuevas palabras se ven en todos los días."
+        },
+        "size": {
+          "name": "Una unidad de otro tamaño",
+          "line": "Una nueva medida, desde un día."
+        }
       },
       "orderQuestion": "Los niveles están en otro orden. ¿Qué cambia?",
       "order": {
-        "screen": "Solo el orden en pantalla: cada nivel conserva su rango",
-        "ranking": "También el rango, para todos los días: los objetivos siguen a su nivel"
+        "screen": {
+          "name": "Solo el orden en pantalla",
+          "line": "Cada nivel conserva su rango."
+        },
+        "ranking": {
+          "name": "También el rango, para todos los días",
+          "line": "Los objetivos siguen a su nivel."
+        }
       },
       "from": "Se aplica desde",
       "fromToday": "Hoy",
@@ -2173,7 +2185,8 @@
       "name": "Sueño",
       "hint": "Horas dormidas anoche",
       "words": "sueño, dormir, descanso, cama, noche, horas, siesta",
-      "unit": "h"
+      "unit": "h",
+      "counts": "Horas"
     },
     "exercise": {
       "name": "Ejercicio",
@@ -2184,19 +2197,22 @@
       "name": "Pasos",
       "hint": "De tu móvil o tu reloj",
       "words": "caminar, andar, podómetro",
-      "unit": "pasos"
+      "unit": "pasos",
+      "counts": "Cantidad"
     },
     "water": {
       "name": "Agua",
       "hint": "Litros hoy",
       "words": "beber, hidratación, vasos",
-      "unit": "L"
+      "unit": "L",
+      "counts": "Litros"
     },
     "weight": {
       "name": "Peso",
       "hint": "Pesado de vez en cuando",
       "words": "báscula, kilos, peso corporal",
-      "unit": "kg"
+      "unit": "kg",
+      "counts": "Kilos"
     },
     "mood": {
       "name": "Ánimo",
@@ -2217,7 +2233,8 @@
       "name": "Meditación",
       "hint": "Minutos hoy",
       "words": "atención plena, respiración, calma, meditar",
-      "unit": "min"
+      "unit": "min",
+      "counts": "Minutos"
     },
     "reading": {
       "name": "Lectura",
@@ -2228,19 +2245,22 @@
       "name": "Estudio",
       "hint": "Horas de estudio hoy",
       "words": "aprender, deberes, curso, examen, estudiar",
-      "unit": "h"
+      "unit": "h",
+      "counts": "Horas"
     },
     "outdoors": {
       "name": "Tiempo al aire libre",
       "hint": "Escribe 1:30 o 1,5",
       "words": "fuera, naturaleza, paseo, sol, aire libre",
-      "unit": "h"
+      "unit": "h",
+      "counts": "Horas"
     },
     "screenTime": {
       "name": "Tiempo de pantalla",
       "hint": "De la página de tiempo de uso de tu móvil · escribe 3:45 o 3,75",
       "words": "móvil, teléfono, redes sociales, tele, pantallas",
-      "unit": "h"
+      "unit": "h",
+      "counts": "Horas"
     },
     "alcohol": {
       "name": "Alcohol",
@@ -2257,13 +2277,15 @@
       "name": "Tabaco",
       "hint": "Cigarrillos hoy",
       "words": "fumar, cigarrillos, tabaco, vapear",
-      "unit": "cigarrillos"
+      "unit": "cigarrillos",
+      "counts": "Cigarrillos"
     },
     "coffee": {
       "name": "Café",
       "hint": "Tazas hoy",
       "words": "cafeína, expreso, tazas",
-      "unit": "tazas"
+      "unit": "tazas",
+      "counts": "Tazas"
     }
   },
   "welcome": {

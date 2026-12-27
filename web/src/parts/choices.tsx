@@ -97,7 +97,8 @@ interface OptionsProps<T extends string> {
   /** The id of what is said about the choice as it is. */
   describedBy?: string;
   options: readonly { value: T; name: ReactNode; line: ReactNode }[];
-  value: T;
+  /** Null while none is chosen. */
+  value: T | null;
   onChange: (value: T) => void;
 }
 

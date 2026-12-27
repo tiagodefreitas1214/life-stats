@@ -110,7 +110,7 @@ export function Parts() {
   const say = (unit: string) => (n: number) => n + unit;
   return (
     <>
-      {(['main', 'calm', 'soft', 'text', 'danger'] as const).map((kind) => (
+      {(['main', 'calm', 'soft', 'line', 'text', 'danger'] as const).map((kind) => (
         <Group key={kind} title={'Button: ' + kind}>
           {STATES.map(([name, state]) => (
             <State key={name} name={name}>

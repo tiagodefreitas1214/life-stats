@@ -24,16 +24,11 @@ import { Named } from '../components/Named';
 import { Summary } from '../components/Summary';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
-import { logSource, rowLine } from '../log/line';
-import { MetricRow } from '../log/MetricRow';
-import { cardOf } from '../log/model';
-import { useTrial } from '../log/useTrial';
 import { isImportant, noneLevelOn, type MetricDef } from '../metrics/defs';
 import { addDays } from '../metrics/calendar';
-import { readDays, type MetricLog } from '../metrics/reading';
+import type { MetricLog } from '../metrics/reading';
 import { MAX_NAME } from '../metrics/validate';
 import { newId } from '../model/ids';
-import type { Day } from '../model/types';
 import { Options } from '../parts/choices';
 import { DateBox } from '../parts/DateField';
 import { isDay } from '../parts/readDate';
@@ -50,6 +45,7 @@ import { ColorField } from './ColorField';
 import { IconField } from './IconField';
 import { goalLine, statsLine } from './preview';
 import type { ScreenProps } from './screen';
+import { TryRow } from './TryRow';
 
 /** The colour of a category's dot in a list. */
 const dotVars = (color: string) => ({ '--cat': color }) as CSSProperties;
@@ -99,7 +95,7 @@ export function SaveScreen(props: SaveProps) {
     <>
       <section className="ed-preview" aria-label={t('editor.save.preview')}>
         {def ? (
-          <PreviewCard
+          <TryRow
             def={def}
             today={today}
             log={log}
@@ -386,30 +382,6 @@ function BlankDayField({ form, change, problems, def, today, edit }: SaveProps) 
       {past > 0 ? <p>{t('blankDay.asksPast', { count: past })}</p> : null}
       <FieldProblems field="blankDay" problems={problems} />
     </section>
-  );
-}
-
-/** The Log's row for the metric as it would be saved, on today: it can be tried, and nothing is stored. */
-export function PreviewCard({
-  def,
-  today,
-  log = new Map(),
-  color,
-}: {
-  def: MetricDef;
-  today: Day;
-  log?: MetricLog;
-  /** Its colour as CSS, in place of the metric's: a category not saved yet. */
-  color?: string;
-}) {
-  const card = cardOf(def, today, readDays(def, today, today, log, today)[0]);
-  const trial = useTrial(card);
-  if (!card || !trial) return null;
-  const { answer, ...row } = trial;
-  return (
-    <div className="surface rows">
-      <MetricRow card={card} {...row} line={rowLine(def, today, answer, logSource(log, today))} color={color} />
-    </div>
   );
 }
 
