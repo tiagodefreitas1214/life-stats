@@ -2646,7 +2646,7 @@ details[open] > .fold .ui-icon {
   width: 100%;
 }
 .explain-example text {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
 }
 /* On its own ground, so the line behind it never runs through it. */
 .explain-marked text {
@@ -2682,7 +2682,7 @@ details[open] > .fold .ui-icon {
 .explain-months .mcell {
   flex: 1;
   height: 52px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
 }
 .explain-months .mcell.is-water {
   height: 72px;
