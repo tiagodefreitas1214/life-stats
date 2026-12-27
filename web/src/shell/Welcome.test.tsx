@@ -55,7 +55,7 @@ test('a new database opens on the welcome screen; its language and a template le
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sueño' })));
   const dialog = screen.getByRole('dialog');
   expect(dialog.textContent).toContain('Sueño');
-  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar' })));
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Crear métrica' })));
   expect(screen.queryByRole('dialog')).toBeNull();
 
   expect(await repo.getOrigin()).toBe('user');

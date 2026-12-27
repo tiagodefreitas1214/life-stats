@@ -715,8 +715,9 @@ was built.
   names are said alone, with the description as the tooltip, so a button's name stays short. History says a wordless
   level with its description too: «😀» («Happy»).
 - History names an icon by its name in the page's language ("Moon"); one from a later version, as it is stored.
-- The icon field on screen 4: "No icon", then the icons as native radio buttons in a grid, so Tab reaches the group
-  once and the arrow keys move between icons. A search box finds them by a word in English or Spanish, whatever the
+- The icon field on screen 4 shows eight (27 Dec 2026, S3b.9a): the chosen one, those the metric's name says, then the
+  list's own order. Its arrow opens all of them: "No icon", then the icons as native radio buttons in a grid, so Tab
+  reaches the group once and the arrow keys move between icons. A search box finds them by a word in English or Spanish, whatever the
   page speaks, ignoring case and accents; Enter in it does nothing. The chosen icon stays in the grid while a search
   hides it.
 
@@ -841,7 +842,7 @@ was built.
   ("A metric can't come after itself."), a cue that isn't a live metric when it is new, and a circle through every
   other live chain row, whatever their ends' state, with the metrics on it named ("Journal already comes after
   Coffee, so Coffee can't come after Journal", or "…, through Tea, …" for a longer one). Screen 4's "Comes after",
-  under More, offers every other metric in use in the Log's order, and keeps offering the cue in force while it is
+  behind "Colour, first day and more", offers every other metric in use in the Log's order, and keeps offering the cue in force while it is
   archived or deleted, marked so. On the Log the line shows once X has a Yes (a yes/no) or any value (the rest),
   for each metric after it that is in use that day and not answered, skipped or paused; pressed, it focuses Y's
   control. Deleting or archiving either end changes no row: the chain is hidden, worked out from both metrics, and

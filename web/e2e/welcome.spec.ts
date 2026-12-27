@@ -37,7 +37,7 @@ test('an empty app opens on the welcome screen; a template leads to a first valu
   await expect(welcome(page, 'What would you like to understand?')).toBeVisible();
   await expect(tabs(page)).toHaveCount(0);
   await expect(page.getByRole('note')).toHaveCount(0);
-  await firstValue(page, { group: 'Body', metric: 'Steps', save: 'Save', saved: /Saved for/ });
+  await firstValue(page, { group: 'Body', metric: 'Steps', save: 'Create metric', saved: /Saved for/ });
   await expect(welcome(page, 'What would you like to understand?')).toHaveCount(0);
 });
 
@@ -45,7 +45,7 @@ test('the same in Spanish, chosen on the welcome screen', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('radio', { name: 'Español' }).click();
   await expect(welcome(page, '¿Qué te gustaría entender?')).toBeVisible();
-  await firstValue(page, { group: 'Cuerpo', metric: 'Pasos', save: 'Guardar', saved: /Guardado para/ });
+  await firstValue(page, { group: 'Cuerpo', metric: 'Pasos', save: 'Crear métrica', saved: /Guardado para/ });
 });
 
 test('the demo, then "Start my own": one question, and the welcome screen again', async ({ page }) => {

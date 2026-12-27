@@ -118,6 +118,8 @@ test('in Spanish no English is left on any view, and the choice stays after a re
   }
   await d.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await d.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await d.getByRole('button', { name: 'Color, primer día y más' }).click();
+  await d.getByRole('button', { name: 'Todos los iconos' }).click();
   await d.getByRole('searchbox', { name: 'Buscar iconos' }).fill('sueño');
   left.push(...(await englishOn(page)).map((x) => 'creator: ' + x));
   await d.getByRole('button', { name: 'Cerrar', exact: true }).click();
@@ -125,7 +127,7 @@ test('in Spanish no English is left on any view, and the choice stays after a re
   left.push(...(await englishOn(page)).map((x) => 'question: ' + x));
   await answer(page, 'Seguir editando');
   await d.getByRole('radio', { name: 'Luna' }).check();
-  await d.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await d.getByRole('button', { name: 'Crear métrica' }).click();
   await expect(d).toBeHidden();
   const row = page.locator('#setting-metrics li').filter({ hasText: 'Descanso' });
   await expect(row.locator('svg.icon')).toBeVisible();

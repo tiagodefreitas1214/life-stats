@@ -14,8 +14,8 @@ async function comesAfter(page: Page, name: string, cue: string) {
   await c.getByLabel(`Options for ${name}`).click();
   await c.getByRole('button', { name: 'Edit', exact: true }).click();
   const d = dialog(page);
-  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
-  await d.locator('summary', { hasText: 'More' }).click();
+  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  await d.getByRole('button', { name: 'Colour, first day and more' }).click();
   await d.getByRole('combobox', { name: 'Comes after' }).selectOption({ label: cue });
   await expect(d.getByRole('region', { name: 'What changes' })).toContainText('Comes after: none → ' + cue);
 }
@@ -57,7 +57,7 @@ test('a circle is said at the field and Save waits', async ({ page }) => {
   await c.getByLabel('Options for Coffee').click();
   await c.getByRole('button', { name: 'Edit', exact: true }).click();
   const d = dialog(page);
-  await d.locator('summary', { hasText: 'More' }).click();
+  await d.getByRole('button', { name: 'Colour, first day and more' }).click();
   await d.getByRole('combobox', { name: 'Comes after' }).selectOption({ label: 'Water' });
   await expect(
     d.getByText('Water already comes after Coffee, so Coffee can’t come after Water.').first(),

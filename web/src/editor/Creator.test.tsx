@@ -51,6 +51,10 @@ const heading = () => screen.getByRole('heading', { level: 2 }).textContent;
 const box = (name: string | RegExp) => screen.getByRole('textbox', { name }) as HTMLInputElement;
 const type = (name: string | RegExp, text: string) => fireEvent.change(box(name), { target: { value: text } });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+/** The main button of the last step: a new metric's, or an edit's. */
+const save = async () => act(async () => press(/^(Create metric|Save)$/));
+/** What most metrics never need, on the last step. */
+const openMore = () => press('Colour, first day and more');
 const pick = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
 const next = () => press(/^(Next|Create)/);
 const back = () => press('Back');
@@ -86,7 +90,7 @@ test('Back, Next and the step bar keep what was typed on every screen', async ()
   pick(/^Get to/);
   type('Goal', '20');
   next();
-  expect(heading()).toBe('Preview and save');
+  expect(heading()).toBe('Preview');
   back();
   expect((screen.getByRole('radio', { name: /^Get to/ }) as HTMLInputElement).checked).toBe(true);
   expect(box('Goal').value).toBe('20');
@@ -95,8 +99,8 @@ test('Back, Next and the step bar keep what was typed on every screen', async ()
   back();
   expect(box('Name').value).toBe('Meditation');
   press('Step 4: Save');
-  expect(heading()).toBe('Preview and save');
-  expect(screen.getByText('Goal: 20 min or more a day')).toBeTruthy();
+  expect(heading()).toBe('Preview');
+  expect(screen.getByText(/Goal: 20 min or more a day/)).toBeTruthy();
 });
 
 test('every word on the four screens is filled in, and each answer says what it is for', async () => {
@@ -118,7 +122,7 @@ test('every word on the four screens is filled in, and each answer says what it 
     expect(words()).not.toContain('{{');
     if (screenOn < 4) next();
   }
-  expect(heading()).toBe('Preview and save');
+  expect(heading()).toBe('Preview');
 });
 
 test('each problem shows at its field, and Next waits until it is fixed', async () => {
@@ -173,14 +177,14 @@ test('the preview draws the Log’s own row; Save stores the metric, its "create
       .map((b) => b.textContent);
   fireEvent.click(preview.getByRole('button', { name: 'Rate: Focus' }));
   expect(buttons(preview.getByRole('group', { name: 'Focus' }))).toEqual(['1', '2', '3', '4', '5']);
-  expect(preview.getByText('Example: average 4 of 5')).toBeTruthy();
+  expect(preview.getByText(/^Example: average 4 of 5/)).toBeTruthy();
   // Trying the preview stores nothing.
   fireEvent.click(preview.getByRole('button', { name: '4' }));
   expect(preview.getByRole('button', { name: '4, change it: Focus' })).toBeTruthy();
   expect((await repo.getDefinitions()).metrics.some((d) => d.metric.name === 'Focus')).toBe(false);
   expect(await repo.getLog()).toEqual([]);
 
-  await act(async () => press('Save'));
+  await save();
   expect(screen.queryByRole('dialog')).toBeNull();
   const saved = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Focus')!;
   expect(saved.versions[0]).toMatchObject({ type: 'scale', min: 1, max: 5, step: 1, valid_from: TODAY, required: 0 });
@@ -203,15 +207,16 @@ test('screen 4: an icon found by a word in either language, shown on the preview
   next();
   next();
   const icons = within(screen.getByRole('group', { name: 'Icon' }));
+  const names = () => icons.getAllByRole('radio').map((r) => r.parentElement!.textContent);
+  // Eight in view, none of them chosen, the ones that say "rest" first; the arrow opens all of them.
+  expect(names()).toHaveLength(8);
+  expect(names().slice(0, 2)).toEqual(['Moon', 'Bed']);
+  expect(icons.getAllByRole<HTMLInputElement>('radio').some((r) => r.checked)).toBe(false);
+  press('All the icons');
   expect((icons.getByRole('radio', { name: 'No icon' }) as HTMLInputElement).checked).toBe(true);
   const search = icons.getByRole('searchbox', { name: 'Search icons' });
   fireEvent.change(search, { target: { value: 'sueño' } }); // Spanish, on an English page
-  expect(icons.getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? r.parentElement!.textContent)).toEqual([
-    'No icon',
-    'Moon',
-    'Bed',
-    'Alarm clock',
-  ]);
+  expect(names()).toEqual(['No icon', 'Moon', 'Bed', 'Alarm clock']);
   fireEvent.change(search, { target: { value: 'SLEEP' } });
   fireEvent.click(icons.getByRole('radio', { name: 'Moon' }));
   // Searching on: the chosen icon stays in the grid, and a word that finds nothing says so.
@@ -222,14 +227,74 @@ test('screen 4: an icon found by a word in either language, shown on the preview
   expect(preview.querySelector('.metric .place svg.icon')).not.toBeNull();
   expect(within(preview).getByText('Rest')).toBeTruthy();
 
-  await act(async () => press('Save'));
+  await save();
   const saved = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Rest')!;
   expect(saved.metric.icon).toBe('moon');
 
   await act(() => openEditor(saved.metric.id));
-  fireEvent.click(within(screen.getByRole('group', { name: 'Icon' })).getByRole('radio', { name: 'No icon' }));
-  await act(async () => press('Save'));
+  const again = within(screen.getByRole('group', { name: 'Icon' }));
+  expect(again.getAllByRole<HTMLInputElement>('radio')[0]).toMatchObject({ checked: true }); // the chosen one is the first
+  press('All the icons');
+  fireEvent.click(again.getByRole('radio', { name: 'No icon' }));
+  await save();
   expect((await repo.getDefinitions()).metrics.find((d) => d.metric.id === saved.metric.id)!.metric.icon).toBeNull();
+});
+
+test('the eight icons keep their places while they are tried, and one chosen among all of them comes first', async () => {
+  await open();
+  type('Name', 'Guitar practice');
+  next();
+  pick(/^Yes or no/);
+  next();
+  next();
+  const icons = within(screen.getByRole('group', { name: 'Icon' }));
+  const names = () => icons.getAllByRole('radio').map((r) => r.parentElement!.textContent);
+  const start = names();
+  expect(start.slice(0, 2)).toEqual(['Guitar', 'Music notes']);
+  fireEvent.click(icons.getAllByRole('radio')[4]!);
+  expect(names()).toEqual(start);
+  const all = () => screen.getByRole('button', { name: 'All the icons' });
+  expect(all().getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(all());
+  expect(all().getAttribute('aria-expanded')).toBe('true');
+  fireEvent.click(icons.getByRole('radio', { name: 'Pill' }));
+  fireEvent.click(all());
+  expect(names()).toEqual(['Pill', ...start.slice(0, 7)]);
+});
+
+test('a mistake behind "Colour, first day and more" opens it, and saves nothing', async () => {
+  await open();
+  type('Name', 'Walks');
+  next();
+  pick(/^Yes or no/);
+  next();
+  next();
+  openMore();
+  const firstDay = () => screen.queryByRole('textbox', { name: 'First day' });
+  typeDate(firstDay()!, 'soon');
+  openMore();
+  expect(firstDay()).toBeNull();
+  await save();
+  expect(firstDay()).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Colour, first day and more' }).getAttribute('aria-expanded')).toBe('true');
+  expect((await repo.getDefinitions()).metrics.some((d) => d.metric.name === 'Walks')).toBe(false);
+});
+
+test('the preview of a new metric with a goal is on the made-up day, still to answer; what it says is an example', async () => {
+  await open();
+  type('Name', 'Guitar');
+  next();
+  pick(/^Yes or no/);
+  next();
+  pick(/^Get to/);
+  type('Number of days', '4');
+  next();
+  const preview = within(screen.getByRole('region', { name: 'Preview' }));
+  const says = () => screen.getByRole('region', { name: 'Preview' }).querySelector('.metric .line')!.textContent;
+  expect(says()).toBe('2 of 4 days, going well');
+  fireEvent.click(preview.getByRole('button', { name: /Guitar/, pressed: false }));
+  expect(says()).toBe('3 of 4 days, going well'); // the row counts what is tried
+  expect(preview.getByText(/^Example: .* · Goal: .*4 days a week/)).toBeTruthy();
 });
 
 test('screen 4: a colour, each named for a screen reader, drawn on the preview’s edge and saved as its name', async () => {
@@ -239,6 +304,7 @@ test('screen 4: a colour, each named for a screen reader, drawn on the preview�
   pick(/^Yes or no/);
   next();
   next();
+  openMore();
   const colors = within(screen.getByRole('group', { name: 'Colour' }));
   expect(colors.getAllByRole('radio').map((r) => r.parentElement!.textContent)).toEqual([
     'The category’s colour',
@@ -256,7 +322,7 @@ test('screen 4: a colour, each named for a screen reader, drawn on the preview�
   expect(card().style.getPropertyValue('--cat')).toBe('var(--quiet)'); // "Other", the category picked
   fireEvent.click(colors.getByRole('radio', { name: 'Teal' }));
   expect(card().style.getPropertyValue('--cat')).toBe('var(--color-teal)');
-  await act(async () => press('Save'));
+  await save();
   expect((await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Walks')!.metric.color).toBe('teal');
 });
 
@@ -279,11 +345,11 @@ test('screen 4: "New category…" makes one with the metric, named and coloured;
   expect(card().style.getPropertyValue('--cat')).toBe('var(--color-gold)');
   // A name another category has is said at its box once Save is pressed, and nothing is saved.
   type('Name of the new category', ' body ');
-  await act(async () => press('Save'));
+  await save();
   expect(screen.getByText('Another category is already called “Body”.')).toBeTruthy();
   expect(box('Name of the new category').getAttribute('aria-invalid')).toBe('true');
   type('Name of the new category', 'Study');
-  await act(async () => press('Save'));
+  await save();
   expect(screen.queryByRole('dialog')).toBeNull();
   const defs = await repo.getDefinitions();
   const study = defs.categories.find((c) => c.name === 'Study')!;
@@ -358,6 +424,7 @@ test('levels name the first one, the user’s own word, and start blank when mor
   next();
   next();
   expect(choices().map(nameOf)).toEqual(['Counts as “None”', 'Stays blank', 'Required']);
+  openMore();
   pick(/^Higher/);
   expect(choices().map(nameOf)).toEqual(['Stays blank', 'Counts as “None”', 'Required']);
   expect(blankDays().getByText('None').hasAttribute('data-user-text')).toBe(true);
@@ -397,7 +464,7 @@ test('a metric that already has the word in its name can be opened in the editor
   expect(screen.getByText('Already yours')).toBeTruthy();
   await act(async () => press('Sleep Open it'));
   expect(asked.mock.calls[0]?.[0].title).toBe('Discard what you typed?');
-  expect(heading()).toBe('Preview and save');
+  expect(heading()).toBe('Preview');
   press('Step 1: Name');
   expect(box('Name').value).toBe('Sleep');
   expect(screen.queryByText('Already yours')).toBeNull(); // its own name isn't offered
@@ -409,14 +476,14 @@ test('one archived or deleted with that word is offered back: its card brings it
   await open();
   type('Name', 'coffee');
   await act(async () => press('Coffee Archived: use it again'));
-  expect(heading()).toBe('Preview and save');
+  expect(heading()).toBe('Preview');
   expect((await stored('coffee')).metric.state).toBe('active');
 
   act(() => closeEditor());
   await act(() => openCreator());
   type('Name', 'gym');
   await act(async () => press('Gym Deleted: restore it'));
-  expect(heading()).toBe('Preview and save');
+  expect(heading()).toBe('Preview');
   expect((await stored('gym')).metric.deleted_at).toBeNull();
   expect((await repo.getHistory(metricId('gym'))).map((c) => c.kind)).toEqual(['restore', 'delete']);
 });
@@ -455,7 +522,7 @@ test('a rating says how it looks on the Log: one comes picked, and the control t
   expect(preview.queryByRole('textbox', { name: 'Focus' })).toBeNull();
   fireEvent.click(preview.getByRole('button', { name: 'Rate: Focus' }));
   expect(preview.getByRole('textbox', { name: 'Focus' })).toBeTruthy();
-  await act(async () => press('Save'));
+  await save();
   const saved = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Focus')!;
   expect(saved.versions[0]!.log_control).toBe('number');
 });
@@ -465,12 +532,11 @@ const openEdit = async (key: string) => {
   render(<EditorHost />);
   await act(() => openEditor(metricId(key)));
 };
-const save = async () => act(async () => press('Save'));
 const stored = async (key: string) => (await repo.getDefinitions()).metrics.find((d) => d.metric.id === metricId(key))!;
 
 test('the editor opens on screen 4 with every screen reachable; Save with nothing changed writes nothing', async () => {
   await openEdit('sleep');
-  expect(heading()).toBe('Preview and save');
+  expect(heading()).toBe('Preview');
   for (const n of ['Step 1: Name', 'Step 2: Answer', 'Step 3: Goal'])
     expect((screen.getByRole('button', { name: n }) as HTMLButtonElement).disabled).toBe(false);
   expect(screen.getByText('Nothing has changed yet.')).toBeTruthy();
@@ -731,7 +797,7 @@ test('screen 4: "Important" shows on the preview, says what it does, and is save
   fireEvent.click(important);
   expect(card().querySelector('.importantmark')!.textContent).toBe('Important');
   expect(hint.textContent).not.toContain('already'); // no other important metric
-  await act(async () => press('Save'));
+  await save();
   expect((await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Walks')!.metric.priority).toBe('high');
 });
 
@@ -794,7 +860,7 @@ describe('editing, screen 4 ends with "Archive this metric" and "Delete this met
         action: 'Discard and delete',
       }),
     );
-    expect(heading()).toBe('Preview and save');
+    expect(heading()).toBe('Preview');
     press('Step 1: Name');
     expect(box('Name').value).toBe('Espresso');
     asked.mockReturnValueOnce(false);
@@ -828,7 +894,7 @@ describe('editing, screen 4 ends with "Archive this metric" and "Delete this met
     pick(/^Yes or no/);
     next();
     next();
-    expect(heading()).toBe('Preview and save');
+    expect(heading()).toBe('Preview');
     expect(screen.queryByRole('button', { name: 'Delete this metric' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Archive this metric' })).toBeNull();
   });
@@ -843,7 +909,10 @@ describe('screen 4: "Comes after" (step 5.12)', () => {
     repo = memoryRepository(TEST_DEFS, [], chained);
     seedStore({ repository: repo, define: chained });
   });
-  const after = () => screen.getByRole('combobox', { name: 'Comes after' }) as HTMLSelectElement;
+  const after = () => {
+    if (!screen.queryByRole('combobox', { name: 'Comes after' })) openMore();
+    return screen.getByRole('combobox', { name: 'Comes after' }) as HTMLSelectElement;
+  };
 
   test('it offers every other metric in use, says what it does, and is saved with a History entry', async () => {
     await openEdit('coffee');

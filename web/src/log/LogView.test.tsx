@@ -812,7 +812,7 @@ test('each row’s menu opens the editor of its metric, the open day saved first
   const card = document.getElementById('card-' + metricId('sleep'))!;
   fireEvent.click(within(card).getByLabelText('Options for Sleep'));
   await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'Edit' })));
-  expect(within(screen.getByRole('dialog')).getByRole('heading', { level: 2 }).textContent).toBe('Preview and save');
+  expect(within(screen.getByRole('dialog')).getByRole('heading', { level: 2 }).textContent).toBe('Preview');
   expect(card.querySelector('.menu-items')).toBeNull();
   act(() => closeEditor());
 });

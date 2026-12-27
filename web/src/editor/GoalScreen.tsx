@@ -62,7 +62,7 @@ export function GoalScreen({ form, change, problems, today, def }: GoalScreenPro
       </div>
       <FieldProblems field="goal" problems={problems} />
       {form.goal ? (
-        <section className="surface cr-details" aria-label={t('editor.goal.card.' + form.goal + '.name')}>
+        <section className="surface cr-details is-chosen" aria-label={t('editor.goal.card.' + form.goal + '.name')}>
           {form.goal === 'none' ? (
             <SwitchField
               field="strict"

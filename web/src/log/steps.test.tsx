@@ -63,7 +63,7 @@ async function choose(word: string, template: string) {
   fireEvent.change(screen.getByRole('textbox', { name: t('editor.name.label') }), { target: { value: word } });
   press(new RegExp('^' + template + ' (Hours|Horas|Amount|Cantidad)$'));
 }
-const save = () => act(async () => press(t('common.save')));
+const save = () => act(async () => press(t('editor.createMetric')));
 
 for (const lang of ['en', 'es'] as const) {
   test(`a template's step and time format reach the Log: + on Sleep is half an hour, Screen time takes 3:45 (${lang})`, async () => {
