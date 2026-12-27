@@ -53,7 +53,9 @@ export function headlineOf(s: Shown, range: RangeShown, prev: Previous | null): 
     const at = withoutSlips(s, range);
     return { ...at, about: withWhen(when, at.sub), change: null, goal: said && { ...said, how: '' }, ring };
   }
-  const stat = statOf(s, from, to, daysInclusive(range.first, range.last) >= 14);
+  // Two picked dates say a day's average, as their goal is worked out by days too.
+  const long = !isPicked(range) && daysInclusive(range.first, range.last) >= 14;
+  const stat = statOf(s, from, to, long);
   const [figure, rest] = splitMain(s, stat.main);
   const sub =
     isAverage(s) && stat.value !== null

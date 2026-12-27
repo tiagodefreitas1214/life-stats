@@ -140,17 +140,50 @@ describe('two picked dates (ADR 0024)', () => {
   };
   const STUDY: Goal = { measure: 'total', period: 'week', target: 5, ideal: 8 };
 
-  test('they say what they add up to, of what so many days are asked for', () => {
-    const study = picked(
-      { unit: 'h' },
-      STUDY,
-      on(listDays('2026-11-02', '2026-11-19'), 1.3),
-      '2026-11-02',
-      '2026-11-19',
+  const EIGHTEEN = ['2026-11-02', '2026-11-19'] as const; // a Monday to a Thursday
+  const gym = (log: string[], from: string, to: string, g: Goal = GYM) =>
+    picked({ type: 'bool' }, g, on(log), from, to);
+
+  test('they say what they add up to, of what so many days are asked for, and the ideal for them', () => {
+    const study = (n: number) => picked({ unit: 'h' }, STUDY, on(listDays(...EIGHTEEN), n), ...EIGHTEEN);
+    expect(said(study(1.3))).toEqual(['23.4 of 12.9 h · ideal 20.6 h', 'Ideal']);
+    expect(said(study(0.5))).toEqual(['9 of 12.9 h · ideal 20.6 h', 'Below the goal']);
+    expect(said(gym(['2026-11-03', '2026-11-04'], ...EIGHTEEN))).toEqual(['2 of 8 days', 'Far below the goal']);
+    expect(gym([], ...EIGHTEEN, { ...GYM, ideal: 5 }).text).toBe('0 of 8 days · ideal 13 days');
+    // An average doesn't change with the days, so it is as in any range.
+    const water: Goal = { measure: 'average', period: 'week', target: 2 };
+    const litres = picked({ unit: 'L' }, water, on(listDays(...EIGHTEEN), 2.5), ...EIGHTEEN);
+    expect(litres.text).toBe('Average 2.5 L over 18 days · goal met in 3 of 3 weeks');
+  });
+
+  test('when a rule decides and not the sum, they say which', () => {
+    // From a Friday to a Thursday: three days each week, most of the first and the last outside the dates.
+    const [from, to] = ['2026-11-06', '2026-11-19'];
+    const first = ['2026-11-02', '2026-11-03', '2026-11-04'];
+    const others = ['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-20', '2026-11-21', '2026-11-22'];
+    const every = gym([...first, ...others], from, to);
+    expect(said(every)).toEqual(['3 of 6 days · every week was met', 'Goal met']);
+    expect(gym([...first, ...others], from, to, { ...GYM, ideal: 3 }).text).toBe(
+      '3 of 6 days · ideal 6 days · every week reached the ideal',
     );
-    expect(said(study)).toEqual(['23.4 of 12.9 h · goal met in 3 of 3 weeks · ideal in 2', 'Ideal']);
-    const gym = picked({ type: 'bool' }, GYM, on(['2026-11-03', '2026-11-04']), '2026-11-02', '2026-11-19');
-    expect(said(gym)).toEqual(['2 of 8 days · goal met in 0 of 3 weeks', 'Far below the goal']);
+    // The last week still runs: it can't be missed yet, and none that is over was.
+    const running = gym(['2026-12-01', '2026-12-02', '2026-12-03'], '2026-12-04', '2026-12-12');
+    expect(said(running)).toEqual(['0 of 3 days so far · no week was missed · not judged yet', 'In progress']);
+    // With no week to say it of, only that it isn't judged.
+    expect(gym([], '2026-12-07', '2026-12-12').text).not.toContain('no week');
+    setLanguage('es');
+    expect(gym([...first, ...others], from, to).text).toBe('3 de 6 días · cumplido todas las semanas');
+    expect(gym(['2026-12-01', '2026-12-02', '2026-12-03'], '2026-12-04', '2026-12-12').text).toBe(
+      '0 de 3 días por ahora · ninguna semana sin cumplir · aún sin valorar',
+    );
+  });
+
+  test('so few days that no number is asked: the goal’s own periods decide, and are what is said', () => {
+    const once: Goal = { ...GYM, days_count: 1, period: 'month' };
+    const [from, to] = ['2026-10-27', '2026-11-05']; // 5 of 31 days and 5 of 30: a third of a day
+    expect(said(gym(['2026-10-04', '2026-11-20'], from, to, once))).toEqual(['Goal met in 2 of 2 months', 'Goal met']);
+    expect(said(gym(['2026-10-04'], from, to, once))).toEqual(['Goal met in 1 of 1 month', 'Goal met']);
+    expect(gym([], from, to, once).text).toBe('Not judged');
   });
 
   test('inside a month still running, its own days, and up to today “so far”', () => {

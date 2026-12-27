@@ -393,7 +393,7 @@ export function goalSummary(s: Shown, from: Day, to: Day, picked = false): GoalS
   if (byDays || (byTotal && addsUp(goal))) {
     const readings = readingsIn(s.def, from, judgeDay);
     const range = { def: s.def, from, to: judgeDay, today: now, goal, version, periods: results, readings };
-    return totalSummary(s, goal, version, totalOver({ ...range, picked: byDays }), to >= now);
+    return totalSummary(s, goal, version, totalOver({ ...range, picked: byDays }), to >= now, byDays);
   }
   const judged = results.filter((j) => DECIDED.has(j.verdict));
   const met = judged.filter((j) => j.verdict === 'met').length;
@@ -457,13 +457,31 @@ function periodsText(goal: MetricGoalRow, judged: readonly Judged[]): string {
   return t('goal.met.' + unit, { met, count: judged.length }) + ideal;
 }
 
-/** A month or longer: its total first, then its periods: "12 of 12 days · goal met in 3 of 4 weeks". */
+/**
+ * What comes after the total of two picked dates: the ideal for that many days, as the goal's own words say a week's or
+ * a month's, and the rule that decided where it wasn't the sum: "18.5 of 12.9 h · ideal 20.6 h", "8 of 12.9 h · every
+ * week was met". How many weeks were met is left out: the dates cut them, and a week is judged with the days outside.
+ */
+function pickedWords(goal: MetricGoalRow, total: RangeTotal, ideal: string | null): string[] {
+  const unit = judgedOver(goal);
+  const words = ideal === null ? [] : [t('goal.ideal', { v: ideal })];
+  if (total.rule === 'every') words.push(t((total.state === 'ideal' ? 'goal.everyIdeal.' : 'goal.every.') + unit));
+  const decided = total.periods.some((j) => DECIDED.has(j.verdict));
+  if (total.rule === 'none missed' && decided) words.push(t('goal.noneMissed.' + unit));
+  return words;
+}
+
+/**
+ * A month or longer: its total first, then its periods: "12 of 12 days · goal met in 3 of 4 weeks". Two picked dates say
+ * those only when they decide by themselves, or beside an average.
+ */
 function totalSummary(
   s: Shown,
   goal: MetricGoalRow,
   version: MetricVersionRow,
   total: RangeTotal,
   soFar: boolean,
+  picked: boolean,
 ): GoalSummary {
   const { measure, state, value, asked, limit } = total;
   const unit = judgedOver(goal);
@@ -492,8 +510,13 @@ function totalSummary(
   }
   if (parts.length && total.whole !== null) parts[0] += ' ' + t('goal.whole.' + unit, { count: total.whole });
   const judged = total.periods.filter((j) => DECIDED.has(j.verdict));
+  if (picked && parts.length && measure !== 'average') {
+    parts.push(...pickedWords(goal, total, total.ideal === null ? null : words(total.ideal)));
+  }
   // Its days are the periods of a yes or no asked for each day: they are said once.
-  if (judged.length && !(unit === 'day' && measure === 'days' && parts.length)) parts.push(periodsText(goal, judged));
+  else if (judged.length && !(unit === 'day' && measure === 'days' && parts.length)) {
+    parts.push(periodsText(goal, judged));
+  }
   if (total.unanswered) parts.push(t('goal.unanswered', { count: total.unanswered }));
   if (state === null) parts.push(notJudged(total.running));
   const reached: Reached | null =

@@ -175,7 +175,25 @@
     "slips_other": "{{count}} slips",
     "noSlips": "No slips",
     "sinceSlip_one": "{{count}} day since the last",
-    "sinceSlip_other": "{{count}} days since the last"
+    "sinceSlip_other": "{{count}} days since the last",
+    "every": {
+      "day": "Every day was met",
+      "week": "Every week was met",
+      "month": "Every month was met",
+      "year": "Every year was met"
+    },
+    "everyIdeal": {
+      "day": "Every day reached the ideal",
+      "week": "Every week reached the ideal",
+      "month": "Every month reached the ideal",
+      "year": "Every year reached the ideal"
+    },
+    "noneMissed": {
+      "day": "No day was missed",
+      "week": "No week was missed",
+      "month": "No month was missed",
+      "year": "No year was missed"
+    }
   },
   "stat": {
     "notTracked": "Not tracked yet in this range",

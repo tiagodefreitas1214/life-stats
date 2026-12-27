@@ -69,6 +69,11 @@ export interface RangeTotal {
   /** The required days nobody answered: they aren't asked for. */
   unanswered: number;
   /**
+   * The rule that decided against the sum: every period was met, or none that is over was missed. Null when the sum says
+   * the same.
+   */
+  rule: 'every' | 'none missed' | null;
+  /**
    * The goal's own periods in it, each judged alone. When they decide by themselves, those that two picked dates only
    * touch in part and that missed are left out: they aren't judged by a few of their days.
    */
@@ -354,10 +359,12 @@ export function totalOver(range: RangeOf): RangeTotal {
     (j) => j.verdict !== 'none' && !(alone && (j.verdict === 'open' || j.verdict === 'undecided')),
   );
   const every = (is: (j: Judged) => boolean) => judged.length > 0 && judged.every(is);
-  let state = value === null || asked === null ? null : standing(limit, value, asked, ideal, low);
+  const bySum = value === null || asked === null ? null : standing(limit, value, asked, ideal, low);
+  let state = bySum;
   if (state !== 'ideal' && every((j) => j.verdict === 'met')) state = every((j) => j.ideal) ? 'ideal' : 'met';
   const missed = judged.some((j) => j.verdict === 'missed' && j.end < today);
   if ((state === 'below' || state === 'far') && !missed) state = null;
+  const rule = state === bySum ? null : state === null ? 'none missed' : 'every';
   const shown = (n: number | null) => (n === null ? null : measure === 'average' ? fromPlace(version, n) : n);
   return {
     measure,
@@ -371,6 +378,7 @@ export function totalOver(range: RangeOf): RangeTotal {
     whole: at.whole,
     weeks: at.weeks,
     unanswered,
+    rule,
     periods,
   };
 }
