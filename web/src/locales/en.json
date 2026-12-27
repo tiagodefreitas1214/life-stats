@@ -41,7 +41,13 @@
     "pair_one": "{{n}} pair",
     "pair_other": "{{n}} pairs",
     "time_one": "{{n}} time",
-    "time_other": "{{n}} times"
+    "time_other": "{{n}} times",
+    "metric_one": "{{n}} metric",
+    "metric_other": "{{n}} metrics",
+    "category_one": "{{n}} category",
+    "category_other": "{{n}} categories",
+    "list_one": "{{n}} list",
+    "list_other": "{{n}} lists"
   },
   "weekday": {
     "on": {
@@ -1144,48 +1150,61 @@
   },
   "settings": {
     "heading": "Settings",
-    "group": {
-      "appearance": "Appearance",
-      "reading": "Reading",
-      "language": "Language"
+    "back": "Back to Settings",
+    "home": {
+      "look": "Appearance",
+      "yours": "Your metrics",
+      "metrics": "Metrics and categories",
+      "lists": "Lists",
+      "paused": "Paused",
+      "archived": "Archived",
+      "deleted": "Deleted",
+      "gone": "Archived and deleted",
+      "export": "Export a copy",
+      "import": "Import",
+      "inUse": "{{metrics}} in {{categories}}",
+      "none": "None",
+      "erased": "erased on {{day}}",
+      "nextErased": "the next one erased on {{day}}",
+      "exportLine": "Everything, the days or the timeline",
+      "importLine": "From a copy of yours",
+      "device": "Your data stays on this device."
     },
     "palette": {
       "label": "Colours",
-      "help": "Two colours for buttons, charts and the open section. What each goal colour means never changes.",
       "blue-violet": "Blue & violet",
+      "blue-violetShort": "Blue",
       "blue-violetNote": "Clear and calm",
       "coral-indigo": "Coral & indigo",
+      "coral-indigoShort": "Coral",
       "coral-indigoNote": "Warm and lively",
       "green-amber": "Green & amber",
+      "green-amberShort": "Green",
       "green-amberNote": "Quiet and natural",
       "ink-mint": "Ink & mint",
+      "ink-mintShort": "Ink",
       "ink-mintNote": "Black and white, with a touch of mint"
     },
     "mode": {
       "label": "Light or dark",
-      "help": "Match system follows the Windows setting, also while the app is open.",
-      "system": "Match system",
+      "system": "System",
       "light": "Light",
       "dark": "Dark"
     },
     "textSize": {
       "label": "Text size",
-      "help": "Every text on the page, charts included.",
       "small": "Small",
       "normal": "Normal",
       "large": "Large"
     },
     "language": {
       "label": "Language",
-      "help": "System uses the language of Windows or of the browser: Spanish if it comes before English there, otherwise English.",
       "system": "System",
       "en": "English",
       "es": "Español"
     },
     "metrics": {
-      "group": "Metrics",
-      "label": "Your metrics",
-      "help": "Every metric in use, by category. Create one here, or at the end of the Log.",
+      "help": "Drag a metric by its handle to change the order, also into another category.",
       "amountIn": "Amount ({{unit}})",
       "rating": "Rating {{low}} to {{high}}",
       "up": "Move {{name}} up",
@@ -1210,7 +1229,6 @@
       "archiveLabel": "Archive the category {{name}}"
     },
     "lists": {
-      "label": "Lists",
       "help": "Your own selections of metrics, to show only those on the Log: “Morning”, “Gym day”. A metric can be in several lists; deleting a list never touches a metric.",
       "none": "No lists yet.",
       "new": "New list",
@@ -1233,22 +1251,35 @@
       "did": "Deleted the list {{name}}. Its metrics stay as they are.",
       "undoLabel": "Undo: the list {{name}} as it was",
       "back": "The list {{name}} is back."
+    },
+    "paused": {
+      "none": "Nothing is paused.",
+      "open": "Paused until you resume it",
+      "help": "A paused metric is never asked for, and its goals and streaks neither add nor break."
+    },
+    "archived": {
+      "none": "Nothing is archived. Archive a metric you no longer use from its menu: it leaves the Log and keeps its days."
+    },
+    "deleted": {
+      "none": "Nothing is deleted. What you delete stays here for a week, and can be restored."
     }
   },
   "backup": {
     "group": "Your data",
     "export": {
       "label": "Export",
-      "help": "A copy of everything saved here: to keep, or to open in a spreadsheet.",
       "json": "Everything (JSON)",
       "days": "Days (CSV)",
       "timeline": "Timeline (CSV)",
       "notEncrypted": "These files are not encrypted: anyone who opens one can read your log. Keep them somewhere only you can reach.",
       "done": "Exported {{file}}",
-      "failed": "Not exported: {{message}}"
+      "failed": "Not exported: {{message}}",
+      "one": "Export: {{name}}",
+      "jsonLine": "All there is here, to keep or to import again.",
+      "daysLine": "A row per day and a column per metric, for a spreadsheet.",
+      "timelineLine": "Your events, for a spreadsheet."
     },
     "import": {
-      "label": "Import",
       "help": "Opens an export of everything (JSON) in place of the demo. A log of your own is never overwritten.",
       "choose": "Choose an export…",
       "replaceTitle": "Replace the demo?",
@@ -1823,7 +1854,7 @@
     "did": {
       "archive": "Archived {{name}}: no longer asked for on the Log, still in Stats and the Timeline.",
       "unarchive": "{{name}} is back on the Log.",
-      "delete": "Deleted {{name}}: erased for good on {{day}}, unless you restore it in Settings → Metrics.",
+      "delete": "Deleted {{name}}: erased for good on {{day}}, unless you restore it in Settings → Deleted.",
       "restore": "{{name}} is back, with every value."
     },
     "undo": "Undo",
@@ -1832,7 +1863,6 @@
     "notChanged": "Not changed: {{message}}",
     "archivedGroup": "Archived",
     "archivedHelp": "No longer asked for on the Log; still in Stats, the Timeline and the exports.",
-    "deletedGroup": "Deleted",
     "deletedHelp": "Kept with every value until the day each one is erased for good. Restore brings one back as it was.",
     "deletedOn": "Deleted {{day}}",
     "erasedOn": "Erased for good on {{day}}",
@@ -2154,7 +2184,7 @@
     "chains_one": "1 chain with another metric, hidden until it is restored:",
     "chains_other": "{{count}} chains with other metrics, hidden until they are restored:",
     "moveFirst": "To keep a metric, move it to another category first.",
-    "restoreUntil": "Until {{day}} you can restore it in Settings → Metrics → Deleted.",
+    "restoreUntil": "Until {{day}} you can restore it in Settings → Deleted.",
     "export": "Export everything first",
     "archiveHint": "Not using it for now? Archive keeps every value, and takes it off the Log.",
     "archiveCategoryHint": "Not using them for now? Archive keeps every value, and takes them off the Log.",
@@ -2163,7 +2193,7 @@
     "typeMetric": "Type the metric’s name to delete it.",
     "typeCategory_one": "Type the category’s name to delete it and its metric.",
     "typeCategory_other": "Type the category’s name to delete it and its {{count}} metrics.",
-    "erasedOn": "Erased for good on {{day}}. Until then: Settings → Metrics → Deleted → Restore.",
+    "erasedOn": "Erased for good on {{day}}. Until then: Settings → Deleted → Restore.",
     "back": "Back",
     "chainItem": "{{name}} after {{cue}}"
   },

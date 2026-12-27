@@ -49,7 +49,7 @@ test('the creator, the editor and History open and stay open under the dev serve
   await d.getByRole('button', { name: 'Close' }).click();
   await expect(d).toBeHidden();
 
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=metrics');
   const list = page.locator('#setting-metrics');
   await list.getByRole('button', { name: 'New metric' }).click();
   await staysOpen(page);
@@ -98,7 +98,7 @@ test('categories under the dev server: the focus comes back to the row after a s
   page,
 }) => {
   test.slow();
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=metrics');
   await page.getByRole('button', { name: 'New category' }).click();
   await page.getByRole('form', { name: 'New category' }).getByLabel('Name').fill('Work');
   await page.keyboard.press('Enter');
@@ -152,7 +152,7 @@ test('a list under the dev server: the focus stays on ↑ as a metric moves, and
   page,
 }) => {
   test.slow();
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=lists');
   await page.getByRole('button', { name: 'New list' }).click();
   const form = page.getByRole('form', { name: 'New list' });
   await expect(form.getByRole('textbox', { name: 'Name' })).toBeFocused();

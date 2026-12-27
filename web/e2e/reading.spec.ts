@@ -20,7 +20,7 @@ test('the text size is saved, goes on the page at once and stays after a reload'
 
   await page.reload();
   await expect(html).toHaveAttribute('data-text-size', 'large');
-  await expect(checked(page, 'Text size')).toHaveText('Large');
+  await expect(checked(page, 'Text size')).toHaveValue('large');
 
   await choose(page, 'Text size', 'Small');
   expect(await bodyFont()).toBe('13.5px'); // 15px × 0.9

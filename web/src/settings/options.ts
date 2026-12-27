@@ -1,9 +1,10 @@
 // Settings: how the app looks and reads, and which language it speaks.
-// Each setting is one entry in SETTINGS: the repository accepts these values (repository/rules.ts) and look.ts puts the
+// Each setting is one entry in ALL_SETTINGS: the repository accepts these values (repository/rules.ts) and look.ts puts the
 // saved ones on <html>; a palette also needs its colours in style.css, and every setting its scope in model/settings.ts
-// (style.test.ts and the settings tests check both). The words are in the locales: `settings.<key>.label` and `.help`,
-// each choice's name `settings.<key>.<value>`, and for a palette the line under it `settings.<key>.<value>Note`.
+// (style.test.ts and the settings tests check both). The words are in the locales: its name `settings.<key>.label`, each
+// choice's name `settings.<key>.<value>`, and for a palette the line under it `settings.<key>.<value>Note`.
 import { t } from '../i18n';
+import type { UiIconName } from '../icons/interface';
 
 export interface SettingOption {
   value: string;
@@ -16,6 +17,8 @@ export interface Setting {
   key: string;
   /** The attribute on <html> that holds the value, where the CSS reads it. */
   attr: string;
+  /** Before its name in Settings. */
+  icon: UiIconName;
   kind: SettingKind;
   /** The default first. */
   options: SettingOption[];
@@ -23,58 +26,41 @@ export interface Setting {
   shown?: string[];
 }
 
-export interface SettingGroup {
-  /** Its heading is `settings.group.<group>`. */
-  group: string;
-  items: Setting[];
-}
-
-export const SETTINGS: SettingGroup[] = [
+/** Every setting, in the order the page shows them. */
+export const ALL_SETTINGS: Setting[] = [
   {
-    group: 'appearance',
-    items: [
-      {
-        key: 'palette',
-        attr: 'data-palette',
-        kind: 'palette',
-        options: [{ value: 'blue-violet' }, { value: 'coral-indigo' }, { value: 'green-amber' }, { value: 'ink-mint' }],
-      },
-      {
-        key: 'mode',
-        attr: 'data-mode-pref',
-        kind: 'segmented',
-        options: [{ value: 'system' }, { value: 'light' }, { value: 'dark' }],
-      },
-    ],
+    key: 'palette',
+    attr: 'data-palette',
+    icon: 'palette',
+    kind: 'palette',
+    options: [{ value: 'blue-violet' }, { value: 'coral-indigo' }, { value: 'green-amber' }, { value: 'ink-mint' }],
   },
   {
-    group: 'reading',
-    items: [
-      {
-        key: 'textSize',
-        attr: 'data-text-size',
-        kind: 'segmented',
-        options: [{ value: 'normal' }, { value: 'small' }, { value: 'large' }],
-        shown: ['small', 'normal', 'large'],
-      },
-    ],
+    key: 'mode',
+    attr: 'data-mode-pref',
+    icon: 'sun-moon',
+    kind: 'segmented',
+    options: [{ value: 'system' }, { value: 'light' }, { value: 'dark' }],
   },
   {
-    group: 'language',
-    items: [
-      {
-        key: 'language',
-        attr: 'data-language',
-        kind: 'segmented',
-        options: [{ value: 'system' }, { value: 'en' }, { value: 'es' }],
-      },
-    ],
+    key: 'textSize',
+    attr: 'data-text-size',
+    icon: 'a-large-small',
+    kind: 'segmented',
+    options: [{ value: 'normal' }, { value: 'small' }, { value: 'large' }],
+    shown: ['small', 'normal', 'large'],
+  },
+  {
+    key: 'language',
+    attr: 'data-language',
+    icon: 'globe',
+    kind: 'segmented',
+    options: [{ value: 'system' }, { value: 'en' }, { value: 'es' }],
   },
 ];
 
-/** A setting's name and the line under it. */
+/** A setting's name. */
 export const settingLabel = (item: Setting): string => t('settings.' + item.key + '.label');
-export const settingHelp = (item: Setting): string => t('settings.' + item.key + '.help');
 /** A choice's name, and the line under it (a word in a row has none). */
 export const optionLabel = (item: Setting, o: SettingOption): string => t('settings.' + item.key + '.' + o.value);
 export const optionNote = (item: Setting, o: SettingOption): string | undefined =>
@@ -83,9 +69,6 @@ export const optionNote = (item: Setting, o: SettingOption): string | undefined 
 /** A setting's choices in the order they are shown. */
 export const shownOptions = (item: Setting): SettingOption[] =>
   item.shown ? item.shown.map((v) => ({ value: v })) : item.options;
-
-/** Every setting, in the order the page shows them. */
-export const ALL_SETTINGS: Setting[] = SETTINGS.flatMap((g) => g.items);
 
 /** The values each setting accepts, its default first: what both repositories accept (repository/rules.ts). */
 export const SETTING_OPTIONS: Record<string, string[]> = Object.fromEntries(

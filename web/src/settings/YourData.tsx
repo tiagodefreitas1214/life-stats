@@ -1,4 +1,4 @@
-// "Your data" on the Settings tab: the export's three files, with the warning that they are not encrypted, and the
+// "Export" and "Import" in Settings: the export's three files, with the warning that they are not encrypted, and the
 // import of an export of everything (backup/). An import replaces the demo after a yes, refuses a log of the person's
 // own, and reloads the page once it is in, so every tab reads the new data.
 import { useState, type ChangeEvent } from 'react';
@@ -7,7 +7,10 @@ import { dataFiles, download, fileName, type FileKind } from '../backup/files';
 import { readBackup } from '../backup/import';
 import { repository, today } from '../data';
 import { t } from '../i18n';
+import { StatusLine, said } from '../components/StatusLine';
+import { UiIcon } from '../icons/UiIcon';
 import { ask } from '../parts/ask';
+import { Button } from '../parts/Button';
 import { tagLabel } from '../timeline/tags';
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -57,19 +60,40 @@ export async function importChosen(file: File, onStatus: (text: string) => void,
   }
 }
 
-export function YourData({
-  onStatus,
-  reload = () => location.reload(),
-}: {
-  onStatus: (text: string) => void;
-  /** After an import: tests replace the reload. */
-  reload?: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
+/** "Export": a row for each of the three files, with what is in it, and how the last one went. */
+export function ExportScreen() {
+  const [status, setStatus] = useState(said(''));
+  const save = async (kind: FileKind) => setStatus(said(await exportNow(kind)));
+  return (
+    <>
+      <ul className="surface set-rows" id="setting-export">
+        {(['json', 'days', 'timeline'] as const).map((kind) => {
+          const name = t('backup.export.' + kind);
+          return (
+            <li key={kind} className="set-row">
+              <div className="set-words">
+                <b>{name}</b>
+                <span>{t('backup.export.' + kind + 'Line')}</span>
+              </div>
+              <Button icon="download" aria-label={t('backup.export.one', { name })} onClick={() => void save(kind)}>
+                {t('backup.export.label')}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <StatusLine id="settings-status" outcome={status} />
+      <p className="hint" id="export-not-encrypted">
+        {t('backup.export.notEncrypted')}
+      </p>
+    </>
+  );
+}
 
-  async function exportFile(kind: FileKind) {
-    onStatus(await exportNow(kind));
-  }
+/** "Import": what it does, and the file. `reload` runs after it: tests replace it. */
+export function ImportScreen({ reload = () => location.reload() }: { reload?: () => void }) {
+  const [status, setStatus] = useState(said(''));
+  const [busy, setBusy] = useState(false);
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -78,41 +102,21 @@ export function YourData({
     if (!file) return;
     setBusy(true);
     try {
-      await importChosen(file, onStatus, reload);
+      await importChosen(file, (text) => setStatus(said(text)), reload);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="setgroup" aria-label={t('backup.group')}>
-      <div className="eyebrow">{t('backup.group')}</div>
-      <div className="setting" id="setting-export">
-        <div className="sethead">
-          <b>{t('backup.export.label')}</b>
-          <span className="hint">{t('backup.export.help')}</span>
-        </div>
-        <div className="filebtns">
-          {(['json', 'days', 'timeline'] as const).map((kind) => (
-            <button key={kind} type="button" className="textbtn" onClick={() => void exportFile(kind)}>
-              {t('backup.export.' + kind)}
-            </button>
-          ))}
-        </div>
-        <p className="hint" id="export-not-encrypted">
-          {t('backup.export.notEncrypted')}
-        </p>
-      </div>
-      <div className="setting" id="setting-import">
-        <div className="sethead">
-          <b>{t('backup.import.label')}</b>
-          <span className="hint">{t('backup.import.help')}</span>
-        </div>
-        <label className="textbtn filepick" aria-disabled={busy}>
-          {t('backup.import.choose')}
-          <input type="file" accept=".json,application/json" disabled={busy} onChange={(e) => void importFile(e)} />
-        </label>
-      </div>
-    </section>
+    <div className="surface set-import" id="setting-import">
+      <p>{t('backup.import.help')}</p>
+      <label className="btn btn-main filepick" aria-disabled={busy || undefined}>
+        <UiIcon name="upload" />
+        {t('backup.import.choose')}
+        <input type="file" accept=".json,application/json" disabled={busy} onChange={(e) => void importFile(e)} />
+      </label>
+      <StatusLine id="settings-status" outcome={status} />
+    </div>
   );
 }

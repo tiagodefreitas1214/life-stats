@@ -49,8 +49,8 @@ test('an earlier version: a copy, the demo beside it, and a new start only after
   await expect(page.getByRole('note')).toContainText('lost when you reload');
   await expect(page.locator('#metrics .metric').first()).toBeVisible();
   await openTab(page, 'Settings');
-  await expect(page.locator('#setting-metrics')).toBeVisible();
-  await expect(page.locator('#setting-export')).toHaveCount(0);
+  await expect(page.locator('[data-screen="metrics"]')).toBeVisible();
+  await expect(page.locator('[data-screen="export"]')).toHaveCount(0);
   await openTab(page, 'Stats');
   await expect(page.locator('.sc-turn').first()).toBeVisible();
   await page.getByRole('button', { name: 'Leave the demo' }).click();

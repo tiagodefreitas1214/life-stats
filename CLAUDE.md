@@ -100,12 +100,12 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   - The frame: `main.tsx` (the only module that does anything when imported: it opens the database, puts the saved
     settings on the page with `settings/look.ts`, and draws `App`), `App.tsx` (header, bar, the address,
     loading, Ctrl+S, leaving with unsaved work), `shell/` (`views.ts`: the four sections of the bar, and in `hash.ts` where the
-    old addresses of Records and Missing data lead; `Header.tsx`, the name, the bar and, on a laptop, what the open section says beside it; `Tabs.tsx`, the bar, at the top, or
+    old addresses of Records, of Missing data and of Settings' parts lead; `Header.tsx`, the name, the bar and, on a laptop, what the open section says beside it; `Tabs.tsx`, the bar, at the top, or
     at the bottom up to 640 px wide: `--bar-top` and `--bar-bottom` are the room it takes, which whatever sticks or stands
     at an edge keeps clear of; and the message bar, `NoticeBar.tsx`
     on `notice.ts`: one message after an action done at once, with Undo; `Welcome.tsx`, in place of the tabs while
     the store's `origin()` is 'new': the templates by group, the demo, the import, then the language, the palette and the
-    mode, through `settings/choose.ts`, which Settings uses too; `DemoLine.tsx`, above every tab while it is 'demo', with "Start my own"; `OtherVersion.tsx`, in place of the page when the database is the user's
+    mode, each with its preview (`SettingRow.tsx`), through `settings/choose.ts`, which Settings uses too; `DemoLine.tsx`, above every tab while it is 'demo', with "Start my own"; `OtherVersion.tsx`, in place of the page when the database is the user's
     and of another schema version, older or newer: nothing is changed, a copy of every row (`copyOfOther`), the demo in memory
     (`repository/memoryDemo.ts`), or a new start after two yeses), and
     `nav.ts` (tab switching for views).
@@ -185,7 +185,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `backup/`: the export (the whole database as JSON, with the schema version, origin and profile; CSVs of the days
     and the timeline, formula-escaped) and the import (an empty database, or the demo replaced after a yes; a 'user'
     one refused; the whole file checked with `checkRows` first, then one transaction), on the driver that `main.tsx`
-    hands over; Settings → Your data (`settings/YourData.tsx`) offers them.
+    hands over; Settings → Export and Settings → Import (`settings/YourData.tsx`) offer them.
     `demo/`: the demo's made-up days as the data model's rows, seeded (150 days, or five years for the records snapshot
     and the speed tests): 23 metrics that between them show every kind of goal, of "which days" and of a day with
     nothing logged, and only what was logged is stored (no defaults); halfway, Energy's range goes from 0–5 to 0–10
@@ -276,14 +276,14 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `History.tsx` lists a metric's changes, each field before and after in words (`entries.ts`, the
     user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
-    metric" and each row's menu on the Log and from Settings → Metrics, `settings/Metrics.tsx`, which also moves a
+    metric" and each row's menu on the Log and from Settings → Metrics and categories, `settings/Metrics.tsx`, which also moves a
     metric up or down in its category (`settings/moves.ts`: one move at a time, each reading the order as it is
     then) or by dragging its handle, by mouse or touch, within it or into another, and a category the same way
     (`settings/DragHandle.tsx`, on `components/useDragOrder.ts`), makes, renames, recolours and moves categories, "Other" too, archives one with its metrics and deletes one
     through the same questions (`settings/CategoryRow.tsx`, `settings/categories.ts`; screen 4's "New category…"
-    makes one with the metric), and lists the archived categories and metrics (Unarchive, Delete) and the deleted ones,
+    makes one with the metric); beside it, each a screen of Settings, the archived categories and metrics (`settings/Archived.tsx`: Unarchive, History, Delete), the deleted ones,
     each with the day it is erased for good and Restore, a deleted category with its metrics under it, each with its
-    own Restore (`settings/DeletedMetrics.tsx`), and the lists, made, renamed, filled and ordered in place, moved,
+    own Restore (`settings/DeletedMetrics.tsx`), the paused ones (`settings/Paused.tsx`) and the lists, made, renamed, filled and ordered in place, moved,
     and deleted at once with Undo (`settings/ListsSetting.tsx`, `settings/lists.ts`); screen 1 is
     one field that searches the templates and names the metric, `NameScreen.tsx`: cards pressed whole, what is already the
     user's first (opened, or brought back), then the templates by group: one fills the form,
@@ -323,7 +323,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     line on the Log that opens on them, also from the day's menu, Stats' line and the old address of Missing data,
     `panel.ts`; `days.ts`: a required version's unanswered days, from the
     readings, the important ones first in each day; the days with nothing logged at all, in runs, `nothingLoggedRuns`,
-    which "Nothing to add" skips whole, both in `toFill`, which the dots of the Log's calendar read too, for the month on screen; `nothingLoggedIn`, Stats' line under the main chart, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library: `LineChart.tsx` on
+    which "Nothing to add" skips whole, both in `toFill`, which the dots of the Log's calendar read too, for the month on screen; `nothingLoggedIn`, Stats' line under the main chart, on its days within the same span), `settings/` (`SettingsView.tsx`: a short first page, `SettingLine.tsx` for how the app looks and reads, then a line for each screen, which says what it holds, `held.ts`;
+    `screens.ts`: the open screen, in the address (`#settings&screen=metrics`), a step in the browser's history when a line opens it, and left as it was when the section changes; on a phone Archived and Deleted are one). Shared: `charts/` (our own SVG, no chart library: `LineChart.tsx` on
     `linePlan.ts` and `scale.ts`, `AmountChart.tsx` on `amountPlan.ts`, `PairChart.tsx` on `pairPlan.ts`, `DayCalendar.tsx`, and `Reading.tsx`, how those four are read, one place at a time by mouse, finger or
     arrow keys, a slider for a screen reader; the cards' `Sparkline.tsx`, `AmountCard.tsx` and `DotCard.tsx`, read by the mouse alone, `CardLabel.tsx`; `capsulePlan.ts`, the capsules of cards and chart, `columnPlan.ts`, the columns of levels of both, `Water.tsx`, a month without a goal, `labelPlace.ts`, a label beside its mark, never over it or
     outside, `wave.ts`, the water of a month, and `useSize.ts`, the real room of a chart) and `components/` (`CardBoundary.tsx`
@@ -368,7 +369,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     name of the user's are translated by key, and carry no `data-user-text`. A metric's name, description and levels that
     follow its template show in the page's language too (`templates/names.ts`), drawn like any metric's name. The repository's messages (`repository/rules.ts`) are in English only.
 - **Adding a setting value**: `web/src/settings/options.ts`, its words in both `locales/*.json`
-  (`settings.<key>.<value>`), and for a palette its block in `style.css`; a new setting also needs its scope
+  (`settings.<key>.<value>`), and for a palette its block in `style.css` and the short name a phone shows (`settings.palette.<value>Short`); a new setting also needs its scope
   in `web/src/model/settings.ts`.
 - **`tools/`**: `draw-icon.ps1` (the `.ico` from `web/public/icon.svg`). A one-off script for the user's own data goes
   here too, run with Node (ADR 0014): dry run first, backup before writing.
@@ -378,7 +379,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   keys, categories' too; `seedStore()`, `logged()`, `defOf()`, a Log row opened and read with `rows.ts`, a date typed or picked with `dates.ts`, the room of a card's drawing, `room.ts`, `localRepository()`, `fakeToday()`, and what is undone after each
   test; each file loads its own modules, `isolate: true` in `web/vite.config.ts`, as `project.test.ts` checks, and one
   that draws `<App>`, which starts the page once per module load, has one test); end to
-  end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`
+  end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`, `openScreen()`, a screen of Settings,
   and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`, with `TABS`, the bar's sections, `pickDay()`, a day of the Log's calendar, `turnCard()`
   and `allRecords()`, a card of Stats turned or opened, and `finger()`, the browser's own touch; `sweep.spec.ts`:
   every tab and dialog in light and dark at 390 px and full width, nothing sideways, every control named, Tab

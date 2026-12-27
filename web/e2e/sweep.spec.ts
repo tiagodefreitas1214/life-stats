@@ -5,6 +5,7 @@
 // getting stuck. In the smallest window of the app every dialog shows its buttons.
 import type { Locator, Page } from '@playwright/test';
 import {
+  SCREENS,
   TABS,
   answer,
   expect,
@@ -345,6 +346,12 @@ for (const mode of MODES) {
           await check(page, `the search and a month's numbers, ${mode}, ${width} px`, '#view-timeline');
         }
         if (view === 'settings') {
+          for (const screen of SCREENS) {
+            await openView(page, 'settings&screen=' + screen);
+            await expect(page.locator('.set-head h2')).toBeVisible();
+            await check(page, `Settings, ${screen}, ${mode}, ${width} px`, '#view-settings');
+          }
+          await openView(page, 'settings&screen=lists');
           await page.getByRole('button', { name: 'New list' }).click();
           await expect(page.getByRole('form', { name: 'New list' })).toBeVisible();
           await check(page, `the form of a list, ${mode}, ${width} px`, 'form.listform');
@@ -373,7 +380,7 @@ test('with the keyboard alone: Tab goes through every view and every dialog, nev
 }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const { view } of TABS) {
+  for (const view of [...TABS.map((t) => t.view), ...SCREENS.map((s) => 'settings&screen=' + s)]) {
     await openView(page, view);
     await selectedTab(page).focus();
     await tabThrough(page, 'body', 40);

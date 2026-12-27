@@ -8,6 +8,7 @@ import {
   allRecords,
   expect,
   mainChart,
+  openScreen,
   openTab as tab,
   openView,
   range,
@@ -92,7 +93,7 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
   await expect(failed(page)).toHaveCount(0);
   expect(page.url()).not.toContain(energy);
 
-  await tab(page, 'Settings');
+  await openScreen(page, 'deleted');
   const deleted = page.locator('#setting-deleted');
   await expect(deleted).toContainText(/Energy\s*Erased for good on \d+ \w+/);
   await deleted.getByRole('button', { name: 'Restore Energy' }).click();
@@ -126,7 +127,7 @@ test('archived from its card: off the Log, marked and last in Stats, marked in t
       .filter({ has: page.getByText('Water', { exact: true }) })
       .first(),
   ).toContainText('Archived');
-  await tab(page, 'Settings');
+  await openScreen(page, 'archived');
   await expect(page.locator('#setting-archived')).toContainText('Water');
 
   await undo.click();
@@ -163,10 +164,11 @@ test('the delete question: Cancel and Esc delete nothing; "Archive instead" arch
   await expect(card).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Undo: Water as it was' })).toBeFocused();
 
-  await tab(page, 'Settings');
+  await openScreen(page, 'deleted');
+  await expect(page.getByText(/^Nothing is deleted\./)).toBeVisible();
+  await openScreen(page, 'archived');
   const archived = page.locator('#setting-archived');
   await expect(archived).toContainText('Water');
-  await expect(page.locator('#setting-deleted')).toHaveCount(0);
   await archived.getByRole('button', { name: 'Delete Water' }).click();
   await expect(ask).toBeVisible();
   await expect(ask.getByRole('button', { name: 'Archive instead' })).toHaveCount(0);
@@ -177,19 +179,21 @@ test('the delete question: Cancel and Esc delete nothing; "Archive instead" arch
 test('a category archived with its metrics and back; deleted after its name is typed, and restored with them', async ({
   page,
 }) => {
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=metrics');
   const mood = ['Satisfaction & peace', 'Happiness & enjoyment', 'Stress', 'Energy', 'Anger', 'Sadness'];
   await page.getByRole('button', { name: 'Archive the category Mood' }).click();
   await expect(page.locator('.noticebar')).toContainText('Archived the category Mood with its 6 metrics');
+  await openScreen(page, 'archived');
   const archived = page.locator('#setting-archived');
   await expect(archived.locator('.cathead-set')).toContainText('Mood');
   await tab(page, 'Log');
   for (const name of mood) await expect(page.locator('#metrics').getByText(name, { exact: true })).toHaveCount(0);
-  await tab(page, 'Settings');
+  await tab(page, 'Settings'); // where it was left: on "Archived"
   await archived.getByRole('button', { name: 'Unarchive the category Mood' }).click();
   await expect(page.locator('.noticebar')).toContainText('The category Mood is back, with its 6 metrics.');
   await expect(page.locator('#setting-archived')).toHaveCount(0);
 
+  await openScreen(page, 'metrics');
   await page.getByRole('button', { name: 'Delete the category Home' }).click();
   const ask = page.getByRole('dialog', { name: 'Delete Home?' });
   await expect(ask.locator('.del-list li').first()).toContainText(/^Home: 2 metrics, \d+ values on \d+ days/);
@@ -202,6 +206,7 @@ test('a category archived with its metrics and back; deleted after its name is t
   await expect(page.locator('.noticebar')).toContainText(
     /The category Home and its 2 metrics will be erased for good on \d+ \w+\./,
   );
+  await openScreen(page, 'deleted');
   const deleted = page.locator('#setting-deleted');
   await expect(deleted.locator('.cathead-set')).toContainText('Home');
   await expect(deleted).toContainText('Tidied up');
@@ -247,12 +252,13 @@ test('a metric deleted from its Settings row, from its editor and from its card:
   await page.getByRole('dialog').getByRole('button', { name: 'Delete…' }).click();
   await confirmDelete(fromEditor);
 
-  await tab(page, 'Settings');
+  await openScreen(page, 'metrics');
   await page
     .locator('#setting-metrics')
     .getByRole('button', { name: `Delete ${fromSettings}`, exact: true })
     .click();
   await confirmDelete(fromSettings);
+  await openScreen(page, 'deleted');
   const deleted = page.locator('#setting-deleted');
   for (const name of [fromSettings, fromEditor, fromCard]) await expect(deleted).toContainText(name);
 

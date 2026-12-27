@@ -34,7 +34,7 @@ async function mouseDrag(page: Page, handle: Locator, target: Locator) {
 test('a metric dragged by the mouse into another category lands where it was dropped, with a History entry', async ({
   page,
 }) => {
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=metrics');
   const body = await namesIn(page, 'Body & health').allTextContents();
   const home = await namesIn(page, 'Home').allTextContents();
   const moved = body.at(-1)!;
@@ -57,7 +57,7 @@ test('a metric dragged by the mouse into another category lands where it was dro
 });
 
 test('Esc puts a dragged row back where it was, and nothing is saved', async ({ page }) => {
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=metrics');
   const home = await namesIn(page, 'Home').allTextContents();
   const mood = await namesIn(page, 'Mood').allTextContents();
   await mouseDrag(page, handleOf(metricRow(page, home[0]!)), metricRow(page, mood[1]!));
@@ -74,7 +74,7 @@ test.describe('by touch, at 390 px', () => {
   test.use({ viewport: { width: 390, height: 700 }, hasTouch: true });
 
   test('a category held at the top edge scrolls the page up, and dropped there goes first', async ({ page }) => {
-    await openView(page, 'settings');
+    await openView(page, 'settings&screen=metrics');
     await categoryOrder(page).toHaveText(['Mind & learning', 'Body & health', 'Home', 'Mood', 'Other']);
     const handle = handleOf(group(page, 'Other').locator('.cathead-set'));
     await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));

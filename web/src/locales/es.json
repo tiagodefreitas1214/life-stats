@@ -41,7 +41,13 @@
     "pair_one": "{{n}} par",
     "pair_other": "{{n}} pares",
     "time_one": "{{n}} vez",
-    "time_other": "{{n}} veces"
+    "time_other": "{{n}} veces",
+    "metric_one": "{{n}} métrica",
+    "metric_other": "{{n}} métricas",
+    "category_one": "{{n}} categoría",
+    "category_other": "{{n}} categorías",
+    "list_one": "{{n}} lista",
+    "list_other": "{{n}} listas"
   },
   "weekday": {
     "on": {
@@ -1144,48 +1150,61 @@
   },
   "settings": {
     "heading": "Ajustes",
-    "group": {
-      "appearance": "Apariencia",
-      "reading": "Lectura",
-      "language": "Idioma"
+    "back": "Volver a Ajustes",
+    "home": {
+      "look": "Apariencia",
+      "yours": "Tus métricas",
+      "metrics": "Métricas y categorías",
+      "lists": "Listas",
+      "paused": "En pausa",
+      "archived": "Archivadas",
+      "deleted": "Eliminadas",
+      "gone": "Archivadas y eliminadas",
+      "export": "Exportar una copia",
+      "import": "Importar",
+      "inUse": "{{metrics}} en {{categories}}",
+      "none": "Ninguna",
+      "erased": "se borra el {{day}}",
+      "nextErased": "la próxima se borra el {{day}}",
+      "exportLine": "Todo, los días o la cronología",
+      "importLine": "Desde una copia tuya",
+      "device": "Tus datos están solo en este dispositivo."
     },
     "palette": {
       "label": "Colores",
-      "help": "Dos colores para los botones, los gráficos y la sección abierta. Lo que significa cada color de objetivo no cambia nunca.",
       "blue-violet": "Azul y violeta",
+      "blue-violetShort": "Azul",
       "blue-violetNote": "Claros y tranquilos",
       "coral-indigo": "Coral e índigo",
+      "coral-indigoShort": "Coral",
       "coral-indigoNote": "Cálidos y vivos",
       "green-amber": "Verde y ámbar",
+      "green-amberShort": "Verde",
       "green-amberNote": "Discretos y naturales",
       "ink-mint": "Tinta y menta",
+      "ink-mintShort": "Tinta",
       "ink-mintNote": "Blanco y negro, con un toque de menta"
     },
     "mode": {
       "label": "Claro u oscuro",
-      "help": "Igual que el sistema sigue el ajuste de Windows, también mientras la app está abierta.",
-      "system": "Igual que el sistema",
+      "system": "Sistema",
       "light": "Claro",
       "dark": "Oscuro"
     },
     "textSize": {
       "label": "Tamaño del texto",
-      "help": "Todo el texto de la página, gráficos incluidos.",
       "small": "Pequeño",
       "normal": "Normal",
       "large": "Grande"
     },
     "language": {
       "label": "Idioma",
-      "help": "Sistema usa el idioma de Windows o del navegador: español si aparece antes que el inglés, y si no, inglés.",
       "system": "Sistema",
       "en": "English",
       "es": "Español"
     },
     "metrics": {
-      "group": "Métricas",
-      "label": "Tus métricas",
-      "help": "Todas las métricas en uso, por categoría. Crea una aquí o al final del Registro.",
+      "help": "Arrastra una métrica por su asa para cambiar el orden, también a otra categoría.",
       "amountIn": "Cantidad ({{unit}})",
       "rating": "Valoración de {{low}} a {{high}}",
       "up": "Subir {{name}}",
@@ -1210,7 +1229,6 @@
       "archiveLabel": "Archivar la categoría {{name}}"
     },
     "lists": {
-      "label": "Listas",
       "help": "Tus propias selecciones de métricas, para mostrar solo esas en el Registro: «Mañana», «Día de gimnasio». Una métrica puede estar en varias listas; eliminar una lista nunca cambia una métrica.",
       "none": "Aún no hay listas.",
       "new": "Nueva lista",
@@ -1233,22 +1251,35 @@
       "did": "Lista {{name}} eliminada. Sus métricas siguen como estaban.",
       "undoLabel": "Deshacer: la lista {{name}} como estaba",
       "back": "La lista {{name}} ha vuelto."
+    },
+    "paused": {
+      "none": "No hay nada en pausa.",
+      "open": "En pausa hasta que la reanudes",
+      "help": "Una métrica en pausa no se pide nunca, y sus objetivos y rachas ni suman ni se rompen."
+    },
+    "archived": {
+      "none": "No hay nada archivado. Archiva desde su menú una métrica que ya no uses: sale del Registro y guarda sus días."
+    },
+    "deleted": {
+      "none": "No hay nada eliminado. Lo que elimines se queda aquí una semana, y se puede restaurar."
     }
   },
   "backup": {
     "group": "Tus datos",
     "export": {
       "label": "Exportar",
-      "help": "Una copia de todo lo guardado aquí: para conservarla o abrirla en una hoja de cálculo.",
       "json": "Todo (JSON)",
       "days": "Días (CSV)",
       "timeline": "Cronología (CSV)",
       "notEncrypted": "Estos archivos no están cifrados: cualquiera que abra uno puede leer tu registro. Guárdalos donde solo tú puedas llegar.",
       "done": "Exportado {{file}}",
-      "failed": "No exportado: {{message}}"
+      "failed": "No exportado: {{message}}",
+      "one": "Exportar: {{name}}",
+      "jsonLine": "Todo lo que hay aquí, para guardarlo o volver a importarlo.",
+      "daysLine": "Una fila por día y una columna por métrica, para una hoja de cálculo.",
+      "timelineLine": "Tus eventos, para una hoja de cálculo."
     },
     "import": {
-      "label": "Importar",
       "help": "Abre una exportación de todo (JSON) en lugar de la demo. Un registro propio nunca se sobrescribe.",
       "choose": "Elegir una exportación…",
       "replaceTitle": "¿Sustituir la demo?",
@@ -1823,7 +1854,7 @@
     "did": {
       "archive": "{{name}} archivada: ya no se pide en el Registro, sigue en Estadísticas y la Cronología.",
       "unarchive": "{{name}} vuelve al Registro.",
-      "delete": "{{name}} eliminada: se borra para siempre el {{day}}, salvo que la restaures en Ajustes → Métricas.",
+      "delete": "{{name}} eliminada: se borra para siempre el {{day}}, salvo que la restaures en Ajustes → Eliminadas.",
       "restore": "{{name}} ha vuelto, con todos sus valores."
     },
     "undo": "Deshacer",
@@ -1832,7 +1863,6 @@
     "notChanged": "Sin cambios: {{message}}",
     "archivedGroup": "Archivadas",
     "archivedHelp": "Ya no se piden en el Registro; siguen en Estadísticas, la Cronología y las exportaciones.",
-    "deletedGroup": "Eliminadas",
     "deletedHelp": "Se guardan con cada valor hasta el día en que cada una se borra para siempre. Restaurar devuelve una tal como estaba.",
     "deletedOn": "Eliminada el {{day}}",
     "erasedOn": "Se borra para siempre el {{day}}",
@@ -2154,7 +2184,7 @@
     "chains_one": "1 cadena con otra métrica, oculta hasta que se restaure:",
     "chains_other": "{{count}} cadenas con otras métricas, ocultas hasta que se restauren:",
     "moveFirst": "Para conservar una métrica, muévela antes a otra categoría.",
-    "restoreUntil": "Hasta el {{day}} puedes restaurarla en Ajustes → Métricas → Eliminadas.",
+    "restoreUntil": "Hasta el {{day}} puedes restaurarla en Ajustes → Eliminadas.",
     "export": "Exportarlo todo antes",
     "archiveHint": "¿No la usas por ahora? Archivar guarda cada valor y la quita del Registro.",
     "archiveCategoryHint": "¿No las usas por ahora? Archivar guarda cada valor y las quita del Registro.",
@@ -2163,7 +2193,7 @@
     "typeMetric": "Escribe el nombre de la métrica para eliminarla.",
     "typeCategory_one": "Escribe el nombre de la categoría para eliminarla junto con su métrica.",
     "typeCategory_other": "Escribe el nombre de la categoría para eliminarla junto con sus {{count}} métricas.",
-    "erasedOn": "Se borra para siempre el {{day}}. Hasta entonces: Ajustes → Métricas → Eliminadas → Restaurar.",
+    "erasedOn": "Se borra para siempre el {{day}}. Hasta entonces: Ajustes → Eliminadas → Restaurar.",
     "back": "Atrás",
     "chainItem": "{{name}} después de {{cue}}"
   },

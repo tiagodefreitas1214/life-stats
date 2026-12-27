@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// "Your data" on the Settings tab as the user meets it: the three exports as downloads, the warning that they are not
-// encrypted, and the import, which replaces the demo after a yes and refuses a log of the user's own. backup.test.ts
-// covers what the files hold.
+// The two screens of "Your data" in Settings as the user meets them: the three exports as downloads, the warning that
+// they are not encrypted, and the import, which replaces the demo after a yes and refuses a log of the user's own.
+// backup.test.ts covers what the files hold.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { backupJson, exportBackup } from '../backup/export';
@@ -15,12 +15,11 @@ import { fakeToday } from '../testing/clock';
 import { seedStore } from '../testing/fixtures';
 import { testModel } from '../testing/model';
 import { answering } from '../testing/questions';
-import { YourData } from './YourData';
+import { ExportScreen, ImportScreen } from './YourData';
 
 let db: SqlDriver;
 let downloads: { name: string; blob: Blob }[];
 const reload = vi.fn();
-const status = vi.fn();
 
 beforeEach(async () => {
   fakeToday('2026-12-20');
@@ -29,7 +28,6 @@ beforeEach(async () => {
   await fillDemo(db, { today: '2026-12-19', days: 20 });
   setDataFiles(new DataFiles(db));
   reload.mockReset();
-  status.mockReset();
   // jsdom has no object URLs and doesn't download: each download is recorded instead.
   downloads = [];
   const blobs = new Map<string, Blob>();
@@ -48,8 +46,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const draw = () => render(<YourData onStatus={status} reload={reload} />);
-const lastStatus = () => status.mock.calls.at(-1)?.[0] as string | undefined;
+const drawExport = () => render(<ExportScreen />);
+const drawImport = () => render(<ImportScreen reload={reload} />);
+const lastStatus = () => screen.getByRole('status').textContent;
+const exportOf = (name: string) => screen.getByRole('button', { name: 'Export: ' + name });
 
 /** Choose `text` as a file in the import's file field. */
 function chooseFile(text: string) {
@@ -58,17 +58,14 @@ function chooseFile(text: string) {
 }
 
 test('three exports, and the warning that the files are not encrypted', () => {
-  draw();
-  expect(screen.getByRole('region', { name: 'Your data' })).toBeTruthy();
-  for (const name of ['Everything (JSON)', 'Days (CSV)', 'Timeline (CSV)']) {
-    expect(screen.getByRole('button', { name })).toBeTruthy();
-  }
+  drawExport();
+  for (const name of ['Everything (JSON)', 'Days (CSV)', 'Timeline (CSV)']) expect(exportOf(name)).toBeTruthy();
   expect(screen.getByText(/These files are not encrypted/)).toBeTruthy();
 });
 
 test('Everything downloads the JSON the import reads, named with the day', async () => {
-  draw();
-  fireEvent.click(screen.getByRole('button', { name: 'Everything (JSON)' }));
+  drawExport();
+  fireEvent.click(exportOf('Everything (JSON)'));
   await waitFor(() => expect(lastStatus()).toBe('Exported life-stats-2026-12-20.json'));
   expect(downloads.map((d) => d.name)).toEqual(['life-stats-2026-12-20.json']);
   const backup = readBackup(await downloads[0]!.blob.text());
@@ -77,9 +74,9 @@ test('Everything downloads the JSON the import reads, named with the day', async
 });
 
 test('the days and the timeline download as CSV files', async () => {
-  draw();
-  fireEvent.click(screen.getByRole('button', { name: 'Days (CSV)' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Timeline (CSV)' }));
+  drawExport();
+  fireEvent.click(exportOf('Days (CSV)'));
+  fireEvent.click(exportOf('Timeline (CSV)'));
   await waitFor(() => expect(downloads).toHaveLength(2));
   expect(downloads.map((d) => d.name).sort()).toEqual([
     'life-stats-days-2026-12-20.csv',
@@ -93,7 +90,7 @@ test('the days and the timeline download as CSV files', async () => {
 test('an import replaces the demo after a yes, then the page reloads', async () => {
   const theirs = await testModel();
   const asked = answering();
-  draw();
+  drawImport();
   chooseFile(backupJson(await exportBackup(theirs.db)));
   await waitFor(() => expect(reload).toHaveBeenCalledOnce());
   expect(asked.mock.calls).toEqual([
@@ -111,10 +108,12 @@ test('an import replaces the demo after a yes, then the page reloads', async () 
 
 test('without the yes, the demo stays', async () => {
   const theirs = await testModel();
-  answering().mockReturnValue(false);
-  draw();
+  const asked = answering().mockReturnValue(false);
+  drawImport();
   chooseFile(backupJson(await exportBackup(theirs.db)));
-  await waitFor(() => expect(status).toHaveBeenCalledWith(''));
+  await waitFor(() => expect(asked).toHaveBeenCalledOnce());
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Choose an export…').disabled).toBe(false));
+  expect(lastStatus()).toBe('');
   expect(reload).not.toHaveBeenCalled();
   expect((await readInfo(db))?.origin).toBe('demo');
 });
@@ -123,7 +122,7 @@ test("a log of the user's own is never overwritten, and nobody is asked", async 
   const mine = await testModel();
   setDataFiles(new DataFiles(mine.db));
   const asked = answering();
-  draw();
+  drawImport();
   chooseFile(backupJson(await exportBackup(db)));
   await waitFor(() =>
     expect(lastStatus()).toBe('Not imported: this app already holds your own log, and an import never overwrites it.'),
@@ -134,7 +133,7 @@ test("a log of the user's own is never overwritten, and nobody is asked", async 
 
 test('a file that is not an export says so, and nothing changes', async () => {
   const asked = answering();
-  draw();
+  drawImport();
   chooseFile('name,value\nsleep,7');
   await waitFor(() => expect(lastStatus()).toBe("Not imported: This file isn't a Life Stats export: it isn't JSON."));
   expect(asked).not.toHaveBeenCalled();

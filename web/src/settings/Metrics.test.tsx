@@ -13,6 +13,8 @@ import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
 import { memoryRepository, seedStore } from '../testing/fixtures';
 import { categoryId, metricId } from '../testing/local';
+import { ArchivedMetrics } from './Archived';
+import { DeletedMetrics } from './DeletedMetrics';
 import { Metrics } from './Metrics';
 
 let repo: MemoryRepository;
@@ -24,6 +26,17 @@ beforeEach(() => {
 });
 
 afterEach(() => act(() => closeEditor()));
+
+/** The three screens a metric goes between, and the message that says it, on one page. */
+const AllThree = () => (
+  <>
+    <Metrics />
+    <ArchivedMetrics />
+    <DeletedMetrics />
+    <EditorHost />
+    <NoticeBar />
+  </>
+);
 
 const row = (key: string) => document.getElementById('set-metric-' + metricId(key))!;
 /** The category rows' names, in their order. */
@@ -97,20 +110,15 @@ test('an archived metric is listed apart, with Unarchive; a deleted one under "D
   putMetric(await repo.setArchived(metricId('coffee'), true));
   await repo.deleteMetric(metricId('gym'), 'Gym');
   setDefinitions(await repo.getDefinitions());
-  render(
-    <>
-      <Metrics />
-      <NoticeBar />
-    </>,
-  );
+  render(<AllThree />);
   expect(body()).toEqual(['Sleep', 'Coffee', 'Screen time']); // the store still holds Coffee, archived
   expect(within(document.getElementById('setting-metrics')!).queryByText('Coffee')).toBeNull();
   expect(within(document.getElementById('setting-metrics')!).queryByText('Gym')).toBeNull();
   const archived = within(document.getElementById('setting-archived')!);
-  expect(archived.getByText('Archived')).toBeTruthy();
+  expect(archived.getByText('Coffee')).toBeTruthy();
   expect(row('coffee').textContent).toContain('Amount');
   const deleted = within(document.getElementById('setting-deleted')!);
-  expect(deleted.getByText('Deleted')).toBeTruthy();
+  expect(deleted.getByText('Gym')).toBeTruthy();
   expect(row('gym').textContent).toContain('Erased for good on 15 Dec');
 
   await act(async () => fireEvent.click(deleted.getByRole('button', { name: 'Restore Gym' })));
@@ -231,12 +239,7 @@ test('an empty category is deleted at once; the message’s Undo brings it back 
 
 test('a category archived with its metrics is listed apart with them; Unarchive brings back exactly those', async () => {
   putMetric(await repo.setArchived(metricId('anger'), true)); // archived on its own first
-  render(
-    <>
-      <Metrics />
-      <NoticeBar />
-    </>,
-  );
+  render(<AllThree />);
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Archive the category Mood' })));
   expect(categoryNames()).toEqual(['Body', 'Other']);
   expect(document.querySelector('.noticebar .grow')!.textContent).toBe(
@@ -266,13 +269,7 @@ const live = async () =>
 test('each metric in use has Archive and Delete in its row; its category and its other metrics stay as they were', async () => {
   await repo.saveValues('2026-12-07', { [metricId('coffee')]: { value: 2 } });
   setDefinitions(await repo.getDefinitions());
-  render(
-    <>
-      <Metrics />
-      <EditorHost />
-      <NoticeBar />
-    </>,
-  );
+  render(<AllThree />);
   const categories = (await repo.getDefinitions()).categories;
   const before = await live();
   // Archive: at once, with Undo; the row goes to Archived.

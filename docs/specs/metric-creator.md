@@ -189,7 +189,7 @@ Every step except erasing can be undone, with all its values back.
 | Active | Everywhere | Counted |
 | Paused | In the Log, greyed; not asked for | Kept; paused days aren't missed and don't break a streak |
 | Archived | Stats, Records, Timeline and exports; not in the Log | Kept and counted in history |
-| Deleted | Only in Settings → Deleted metrics, and in exports | Kept, untouched |
+| Deleted | Only in Settings → Deleted, and in exports | Kept, untouched |
 | Erased | Nowhere | Gone for good |
 
 Deleting asks one question (27 December 2026; it was two, ADR 0019): it says how many days and values will go and when, offers "Archive instead" and the export, and asks for the metric's name. The erase waits 7 days and can be cancelled.
@@ -631,8 +631,8 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
   pointer or the focus is on it. Undo is the opposite action (unarchive, restore), not History's Undo: archiving,
   deleting and bringing back are each an entry in History, which offers no Undo on them, and the repository refuses
   one.
-- Settings → Metrics lists the metrics in use, then "Archived" (Unarchive, History, Delete), then "Deleted metrics"
-  (Restore). A deleted metric that was archived comes back archived.
+- Settings → Metrics and categories lists the metrics in use, Settings → Archived the archived ones (Unarchive, History,
+  Delete) and Settings → Deleted the deleted ones (Restore). A deleted metric that was archived comes back archived.
 - Screen 1 offers Restore for an archived or deleted metric with that name: it comes back into use, restored and
   unarchived, and its editor opens.
 - "Delete this day" on the Log removes only the values of the metrics the Log shows; an archived or deleted metric's
@@ -643,9 +643,9 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 
 **Erase** (step 5.6b)
 
-- Erase is offered only for a deleted metric, in Settings → Metrics → Deleted metrics. It opens a question under the
+- Erase is offered only for a deleted metric, in Settings → Deleted. It opens a question under the
   row: what goes ("137 days: 324 +1 taps", a count left out when it is 0), the 7-day wait, the export of everything
-  (the same JSON as Settings → Your data), and the name to type. "Erase in 7 days" is enabled once the name matches as
+  (the same JSON as Settings → Export a copy), and the name to type. "Erase in 7 days" is enabled once the name matches as
   written, spaces around it aside; the repository checks the same and refuses otherwise.
 - While it waits, the row says "Erased on <day>, unless you cancel it" with "Cancel the erase"; Restore also cancels
   it, in the same transaction. Asking again while one waits changes nothing.

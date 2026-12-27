@@ -8,7 +8,7 @@ import { expect, openView, test } from './fixtures';
 const settingsOrder = (page: Page) => expect(page.locator('#setting-metrics .cathead-set b'));
 
 test('a category made, renamed, recoloured and moved in Settings; "Other" moved; the Log follows', async ({ page }) => {
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=metrics');
   await settingsOrder(page).toHaveText(['Mind & learning', 'Body & health', 'Home', 'Mood', 'Other']);
 
   await page.getByRole('button', { name: 'New category' }).click();
@@ -74,7 +74,7 @@ test('"New category…" on screen 4 makes one with the metric; an empty one is d
   const music = page.locator('#metrics .cat').filter({ has: page.getByText('Piano', { exact: true }) });
   await expect(music.locator('.cathead')).toContainText('Music');
 
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=metrics');
   await settingsOrder(page).toHaveText(['Mind & learning', 'Body & health', 'Home', 'Mood', 'Music', 'Other']);
   // A new empty one goes at once, as one whose metrics have nothing logged would (Music and Piano).
   await page.getByRole('button', { name: 'New category' }).click();
@@ -104,7 +104,7 @@ async function colorOf(page: Page, token: string): Promise<string> {
 
 /** The id of the category called Job, as the page's own database holds it. */
 async function jobId(page: Page): Promise<string> {
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=metrics');
   const id = await page.locator('.cathead-set').filter({ hasText: 'Job' }).getAttribute('id');
   await openView(page, 'today');
   return (id ?? '').replace('set-cat-', '');

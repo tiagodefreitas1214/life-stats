@@ -37,7 +37,25 @@ export const openTab = (page: Page, name: string) => page.getByRole('tab', { nam
 /** The section that is open: the one the bar marks with aria-selected. */
 export const selectedTab = (page: Page) => page.locator('[role="tab"][id^="tab-"][aria-selected="true"]');
 
-/** Choose on the Settings tab, by the group's and the choice's visible names, and wait until it is saved. */
+/** The screens of Settings, in the order of their lines. */
+export const SCREENS = ['metrics', 'lists', 'paused', 'archived', 'deleted', 'export', 'import'] as const;
+type Screen = (typeof SCREENS)[number];
+
+/** A screen of Settings as a person opens it, from any section: the bar, then its line on the first page. */
+export async function openScreen(page: Page, screen: Screen) {
+  const settings = page.locator('#tab-settings');
+  const line = page.locator(`[data-screen="${screen}"]`);
+  await settings.click();
+  await expect(page.locator('#view-settings')).toBeVisible();
+  // Settings is where it was left: pressed again on one of its screens, it goes to the first page.
+  await expect(line.or(page.locator('.set-head'))).toBeVisible();
+  if (await page.locator('.set-head').isVisible()) await settings.click();
+  await expect(page).toHaveURL(/#settings$/);
+  await line.click();
+  await expect(page.locator('.set-head h2')).toBeFocused();
+}
+
+/** Choose on the first page of Settings, by the group's and the choice's names, and wait until it is saved. */
 export async function choose(page: Page, group: string, choice: string | RegExp) {
   await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: choice, exact: true }).click();
   await expect(page.locator('#settings-status [data-icon="check"]')).toBeVisible(); // in any language
@@ -50,15 +68,15 @@ export async function choose(page: Page, group: string, choice: string | RegExp)
 export async function useSettings(page: Page, settings: Record<string, string>) {
   await openView(page, 'settings');
   for (const [key, value] of Object.entries(settings)) {
-    const radio = page.locator(`#setting-${key} [data-value="${value}"]`);
-    if ((await radio.getAttribute('aria-checked')) === 'true') continue;
+    const radio = page.locator(`#setting-${key} input[value="${value}"]`);
+    if (await radio.isChecked()) continue;
     await radio.click();
-    await expect(radio).toHaveAttribute('aria-checked', 'true');
+    await expect(radio).toBeChecked();
     await expect(page.locator('#settings-status [data-icon="check"]')).toBeVisible();
   }
   await page.reload();
   for (const [key, value] of Object.entries(settings)) {
-    await expect(page.locator(`#setting-${key} [data-value="${value}"]`)).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator(`#setting-${key} input[value="${value}"]`)).toBeChecked();
   }
 }
 

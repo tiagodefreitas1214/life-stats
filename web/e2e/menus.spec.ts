@@ -88,7 +88,7 @@ test('made from the Log, from Settings and from a category’s menu, with each a
   const ways: Record<string, () => Promise<unknown>> = {
     Log: () => page.getByRole('button', { name: 'New metric' }).first().click(),
     Settings: async () => {
-      await openView(page, 'settings');
+      await openView(page, 'settings&screen=metrics');
       await page.locator('#setting-metrics').getByRole('button', { name: 'New metric', exact: true }).click();
     },
     Category: async () => (await categoryMenu(page, 'Mood')).getByRole('button', { name: 'New metric here' }).click(),

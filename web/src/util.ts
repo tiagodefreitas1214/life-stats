@@ -128,7 +128,7 @@ export const inputNumber = (v: number): string =>
   numberFormat('input', { maximumFractionDigits: 10, useGrouping: false }).format(v);
 
 /** The words the page counts in. */
-export type Counted = 'day' | 'week' | 'month' | 'year' | 'event' | 'pair' | 'time';
+export type Counted = 'day' | 'week' | 'month' | 'year' | 'event' | 'pair' | 'time' | 'metric' | 'category' | 'list';
 /** "1 day", "3 days", "3 días". */
 export const plural = (n: number, w: Counted): string => t('count.' + w, { count: n, n });
 
