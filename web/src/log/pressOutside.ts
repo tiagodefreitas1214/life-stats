@@ -1,7 +1,8 @@
 // Closing an open row by a press anywhere else on the page (design.md, "Saving with Done"), with the mouse, a finger or
 // the keyboard. It listens for the click, not for the button going down: scrolling with a finger and moving the focus
 // with Tab press nothing. It hears it before what was pressed does, so the row is closed first and then that does its
-// own thing, once.
+// own thing, once. A press on one of the app's own questions, or its Escape, leaves the row under it as it is.
+import { isAsking } from '../parts/over';
 
 /** The messages at the foot of the page belong to the row that was closed or to the save: pressing one isn't outside. */
 const NOT_OUTSIDE = '.noticebar, .savefail';
@@ -21,10 +22,10 @@ export function onPressOutside(row: () => HTMLElement | null, close: () => void)
     // (detail 0) started nowhere.
     const drag = startedInside && e.detail !== 0;
     startedInside = false;
-    if (!drag && !isInside(e.target)) close();
+    if (!drag && !isInside(e.target) && !isAsking()) close();
   };
   const escape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && !e.defaultPrevented) close();
+    if (e.key === 'Escape' && !e.defaultPrevented && !isAsking()) close();
   };
   document.addEventListener('pointerdown', down, true);
   document.addEventListener('click', click, true);

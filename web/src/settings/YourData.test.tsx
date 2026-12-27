@@ -14,6 +14,7 @@ import { readInfo } from '../model/database';
 import { fakeToday } from '../testing/clock';
 import { seedStore } from '../testing/fixtures';
 import { testModel } from '../testing/model';
+import { answering } from '../testing/questions';
 import { YourData } from './YourData';
 
 let db: SqlDriver;
@@ -91,18 +92,26 @@ test('the days and the timeline download as CSV files', async () => {
 
 test('an import replaces the demo after a yes, then the page reloads', async () => {
   const theirs = await testModel();
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const asked = answering();
   draw();
   chooseFile(backupJson(await exportBackup(theirs.db)));
   await waitFor(() => expect(reload).toHaveBeenCalledOnce());
-  expect(confirm).toHaveBeenCalledWith("Replace the demo with this export? The demo's made-up days are deleted.");
+  expect(asked.mock.calls).toEqual([
+    [
+      expect.objectContaining({
+        title: 'Replace the demo?',
+        text: 'The demo’s made-up days are deleted, and your export takes their place.',
+        action: 'Replace the demo',
+      }),
+    ],
+  ]);
   expect(lastStatus()).toBe('Imported. Opening it…');
   expect(await readInfo(db)).toMatchObject({ origin: 'user', profile_id: theirs.info.profile_id });
 });
 
 test('without the yes, the demo stays', async () => {
   const theirs = await testModel();
-  vi.spyOn(window, 'confirm').mockReturnValue(false);
+  answering().mockReturnValue(false);
   draw();
   chooseFile(backupJson(await exportBackup(theirs.db)));
   await waitFor(() => expect(status).toHaveBeenCalledWith(''));
@@ -113,21 +122,21 @@ test('without the yes, the demo stays', async () => {
 test("a log of the user's own is never overwritten, and nobody is asked", async () => {
   const mine = await testModel();
   setDataFiles(new DataFiles(mine.db));
-  const confirm = vi.spyOn(window, 'confirm');
+  const asked = answering();
   draw();
   chooseFile(backupJson(await exportBackup(db)));
   await waitFor(() =>
     expect(lastStatus()).toBe('Not imported: this app already holds your own log, and an import never overwrites it.'),
   );
-  expect(confirm).not.toHaveBeenCalled();
+  expect(asked).not.toHaveBeenCalled();
   expect(reload).not.toHaveBeenCalled();
 });
 
 test('a file that is not an export says so, and nothing changes', async () => {
-  const confirm = vi.spyOn(window, 'confirm');
+  const asked = answering();
   draw();
   chooseFile('name,value\nsleep,7');
   await waitFor(() => expect(lastStatus()).toBe("Not imported: This file isn't a Life Stats export: it isn't JSON."));
-  expect(confirm).not.toHaveBeenCalled();
+  expect(asked).not.toHaveBeenCalled();
   expect((await readInfo(db))?.origin).toBe('demo');
 });

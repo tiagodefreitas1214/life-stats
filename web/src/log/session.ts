@@ -12,6 +12,8 @@
 //   way stores nothing, and says so when there was something to lose.
 import { DEFS, loggedDay, putLogDay, repository, today } from '../data';
 import { t } from '../i18n';
+import type { Question } from '../parts/ask';
+import { isAsking } from '../parts/over';
 import type { Answer, Cleared, LoggedDay } from '../repository/types';
 import { longDate } from '../util';
 import {
@@ -57,8 +59,8 @@ export interface Unsaved {
 
 /** What the session needs from the page. */
 export interface DayUi {
-  /** A yes/no question. */
-  confirm(question: string): boolean;
+  /** A question of the app's own: true for a yes. */
+  ask(question: Question): Promise<boolean>;
   /** Show the change to another day. */
   present(apply: () => void, direction: 'day-back' | 'day-forward'): Promise<void> | void;
   /** A row was closed without "Done" and held a change. */
@@ -84,7 +86,12 @@ let running: Promise<unknown> | null = null;
 let writing: Promise<boolean> | null = null;
 /** The first of the writes failed: the rest wait, until Retry or the next answer. */
 let stalled = false;
-const QUIET: DayUi = { confirm: () => true, present: (apply) => apply(), unsaved: () => {}, cleared: () => {} };
+const QUIET: DayUi = {
+  ask: () => Promise.resolve(true),
+  present: (apply) => apply(),
+  unsaved: () => {},
+  cleared: () => {},
+};
 let ui = QUIET;
 const listeners = new Set<() => void>();
 
@@ -332,7 +339,7 @@ export function clearRow() {
 /**
  * Open another day, up to today: any past day can be logged. The open row closes and the open day is saved first; if
  * that fails, the person is asked whether to throw the changes away. Resolves false when they keep them, and the day
- * stays open.
+ * stays open; so it does behind a question that something else opened meanwhile.
  */
 export async function goDay(to: string): Promise<boolean> {
   const now = today();
@@ -340,12 +347,26 @@ export async function goDay(to: string): Promise<boolean> {
   const from = state.day;
   if (day === from) return true;
   closeRow();
-  if (!(await flushSave()) && from && !ui.confirm(t('log.discard', { date: longDate(from) }))) {
-    return false;
+  const saved = await flushSave();
+  if (isAsking()) return false;
+  if (!saved && from) {
+    const yes = await ui.ask({
+      title: t('log.discard.title'),
+      text: t('log.discard.text', { date: longDate(from) }),
+      action: t('log.discard.action'),
+      safe: t('log.discard.stay'),
+    });
+    // Only the answers that were asked about.
+    if (!yes || state.day !== from) return false;
   }
   // The values slide in from the side you are moving towards.
-  await ui.present(() => loadDay(day), from && day < from ? 'day-back' : 'day-forward');
-  return true;
+  await ui.present(
+    () => {
+      if (!isAsking()) loadDay(day);
+    },
+    from && day < from ? 'day-back' : 'day-forward',
+  );
+  return state.day === day;
 }
 
 /** Delete everything logged for the open day, once the person has said yes. */
@@ -353,10 +374,16 @@ export async function deleteDay(notShown?: { count: number; list: string }): Pro
   const day = state.day;
   if (day === null) return;
   // With a list open, the whole day still goes: the question says how many of its values are not on screen.
-  const question = notShown?.count
-    ? t('log.confirmDeleteHidden', { date: longDate(day), count: notShown.count, name: notShown.list })
-    : t('log.confirmDelete', { date: longDate(day) });
-  if (!ui.confirm(question)) return;
+  const yes = await ui.ask({
+    title: t('log.deleteDay.title'),
+    text: notShown?.count
+      ? t('log.deleteDay.textHidden', { date: longDate(day), count: notShown.count, name: notShown.list })
+      : t('log.deleteDay.text', { date: longDate(day) }),
+    names: notShown?.count ? [notShown.list] : [],
+    action: t('common.delete'),
+  });
+  // Only the day that was asked about.
+  if (!yes || state.day !== day) return;
   // Drop the writes not started first, so they can't bring the day back; if the delete fails, they stay for Retry.
   const dropped = state.writes.filter((w) => !started().includes(w));
   update({ writes: started() });
@@ -365,6 +392,7 @@ export async function deleteDay(notShown?: { count: number; list: string }): Pro
     // An archived or deleted metric's values that day stay: the store keeps them as the repository does.
     const [left] = await repository().getLog({ from: day, to: day });
     putLogDay(day, left ?? null);
+    if (state.day !== day) return; // a new day began meanwhile, and is open
     loadDay(day);
     update({ status: { kind: 'deleted' } });
   } catch (e) {

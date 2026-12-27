@@ -1,9 +1,11 @@
 // What opens over the page: from the bottom edge on a phone, in the middle on a wider window. One at a time: only the
-// calendar and a question may stand over another. Escape closes it, and the focus goes back to what opened it (useModal).
+// calendar and a question may stand over another. Escape and the browser's Back close it (over.ts), and the focus goes back
+// to what opened it (useModal).
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { useModal } from '../components/useModal';
+import { closesWith, useModal } from '../components/useModal';
 import { t } from '../i18n';
 import { IconButton } from './Button';
+import { useOver } from './useOver';
 
 interface SheetProps {
   title: ReactNode;
@@ -16,19 +18,33 @@ interface SheetProps {
   /** A press beside it closes it too: only where there is nothing in it to lose. */
   closesOutside?: boolean;
   /** For something small on a phone, as the calendar: its title is only read out, it has no ✕, and a press beside it
-   * closes it. The focus starts where its content says with `data-first`. */
+   * closes it. */
   bare?: boolean;
+  /** One of the app's own questions: QuestionSheet.tsx draws it, and says itself that it is open. */
+  question?: boolean;
 }
 
-export function Sheet({ title, onClose, children, foot, onBack, bare = false, closesOutside = bare }: SheetProps) {
+/** The focus starts on its title, or where what it holds says with `data-first`. */
+export function Sheet({
+  title,
+  onClose,
+  children,
+  foot,
+  onBack,
+  bare = false,
+  closesOutside = bare,
+  question = false,
+}: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  const body = useId();
   const startedOutside = useRef(false);
+  useOver(onClose, { enabled: !question });
   useModal(dialog, heading);
   usePageOf(heading, !!onBack);
   useEffect(() => {
-    if (bare) dialog.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
-  }, [bare]);
+    dialog.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
+  }, []);
   /** On the page behind it, which the browser gives to the dialog itself. */
   const isOutside = (e: { target: EventTarget; currentTarget: HTMLElement; clientX: number; clientY: number }) => {
     if (e.target !== e.currentTarget) return false;
@@ -38,13 +54,11 @@ export function Sheet({ title, onClose, children, foot, onBack, bare = false, cl
   return (
     <dialog
       ref={dialog}
-      className={'sheet' + (bare ? ' is-bare' : '')}
+      className={'sheet' + (bare ? ' is-bare' : '') + (question ? ' is-question' : '')}
+      role={question ? 'alertdialog' : undefined}
       aria-labelledby={heading}
-      onCancel={(e) => {
-        // React takes it out: closed by the browser alone, it would stay in the page as a closed dialog.
-        e.preventDefault();
-        onClose();
-      }}
+      aria-describedby={question ? body : undefined}
+      {...closesWith(onClose)}
       onPointerDown={(e) => (startedOutside.current = isOutside(e))}
       onClick={(e) => {
         if (closesOutside && startedOutside.current && isOutside(e)) onClose();
@@ -57,7 +71,7 @@ export function Sheet({ title, onClose, children, foot, onBack, bare = false, cl
       ) : (
         <SheetHead id={heading} title={title} onClose={onClose} onBack={onBack} />
       )}
-      <div className="sheet-body" key={String(!!onBack)}>
+      <div className="sheet-body" id={body} key={String(!!onBack)}>
         {children}
       </div>
       {foot ? <div className="sheet-foot">{foot}</div> : null}

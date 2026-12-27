@@ -8,6 +8,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { loggedDay, putLists, setDefinitions, setLogList } from '../data';
 import { setLanguage } from '../i18n';
 import { registerNav } from '../nav';
+import { answer, ask } from '../parts/ask';
+import { Questions } from '../parts/QuestionSheet';
 import type { MemoryRepository } from '../repository/memory';
 import { closeNotice } from '../shell/notice';
 import { NoticeBar } from '../shell/NoticeBar';
@@ -102,6 +104,23 @@ test.each(WAYS)(
     expect(held(DAY, 'sleep')).toBeUndefined();
   },
 );
+
+test('one of the app’s own questions over the page leaves the row and its change as they are', async () => {
+  await start();
+  render(<Questions />);
+  typeIn('Sleep', '6.25');
+  for (const way of [
+    () => press(screen.getByRole('button', { name: 'Cancel' })),
+    () => fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' }),
+  ]) {
+    act(() => void ask({ title: 'Delete this event?', text: 'It goes.', action: 'Delete' }));
+    await settle(way);
+    act(() => answer(false));
+    expect(isOpen('Sleep')).toBe(true);
+    expect(box('Sleep').value).toBe('6.25');
+    expect(message()).toBeNull();
+  }
+});
 
 test('a press outside still does its own thing, once: another row’s button closes one and opens the other', async () => {
   await start();

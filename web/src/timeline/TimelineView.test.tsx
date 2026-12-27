@@ -11,6 +11,7 @@ import { fakeToday } from '../testing/clock';
 import { typeDate } from '../testing/dates';
 import type { TestDefs } from '../testing/definitions';
 import { logged, memoryRepository, seedStore } from '../testing/fixtures';
+import { answering } from '../testing/questions';
 import { TimelineView } from './TimelineView';
 
 const DEFS: TestDefs = {
@@ -194,10 +195,15 @@ test('an open edit keeps its draft while another event is added, and while the t
 });
 
 test('Delete asks first, then removes the event; a failure is said under the form', async () => {
-  const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const ask = answering().mockReturnValue(false);
   render(<TimelineView open />);
   fireEvent.click(within(cardOf('Ran my first 10 km.')).getByRole('button', { name: 'Delete' }));
-  expect(ask).toHaveBeenCalledWith('Delete "15 November 2026" from the timeline?');
+  expect(ask).toHaveBeenCalledWith({
+    title: 'Delete this event?',
+    text: '“15 November 2026” goes from the timeline. You can’t undo it.',
+    names: [],
+    action: 'Delete',
+  });
   expect(cards()).toHaveLength(3);
 
   ask.mockReturnValue(true);

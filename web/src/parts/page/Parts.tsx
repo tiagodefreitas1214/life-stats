@@ -6,6 +6,7 @@ import { TestMetric } from '../../testing/metric';
 import { CatDot } from '../../components/CatDot';
 import { Icon } from '../../icons/Icon';
 import type { MetricVersionRow } from '../../model/types';
+import { ask, type Question } from '../ask';
 import { Bar } from '../Bar';
 import { Button, IconButton } from '../Button';
 import { Calendar, type Dots, type Two } from '../Calendar';
@@ -13,6 +14,7 @@ import { Chip, Choice, Options, Switch, Tick, TickLine } from '../choices';
 import { DateField } from '../DateField';
 import { Field } from '../Field';
 import { Menu, MenuItems, type MenuTitle } from '../Menu';
+import { Questions } from '../QuestionSheet';
 import { RowButton, TapButtons } from '../RowButton';
 import { Option, Select } from '../Select';
 import { Sheet } from '../Sheet';
@@ -21,6 +23,14 @@ import { Examples } from './Examples';
 import { MENU } from './menu';
 import { Rings } from './Rings';
 import { Rows } from './Rows';
+
+const QUESTION: Question = {
+  title: 'Discard your changes?',
+  text: 'Your changes to Coffee aren’t saved, and they will be lost.',
+  names: ['Coffee'],
+  action: 'Discard',
+  safe: 'Keep editing',
+};
 
 const nothing = () => {};
 
@@ -352,6 +362,7 @@ export function Parts() {
           <span className="pair">
             <Menu label="Options for Mind & learning" title={WHOSE} items={() => MENU} />
             <Button onClick={() => setSheet(true)}>Open the sheet</Button>
+            <Button onClick={() => void ask(QUESTION)}>Ask a question</Button>
           </span>
         </State>
       </Group>
@@ -416,6 +427,7 @@ export function Parts() {
           <Field label="Name" defaultValue="Sleep" />
         </Sheet>
       ) : null}
+      <Questions />
     </>
   );
 }

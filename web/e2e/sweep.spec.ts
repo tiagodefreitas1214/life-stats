@@ -4,7 +4,7 @@
 // the keyboard alone, Tab goes through each view and each dialog without the focus landing on something hidden or
 // getting stuck. In the smallest window of the app every dialog shows its buttons.
 import type { Locator, Page } from '@playwright/test';
-import { TABS, expect, openView, selectedTab, test, unfoldAll, useSettings } from './fixtures';
+import { TABS, answer, expect, openView, question, selectedTab, test, unfoldAll, useSettings } from './fixtures';
 
 const WIDTHS = [390, 1280] as const;
 const MODES = ['light', 'dark'] as const;
@@ -184,8 +184,8 @@ async function check(page: Page, what: string, scope = 'body') {
 async function footInView(page: Page, what: string) {
   const last = page.locator('dialog[open] button:visible').last();
   await expect(last, `${what}: its last button`).toBeInViewport({ ratio: 1 });
-  const foot = page.locator('dialog[open] .ed-foot');
-  if (await foot.count()) await expect(foot, `${what}: its foot`).toBeInViewport({ ratio: 1 });
+  const foot = page.locator('dialog[open] :is(.ed-foot, .sheet-foot)');
+  if (await foot.count()) await expect(foot.last(), `${what}: its foot`).toBeInViewport({ ratio: 1 });
 }
 
 /** Every row of the Log that opens, opened and checked one at a time. */
@@ -205,17 +205,21 @@ async function openRows(page: Page, label: string) {
 /** The dialogs, each opened from where a person opens it, checked, then closed with Esc. */
 async function dialogs(page: Page, label: string, keyboard: boolean, also?: (what: string) => Promise<void>) {
   const dialog = page.getByRole('dialog');
-  const seen = async (what: string) => {
-    await expect(dialog).toBeVisible();
-    await check(page, `${label}, ${what}`, 'dialog[open]');
+  const seen = async (what: string, asks = false) => {
+    const scope = asks ? 'dialog[open].is-question' : 'dialog[open]';
+    await expect(asks ? question(page) : dialog).toBeVisible();
+    await check(page, `${label}, ${what}`, scope);
     expect(await shining(page), `${label}, ${what}: no main button shines`).toEqual([]);
     await also?.(what);
-    if (keyboard) await tabThrough(page, 'dialog[open]', 12);
+    if (keyboard) await tabThrough(page, scope, 12);
   };
   /** Esc closes it; with something typed it first asks, and the answer is yes. */
-  const close = async () => {
-    page.once('dialog', (d) => void d.accept());
+  const close = async (asks = false) => {
     await page.keyboard.press('Escape');
+    if (asks) {
+      await seen('the question before it closes', true);
+      await answer(page, 'Discard');
+    }
     await expect(dialog).toBeHidden();
   };
   const menu = (name: string): Locator => page.getByLabel(`Options for ${name}`);
@@ -243,7 +247,7 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
   await dialog.getByText('More', { exact: true }).click();
   await expect(dialog.getByRole('combobox', { name: 'Comes after' })).toBeVisible();
   await seen('the creator, screen 4 with More');
-  await close();
+  await close(true);
 
   for (const [item, what] of [
     ['Edit', 'the editor'],
@@ -265,7 +269,7 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
       await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
       await seen('History, asking before an Undo');
     }
-    await close();
+    await close(item === 'Edit');
   }
 
   await page.getByLabel('Options for the category Mind & learning').click();
@@ -274,9 +278,8 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
   await close();
 
   await page.getByRole('note').getByRole('button', { name: 'Start my own' }).click();
-  await seen('Start my own');
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(dialog).toBeHidden();
+  await seen('Start my own', true);
+  await answer(page, 'Cancel');
 }
 
 test('in the smallest window of the app every dialog shows its foot', async ({ page }) => {

@@ -99,7 +99,7 @@ function itemsOf(day: string, list: ListDef | null): MenuItem[] {
     fill,
     {
       icon: 'trash',
-      text: t(list ? 'log.deleteWholeDay' : 'log.deleteDay'),
+      text: t(list ? 'log.deleteWholeDay' : 'log.deleteThisDay'),
       danger: true,
       onPick: () => void deleteDay(list ? { count: loggedNotShown(day, list), list: list.list.name } : undefined),
     },

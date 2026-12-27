@@ -37,10 +37,10 @@ import { closeNotice } from '../shell/notice';
 import { NoticeBar } from '../shell/NoticeBar';
 import { getPlace } from '../stats/place';
 import { LogView } from './LogView';
-import { flushSave, loadDay, setDayUi } from './session';
+import { flushSave, loadDay, setDayUi, type DayUi } from './session';
 
 let repo: MemoryRepository;
-const confirm = vi.fn<(question: string) => boolean>(() => true);
+const asked = vi.fn<DayUi['ask']>();
 const showView = vi.fn();
 const unsaved = vi.fn();
 
@@ -54,12 +54,12 @@ beforeEach(async () => {
     [metricId('gym')]: { value: 1 },
   });
   seedStore({ log: await repo.getLog(), repository: repo });
-  confirm.mockClear();
+  asked.mockReset();
   showView.mockClear();
-  confirm.mockReturnValue(true);
+  asked.mockResolvedValue(true);
   setFillOpen(false);
   unsaved.mockClear();
-  setDayUi({ confirm, unsaved });
+  setDayUi({ ask: asked, unsaved });
   registerNav({ showView, saveHash: () => {} });
   Element.prototype.scrollIntoView = vi.fn(); // jsdom has none
   loadDay('2026-12-08');
@@ -695,12 +695,17 @@ test('Delete this day asks first, then empties the day', async () => {
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Previous day' })));
   expect(says('Sleep')).toBe('7 h');
 
-  confirm.mockReturnValueOnce(false);
+  asked.mockResolvedValueOnce(false);
   await inDayMenu('Delete this day');
   expect(says('Sleep')).toBe('7 h');
 
   await inDayMenu('Delete this day');
-  expect(confirm).toHaveBeenLastCalledWith('Delete everything logged for Monday, 7 December 2026?');
+  expect(asked).toHaveBeenLastCalledWith({
+    title: 'Delete this day?',
+    text: 'Everything logged on Monday, 7 December 2026 is deleted. You can’t undo it.',
+    names: [],
+    action: 'Delete',
+  });
   expect(status()).toBe('Deleted');
   expect(says('Sleep')).toBe('Add');
   expect(says('Coffee')).toBe('0 cups');
@@ -859,7 +864,7 @@ test('Archive in a row’s menu happens at once, with Undo; Delete asks first wh
   };
 
   await choose('coffee', 'Coffee', 'Archive');
-  expect(confirm).not.toHaveBeenCalled();
+  expect(asked).not.toHaveBeenCalled();
   expect(document.getElementById('card-' + metricId('coffee'))).toBeNull();
   expect(bar().textContent).toContain('Archived Coffee: no longer asked for on the Log');
   const undo = within(bar()).getByRole('button', { name: 'Undo: Coffee as it was' });
@@ -945,8 +950,11 @@ test('with a list open, "Delete the whole day" says how many values are not on s
   await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Previous day' })));
   await inDayMenu('Delete the whole day');
   // Coffee, Anger and Gym have values on the 7th, outside Morning.
-  expect(confirm).toHaveBeenLastCalledWith(
-    'Delete everything logged for Monday, 7 December 2026, every metric included? 3 values are not on screen: Morning doesn’t show them.',
+  expect(asked).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      text: 'Everything logged on Monday, 7 December 2026 is deleted, in every metric. 3 values are not on screen: Morning doesn’t show them. You can’t undo it.',
+      names: ['Morning'],
+    }),
   );
   expect(await repo.getLog()).toEqual([]);
 });

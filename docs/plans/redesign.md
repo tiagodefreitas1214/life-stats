@@ -89,7 +89,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.3** Four corrections in Stats
 - [x] **S3b.4** The calendar: the part, the Log and every form
 - [x] **S3b.5** Two dates in Stats
-- [ ] **S3b.6** The app's own questions
+- [x] **S3b.6** The app's own questions
 - [ ] **S3b.7** The creator: the frame, Name and Answer
 - [ ] **S3b.8a** The creator: the goal's form
 - [ ] **S3b.8b** The creator: the goal's look
@@ -325,7 +325,7 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 - [ ] A database of another version: its copy, the demo, or a new start after two yeses
 - [ ] Every message with Undo; the days to fill in, from the day's menu and from Stats
 - [ ] Delete a day, or the whole day with a list open, saying how many values are not on screen
-- [ ] Leave or close with something not saved: it asks first
+- [x] Leave or close with something not saved: it asks first (S3b.6)
 
 ## The risks of session 3b, and the test of each
 
@@ -1214,6 +1214,22 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **The same dates as before change nothing,** and add nothing to the address.
 - **An address with its two dates the other way round** still opens on those days, as before.
 
+**S3b.6, the app's own questions**
+
+- **The browser's Back, with a sheet, the creator or a question open, is its Esc.** It closes that one and the page stays. A
+  phone does it that way by itself.
+- **Esc pressed several times in a row closed the creator without asking,** from the third time on, and what was typed was
+  lost: the browser does that by itself. Now the app takes the key first, and asks each time.
+- **Leaving the Log with a save that failed still asks nothing,** because nothing is lost: the answer waits there with Retry.
+  Only another day asks, because it would lose it.
+- **A new day that begins behind a question waits for the answer.** “Delete this day” then deletes the day it named, and the
+  new one opens.
+- **The second press of a double one never answers** the question that the first one opened.
+- **A message with Undo doesn't run out** while a question is open over it.
+- **While the creator is saving, nothing closes it:** “Discard” over a save already on its way would say something untrue.
+- **“Start my own” and “Start from zero”** are the same sheet, with the copy to save first inside it.
+- **Each question says what is lost** under its title, and the ones that can't be undone say so.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1259,6 +1275,16 @@ first in the message at the end.
 4. Pick something and press Esc, then again and press outside: Stats is as it was.
 5. “From an event”: press one, and it goes from that day to today. Press “More”: all of them are there.
 6. On a phone: one month, and the button always in view at the foot.
+
+**The app's own questions (S3b.6)**
+
+1. In “New metric”, write a name and press Esc: the app asks, and “Keep editing” has the focus. Press Esc again, and again:
+   it asks every time and nothing is lost. Then “Discard”.
+2. The same, and press the browser's Back, or Alt and ←: it asks too, and the page behind stays.
+3. On a past day of the demo, open the day's menu, then “Delete this day”. Press Enter: that is “Cancel”. Do it again with
+   “Delete”.
+4. “Start my own”, at the top: the same look, with “Save a copy” inside. On a phone it comes from the bottom.
+5. In Timeline, “Delete” on an event. In S3b.10 it will be done at once, with Undo.
 
 ## To check by hand, session 3a
 

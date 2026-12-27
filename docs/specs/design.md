@@ -1148,7 +1148,11 @@ Decided 27 Dec. The three use the sheet part.
 
 ### The app’s own questions
 
-Decided 27 Dec. Nothing asks with a dialog of the system. The app’s own question is a sheet: the button that does it is named by what it does (“Discard”, never “OK”), the safe one has the focus, and Esc is the safe one. While it is open nothing behind it changes, not the day, the view or the row, and what was asked is done with what it was asked about, or not at all. Only closing the window or the tab keeps the browser’s, which can’t be changed.
+Decided 27 Dec, built in S3b.6. Nothing asks with a dialog of the system. The app’s own question is a sheet: the button that does it is named by what it does (“Discard”, never “OK”), the safe one has the focus, and Esc is the safe one. While it is open nothing behind it changes, not the day, the view or the row, and what was asked is done with what it was asked about, or not at all. Only closing the window or the tab keeps the browser’s, which can’t be changed.
+
+- **The browser’s Back, with a sheet or a question open, is its Esc:** that one closes, and the page under it stays where it was.
+- **Esc asks each time,** however many times in a row it is pressed. A search with something in it is emptied first.
+- A press beside a question does nothing.
 
 **One sheet at a time.** Only the calendar and a question may stand over another one.
 

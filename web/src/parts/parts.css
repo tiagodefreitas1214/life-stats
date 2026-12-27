@@ -1081,8 +1081,39 @@ p.field-problem {
   padding: 12px 24px max(16px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--edge);
 }
+
+/* One of the app's own questions: what will happen, and two buttons of the same size. */
+.sheet.is-question {
+  width: min(460px, calc(100vw - 32px));
+}
+.is-question .sheet-head h2 {
+  font-size: calc(20px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.is-question .sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 24px 16px;
+  line-height: 1.5;
+}
+.is-question .sheet-body p {
+  margin: 0;
+}
+.is-question .sheet-foot {
+  border-top: 0;
+  padding-top: 4px;
+}
+.is-question .sheet-foot .btn {
+  flex: 1 1 140px;
+  padding-inline: 10px;
+  min-height: 50px;
+}
 @media (max-width: 640px) {
-  .sheet {
+  .sheet,
+  .sheet.is-question {
     width: 100vw;
     max-height: calc(100dvh - 32px);
     margin: auto 0 0;

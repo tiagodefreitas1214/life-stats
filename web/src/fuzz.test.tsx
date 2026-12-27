@@ -376,7 +376,7 @@ beforeEach(() => {
   setLog(log);
   setEvents(events);
   registerNav({ showView: vi.fn(), saveHash: vi.fn() });
-  setDayUi({ confirm: () => true, present: (apply) => apply() });
+  setDayUi({ present: (apply) => apply() });
 });
 
 afterEach(() => {

@@ -14,6 +14,7 @@ import type { MemoryRepository } from '../repository/memory';
 import { setDayUi } from '../log/session';
 import { fakeToday } from '../testing/clock';
 import { defOf, memoryRepository, seedStore } from '../testing/fixtures';
+import { answering } from '../testing/questions';
 import { EditorHost } from './Creator';
 import { closeEditor, openCreator, openEditor } from './open';
 
@@ -25,8 +26,8 @@ beforeEach(() => {
   repo = memoryRepository();
   seedStore({ repository: repo });
   registerNav({ showView: vi.fn(), saveHash: () => {} });
-  setDayUi({ confirm: () => true, present: (apply) => apply() });
-  window.confirm = () => true;
+  setDayUi({ present: (apply) => apply() });
+  answering();
   render(<EditorHost />);
 });
 

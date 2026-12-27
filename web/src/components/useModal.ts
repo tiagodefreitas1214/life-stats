@@ -1,6 +1,6 @@
 // A <dialog> shown as a modal for as long as its component is drawn: the creator, History, Pause, Delete and "Start my
 // own" open and close through it.
-import { useEffect, type RefObject } from 'react';
+import { useEffect, type KeyboardEvent, type RefObject, type SyntheticEvent } from 'react';
 
 /**
  * Show `dialog` as a modal once drawn, put the focus on `first` (a ref, or an element's id), and when it closes give
@@ -26,4 +26,38 @@ export function useModal(dialog: RefObject<HTMLDialogElement | null>, first?: Re
       if (lost && opener?.isConnected) opener.focus();
     };
   }, [dialog, first]);
+}
+
+/**
+ * The props that leave a dialog's closing to the app, so a form with something typed asks each time. Escape is taken
+ * before the browser sees it: on the second one in a row it closes by itself, with nobody able to stop it, and
+ * everything that was opened without a press goes together. What closes it in another way, as a phone's Back, is asked
+ * first or, too late for that, undone.
+ */
+export const closesWith = (close: () => void) => ({
+  onKeyDown(e: KeyboardEvent<HTMLDialogElement>) {
+    if (e.key !== 'Escape' || e.defaultPrevented || hasItsEscape(e.target as Element)) return;
+    e.preventDefault();
+    close();
+  },
+  onCancel(e: SyntheticEvent<HTMLDialogElement>) {
+    if (e.target !== e.currentTarget) return;
+    e.preventDefault();
+    close();
+  },
+  onClose(e: SyntheticEvent<HTMLDialogElement>) {
+    const node = e.currentTarget;
+    // Development's StrictMode opens the dialog, closes it and opens it again: the first close's event arrives once it
+    // is open again, and must not close it.
+    if (e.target !== node || node.open || !node.isConnected) return;
+    node.showModal();
+    close();
+  },
+});
+
+/** Escape is first of an open list, which it closes, and of a search with something in it, which it empties. */
+function hasItsEscape(target: Element): boolean {
+  if (target instanceof HTMLInputElement) return target.type === 'search' && target.value !== '';
+  const list = target.closest('select');
+  return !!list && CSS.supports('selector(:open)') && list.matches(':open');
 }

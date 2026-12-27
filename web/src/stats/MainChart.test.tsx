@@ -131,7 +131,7 @@ test('over a month the table has the total up to each day', () => {
 });
 
 test('from a day read to that day on the Log, by its button and with Enter', async () => {
-  setDayUi({ confirm: () => true, present: (apply) => apply() });
+  setDayUi({ present: (apply) => apply() });
   loadDay(TODAY);
   draw('sleep', rangeOf('week', '2026-11-30'));
   walk(3); // Sunday, Saturday, Friday, Thursday
@@ -153,7 +153,7 @@ test('two metrics are read together, each by its name', () => {
 });
 
 test('the table has a row per day, newest first, each with the way to change it', async () => {
-  setDayUi({ confirm: () => true, present: (apply) => apply() });
+  setDayUi({ present: (apply) => apply() });
   loadDay(TODAY);
   draw('gym', rangeOf('week', '2026-11-30'));
   const details = document.querySelector<HTMLDetailsElement>('#chart-table')!;

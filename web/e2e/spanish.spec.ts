@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import es from '../src/locales/es.json' with { type: 'json' };
-import { TABS, choose, expect, openView, test } from './fixtures';
+import { TABS, answer, choose, expect, openView, question, test } from './fixtures';
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ''): [string, string][] =>
@@ -113,6 +113,10 @@ test('in Spanish no English is left on any view, and the choice stays after a re
   await d.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await d.getByRole('searchbox', { name: 'Buscar iconos' }).fill('sueño');
   left.push(...(await englishOn(page)).map((x) => 'creator: ' + x));
+  await d.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await expect(question(page)).toContainText('¿Descartar lo que has escrito?');
+  left.push(...(await englishOn(page)).map((x) => 'question: ' + x));
+  await answer(page, 'Seguir editando');
   await d.getByRole('radio', { name: 'Luna' }).check();
   await d.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(d).toBeHidden();

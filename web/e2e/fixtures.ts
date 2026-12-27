@@ -165,6 +165,17 @@ export async function categoryMenu(page: Page, name: string): Promise<Locator> {
   return page.locator('#metrics section.cat').filter({ has: page.getByRole('heading', { name }) });
 }
 
+/** The app's own question, while one is open; its safe button has the focus. */
+export const question = (page: Page): Locator => page.getByRole('alertdialog');
+
+/** Answer the open question with one of its buttons, as a person would; what it said. */
+export async function answer(page: Page, button: string): Promise<string> {
+  const said = (await question(page).locator('.sheet-body').textContent()) ?? '';
+  await question(page).getByRole('button', { name: button, exact: true }).click();
+  await expect(question(page)).toHaveCount(0);
+  return said;
+}
+
 /**
  * Open a day 20 days ago on the Log with nothing logged on it (its values deleted); its date in full, as the page says
  * it where it says what was done.
@@ -176,8 +187,8 @@ export async function emptyDay(page: Page): Promise<string> {
   const menu = await dayMenu(page);
   const del = menu.getByRole('button', { name: 'Delete this day' });
   if (await del.count()) {
-    page.once('dialog', (dialog) => void dialog.accept());
     await del.click();
+    await answer(page, 'Delete');
     await expect(page.locator('#savestate')).toHaveText('Deleted');
   } else await page.keyboard.press('Escape');
   return (await page.locator('#day-label').getAttribute('title')) ?? '';

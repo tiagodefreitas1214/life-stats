@@ -19,13 +19,14 @@ import { metricId } from '../testing/local';
 import { cueOf, versionOn } from '../metrics/defs';
 import { makeRows } from '../model/rows';
 import { NOW } from '../testing/model';
+import { answering } from '../testing/questions';
 import { EditorHost } from './Creator';
 import { closeEditor, editorUnsaved, openCreator, openEditor } from './open';
 
 const TODAY = '2026-12-08';
 let repo: MemoryRepository;
 const showView = vi.fn();
-const confirm = vi.fn<(question?: string) => boolean>(() => true);
+let asked: ReturnType<typeof answering>;
 
 beforeEach(() => {
   fakeToday(TODAY);
@@ -35,11 +36,9 @@ beforeEach(() => {
   repo = memoryRepository();
   seedStore({ repository: repo });
   registerNav({ showView, saveHash: () => {} });
-  setDayUi({ confirm: () => true, present: (apply) => apply() });
+  setDayUi({ present: (apply) => apply() });
   showView.mockClear();
-  confirm.mockClear();
-  confirm.mockReturnValue(true);
-  window.confirm = confirm;
+  asked = answering();
 });
 
 afterEach(() => act(() => closeEditor()));
@@ -295,8 +294,7 @@ test('screen 4: "New category…" makes one with the metric, named and coloured;
   next();
   fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'new-category' } });
   type('Name of the new category', 'Music');
-  confirm.mockReturnValue(true);
-  press('Close');
+  await act(async () => press('Close'));
   expect((await repo.getDefinitions()).categories.some((c) => c.name === 'Music')).toBe(false);
 });
 
@@ -305,12 +303,14 @@ test('closing with something typed asks first; nothing is stored', async () => {
   expect(editorUnsaved()).toBe(false);
   type('Name', 'Meditation');
   expect(editorUnsaved()).toBe(true);
-  confirm.mockReturnValue(false);
-  press('Close');
-  expect(confirm).toHaveBeenCalledWith('Close without saving what you typed?');
+  asked.mockReturnValue(false);
+  await act(async () => press('Close'));
+  expect(asked).toHaveBeenCalledWith(
+    expect.objectContaining({ title: 'Discard what you typed?', action: 'Discard', safe: 'Keep editing' }),
+  );
   expect(screen.getByRole('dialog')).toBeTruthy();
-  confirm.mockReturnValue(true);
-  press('Close');
+  asked.mockReturnValue(true);
+  await act(async () => press('Close'));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(editorUnsaved()).toBe(false);
   expect((await repo.getDefinitions()).metrics.some((d) => d.metric.name === 'Meditation')).toBe(false);
@@ -389,7 +389,7 @@ test('a metric that already has the word in its name can be opened in the editor
   type('Name', 'slee');
   expect(screen.getByText('Already yours')).toBeTruthy();
   await act(async () => press('Open Sleep'));
-  expect(confirm.mock.calls[0]?.[0]).toBe('Close without saving what you typed?');
+  expect(asked.mock.calls[0]?.[0].title).toBe('Discard what you typed?');
   expect(heading()).toBe('Preview and save');
   press('1 Name');
   expect(box('Name').value).toBe('Sleep');
@@ -720,16 +720,22 @@ describe('editing, screen 4 ends with "Archive this metric" and "Delete this met
     press('1 Name');
     type('Name', 'Espresso');
     press('4 Save');
-    confirm.mockReturnValueOnce(false);
+    asked.mockReturnValueOnce(false);
     await act(async () => press('Delete this metric'));
-    expect(confirm).toHaveBeenCalledWith('Your changes to Coffee are not saved. Go on to delete it without them?');
+    expect(asked).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Your changes to Coffee aren’t saved, and they will be lost.',
+        names: ['Coffee'],
+        action: 'Discard and delete',
+      }),
+    );
     expect(heading()).toBe('Preview and save');
     press('1 Name');
     expect(box('Name').value).toBe('Espresso');
-    confirm.mockReturnValueOnce(false);
+    asked.mockReturnValueOnce(false);
     await act(async () => press('4 Save'));
     await act(async () => press('Archive this metric'));
-    expect(confirm).toHaveBeenLastCalledWith('Your changes to Coffee are not saved. Archive it without them?');
+    expect(asked).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'Discard and archive' }));
     expect((await stored('coffee')).metric.state).toBe('active');
   });
 
@@ -738,7 +744,7 @@ describe('editing, screen 4 ends with "Archive this metric" and "Delete this met
     const before = await live();
     await openEdit('coffee');
     await act(async () => press('Delete this metric'));
-    expect(confirm).not.toHaveBeenCalled(); // nothing typed
+    expect(asked).not.toHaveBeenCalled(); // nothing typed
     expect(screen.queryByRole('dialog')).toBeNull(); // nothing ever logged: deleted at once, with Undo
     expect((await repo.getDefinitions()).deleted.map((d) => d.def.metric.name)).toEqual(['Coffee']);
     expect((await repo.getDefinitions()).categories).toEqual(categories);

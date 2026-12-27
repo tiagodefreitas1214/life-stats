@@ -257,6 +257,17 @@ test('the bar, the choice, the menu and the sheet work with the keyboard alone',
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(open).toBeFocused();
+
+  // A question starts on its safe button, and Escape is the same as pressing it.
+  const ask = page.getByRole('button', { name: 'Ask a question' });
+  await ask.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Keep editing' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Discard' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(ask).toBeFocused();
 });
 
 test('on a phone the sheet comes from the bottom edge; with "reduce motion" nothing moves', async ({ page }) => {
