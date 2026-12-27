@@ -257,7 +257,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     still to answer, and "Delete the whole day" says how many values are not on screen; the choice is `logList`);
     `session.ts` holds the open row and what it shows, and apart the writes, on one queue, in the order they were made and one at a
     time: answers, taps, clears), `editor/` (the creator,
-    the editor and History: one `<dialog>`, `Creator.tsx`, with four screens over one form, `form.ts`: its defaults
+    the editor and History: one `<dialog>`, `Creator.tsx`, of one size from step to step, with four screens over one form, `form.ts`: its defaults
     per answer, the goals each answer offers, a metric's draft as a form and back, keeping what the form doesn't
     show (a template's or the metric's own answer, `answerFrom`, while the answer keeps its kind), the draft it sends,
     and the editor's own rule that an amount's step fits its decimals (`stepProblems`); "What if you log nothing one day?" is one
@@ -278,9 +278,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     makes one with the metric), and lists the archived categories and metrics (Unarchive, Delete) and the deleted ones,
     each with the day it is erased for good and Restore, a deleted category with its metrics under it, each with its
     own Restore (`settings/DeletedMetrics.tsx`), and the lists, made, renamed, filled and ordered in place, moved,
-    and deleted at once with Undo (`settings/ListsSetting.tsx`, `settings/lists.ts`); screen 1 offers
-    Restore for an archived or deleted one, and the templates by group, `NameScreen.tsx`: Choose fills the form,
-    `formOfTemplate`, and opens screen 4; the form follows a template's words while each box reads as them in the
+    and deleted at once with Undo (`settings/ListsSetting.tsx`, `settings/lists.ts`); screen 1 is
+    one field that searches the templates and names the metric, `NameScreen.tsx`: cards pressed whole, what is already the
+    user's first (opened, or brought back), then the templates by group: one fills the form,
+    `formOfTemplate`, and opens screen 4; screen 2 has the four answers' cards, `AnswerScreen.tsx`, the chosen one's details in one card,
+    `AnswerDetails.tsx`, whose “Limits and step” opens by itself on a mistake, and the Log's own row to try, `TryRow.tsx`, which screen 4 has too; the form follows a template's words while each box reads as them in the
     page's language, `followsTemplate`), `stats/` (`StatsView.tsx` keeps all under the main chart while only its metric or grouping changes, `Basis`;
     step R.5b: `RangeBar.tsx`, the ranges, their arrows and "Group by"; `DatesWindow.tsx`, two dates on one calendar, in boxes or from an event, on `twoDates.ts`, where nothing swaps and nothing changes until "See N days"; `range.ts`: the days of a
     week, a month, 3 or 6 months, a year from January to December (`isYear`: all time too, while it lies in one; an old address with 12 months opens it, `yearOfTwelve`), all time or two dates, never before the data starts or after today, which arrows follow the

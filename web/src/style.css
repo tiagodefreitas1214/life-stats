@@ -5349,7 +5349,381 @@ details:not([open])::details-content {
 }
 
 /* ---------------------------------------------------------------- the creator (editor/) */
-/* One modal dialog: a centred box of at most 640 px, the whole window when it is narrow. */
+/* One modal dialog, of one size whatever step it is on; the whole window when it is narrow. */
+.creator {
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  height: min(840px, calc(100dvh - 32px));
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sheet);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+.creator[open] {
+  display: flex;
+  flex-direction: column;
+}
+.creator::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.cr-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px 22px 8px;
+}
+.cr-title {
+  overflow: hidden;
+  font-size: calc(20px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-head > nav {
+  grid-column: 1 / -1;
+}
+/* A bar for each step, full up to the one on screen, with its word under it: both are the button. */
+.cr-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(max-content, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cr-steps button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font: inherit;
+  font-size: calc(13.5px * var(--text-scale));
+  text-align: left;
+  cursor: pointer;
+}
+.cr-steps button::before {
+  content: '';
+  width: 100%;
+  height: 5px;
+  border-radius: var(--round);
+  background: var(--track);
+}
+/* Still quiet, and no fainter: a step to come is read too. */
+.cr-steps button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.cr-steps [data-done] button::before {
+  background: var(--main);
+}
+.cr-steps button[aria-current='step'] {
+  color: var(--text);
+  font-weight: 600;
+}
+.creator .cr-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 22px 22px;
+  border-top: 1px solid var(--edge);
+  background: var(--page);
+}
+.cr-body > h2 {
+  font-size: calc(19px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cr-group > h3 {
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+  font-weight: 600;
+}
+.cr-body p {
+  margin: 0;
+}
+.cr-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  min-height: 72px;
+  padding: 13px 22px max(13px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--edge);
+}
+.cr-foot .btn {
+  max-width: 100%;
+  padding-inline: 20px;
+  overflow-wrap: anywhere;
+}
+.cr-foot .btn-main {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+.cr-foot .ed-problem {
+  flex-basis: 100%;
+}
+.cr-old {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* What is chosen or pressed in the creator: white cards on the page's colour. */
+.cr-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cr-cards,
+.cr-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cr-card,
+.cr-answer {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--card-face);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    filter 0.12s var(--ease),
+    scale 0.12s var(--ease);
+}
+.cr-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 60px;
+  padding: 10px 13px;
+}
+[data-mode='dark'] :is(.cr-card, .cr-answer):hover {
+  filter: brightness(1.12);
+}
+[data-mode='light'] :is(.cr-card, .cr-answer):hover {
+  filter: brightness(0.98);
+}
+:is(.cr-card, .cr-answer):active {
+  scale: 0.97;
+}
+.cr-card .icon {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  color: var(--cat);
+}
+.cr-card-words {
+  min-width: 0;
+}
+.cr-card b,
+.cr-answer b {
+  display: block;
+  font-weight: 600;
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.3;
+}
+.cr-card b + span,
+.cr-answer b + span {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.35;
+}
+/* The boxes to type in, and the lists beside them: the look of the field part. */
+.cr-body input.text {
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-field);
+  background: var(--card);
+}
+.cr-body input.text:focus {
+  outline: none;
+  border-color: var(--main);
+  box-shadow: inset 0 0 0 1px var(--main);
+}
+.cr-body input.text[aria-invalid='true'] {
+  border-color: var(--far);
+  box-shadow: inset 0 0 0 1px var(--far);
+}
+.cr-body .pick select {
+  min-height: 46px;
+  border-radius: var(--radius-field);
+}
+/* The step Name: one field, with the search's sign in it. */
+.cr-searchbox {
+  position: relative;
+}
+.cr-searchbox .ui-icon {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  translate: 0 -50%;
+  color: var(--quiet);
+  pointer-events: none;
+}
+.cr-body .cr-searchbox input.text {
+  width: 100%;
+  min-height: 50px;
+  padding-left: 44px;
+}
+/* The step Answer: four cards, each a radio button drawn whole. */
+.cr-answer {
+  position: relative;
+  padding: 14px 16px;
+}
+.cr-answer input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.cr-answer:has(:checked) {
+  background: var(--main-soft);
+  box-shadow: inset 0 0 0 2px var(--main);
+  border-color: transparent;
+}
+.cr-answer:has(:checked) b + span {
+  color: var(--text);
+}
+.cr-answer:has(:focus-visible) {
+  outline: 2px solid var(--main);
+  outline-offset: 3px;
+}
+.cr-drawing {
+  display: block;
+  width: 76px;
+  height: 36px;
+  margin-bottom: 8px;
+  overflow: visible;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cr-drawing .full {
+  fill: var(--main);
+}
+.cr-drawing .on {
+  stroke: var(--on-main);
+}
+.cr-drawing .soft {
+  fill: var(--track);
+}
+.cr-drawing .ink {
+  stroke: var(--text);
+}
+.cr-drawing text {
+  fill: var(--text);
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  text-anchor: middle;
+}
+.cr-drawing :is(.track, .line) {
+  stroke: var(--track);
+  stroke-width: 5;
+}
+.cr-drawing .line {
+  stroke: var(--main);
+}
+.cr-drawing .ring {
+  stroke: var(--main);
+}
+.surface.cr-details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border-color: var(--main);
+  border-radius: 24px;
+}
+.cr-details h3 {
+  color: var(--text);
+  font-size: calc(14px * var(--text-scale));
+}
+.cr-details > .btn-text {
+  align-self: flex-start;
+}
+.cr-details .ed-field {
+  align-items: stretch;
+}
+.cr-details .ed-field .segment {
+  align-self: flex-start;
+}
+.cr-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.cr-pair.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cr-pair :is(input.text, input.text.ed-num, .pick, .pick select) {
+  width: 100%;
+  min-width: 0;
+}
+.cr-limits {
+  margin: -4px 0 -4px -16px;
+}
+.cr-limits .ui-icon {
+  transition: rotate 0.2s var(--ease);
+}
+.cr-limits[aria-expanded='true'] .ui-icon {
+  rotate: 180deg;
+}
+.cr-limits-body:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cr-range {
+  font-weight: 500;
+}
+.cr-asked {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .creator {
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .cr-head {
+    padding: 10px 16px 6px;
+  }
+  .creator .cr-body {
+    padding: 16px 14px 20px;
+  }
+  .cr-foot {
+    padding-inline: 16px;
+  }
+}
+/* History, deleting and pausing, until they are sheets (S3b.12). */
 dialog.editor {
   width: min(640px, calc(100vw - 32px));
   max-width: none;
@@ -5403,27 +5777,6 @@ dialog.editor::backdrop {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.ed-steps {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 8px 14px 0;
-}
-.ed-steps button {
-  border: 0;
-  background: transparent;
-  border-radius: var(--round);
-  padding: 6px 10px;
-  color: var(--quiet);
-  font-size: calc(13px * var(--text-scale));
-}
-.ed-steps button[aria-current='step'] {
-  background: var(--main-soft);
-  color: var(--text);
-  font-weight: 600;
 }
 .ed-body {
   flex: 1;
@@ -5480,7 +5833,6 @@ input.text.ed-num {
   color: var(--far);
   font-size: calc(13px * var(--text-scale));
 }
-.ed-matches ul,
 .metriclist ul {
   list-style: none;
   margin: 6px 0 0;
@@ -5489,19 +5841,11 @@ input.text.ed-num {
   flex-direction: column;
   gap: 6px;
 }
-.ed-matches li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.ed-answers,
 .ed-goals {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.ed-answer,
 .ed-goal {
   display: flex;
   flex-direction: column;
@@ -5511,7 +5855,6 @@ input.text.ed-num {
   border-radius: var(--radius-field);
   background: var(--control);
 }
-.ed-answer.on,
 .ed-goal.on {
   border-color: var(--main);
   box-shadow: inset 0 0 0 1px var(--main);
@@ -5561,7 +5904,6 @@ input.text.ed-num {
   flex-wrap: wrap;
   gap: 0 6px;
 }
-.ed-details,
 .ed-sentence,
 .ed-more[open] {
   display: flex;
@@ -5686,19 +6028,22 @@ input.text.ed-num {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 18px;
   align-self: stretch;
 }
+/* A level's name and its buttons, and its description under the name. */
 .ed-levelrow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 6px;
 }
 .ed-levelrow input.text {
-  flex: 1 1 9em;
-  width: auto;
+  width: 100%;
   min-width: 0;
+}
+.ed-levelrow input.text + input.text {
+  grid-row: 2;
 }
 .ed-preview {
   display: flex;
@@ -5776,11 +6121,6 @@ input.text.ed-num {
 /* The past judged again with the new goal, under what the edit changes. */
 .ed-judged {
   margin-top: 10px;
-}
-/* The picked answer's details, inside its own card under the control to try. */
-.ed-answer > .ed-details {
-  padding-top: 10px;
-  border-top: 1px solid var(--edge);
 }
 /* A question's answers, side by side while they fit. */
 .ed-actions {

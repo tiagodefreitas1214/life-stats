@@ -1,5 +1,6 @@
-// The creator and the editor: one modal dialog with four screens (name, answer, goal, preview and save) over one
-// form, so "Back" and the step bar never lose what was typed. A screen's problems show once Next or Save was pressed
+// The creator and the editor: one modal dialog with four steps (name, answer, goal, preview and save) over one form, so
+// "Back" and the bars above never lose what was typed. Its size stays the same from step to step, so "Back" and "Next"
+// are always in one place. A screen's problems show once Next or Save was pressed
 // on it; Save sends the draft through the Repository (the planner it runs is the one that checked the preview) and
 // puts the metric in the store. Editing opens on screen 4 with every screen reachable, says under each field and
 // above Save what the edit will do (effects.ts), and asks from when a change that starts from a day applies. Closing
@@ -16,7 +17,7 @@ import {
   today as todayOf,
 } from '../data';
 import { language, t } from '../i18n';
-import { UiIcon } from '../icons/UiIcon';
+import { Button, IconButton } from '../parts/Button';
 import { groupCategory } from '../templates/choose';
 import { asShown } from '../templates/names';
 import { templateOf, type Template } from '../templates/templates';
@@ -33,6 +34,7 @@ import { useStore } from '../useStore';
 import { AnswerScreen } from './AnswerScreen';
 import { effectsOf, isDated, type Effect } from './effects';
 import { inputId, NotesContext, type Problems } from './fields';
+import { Named } from '../components/Named';
 import { closesWith, useModal } from '../components/useModal';
 import { showCard } from '../log/showCard';
 import {
@@ -171,7 +173,8 @@ function Creator({
     before && editing ? previewEdit(before, draft, applied, editing.context, today) : previewOf(draft, today);
   const preview = drafted.draft ? plan(drafted.draft) : null;
   // While the goal is half filled in, the answer is still checked: the metric without its goal.
-  const plain = drafted.draft ? null : draftOfForm({ ...form, goal: null }).draft;
+  const withoutGoal = drafted.draft ? null : draftOfForm({ ...form, goal: null }).draft;
+  const plain = withoutGoal && plan(withoutGoal);
   // A category made here is named by what was typed, before it is saved.
   const made = form.newCategory;
   const namedCategory = (id: string | null) =>
@@ -182,7 +185,7 @@ function Creator({
       : categoryOf(id);
   const categoryName = (id: string | null) => namedCategory(id).text;
   const issues = [
-    ...(preview ? preview.issues : plain ? plan(plain).issues : []),
+    ...((preview ?? plain)?.issues ?? []),
     // A category made on screen 4 is checked as the repository will before writing it with the metric.
     ...(drafted.draft ? newCategoryIssues(drafted.draft, DEFS?.categories ?? []) : []),
   ];
@@ -327,7 +330,10 @@ function Creator({
   );
   const edit = editing ? { choices, choose, hasValues: editing.context.hasValues } : null;
   const props = { form, change, problems: shown, today, onNext: next, edit };
-  const title = form.name.trim() || t('editor.newMetric');
+  // As the page shows a metric: a template's words in the page's language where it follows them.
+  const asSeen = (def: MetricDef | null | undefined) => (def ? asShown(def, language()) : null);
+  // On the first step its name is still being searched for.
+  const called = screen > 1 || before ? form.name.trim() : '';
   const said: Said[] = effects.map((e) => ({ text: say(e.key, e.values), startToday: e.startToday }));
   const lines =
     before && preview?.def && preview.changed
@@ -340,45 +346,40 @@ function Creator({
     fieldsChanged(form.base, drafted.draft).some((f) => f.field === 'goal')
   );
   const notes = notesOf(effects);
+  // With nothing typed yet, a new metric has nothing to go on with: a template, or a name.
+  const nameless = screen === 1 && !before && !form.name.trim();
 
   return (
-    <dialog ref={dialog} className="editor" aria-labelledby="ed-heading" {...closesWith(() => void close())}>
-      <div className="ed-top">
-        <button
-          className="iconbtn"
-          type="button"
-          aria-label={t('editor.back')}
-          disabled={screen === 1}
-          onClick={() => go((screen - 1) as Screen)}
-        >
-          <UiIcon name="arrow-left" />
-        </button>
-        <div className="ed-where">
-          <span data-user-text={form.name.trim() ? true : undefined}>{title}</span>
-          <span className="hint">{t('editor.of', { n: screen, count: 4 })}</span>
+    <dialog ref={dialog} className="creator" aria-labelledby="ed-heading" {...closesWith(() => void close())}>
+      <div className="cr-head">
+        <div className="cr-title" data-user-text={called ? true : undefined}>
+          {called || t('editor.newMetric')}
         </div>
-        <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={() => void close()}>
-          <UiIcon name="x" />
-        </button>
+        <IconButton icon="x" label={t('editor.close')} onClick={() => void close()} />
+        <nav aria-label={t('editor.steps')}>
+          <ol className="cr-steps">
+            {SCREENS.map((n) => {
+              const name = t('editor.step.' + n);
+              return (
+                <li key={n} data-done={n <= screen || undefined}>
+                  <button
+                    type="button"
+                    aria-current={n === screen ? 'step' : undefined}
+                    aria-label={t('editor.stepN', { n, name })}
+                    disabled={n > reached}
+                    onClick={() => go(n)}
+                  >
+                    {name}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       </div>
-      <nav aria-label={t('editor.steps')}>
-        <ol className="ed-steps">
-          {SCREENS.map((n) => (
-            <li key={n}>
-              <button
-                type="button"
-                aria-current={n === screen ? 'step' : undefined}
-                disabled={n > reached}
-                onClick={() => go(n)}
-              >
-                {t('editor.step.' + n, { n })}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
       <NotesContext.Provider value={notes}>
-        <div className="ed-body">
+        {/* Each step starts from its top. */}
+        <div className="cr-body ed-body" key={screen}>
           <h2 id="ed-heading" tabIndex={-1} ref={heading}>
             {t('editor.title.' + screen)}
           </h2>
@@ -390,12 +391,17 @@ function Creator({
               self={before?.metric.id}
             />
           ) : null}
-          {screen === 2 ? <AnswerScreen {...props} /> : null}
-          {screen === 3 ? <GoalScreen {...props} /> : null}
+          {screen === 2 ? <AnswerScreen {...props} def={asSeen((preview ?? plain)?.def)} log={log} /> : null}
+          {/* The two steps still to be drawn again keep their look on one card (S3b.8b, S3b.9a). */}
+          {screen === 3 ? (
+            <div className="surface cr-old">
+              <GoalScreen {...props} />
+            </div>
+          ) : null}
           {screen === 4 ? (
             <SaveScreen
               {...props}
-              def={preview?.def ? asShown(preview.def, language()) : null}
+              def={asSeen(preview?.def)}
               self={before?.metric.id ?? null}
               onLifecycle={before && before.metric.state === 'active' ? (action) => void lifecycle(action) : null}
               warnings={(preview?.warnings ?? []).map(issueText)}
@@ -413,23 +419,33 @@ function Creator({
           ) : null}
         </div>
       </NotesContext.Provider>
-      <div className="ed-foot">
+      <div className="cr-foot">
         {failed ? (
           <div className="ed-problem" role="alert">
             {failed}
           </div>
         ) : null}
-        <span className="spacer" />
-        {screen < 4 ? (
-          <button className="primary" type="button" onClick={next}>
-            {screen === 1 && form.name.trim() && !before
-              ? t('editor.create', { name: form.name.trim() })
-              : t('editor.next')}
-          </button>
+        {screen > 1 ? (
+          <Button kind="line" onClick={() => go((screen - 1) as Screen)}>
+            {t('editor.back')}
+          </Button>
+        ) : null}
+        {nameless ? (
+          <p className="hint">{t('editor.name.foot')}</p>
+        ) : screen < 4 ? (
+          <Button kind="main" onClick={next}>
+            {screen === 1 && !before ? (
+              <span>
+                <Named text={t('editor.create', { name: form.name.trim() })} names={[form.name.trim()]} />
+              </span>
+            ) : (
+              t('editor.next')
+            )}
+          </Button>
         ) : (
-          <button className="primary" type="button" disabled={saving} onClick={() => void save()}>
+          <Button kind="main" saving={saving} onClick={() => void save()}>
             {saving ? t('common.saving') : t('common.save')}
-          </button>
+          </Button>
         )}
       </div>
     </dialog>

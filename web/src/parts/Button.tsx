@@ -1,12 +1,13 @@
 // The app's buttons (design.md, "Parts and movement"): main, for the one thing a screen is for; calm, the same colour
-// without its light, for what ends something small (a row's Done); soft; text; and danger, for what removes something.
+// without its light, for what ends something small (a row's Done); soft; line, for the way back beside the main one;
+// text; and danger, for what removes something.
 // Every one is at least 44 px high.
 import type { ComponentProps, MouseEvent, ReactNode } from 'react';
 import { UiIcon } from '../icons/UiIcon';
 import type { UiIconName } from '../icons/interface';
 
 export interface ButtonProps extends ComponentProps<'button'> {
-  kind?: 'main' | 'calm' | 'soft' | 'text' | 'danger';
+  kind?: 'main' | 'calm' | 'soft' | 'line' | 'text' | 'danger';
   icon?: UiIconName;
   /** What it started is still running: a turning circle, and a press does nothing. */
   saving?: boolean;

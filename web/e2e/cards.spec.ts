@@ -300,7 +300,7 @@ test('the longest name a metric may have, on the narrowest phone, front and back
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Name' }).fill(name);
   await d.getByRole('button', { name: `Create “${name}”` }).click();
-  await d.getByRole('radio', { name: /^Yes \/ no/ }).check();
+  await d.getByRole('radio', { name: /^Yes or no/ }).check();
   for (let i = 0; i < 2; i++) await d.getByRole('button', { name: 'Next', exact: true }).click();
   await d.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(d).toBeHidden();

@@ -146,8 +146,7 @@ test.each(['a metric of your own', 'a template of another group'])(
     const dialog = within(screen.getByRole('dialog'));
     const name = dialog.getByRole('textbox', { name: t('editor.name.label') });
     fireEvent.change(name, { target: { value: kind.startsWith('a template') ? 'exercise' : 'Juggling' } });
-    if (kind.startsWith('a template'))
-      fireEvent.click(dialog.getByRole('button', { name: t('editor.name.chooseOne', { name: 'Exercise' }) }));
+    if (kind.startsWith('a template')) fireEvent.click(dialog.getByRole('button', { name: 'Exercise Yes or no' }));
     else fireEvent.click(dialog.getByRole('button', { name: 'Create “Juggling”' }));
     if (kind.startsWith('a metric')) {
       fireEvent.click(dialog.getByRole('radio', { name: /^Yes/ }));

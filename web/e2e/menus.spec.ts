@@ -61,7 +61,7 @@ test.describe('a new database', () => {
     });
 
   for (const [answer, template] of [
-    ['Yes / no', 'Exercise'],
+    ['Yes or no', 'Exercise'],
     ['Amount', 'Sleep'],
     ['Rating', 'Mood'],
     ['Levels', 'Alcohol'],
@@ -107,7 +107,7 @@ test('made from the Log, from Settings and from a category’s menu, with each a
     await page.keyboard.press('Escape');
   };
   for (const [way, open] of Object.entries(ways))
-    for (const answer of ['Yes / no', 'Amount', 'Rating', 'Levels']) {
+    for (const answer of ['Yes or no', 'Amount', 'Rating', 'Levels']) {
       const name = `${way}, ${answer}`;
       await open();
       await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
@@ -122,7 +122,7 @@ test('made from the Log, from Settings and from a category’s menu, with each a
   for (const template of ['Exercise', 'Alcohol']) {
     if (await row(page, template).count()) continue;
     await ways.Category!();
-    await dialog.getByRole('button', { name: `Choose the template ${template}` }).click();
+    await dialog.getByRole('button', { name: new RegExp(`^${template}`) }).click();
     await made(template);
   }
 });

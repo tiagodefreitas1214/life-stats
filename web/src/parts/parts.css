@@ -44,6 +44,9 @@
 .btn-soft {
   background: var(--control);
 }
+.btn-line {
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
 /* On the page itself, in light, that grey is the page's own: there it is as light as a card, with its edge. */
 [data-mode='light'] .btn-soft:not(:is(.surface, .sc-face, .sheet, .panel, .popup, dialog) *) {
   background: var(--card);

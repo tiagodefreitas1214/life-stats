@@ -69,9 +69,10 @@ export async function editorScreens(page: Page, path: (screen: string) => string
   await expect(d).toBeHidden();
   await energy.getByLabel('Options for Energy').click();
   await energy.getByRole('button', { name: 'Edit', exact: true }).click();
-  await d.getByRole('button', { name: '2 Answer' }).click();
+  await d.getByRole('button', { name: 'Step 2: Answer' }).click();
+  await d.getByRole('button', { name: 'Limits and step' }).click();
   await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('20');
-  await d.getByRole('button', { name: '4 Save' }).click();
+  await d.getByRole('button', { name: 'Step 4: Save' }).click();
   await d.getByRole('radio', { name: 'A day' }).check();
   await d.locator('.ed-changes').scrollIntoViewIfNeeded();
   await page.screenshot({ path: path('4') });

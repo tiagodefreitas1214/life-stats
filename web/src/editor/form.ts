@@ -183,7 +183,7 @@ export function newForm(name: string, today: Day): Form {
     amountControl: null,
     low: '0',
     high: '10',
-    step: '0.25',
+    step: inputNumber(0.25),
     ratingControl: null,
     lowLabel: '',
     highLabel: '',

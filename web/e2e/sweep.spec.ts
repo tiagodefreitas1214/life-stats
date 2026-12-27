@@ -184,7 +184,7 @@ async function check(page: Page, what: string, scope = 'body') {
 async function footInView(page: Page, what: string) {
   const last = page.locator('dialog[open] button:visible').last();
   await expect(last, `${what}: its last button`).toBeInViewport({ ratio: 1 });
-  const foot = page.locator('dialog[open] :is(.ed-foot, .sheet-foot)');
+  const foot = page.locator('dialog[open] :is(.cr-foot, .ed-foot, .sheet-foot)');
   if (await foot.count()) await expect(foot.last(), `${what}: its foot`).toBeInViewport({ ratio: 1 });
 }
 
@@ -260,7 +260,7 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
     await seen(what);
     // The questions these two ask in their place, once something calls for one.
     if (item === 'Edit') {
-      await dialog.getByRole('button', { name: '3 Goal' }).click();
+      await dialog.getByRole('button', { name: 'Step 3: Goal' }).click();
       await dialog.getByRole('radio', { name: /^Stay under/ }).check();
       await expect(dialog.getByRole('button', { name: /^Change to / }).first()).toBeVisible();
       await seen('the goal screen, asking which way is good');

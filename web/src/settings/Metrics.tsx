@@ -38,7 +38,7 @@ import { useDragOrder } from '../components/useDragOrder';
 import { ListsSetting } from './ListsSetting';
 import { Icon } from '../icons/Icon';
 
-/** How a metric is answered, in words: "Yes / no", "Amount (min)", "Rating 0 to 10", "Levels". */
+/** How a metric is answered, in words: "Yes or no", "Amount (min)", "Rating 0 to 10", "Levels". */
 export function answerText(def: MetricDef, day: string): string {
   const v = versionOn(def, day) ?? def.versions.filter((x) => x.deleted_at === null).at(-1);
   if (!v) return '';

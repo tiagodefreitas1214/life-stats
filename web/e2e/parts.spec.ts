@@ -4,7 +4,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { contrast, GRAPHIC, tooFaint } from './contrast';
 import { MODES, PALETTES } from './views';
 
-const GROUPS = ['main', 'calm', 'soft', 'text', 'danger'].map((kind) => 'Button: ' + kind);
+const GROUPS = ['main', 'calm', 'soft', 'line', 'text', 'danger'].map((kind) => 'Button: ' + kind);
 GROUPS.push(
   'A sign alone',
   "A row's end button",

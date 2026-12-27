@@ -61,7 +61,7 @@ const held = async (name: string) => {
 async function choose(word: string, template: string) {
   await act(() => openCreator());
   fireEvent.change(screen.getByRole('textbox', { name: t('editor.name.label') }), { target: { value: word } });
-  press(t('editor.name.chooseOne', { name: template }));
+  press(new RegExp('^' + template + ' (Hours|Horas|Amount|Cantidad)$'));
 }
 const save = () => act(async () => press(t('common.save')));
 
@@ -107,7 +107,8 @@ for (const lang of ['en', 'es'] as const) {
 test('screen 2: a Step beside Decimals for a typed amount, hidden with +1; leaving it raises Decimals to fit', async () => {
   start();
   await choose('steps', 'Steps');
-  press('2 Answer');
+  press('Step 2: Answer');
+  press('Limits and step');
   const step = () => screen.queryByRole('textbox', { name: 'Step' }) as HTMLInputElement | null;
   const decimals = () => screen.getByRole('combobox', { name: 'Decimals' }) as HTMLSelectElement;
   expect(step()!.value).toBe('500');
@@ -120,7 +121,7 @@ test('screen 2: a Step beside Decimals for a typed amount, hidden with +1; leavi
   fireEvent.change(decimals(), { target: { value: '1' } });
   press(t('editor.next'));
   expect(screen.getByText('The step has 2 decimals: allow at least 2 here, or change the step.')).toBeTruthy();
-  fireEvent.click(screen.getByRole('radio', { name: 'Tapping +1' }));
+  fireEvent.click(screen.getByRole('radio', { name: '+1 button' }));
   expect(step()).toBeNull();
   const each = screen.getByRole('textbox', { name: 'Each +1 adds' });
   fireEvent.change(each, { target: { value: '0.125' } });

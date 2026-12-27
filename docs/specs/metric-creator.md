@@ -599,7 +599,8 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
   reach, stay under, stay between and an average count a value a day; a total counts the whole period; a number of
   days counts its ideal in days of the period. Removing the goal and putting the same kind back keeps them.
 - "What changes", right under the preview, lists every field that will differ, before → after, then the sentences.
-- Screen 2 shows every answer's control to try from the start; the picked one opens its details inside its card.
+- Screen 2 has a still drawing for each answer. The picked one's details open in one card under the four, and under it is
+  the Log's own row, to try (27 Dec 2026, S3b.7; before, each answer had its control to try from the start).
 - An average goal reads as an amount a day: "at most 4 h a day on average, each week"; a rating's as "6 or more on
   average, each week". "None at all" has a fixed example ("no smoking, no alcohol").
 - On a metric's first day, before the day is decided, its Log line says "Starts today" with its goal. A week with no
@@ -857,7 +858,8 @@ was built.
   with an icon, no goal and not required, in `web/src/templates/`. Screen 1 shows them by group, all with nothing
   typed, and narrows them by any word typed, in either language, case and accents aside ("gym" and "gimnasio" find
   Exercise); the foot's "Create" still makes one of the user's own. A template already the user's (by its key: live,
-  archived or deleted) offers Open or Restore instead of Choose. Choose fills every screen and opens screen 4. The
+  archived or deleted) opens or restores it instead. A template is a card, and pressing it fills every screen and opens
+  screen 4. The
   metric keeps `template_key`; its name and description follow the language while `name_from_template` and
   `hint_from_template` say so, and each level while it keeps its `key`: the form follows while the box reads as the
   template's words in the page's language, and saving it so in the other language changes nothing (the row keeps the
@@ -898,8 +900,8 @@ was built.
   gone or something else took the focus meanwhile; Esc and Cancel included. After a save the Log opens on the card,
   its control focused, once it is drawn: the first metric, saved on the welcome screen, is drawn a moment after the
   tabs come.
-- **An amount's step** (24 Dec 2026). A typed amount has a step, the size of its − and +: screen 2's "Step", beside
-  Decimals, hidden with "Tapping +1", where "Each +1 adds" does that job. It starts at 1, and empty means 1; it is
+- **An amount's step** (24 Dec 2026). A typed amount has a step, the size of its − and +: screen 2's "Step", under
+  "Limits and step", hidden with "+1 button", where "Each +1 adds" does that job. It starts at 1, and empty means 1; it is
   kept apart from the rating's step in the form. On a metric whose time format is hours and minutes, it is shown and
   read as a time (0:15). The step never limits what is typed: with a step of 0.5, 7.3 is saved as 7.3. Leaving Step
   or "Each +1 adds" with more decimals than Decimals allows raises Decimals to fit; Decimals lowered below that is

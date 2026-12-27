@@ -1014,7 +1014,7 @@ On the left the day’s total. On the right, a raised piece with what one press 
 
 “Yes, I went to the gym today.” “Yes, I tidied my room today.” A tap says yes, and a day without a tap counts as no once it is over. The app never stores that no: it works it out, as it does today.
 
-- **It explains itself.** Under the first yes or no a user creates, and behind a small “i” on the creator’s screen 2: “Tap when you did it. A day you don’t tap counts as no.”
+- **It explains itself.** Under the first yes or no a user creates, and in the card of that answer in the creator: “Tap when you did it. A day you don’t tap counts as no.”
 - **Required keeps two answers.** It has no default, so the app has to know a “no” from a blank to list the day under days to fill in.
 - **“None at all” keeps two answers too.** With sugary drinks, a ✓ would celebrate a slip.
 - **One that stays blank keeps two answers too** (26 Dec, it was: no blank). With one tap, a “no” couldn’t be told from a blank. It is a choice of the creator; a new yes or no starts by counting as “no”. A forgotten yes can be added on any past day. When its maker wrote words of their own for both answers, such as “Office” and “Home”, both show as buttons, because an empty circle wouldn’t say “Home”.
@@ -1048,7 +1048,7 @@ The same bar serves every metric that uses one.
 - The value shows large above it and changes while the handle moves. “Done” saves it and closes the row.
 - The handle stops at each step of the metric.
 
-**In the creator,** screen 2 asks for the lowest, the highest and the step, then “How it looks on the Log”: **Bar**, **Number** (typed, or − and +) or **Buttons** (up to 7 values). An amount with a lowest and a highest limit can choose Bar or Number too.
+**In the creator,** “Limits and step” has the lowest, the highest and the step, then “How it looks on the Log”: **Bar**, **Number** (typed, or − and +) or **Buttons** (up to 7 values). An amount with a lowest and a highest limit can choose Bar or Number too.
 
 - One choice comes already picked. For a rating: Buttons up to 7 values, Bar from 8 to 41, Number above that. For an amount: Number.
 - Changing it later only changes how the question looks. No logged value and no goal changes.
@@ -1164,7 +1164,7 @@ There is one version of each part, seen together on one page that only developer
 
 | Part | States |
 | --- | --- |
-| Button: main, soft, text, danger | Resting, pointed at, pressed, keyboard focus, off, saving |
+| Button: main, soft, outlined (the way back beside a main one), text, danger | Resting, pointed at, pressed, keyboard focus, off, saving |
 | Field | Resting, focused, wrong with a sentence, off |
 | Tick (yes or no) | Empty with an outline, full with ✓ |
 | Calendar, and a field for a date | Resting, a day pointed at, chosen, today, off, with a dot, keyboard focus; the band between two dates |
