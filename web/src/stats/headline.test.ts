@@ -76,13 +76,23 @@ describe('the goal', () => {
     const weekly = { measure: 'total', period: 'week', target: 10 } as const;
     const met = head(metric(weekly, Array(14).fill(2)), twoWeeks).goal!;
     expect(met).toMatchObject({ text: 'Goal: 10 L or more a week', said: false });
-    expect(met.how).toBe('28 of 20 L · goal met in 2 of 2 weeks');
+    expect(met.how).toBe('28 of 20 L');
     expect(met.mark).toEqual({ status: 'ok', open: false, side: 'below' });
     expect(head(metric(weekly, Array(14).fill(2)), oneWeek).goal).toMatchObject({ how: 'Goal met in 1 of 1 week', said: true }); // prettier-ignore
     // Below it, the sign's word isn't in the text, so both are said.
     const short = head(metric(weekly, Array(14).fill(1)), twoWeeks).goal!;
-    expect(short).toMatchObject({ how: '14 of 20 L · goal met in 0 of 2 weeks', said: false });
+    expect(short).toMatchObject({ how: '14 of 20 L', said: false });
     expect(short.mark!.status).toBe('low');
+  });
+
+  test('two picked dates say their total and its average a day, as their goal is for so many days', () => {
+    const weekly = { measure: 'total', period: 'week', target: 5, ideal: 8 } as const;
+    const s = metric(weekly, Array(16).fill(1.5));
+    const h = head(s, twoWeeks);
+    expect([h.figure, h.rest, h.sub]).toEqual(['21', 'L', 'in total, 1.5 L per day on average']);
+    expect(h.goal!.how).toBe('21 of 10 L · ideal 16 L');
+    // A month says it by week, as its goal does.
+    expect(head(s, NOVEMBER).sub).toBe('in total, 10.5 L per week on average');
   });
 
   test('without a goal there is none, and one that can’t be told has no sign', () => {

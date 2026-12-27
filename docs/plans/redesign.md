@@ -72,7 +72,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.8b** The year on the cards
 - [x] **S3a.9** The year in the main chart, and the line with its legend
 - [x] **S3a.10a** Two picked dates: the calculation (ADR 0024)
-- [ ] **S3a.10b** Two picked dates: the words and the drawing
+- [x] **S3a.10b** Two picked dates: the words and the drawing
 - [ ] **S3a.11** Months at a glance counts what was asked
 - [ ] **S3a.12** The “i”: how to read a chart
 - [ ] **S3a.13** The end: pictures in the README, the whole suite, the speed
@@ -724,6 +724,15 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **A month still running that already passed its limit** isn't “past the limit” in two dates until it ends, by the second
   fair rule. In Month it is, as before.
 
+**S3a.10b, two picked dates: the words**
+
+- **They say the total and the ideal for that many days,** “18.5 of 12.9 h · ideal 20.6 h”, and no longer how many weeks were
+  met: the dates cut weeks, and a week is judged with its days outside them. An average, and a goal too small for a
+  number, still say it.
+- **When a rule decides, it is said:** “every week was met”, “every week reached the ideal”, or “no week was missed” before
+  “not judged yet”. The last one only when there is a week to say it of.
+- **The average is always of a day** for two dates, also for a goal by week. A month keeps saying it by week.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -1024,6 +1033,13 @@ Each step adds its lines here as it is merged. How to start is under “To check
 2. Chart Sleep: a line a week from January to December, in its band. Choose Month: under the chart, “7-day average” and “Each
    day” come first and larger, and the line reads over the shape of each day, also where it is below the goal.
 3. On a phone, Year with Exercise has three months a row. Tap one.
+
+**Two picked dates (S3a.10a, S3a.10b)**
+
+1. In Stats press the date in the range bar and pick 18 days, such as 7 to 24 December, with Focused study charted. The
+   goal is 12.9 h and the ideal 20.6 h in the words and on the lines of “So far”, and under the number is a day's average.
+2. Reading session, with 3 days a week, asks for 8 days in them, and Coffee, with 2 a day, for the same average as always.
+3. Pick the first and the last day of a month: the range becomes that month, with its name and its arrows.
 
 ## To check by hand, session 2
 

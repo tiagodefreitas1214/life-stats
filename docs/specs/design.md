@@ -516,7 +516,7 @@ On the Log, a finished week that missed is grey. In Stats there are two views. C
 
 Decided 26 Dec, in [ADR 0024](../adr/0024-two-picked-dates.md). Before, only the whole weeks inside counted, so 18 days with 23.5 h read “23.5 of 10 h”.
 
-- **They add up every day in them,** and say the total and its average a day.
+- **They add up every day in them,** and say the total and its average a day. Of the goal they say what was asked and the ideal for that many days, “18.5 of 12.9 h · ideal 20.6 h”, and not how many weeks were met: the dates cut them.
 - **The goal is worked out for that many days.** n is the days that count: not those before the metric began, paused, skipped, or required and never answered. Today counts for a limit; for a goal to reach, what was done today adds and today asks for nothing.
 
 | Goal | What it asks for in n days |

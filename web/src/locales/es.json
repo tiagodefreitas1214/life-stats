@@ -175,13 +175,31 @@
     "slips_other": "{{count}} deslices",
     "noSlips": "Sin deslices",
     "sinceSlip_one": "{{count}} día desde el último",
-    "sinceSlip_other": "{{count}} días desde el último"
+    "sinceSlip_other": "{{count}} días desde el último",
+    "every": {
+      "day": "Cumplido todos los días",
+      "week": "Cumplido todas las semanas",
+      "month": "Cumplido todos los meses",
+      "year": "Cumplido todos los años"
+    },
+    "everyIdeal": {
+      "day": "En el ideal todos los días",
+      "week": "En el ideal todas las semanas",
+      "month": "En el ideal todos los meses",
+      "year": "En el ideal todos los años"
+    },
+    "noneMissed": {
+      "day": "Ningún día sin cumplir",
+      "week": "Ninguna semana sin cumplir",
+      "month": "Ningún mes sin cumplir",
+      "year": "Ningún año sin cumplir"
+    }
   },
   "stat": {
     "notTracked": "Aún sin registrar en este periodo",
     "nothingLogged": "Nada registrado",
     "perWeek": "{{v}} por semana de media",
-    "perDay": "{{v}} por día de media",
+    "perDay": "{{v}} al día de media",
     "ofDays_one": "{{done}} de {{count}} día",
     "ofDays_other": "{{done}} de {{count}} días",
     "streak": "Mejor racha {{best}} · actual {{current}}",
