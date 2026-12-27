@@ -18,7 +18,7 @@ const WORDS = {
     title: 'What would you like to understand?',
     template: 'Exercise',
     goal: 'Step 3: Goal',
-    days: 'Number of days',
+    reach: /^Get to/,
     toSave: 'Step 4: Save',
     save: 'Save',
     start: 'Log one thing to start',
@@ -33,7 +33,7 @@ const WORDS = {
     title: '¿Qué te gustaría entender?',
     template: 'Ejercicio',
     goal: 'Paso 3: Objetivo',
-    days: 'Número de días',
+    reach: /^Llegar a/,
     toSave: 'Paso 4: Guardar',
     save: 'Guardar',
     start: 'Registra algo para empezar',
@@ -71,7 +71,7 @@ for (const { when, day, next } of STARTS)
         await page.getByRole('button', { name: w.template, exact: true }).click();
         const dialog = page.getByRole('dialog');
         await dialog.getByRole('button', { name: w.goal }).click();
-        await dialog.getByRole('radio', { name: w.days }).check();
+        await dialog.getByRole('radio', { name: w.reach }).check();
         await dialog.getByRole('button', { name: w.toSave }).click();
         await dialog.getByRole('button', { name: w.save, exact: true }).click();
         await expect(dialog).toBeHidden();

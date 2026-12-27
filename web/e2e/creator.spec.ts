@@ -41,7 +41,7 @@ async function create(
   await d.getByRole('radio', { name: answer }).check();
   await details(d);
   await next(page);
-  await expect(d.getByRole('heading', { name: 'Do you have a goal?' })).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'What do you want to achieve?' })).toBeVisible();
   await goal(d);
   await next(page);
   await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
@@ -70,7 +70,7 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats an
       await d.getByRole('textbox', { name: 'Word for yes' }).fill('Sat');
       await d.getByRole('textbox', { name: 'Word for no' }).fill('Did not');
     },
-    (d) => d.getByRole('radio', { name: /^Number of days/ }).check(),
+    (d) => d.getByRole('radio', { name: /^Get to/ }).check(),
     async (d) => {
       await d.getByRole('searchbox', { name: 'Search icons' }).fill('meditation');
       await d.getByRole('radio', { name: 'Leaf' }).check();
@@ -83,7 +83,7 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats an
     /^Amount/,
     (d) => d.getByRole('textbox', { name: 'Unit' }).fill('pages'),
     async (d) => {
-      await d.getByRole('radio', { name: /^Reach/ }).check();
+      await d.getByRole('radio', { name: /^Get to/ }).check();
       await d.getByRole('textbox', { name: 'Goal' }).fill('20');
     },
   );
@@ -186,7 +186,7 @@ for (const { size, width, height } of [
     await main.click();
     await d.getByRole('radio', { name: /^Amount/ }).check();
     const back = await placeOf(d.getByRole('button', { name: 'Back' }));
-    for (const heading of ['How will you answer each day?', 'Do you have a goal?', 'Preview and save']) {
+    for (const heading of ['How will you answer each day?', 'What do you want to achieve?', 'Preview and save']) {
       await expect(d.getByRole('heading', { name: heading })).toBeInViewport();
       expect(await placeOf(main)).toEqual(place);
       expect(await placeOf(d.getByRole('button', { name: 'Back' }))).toEqual(back);

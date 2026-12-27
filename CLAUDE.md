@@ -263,10 +263,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     and the editor's own rule that an amount's step fits its decimals (`stepProblems`), its numbers read in `numbers.ts`; its goal is `goalForm.ts`: a card
     (get to, stay under, stay between, none), a way of counting (each day, total, average, days) and a sentence, which are the model's seven kinds both
     ways; each box keeps what was typed for each thing it can mean (`Memory`); a goal no card can say, only from a file, stays as it came (`unsaid`); `goalForm.test.ts`
-    makes again every goal session 3a's creator could make (`testing/goals-session-3a.json`); "What if you log nothing one day?" is one
+    makes again every goal session 3a's creator could make (`testing/goals-session-3a.json`), and `GoalScreen.test.tsx` each shape of them by pressing;
+    under it, "How it will look on your Log", `goalLook.ts`: the Log's own ring and line (`rowLine`, `RowDrawing`) on a made-up day, never the user's; "What if you log nothing one day?" is one
     group of choices, `BlankDayField` in `SaveScreen.tsx`, whose start follows the answer and the goal until the user picks one,
     `blankPicked`, its words in `blankWords.ts`; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its
-    field, and gives the preview's Stats line and each goal's example; editing opens on screen 4, and `effects.ts`
+    field, and gives the preview's Stats line; editing opens on screen 4, and `effects.ts`
     says before saving what the edit changes, with counts from the log, each sentence under its field and again
     above Save, and `goalPreview.ts` judges the past again with a goal set since the start or levels ranked again
     (the streaks, the periods met and the records that change, through `metricRows`' own source of days);

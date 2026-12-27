@@ -92,7 +92,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.6** The app's own questions
 - [x] **S3b.7** The creator: the frame, Name and Answer
 - [x] **S3b.8a** The creator: the goal's form
-- [ ] **S3b.8b** The creator: the goal's look
+- [x] **S3b.8b** The creator: the goal's look
 - [ ] **S3b.9a** The creator: Save
 - [ ] **S3b.9b** The card that edits
 - [ ] **S3b.10** Timeline
@@ -247,13 +247,13 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 
 **A new metric: Goal**
 
-- [ ] No goal; reach; stay under; stay between; total; average; number of days; none at all, strict or not
-- [ ] Which days: every day, set weekdays, every N days; for a yes or no, a number of days a week or month too
-- [ ] A total and an average by week, month or year, at least or at most
-- [ ] A number of days a week or month, at least or at most, each with a value or more, or or less
-- [ ] The ideal, only where the goal can have one; a level's too
-- [ ] The question when the goal and “which way is good” disagree, and the one about an average or a total
-- [ ] An example of each goal in words
+- [x] No goal; reach; stay under; stay between; total; average; number of days; none at all, strict or not (five cards, and “How it is counted”)
+- [x] Which days: every day, set weekdays, every N days; for a yes or no, a number of days a week or month too
+- [x] A total and an average by week, month or year, at least or at most (“In total” and “On average”; the card says which side)
+- [x] A number of days a week or month, at least or at most, each with a value or more, or or less (“By days”)
+- [x] The ideal, only where the goal can have one; a level's too
+- [x] The question when the goal and “which way is good” disagree, and the one about an average or a total (each in a card)
+- [x] An example of each goal in words (now its ring and its line, under “How it will look on your Log”)
 
 **A new metric: Save**
 
@@ -1250,8 +1250,7 @@ What the plan round of 27 December settled, beside what is in `design.md`:
   is written the same way everywhere.
 - **The hints under Unit and Levels are shorter.** The examples of a unit are inside its box.
 - **A new kind of button, outlined:** the way back beside a main button.
-- **Goal, Save and the editor keep their old look inside the new frame** until S3b.8b, S3b.9a and S3b.9b. Nothing stops
-  working.
+- **Save and the editor keep their old look inside the new frame** until S3b.9a and S3b.9b. Nothing stops working.
 
 **S3b.8a, the creator: the goal's form**
 
@@ -1273,6 +1272,19 @@ What the plan round of 27 December settled, beside what is in `design.md`:
   as many as before. The 1,202 goals the creator of session 3a could make are kept as data
   (`testing/goals-session-3a.json`), and each is made again choice by choice.
 
+**S3b.8b, the creator: the goal's look**
+
+- **“How it will look on your Log” is the Log's own ring and line,** not a drawing of them: any change there shows here
+  too. The day is a made-up Thursday, in the middle of its week, month and year, with the goal going well: “2 of 4 days,
+  going well”. A goal every N days is around today, because its line says a date.
+- **It takes the place of the example each kind of goal had.** While something is missing it says so: “Fill in what's missing
+  to see it”.
+- **A yes or no starts at “Some days a week or month”** when “Get to” is chosen, with every day, set weekdays and every N days
+  in the same list.
+- **On a phone the cards are only their names,** as in the picture, and “How it is counted” isn't written over its buttons
+  (a screen reader still says it). Where a name wouldn't fit whole, the cards go one under the other.
+- **“or more” and “or less” go to the next line** on a phone when the sentence is long: a list is as wide as its words.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1291,6 +1303,17 @@ first in the message at the end.
    mistake.
 6. In Rating, open “Limits and step”, write 1 to 5 in steps of 1, and choose “Buttons”, then “Number”: the row follows.
 7. The same on a phone: it fills the screen, with the buttons always at the foot.
+
+**The creator: the goal (S3b.8a and S3b.8b)**
+
+1. In “New metric”, “Guitar”, Amount, with “min” as its unit, press “Next”. Press the five cards, one after another. Each one
+   asks only for what it needs.
+2. “Get to”, “By days”, 4 days a week with 20 min or more, ideal 5. Under it: “2 of 4 days, going well”, with the ring.
+3. Press “In total” and write 100. Press “By days”: the 4 and the 20 are there. Press “In total”: the 100 too.
+4. “Stay under”, “By days”: at most 2 days a week with 3 or more. Change “or more” to “or less”.
+5. Go back and choose “Levels”, then “Next”: no “Stay between”. With “Yes or no”: “Get to” has a list of which days.
+6. In the demo, edit Energy, step Goal, and choose “Stay under”: it asks which way is good, in a card of its own.
+7. The same on a phone, and in Spanish.
 
 **The menus (S3b.2)**
 

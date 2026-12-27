@@ -558,7 +558,8 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 
 **Screen 3**
 
-- Under each kind of goal, a short example in the user's own unit ("Reach: at least 20 min a day").
+- Under the sentence, "How it will look on your Log": the ring and the line the Log gives that goal, in the user's own unit,
+  on a made-up day and never on the user's (27 Dec 2026, S3b.8b; before, an example in words under each kind of goal).
 
 **The rating control** (agreed with the plan of session 2)
 
@@ -604,7 +605,7 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 - Screen 2 has a still drawing for each answer. The picked one's details open in one card under the four, and under it is
   the Log's own row, to try (27 Dec 2026, S3b.7; before, each answer had its control to try from the start).
 - An average goal reads as an amount a day: "at most 4 h a day on average, each week"; a rating's as "6 or more on
-  average, each week". "None at all" has a fixed example ("no smoking, no alcohol").
+  average, each week".
 - On a metric's first day, before the day is decided, its Log line says "Starts today" with its goal. A week with no
   day decided yet says so, rather than "0 of 0 days".
 - Undoing a type or unit change says that the measurement from before runs on, the break goes, and how many days

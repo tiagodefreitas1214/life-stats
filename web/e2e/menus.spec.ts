@@ -113,7 +113,7 @@ test('made from the Log, from Settings and from a category’s menu, with each a
       await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
       await page.keyboard.press('Enter');
       await dialog.getByRole('radio', { name: new RegExp('^' + answer) }).check();
-      for (const screen of ['Do you have a goal?', 'Preview and save']) {
+      for (const screen of ['What do you want to achieve?', 'Preview and save']) {
         await dialog.getByRole('button', { name: 'Next' }).click();
         await expect(dialog.getByRole('heading', { name: screen })).toBeVisible();
       }

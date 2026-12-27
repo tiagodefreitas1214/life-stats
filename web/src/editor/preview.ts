@@ -1,19 +1,18 @@
 // What the creator and the editor show of a metric not saved yet, with no DOM: the metric as the planner would create
 // or change it (the planner the repository runs, so the two can't disagree: what it refuses are the validator's
-// issues), its line of Stats in words, and an example of each kind of goal in the metric's own unit. A metric with
-// nothing logged gets an example line, labelled as one; nothing made up is ever stored.
+// issues), and its line of Stats in words. A metric with nothing logged gets an example line, labelled as one; nothing
+// made up is ever stored.
 import { DEFS } from '../data';
 import { t } from '../i18n';
 import { addDays } from '../metrics/calendar';
 import { goalOn, levelsOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
-import { goalValue, type GoalKind } from '../metrics/goals';
+import { goalValue } from '../metrics/goals';
 import { readDays, type DayLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
-import { makeRows } from '../model/rows';
 import type { Day, MetricVersionRow } from '../model/types';
 import { MetricRefused, planCreate, planEdit, type PlanContext } from '../repository/edit';
 import { localStamp } from '../repository/rules';
-import type { EditChoices, EditContext, GoalFields, MetricDraft } from '../repository/types';
+import type { EditChoices, EditContext, MetricDraft } from '../repository/types';
 import { goalText, goalWords, shownOf } from '../stats';
 import { fmt, numText } from '../util';
 
@@ -90,49 +89,6 @@ export function sampleOf(v: MetricVersionRow): number {
   const n = v.max !== null ? (lo + v.max) / 2 : lo > 0 ? lo * 1.5 : 20;
   const k = 10 ** (v.decimals ?? 0);
   return Math.round(n * k) / k;
-}
-
-/** An example goal of a kind, on the metric's own answer: what screen 3 shows under each kind. */
-export function exampleGoal(kind: GoalKind, v: MetricVersionRow): GoalFields {
-  const n = sampleOf(v);
-  const goal: GoalFields = {
-    measure: 'day',
-    direction: 'at_least',
-    target: v.type === 'bool' ? 1 : v.type === 'level' ? 1 : n,
-    target_high: null,
-    ideal: null,
-    period: 'day',
-    days_count: null,
-    days_limit: null,
-    weekdays: null,
-    every_days: null,
-    strict: 0,
-  };
-  const k = 10 ** (v.type === 'scale' ? 2 : (v.decimals ?? 0));
-  switch (kind) {
-    case 'under':
-      return { ...goal, direction: 'at_most' };
-    case 'between':
-      return { ...goal, direction: 'between', target: Math.round(n * 0.8 * k) / k, target_high: n };
-    case 'total':
-      return { ...goal, measure: 'total', target: n * 5, period: 'week' };
-    case 'average':
-      return { ...goal, measure: 'average', direction: v.type === 'scale' ? 'at_least' : 'at_most', period: 'week' };
-    case 'days':
-      return { ...goal, period: 'week', days_count: 3, days_limit: 'at_least' };
-    case 'none':
-      return { ...goal, direction: 'none', target: null };
-    default:
-      return goal;
-  }
-}
-
-/** The example of a kind of goal in words: "at least 20 min a day", "on 3 days a week". */
-export function exampleText(kind: GoalKind, def: MetricDef, today: Day): string {
-  const shown = shownOf(def, today);
-  if (!shown) return '';
-  const row = makeRows('', '').goal(def.metric.id, today, exampleGoal(kind, shown.version));
-  return goalWords(shown, row, shown.version, today);
 }
 
 /** The goal in force on `day`, its words alone ("at least 20 min a day"); null when there is none. */

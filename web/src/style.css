@@ -5477,11 +5477,6 @@ details:not([open])::details-content {
 .cr-foot .ed-problem {
   flex-basis: 100%;
 }
-.cr-old {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 /* What is chosen or pressed in the creator: white cards on the page's colour. */
 .cr-group {
   display: flex;
@@ -5697,6 +5692,160 @@ details:not([open])::details-content {
   flex-direction: column;
   gap: 16px;
 }
+/* The step Goal: the same cards with the drawing beside the words, one under the other where a name wouldn't fit whole;
+   the last one fills its line. */
+.cr-goals {
+  --name-room: calc(66px + 84px * var(--text-scale));
+  grid-template-columns: repeat(auto-fit, minmax(max(50% - 5px, min(100%, var(--name-room))), 1fr));
+}
+.cr-goals .cr-answer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 10px 16px;
+}
+.cr-goals .cr-answer:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.cr-goal-drawing {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke-width: 5;
+}
+.cr-goal-drawing .track {
+  stroke: var(--track);
+}
+.cr-goal-drawing .line {
+  stroke: var(--main);
+}
+.cr-goal-drawing .full {
+  fill: var(--main);
+}
+/* A line of its sentence: the words, their boxes and lists, on as many lines as they need. */
+.cr-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.cr-line > :is(span, label) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-line input.text.ed-num {
+  width: 5em;
+  font-weight: 600;
+  text-align: center;
+}
+.cr-line .pick {
+  flex: 0 1 auto; /* in a sentence a list is as wide as its words, on a phone too, and no name fades */
+}
+.cr-line .pick select {
+  padding-right: calc(34px + 18px * var(--text-scale));
+}
+.cr-together {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.cr-line + .hint {
+  margin-top: -8px;
+}
+.cr-details .cr-counting .segment {
+  align-self: stretch;
+}
+.cr-counting .segment label > span {
+  padding-inline: 6px;
+}
+.cr-weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.cr-ideal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.cr-ideal .cr-line + .hint {
+  margin-top: 0;
+}
+.cr-ideal .ui-icon {
+  color: var(--ideal);
+}
+.cr-ideal label {
+  font-weight: 600;
+}
+/* A question of the goal's, in a card of its own, and what is said about a goal from a file. */
+.surface:is(.cr-question, .cr-unsaid) {
+  padding: 16px 18px;
+}
+.cr-question {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cr-question-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* On a phone the cards are only their names, and the sentence is tighter, so the whole goal is in view. */
+@media (max-width: 640px) {
+  .cr-goals .cr-answer {
+    gap: 10px;
+    min-height: 54px;
+    padding: 8px 12px;
+  }
+  .cr-goals .cr-answer b + span,
+  .cr-counting .ed-label {
+    display: none;
+  }
+  .cr-goals .cr-goal-drawing {
+    width: 32px;
+    height: 32px;
+  }
+  .cr-line {
+    gap: 8px;
+  }
+  .cr-line input.text.ed-num {
+    width: 4.3em;
+    padding-inline: 8px;
+  }
+  .cr-line .pick select {
+    padding-right: calc(24px + 18px * var(--text-scale));
+  }
+  .cr-line .pick > select + svg {
+    width: calc(24px + 18px * var(--text-scale));
+    padding: 0 12px;
+  }
+}
+/* How the goal will look on the Log: its ring and its line, on a made-up day. */
+.cr-look {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 20px;
+  background: var(--main-soft);
+}
+.cr-look > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-look b {
+  display: block;
+  font-weight: 600;
+  font-size: calc(15px * var(--text-scale));
+}
+.cr-look b + span {
+  font-size: calc(14px * var(--text-scale));
+}
 .cr-range {
   font-weight: 500;
 }
@@ -5841,24 +5990,6 @@ input.text.ed-num {
   flex-direction: column;
   gap: 6px;
 }
-.ed-goals {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ed-goal {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-field);
-  background: var(--control);
-}
-.ed-goal.on {
-  border-color: var(--main);
-  box-shadow: inset 0 0 0 1px var(--main);
-}
 .ed-radio {
   display: flex;
   align-items: flex-start;
@@ -5899,29 +6030,16 @@ input.text.ed-num {
   font-weight: 600;
   cursor: pointer;
 }
-.ed-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 6px;
-}
-.ed-sentence,
 .ed-more[open] {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.ed-sentence {
-  padding-left: 26px;
-}
-.ed-inline,
-.ed-line {
+.ed-inline {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-}
-.ed-line {
-  gap: 8px;
 }
 /* Screen 4's icons: a grid of native radio buttons, each shown as its picture; the dot itself is hidden but keeps the
    focus and the arrow keys, and the tile shows both. */

@@ -81,14 +81,14 @@ test('Back, Next and the step bar keep what was typed on every screen', async ()
   pick(/^Amount/);
   type('Unit', 'min');
   next();
-  expect(heading()).toBe('Do you have a goal?');
-  expect((screen.getByRole('radio', { name: /^No, just observe/ }) as HTMLInputElement).checked).toBe(true);
-  pick(/^Reach/);
+  expect(heading()).toBe('What do you want to achieve?');
+  expect((screen.getByRole('radio', { name: /^No goal/ }) as HTMLInputElement).checked).toBe(true);
+  pick(/^Get to/);
   type('Goal', '20');
   next();
   expect(heading()).toBe('Preview and save');
   back();
-  expect((screen.getByRole('radio', { name: /^Reach/ }) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByRole('radio', { name: /^Get to/ }) as HTMLInputElement).checked).toBe(true);
   expect(box('Goal').value).toBe('20');
   back();
   expect(box('Unit').value).toBe('min');
@@ -152,7 +152,7 @@ test('each problem shows at its field, and Next waits until it is fixed', async 
   type('Lowest', '1');
   type('Highest', '5');
   next();
-  expect(heading()).toBe('Do you have a goal?');
+  expect(heading()).toBe('What do you want to achieve?');
 });
 
 test('the preview draws the Log’s own row; Save stores the metric, its "created" entry, and puts it on the Log', async () => {
@@ -370,7 +370,7 @@ test('"none at all" comes with "Required" chosen, says why, and it stays changea
   next();
   pick(/^Yes or no/);
   next();
-  pick(/^None at all/);
+  pick(/^None/);
   next();
   expect(nameOf(chosenDay())).toBe('Required');
   expect(screen.getByText(/a forgotten day shouldn’t count as a success/)).toBeTruthy();
@@ -656,10 +656,10 @@ test('editing, what changes is right under the preview: each field before and af
 test('screen 3: a goal that says the other way from "which way is good" asks, and keeping it stops asking', async () => {
   await openEdit('read'); // less is better
   press('Step 3: Goal');
-  pick(/^Number of days/);
+  pick(/^Stay under/);
   const question = () => screen.queryByRole('group', { name: /says lower is better, but this goal aims higher/ });
-  expect(question()).toBeNull(); // it starts at "at most", as less is better
-  fireEvent.change(screen.getByRole('combobox', { name: 'At least or at most' }), { target: { value: 'at_least' } });
+  expect(question()).toBeNull(); // it aims lower, as less is better
+  pick(/^Get to/);
   expect(question()).toBeTruthy();
   press('Keep lower');
   expect(question()).toBeNull();
@@ -670,7 +670,8 @@ test('screen 3: a goal that says the other way from "which way is good" asks, an
 test('screen 3: a total goal on an average asks how Stats sums it up, and changing it says so before saving', async () => {
   await openEdit('screen'); // an average, with no goal
   press('Step 3: Goal');
-  pick(/^Total/);
+  pick(/^Get to/);
+  pick(/^In total/);
   expect(
     screen.getByRole('group', { name: /sums this metric up as an average, but this goal is a total/ }),
   ).toBeTruthy();
@@ -679,16 +680,6 @@ test('screen 3: a total goal on an average asks how Stats sums it up, and changi
   press('Step 4: Save');
   expect(screen.getByText('An average')).toBeTruthy();
   expect(screen.getByText('A total')).toBeTruthy();
-});
-
-test('screen 3: "none at all" has a real example', async () => {
-  await openEdit('read');
-  press('Step 3: Goal');
-  expect(
-    within(screen.getByRole('radio', { name: /^None at all/ }).closest('label')!).getByText(
-      'For example: no smoking, no alcohol',
-    ),
-  ).toBeTruthy();
 });
 
 test('editing, a goal half filled in never reads as "nothing has changed"', async () => {

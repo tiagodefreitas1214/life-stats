@@ -1287,7 +1287,7 @@
     "title": {
       "1": "¿Qué quieres registrar?",
       "2": "¿Cómo responderás cada día?",
-      "3": "¿Tienes un objetivo?",
+      "3": "¿Qué quieres conseguir?",
       "4": "Vista previa y guardar"
     },
     "name": {
@@ -1367,51 +1367,72 @@
       "high": "Alto"
     },
     "goal": {
-      "observe": "No, solo observar",
-      "observeHint": "Ver cómo va, sin objetivo",
-      "kind": {
-        "reach": "Alcanzar",
-        "under": "No pasar de",
-        "between": "Mantenerse entre",
-        "total": "Total",
-        "average": "Media",
-        "days": "Número de días",
-        "none": "Nada en absoluto"
+      "unsaid": "Este objetivo vino de un archivo importado: {{goal}}. Se queda como está hasta que elijas otro.",
+      "card": {
+        "reach": {
+          "name": "Llegar a",
+          "line": "hacer más"
+        },
+        "under": {
+          "name": "No pasar de",
+          "line": "hacer menos"
+        },
+        "between": {
+          "name": "Quedarme entre",
+          "line": "ni poco ni mucho"
+        },
+        "none": {
+          "name": "Nada",
+          "line": "dejarlo del todo"
+        },
+        "observe": {
+          "name": "Sin objetivo",
+          "line": "solo observar"
+        }
       },
-      "example": "Por ejemplo: {{text}}",
+      "counting": "Cómo se cuenta",
+      "countings": {
+        "day": "Cada día",
+        "total": "En total",
+        "average": "De media",
+        "days": "Por días"
+      },
       "atLeast": "Al menos",
       "atMost": "Como mucho",
       "target": "Objetivo",
       "level": "Nivel",
+      "from": "De",
       "low": "Desde",
       "high": "Hasta",
       "to": "a",
       "period": "Periodo",
-      "limit": "Al menos o como mucho",
-      "inTotal": "en total",
-      "onAverage": "de media,",
-      "dayOnAverage": "al día de media,",
+      "onAverage": "de media",
       "daysCount": "Número de días",
-      "daysWord": "días",
-      "eachDay": "cada uno con",
+      "daysWord_one": "día",
+      "daysWord_other": "días",
+      "dayCounts": "Cuenta un día con",
       "condition": "Lo que pide cada día",
+      "orMore": "o más",
+      "orLess": "o menos",
       "which": "Qué días",
       "whichDays": {
-        "count": "Un número de días a la semana o al mes",
+        "count": "Unos días a la semana o al mes",
         "every": "Todos los días",
         "weekdays": "Unos días de la semana",
         "every_n": "Cada N días"
       },
+      "whichHint": "También: lunes y miércoles, o cada 14 días.",
       "weekdays": "Días de la semana",
       "every": "Cada",
       "everyDays": "Días entre una vez y la siguiente",
       "ideal": "Ideal",
       "idealDays": "Número ideal de días",
-      "idealHint": "Opcional: el mejor caso, más allá del objetivo. No llegar nunca cuenta como un fallo.",
+      "idealHint": "Opcional. No llegar nunca es un fallo.",
       "noIdeal": "Sin ideal",
       "strict": "Estricto",
       "strictHint": "El primer desliz rompe la racha. Si no, hace falta un segundo en 7 días, o un tercero en 30.",
-      "noneExample": "nada de tabaco, nada de alcohol",
+      "look": "Así se verá en tu Registro",
+      "lookWaits": "Rellena lo que falta para verlo.",
       "way": {
         "higher": "más",
         "lower": "menos"

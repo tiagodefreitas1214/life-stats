@@ -35,7 +35,7 @@ export async function creatorScreens(page: Page, path: (screen: string) => strin
   await d.getByRole('textbox', { name: 'Unit' }).fill('min');
   await page.screenshot({ path: path('2') });
   await d.getByRole('button', { name: 'Next', exact: true }).click();
-  await d.getByRole('radio', { name: /^Reach/ }).check();
+  await d.getByRole('radio', { name: /^Get to/ }).check();
   await d.getByRole('textbox', { name: 'Goal' }).fill('20');
   await page.screenshot({ path: path('3') });
   await d.getByRole('button', { name: 'Next', exact: true }).click();

@@ -13,8 +13,9 @@ import { CardBoundary } from './components/CardBoundary';
 import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped } from './data';
 import { effectsOf } from './editor/effects';
 import { draftOfForm, formOfDraft } from './editor/form';
-import { cardsOf, countingsOf } from './editor/goalForm';
-import { exampleText, goalLine, previewEdit, statsLine } from './editor/preview';
+import { goalLook } from './editor/goalLook';
+import { lineText } from './log/line';
+import { goalLine, previewEdit, statsLine } from './editor/preview';
 import { TryRow } from './editor/TryRow';
 import { seeded } from './demo/random';
 import { LogView } from './log/LogView';
@@ -528,7 +529,7 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     }
   });
 
-  test('the creator’s preview of each metric (its card, its Stats line, its goal and the examples), and Settings → Metrics', () => {
+  test('the creator’s preview of each metric (its card, its Stats line, its goal and how it will look), and Settings → Metrics', () => {
     for (const def of DEFS!.metrics) {
       render(
         <CardBoundary name="preview">
@@ -537,12 +538,8 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
       ).unmount();
       expect(statsLine(def, metricLog(def.metric.id), TODAY)).not.toBe('');
       expect(goalLine(def, TODAY)).not.toBe('');
-      const v = versionOn(def, TODAY);
-      for (const goal of v ? cardsOf(v.type) : []) {
-        for (const counting of countingsOf({ answer: v!.type, goal })) {
-          expect(exampleText(counting === 'day' ? goal : counting, def, TODAY)).not.toBe('');
-        }
-      }
+      const look = goalLook(def, TODAY);
+      if (look) expect(lineText(look)).not.toBe('');
     }
     render(<Metrics />);
   });
