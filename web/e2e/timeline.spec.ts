@@ -90,6 +90,8 @@ test('the tags are one row at 390 px, which slides by itself and never moves the
   const chips = await tags.getByRole('button').evaluateAll((all) => all.map((b) => b.getBoundingClientRect().top));
   expect(new Set(chips.map(Math.round)).size, 'one row').toBe(1);
   expect(await sideways(page)).toBe(0);
+  // Measured once it stands: the section is still sliding into place when its data has loaded.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   const before = (await page.locator('article.event').first().boundingBox())!.y;
   await tags.getByRole('button', { name: 'Health' }).click();
   await expect(page.getByRole('status').filter({ hasText: /^\d+ events? of \d+$/ })).toBeVisible();
