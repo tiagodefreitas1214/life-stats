@@ -148,7 +148,7 @@ test('in Spanish, "gimnasio" finds Exercise: made as "Ejercicio", it reads "Exer
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Nombre' }).fill('gimnasio');
   await d.getByRole('button', { name: 'Ejercicio Sí o no' }).click();
-  await d.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await d.getByRole('button', { name: 'Crear métrica', exact: true }).click();
   await expect(d).toBeHidden();
   const named = (name: string) => page.locator('#setting-metrics').getByText(name, { exact: true });
   await expect(named('Ejercicio')).toHaveCount(1);
