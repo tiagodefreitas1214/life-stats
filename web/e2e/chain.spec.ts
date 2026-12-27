@@ -2,22 +2,21 @@
 // "Next: Water" on Coffee's card once Coffee has a +1, which puts the focus on Water's control when pressed, and goes
 // once Water is answered. With the keyboard, at 390 px with nothing sideways. A circle is said at the field.
 import type { Page } from '@playwright/test';
-import { emptyDay, expect, openView, test } from './fixtures';
+import { emptyDay, expect, inPart, openView, saveChanges, test } from './fixtures';
 
 const card = (page: Page, name: string) =>
   page.locator('.metric').filter({ has: page.locator('.name', { hasText: new RegExp(`^${name}$`) }) });
 const dialog = (page: Page) => page.getByRole('dialog');
 
-/** Open `name`'s editor from its card, set what it comes after under More, and save. */
+/** Edit `name` from its row's menu: what it comes after, under More; and save. */
 async function comesAfter(page: Page, name: string, cue: string) {
   const c = card(page, name);
   await c.getByLabel(`Options for ${name}`).click();
   await c.getByRole('button', { name: 'Edit', exact: true }).click();
   const d = dialog(page);
-  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
-  await d.getByRole('button', { name: 'Colour, first day and more' }).click();
-  await d.getByRole('combobox', { name: 'Comes after' }).selectOption({ label: cue });
-  await expect(d.getByRole('region', { name: 'What changes' })).toContainText('Comes after: none → ' + cue);
+  await inPart(d, 'More', () => d.getByRole('combobox', { name: 'Comes after' }).selectOption({ label: cue }));
+  await expect(d.getByRole('button', { name: /^More/ })).toContainText('Comes after:');
+  await saveChanges(d);
 }
 
 test('Water after Coffee: once Coffee has a +1, "Next: Water" takes the focus to Water; it goes once answered', async ({
@@ -26,8 +25,6 @@ test('Water after Coffee: once Coffee has a +1, "Next: Water" takes the focus to
   await page.setViewportSize({ width: 390, height: 844 });
   await openView(page, 'today');
   await comesAfter(page, 'Water', 'Coffee');
-  await dialog(page).getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(dialog(page)).toBeHidden();
 
   await emptyDay(page);
   const coffee = card(page, 'Coffee');
@@ -48,20 +45,19 @@ test('Water after Coffee: once Coffee has a +1, "Next: Water" takes the focus to
   await expect(next).toHaveCount(0);
 });
 
-test('a circle is said at the field and Save waits', async ({ page }) => {
+test('a circle is said at the field and on its line, and Save waits', async ({ page }) => {
   await openView(page, 'today');
   await comesAfter(page, 'Water', 'Coffee');
-  await dialog(page).getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(dialog(page)).toBeHidden();
   const c = card(page, 'Coffee');
   await c.getByLabel('Options for Coffee').click();
   await c.getByRole('button', { name: 'Edit', exact: true }).click();
   const d = dialog(page);
-  await d.getByRole('button', { name: 'Colour, first day and more' }).click();
-  await d.getByRole('combobox', { name: 'Comes after' }).selectOption({ label: 'Water' });
-  await expect(
-    d.getByText('Water already comes after Coffee, so Coffee can’t come after Water.').first(),
-  ).toBeVisible();
-  await d.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(d).toBeVisible();
+  const circle = d.getByText('Water already comes after Coffee, so Coffee can’t come after Water.');
+  await inPart(d, 'More', async () => {
+    await d.getByRole('combobox', { name: 'Comes after' }).selectOption({ label: 'Water' });
+    await expect(circle).toBeVisible();
+  });
+  await expect(circle).toBeVisible(); // on its line too
+  await d.getByRole('button', { name: 'Save 1 change' }).click();
+  await expect(d.getByRole('combobox', { name: 'Comes after' })).toBeFocused(); // the part that has it opens
 });

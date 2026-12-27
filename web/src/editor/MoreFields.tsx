@@ -1,5 +1,6 @@
-// What most metrics never need: the colour, which way is good, how Stats sums an amount up, the first day, a short name,
-// a description and the metric it comes after. On the step Save they are behind "Colour, first day and more".
+// What most metrics never need: which way is good, how Stats sums an amount up, the first day, a short name, a
+// description and the metric it comes after. On the step Save they are behind "Colour, first day and more", with the
+// colour; on the card that edits, behind "More", with "Important".
 import { DEFS, activeGroups, isArchived } from '../data';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
@@ -9,29 +10,20 @@ import { DateBox } from '../parts/DateField';
 import { isDay } from '../parts/readDate';
 import { Option, Select } from '../parts/Select';
 import { MetricGroup } from '../stats/MetricPick';
-import { ColorField } from './ColorField';
 import { Field, FieldProblems, inputId, NO_PROBLEMS, TextBox } from './fields';
 import type { ScreenProps } from './screen';
 
 interface MoreProps extends Pick<ScreenProps, 'form' | 'change' | 'problems' | 'today'> {
-  /** The category's colour as CSS, for "The category's colour". */
-  ofCategory: string;
   /** Editing: the metric's id, which can't come after itself. */
   self: string | null;
 }
 
 /** The fields drawn here: a mistake in one of them opens the fold they are in. */
-export const MORE_FIELDS = ['color', 'better', 'summary', 'firstDay', 'shortName', 'hint', 'after'] as const;
+export const MORE_FIELDS = ['better', 'summary', 'firstDay', 'shortName', 'hint', 'after'] as const;
 
-export function MoreFields({ form, change, problems, today, ofCategory, self }: MoreProps) {
+export function MoreFields({ form, change, problems, today, self }: MoreProps) {
   return (
     <>
-      <ColorField
-        value={form.color}
-        onChange={(color) => change({ color })}
-        categoryColor={ofCategory}
-        problems={problems}
-      />
       <div className="ed-field">
         <span className="ed-label">{t('editor.save.betterLabel')}</span>
         <Choice

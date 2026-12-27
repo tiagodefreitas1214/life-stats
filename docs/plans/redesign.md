@@ -94,7 +94,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.8a** The creator: the goal's form
 - [x] **S3b.8b** The creator: the goal's look
 - [x] **S3b.9a** The creator: Save
-- [ ] **S3b.9b** The card that edits
+- [x] **S3b.9b** The card that edits
 - [ ] **S3b.10** Timeline
 - [ ] **S3b.11a** Settings: the first page, its screens and their addresses
 - [ ] **S3b.11b** Settings: metrics and categories, lists, paused, archived and deleted
@@ -269,12 +269,12 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 
 **Editing**
 
-- [ ] Every field above, with the metric's own values, a template's words in the page's language
-- [ ] What changes, before and after, each effect in words with its counts; “Start today instead”
-- [ ] From today, from another day, or since the start for a goal, with the past judged again
-- [ ] A rating's new range proposes the same goal on it
-- [ ] Archive and Delete from the editor, asking about changes not saved
-- [ ] Opening it, from the Log and from Settings; changing nothing stores nothing
+- [x] Every field above, with the metric's own values, a template's words in the page's language (each in the part of its line)
+- [x] What changes, before and after (on its line); each effect in words with its counts, and “Start today instead” (in “Before saving”)
+- [x] From today, from another day, or since the start for a goal, with the past judged again (“The past too”)
+- [x] A rating's new range proposes the same goal on it (the line “Goal” shows it at once)
+- [x] Archive and Delete from the editor, asking about changes not saved (at its end, with History)
+- [x] Opening it, from the Log and from Settings; changing nothing stores nothing
 
 **History**
 
@@ -1298,6 +1298,25 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **The step's heading is “Preview”** (es: “Así quedará”), and the switch of a card is at the end of its line, in the step
   Goal too.
 
+**S3b.9b, the card that edits**
+
+- **On top, the metric's row as it is on the Log today,** with its ring, its line and one line of Stats. It follows what is
+  changed before it is saved.
+- **Back and Esc in a part go to the card,** with the focus on its line, and nothing is lost. On the card, Esc, “✕”, outside
+  and “Discard” close it, and ask first when something changed. Something typed back as it was isn't a change.
+- **A rating's new range changes two lines,** Answer and Goal, because the same goal is proposed on it. The button counts
+  both.
+- **While one line has a mistake, the others still say their before and after.** What the edit will do waits until it is
+  right. “Save” opens the part with the mistake, on its field.
+- **“More” says only what is set:** Important, what it comes after and its first day.
+- **Name has a part of its own with one box.** Colour is beside the category and the icon, and not under “More”.
+- **“From another day” starts at yesterday.** It isn't offered on a metric that began today.
+- **“The past too” is only for a goal,** as before. Without one past result that changes, it says so, and can still be
+  chosen.
+- **History is at the end of the card too,** and asks about changes not saved, like Archive and Delete.
+- **An archived metric has only History there:** it is brought back, or deleted, where it is listed.
+- **A new icon of the interface, `crosshair`,** for the line “Goal”: `target` is one of the icons of a metric.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1325,7 +1344,7 @@ first in the message at the end.
 3. Press “In total” and write 100. Press “By days”: the 4 and the 20 are there. Press “In total”: the 100 too.
 4. “Stay under”, “By days”: at most 2 days a week with 3 or more. Change “or more” to “or less”.
 5. Go back and choose “Levels”, then “Next”: no “Stay between”. With “Yes or no”: “Get to” has a list of which days.
-6. In the demo, edit Energy, step Goal, and choose “Stay under”: it asks which way is good, in a card of its own.
+6. In the demo, edit Energy, open “Goal”, and choose “Stay under”: it asks which way is good, in a card of its own.
 7. The same on a phone, and in Spanish.
 
 **The creator: Save (S3b.9a)**
@@ -1337,6 +1356,19 @@ first in the message at the end.
 4. Open “Colour, first day and more”, write “soon” as the first day, close it and press “Create metric”: it opens again on the
    mistake.
 5. “Create metric”: the Log opens on its row.
+
+**The card that edits (S3b.9b)**
+
+1. In the demo, press the name of Exercise, then “Edit”: six lines, each with what it is now. “Save” is off. Open each one and
+   press “Back”: “Save” is still off. Press Esc: it closes and asks nothing.
+2. Open it again, press “Goal” and write another number of days. Press “Back”: the line shows before and after, and the button says
+   “Save 1 change”.
+3. Under “Before saving”, read the line of “The past too”, then choose it: the streaks and the days met, before and after.
+4. Press “More”, switch on “Important” and press “Back”: “Save 2 changes”. Press Esc: it asks. Press “Keep editing”, then save.
+5. In its menu, press “History”: both changes are there. Undo the last one.
+6. Edit Energy, open “Answer” and write 5 as the highest: Answer and Goal change, with the same goal on the new range.
+7. Edit Coffee, open “Name” and delete it. Press “Back”: the line says what is wrong. Press “Save 1 change”: it opens on the box.
+8. The same on a phone, and in Spanish.
 
 **The menus (S3b.2)**
 

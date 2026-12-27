@@ -5684,6 +5684,10 @@ details:not([open])::details-content {
 .cr-pair.is-three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+/* One of the two is a list: one under the other where its longest word wouldn't fit whole. */
+.cr-pair:has(.pick) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(172px * var(--text-scale))), 1fr));
+}
 .cr-pair :is(input.text, input.text.ed-num, .pick, .pick select) {
   width: 100%;
   min-width: 0;
@@ -5952,13 +5956,38 @@ details:not([open])::details-content {
   padding: 14px;
   border-radius: 16px;
 }
+.cr-before :is(ul, h4) {
+  margin: 0;
+  padding: 0;
+}
 .cr-before ul {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 0;
-  padding: 0;
   list-style: none;
+}
+.cr-before li {
+  overflow-wrap: anywhere;
+}
+.cr-before li .btn-text {
+  display: flex;
+  margin: 2px 0 -6px -16px;
+}
+.cr-before h3 .ui-icon {
+  color: var(--main);
+}
+.cr-judged {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cr-judged h4 {
+  font-weight: 600;
+  font-size: calc(14px * var(--text-scale));
+}
+.cr-judged ul {
+  gap: 4px;
+  font-size: calc(14px * var(--text-scale));
 }
 .cr-blocker {
   display: flex;
@@ -5968,7 +5997,17 @@ details:not([open])::details-content {
   gap: 8px 12px;
   color: var(--far);
 }
-/* How the goal will look on the Log: its ring and its line, on a made-up day. */
+/* A line of the card that edits: what changes, struck through and then as it will be, or what is wrong in it. */
+.card-change {
+  color: var(--text);
+}
+.card-change s {
+  color: var(--quiet);
+}
+.card-change strong {
+  font-weight: 600;
+}
+/* How the goal will look on the Log, on a made-up day, and the metric being edited: its ring and its line. */
 .cr-look {
   display: flex;
   align-items: center;
@@ -6117,7 +6156,7 @@ input.text.ed-num {
   border-color: var(--far);
 }
 /* A soft button is the grey of these boxes: on them it is the card's, with an edge that can be seen. */
-:is(.ed-question, .hist-undo) .btn-soft {
+.hist-undo .btn-soft {
   background: var(--card);
   box-shadow: inset 0 0 0 1px var(--outline);
 }
@@ -6133,21 +6172,6 @@ input.text.ed-num {
   flex-direction: column;
   gap: 6px;
 }
-.ed-radio {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  cursor: pointer;
-}
-.ed-radio > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ed-radio input[type='radio'] {
-  margin: 3px 0 0;
-  accent-color: var(--main);
-}
 .ed-switch-line {
   display: flex;
   align-items: center;
@@ -6157,12 +6181,6 @@ input.text.ed-num {
   padding-block: 10px;
   font-weight: 600;
   cursor: pointer;
-}
-.ed-inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
 }
 /* Screen 4's colours: native radio buttons shown as swatches, as the icons are. */
 .ed-colors {
@@ -6242,52 +6260,10 @@ input.text.ed-num {
   border-left: 3px solid var(--cat, transparent);
   padding-left: 8px;
 }
-/* Editing: what the edit will do, under the field that causes it and above Save; the questions it asks. */
+/* Editing: what the edit will do, under the field that causes it. */
 .ed-note {
   color: var(--quiet);
   font-size: calc(13px * var(--text-scale));
-}
-.ed-question {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-field);
-  background: var(--control);
-}
-.ed-question legend {
-  float: left;
-  width: 100%;
-  padding: 0;
-  margin-bottom: 4px;
-  font-weight: 600;
-}
-.ed-changes ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ed-changes button {
-  margin-left: 8px;
-}
-/* Each field before → after, then the sentences: the fields as History lists them, without bullets. */
-.ed-changes ul.ed-fields {
-  list-style: none;
-  padding-left: 0;
-  gap: 4px;
-}
-/* The past judged again with the new goal, under what the edit changes. */
-.ed-judged {
-  margin-top: 10px;
-}
-/* A question's answers, side by side while they fit. */
-.ed-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .ed-levels li.retired input.text {
   color: var(--quiet);

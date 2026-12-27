@@ -4,7 +4,18 @@
 // the keyboard alone, Tab goes through each view and each dialog without the focus landing on something hidden or
 // getting stuck. In the smallest window of the app every dialog shows its buttons.
 import type { Locator, Page } from '@playwright/test';
-import { TABS, answer, expect, openView, question, selectedTab, test, unfoldAll, useSettings } from './fixtures';
+import {
+  TABS,
+  answer,
+  expect,
+  inPart,
+  openView,
+  question,
+  selectedTab,
+  test,
+  unfoldAll,
+  useSettings,
+} from './fixtures';
 
 const WIDTHS = [390, 1280] as const;
 const MODES = ['light', 'dark'] as const;
@@ -250,7 +261,7 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
   await close(true);
 
   for (const [item, what] of [
-    ['Edit', 'the editor'],
+    ['Edit', 'the card that edits'],
     ['History', 'History'],
     ['Pause…', 'Pause'],
     ['Delete…', 'Delete'],
@@ -260,10 +271,25 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
     await seen(what);
     // The questions these two ask in their place, once something calls for one.
     if (item === 'Edit') {
-      await dialog.getByRole('button', { name: 'Step 3: Goal' }).click();
-      await dialog.getByRole('radio', { name: /^Stay under/ }).check();
-      await expect(dialog.getByRole('button', { name: /^Change to / }).first()).toBeVisible();
-      await seen('the goal screen, asking which way is good');
+      const parts = [
+        'Name',
+        'Answer',
+        'A day with nothing logged',
+        'Category, icon and colour',
+        'More',
+        'Goal',
+      ] as const;
+      for (const part of parts) {
+        await inPart(dialog, part, async () => {
+          if (part === 'Goal') {
+            await dialog.getByRole('radio', { name: /^Stay under/ }).check();
+            await expect(dialog.getByRole('button', { name: /^Change to / }).first()).toBeVisible();
+          }
+          await seen('the card that edits: ' + part);
+        });
+      }
+      await dialog.getByRole('radio', { name: 'The past too' }).check();
+      await seen('the card that edits, before saving a goal');
     } else if (item === 'History') {
       await dialog.getByRole('button', { name: /^Undo the change of/ }).first().click(); // prettier-ignore
       await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();

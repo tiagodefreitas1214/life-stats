@@ -11,7 +11,7 @@ import type { EditChoices, MetricDraft } from '../repository/types';
 import { fakeToday } from '../testing/clock';
 import { memoryRepository, seedStore } from '../testing/fixtures';
 import { metricId } from '../testing/local';
-import { EditorHost } from './Creator';
+import { EditorHost } from './EditorHost';
 import { closeEditor, openHistory } from './open';
 
 const TODAY = '2026-12-08';

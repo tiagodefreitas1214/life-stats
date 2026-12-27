@@ -167,7 +167,8 @@ value you logged.
   the cards and the controls in every palette (a test checks all 8 looks); they never colour text.
 - **Change one** with Edit, in each Log row's menu (press its name) or in Settings → Metrics. From the editor, a metric can also be
   archived or deleted; with changes not saved, it asks about those first.
-  - The editor opens on the last screen, and the step bar reaches every screen.
+  - It opens a card with everything in view: each line says what the metric is now, and opens that part alone. A line you
+    change shows before and after, and nothing is saved until the end ("Save 2 changes").
   - Before you save, it says what will change, with counts from your log ("22 days from 1 Dec were logged on 0 to
     5…"). An edit that changes nothing writes nothing.
   - **For every day:** names, words, hints, the unit written differently, the category and the first day.
@@ -176,7 +177,7 @@ value you logged.
     - The days logged before keep their own measurement, shown with a mark.
     - A new range is compared by percentage, and proposes the same goal on it (3 of 5 becomes 6 of 10).
     - A new type, or a unit of another size, starts again, so the editor offers "Start today instead".
-  - **A goal since the start:** a new goal can also replace every goal since the first day measured the same way.
+  - **The past too:** a new goal can also replace every goal since the first day measured the same way.
     Before you save, the past is judged again with it: the streak now, the best streak, the weeks (or days, months)
     met, and the records that change. The same shows when levels are ranked again, since goals follow their level.
   - **Levels** can be renamed, reordered, added and retired. Once something is logged, a new order asks whether
@@ -205,7 +206,7 @@ value you logged.
   - An undo that would no longer fit (a later change built on it) says which change to undo first, and writes
     nothing.
 - **Archive,** in each Log row's menu, in each metric's and category's row in Settings → Metrics and at the end of
-  the editor ("Archive this metric"), happens at once: a message says what happened, with
+  the card that edits it, happens at once: a message says what happened, with
   **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in the days to fill in; it stays in
   Stats, after every other metric and with its records, in the Timeline (marked "Archived" in both) and in the exports. Settings → Metrics → Archived lists it, with
   Unarchive.
@@ -220,12 +221,12 @@ value you logged.
   paused day still counts as a slip. Metrics already paused on those days are left as they are, and the message says
   how many. Resume makes yesterday the last paused day. The message offers **Undo**; Pause and Resume are each an
   entry in History. Pausing past days never touches a value.
-- **After…** (screen 4, under More, "Comes after"): one metric this one follows, such as Journal after Coffee. Once
+- **After…** ("Comes after", under "Colour, first day and more" of a new metric and "More" of one you edit): one metric this one follows, such as Journal after Coffee. Once
   Coffee has a value or a Yes on the Log, its row says **Next: Journal**, which opens Journal's row. It
   never moves the page or opens anything by itself, and doesn't show when Journal is answered, skipped, paused or
   archived. A metric can't come after itself, and a circle is refused with the metrics on it named. Deleting either
   hides the chain until it is restored; erasing either removes it.
-- **Delete,** in the same places (the editor's is "Delete this metric"), for a metric or a category, asks twice when
+- **Delete,** in the same places, for a metric or a category, asks twice when
   anything was logged:
   1. What goes, counted ("Mood: 5 metrics, 640 values on 134 days", the names, the goals and History), the day it is
      erased for good (7 days later), and where to restore it until then. It offers the export of everything first,

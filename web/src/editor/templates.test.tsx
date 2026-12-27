@@ -15,7 +15,7 @@ import { setDayUi } from '../log/session';
 import { fakeToday } from '../testing/clock';
 import { defOf, memoryRepository, seedStore } from '../testing/fixtures';
 import { answering } from '../testing/questions';
-import { EditorHost } from './Creator';
+import { EditorHost } from './EditorHost';
 import { closeEditor, openCreator, openEditor } from './open';
 
 const TODAY = '2026-12-08';
@@ -37,7 +37,6 @@ afterEach(() => {
 });
 
 /** A step's button, in the page's language. */
-const step = (n: number) => t('editor.stepN', { n, name: t('editor.step.' + n) });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const nameBox = () => screen.getByRole('textbox', { name: t('editor.name.label') }) as HTMLInputElement;
 const type = (text: string) => fireEvent.change(nameBox(), { target: { value: text } });
@@ -149,14 +148,14 @@ test('in Spanish a new rating starts with its step written as there: “0,25”'
   expect(screen.getByText('Del 0 al 10, de 0,25 en 0,25')).toBeTruthy();
 });
 
-test('a template already the user’s is offered back: Open opens its editor', async () => {
+test('a template already the user’s is offered back: Open opens it to be edited', async () => {
   const sleep = defOf('sleep');
   putMetric({ ...sleep, metric: { ...sleep.metric, template_key: 'sleep' } });
   await act(() => openCreator());
   type('sleep');
   expect(cards()).toEqual(['Sleep Already yours: open it']);
   await act(async () => press('Sleep Already yours: open it'));
-  expect(heading()).toBe('Preview');
+  expect(screen.getByRole('dialog', { name: 'Edit Sleep' })).toBeTruthy();
 });
 
 test('a name the user changed stays theirs through a change of language and back; one left as it came follows it', async () => {
@@ -183,18 +182,19 @@ test('a name the user changed stays theirs through a change of language and back
 
   // The editor shows the words in Spanish, and saving them as they are changes nothing.
   await act(() => openEditor(steps));
-  press(step(1));
+  fireEvent.click(document.getElementById('edit-name')!);
   expect(nameBox().value).toBe('Pasos');
-  press(step(4));
-  await save();
+  press('Atrás');
+  await act(async () => press('Descartar'));
+  expect(screen.queryByRole('dialog')).toBeNull();
   expect((await repo.getHistory(steps)).map((c) => c.kind)).toEqual(['create']);
 
   // Renamed in Spanish, the name is the user's: it stays through English and back.
   await act(() => openEditor(water));
-  press(step(1));
+  fireEvent.click(document.getElementById('edit-name')!);
   type('Agua del grifo');
-  press(step(4));
-  await save();
+  press('Atrás');
+  await act(async () => press('Guardar 1 cambio'));
   const [renamed] = await repo.getHistory(water);
   expect(renamed!.fields).toEqual([
     { field: 'name', before: 'Water', after: 'Agua del grifo' },

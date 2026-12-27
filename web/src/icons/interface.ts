@@ -39,6 +39,7 @@ export const UI_ICONS = [
   'corner-down-right', // "Next: Journal"
   'loader-circle', // saving
   'square-pen', // edit
+  'crosshair', // a metric's goal, on the card that edits
   'rotate-ccw-clock', // History
   'undo-2',
   'archive',

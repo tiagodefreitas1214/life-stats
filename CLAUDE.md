@@ -242,7 +242,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     number box; what a metric's menu and a category's offer is decided in one place, `editor/choices.ts`, wherever they open: Edit, History, See in Stats,
     Skip (or Ask again), Pause… (or Resume), Archive and Delete; and New metric here (which wins over a template's group), name and colour
     (`editor/CategorySheet.tsx`), order, Pause, Archive and Delete (Edit, History, Archive and Delete are also in each
-    metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the editor's screen 4, but for
+    metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the card that edits, but for
     the skip and the pause); Skip, while nothing is logged that day, and "Skip this day" at the Log's foot ("Skip the
     whole day" with a list open), each at once with Undo (`skipping.ts`), and a skipped row says so, with Ask again
     for its own skip; once a row is answered (a Yes, or any value), "Next: Journal" for each metric that comes after
@@ -256,8 +256,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     metrics in its order within each category, the counts still count every metric that waits, a line says how many it hides
     still to answer, and "Delete the whole day" says how many values are not on screen; the choice is `logList`);
     `session.ts` holds the open row and what it shows, and apart the writes, on one queue, in the order they were made and one at a
-    time: answers, taps, clears), `editor/` (the creator,
-    the editor and History: one `<dialog>`, `Creator.tsx`, of one size from step to step, with four screens over one form, `form.ts`: its defaults
+    time: answers, taps, clears), `editor/` (what `EditorHost.tsx`
+    draws, one thing at a time: the creator, the card that edits and History, and the questions; a new metric is made in `Creator.tsx`, one `<dialog>` of one size from step to step, with four screens over one form, `form.ts`: its defaults
     per answer, a metric's draft as a form and back, keeping what the form doesn't
     show (a template's or the metric's own answer, `answerFrom`, while the answer keeps its kind), the draft it sends,
     and the editor's own rule that an amount's step fits its decimals (`stepProblems`), its numbers read in `numbers.ts`; its goal is `goalForm.ts`: a card
@@ -268,9 +268,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     group of choices, `BlankDayCard.tsx`, whose start follows the answer and the goal until the user picks one,
     `blankPicked`, its words in `blankWords.ts`; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its
     field, and gives the preview's Stats line; screen 4, `SaveScreen.tsx`, is a card for each thing, its row on the made-up day (`onMadeUpDay`) for a new
-    metric with a goal, and what most never need behind "Colour, first day and more" (`MoreFields.tsx`, in `Fold.tsx`, which opens by itself on a mistake); editing opens on screen 4, and `effects.ts`
-    says before saving what the edit changes, with counts from the log, each sentence under its field and again
-    above Save, and `goalPreview.ts` judges the past again with a goal set since the start or levels ranked again
+    metric with a goal, and what most never need behind "Colour, first day and more" (`MoreFields.tsx`, in `Fold.tsx`, which opens by itself on a mistake); editing is `EditCard.tsx`, on the same form and screens: six lines (`card.ts`, no DOM), each with
+    what the metric is now, or before and after in History's words, and each opening that part alone, with one save at the end that counts the lines changed (what both forms
+    share, closing, the question and the save, is `useMetricForm.ts`, and `made.ts`, a form through the planner); its last card, `BeforeSaving.tsx`, asks from when the edit applies, and
+    `effects.ts` says what it changes, with counts from the log, each sentence under its field and again there, and `goalPreview.ts` judges the past again with a goal set since the start or levels ranked again
     (the streaks, the periods met and the records that change, through `metricRows`' own source of days);
     `History.tsx` lists a metric's changes, each field before and after in words (`entries.ts`, the
     user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
@@ -350,7 +351,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,
     switch, chips, choice, which may have nothing chosen, `TickLine`, a tick with its words, and `Options`, a group of choices with a line
-    under each; `Select.tsx`, every list to choose one from, a real `<select>` with the app's look where the browser can; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Calendar.tsx`, the only calendar, on `month.ts` (its weeks, its keys, what can be chosen, where it opens), which `Popup.tsx` opens beside its button, or as a sheet on a phone, and `DateField.tsx`, a date typed or picked, on `readDate.ts`: it holds a day or what was typed and isn't one, so a form asks `isDay` before saving; `Menu.tsx`, whose title says whose it is, opened by a name or by a "⋯" (`useMenu`), in the page only while it is open, so a closed one takes no press; `Sheet.tsx`; `ask.ts` and `QuestionSheet.tsx`, the app's own yes-or-no question, never `window.confirm`, on `over.ts`, what is open over the page: Back is its Esc, and behind a question nothing changes the day, the view or the row (`isAsking`, `onceAnswered`); and
+    under each; `OpenRow.tsx`, a line that opens something, with what it holds now, several in one card; `Select.tsx`, every list to choose one from, a real `<select>` with the app's look where the browser can; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Calendar.tsx`, the only calendar, on `month.ts` (its weeks, its keys, what can be chosen, where it opens), which `Popup.tsx` opens beside its button, or as a sheet on a phone, and `DateField.tsx`, a date typed or picked, on `readDate.ts`: it holds a day or what was typed and isn't one, so a form asks `isDay` before saving; `Menu.tsx`, whose title says whose it is, opened by a name or by a "⋯" (`useMenu`), in the page only while it is open, so a closed one takes no press; `Sheet.tsx`; `ask.ts` and `QuestionSheet.tsx`, the app's own yes-or-no question, never `window.confirm`, on `over.ts`, what is open over the page: Back is its Esc, and behind a question nothing changes the day, the view or the row (`isAsking`, `onceAnswered`); and
     `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered; and in
     `components/`, `Ring.tsx`: the goal ring, its sign and word, and the small drawings, all in one 44 px place, on the
     arcs of `ringArcs.ts`), with their styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,

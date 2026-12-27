@@ -14,6 +14,7 @@ import { Chip, Choice, Options, Switch, Tick, TickLine } from '../choices';
 import { DateField } from '../DateField';
 import { Field } from '../Field';
 import { Menu, MenuItems, type MenuTitle } from '../Menu';
+import { OpenRow, OpenRows } from '../OpenRow';
 import { Questions } from '../QuestionSheet';
 import { RowButton, TapButtons } from '../RowButton';
 import { Option, Select } from '../Select';
@@ -352,6 +353,17 @@ export function Parts() {
             <p>A quiet line of text on a card.</p>
             <Button kind="text">See all</Button>
           </Card>
+        </State>
+        <State name="Lines that open: what each holds now, under its name" wide>
+          <OpenRows>
+            <OpenRow icon="square-pen" name="Name">
+              <span>Coffee</span>
+            </OpenRow>
+            <OpenRow icon="crosshair" name="Goal">
+              <span>3 or fewer a day, every day</span>
+            </OpenRow>
+            <OpenRow icon="list" name="Lists" />
+          </OpenRows>
         </State>
         <State name="What a menu holds" wide>
           <div className="menu-shown">

@@ -220,3 +220,19 @@ export async function openView(page: Page, view: string) {
 export async function loaded(page: Page, view = 'today') {
   await expect(page.locator('#view-' + view)).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 });
 }
+
+type EditPart = 'Name' | 'Answer' | 'Goal' | 'A day with nothing logged' | 'Category, icon and colour' | 'More';
+
+/** On the card that edits a metric: open one of its parts, change something there, and come back to the card. */
+export async function inPart(d: Locator, part: EditPart, change: () => Promise<unknown>) {
+  await d.getByRole('button', { name: new RegExp('^' + part) }).click();
+  await expect(d.getByRole('heading', { level: 2 })).toBeFocused();
+  await change();
+  await d.getByRole('button', { name: 'Back', exact: true }).click();
+}
+
+/** Save the card's changes, as many lines as it counts, and see it close. */
+export async function saveChanges(d: Locator, lines = 1) {
+  await d.getByRole('button', { name: lines === 1 ? 'Save 1 change' : `Save ${lines} changes` }).click();
+  await expect(d).toBeHidden();
+}
