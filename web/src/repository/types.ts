@@ -359,7 +359,9 @@ export interface Repository {
   listEvents(): Promise<TimelineEvent[]>;
   createEvent(draft: EventDraft): Promise<TimelineEvent>;
   updateEvent(id: string, draft: EventDraft): Promise<TimelineEvent>;
+  /** Its row stays, marked deleted, and `restoreEvent` brings it back as it was; one that isn't deleted stays as it is. */
   deleteEvent(id: string): Promise<void>;
+  restoreEvent(id: string): Promise<TimelineEvent>;
 
   /** Values and whole days skipped on purpose, by day, the whole day first, then metric. */
   listSkipped(): Promise<Skip[]>;

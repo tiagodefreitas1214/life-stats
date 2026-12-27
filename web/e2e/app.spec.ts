@@ -63,10 +63,13 @@ test('behind the cards of Stats are the records: the best days, and the days ful
 test('a new timeline event is added and kept', async ({ page }) => {
   await openView(page, 'timeline');
   const title = 'Started learning the cello';
-  await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('group', { name: 'Tags for the new event' }).getByRole('button', { name: 'Milestone' }).click();
-  await page.getByRole('textbox', { name: 'What happened, and how it affected you' }).fill('Lessons on Thursdays.');
-  await page.getByRole('button', { name: 'Add to the timeline' }).click();
+  await page.getByRole('button', { name: 'New event' }).click();
+  const form = page.getByRole('dialog', { name: 'New event' });
+  await form.getByRole('textbox', { name: 'What happened' }).fill(title);
+  await form.getByRole('group', { name: 'Tags' }).getByRole('button', { name: 'Milestone' }).click();
+  await form.getByRole('textbox', { name: 'How it affected you' }).fill('Lessons on Thursdays.');
+  await form.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(form).toHaveCount(0);
   await expect(page.getByText(title)).toBeVisible();
   await page.reload();
   await expect(page.getByText(title)).toBeVisible();

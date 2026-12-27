@@ -41,16 +41,6 @@ export const CATEGORIES: [DemoCategory, string, ColorName][] = [
   ['mood', 'Mood', 'violet'],
 ];
 
-/** Built-in tags (with a key): the page translates them, and Phase 8's badges count per them. */
-export const TAGS: [string, string][] = [
-  ['milestone', 'Milestone'],
-  ['change', 'Life change'],
-  ['health', 'Health'],
-  ['travel', 'Travel'],
-  ['work', 'Work & study'],
-  ['social', 'Social'],
-];
-
 /** The categories whose Stats charts mark timeline events. */
 export const MARKED_CATEGORIES: DemoCategory[] = ['mood'];
 

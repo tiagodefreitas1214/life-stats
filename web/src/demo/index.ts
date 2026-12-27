@@ -10,6 +10,7 @@ import { addDays } from '../model/day';
 import { newId } from '../model/ids';
 import { makeRows } from '../model/rows';
 import { insert, update } from '../model/schema';
+import { BUILT_IN_TAGS } from '../model/tags';
 import type {
   DatabaseInfoRow,
   Day,
@@ -26,7 +27,7 @@ import { ENDING } from '../repository/goals';
 import type { RowWrite } from '../repository/rowset';
 import type { GoalDraft, LevelDraft, MetricFields } from '../repository/types';
 import { dayValues } from './days';
-import { CATEGORIES, EVENTS, MARKED_CATEGORIES, METRICS, TAGS, type DemoCategory, type DemoMetric } from './metrics';
+import { CATEGORIES, EVENTS, MARKED_CATEGORIES, METRICS, type DemoCategory, type DemoMetric } from './metrics';
 import { seeded } from './random';
 
 export interface DemoOptions {
@@ -93,7 +94,7 @@ export function demoRows({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: 
   });
   out.push({ table: 'categories', insert: setUp.otherCategory({ position: CATEGORIES.length }) });
   const tagIds = new Map<string, string>();
-  TAGS.forEach(([key, name], position) => {
+  BUILT_IN_TAGS.forEach(([key, name], position) => {
     // A built-in tag keeps its English name too, so today's page knows it as a default tag and translates it.
     const row = setUp.tag({ key, name, position });
     tagIds.set(key, row.id);

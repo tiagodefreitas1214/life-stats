@@ -40,7 +40,8 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
   Sunday) and months, its highs and lows, all from the days you actually logged. It stays turned until you press it
   again, so you can read several at once.
 - **Timeline** — the events and circumstances that explain your numbers: a new job, a move, an illness, a
-  trip. Tagged, searchable, and shown on the charts, so a dip makes sense years later.
+  trip. Tagged, searchable, and shown on the charts, so a dip makes sense years later. Under each month are three of
+  its numbers, with the change from the month before; a press opens all of them. An event deleted can be undone.
 - **Settings** — one look in four palettes (Blue & violet, Coral & indigo, Green & amber, Ink & mint), each light and
   dark, with text that stays readable in all eight (WCAG AA contrast); the text's size (small, normal or large);
   English or Spanish (Español), or whichever of the two your system prefers.

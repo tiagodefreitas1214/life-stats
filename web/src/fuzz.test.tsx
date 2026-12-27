@@ -521,12 +521,10 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
 
   test('the Timeline, with every month’s numbers open', () => {
     render(<TimelineView open={true} />);
-    const months = [...document.querySelectorAll('details')];
+    const months = [...document.querySelectorAll('button.ev-strip')];
     expect(months.length).toBeGreaterThan(0);
-    for (const details of months) {
-      details.open = true;
-      act(() => void fireEvent(details, new Event('toggle')));
-    }
+    for (const month of months) fireEvent.click(month);
+    expect(document.querySelectorAll('.monthsum')).toHaveLength(months.length);
   });
 
   test('the creator’s preview of each metric (its card, its Stats line, its goal and how it will look), and Settings → Metrics', () => {

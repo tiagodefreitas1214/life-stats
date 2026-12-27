@@ -95,7 +95,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.8b** The creator: the goal's look
 - [x] **S3b.9a** The creator: Save
 - [x] **S3b.9b** The card that edits
-- [ ] **S3b.10** Timeline
+- [x] **S3b.10** Timeline
 - [ ] **S3b.11a** Settings: the first page, its screens and their addresses
 - [ ] **S3b.11b** Settings: metrics and categories, lists, paused, archived and deleted
 - [ ] **S3b.12** History, deleting (ADR 0025) and pausing
@@ -299,11 +299,11 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 
 **Timeline**
 
-- [ ] A new event: its day (not to come), title, text and tags; a title or a text is needed
-- [ ] Edit and delete one; the tags of an old event that no longer exist stay on it
-- [ ] Search in titles and texts, accents aside; filter by several tags; how many of how many
-- [ ] The events by month, newest first, each with its month in numbers, against the month before
-- [ ] No events yet: a line and the button; nothing logged that month: said
+- [x] A new event: its day (not to come), title, text and tags; a title or a text is needed
+- [x] Edit and delete one; the tags of an old event that no longer exist stay on it. Deleting is at once, with Undo
+- [x] Search in titles and texts, accents aside; filter by several tags; how many of how many
+- [x] The events by month, newest first, each with its month in numbers, against the month before
+- [x] No events yet: a line and the button; nothing logged that month: said
 
 **Settings**
 
@@ -1317,6 +1317,25 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **An archived metric has only History there:** it is brought back, or deleted, where it is listed.
 - **A new icon of the interface, `crosshair`,** for the line “Goal”: `target` is one of the icons of a metric.
 
+**S3b.10, Timeline**
+
+- **The form is a panel from 1000 px wide,** where the Log has its two columns, and a sheet below that. The events beside the
+  panel can still be read and used. If the window changes size, what is typed goes with it.
+- **The browser's Back doesn't close the panel,** which stands over nothing. What is typed stays while another section is
+  open, and reloading or closing the page asks first. “Edit” on another event, and deleting the one being changed, ask too.
+- **The three figures of a month are Stats' own,** with its arrows and words, and an archived metric comes after the ones in
+  use. The arrow is grey: up isn't good for every metric.
+- **A month with nothing before it to compare with shows its figures alone.** If the data starts in the middle of the month
+  before, there is no change either, and the table says which days it has.
+- **“See that month in Stats” isn't offered** for a month that ended before the first day with data.
+- **The headings of the years are gone:** each month's title says its year.
+- **On a phone the count while filtering has a line of its own, kept for it,** so the events don't move when it shows.
+- **An event saved while the search or the tags hide it** says so in the message, with “Show all”.
+- **The six tags are in every log.** Until now only the demo had them: a log of your own had none to choose, and no way to
+  make one. They are always offered, and each gets its row the first time an event uses it. The schema is the same.
+- **The search is closed at first.** Closing it clears it, so nothing is hidden by a search out of view.
+- **An old event with only text shows its text,** and its menu is called by its day.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1395,7 +1414,7 @@ first in the message at the end.
 1. On the Log, press the calendar beside the arrows. Go back a month or two: the days with an amber dot are the ones in “Days
    to fill in”. Press the month's name and choose another one. Press a day: it opens.
 2. Open it again and use the keys: arrows, Page Up, Enter. Then open it and press Esc.
-3. In Timeline, write “ayer”, then “22/12”, then “22 dic 2025”, and leave the box each time. Write “pronto”: it says why it
+3. In Timeline, press “New event”. In “When”, write “ayer”, then “22/12”, then “22 dic 2025”, and leave the box each time. Write “pronto”: it says why it
    can't be used, and nothing is lost.
 4. Press “Pause everything…” at the foot of the Log and open the calendar of “Until”: it stands over the window, and Esc
    closes only the calendar.
@@ -1419,7 +1438,19 @@ first in the message at the end.
 3. On a past day of the demo, open the day's menu, then “Delete this day”. Press Enter: that is “Cancel”. Do it again with
    “Delete”.
 4. “Start my own”, at the top: the same look, with “Save a copy” inside. On a phone it comes from the bottom.
-5. In Timeline, “Delete” on an event. In S3b.10 it will be done at once, with Undo.
+
+**Timeline (S3b.10)**
+
+1. Press “New event” on a wide window: the form is beside the events. Write a title and press Esc: it asks. “Keep editing”,
+   choose a tag and press “Add”: the event is in its month, and the focus is on its “⋯”.
+2. In the “⋯” of an event: “Edit”, change its day to another month, and save. Then “Delete”: it goes at once. Press “Undo” in
+   the message.
+3. “See that month in Stats”: the main chart is on that month. The Timeline is as you left it when you come back.
+4. Press the line of figures under a month: every metric opens, with the days it is compared with. In this month, both
+   columns have the same days.
+5. Press the search and write a word without its accent. Then press two tags: the count is beside the title. Close the search.
+6. On a phone, or in a narrow window: the tags are one row that slides, and the form comes from the bottom.
+7. Press “Start my own”, make a metric, and add an event: the six tags are there, as in the demo.
 
 ## To check by hand, session 3a
 

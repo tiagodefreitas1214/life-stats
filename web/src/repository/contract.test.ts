@@ -374,10 +374,10 @@ for (const [name, makeRepository] of REPOSITORIES) {
 
     test('an event is saved trimmed, with each tag once, and listed by day', async () => {
       const later = await repo.createEvent(
-        draft({ day: day(9), title: '  New job ', tags: ['work', 'work', 'change'] }),
+        draft({ day: day(9), title: '  New job ', tags: ['change', 'work', 'change'] }),
       );
       const earlier = await repo.createEvent(draft({ day: day(2), title: '', text: 'A long walk' }));
-      expect(later).toMatchObject({ day: day(9), title: 'New job', text: '', tags: ['work', 'change'] });
+      expect(later).toMatchObject({ day: day(9), title: 'New job', text: '', tags: ['change', 'work'] });
       expect(typeof later.id).toBe('string');
       expect((await repo.listEvents()).map((e) => e.id)).toEqual([earlier.id, later.id]);
     });
@@ -397,9 +397,34 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await repo.listEvents()).toEqual([]);
     });
 
-    test('an event that does not exist cannot be changed or deleted', async () => {
+    test('a deleted event comes back as it was, in its place among those of its day; restored twice, once', async () => {
+      const before = await repo.createEvent(draft({ title: 'First' }));
+      const ev = await repo.createEvent(draft({ title: 'Second', text: 'Its words', tags: ['work', 'health'] }));
+      const after = await repo.createEvent(draft({ title: 'Third' }));
+      await repo.deleteEvent(ev.id);
+      await expect(repo.deleteEvent(ev.id)).rejects.toThrow('no such event');
+      await expect(repo.updateEvent(ev.id, draft())).rejects.toThrow('no such event');
+      const back = await repo.restoreEvent(ev.id);
+      expect({ ...back, updatedAt: ev.updatedAt }).toEqual(ev);
+      expect((await repo.listEvents()).map((e) => e.id)).toEqual([before.id, ev.id, after.id]);
+      expect(await repo.restoreEvent(ev.id)).toEqual(back); // nothing left to restore: nothing changes
+      expect(await repo.listEvents()).toHaveLength(3);
+      // Deleted and restored again, as often as it takes.
+      await repo.deleteEvent(ev.id);
+      expect((await repo.restoreEvent(ev.id)).title).toBe('Second');
+    });
+
+    test('an erase that is due leaves a deleted event where it is: it can still be restored', async () => {
+      const ev = await repo.createEvent(draft({ title: 'Kept' }));
+      await repo.deleteEvent(ev.id);
+      await repo.eraseDue(new Date(Date.now() + 60 * 86_400_000));
+      expect((await repo.restoreEvent(ev.id)).title).toBe('Kept');
+    });
+
+    test('an event that does not exist cannot be changed, deleted or restored', async () => {
       await expect(repo.updateEvent('no-such-event', draft())).rejects.toThrow('no such event');
       await expect(repo.deleteEvent('no-such-event')).rejects.toThrow('no such event');
+      await expect(repo.restoreEvent('no-such-event')).rejects.toThrow('no such event');
     });
 
     test('an event needs a title or a description, and a day that is not in the future', async () => {

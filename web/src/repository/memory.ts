@@ -131,6 +131,8 @@ export class MemoryRepository implements Repository {
   private readonly increments: MetricIncrementRow[];
   private readonly sameDay: LoggedDayRow[];
   private events: TimelineEvent[];
+  /** The deleted ones, by id: each stays in its place, for when it is restored. */
+  private deletedEvents = new Set<string>();
   private skipped: Skip[];
   private readonly eraseRequests: EraseRequestRow[] = [];
   private last = 0;
@@ -312,7 +314,7 @@ export class MemoryRepository implements Repository {
   }
 
   async listEvents() {
-    return structuredClone(this.events);
+    return structuredClone(this.events.filter((e) => !this.deletedEvents.has(e.id)));
   }
 
   async createEvent(draft: EventDraft) {
@@ -333,7 +335,14 @@ export class MemoryRepository implements Repository {
 
   async deleteEvent(id: string) {
     this.findEvent(id);
-    this.events = this.events.filter((e) => e.id !== id);
+    this.deletedEvents.add(id);
+  }
+
+  async restoreEvent(id: string) {
+    const again = this.deletedEvents.delete(id);
+    const event = this.findEvent(id);
+    if (again) event.updatedAt = localStamp();
+    return structuredClone(event);
   }
 
   async listSkipped() {
@@ -765,7 +774,7 @@ export class MemoryRepository implements Repository {
   }
 
   private findEvent(id: string): TimelineEvent {
-    const event = this.events.find((e) => e.id === id);
+    const event = this.events.find((e) => e.id === id && !this.deletedEvents.has(id));
     if (!event) throw new Error('no such event');
     return event;
   }

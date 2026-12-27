@@ -96,7 +96,12 @@ test('in Spanish no English is left on any view, and the choice stays after a re
       await page.locator('.rangebar-dates').click(); // last: a press anywhere else closes it
       await expect(page.locator('.twodates')).toBeVisible();
     }
-    if (view === 'timeline') await page.locator('details.ev-numbers > summary').first().click();
+    if (view === 'timeline') {
+      await page.locator('button.ev-strip').first().click();
+      await page.getByRole('button', { name: 'Buscar eventos' }).click();
+      await page.getByRole('button', { name: 'Nuevo evento' }).click(); // beside the events on a laptop
+      await expect(page.getByRole('dialog', { name: 'Nuevo evento' })).toBeVisible();
+    }
     if (view === 'today') await page.locator('#fill-head').click();
     left.push(...(await englishOn(page)).map((x) => view + ': ' + x));
   }

@@ -1,7 +1,7 @@
-// The timeline's rules: what may be saved, what the search and tags show, grouping, and a month's span.
+// The timeline's rules: what may be saved, what the search and tags show, and the months.
 import { expect, test } from 'vitest';
 import type { TimelineEvent } from '../repository/types';
-import { byDay, countText, groupByMonth, monthBefore, monthSpan, problem, shownEvents } from './events';
+import { byDay, countText, groupByMonth, isChanged, problemsOf, shownEvents } from './events';
 
 const ev = (id: string, day: string, title: string, tags: string[] = [], text = ''): TimelineEvent => ({
   id,
@@ -18,21 +18,43 @@ const EVENTS = [
 ];
 const titles = (list: TimelineEvent[]) => list.map((e) => e.title);
 
-test('an event needs a date, not in the future, and a title or a description', () => {
-  expect(problem('', 'x', '', '2026-12-07')).toBe('Pick a date first.');
-  expect(problem('2026-12-08', 'x', '', '2026-12-07')).toBe('Choose today or a day before it.');
-  expect(problem('2026-12-07', '', '', '2026-12-07')).toBe('Write a title or a description first.');
-  expect(problem('2026-12-07', '', 'Only a description', '2026-12-07')).toBeNull();
-  expect(problem('2026-12-07', 'Only a title', '', '2026-12-07')).toBeNull();
+const draft = (day: string, title: string, text = '', tags: string[] = []) => ({ day, title, text, tags });
+
+test('an event needs a date, not in the future, and a title or a text: each said at its box', () => {
+  const said = (day: string, title: string, text = '') => problemsOf(draft(day, title, text), '2026-12-07');
+  expect(said('', 'x')).toEqual({ title: null, day: 'Pick a date first.' });
+  expect(said('2026-12-08', 'x')).toEqual({ title: null, day: 'Choose today or a day before it.' });
+  expect(said('2026-12-07', ' ', '\n')).toEqual({
+    title: 'Write what happened, or how it affected you.',
+    day: null,
+  });
+  expect(said('2026-12-07', '', 'Only a text')).toEqual({ title: null, day: null });
+  expect(said('2026-12-07', 'Only a title')).toEqual({ title: null, day: null });
+});
+
+test('a form is changed by its words, its day or its tags, not by spaces around or the order of the tags', () => {
+  const first = draft('2026-12-07', 'Flu', 'A week', ['health', 'work']);
+  expect(isChanged(draft('2026-12-07', ' Flu ', 'A week\n', ['work', 'health']), first)).toBe(false);
+  expect(isChanged({ ...first, day: '2026-12-06' }, first)).toBe(true);
+  expect(isChanged({ ...first, title: '' }, first)).toBe(true);
+  expect(isChanged({ ...first, tags: ['health'] }, first)).toBe(true);
 });
 
 test('oldest first, and the same day in the order added', () => {
   expect(titles([...EVENTS].reverse().sort(byDay))).toEqual(['Moved to Lisbon', 'New job', 'Flu', 'Trip to Porto']);
 });
 
-test('newest first; the search looks in titles and descriptions, ignoring case and spaces around', () => {
+test('newest first; the search looks in titles and descriptions, with capitals, accents and spaces aside', () => {
   expect(titles(shownEvents(EVENTS, '', []))).toEqual(['Trip to Porto', 'Flu', 'New job', 'Moved to Lisbon']);
   expect(titles(shownEvents(EVENTS, '  LONG ', []))).toEqual(['Trip to Porto', 'New job']);
+  const spanish = [
+    ev('5', '2026-03-01', 'Vacaciones en Málaga'),
+    ev('6', '2026-03-02', 'El médico', [], 'Nada\ngrave'),
+  ];
+  expect(titles(shownEvents(spanish, 'malaga', []))).toEqual(['Vacaciones en Málaga']);
+  expect(titles(shownEvents(spanish, 'MÉDICO', []))).toEqual(['El médico']);
+  expect(titles(shownEvents(spanish, 'nada grave', []))).toEqual(['El médico']); // over two lines
+  expect(shownEvents(spanish, 'medico nada', [])).toEqual([]); // never half in the title and half in the text
 });
 
 test('chosen tags show events with any of them; with the search, both must match', () => {
@@ -42,29 +64,15 @@ test('chosen tags show events with any of them; with the search, both must match
 });
 
 test('the count says how many of all the events are shown', () => {
-  expect(countText(4, 4)).toBe('4 events');
-  expect(countText(1, 1)).toBe('1 event');
   expect(countText(1, 4)).toBe('1 event of 4');
+  expect(countText(0, 4)).toBe('0 events of 4');
 });
 
-test('grouped by year, then month, in the order given', () => {
+test('grouped by month, in the order given', () => {
   const groups = groupByMonth(shownEvents(EVENTS, '', []));
-  expect(groups.map((y) => [y.year, y.months.map((m) => [m.month, titles(m.list)])])).toEqual([
-    [
-      '2026',
-      [
-        ['2026-02', ['Trip to Porto']],
-        ['2026-01', ['Flu', 'New job']],
-      ],
-    ],
-    ['2025', [['2025-11', ['Moved to Lisbon']]]],
+  expect(groups.map((m) => [m.month, titles(m.list)])).toEqual([
+    ['2026-02', ['Trip to Porto']],
+    ['2026-01', ['Flu', 'New job']],
+    ['2025-11', ['Moved to Lisbon']],
   ]);
-});
-
-test("a month's numbers start no earlier than the tracker and end no later than today", () => {
-  expect(monthSpan('2026-02', '2026-01-01', '2026-12-07')).toEqual(['2026-02-01', '2026-02-28']);
-  expect(monthSpan('2026-01', '2026-01-15', '2026-12-07')).toEqual(['2026-01-15', '2026-01-31']);
-  expect(monthSpan('2026-12', '2026-01-01', '2026-12-07')).toEqual(['2026-12-01', '2026-12-07']);
-  expect(monthSpan('2026-03', null, '2026-12-07')).toEqual(['2026-03-01', '2026-03-31']);
-  expect(monthBefore('2026-01')).toBe('2025-12');
 });

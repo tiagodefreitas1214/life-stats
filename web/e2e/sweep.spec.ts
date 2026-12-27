@@ -303,6 +303,21 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
   await seen('the name and colour of a category');
   await close();
 
+  // An event's form: a panel beside the events on a laptop, a sheet on anything narrower. And its menu.
+  await openView(page, 'timeline');
+  await page.getByRole('button', { name: 'New event' }).click();
+  await expect(dialog).toBeVisible();
+  await check(page, `${label}, a new event`, '.ev-panel, dialog.sheet[open]');
+  await dialog.getByRole('textbox', { name: 'What happened' }).fill('A walk');
+  await also?.('a new event');
+  await close(true);
+  await page
+    .getByRole('button', { name: /^Options for / })
+    .first()
+    .click();
+  await check(page, `${label}, an event's menu`, '.menu-items');
+  await page.keyboard.press('Escape');
+
   await page.getByRole('note').getByRole('button', { name: 'Start my own' }).click();
   await seen('Start my own', true);
   await answer(page, 'Cancel');
@@ -324,6 +339,11 @@ for (const mode of MODES) {
         await openView(page, view === 'stats' ? 'stats&range=3m' : view);
         await check(page, `${name}, ${mode}, ${width} px`, '#view-' + view);
         if (view === 'today') await openRows(page, `${mode}, ${width} px`);
+        if (view === 'timeline') {
+          await page.getByRole('button', { name: 'Search events' }).click();
+          await page.locator('button.ev-strip').first().click();
+          await check(page, `the search and a month's numbers, ${mode}, ${width} px`, '#view-timeline');
+        }
         if (view === 'settings') {
           await page.getByRole('button', { name: 'New list' }).click();
           await expect(page.getByRole('form', { name: 'New list' })).toBeVisible();
