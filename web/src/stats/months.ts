@@ -2,12 +2,14 @@
 // whatever range is picked above. A metric with a goal says how each month went, in the state its card has for that
 // month; one without fills each cell like water, as high as its days were in the metric's own range.
 import { dataStartDay, groupedDefs, readingsIn, today } from '../data';
-import { locale, t } from '../i18n';
+import { t } from '../i18n';
 import { goalOn, versionOn, type MetricDef } from '../metrics/defs';
 import { goalKind, goalValue, judgedOver, meets } from '../metrics/goals';
 import { nothingLoggedIn } from '../missing/days';
 import type { Day, MetricGoalRow } from '../model/types';
 import {
+  askedPer,
+  askedWhole,
   dayValues,
   goalSummary,
   isByWeek,
@@ -24,7 +26,8 @@ import {
   type Stat,
   type Status,
 } from '../stats';
-import { addDays, capital, fmt, fmt1, isHM, lastOfMonth, monthName, numShort, numText, plural } from '../util';
+import { addDays, capital, fmt, isHM, lastOfMonth, monthName, numberFormat, plural } from '../util';
+import { figureBeside, numBeside, readsMet, shortBeside, type Asked } from './apart';
 import { goalSaid, headlineOf } from './headline';
 import type { CardWords } from './label';
 import { monthRange, shownRange } from './range';
@@ -148,23 +151,38 @@ export function figureIn(stat: Stat, figure: Figure, goal: GoalSummary | null, t
   if (value === null) return null;
   if (figure === 'average' || figure === 'month') return value;
   if (shown.summary === 'total') return rateOf(value, counted, figure === 'week');
-  return figure === 'daysAWeek' ? Math.round((value / counted) * 70) / 10 : value / counted;
+  return figure === 'daysAWeek' ? (value / counted) * 7 : value / counted;
 }
 
 /** "83%", as everywhere in the app, in Spanish too: a cell has no room for a space. */
 const share = (n: number): string => Math.round(n * 100) + '%';
 
-/** "1.23M": a cell has no room for more. Its label has the number itself. */
-export const shortened = (n: number): string =>
-  new Intl.NumberFormat(locale(), { notation: 'compact', maximumSignificantDigits: 3 }).format(n);
+/** "1.23M": a cell has no room for more, unless that reads as the other result. Its label has the number itself. */
+export function shortened(n: number, asked: Asked | null = null): string {
+  const figures = [3, 4, 5, 6, 7, 8, 9].find((d) => !asked || readsMet(asked, Number(n.toPrecision(d))) === asked.met);
+  return numberFormat('compact ' + (figures ?? 3), {
+    notation: 'compact',
+    maximumSignificantDigits: figures ?? 3,
+  }).format(n);
+}
 
-function figureText(s: Shown, figure: Figure, n: number, other: boolean, of: number | null): string {
+/** What the number of a month is read against: the goal's own for a day, a week or that month (stats/apart.ts). */
+function askedFigure(s: Shown, figure: Figure, how: GoalSummary | null, n: number): Asked | null {
+  if (figure === 'average' || figure === 'day') return askedPer(s, how, 'day', n);
+  if (figure === 'week' || figure === 'daysAWeek') return askedPer(s, how, 'week', n);
+  return figure === 'month' ? askedWhole(s, how, n) : null;
+}
+
+function figureText(cell: Pick<MonthCell, 's' | 'figure' | 'asked'>, n: number, other: boolean, of: number | null) {
+  const { s, figure, asked } = cell;
   if (figure === 'share') return share(n);
   if (figure === 'asked') return t('months.asked', { done: n, of });
   if (figure === 'times') return plural(n, 'time');
-  if (figure === 'slips' || figure === 'daysAWeek' || (figure === 'month' && s.summary === 'yes')) return fmt1(n);
-  if (isHM(s.version)) return numShort(s.version, n);
-  const digits = Math.abs(n) >= MONTHS.long ? shortened(n) : figure === 'average' ? fmt(n) : fmt1(n);
+  if (figure === 'slips' || figure === 'daysAWeek' || (figure === 'month' && s.summary === 'yes'))
+    return figureBeside(n, asked, 1);
+  if (isHM(s.version)) return shortBeside(s.version, n, asked);
+  const digits =
+    Math.abs(n) >= MONTHS.long ? shortened(n, asked) : figureBeside(n, asked, figure === 'average' ? 2 : 1);
   // Measured in another unit then than at the end of the year: the row's words are not about it.
   return other && s.version.unit ? digits + ' ' + s.version.unit : digits;
 }
@@ -176,6 +194,8 @@ export interface MonthCell {
   figure: Figure;
   /** Its number, and as it is written; null and '' with nothing logged. */
   n: number | null;
+  /** What it is read against. */
+  asked: Asked | null;
   text: string;
   /** The same for a phone, where it is shorter there: "6/13"; null where it isn't. */
   short: string | null;
@@ -229,11 +249,14 @@ export function monthRow(def: MetricDef, year: number, months: readonly MonthHea
     const judged = how !== null && how.status !== 'neutral' && how.status !== 'empty';
     const n = figureIn(stat, own, how, () => timesIn(def, month.first, to)) ?? (judged && own !== 'asked' ? 0 : null);
     const of = how?.days?.of ?? null;
-    const text = n === null ? '' : figureText(then, own, n, then.version.unit !== s.version.unit, of);
+    const asked = n === null ? null : askedFigure(then, own, how, n);
+    const other = then.version.unit !== s.version.unit;
+    const text = n === null ? '' : figureText({ s: then, figure: own, asked }, n, other, of);
     const short = own === 'asked' && n !== null ? n + '/' + of : null;
     const status: Status = judged ? how.status : n === null ? 'empty' : 'neutral';
     const side = how?.side ?? 'below';
-    const cell: MonthCell = { month, s: then, figure: own, n, text, short, status, side, water: null, says: '' };
+    const at = { month, s: then, figure: own, n, asked, text, short, status, side };
+    const cell: MonthCell = { ...at, water: null, says: '' };
     cell.says = saysOf(cell, stat);
     return cell;
   });
@@ -242,10 +265,10 @@ export function monthRow(def: MetricDef, year: number, months: readonly MonthHea
 }
 
 /** The number of a cell with its words, where it isn't the figure of the month itself. */
-function detailsOf({ s, figure, n, text }: MonthCell): string[] {
+function detailsOf({ s, figure, n, asked, text }: MonthCell): string[] {
   const out: string[] = [];
-  if (n !== null && figure === 'day') out.push(t('stat.perDay', { v: numText(s.version, n) }));
-  if (n !== null && figure === 'week') out.push(t('stat.perWeek', { v: numText(s.version, n) }));
+  if (n !== null && figure === 'day') out.push(t('stat.perDay', { v: numBeside(s.version, n, asked) }));
+  if (n !== null && figure === 'week') out.push(t('stat.perWeek', { v: numBeside(s.version, n, asked, 1) }));
   if (n !== null && figure === 'daysAWeek') out.push(t('months.daysAWeek', { v: text }));
   if (n !== null && figure === 'share') out.push(t('months.shareOfDays', { share: text }));
   // A yes or no has its days done already.

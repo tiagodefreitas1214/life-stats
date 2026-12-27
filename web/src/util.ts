@@ -93,6 +93,15 @@ export const fmt = (v: number, digits = 2): string => {
     : numberFormat(digits + ' decimals', { maximumFractionDigits: digits, useGrouping: false }).format(r);
 };
 export const fmt1 = (v: number): string => fmt(Math.round(v * 10) / 10);
+/** With as many decimals as it is given, from 1,000 on too: "1,199.6". */
+export const fmtTo = (v: number, digits: number): string => {
+  const r = Math.round(v * 10 ** digits) / 10 ** digits + 0;
+  const useGrouping = Math.abs(r) >= 1000;
+  return numberFormat(digits + ' to' + (useGrouping ? ' grouped' : ''), {
+    maximumFractionDigits: digits,
+    useGrouping,
+  }).format(r);
+};
 /**
  * Exactly `digits` decimals, zeros kept ("7.00", "7,25"), never grouped: for a number that changes while it is
  * dragged, whose width must not change with it, as `fmt` would (7, 7.25, 7.5).

@@ -2293,13 +2293,31 @@ details[open] > .fold .ui-icon {
   height: 0;
 }
 
-/* a year of a yes or no: twelve circles in two rows, or three on a phone, each with its number and its month's letter */
+/* a year of a yes or no: twelve circles in two rows, or three on a phone, each with its number and its month's letter.
+   Its place is as high as those need, and beside a taller card three rows may make them larger (YearCard.tsx). */
 .yearcard {
+  --rows: 2;
+  --gap: 8px;
+  display: grid;
+  max-width: 420px;
+}
+/* Its own place, so the label over it is still placed in the card. */
+.yc-place {
+  position: relative;
+}
+.yc-place::before {
+  content: '';
+  display: block;
+  box-sizing: content-box;
+  height: calc(var(--rows) * (3px + 1.1 * 11px * var(--text-scale)) + (var(--rows) - 1) * var(--gap));
+  padding-top: 33.334%;
+}
+.yc-rows {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
-  gap: 8px;
-  max-width: 420px;
 }
 .yc-row {
   display: grid;
@@ -2330,7 +2348,11 @@ details[open] > .fold .ui-icon {
 }
 @media (max-width: 640px) {
   .yearcard {
-    gap: 5px;
+    --rows: 3;
+    --gap: 5px;
+  }
+  .yc-place::before {
+    padding-top: 75%;
   }
   .yc-row > b {
     font-size: calc(11px * var(--text-scale));

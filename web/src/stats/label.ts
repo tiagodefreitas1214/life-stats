@@ -2,12 +2,11 @@
 // with the mouse"): which day, week or month it is, its value, its dates, and how the goal went. Worked out only for
 // the place that is pointed at.
 import type { Piece } from '../editor/entries';
-import { today } from '../data';
 import { t } from '../i18n';
 import { goalOn } from '../metrics/defs';
 import { judgedOver } from '../metrics/goals';
 import type { Day } from '../model/types';
-import { goalSummary, valueText, type Shown } from '../stats';
+import { askedPer, goalSummary, valueText, type GoalSummary, type Shown } from '../stats';
 import type { AmountGran, Amounts } from './amounts';
 import { capsuleValue, partsText, placeTitle, soFarAt, weekDates } from './amountWords';
 import type { PlacedDot } from './dots';
@@ -22,23 +21,34 @@ export interface CardWords {
   goal: GoalSaid | null;
 }
 
-/** How the goal went in a week, a month or a year: in its own numbers, or the word alone where it is the goal's own. */
-function goalOver(s: Shown, gran: AmountGran, first: Day, last: Day): GoalSaid | null {
-  const goal = goalOn(s.def, last < today() ? last : today());
-  const how = goal && goal.direction !== 'none' && goalSummary(s, first, last);
+/** What the goal of a week, a month or a year has of it; null without one, and for "none at all", which has its slips. */
+function summaryOver(s: Shown, first: Day, last: Day): GoalSummary | null {
+  const how = goalSummary(s, first, last);
+  return how?.goal.direction === 'none' ? null : how;
+}
+
+/** How it went: in its own numbers, or the word alone where it is the goal's own week, month or year. */
+function goalOver(s: Shown, gran: AmountGran, how: GoalSummary | null, last: Day): GoalSaid | null {
   if (!how) return null;
-  const own = goal.every_days === null && judgedOver(goal) === gran;
+  const own = how.goal.every_days === null && judgedOver(how.goal) === gran;
   const said = goalSaid(s, { ...how, text: how.brief }, last);
   return own && !how.open ? (said.mark ? { ...said, how: '', said: false } : null) : said;
 }
 
 /** A week, a month or a year, with what it comes to in words. */
-export function spanLabel(s: Shown, gran: AmountGran, first: Day, last: Day, value: string): CardWords {
+export function spanLabel(
+  s: Shown,
+  gran: AmountGran,
+  first: Day,
+  last: Day,
+  value: string | ((how: GoalSummary | null) => string),
+): CardWords {
+  const how = summaryOver(s, first, last);
   return {
     title: placeTitle(gran, first),
-    value: { text: value },
+    value: { text: typeof value === 'string' ? value : value(how) },
     lines: gran === 'week' ? [weekDates(first)] : [],
-    goal: goalOver(s, gran, first, last),
+    goal: goalOver(s, gran, how, last),
   };
 }
 
@@ -96,6 +106,7 @@ export function loggingLabel(d: PlacedDot, gran: AmountGran): CardWords {
 /** A place of a line: a day, or the average of a week or a month. */
 export function averageLabel(s: Shown, gran: AmountGran, first: Day, last: Day, value: number): CardWords {
   if (gran === 'day') return dayLabel(s, first);
-  const words = spanLabel(s, gran, first, last, valueText(s, value, 'day'));
-  return { ...words, value: { text: t('stat.average', { v: words.value.text }) } };
+  const said = (how: GoalSummary | null) =>
+    t('stat.average', { v: valueText(s, value, 'day', askedPer(s, how, 'day', value)) });
+  return spanLabel(s, gran, first, last, said);
 }

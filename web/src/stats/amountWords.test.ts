@@ -101,6 +101,21 @@ describe('when it was met, or what is left', () => {
     expect(said(metric(log), rangeOf('week'))).toBe('');
   });
 
+  test('is said only beside “So far”: never beside “Each month” on a phone, and of a week only what is left', () => {
+    const turn = (s: Shown, range: RangeChoice, room: 'phone' | 'wide') => amountDrawing(s, rangeOf(range), room)!.turn;
+    const year = metric(every('2026-01-01', TODAY, 1), WEEKLY);
+    expect([turn(year, 'year', 'wide'), turn(year, 'year', 'phone')]).toEqual(['met in September', '']);
+    const short = metric(every('2026-12-01', '2026-12-10', 1), WEEKLY);
+    expect([turn(short, 'month', 'wide'), turn(short, 'month', 'phone')]).toEqual(['10 h to go in 8 days', '']);
+    const met = metric({ '2026-12-21': 3, '2026-12-22': 2.5, '2026-12-23': 1 }, WEEKLY);
+    expect(turn(met, 'week', 'wide')).toBe('');
+    expect(turn(metric({ '2026-12-21': 3 }, WEEKLY), 'week', 'wide')).toBe('2 h to go in 4 days');
+  });
+
+  test('what is left is never “0”, however little', () => {
+    expect(said(metric({ '2026-12-21': 4.996 }, WEEKLY), rangeOf('week'))).toBe('0.004 h to go in 4 days');
+  });
+
   test('a day paused later in the month isn’t one of the days left', () => {
     const m = new TestMetric({ name: 'Study', summary: 'total' });
     const v = m.version('2026-01-01', { type: 'number', unit: 'h', when_blank: 'blank' });

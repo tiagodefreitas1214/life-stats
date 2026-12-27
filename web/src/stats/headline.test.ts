@@ -2,7 +2,7 @@
 // did, never said twice.
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { Day } from '../model/types';
-import { shownOf, statusWord, type Shown } from '../stats';
+import { shownOf, statusIcon, statusWord, type Shown } from '../stats';
 import { fakeToday } from '../testing/clock';
 import { defOf, seedMetrics, seedStore } from '../testing/fixtures';
 import { loggedOn, TestMetric, typed } from '../testing/metric';
@@ -134,9 +134,14 @@ describe('"none at all"', () => {
     expect(head(smoke(['2026-12-02']), NOVEMBER)).toMatchObject({ figure: 'No slips', rest: '' });
   });
 
-  test('a slip it was already over: the word and the sign agree with the card', () => {
-    const h = head(smoke(['2026-12-02'], 1), THIS_MONTH);
-    expect(statusWord(h.goal!.mark!.status, h.goal!.mark!.open, h.goal!.mark!.side)).toBeTruthy();
-    expect(h.goal!.mark!.status).toBe('low');
+  test('the slips that broke it are said once, by the goal, with the sign of too much', () => {
+    const h = head(smoke(['2026-12-02', '2026-12-04']), THIS_MONTH);
+    expect(h.goal).toMatchObject({ how: '2 slips', said: true, mark: { status: 'low', side: 'slip' } });
+    expect(statusIcon(h.goal!.mark!.status, false, h.goal!.mark!.side)).toBe('circle-exclamation-point');
+    expect(h.sub).toMatch(/^best \d+ days$/);
+    // Of a month that is over they are its number already.
+    const over = head(smoke(['2026-11-25', '2026-11-26']), NOVEMBER);
+    expect([over.figure, over.rest, over.goal!.how]).toEqual(['2', 'slips', '']);
+    expect(statusWord(over.goal!.mark!.status, false, over.goal!.mark!.side)).toBe('Goal not met');
   });
 });

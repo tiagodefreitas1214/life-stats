@@ -13,7 +13,6 @@ import {
   dateSpan,
   daysInclusive,
   fmt,
-  fmt1,
   fmtClock,
   fmtDate,
   isHM,
@@ -27,6 +26,7 @@ import {
   weekStartOf,
 } from '../util';
 import type { AmountGran, Amounts, Capsule, SoFar, Turn } from './amounts';
+import { askedBy, askedOne, bothBeside, figureBeside, hoursBeside, numBeside, type Asked } from './apart';
 
 /** With its year only where it isn't this one. */
 const withYear = (day: Day) => (day.slice(0, 4) === today().slice(0, 4) ? {} : ({ year: 'numeric' } as const));
@@ -47,20 +47,26 @@ export const weekDates = (first: Day): string =>
   dateSpan(weekStartOf(first), addDays(weekStartOf(first), 6), { day: 'numeric', month: 'short', ...withYear(first) });
 
 /** What adds up, in words: "20.5 h", "62 times" for an amount with no unit, "4 days" for a yes or no. */
-export function amountText(s: Shown, v: number): string {
+export function amountText(s: Shown, v: number, asked: Asked | null = null): string {
   if (s.summary !== 'total') return plural(v, 'day');
   const { version } = s;
-  return isHM(version) || version.unit ? numText(version, v) : t('value.amount', { v: fmt(v), unit: t('axis.times') });
+  return isHM(version) || version.unit
+    ? numBeside(version, v, asked)
+    : t('value.amount', { v: figureBeside(v, asked, 2), unit: t('axis.times') });
 }
+
+/** What a capsule is read against: its own line. */
+export const askedOnLine = (v: number, line: GoalLine | null | undefined): Asked | null =>
+  !line ? null : line.high !== null ? askedBy(v, line.goal, line.high) : askedOne(v, line.goal, line.lower);
 
 /** What a week, a month or a year comes to: "20.5 h", "2 cups a day on average", "4 days", "1 slip". */
 export function capsuleValue(s: Shown, { capsules, each }: Amounts, i: number): string {
-  const { value, last } = capsules[i]!;
+  const { value, last, line } = capsules[i]!;
   if (value === null) return t('stat.nothingLogged');
   const now = today();
   if (s.summary !== 'total' && goalOn(s.def, last < now ? last : now)?.direction === 'none')
     return value ? t('goal.slips', { count: value }) : t('goal.noSlips');
-  const v = amountText(s, Math.round(value * 100) / 100);
+  const v = amountText(s, value, askedOnLine(value, line));
   return each === 'average' ? t('amounts.aDay', { v }) : v;
 }
 
@@ -77,8 +83,8 @@ export function soFarAt(s: Shown, { points, line }: SoFar, last: Day): string {
   const point = points.filter((p) => p.last <= last && p.total !== null).at(-1);
   if (!point) return '';
   if (!line) return t('amounts.soFarAt', { v: numText(s.version, point.total!) });
-  const v = isHM(s.version) ? s.version : { ...s.version, unit: null };
-  return t('amounts.soFarOf', { v: numText(v, point.total!), of: numText(s.version, line.goal) });
+  const { bare, of } = bothBeside(s.version, point.total!, line.goal, line.lower, null);
+  return t('amounts.soFarOf', { v: bare, of });
 }
 
 /** What each capsule is: "Each week", or "Average a day, by week". */
@@ -133,14 +139,29 @@ export function turnWords(s: Shown, turn: Turn | null, inWeek: boolean): string 
   const days = turn.days ? { days: plural(turn.days, 'day') } : null;
   if (turn.limit && turn.value < 1e-9) return days ? t('amounts.noneLeftFor', days) : t('amounts.noneLeft');
   // What is left of a limit is said short, as the page's headline has the unit already.
-  const v = numText(turn.limit ? { ...s.version, unit: null } : s.version, Math.round(turn.value * 100) / 100);
+  // However little it is, it isn't "0".
+  const v = numBeside(turn.limit ? { ...s.version, unit: null } : s.version, turn.value, askedOne(turn.value, 0, true));
   if (turn.limit) return days ? t('amounts.leftFor', { v, ...days }) : t('amounts.left', { v });
   return days ? t('amounts.toGoIn', { v, ...days }) : t('amounts.toGo', { v });
 }
 
+/**
+ * The words beside a chart's title. "met in August" is about the total of the whole range, so it is said only beside
+ * "So far", which draws it. A week has no "So far": there only what is left of it is said.
+ */
+export const turnSaid = (s: Shown, { turn, soFar }: Pick<Amounts, 'turn' | 'soFar'>, inWeek: boolean): string =>
+  soFar || (inWeek && turn?.kind === 'left') ? turnWords(s, turn, inWeek) : '';
+
+/** What is over a capsule: its value, and its line where it has one. */
+type Over = Pick<Capsule, 'value'> & Partial<Pick<Capsule, 'line'>>;
+
 /** The value over each capsule, short: "1.5", "3:45". Either all of them fit in `room` letters or none is written. */
-export function valuesOver(s: Shown, capsules: readonly Pick<Capsule, 'value'>[], room: number): string[] | null {
-  const words = capsules.map(({ value }) => (value === null ? '' : isHM(s.version) ? fmtClock(value) : fmt1(value)));
+export function valuesOver(s: Shown, capsules: readonly Over[], room: number): string[] | null {
+  const words = capsules.map(({ value, line }) => {
+    if (value === null) return '';
+    const asked = askedOnLine(value, line);
+    return isHM(s.version) ? fmtClock(hoursBeside(value, asked)) : figureBeside(value, asked, 1);
+  });
   // A point, a comma and a colon take half a letter.
   return words.every((w) => w.length - (w.match(/[.,:]/g)?.length ?? 0) / 2 <= room) ? words : null;
 }

@@ -14,7 +14,7 @@ import type { Mark } from './read';
 export interface GoalSaid {
   text: string;
   how: string;
-  /** `how` starts with the word itself ("Goal met in 3 of 3 weeks"), so only the sign goes before it. */
+  /** `how` says the word itself ("Goal met in 3 of 3 weeks", "2 slips"), so only the sign goes before it. */
   said: boolean;
   mark: Mark | null;
 }
@@ -49,9 +49,11 @@ export function headlineOf(s: Shown, range: RangeShown, prev: Previous | null): 
   const said = goal && goalSaid(s, goal, to);
   const ring = goal && cardRing(s, goal, to);
   if (goal?.goal.direction === 'none') {
-    // Its slips are already under the number.
-    const at = withoutSlips(s, range);
-    return { ...at, about: withWhen(when, at.sub), change: null, goal: said && { ...said, how: '' }, ring };
+    // Slips that broke it are the goal's own words, with its sign: "! 2 slips". Any others are under the number.
+    const told = goal.status === 'low' && to >= today();
+    const at = withoutSlips(s, range, !told);
+    const how = told ? { how: goal.brief, said: true } : { how: '' };
+    return { ...at, about: withWhen(when, at.sub), change: null, goal: said && { ...said, ...how }, ring };
   }
   // Two picked dates say a day's average, as their goal is worked out by days too.
   const long = !isPicked(range) && daysInclusive(range.first, range.last) >= 14;
@@ -74,7 +76,11 @@ const withWhen = (when: string, sub: string): string => (sub ? when + ' · ' + s
  * "None at all": up to today, the days since the last slip, or since it began; in the past, the slips of those days.
  * The best is the longest streak by its own rule, where one slip alone doesn't break it (metrics/slips.ts).
  */
-function withoutSlips(s: Shown, { from, to }: RangeShown): Pick<Headline, 'figure' | 'rest' | 'sub'> {
+function withoutSlips(
+  s: Shown,
+  { from, to }: RangeShown,
+  withCount: boolean,
+): Pick<Headline, 'figure' | 'rest' | 'sub'> {
   const slips = judgedOf(s.def).slips;
   const count = slips?.slips.filter((d) => d >= from && d <= to).length ?? 0;
   const inRange = count ? t('goal.slips', { count }) : t('goal.noSlips');
@@ -83,10 +89,10 @@ function withoutSlips(s: Shown, { from, to }: RangeShown): Pick<Headline, 'figur
     return { figure, rest, sub: '' };
   }
   const since = slips?.daysSinceSlip ?? slips?.current?.count ?? 0;
-  const best = slips?.best ? ' · ' + t('headline.best', { days: plural(slips.best.count, 'day') }) : '';
+  const best = slips?.best ? [t('headline.best', { days: plural(slips.best.count, 'day') })] : [];
   return {
     figure: plural(since, 'day'),
     rest: t(slips?.lastSlip ? 'headline.sinceSlip' : 'headline.without'),
-    sub: inRange + best,
+    sub: [...(withCount ? [inRange] : []), ...best].join(' · '),
   };
 }

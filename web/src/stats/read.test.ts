@@ -2,7 +2,7 @@
 // Timeline. A week's result is always the goal's own, whatever the line shows.
 import { beforeEach, describe, expect, test } from 'vitest';
 import { readingOn } from '../data';
-import { shownOf, statOf, statusWord, type Shown } from '../stats';
+import { shownOf, statOf, statusWord, type Shown, type Side } from '../stats';
 import { fakeToday } from '../testing/clock';
 import { ANGER_FACES, defOf, logged, seedMetrics, seedStore, versionOf, wordlessLevels } from '../testing/fixtures';
 import { metricId } from '../testing/local';
@@ -14,7 +14,7 @@ import { mainSeries, type LineSeries } from './series';
 
 const TODAY = '2026-12-08'; // a Tuesday
 const shown = (key: string): Shown => shownOf(defOf(key), TODAY)!;
-const word = (m: { status: Parameters<typeof statusWord>[0]; open: boolean; side: 'below' | 'over' | 'off' }) =>
+const word = (m: { status: Parameters<typeof statusWord>[0]; open: boolean; side: Side }) =>
   statusWord(m.status, m.open, m.side);
 
 /** A place's words: its value and result, then each line with its own. */

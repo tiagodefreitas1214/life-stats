@@ -640,7 +640,7 @@ The same on the cards and, larger and with axes, in the main chart.
 ### The goal or limit on the chart
 
 - **A line of dots at what is asked,** with its words (“goal 20 h”, “limit 2 a day”), wherever the drawing has the goal’s own scale: a goal for each day on the daily capsules, one by week on the weekly ones, “So far” at what the whole month or year asks, and “Each month” at what each month asks.
-- **Where the scale isn’t the goal’s, there is no line,** only words: “6 of 5 h, met on Friday”. A single day of a weekly goal is never good or bad.
+- **Where the scale isn’t the goal’s, there is no line,** only words: “6 of 5 h”. A single day of a weekly goal is never good or bad. (“Met on Friday” stood there too: a week has no “So far”, so it isn’t said, 27 Dec.)
 - **Weekly capsules with a goal or limit for each day** show the average per day, with the user’s own number as the line. A daily limit is never added up over a week.
 - **What is asked** comes only from `metrics/total.ts` (ADR 0022).
 - **It always agrees.** In a finished range, “So far” ends at or past the line exactly when the app says that the goal is met, or that the limit was passed. Where it can’t, there is no line and the words say it. The list is in `docs/plans/redesign.md`.

@@ -249,11 +249,9 @@ test('an average is kept apart on each side of a unit of another size; the chart
 });
 
 test('a goal that is missed says which way: a limit passed was never "not reached"', () => {
-  expect((['below', 'over', 'off'] as const).map((side) => statusWord('missed', false, side))).toEqual([
-    'Not reached',
-    'Past the limit',
-    'Goal not met',
-  ]);
+  expect(
+    (['below', 'over', 'slip', 'outside', 'off'] as const).map((side) => statusWord('missed', false, side)),
+  ).toEqual(['Not reached', 'Past the limit', 'Goal not met', 'Goal not met', 'Goal not met']);
   expect(statusIcon('missed', false, 'below')).toBe('minus');
   // Going on, or met: the side says nothing.
   expect(statusWord('missed', true, 'over')).toBe(statusWord('missed', true, 'below'));
@@ -269,6 +267,19 @@ test('a limit that was passed has its own sign, never an arrow down, however far
     // While its period is still running it is in progress, whichever way it goes.
     expect(statusIcon(status, true, 'over'), status).toBe('hourglass');
   }
+});
+
+test('a slip has the sign of a limit passed, "stay between" a dash, and an arrow down is only for what is missing', () => {
+  const signs = (['low', 'missed'] as const).map((status) =>
+    (['below', 'over', 'slip', 'outside', 'off'] as const).map((side) => statusIcon(status, false, side)),
+  );
+  const past = 'circle-exclamation-point';
+  expect(signs).toEqual([
+    ['arrow-down', past, past, 'minus', 'arrow-down'],
+    ['minus', past, past, 'minus', 'minus'],
+  ]);
+  // Met is met, whatever was asked.
+  for (const side of ['slip', 'outside'] as const) expect(statusIcon('ok', false, side)).toBe('circle-check');
 });
 
 test('a range is split into its weeks or months once, whichever card asks, and each of its days is in one of them', () => {
