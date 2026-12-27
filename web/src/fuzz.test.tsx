@@ -12,7 +12,8 @@ import { chooseLag, pickPair } from './correlations/selection';
 import { CardBoundary } from './components/CardBoundary';
 import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped } from './data';
 import { effectsOf } from './editor/effects';
-import { draftOfForm, formOfDraft, GOALS_OF } from './editor/form';
+import { draftOfForm, formOfDraft } from './editor/form';
+import { cardsOf, countingsOf } from './editor/goalForm';
 import { exampleText, goalLine, previewEdit, statsLine } from './editor/preview';
 import { TryRow } from './editor/TryRow';
 import { seeded } from './demo/random';
@@ -537,7 +538,11 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
       expect(statsLine(def, metricLog(def.metric.id), TODAY)).not.toBe('');
       expect(goalLine(def, TODAY)).not.toBe('');
       const v = versionOn(def, TODAY);
-      if (v) for (const kind of GOALS_OF[v.type]) expect(exampleText(kind, def, TODAY)).not.toBe('');
+      for (const goal of v ? cardsOf(v.type) : []) {
+        for (const counting of countingsOf({ answer: v!.type, goal })) {
+          expect(exampleText(counting === 'day' ? goal : counting, def, TODAY)).not.toBe('');
+        }
+      }
     }
     render(<Metrics />);
   });

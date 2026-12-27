@@ -591,13 +591,15 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
 
 - A goal fills in "which way is good" only while it says "neither", or while a goal of this session filled it in.
   It never changes a way the user chose or that the metric already had.
-- A new kind of goal starts at the limit "which way is good" says: "lower" starts at "at most". A limit that says the
-  other way gets a question on screen 3: change "which way is good", or keep it.
+- A goal that says the other way than the one the user chose gets a question on screen 3: change "which way is good", or
+  keep it. The card says "at least" or "at most" (S3b.8a). In a number of days, what makes a day count starts as the good
+  days for "Get to" and the bad ones for "Stay under".
 - A goal fills in "total or average" only for a new metric whose user hasn't chosen it. Otherwise a total or average
   goal that says the other summary gets a question on screen 3.
-- When the kind of goal or its period changes what its numbers mean, the goal, upper goal and ideal are cleared:
-  reach, stay under, stay between and an average count a value a day; a total counts the whole period; a number of
-  days counts its ideal in days of the period. Removing the goal and putting the same kind back keeps them.
+- When the card, the way of counting or the period changes what a number means, the box starts empty, and going back finds
+  what was typed (27 Dec 2026, S3b.8a; before, it was cleared). Each day, an average, a day that counts and "Stay between"
+  count a value a day; a total counts the whole period; a number of days counts its ideal in days of the period. An ideal
+  also goes with its card.
 - "What changes", right under the preview, lists every field that will differ, before → after, then the sentences.
 - Screen 2 has a still drawing for each answer. The picked one's details open in one card under the four, and under it is
   the Log's own row, to try (27 Dec 2026, S3b.7; before, each answer had its control to try from the start).

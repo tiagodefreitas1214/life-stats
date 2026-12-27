@@ -15,7 +15,6 @@ import { defOf, seedStore } from '../testing/fixtures';
 import {
   ANSWERS,
   betterConflict,
-  betterOf,
   blankChoices,
   blankDay,
   controlQuestion,
@@ -26,19 +25,18 @@ import {
   formOfDraft,
   formOfNew,
   formOfTemplate,
-  GOALS_OF,
   isBlankDayChosen,
   liveLevels,
   newForm,
   pickControl,
   screenOf,
   summaryConflict,
-  typed,
   withChange,
   type AnswerKind,
   type Form,
-  type GoalKind,
 } from './form';
+import { betterOf, cardsOf, countingsOf } from './goalForm';
+import { typed } from './numbers';
 import { previewOf } from './preview';
 
 const TODAY = '2026-12-08';
@@ -119,50 +117,56 @@ describe('each answer starts as the spec says', () => {
   });
 });
 
+/** Every goal an answer offers: each card, counted each way it can be. */
+const wants = (answer: AnswerKind): Pick<Form, 'goal' | 'counting'>[] =>
+  cardsOf(answer).flatMap((goal) => countingsOf({ answer, goal }).map((counting) => ({ goal, counting })));
+
 describe('every goal each answer offers makes a metric the validator accepts', () => {
-  /** A goal of a kind with its numbers filled in, as a person would on screen 3. */
-  const withGoal = (answer: AnswerKind, goal: GoalKind, patch: Partial<Form> = {}) =>
+  /** A goal with its numbers filled in, as a person would on the Goal step. */
+  const withGoal = (answer: AnswerKind, patch: Partial<Form>) =>
     picked(answer, {
       unit: 'min',
       max: answer === 'number' ? '120' : '',
-      goal,
       target: '6',
       targetHigh: '8',
       ...patch,
     });
 
-  const cases = ANSWERS.flatMap((answer) => GOALS_OF[answer].map((goal) => [answer, goal] as const));
-  test.each(cases)('%s with "%s"', (answer, goal) => {
-    const preview = previewOf(draftOf(withGoal(answer, goal)), TODAY);
+  const cases = ANSWERS.flatMap((answer) => wants(answer).map((want) => ({ answer, ...want })));
+  test.each(cases)('$answer: "$goal", counted $counting', ({ answer, ...want }) => {
+    const preview = previewOf(draftOf(withGoal(answer, want)), TODAY);
     expect(preview.issues).toEqual([]);
     expect(preview.def?.goals).toHaveLength(1);
   });
 
-  test('the answers offer the goals of the spec’s table', () => {
-    expect(GOALS_OF.bool).toEqual(['days', 'none']);
-    expect(GOALS_OF.scale).not.toContain('total');
-    expect(GOALS_OF.scale).not.toContain('none');
-    expect(GOALS_OF.level).toEqual(['under', 'days', 'none']);
-    expect(GOALS_OF.number).toHaveLength(7);
+  test('each answer offers the cards and the ways of counting of the rule', () => {
+    const offered = (answer: AnswerKind) =>
+      Object.fromEntries(cardsOf(answer).map((goal) => [goal, countingsOf({ answer, goal })]));
+    const all = ['day', 'total', 'average', 'days'];
+    expect(offered('bool')).toEqual({ reach: ['days'], under: ['days'], none: ['day'] });
+    expect(offered('number')).toEqual({ reach: all, under: all, between: ['day'], none: ['day'] });
+    const rating = ['day', 'average', 'days'];
+    expect(offered('scale')).toEqual({ reach: rating, under: rating, between: ['day'] });
+    expect(offered('level')).toEqual({ reach: ['days'], under: ['day', 'days'], none: ['day'] });
   });
 
   test('the columns of each kind', () => {
-    const goal = (answer: AnswerKind, kind: GoalKind, patch: Partial<Form> = {}) =>
-      draftOf(withGoal(answer, kind, patch)).goal;
-    expect(goal('number', 'reach', { ideal: '9' })).toMatchObject({
+    const goal = (answer: AnswerKind, patch: Partial<Form>) => draftOf(withGoal(answer, patch)).goal;
+    expect(goal('number', { goal: 'reach', ideal: '9' })).toMatchObject({
       measure: 'day',
       direction: 'at_least',
       target: 6,
       ideal: 9,
       period: 'day',
     });
-    expect(goal('number', 'between')).toMatchObject({ direction: 'between', target: 6, target_high: 8 });
-    expect(goal('number', 'total', { limit: 'at_least', period: 'month' })).toMatchObject({
+    expect(goal('number', { goal: 'between' })).toMatchObject({ direction: 'between', target: 6, target_high: 8 });
+    expect(goal('number', { goal: 'reach', counting: 'total', period: 'month' })).toMatchObject({
       measure: 'total',
       direction: 'at_least',
       period: 'month',
     });
-    expect(goal('number', 'days', { condition: 'at_most', daysCount: '2', limit: 'at_most' })).toMatchObject({
+    const fewDays = { goal: 'under', counting: 'days', condition: 'at_most', daysCount: '2' } as const;
+    expect(goal('number', fewDays)).toMatchObject({
       measure: 'day',
       direction: 'at_most',
       target: 6,
@@ -170,15 +174,20 @@ describe('every goal each answer offers makes a metric the validator accepts', (
       days_limit: 'at_most',
       period: 'week',
     });
-    expect(goal('bool', 'days')).toMatchObject({ target: 1, days_count: 3, days_limit: 'at_least', period: 'week' });
-    expect(goal('bool', 'days', { which: 'every_n', everyDays: '14' })).toMatchObject({
+    expect(goal('bool', { goal: 'reach' })).toMatchObject({
+      target: 1,
+      days_count: 3,
+      days_limit: 'at_least',
+      period: 'week',
+    });
+    expect(goal('bool', { goal: 'reach', which: 'every_n', everyDays: '14' })).toMatchObject({
       target: 1,
       days_count: null,
       every_days: 14,
       period: 'day',
     });
-    expect(goal('bool', 'days', { which: 'weekdays', weekdays: 1 | 4 | 16 })).toMatchObject({ weekdays: 21 });
-    expect(goal('level', 'none', { strict: true })).toMatchObject({ direction: 'none', target: null, strict: 1 });
+    expect(goal('bool', { goal: 'reach', which: 'weekdays', weekdays: 1 | 4 | 16 })).toMatchObject({ weekdays: 21 });
+    expect(goal('level', { goal: 'none', strict: true })).toMatchObject({ direction: 'none', target: null, strict: 1 });
     const levels = picked('level');
     expect(draftOf(withChange(levels, { goal: 'under' })).goal).toMatchObject({
       direction: 'at_most',
@@ -194,10 +203,12 @@ describe('what follows from a choice', () => {
     expect(better({ goal: 'under' })).toBe('lower');
     expect(better({ goal: 'between' })).toBe('neither');
     expect(better({ goal: 'none' })).toBe('lower');
-    expect(better({ goal: 'average', limit: 'at_most' })).toBe('lower');
-    expect(better({ goal: 'days', limit: 'at_least', condition: 'at_least' })).toBe('higher');
-    expect(better({ goal: 'days', limit: 'at_most', condition: 'at_least' })).toBe('lower');
-    expect(betterOf({ ...picked('bool'), goal: 'days', limit: 'at_most' })).toBe('lower');
+    expect(better({ goal: 'under', counting: 'average' })).toBe('lower');
+    expect(better({ goal: 'reach', counting: 'days', condition: 'at_least' })).toBe('higher');
+    expect(better({ goal: 'under', counting: 'days', condition: 'at_least' })).toBe('lower');
+    expect(better({ goal: 'reach', counting: 'days', condition: 'at_most' })).toBe('lower');
+    expect(better({ goal: 'under', counting: 'days', condition: 'at_most' })).toBe('higher');
+    expect(betterOf({ ...picked('bool'), goal: 'under' })).toBe('lower');
     expect(withChange(picked('number'), { goal: 'reach' }).better).toBe('higher');
     expect(withChange(picked('number'), { goal: null }).better).toBe('neither');
   });
@@ -211,19 +222,26 @@ describe('what follows from a choice', () => {
     expect(isBlankDayChosen(off)).toBe(false);
     expect(blankDay(withChange(off, { strict: true }))).toBe('blank');
     // Another goal gives back what the answer starts at, and what was picked by hand stays through all of it.
-    expect(blankDay(withChange(quit, { goal: 'days' }))).toBe('default');
-    expect(blankDay(withChange(withChange(off, { goal: 'days' }), { goal: 'none' }))).toBe('blank');
+    expect(blankDay(withChange(quit, { goal: 'reach' }))).toBe('default');
+    expect(blankDay(withChange(withChange(off, { goal: 'reach' }), { goal: 'none' }))).toBe('blank');
     expect(blankDay(picked('bool'))).toBe('default');
   });
 
-  test('an answer that doesn’t offer the goal drops it', () => {
-    expect(withChange(picked('number', { goal: 'total' }), { answer: 'scale' }).goal).toBeNull();
-    expect(withChange(picked('number', { goal: 'days' }), { answer: 'bool' }).goal).toBe('days');
+  test('an answer that can’t have the goal leaves it behind, and finds it as it was', () => {
+    const week = picked('number', { goal: 'reach', counting: 'total', target: '100' });
+    const rating = withChange(week, { answer: 'scale' });
+    expect(rating.goal).toBeNull();
+    expect(withChange(rating, { answer: 'number' })).toMatchObject({ goal: 'reach', counting: 'total', target: '100' });
+    // A number of days is the same goal for a yes or no; a value a day isn't.
+    const days = { goal: 'reach', counting: 'days', daysCount: '4' } as const;
+    expect(withChange(picked('number', days), { answer: 'bool' })).toMatchObject({ goal: 'reach', daysCount: '4' });
+    expect(withChange(picked('number', { goal: 'reach' }), { answer: 'bool' }).goal).toBeNull();
   });
 
   test('a total or average goal says how an amount sums up', () => {
-    expect(withChange(picked('number'), { goal: 'total' }).summary).toBe('total');
-    expect(withChange(picked('number', { plusOne: true }), { goal: 'average' }).summary).toBe('average');
+    expect(withChange(picked('number'), { goal: 'reach', counting: 'total' }).summary).toBe('total');
+    const taps = picked('number', { plusOne: true });
+    expect(withChange(taps, { goal: 'under', counting: 'average' }).summary).toBe('average');
   });
 });
 
@@ -239,17 +257,15 @@ describe('a day with nothing logged', () => {
   const LEVELS_UP: readonly BlankRule[] = ['blank', 'default', 'required'];
   /** Every goal an answer offers and none, each way it can go, on a new metric. */
   const everyGoalOf = (given: Partial<Form>): Form[] =>
-    [null, ...GOALS_OF[given.answer!]].flatMap((goal) =>
-      (['at_least', 'at_most'] as const).map((limit) => {
-        const f = withChange(picked(given.answer!), { ...given, max: '120' });
-        return withChange(withChange(f, { goal }), { target: '6', targetHigh: '8', limit, condition: 'at_least' });
-      }),
-    );
+    [{ goal: null }, ...wants(given.answer!)].map((want) => {
+      const f = withChange(picked(given.answer!), { ...given, max: '120' });
+      return withChange(withChange(f, want), { target: '6', targetHigh: '8', condition: 'at_least' });
+    });
 
   test.each(OFFERS)('%s: what it offers with every goal, and where it starts', (name, given, offers) => {
     for (const f of everyGoalOf(given)) {
       const choices = name === 'levels' && f.better === 'higher' ? LEVELS_UP : offers;
-      const which = `${f.goal} ${f.limit}`;
+      const which = `${f.goal} ${f.counting}`;
       expect(blankChoices(f), which).toEqual(choices);
       expect(blankDay(f), which).toBe(f.goal === 'none' ? 'required' : choices[0]);
       expect(isBlankDayChosen(f), which).toBe(f.goal === 'none');
@@ -264,7 +280,7 @@ describe('a day with nothing logged', () => {
         expect(blankDayOf(draft.answer)).toBe(day);
         expect(previewOf(draft, TODAY).issues).toEqual([]);
         expect(blankDay(formOfDraft(draft, TODAY))).toBe(day);
-        for (const goal of [null, ...GOALS_OF[f.answer]]) expect(blankDay(withChange(mine, { goal }))).toBe(day);
+        for (const goal of [null, ...cardsOf(f.answer)]) expect(blankDay(withChange(mine, { goal }))).toBe(day);
       }
     }
   });
@@ -282,7 +298,7 @@ describe('a day with nothing logged', () => {
       const was = blankDayOf(stored.answer);
       const f = formOfDraft(stored, TODAY);
       expect(draftOf(f).answer, def.metric.name).toEqual(stored.answer);
-      for (const goal of [null, ...GOALS_OF[f.answer]]) {
+      for (const goal of [null, ...cardsOf(f.answer)]) {
         const day = blankDay(withChange(f, { goal }));
         // Only a new "none at all" asks for more than the metric did, and it says so.
         expect(day, `${def.metric.name} ${goal}`).toBe(
@@ -329,10 +345,10 @@ describe('problems the form finds itself', () => {
     const problems = (f: Form) => draftOfForm(f).problems.map((p) => [p.field, p.key]);
     expect(problems(picked('number', { max: 'lots' }))).toEqual([['max', 'editor.problem.number']]);
     expect(problems(picked('scale', { high: '' }))).toEqual([['high', 'editor.problem.needed']]);
-    expect(problems(picked('bool', { goal: 'days', daysCount: '2.5' }))).toEqual([
+    expect(problems(picked('bool', { goal: 'reach', daysCount: '2.5' }))).toEqual([
       ['daysCount', 'editor.problem.whole'],
     ]);
-    expect(problems(picked('bool', { goal: 'days', which: 'weekdays' }))).toEqual([
+    expect(problems(picked('bool', { goal: 'reach', which: 'weekdays' }))).toEqual([
       ['weekdays', 'editor.problem.weekdays'],
     ]);
     expect(problems(newForm(' ', TODAY))).toEqual([
@@ -552,14 +568,14 @@ describe('a goal never overwrites a choice silently', () => {
 
   test('a goal fills in "which way is good" only while it says "neither"', () => {
     // Stress-like: less is better, and an average goal doesn't turn it to "higher".
-    const stress = withChange(opened('happy', 'lower'), { goal: 'average' });
+    const stress = withChange(opened('happy', 'lower'), { goal: 'reach', counting: 'average' });
     expect(stress.better).toBe('lower');
     // Coffee-like, turned into a yes/no: its goal goes, its "lower" stays.
     expect(withChange(opened('coffee', 'lower'), { answer: 'bool' }).better).toBe('lower');
     // Water-like: removing its goal keeps "higher".
     expect(withChange(opened('sleep', 'higher'), { goal: null }).better).toBe('higher');
     // "neither" is filled in, and a new metric's goal fills it in again as the goal changes.
-    expect(withChange(opened('sleep', 'neither'), { goal: 'reach' }).better).toBe('higher');
+    expect(withChange(opened('sleep', 'neither'), { goal: 'reach', counting: 'day' }).better).toBe('higher');
     const fresh = withChange(picked('number'), { goal: 'reach' });
     expect(withChange(fresh, { goal: 'under' }).better).toBe('lower');
     // Once chosen on screen 4, it is the user's.
@@ -567,55 +583,40 @@ describe('a goal never overwrites a choice silently', () => {
     expect(withChange(chosen, { goal: 'under' }).better).toBe('higher');
   });
 
-  test('a new kind of goal starts at the limit "which way is good" says; a contradicting one is asked about', () => {
+  test('the days that count start as the good ones to get to, and the bad ones to stay under', () => {
+    const start = (key: string, better: 'higher' | 'lower', goal: 'reach' | 'under') =>
+      withChange(opened(key, better), { goal, counting: 'days' }).condition;
+    // At least 4 days a week with 1 coffee or less; at most 2 days with 3 or more.
+    expect([start('coffee', 'lower', 'reach'), start('coffee', 'lower', 'under')]).toEqual(['at_most', 'at_least']);
+    // At least 4 days with 7 h or more; at most 2 days with 6 h or less.
+    expect([start('sleep', 'higher', 'reach'), start('sleep', 'higher', 'under')]).toEqual(['at_least', 'at_most']);
+    // While nobody said which way is good, the card does: "or more" both times.
+    for (const goal of ['reach', 'under'] as const) {
+      expect(picked('number', { goal, counting: 'days' })).toMatchObject({ condition: 'at_least', betterAuto: true });
+    }
+  });
+
+  test('a goal that contradicts which way is good is asked about', () => {
     const lower = opened('happy', 'lower');
-    expect(withChange(lower, { goal: 'average' }).limit).toBe('at_most');
-    expect(withChange(opened('coffee', 'lower'), { goal: 'days' }).condition).toBe('at_most');
-    expect(withChange(opened('happy', 'higher'), { goal: 'average' }).limit).toBe('at_least');
-    const bool = formOfDraft(
-      {
-        ...structuredClone(storedDraft(defOf('gym'))),
-        metric: { ...storedDraft(defOf('gym')).metric, better: 'lower' },
-      },
-      TODAY,
-    );
-    expect(withChange({ ...bool, goal: null }, { goal: 'days' }).limit).toBe('at_most');
-    // At most, where more is better: screen 3 asks, until it is changed or kept.
-    const against = withChange(withChange(opened('happy', 'higher'), { goal: 'average' }), { limit: 'at_most' });
+    // Stay under, where more is better: the Goal step asks, until it is changed or kept.
+    const against = withChange(opened('happy', 'higher'), { goal: 'under', counting: 'average' });
     expect(against.better).toBe('higher');
     expect(betterConflict(against)).toBe('lower');
     expect(betterConflict(withChange(against, { better: 'lower' }))).toBeNull();
     expect(betterConflict(withChange(against, { betterKept: 'lower' }))).toBeNull();
-    expect(betterConflict(withChange(lower, { goal: 'average' }))).toBeNull();
+    expect(betterConflict(withChange(lower, { goal: 'under', counting: 'average' }))).toBeNull();
   });
 
   test('a goal fills in "total or average" only for a new metric whose summary nobody chose; else it asks', () => {
-    expect(withChange(picked('number'), { goal: 'total' }).summary).toBe('total');
-    expect(withChange(withChange(picked('number'), { summary: 'average' }), { goal: 'total' }).summary).toBe('average');
-    const sleep = withChange(opened('sleep', 'higher'), { goal: 'total' });
+    const total = { goal: 'reach', counting: 'total' } as const;
+    expect(withChange(picked('number'), total).summary).toBe('total');
+    expect(withChange(withChange(picked('number'), { summary: 'average' }), total).summary).toBe('average');
+    const sleep = withChange(opened('sleep', 'higher'), total);
     expect(sleep.summary).toBe('average');
     expect(summaryConflict(sleep)).toBe('total');
     expect(summaryConflict(withChange(sleep, { summary: 'total' }))).toBeNull();
     expect(summaryConflict(withChange(sleep, { summaryKept: 'total' }))).toBeNull();
-    expect(summaryConflict(withChange(opened('sleep', 'higher'), { goal: 'average' }))).toBeNull();
-  });
-
-  test('a change of what the goal’s numbers mean clears them; one that keeps it keeps them', () => {
-    // Focused-study-like: at least 5 h a week in total, ideal 8 h.
-    const study = withChange(picked('number', { unit: 'h' }), { goal: 'total', target: '5', ideal: '8' });
-    expect([study.target, study.ideal]).toEqual(['5', '8']);
-    const daily = withChange(study, { goal: 'average' });
-    expect([daily.target, daily.targetHigh, daily.ideal]).toEqual(['', '', '']);
-    expect(withChange(study, { period: 'month' }).ideal).toBe('');
-    // Reach and stay under both count a value a day: the numbers stay.
-    const reach = withChange(picked('number'), { goal: 'reach', target: '7', ideal: '8' });
-    expect(withChange(reach, { goal: 'under' }).target).toBe('7');
-    expect(withChange(reach, { goal: 'between' }).ideal).toBe('8');
-    // Through "no goal" and back, nothing is lost.
-    expect(withChange(withChange(reach, { goal: null }), { goal: 'reach' }).target).toBe('7');
-    // A number of days: its ideal counts days, so it doesn't carry over to a goal per day.
-    const days = withChange(picked('number'), { goal: 'days', target: '2', ideal: '5' });
-    expect(withChange(days, { goal: 'reach' }).ideal).toBe('');
+    expect(summaryConflict(withChange(opened('sleep', 'higher'), { goal: 'under', counting: 'average' }))).toBeNull();
   });
 });
 
@@ -638,7 +639,7 @@ describe('a template’s metric keeps every field its template sets', () => {
     for (const key of ['sleep', 'screenTime', 'coffee', 'exercise', 'mood', 'alcohol']) {
       const d = draftOfTemplate(tpl(key), TODAY, null);
       let f = formOf(d);
-      f = withChange(f, { name: 'Mine', goal: f.answer === 'level' ? 'days' : 'reach', target: '3' });
+      f = withChange(f, { name: 'Mine', goal: 'reach', target: '3' });
       f = withChange(f, { goal: null, blankPicked: 'required', icon: null, important: true });
       f = withChange(f, { answer: f.answer === 'bool' ? 'number' : 'bool' });
       f = withChange(f, { answer: d.answer.type });

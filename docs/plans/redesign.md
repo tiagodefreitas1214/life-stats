@@ -91,7 +91,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.5** Two dates in Stats
 - [x] **S3b.6** The app's own questions
 - [x] **S3b.7** The creator: the frame, Name and Answer
-- [ ] **S3b.8a** The creator: the goal's form
+- [x] **S3b.8a** The creator: the goal's form
 - [ ] **S3b.8b** The creator: the goal's look
 - [ ] **S3b.9a** The creator: Save
 - [ ] **S3b.9b** The card that edits
@@ -1252,6 +1252,26 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **A new kind of button, outlined:** the way back beside a main button.
 - **Goal, Save and the editor keep their old look inside the new frame** until S3b.8b, S3b.9a and S3b.9b. Nothing stops
   working.
+
+**S3b.8a, the creator: the goal's form**
+
+- **What each box holds is kept for what it means:** an amount a day, an amount a week, a month or a year, a number of
+  days a week or a month, and an ideal with its card, since it is beyond the goal in its direction. A new meaning starts
+  empty (3, for a number of days), and going back finds what was typed. Before, a change of meaning deleted it.
+- **The period and “or more” or “or less” come back too.** A year is no period for a number of days: it shows a week, and
+  the year waits.
+- **Another answer finds the goal it was left with.** An answer that can't have the goal has none, as before.
+- **“A day counts with…” starts as the good days for “Get to”, and as the bad ones for “Stay under”,** by which way is good
+  when the user chose it: “at least 4 days with 1 or less” and “at most 2 days with 3 or more” for a coffee. Until then,
+  “or more”.
+- **A metric that says neither way is good keeps saying it** when its goal goes away and back.
+- **A goal only a file can bring** (a range in total, on average or by days; an ideal beside a yes; one that is no level's
+  place) stays exactly as it came, on a new range of its rating too, until a card is chosen.
+- **A goal on a level that isn't offered any more stays on it** while something else changes. Before, any change moved it
+  to the second level.
+- **The tests' goals come from the model's rows** (`testing/goals.ts`), for the ring, Stats and the Log too: about 3,000,
+  as many as before. The 1,202 goals the creator of session 3a could make are kept as data
+  (`testing/goals-session-3a.json`), and each is made again choice by choice.
 
 ## To check by hand, session 3b
 
