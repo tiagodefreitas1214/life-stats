@@ -56,27 +56,29 @@ export function YearCard({ drawing: { dots, across }, narrow, words }: DotCardPr
   const here = pointed && dots[pointed.i];
   return (
     <div className="yearcard" ref={setRoot} aria-hidden="true" style={{ '--columns': columns } as CSSProperties}>
-      <div className="yc-rows" ref={place}>
-        {rows.map((start) => (
-          <div key={start} className="yc-row">
-            <Circles
-              start={start}
-              dots={dots.slice(start, start + columns)}
-              shape={{ columns, width, side }}
-              here={pointed && pointed.i >= start ? pointed.i - start : null}
-            />
-            {dots.slice(start, start + columns).map((d, i) => (
-              <b key={d.from} style={{ gridColumn: i + 1 }}>
-                {numberOf(d)}
-              </b>
-            ))}
-            {across.slice(start, start + columns).map((w, i) => (
-              <span key={w.at} style={{ gridColumn: i + 1 }}>
-                {w.text}
-              </span>
-            ))}
-          </div>
-        ))}
+      <div className="yc-place">
+        <div className="yc-rows" ref={place}>
+          {rows.map((start) => (
+            <div key={start} className="yc-row">
+              <Circles
+                start={start}
+                dots={dots.slice(start, start + columns)}
+                shape={{ columns, width, side }}
+                here={pointed && pointed.i >= start ? pointed.i - start : null}
+              />
+              {dots.slice(start, start + columns).map((d, i) => (
+                <b key={d.from} style={{ gridColumn: i + 1 }}>
+                  {numberOf(d)}
+                </b>
+              ))}
+              {across.slice(start, start + columns).map((w, i) => (
+                <span key={w.at} style={{ gridColumn: i + 1 }}>
+                  {w.text}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
       {here && words ? <CardLabel root={root} plot={pointed.plot} words={words(here)} /> : null}
     </div>

@@ -2298,10 +2298,14 @@ details[open] > .fold .ui-icon {
 .yearcard {
   --rows: 2;
   --gap: 8px;
-  position: relative;
+  display: grid;
   max-width: 420px;
 }
-.yearcard::before {
+/* Its own place, so the label over it is still placed in the card. */
+.yc-place {
+  position: relative;
+}
+.yc-place::before {
   content: '';
   display: block;
   box-sizing: content-box;
@@ -2347,7 +2351,7 @@ details[open] > .fold .ui-icon {
     --rows: 3;
     --gap: 5px;
   }
-  .yearcard::before {
+  .yc-place::before {
     padding-top: 75%;
   }
   .yc-row > b {
