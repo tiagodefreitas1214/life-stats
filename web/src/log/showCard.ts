@@ -25,17 +25,23 @@ export const focusRing = (id: string): void =>
 /**
  * Once a metric's row is drawn, scroll to it and put the focus on its control. The Log may draw it a
  * few frames later (the first metric, saved on the welcome screen, brings the tabs first), so it looks again each frame
- * for up to two seconds; a card drawn but hidden (the Log not open, an edit from Settings) is left alone.
+ * for up to two seconds; a card drawn but hidden (the Log not open, an edit from Settings) is left alone. So is one the
+ * user got to first: a press or a key meanwhile ends it, or it would take the focus from a menu just opened, and close it.
  */
-export function showCard(id: string, until = performance.now() + 2000): void {
-  requestAnimationFrame(() => {
+export function showCard(id: string): void {
+  const until = performance.now() + 2000;
+  const wait = new AbortController();
+  const stop = () => wait.abort();
+  for (const done of ['pointerdown', 'keydown'])
+    document.addEventListener(done, stop, { signal: wait.signal, capture: true });
+  const look = () => {
+    if (wait.signal.aborted) return;
     const node = document.getElementById('card-' + id);
-    if (!node) {
-      if (performance.now() < until) showCard(id, until);
-      return;
-    }
-    if (node.closest('[hidden]')) return;
+    if (!node && performance.now() < until) return void requestAnimationFrame(look);
+    stop();
+    if (!node || node.closest('[hidden]')) return;
     scrollToView(node, 'center');
     focusOf(node)?.focus({ preventScroll: true });
-  });
+  };
+  requestAnimationFrame(look);
 }

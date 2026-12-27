@@ -110,6 +110,8 @@ A screen may keep its old look between two steps. Nothing that works stops worki
 - **“Put its metrics in order”,** in a category's menu, opens the long page of Settings on that category. S3b.11b gives its
   metrics a screen.
 - **The rows of Settings** keep their six buttons, and don't have the metric's menu yet. S3b.11b gives them the same one.
+- **A press in the quarter of a second a section or a day takes to slide in is lost,** as it always was. S3b.13 draws that
+  movement another way, so no press waits for it.
 
 ## To look at again before 0.7.0
 
@@ -1160,6 +1162,10 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **“Delete…” has its three dots** also when nothing is logged, where it deletes at once with Undo, as before.
 - **A category's menu counts its metrics in use,** also when a list hides some of them.
 - **“New metric here” in “Other”** makes a metric with no category, a template's too.
+- **In a window as narrow as a phone, with a mouse,** the “⋯” is over the end of the words while the top of the row is
+  pointed at, on an open row too. A place of its own there made a long name wrap as its row opened.
+- **After a save, the focus goes to the metric's row only if you haven't pressed anything meanwhile.** It could come late and
+  close a menu just opened.
 
 ## To check by hand, session 3b
 

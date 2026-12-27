@@ -1267,24 +1267,24 @@ button.namebtn:focus-visible {
     grid-area: dots;
     margin-inline: -4px;
   }
-  /* In a window as narrow as a phone a closed row has no room to keep for it: it shows over the end of its words. */
+  /* In a window as narrow as a phone a row has no room to keep for it, and a place of its own on an open one would wrap
+     its name as it opens: it shows over the end of the words, while the top of the row is pointed at. */
   @media (max-width: 640px) {
-    .metric > .dots {
-      margin-inline: -9px;
-    }
     .metric.has-menu {
-      grid-template-columns: auto minmax(0, 1fr) auto fit-content(50%);
-    }
-    .metric.has-menu:not(.is-open) {
       grid-template-columns: auto minmax(0, 1fr) fit-content(50%);
       grid-template-areas: 'place words answer' '. help help' 'panel panel panel' '. more more';
     }
-    .metric:not(.is-open) > .dots {
+    .metric > .dots {
       grid-area: words;
       justify-self: end;
       z-index: 1;
+      margin-inline: -9px;
     }
-    .metric:not(.is-open) > .dots .menu-dots::before {
+    .metric.is-open:not(:has(> :is(.place, .words, .dots, .answer):hover))
+      > .dots:not(:focus-within, :has(.menu-items)) {
+      opacity: 0;
+    }
+    .metric > .dots .menu-dots::before {
       background: linear-gradient(var(--main-soft), var(--main-soft)), var(--card);
     }
   }

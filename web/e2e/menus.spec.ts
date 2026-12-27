@@ -96,7 +96,11 @@ test('made from the Log, from Settings and from a category’s menu, with each a
   const made = async (name: string) => {
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog).toBeHidden();
-    if ((await selectedTab(page).getAttribute('id')) !== 'tab-today') await page.locator('#tab-today').click();
+    if ((await selectedTab(page).getAttribute('id')) !== 'tab-today') {
+      await page.locator('#tab-today').click();
+      // The section has slid in: until step S3b.13 a press on the way is lost.
+      await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
+    }
     await nameOf(page, name).scrollIntoViewIfNeeded();
     await page.mouse.click(...(await middle(nameOf(page, name))));
     expect(await menuNow(page), name).toEqual(wholeMenuOf(name));
@@ -206,7 +210,7 @@ test('with a mouse the “⋯” shows on the row or the line pointed at, in a p
     (await dots.boundingBox())!,
   ];
   expect(menu.y >= name.y + name.height || menu.y + menu.height <= name.y).toBe(true);
-  expect(Math.abs(menu.x + menu.width - (end.x + end.width))).toBeLessThan(6);
+  expect(Math.abs(menu.x + menu.width - (end.x + end.width))).toBeLessThan(8);
   // Open, it stays in view wherever the mouse is.
   await page.mouse.move(2, 500);
   await expect(dots).toHaveCSS('opacity', '1');

@@ -24,6 +24,19 @@ test('a card drawn some frames after the save takes the focus on its control, no
   await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Add: Walks'));
 });
 
+test('a press or a key before the card is drawn wins: the focus stays where it was put', async () => {
+  for (const done of ['pointerdown', 'keydown']) {
+    document.body.innerHTML = '<button id="menu">Options</button><main id="log"></main>';
+    showCard('walks');
+    await new Promise((next) => setTimeout(next, 50));
+    document.getElementById('menu')!.focus();
+    document.dispatchEvent(new Event(done, { bubbles: true }));
+    document.getElementById('log')!.innerHTML = CARD;
+    await new Promise((next) => setTimeout(next, 100));
+    expect(document.activeElement?.id, done).toBe('menu');
+  }
+});
+
 test('a card the Log draws hidden (another tab open) is left alone', async () => {
   document.body.innerHTML = `<section hidden>${CARD}</section>`;
   showCard('walks');
