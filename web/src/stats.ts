@@ -35,6 +35,7 @@ import {
 import { goalKind, goalValue, inGoalUnit, judgedOver, whichDays, type Judged } from './metrics/goals';
 import {
   askedInAll,
+  isJudgedByDays,
   isJudgedByTotal,
   totalOver,
   type AskedInAll,
@@ -362,7 +363,8 @@ const addsUp = (g: MetricGoalRow): boolean => sideOf(g) !== 'off';
 const OF_TOTAL: Record<TotalState, Status> = { ideal: 'good', met: 'ok', below: 'low', far: 'far' };
 
 /**
- * How the goal did over [from, to], in one of two views (ADR 0022).
+ * How the goal did over [from, to], in one of two views (ADR 0022). Over two dates picked by hand, `picked`, it is
+ * always by its total once they are more than a week: what they add up to, against the goal for that many days (ADR 0024).
  *
  * Close up, a week or a part of a month: each period it touches that was judged counts once ("goal met in 3 of 4
  * weeks"), in the unit of the goal at the range's end and only since that unit last changed. The ideal or the goal is
@@ -374,7 +376,7 @@ const OF_TOTAL: Record<TotalState, Status> = { ideal: 'good', met: 'ok', below: 
  * In both, a range inside one period still running shows its progress so far, and says it was missed only once that is
  * certain; and one with no finished period missed never falls short: it is met, or not judged yet.
  */
-export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
+export function goalSummary(s: Shown, from: Day, to: Day, picked = false): GoalSummary | null {
   const now = today();
   const judgeDay = to < now ? to : now;
   const goal = goalOn(s.def, judgeDay);
@@ -385,12 +387,13 @@ export function goalSummary(s: Shown, from: Day, to: Day): GoalSummary | null {
   const only = results.length === 1 ? results[0]! : null;
   const covers = only && only.start <= from && only.end >= to;
   const period = covers && (judgedOver(only.goal) !== 'day' || only.goal.every_days !== null) ? only : null;
-  if (period && period.end >= now) return progressSummary(s, period, version);
+  const byDays = picked && isJudgedByDays(from, to) && addsUp(goal);
+  if (period && period.end >= now && !byDays) return progressSummary(s, period, version);
   const byTotal = isJudgedByTotal(from, to, now, dataStartDay());
-  if (byTotal && addsUp(goal)) {
+  if (byDays || (byTotal && addsUp(goal))) {
     const readings = readingsIn(s.def, from, judgeDay);
-    const total = totalOver({ def: s.def, from, to: judgeDay, today: now, goal, version, periods: results, readings });
-    return totalSummary(s, goal, version, total, to >= now);
+    const range = { def: s.def, from, to: judgeDay, today: now, goal, version, periods: results, readings };
+    return totalSummary(s, goal, version, totalOver({ ...range, picked: byDays }), to >= now);
   }
   const judged = results.filter((j) => DECIDED.has(j.verdict));
   const met = judged.filter((j) => j.verdict === 'met').length;
@@ -425,10 +428,12 @@ export interface WholeRange {
   to: Day;
   first: Day;
   last: Day;
+  /** Two dates picked by hand. */
+  picked?: boolean;
 }
 
 /** What a whole range asks of what a total or a yes or no adds up to in it (metrics/total.ts); null with no line for it. */
-export function askedOf(s: Shown, { from, to, first, last }: WholeRange): AskedInAll | null {
+export function askedOf(s: Shown, { from, to, first, last, ...whole }: WholeRange): AskedInAll | null {
   const now = today();
   const judgeDay = to < now ? to : now;
   const goal = goalOn(s.def, judgeDay);
@@ -436,7 +441,9 @@ export function askedOf(s: Shown, { from, to, first, last }: WholeRange): AskedI
   if (!goal || !version || !sameMeasurement(version, s.version)) return null;
   const periods = inGoalUnit(s.def, overlapping(judgedOf(s.def).results, from, judgeDay), judgeDay);
   const readings = readingsIn(s.def, from, judgeDay);
-  return askedInAll({ def: s.def, from, to: judgeDay, today: now, goal, version, periods, readings }, first, last);
+  const picked = !!whole.picked && isJudgedByDays(from, to);
+  const range = { def: s.def, from, to: judgeDay, today: now, goal, version, periods, readings, picked };
+  return askedInAll(range, first, last);
 }
 
 /** "Not judged yet" while a period could still decide it, "Not judged" once all are over. */

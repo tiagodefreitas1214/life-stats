@@ -1,5 +1,6 @@
 // A month or longer judged by its total (ADR 0022; design.md, "A period that is over, in Stats"): the design's numbers,
-// every length of month from each weekday, and the rules that must always hold, on every goal the creator can make.
+// every length of month from each weekday, and the rules that must always hold, on every goal the creator can make. Then
+// two picked dates (ADR 0024; "Two picked dates"): what each goal asks of that many days, and the same rules.
 // How a card says it, and which ranges it is for, are in stats.total.test.ts.
 import { beforeEach, describe, expect, test } from 'vitest';
 import { seeded } from '../demo/random';
@@ -11,13 +12,21 @@ import { addDays, daysFrom, eachDay, periodOf, weekdayOf } from './calendar';
 import { goalOn, versionOn, type MetricDef } from './defs';
 import { goalKind, inGoalUnit, judgeGoal } from './goals';
 import { readDays, type DayLog, type MetricLog } from './reading';
-import { isJudgedByTotal, totalOver, type RangeTotal } from './total';
+import { isJudgedByDays, isJudgedByTotal, totalOver, type RangeTotal } from './total';
 
 /** A metric that began long before the days tested. */
 const START = '2024-01-01';
 
 /** [from, to] of a metric with only this logged, as `today` sees it: what Stats works out from the store. */
-function over(def: MetricDef, log: MetricLog, from: Day, to: Day, today: Day, start: Day = START): RangeTotal {
+function over(
+  def: MetricDef,
+  log: MetricLog,
+  from: Day,
+  to: Day,
+  today: Day,
+  start: Day = START,
+  picked = false,
+): RangeTotal {
   const readings = readDays(def, start, today, log, today);
   const end = to < today ? to : today;
   const touching = judgeGoal(def, readings, today).filter((j) => j.end >= from && j.start <= end);
@@ -30,6 +39,7 @@ function over(def: MetricDef, log: MetricLog, from: Day, to: Day, today: Day, st
     version: versionOn(def, end)!,
     periods: inGoalUnit(def, touching, end),
     readings: readings.filter((r) => r.day >= from && r.day <= end),
+    picked,
   });
 }
 
@@ -460,6 +470,11 @@ test('whoever meets every period never sees amber or red: random days, on every 
           // A goal by month judged inside its own month shows its progress instead (stats.total.test.ts).
           expect([name, from, today, x.state === 'below' || x.state === 'far']).toEqual([name, from, today, false]);
         }
+        // Nor over any two dates, by how many days they are.
+        const last = addDays(began, 7 + int(daysFrom(began, today) - 6));
+        const first = addDays(began, int(daysFrom(began, last) - 6));
+        const { state } = over(m.def, logged, first, last, today, began, true);
+        expect([name, first, last, today, state === 'below' || state === 'far']).toEqual([name, first, last, today, false]); // prettier-ignore
       }
     }
   }
@@ -487,25 +502,154 @@ describe('every goal the creator can make', () => {
         else
           log.set(d, { value: typed(version, (version.min ?? 0) + int((version.max ?? 20) - (version.min ?? 0) + 1)) });
       }
-      for (const [from, to] of [
-        ['2026-10-01', '2026-10-31'],
-        [periodOf(today, 'month').start, today],
-        [start, today],
+      const first = addDays(start, int(daysFrom(start, today) - 6));
+      const last = addDays(first, 7 + int(daysFrom(first, today) - 6));
+      for (const [from, to, byDays] of [
+        ['2026-10-01', '2026-10-31', false],
+        [periodOf(today, 'month').start, today, false],
+        [start, today, false],
+        [first, last, true],
+        [addDays(today, -10), today, true],
       ] as const) {
-        const x = over(def, log, from, to, today, start);
-        const where = [name, from, to, today].join(' · ');
+        const x = over(def, log, from, to, today, start, byDays);
+        const where = [name, from, to, today, byDays].join(' · ');
         for (const n of [x.value, x.asked, x.ideal]) expect(n === null || Number.isFinite(n), where).toBe(true);
         const counted = x.periods.filter((j) => j.verdict !== 'none');
         const missed = counted.some((j) => j.verdict === 'missed' && j.end < today);
         if (x.state === 'below' || x.state === 'far') expect(missed, where).toBe(true);
-        if (counted.length && counted.every((j) => j.verdict === 'met'))
-          expect(['met', 'ideal'], where).toContain(x.state);
+        const metAll = counted.length > 0 && counted.every((j) => j.verdict === 'met');
+        if (metAll) expect(['met', 'ideal'], where).toContain(x.state);
+        // What is said to be asked is what decides: never short of it and met, but by that rule, nor the other way.
+        if (x.state && x.value !== null && x.asked !== null && !metAll && x.measure !== 'average') {
+          const reached = x.limit ? x.value <= x.asked + 1e-9 : x.value >= x.asked - 1e-9;
+          expect(x.state === 'met' || x.state === 'ideal', where).toBe(reached);
+        }
         if (x.state === 'ideal') expect(goal.ideal, where).not.toBeNull();
         if (x.state) judged++;
       }
     }
     expect(judged).toBeGreaterThan(1000);
   }, 60_000);
+});
+
+describe('two picked dates', () => {
+  // Monday 7 to Thursday 24 December 2026: 18 days, the design's.
+  const [FROM, TO] = ['2026-12-07', '2026-12-24'];
+  const picks = (m: TestMetric, log: MetricLog, from: Day = FROM, to: Day = TO, today: Day = LATER) =>
+    over(m.def, log, from, to, today, START, true);
+  const HOURS = { unit: 'h' } as const;
+  const WEEKLY = { measure: 'total', period: 'week' } as const;
+  const MONTHLY = { measure: 'total', period: 'month' } as const;
+
+  test('what each kind of goal asks of 18 days', () => {
+    const asks = (v: Partial<MetricVersionRow>, goal: Goal) => {
+      const { m, version } = metric(v, goal);
+      const { asked, ideal, measure } = picks(m, each([FROM], version, 1));
+      return [measure, asked, ideal];
+    };
+    expect(asks(HOURS, { ...WEEKLY, target: 5, ideal: 8 })).toEqual(['total', 12.9, 20.6]);
+    expect(asks(HOURS, { ...MONTHLY, target: 20 })).toEqual(['total', 11.6, null]);
+    expect(asks({ type: 'bool' }, DAYS(3, { ideal: 5 }))).toEqual(['days', 8, 13]); // 7.7 and 12.9
+    expect(asks({ unit: 'cups' }, { ...WEEKLY, direction: 'at_most', target: 14 })).toEqual(['total', 36, null]);
+    expect(asks({ type: 'bool' }, { target: 1, weekdays: 21 })).toEqual(['days', 8, null]); // Mon, Wed, Fri
+    expect(asks({ unit: 'L' }, { target: 2 })).toEqual(['average', 2, null]);
+    expect(asks(HOURS, { measure: 'average', period: 'week', target: 7 })).toEqual(['average', 7, null]);
+    expect(asks(HOURS, { measure: 'average', period: 'month', target: 7 })).toEqual(['average', 7, null]);
+  });
+
+  test('every day in them adds up, and each month asks for its own share', () => {
+    const { m, version } = metric(HOURS, { ...MONTHLY, target: 20 });
+    // Six days of November, a fifth of it, and twelve of December.
+    const x = picks(m, each(['2026-11-25', '2026-12-12', '2026-12-13'], version, 6), '2026-11-25', '2026-12-12');
+    expect(x).toMatchObject({ value: 12, asked: 11.7, whole: null, weeks: null, state: 'met' });
+    const week = metric(HOURS, { ...WEEKLY, target: 5, ideal: 8 });
+    // As the week goes on after them, its other days don't count.
+    expect(picks(week.m, each(eachDay(FROM, '2026-12-27'), week.version, 1))).toMatchObject({
+      value: 18,
+      state: 'met',
+    });
+  });
+
+  test('a number of days goes to the nearest whole one, a half up; a new number is added up first', () => {
+    const days = (goal: Goal, from: Day, to: Day, change?: [Day, Goal]) => {
+      const { m } = metric({ type: 'bool' }, goal);
+      if (change) m.goal(...change);
+      return picks(m, new Map(), from, to).asked;
+    };
+    expect(days(DAYS(3), FROM, '2026-12-23')).toBe(7); // 7.29
+    expect(days(DAYS(5, { period: 'month' }), '2026-11-05', '2026-11-19')).toBe(3); // 2.5
+    // 3 a week for 11 days and 5 for 7: 4.7 and 5 are 9.7, and 10; each rounded alone would be the same 5 and 5.
+    expect(days(DAYS(3), '2026-12-10', '2026-12-27', ['2026-12-21', DAYS(5)])).toBe(10);
+    // 1 a week for 10 days and 2 for 8: 1.43 and 2.29 are 3.7, so 4, where 1 and 2 would be 3.
+    expect(days(DAYS(1), '2026-12-04', '2026-12-21', ['2026-12-14', DAYS(2)])).toBe(4);
+  });
+
+  test('it is judged against the number shown', () => {
+    const hours = (n: number, v: Partial<MetricVersionRow> = {}, goal: Goal = { ...WEEKLY, target: 5 }) => {
+      const { m, version } = metric({ ...HOURS, decimals: 1, ...v }, goal);
+      const { value, asked, state } = picks(m, each([FROM], version, n));
+      return [value, asked, state];
+    };
+    // 12.857 is asked, and said as 12.9.
+    expect([hours(12.86), hours(12.84)]).toEqual([[12.9, 12.9, 'met'], [12.8, 12.9, 'below']]); // prettier-ignore
+    // To the minute for a time, with as many decimals as the metric has, and whole from a thousand on.
+    const [clock] = hours(12.85, { time_format: 'hm' }) as [number];
+    expect(clock * 60).toBeCloseTo(771);
+    expect(hours(12.85, { time_format: 'hm' })[2]).toBe('met'); // 12 h 51 min of 12 h 51 min
+    expect(hours(1, { decimals: 3 }, { ...WEEKLY, target: 0.002 })[1]).toBe(0.005);
+    expect(hours(1, { decimals: 0 }, { ...WEEKLY, target: 3 })[1]).toBe(7.7);
+    expect(hours(12857, {}, { ...WEEKLY, target: 5000 })).toEqual([12857, 12857, 'met']);
+  });
+
+  test('days that don’t count ask for nothing: before it began, paused, skipped, or never answered', () => {
+    const goal: Goal = { ...WEEKLY, target: 7 };
+    const one = metric({ ...HOURS, required: 1 }, goal);
+    one.m.pause('2026-12-10', '2026-12-13');
+    const log = new Map<Day, DayLog>(each(eachDay(FROM, TO), one.version, 1));
+    log.delete('2026-12-15');
+    log.set('2026-12-16', { skipped: true });
+    // 18 days without the four paused, which still add what was logged, the skipped one and the one not answered.
+    expect(picks(one.m, log)).toMatchObject({ value: 16, asked: 12, unanswered: 1 });
+    const late = metric(HOURS, goal, '2026-12-20');
+    const x = over(late.m.def, each(['2026-12-22'], late.version, 5), FROM, TO, LATER, '2026-12-20', true);
+    expect(x).toMatchObject({ value: 5, asked: 5, state: 'met' });
+  });
+
+  test('today asks for nothing, and counts when it helps; for a limit it asks and counts', () => {
+    const run = (goal: Goal, n: number) => {
+      const { m, version } = metric(HOURS, { ...WEEKLY, target: 7, ...goal });
+      return picks(m, each([TO], version, n), FROM, TO, TO);
+    };
+    expect(run({}, 17)).toMatchObject({ value: 17, asked: 17, state: 'met', running: true });
+    expect(run({ direction: 'at_most' }, 18)).toMatchObject({ value: 18, asked: 18, state: 'met' });
+  });
+
+  test('inside one month still running, only their own days count, and nobody is late for it yet', () => {
+    const { m, version } = metric(HOURS, { ...MONTHLY, target: 31 });
+    const log = each(['2026-12-02', '2026-12-15'], version, 9);
+    const x = picks(m, log, '2026-12-08', '2026-12-20', '2026-12-28');
+    expect(x).toMatchObject({ value: 9, asked: 13, state: null, running: true });
+    expect(picks(m, log, '2026-12-08', '2026-12-16', '2026-12-28').state).toBe('met');
+  });
+
+  test('so few days that it rounds to 0: no number, and a month touched in part is met or not judged, never missed', () => {
+    const once = (done: Day[], days_limit: 'at_least' | 'at_most' = 'at_least') => {
+      const { m, version } = metric({ type: 'bool' }, DAYS(1, { period: 'month', days_limit }));
+      const x = picks(m, each(done, version, 1), '2026-11-24', '2026-12-04'); // 7 of 30 and 4 of 31 days: 0.36
+      return [x.asked, x.state, x.periods.filter((j) => j.verdict === 'missed').length];
+    };
+    expect(once([])).toEqual([null, null, 0]);
+    expect(once(['2026-11-05', '2026-12-20'])).toEqual([null, 'met', 0]);
+    expect(once(['2026-11-05'])).toEqual([null, 'met', 0]); // November met; December isn't judged by four days
+    expect(once(['2026-11-24', '2026-11-25', '2026-12-01', '2026-12-02'], 'at_most')).toEqual([null, null, 0]);
+    // A goal of 0 is one, though: it asks for exactly that.
+    const none = metric(HOURS, { ...WEEKLY, direction: 'at_most', target: 0 });
+    expect(picks(none.m, each([FROM], none.version, 1))).toMatchObject({ asked: 0, state: 'below' });
+  });
+
+  test('up to a week is judged day by day and week by week, as any range', () => {
+    expect([isJudgedByDays(FROM, '2026-12-13'), isJudgedByDays(FROM, '2026-12-14')]).toEqual([false, true]);
+  });
 });
 
 test('which ranges are judged by their total: a month, its days so far, or as long; never a week', () => {

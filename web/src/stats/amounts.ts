@@ -21,7 +21,7 @@ import {
 } from '../stats';
 import { addDays, daysInclusive, firstOfMonth, lastOfMonth, weekStartOf, WEEKDAYS } from '../util';
 import { levelParts, type LevelParts } from './columns';
-import { isYear, LIKE_A_MONTH, type RangeShown } from './range';
+import { isPicked, isYear, LIKE_A_MONTH, type RangeShown } from './range';
 import { TONE, toneOf } from './tones';
 
 /** What a capsule can be: a year too, where there is no room for its months. */
@@ -133,7 +133,7 @@ function lineOver(s: Shown, whole: WholeRange, total: number): GoalLine | null {
   if (s.summary === 'level') return null;
   const asked = askedOf(s, whole);
   if (!asked) return null;
-  const summary = goalSummary(s, whole.from, whole.to);
+  const summary = goalSummary(s, whole.from, whole.to, whole.picked);
   if (!summary) return null;
   const line: GoalLine = { goal: asked.asked, high: null, ideal: null, lower: isLimit(summary.goal) };
   const over = whole.last < today();
@@ -263,7 +263,8 @@ function soFarOf(s: Shown, range: RangeShown, start: Day, valuesIn: ValuesIn): S
   const byLength = range.range === 'custom' || range.range === 'all';
   const aboutAMonth = byLength ? days >= OVER_A_WEEK && days <= LIKE_A_MONTH : range.range === 'month';
   if (!year && !aboutAMonth) return null;
-  return growing(range, year ? 'month' : 'day', start, valuesIn, (total) => lineOver(s, range, total));
+  const whole = { ...range, picked: isPicked(range) };
+  return growing(range, year ? 'month' : 'day', start, valuesIn, (total) => lineOver(s, whole, total));
 }
 
 type ValuesIn = (first: Day, last: Day) => number[];

@@ -63,7 +63,39 @@ test('all of a log in one year has that year’s frame, past its first weeks, an
   for (const start of ['2025-12-31', '2024-01-01']) expect(isYear(all(start))).toBe(false);
   expect(isYear(all('2026-12-31', '2027-03-31'))).toBe(false);
   expect(isYear(shown(named('year', '2025-01-01')))).toBe(true);
-  expect(isYear(shown(dates('2026-01-01', '2026-12-31')))).toBe(false);
+});
+
+test('two dates that are a month, or the days another range shows, are that range; any others are only dates', () => {
+  const is = (from: Day, to: Day, today: Day = TODAY, start: Day = START) => {
+    const r = shown(dates(from, to), today, start);
+    return [r.range, r.from, r.to, r.first, r.last].join(' ');
+  };
+  const as = (range: NamedRange, at: Day | '' = '', today: Day = TODAY, start: Day = START) => {
+    const r = shown(named(range, at), today, start);
+    return [r.range, r.from, r.to, r.first, r.last].join(' ');
+  };
+  expect(is('2026-10-01', '2026-10-31')).toBe(as('month', '2026-10-01'));
+  expect(is('2026-12-31', '2026-12-01')).toBe(as('month'));
+  expect(is('2026-08-01', '2026-10-31')).toBe(as('3m', '2026-08-01'));
+  expect(is('2025-06-01', '2025-11-30')).toBe(as('6m', '2025-06-01'));
+  expect(is('2026-01-01', '2026-12-31')).toBe(as('year'));
+  // By the days they show: a month and a year so far, one cut where the log starts, and all of the log.
+  expect(is('2026-12-01', TODAY)).toBe(as('month'));
+  expect(is('2026-10-01', TODAY)).toBe(as('3m'));
+  expect(is('2026-01-01', TODAY)).toBe(as('year'));
+  expect(is(START, '2025-03-31')).toBe(as('month', '2025-03-01'));
+  expect(is(START, TODAY)).toBe(as('all'));
+  expect(is('2020-01-01', TODAY)).toBe(as('all'));
+  // One day more or less, or up to a week, is only two dates.
+  for (const [from, to] of [
+    ['2026-10-01', '2026-10-30'],
+    ['2026-10-02', '2026-10-31'],
+    ['2026-08-01', '2026-09-30'],
+    ['2026-01-02', TODAY],
+    ['2026-11-30', '2026-12-06'],
+  ] as const)
+    expect(is(from, to)).toBe(['custom', from, to, from, to].join(' '));
+  expect(shown(dates('2026-12-01', '2026-12-06'), '2026-12-06').range).toBe('custom');
 });
 
 test('an old address with 12 months opens the year of the last of them', () => {

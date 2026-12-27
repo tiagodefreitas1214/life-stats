@@ -1,7 +1,8 @@
 // A calendar month, or anything as long, judged by its total (ADR 0022; docs/specs/design.md, "A period that is over,
 // in Stats"), with no DOM: what the range reached against what its goal asks over the whole weeks, months or days that
-// fit in it, however it was spread. It is Stats' own view. It reads the judgements of goals.ts and changes none of
-// them: each day and each week is still judged alone, and streaks and records read only that.
+// fit in it, however it was spread. Two dates picked by hand add up every day in them, and their goal is worked out for
+// that many days (ADR 0024; design.md, "Two picked dates"). It is Stats' own view. It reads the judgements of goals.ts
+// and changes none of them: each day and each week is still judged alone, and streaks and records read only that.
 //
 // Two rules keep it fair to whoever meets every period of the goal: a range whose periods were all met is met,
 // whatever the sum says, and one with no finished period missed is never below its goal, only not judged yet.
@@ -38,6 +39,9 @@ export function isJudgedByTotal(from: Day, to: Day, today: Day, start: Day | nul
   );
 }
 
+/** True for two picked dates judged by their number of days; up to a week, each day and week is judged alone, as ever. */
+export const isJudgedByDays = (from: Day, to: Day): boolean => daysFrom(from, to) >= WEEK;
+
 /** How a range stands against what its goal asked of it. */
 export type TotalState = 'ideal' | 'met' | 'below' | 'far';
 
@@ -64,7 +68,10 @@ export interface RangeTotal {
   weeks: number | null;
   /** The required days nobody answered: they aren't asked for. */
   unanswered: number;
-  /** The goal's own periods in it, each judged alone. */
+  /**
+   * The goal's own periods in it, each judged alone. When they decide by themselves, those that two picked dates only
+   * touch in part and that missed are left out: they aren't judged by a few of their days.
+   */
   periods: readonly Judged[];
 }
 
@@ -78,6 +85,8 @@ interface DayIn {
   asks: boolean;
   /** Today isn't over: it never makes anybody late. */
   over: boolean;
+  /** How many days its whole period has: 7, 28 to 31, 365 or 366. */
+  of: number;
 }
 
 const EPSILON = 1e-9;
@@ -186,20 +195,72 @@ function dailyIn(days: readonly DayIn[], periods: readonly Judged[], goal: Metri
 /** True when today's answer can't stop counting as one of the days: an amount "at most 30 min" can still grow. */
 const isCertain = (d: DayIn): boolean => d.over || d.goal.direction === 'at_least' || d.ref.type !== 'number';
 
-/** A total, an average or a number of days, over the whole weeks, months or years of the goal. */
-function periodsIn(days: readonly DayIn[], whole: readonly Judged[] | null, goal: MetricGoalRow): Compared {
-  const kind = goalKind(goal);
-  const limit = isLimit(goal);
+/** What a goal by week, month or year asks of some days. */
+interface Asking {
+  /** False when it asks nothing of them. */
+  fits: boolean;
+  /** What it asks, or its ideal, with that number of each goal read by `read`; null when no number says it. */
+  added: (read: (g: MetricGoalRow) => number) => number | null;
+  /** The whole weeks it is made of; null for the others. */
+  weeks: number | null;
+}
+
+/** A month shorter than the number of days asked for needs all its days, as goals.ts has it. */
+const atMost = (goal: MetricGoalRow, n: number, days: number): number =>
+  goalKind(goal) === 'days' ? Math.min(n, days) : n;
+
+/** The whole weeks that fit in the days, or the whole months or years. */
+function askedOfWhole(days: readonly DayIn[], whole: readonly Judged[] | null, goal: MetricGoalRow): Asking {
   const units = whole
     ? whole.map((j) => ({ goal: j.goal, units: 1, days: daysFrom(j.start, j.end) + 1 }))
-    : weeksOf(days, limit).map((u) => ({ ...u, days: WEEK }));
+    : weeksOf(days, isLimit(goal)).map((u) => ({ ...u, days: WEEK }));
   const fits = units.some((u) => u.units > 0);
-  if (kind === 'average') return { ...averageIn(days, limit, fits, goal.ideal !== null), whole: whole?.length ?? null };
-  /** A month shorter than the number of days asked for needs all its days, as goals.ts has it. */
-  const most = (u: { days: number }) => (kind === 'days' ? u.days : Infinity);
-  const added = (read: (g: MetricGoalRow) => number) =>
-    sum(units.map((u) => u.units * Math.min(read(u.goal), most(u))));
-  const target = (g: MetricGoalRow) => (kind === 'days' ? g.days_count! : g.target!);
+  return {
+    fits,
+    added: (read) => (fits ? sum(units.map((u) => u.units * atMost(u.goal, read(u.goal), u.days))) : null),
+    weeks: !whole && fits ? sum(units.map((u) => u.units)) : null,
+  };
+}
+
+/**
+ * A number as the page writes it, so what it says is asked is what decides: a time to the minute, anything else with its
+ * own decimals and at least one, and from 1,000 on whole.
+ */
+function asShown(v: MetricVersionRow, n: number): number {
+  if (v.time_format === 'hm') return Math.round(n * 60) / 60;
+  const k = 10 ** Math.max(1, v.decimals ?? 1);
+  const shown = Math.round(n * k + EPSILON) / k;
+  return Math.abs(shown) >= 1000 ? Math.round(shown) : shown;
+}
+
+/**
+ * Two picked dates: of each day that counts, its share of its own week, month or year, added up first and rounded once.
+ * A number of days goes to the nearest whole one, a half up. So few days that it comes to 0 have no number: "0 of 0"
+ * says nothing, and a limit of 0 isn't what was asked. Today asks for nothing yet, but for a limit, which it can pass.
+ */
+function askedOfDays(days: readonly DayIn[], goal: MetricGoalRow, version: MetricVersionRow): Asking {
+  const asking = days.filter((d) => d.asks && (isLimit(goal) || d.over));
+  return {
+    fits: asking.length > 0,
+    added: (read) => {
+      if (!asking.length) return null;
+      const all = sum(asking.map((d) => atMost(d.goal, read(d.goal), d.of) / d.of));
+      const shown = goalKind(goal) === 'days' ? Math.round(all + EPSILON) : asShown(version, all);
+      return shown === 0 && Math.abs(all) > EPSILON ? null : shown;
+    },
+    weeks: null,
+  };
+}
+
+/** What a goal by week, month or year asks for, and its ideal. */
+const targetOf = (g: MetricGoalRow): number => (goalKind(g) === 'days' ? g.days_count! : g.target!);
+const idealOf = (g: MetricGoalRow): number => g.ideal ?? targetOf(g);
+
+/** A total, an average or a number of days, against what is asked of them. */
+function periodsIn(days: readonly DayIn[], whole: number | null, goal: MetricGoalRow, asking: Asking): Compared {
+  const kind = goalKind(goal);
+  const limit = isLimit(goal);
+  if (kind === 'average') return { ...averageIn(days, limit, asking.fits, goal.ideal !== null), whole };
   const worth = (d: DayIn) => (kind === 'total' ? d.n! : meets(d.goal, d.n!) ? 1 : 0);
   const has = days.filter((d) => d.n !== null && (kind === 'total' || !limit || isCertain(d)));
   const all = sum(has.map(worth));
@@ -208,11 +269,11 @@ function periodsIn(days: readonly DayIn[], whole: readonly Judged[] | null, goal
     // What was taken off today doesn't make a total to reach late either.
     value:
       has.length || kind === 'days' ? (limit ? all : Math.max(all, sum(has.filter((d) => d.over).map(worth)))) : null,
-    asked: fits ? added(target) : null,
-    ideal: fits && goal.ideal !== null ? added((g) => g.ideal ?? target(g)) : null,
+    asked: asking.added(targetOf),
+    ideal: goal.ideal === null ? null : asking.added(idealOf),
     days: 0,
-    whole: whole?.length ?? null,
-    weeks: !whole && fits ? sum(units.map((u) => u.units)) : null,
+    whole,
+    weeks: asking.weeks,
     low: 0,
   };
 }
@@ -230,6 +291,8 @@ export interface RangeOf {
   periods: readonly Judged[];
   /** The metric's readings from `from` to `to`. */
   readings: readonly Reading[];
+  /** Two dates picked by hand, judged by how many days they are. */
+  picked?: boolean;
 }
 
 /** A goal by month or year adds up only what is inside its whole ones. */
@@ -254,6 +317,7 @@ function daysIn(
     const ref = versionOn(def, j.end < today ? j.end : today);
     if (!ref) continue;
     const until = j.end < to ? j.end : to;
+    const of = daysFrom(j.start, j.end) + 1;
     for (let i = Math.max(0, daysFrom(first, j.start)); i < readings.length && readings[i]!.day <= until; i++) {
       const r = readings[i]!;
       const over = r.day < today;
@@ -261,7 +325,7 @@ function daysIn(
       if (!added.has(j) || ['before', 'later', 'paused', 'skipped', 'unanswered'].includes(r.kind)) continue;
       const n = goalValue(r, ref);
       if (unit === 'day' ? j.verdict !== 'met' && j.verdict !== 'missed' : r.paused && n === null) continue;
-      days.push({ goal: j.goal, ref, n, asks: !r.paused, over });
+      days.push({ goal: j.goal, ref, n, asks: !r.paused, over, of });
     }
   }
   return { days, unanswered };
@@ -269,17 +333,26 @@ function daysIn(
 
 /** A range by its total. Only for a goal that adds up: not "stay between", "every N days" or "none at all". */
 export function totalOver(range: RangeOf): RangeTotal {
-  const { def, from, to, today, goal, version } = range;
-  const periods = sinceRule(def, goal, version, range.periods);
+  const { def, from, to, today, goal, version, picked = false } = range;
+  const touching = sinceRule(def, goal, version, range.periods);
   const unit = judgedOver(goal);
-  const whole = byLongPeriod(goal) ? periods.filter((j) => j.start >= from && j.end <= to && isWhole(j, today)) : null;
-  const { days, unanswered } = daysIn(range, periods, new Set(whole ?? periods));
-  const at = unit === 'day' ? dailyIn(days, periods, goal) : periodsIn(days, whole, goal);
-  const { measure, value, asked, ideal, low } = at;
+  const isInside = (j: Judged) => j.start >= from && j.end <= to;
+  const whole = byLongPeriod(goal) && !picked ? touching.filter((j) => isInside(j) && isWhole(j, today)) : null;
+  const { days, unanswered } = daysIn(range, touching, new Set(whole ?? touching));
+  const asking = picked ? askedOfDays(days, goal, version) : askedOfWhole(days, whole, goal);
+  const at = unit === 'day' ? dailyIn(days, touching, goal) : periodsIn(days, whole?.length ?? null, goal, asking);
+  const { measure, asked, ideal, low } = at;
+  // Judged against the number shown, so what was reached is read as it is shown too.
+  const value = picked && measure === 'total' && at.value !== null ? asShown(version, at.value) : at.value;
+  // Too few days for a number: the goal's own periods decide, and none is missed for a few of its days.
+  const alone = picked && asked === null && unit !== 'day' && measure !== 'average';
+  const periods = alone ? touching.filter((j) => j.verdict !== 'missed' || isInside(j)) : touching;
   const daysMet = unit === 'day' && measure === 'days';
   const limit = !daysMet && isLimit(goal);
 
-  const judged = periods.filter((j) => j.verdict !== 'none');
+  const judged = periods.filter(
+    (j) => j.verdict !== 'none' && !(alone && (j.verdict === 'open' || j.verdict === 'undecided')),
+  );
   const every = (is: (j: Judged) => boolean) => judged.length > 0 && judged.every(is);
   let state = value === null || asked === null ? null : standing(limit, value, asked, ideal, low);
   if (state !== 'ideal' && every((j) => j.verdict === 'met')) state = every((j) => j.ideal) ? 'ideal' : 'met';
@@ -332,7 +405,7 @@ function asksOfTheSum(goal: MetricGoalRow, version: MetricVersionRow): boolean {
  * measuring that changed inside the range.
  */
 export function askedInAll(range: RangeOf, first: Day, last: Day): AskedInAll | null {
-  const { def, from, today, goal, version, readings } = range;
+  const { def, from, today, goal, version, readings, picked = false } = range;
   if (!asksOfTheSum(goal, version)) return null;
   const run = segmentOf(def, version);
   if (run && run.from > from && run.from > (firstDay(def) ?? from)) return null;
@@ -340,7 +413,7 @@ export function askedInAll(range: RangeOf, first: Day, last: Day): AskedInAll | 
   const unit = judgedOver(goal);
   const touching = sinceRule(def, goal, version, range.periods);
   let periods = touching;
-  if (byLongPeriod(goal)) {
+  if (byLongPeriod(goal) && !picked) {
     const inside = touching.filter((j) => j.start >= first && j.end <= last);
     // A range that is one period of the goal asks what the goal says, a first month too: reached, it is met.
     const alone = inside.length === 1 && inside[0]!.end === last && inside[0]!.start <= from;
@@ -356,6 +429,15 @@ export function askedInAll(range: RangeOf, first: Day, last: Day): AskedInAll | 
 
   // Today asks what any day does, once: answered, as the days before it; not yet, as the ones to come.
   const { days } = daysIn(range, periods, new Set(periods));
+  const counts = goalKind(goal) === 'days';
+  // The ideal of a daily yes or no asks each day for itself: it is no sum.
+  const none = goal.ideal === null || (version.type === 'bool' && !counts);
+  if (picked && (counts || goalKind(goal) === 'total')) {
+    // The very number that decides, so the line, the words and the sign agree.
+    const { added } = askedOfDays(days, goal, version);
+    const asked = added(targetOf);
+    return asked === null ? null : { asked, ideal: none ? null : added(idealOf) };
+  }
   const answered = days.some((d) => !d.over && d.n !== null);
   const asking = days.filter((d) => d.over || d.n !== null).map((d) => ({ ...d, over: true }));
   const skipped = readings.at(-1)?.kind === 'skipped';
@@ -366,11 +448,11 @@ export function askedInAll(range: RangeOf, first: Day, last: Day): AskedInAll | 
   let units: { goal: MetricGoalRow; units: number; days: number }[];
   if (goalKind(goal) !== 'total' && goalKind(goal) !== 'days') {
     // One of each day that counts: with a value, or still to come, in a period that can be whole.
-    const whole = (day: Day) => !byLongPeriod(goal) || fitsWhole(def, day, unit, today, last, periods);
+    const whole = (day: Day) => picked || !byLongPeriod(goal) || fitsWhole(def, day, unit, today, last, periods);
     units = asking.filter((d) => d.n !== null).map((d) => ({ goal: d.goal, units: 1, days: 1 }));
     units.push(...coming.filter((day) => isDue(goal, day) && whole(day)).map(() => ({ goal, units: 1, days: 1 })));
   } else if (unit === 'week') {
-    const more = coming.map((): DayIn => ({ goal, ref: version, n: null, asks: true, over: true }));
+    const more = coming.map((): DayIn => ({ goal, ref: version, n: null, asks: true, over: true, of: WEEK }));
     units = weeksOf([...asking, ...more], isLimit(goal)).map((u) => ({ ...u, days: WEEK }));
   } else {
     const one = (g: MetricGoalRow, start: Day, end: Day) => ({ goal: g, units: 1, days: daysFrom(start, end) + 1 });
@@ -380,14 +462,9 @@ export function askedInAll(range: RangeOf, first: Day, last: Day): AskedInAll | 
       if (fitsWhole(def, at, unit, today, last, periods)) units.push(one(goal, at, periodOf(at, unit).end));
   }
   if (!units.some((u) => u.units > 0)) return null;
-  const counts = goalKind(goal) === 'days';
-  const target = (g: MetricGoalRow) => (counts ? g.days_count! : g.target!);
-  /** A month shorter than the number of days asked for needs all its days, as goals.ts has it. */
   const added = (read: (g: MetricGoalRow) => number) =>
-    sum(units.map((u) => u.units * (counts ? Math.min(read(u.goal), u.days) : read(u.goal))));
-  // The ideal of a daily yes or no asks each day for itself: it is no sum.
-  const none = goal.ideal === null || (version.type === 'bool' && !counts);
-  return { asked: added(target), ideal: none ? null : added((g) => g.ideal ?? target(g)) };
+    sum(units.map((u) => u.units * atMost(u.goal, read(u.goal), u.days)));
+  return { asked: added(targetOf), ideal: none ? null : added(idealOf) };
 }
 
 /** True for a day of the goal's month or year running now, where it counts, or of one to come that no pause breaks. */

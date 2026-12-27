@@ -71,7 +71,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.8a** The year: the ranges
 - [x] **S3a.8b** The year on the cards
 - [x] **S3a.9** The year in the main chart, and the line with its legend
-- [ ] **S3a.10a** Two picked dates: the calculation (ADR 0024)
+- [x] **S3a.10a** Two picked dates: the calculation (ADR 0024)
 - [ ] **S3a.10b** Two picked dates: the words and the drawing
 - [ ] **S3a.11** Months at a glance counts what was asked
 - [ ] **S3a.12** The “i”: how to read a chart
@@ -145,7 +145,6 @@ The line of a goal is drawn only where it always agrees with the app's judgement
 - a goal that counts days, on an amount: the chart adds the amount, the goal counts days;
 - an amount asked for only on set weekdays: the app averages those days, and the chart adds them all;
 - a goal by year seen in a month, or by month in a year with a broken month;
-- a goal by month or by year over two picked dates that are not whole months or years;
 - a range where the goal changed kind, or the metric its way of measuring;
 - **a single month or year** where line and verdict really differ. Example: every week was met, but the month's own days
   add up to less than four weeks. The app says “met”, and the words say that every week was.
@@ -713,6 +712,17 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **With a goal by month in a year,** each month's figure and sign go under its name, and only the sign where the figure
   doesn't fit.
 - **A week or a month with nothing logged was a 0 for the scale,** so the axis of a weight started at 0. Now it isn't.
+
+**S3a.10a, two picked dates: the calculation**
+
+- **Two dates that are another range are it in everything,** not only in the verdict: its drawings, its arrows, its name
+  and its button in the bar. By the days it shows, so 1 to 27 December on 27 December is this month.
+- **What is asked has the metric's decimals and at least one:** 12.9 h, 7.7 cups. What was reached is rounded the same way
+  before comparing, and a number under the smallest one shown is no number, as with 0 days.
+- **An average over two dates takes every day in them,** also for a goal by month, whose broken months were left out before.
+- **A goal that changed kind or direction inside the dates is judged from that change,** as in any range.
+- **A month still running that already passed its limit** isn't “past the limit” in two dates until it ends, by the second
+  fair rule. In Month it is, as before.
 
 **What session 3a makes untrue**
 

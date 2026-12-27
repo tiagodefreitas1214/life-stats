@@ -7,7 +7,7 @@ import { goalText, goalSummary, isAverage, statOf, type GoalSummary, type Shown 
 import { daysInclusive, plural, uncapital } from '../util';
 import { cardRing, type CardRing } from './cardRing';
 import { deltaOf, splitMain, type Delta } from './cards';
-import { rangeLabel, type Previous, type RangeShown } from './range';
+import { isPicked, rangeLabel, type Previous, type RangeShown } from './range';
 import type { Mark } from './read';
 
 /** How a goal did, for GoalHow: the goal in words, its numbers, and its colour, sign and word. */
@@ -45,7 +45,7 @@ export const goalSaid = (s: Shown, goal: GoalSummary, to: Day): GoalSaid => ({
 export function headlineOf(s: Shown, range: RangeShown, prev: Previous | null): Headline {
   const { from, to } = range;
   const when = rangeLabel(range, today());
-  const goal = goalSummary(s, from, to);
+  const goal = goalSummary(s, from, to, isPicked(range));
   const said = goal && goalSaid(s, goal, to);
   const ring = goal && cardRing(s, goal, to);
   if (goal?.goal.direction === 'none') {

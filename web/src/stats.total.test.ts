@@ -2,6 +2,7 @@
 // range inside one period still running by its progress, missed as soon as that is certain; and the goals that don't add
 // up, amber at most. The rule itself: metrics/total.test.ts.
 import { beforeEach, describe, expect, test } from 'vitest';
+import { DEFS } from './data';
 import { setLanguage } from './i18n';
 import type { MetricVersionRow } from './model/types';
 import { goalSummary, shownOf, statOf, statusIcon, statusWord, type GoalSummary } from './stats';
@@ -129,6 +130,46 @@ describe('inside one period still running: its progress, and missed only once th
     expect([g.text, g.status]).toEqual(['6 of 100 days so far', 'missed']); // 26 days are left at most
     const early = goalOver({ type: 'bool' }, { ...year, days_count: 20 }, on([]), '2026-11-01', '2026-11-30');
     expect([early.text, early.status, early.open]).toEqual(['0 of 20 days so far', 'neutral', true]);
+  });
+});
+
+describe('two picked dates (ADR 0024)', () => {
+  const picked = (v: Partial<MetricVersionRow>, g: Goal, log: Record<string, number>, from: string, to: string) => {
+    goalOver(v, g, log, from, to);
+    return goalSummary(shownOf(DEFS!.metrics[0]!, to)!, from, to, true)!;
+  };
+  const STUDY: Goal = { measure: 'total', period: 'week', target: 5, ideal: 8 };
+
+  test('they say what they add up to, of what so many days are asked for', () => {
+    const study = picked(
+      { unit: 'h' },
+      STUDY,
+      on(listDays('2026-11-02', '2026-11-19'), 1.3),
+      '2026-11-02',
+      '2026-11-19',
+    );
+    expect(said(study)).toEqual(['23.4 of 12.9 h · goal met in 3 of 3 weeks · ideal in 2', 'Ideal']);
+    const gym = picked({ type: 'bool' }, GYM, on(['2026-11-03', '2026-11-04']), '2026-11-02', '2026-11-19');
+    expect(said(gym)).toEqual(['2 of 8 days · goal met in 0 of 3 weeks', 'Far below the goal']);
+  });
+
+  test('inside a month still running, its own days, and up to today “so far”', () => {
+    const monthly: Goal = { measure: 'total', period: 'month', target: 31 };
+    const log = on(['2026-12-01', '2026-12-04'], 9);
+    const own = picked({ unit: 'h' }, monthly, log, '2026-12-03', '2026-12-10');
+    expect([own.text, own.open]).toEqual(['9 of 8 h', false]);
+    const running = picked({ unit: 'h' }, monthly, log, '2026-12-02', '2026-12-12');
+    expect([running.text, running.open]).toEqual(['9 of 10 h so far · not judged yet', true]);
+  });
+
+  test('up to a week, and for a goal that doesn’t add up, it is as in any other range', () => {
+    const same = (g: Goal, from: string, to: string, log: Record<string, number>) => {
+      const any = goalOver({ unit: 'kg' }, g, log, from, to);
+      expect(picked({ unit: 'kg' }, g, log, from, to)).toEqual({ ...any, goal: expect.anything(), version: expect.anything(), period: any.period && expect.anything() }); // prettier-ignore
+    };
+    const log = on(listDays('2026-11-01', '2026-11-20'), 72);
+    same(STUDY, '2026-11-09', '2026-11-15', log);
+    same({ direction: 'between', target: 70, target_high: 75 }, '2026-11-02', '2026-11-19', log);
   });
 });
 
