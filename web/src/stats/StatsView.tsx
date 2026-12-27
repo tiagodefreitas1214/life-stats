@@ -25,7 +25,6 @@ import {
   comparedMetric,
   currentRange,
   getPlace,
-  pickingDates,
   subscribePlace,
   type StatsPlace,
 } from './place';
@@ -69,13 +68,9 @@ export function StatsView({ open }: { open: boolean }) {
   const room: CardRoom = narrow ? 'phone' : wide ? 'wide' : 'middle';
   const [drawn, setDrawn] = useState<Drawn | null>(null);
 
-  // Drawn while the tab is open, when the log, the language or the place changes; while a picked date is still
-  // empty, what was drawn stays. Opening the tab reloads the log, so it always draws afresh.
-  const stale =
-    !drawn ||
-    drawn.basis.version !== version ||
-    drawn.basis.language !== language ||
-    (drawn.place !== place && !pickingDates(place));
+  // Drawn while the tab is open, when the log, the language or the place changes. Opening the tab reloads the log, so it
+  // always draws afresh.
+  const stale = !drawn || drawn.basis.version !== version || drawn.basis.language !== language || drawn.place !== place;
   if (open && DEFS && stale) {
     setDrawn({ place, basis: basisOf(drawn?.basis, version, language) });
   }
@@ -116,7 +111,6 @@ export function StatsView({ open }: { open: boolean }) {
         <h2>{t('stats.heading')}</h2>
       </div>
       <RangeBar
-        place={place}
         shown={basis.range}
         gran={charted?.main?.gran ?? chartGran(place.gran, none)}
         offered={charted?.main?.offered ?? (['day', 'week', 'month'] as const).filter((g) => granOffered(g, none))}

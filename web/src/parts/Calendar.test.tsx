@@ -95,6 +95,83 @@ describe('a month', () => {
   });
 });
 
+describe('two months side by side', () => {
+  const names = () => [...document.querySelectorAll('.cal-title')].map((n) => n.textContent);
+  const wide = (p: Partial<CalendarProps> = {}) => show({ value: '2026-11-25', min: '2024-03-10', wide: true, ...p });
+
+  test('go together with their arrows, and the keys cross from one to the other', () => {
+    wide();
+    expect(names()).toEqual(['November 2026', 'December 2026']);
+    expect(button('Next month').disabled).toBe(true);
+    fireEvent.click(button('Previous month'));
+    expect(names()).toEqual(['October 2026', 'November 2026']);
+    fireEvent.click(button('Next month'));
+    dayIn('2026-11-25').focus();
+    press('PageDown');
+    expect([names(), at().dataset.day]).toEqual([['November 2026', 'December 2026'], '2026-12-25']);
+    press('PageUp');
+    press('PageUp');
+    expect([names(), at().dataset.day]).toEqual([['October 2026', 'November 2026'], '2026-10-25']);
+    expect(document.querySelectorAll('.cal-day[tabindex="0"]')).toHaveLength(1);
+  });
+
+  test('either name opens its year, and the month picked takes its place', () => {
+    wide();
+    fireEvent.click(button('December 2026, pick another month'));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('December 2026');
+    fireEvent.click(button('Previous year'));
+    fireEvent.click(button('May 2025'));
+    expect(names()).toEqual(['April 2025', 'May 2025']);
+    fireEvent.click(button('April 2025, pick another month'));
+    fireEvent.click(button('June 2025'));
+    expect(names()).toEqual(['June 2025', 'July 2025']);
+    // Before the first month there is nothing to choose, so it stays on the left.
+    fireEvent.click(button('July 2025, pick another month'));
+    fireEvent.click(button('Previous year'));
+    fireEvent.click(button('March 2024'));
+    expect(names()).toEqual(['March 2024', 'April 2024']);
+  });
+
+  test('a day given from outside brings its month, and no other', () => {
+    const { rerender } = wide();
+    const props = { today: NOW, max: NOW, min: '2024-03-10', wide: true, onPick };
+    rerender(<Calendar {...props} value="2026-12-02" />);
+    expect(names()).toEqual(['November 2026', 'December 2026']);
+    rerender(<Calendar {...props} value="2025-07-14" />);
+    expect(names()).toEqual(['July 2025', 'August 2025']);
+  });
+});
+
+test('two dates: both chosen and said, with the band between them, also at the edges of a month', () => {
+  const onPoint = vi.fn();
+  const two = {
+    from: '2026-11-25',
+    to: '2026-12-02',
+    band: { from: '2026-11-25', to: '2026-12-02' },
+    says: { from: 'From', to: 'To' },
+    onPoint,
+  };
+  show({ value: '2026-12-02', min: '2026-01-01', wide: true, two });
+  const chosen = [...document.querySelectorAll('.is-chosen')].map((d) => d.getAttribute('data-day'));
+  expect(chosen).toEqual(['2026-11-25', '2026-12-02']);
+  expect(dayIn('2026-11-25').getAttribute('aria-label')).toBe('Wednesday, 25 November 2026, From');
+  expect(dayIn('2026-12-02').getAttribute('aria-label')).toBe('Wednesday, 2 December 2026, To');
+  expect(screen.getAllByRole('gridcell', { selected: true })).toHaveLength(8);
+  const shape = (day: string) => dayIn(day).parentElement!.className;
+  expect(['2026-11-24', '2026-11-25', '2026-11-27', '2026-11-30', '2026-12-01', '2026-12-02'].map(shape)).toEqual([
+    '',
+    'in-band is-start',
+    'in-band',
+    'in-band is-end',
+    'in-band is-start',
+    'in-band is-end',
+  ]);
+  fireEvent.pointerEnter(dayIn('2026-12-09'));
+  fireEvent.pointerLeave(document.querySelectorAll('.cal-days')[1]!);
+  expect(onPoint.mock.calls.slice(-2)).toEqual([['2026-12-09'], [null]]);
+  expect(screen.queryByRole('button', { name: 'Today' })).toBeNull(); // which of the two would it be?
+});
+
 test('the month’s name opens the twelve of its year; only those that can be chosen, and one goes to its days', () => {
   show({ min: '2025-06-15' });
   fireEvent.click(button('December 2026, pick another month'));

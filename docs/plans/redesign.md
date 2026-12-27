@@ -88,7 +88,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.2** The menus
 - [x] **S3b.3** Four corrections in Stats
 - [x] **S3b.4** The calendar: the part, the Log and every form
-- [ ] **S3b.5** Two dates in Stats
+- [x] **S3b.5** Two dates in Stats
 - [ ] **S3b.6** The app's own questions
 - [ ] **S3b.7** The creator: the frame, Name and Answer
 - [ ] **S3b.8a** The creator: the goal's form
@@ -107,8 +107,6 @@ A screen may keep its old look between two steps. Nothing that works stops worki
 
 ## Bridges, each with the step that removes it
 
-- **The two dates of Stats** still swap when the first is after the second. They already have the new field and the new
-  calendar, one each. S3b.5 puts both on one calendar.
 - **“Put its metrics in order”,** in a category's menu, opens the long page of Settings on that category. S3b.11b gives its
   metrics a screen.
 - **The rows of Settings** keep their six buttons, and don't have the metric's menu yet. S3b.11b gives them the same one.
@@ -1201,6 +1199,21 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **The dots are the days that “Days to fill in” has,** the ones with nothing logged at all too: they read the same function.
   The words under them are “Something still to fill in”.
 
+**S3b.5, two dates in Stats**
+
+- **The box in the main colour is the one the next press gives.** Pressing a box chooses which one that is, so one date can
+  be put right without the other.
+- **After a “From”, pressed or typed, the next press is the “To”.** Only a “To” typed first is kept when a day before it is
+  pressed: it was given for that.
+- **A “To” typed before the “From” stays in its box, with the reason.** It is read again once a new “From” makes it good.
+- **An event is like its day.** After a “From” of any kind the row says “To an event”, and one later than it is the “To”.
+  With no “From”, it gives the “From”, and the “To” is today.
+- **“More” shows all the events in the calendar's place,** so the window keeps its size.
+- **The months on screen are those of the date just given,** and never one with no day to choose.
+- **Under 700 px there is one month,** with the button at the foot of the window.
+- **The same dates as before change nothing,** and add nothing to the address.
+- **An address with its two dates the other way round** still opens on those days, as before.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1236,6 +1249,16 @@ first in the message at the end.
 4. Press “Pause everything…” at the foot of the Log and open the calendar of “Until”: it stands over the window, and Esc
    closes only the calendar.
 5. The same on a phone, or with a narrow window: it comes from the bottom, and its arrows don't move from month to month.
+
+**Two dates in Stats (S3b.5)**
+
+1. Your own case. In Stats, press the dates beside the arrows. Pick 3 October, then 20 October: the button says “See 18 days”
+   and Stats hasn't changed. Press it. Open it again, pick 10 November, then 25 November: they never change places.
+2. Pick a “From” and move the mouse: the band follows it. Press a day before it: that one is the new “From”.
+3. Write both dates: “3 oct”, Tab, “20 oct”, Enter.
+4. Pick something and press Esc, then again and press outside: Stats is as it was.
+5. “From an event”: press one, and it goes from that day to today. Press “More”: all of them are there.
+6. On a phone: one month, and the button always in view at the foot.
 
 ## To check by hand, session 3a
 

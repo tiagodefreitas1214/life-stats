@@ -27,6 +27,9 @@ export interface DateBoxProps extends Limits {
   /** What the form around it finds wrong with it, as a sentence; what was typed comes first. */
   problem?: string | null;
   placeholder?: string;
+  /** With no button of its own: the calendar is already in view beside it. */
+  alone?: boolean;
+  onFocus?: () => void;
 }
 
 export function DateBox(props: DateBoxProps) {
@@ -53,7 +56,7 @@ export function DateBox(props: DateBoxProps) {
 
   return (
     <>
-      <div className="datebox">
+      <div className={'datebox' + (props.alone ? ' is-alone' : '')}>
         <input
           id={id}
           type="text"
@@ -64,6 +67,7 @@ export function DateBox(props: DateBoxProps) {
           aria-describedby={[describedBy, problem ? id + '-date' : ''].filter(Boolean).join(' ') || undefined}
           value={typed ?? (isDay(value) ? writeDate(value) : value)}
           onChange={(e) => setTyped(e.currentTarget.value)}
+          onFocus={props.onFocus}
           onBlur={read}
           onKeyDown={(e) => {
             // Enter would send the form: not with a date it can't use. Escape closes what holds it, which has to know.
@@ -71,18 +75,20 @@ export function DateBox(props: DateBoxProps) {
             else if (e.key === 'Escape') read();
           }}
         />
-        <button
-          ref={button}
-          type="button"
-          className="datebox-open"
-          aria-label={label ? t('calendar.openFor', { label }) : t('calendar.open')}
-          aria-describedby={labelledBy}
-          aria-expanded={open}
-          title={t('calendar.open')}
-          onClick={() => setOpen(!open)}
-        >
-          <UiIcon name="calendar-days" />
-        </button>
+        {props.alone ? null : (
+          <button
+            ref={button}
+            type="button"
+            className="datebox-open"
+            aria-label={label ? t('calendar.openFor', { label }) : t('calendar.open')}
+            aria-describedby={labelledBy}
+            aria-expanded={open}
+            title={t('calendar.open')}
+            onClick={() => setOpen(!open)}
+          >
+            <UiIcon name="calendar-days" />
+          </button>
+        )}
         {open ? (
           <Popup opener={button} label={label ?? t('calendar.open')} onClose={() => setOpen(false)}>
             <Calendar

@@ -46,6 +46,23 @@ export function addMonths(day: Day, n: number): Day {
   return same > last ? last : same;
 }
 
+/** The month `n` after (before when negative). */
+export const nextMonth = (month: string, n: number): string => monthOf(addMonths(month + '-01', n));
+
+/**
+ * The months on screen: the one with `day`, or two side by side, moved as little as they can from `first` to hold it. No
+ * month without a day to choose takes the place of one that has some, and with only one of those there is only one.
+ */
+export function monthsShown(first: string, day: Day, limits: Limits, wide: boolean): string[] {
+  const month = monthOf(day);
+  const has = (m: string) => monthHasDays(m, limits);
+  if (!wide || !(has(nextMonth(month, 1)) || has(nextMonth(month, -1)))) return [month];
+  let left = month < first ? month : month > nextMonth(first, 1) ? nextMonth(month, -1) : first;
+  if (!has(nextMonth(left, 1))) left = nextMonth(left, -1);
+  else if (!has(left)) left = nextMonth(left, 1);
+  return [left, nextMonth(left, 1)];
+}
+
 /** Where a key goes from `day`, among the days that can be chosen; null for a key the calendar doesn't use. */
 export function dayOfKey(key: string, shift: boolean, day: Day, limits: Limits): Day | null {
   const to = goes(key, shift, day);

@@ -126,14 +126,13 @@ export async function finish(page: Page, name: string): Promise<void> {
 export const rowSays = (page: Page, name: string): Locator =>
   row(page, name).locator('.answer :is(.btn-row, .tap-total)');
 
-/** Open a day on the Log from its calendar, as a person would: by its month and its year when they aren't on screen. */
-export async function pickDay(page: Page, day: string): Promise<void> {
-  await page.getByRole('button', { name: 'Pick a day' }).click();
+/** Press a day in the calendar that is open, as a person would: by its month and its year when they aren't on screen. */
+export async function pressDay(page: Page, day: string): Promise<void> {
   const calendar = page.locator('.calendar');
   const cell = calendar.locator(`[data-day="${day}"]`);
   await expect(calendar.locator('.cal-day').first()).toBeVisible();
   if (!(await cell.count())) {
-    await calendar.locator('.cal-title').click();
+    await calendar.locator('.cal-title').first().click();
     while ((await calendar.locator('.cal-title').textContent()) !== day.slice(0, 4))
       await calendar.getByRole('button', { name: 'Previous year' }).click();
     await calendar
@@ -142,7 +141,13 @@ export async function pickDay(page: Page, day: string): Promise<void> {
       .click();
   }
   await cell.click();
-  await expect(calendar).toBeHidden();
+}
+
+/** Open a day on the Log from its calendar. */
+export async function pickDay(page: Page, day: string): Promise<void> {
+  await page.getByRole('button', { name: 'Pick a day' }).click();
+  await pressDay(page, day);
+  await expect(page.locator('.calendar')).toBeHidden();
 }
 
 /** The menu of the open day on the Log, opened. */

@@ -2556,35 +2556,111 @@ details[open] > .fold .ui-icon {
 .btn.btn-soft.btn-icon.is-plain:hover:not(:disabled) {
   background: var(--control);
 }
-.rangebar-pick {
+/* Its window (stats/DatesWindow.tsx): the two boxes and the button, the calendar, and the last events. */
+.twodates {
+  display: grid;
+  gap: 12px;
+}
+/* As wide as its two months: the events below them wrap. */
+.twodates.is-roomy {
+  width: calc(44px * 14 + 28px);
+}
+.twodates .steady {
+  justify-items: center;
+}
+.twodates-boxes {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.twodates-boxes .field {
+  flex: 1;
+  min-width: 0;
+}
+.twodates-boxes .field label {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 400;
+}
+/* The one the next press on a day gives. */
+.twodates-boxes .is-next input:not([aria-invalid]) {
+  border-color: var(--main);
+  box-shadow: inset 0 0 0 1px var(--main);
+}
+/* Level with the boxes, under the height of their names. */
+.twodates-boxes > .btn {
+  margin-top: calc(26px * var(--text-scale));
+}
+.twodates-days {
+  position: relative;
+}
+.twodates-days > [inert] {
+  visibility: hidden;
+}
+.twodates-list {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.twodates-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.twodates-list button:hover {
+  background: var(--control);
+}
+.twodates-list button[aria-pressed='true'] {
+  background: var(--main-soft);
+}
+.twodates-list time {
+  flex: none;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.twodates-events {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  flex: 1 1 100%;
-  font-size: calc(14px * var(--text-scale));
-}
-.rangebar-pick[hidden] {
-  display: none;
-}
-.rangebar-pick label {
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
+  gap: 2px 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+}
+.twodates-events > span {
+  margin-right: 4px;
   color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
 }
-.rangebar-pick .pick {
-  max-width: 220px;
-}
-.rangebar-pick input {
-  min-height: 44px;
-  min-width: 0;
-  max-width: 220px;
-  padding-inline: 14px;
-  border: 0;
-  border-radius: var(--round);
+.twodates-events .chip-btn > span {
+  border-color: transparent;
   background: var(--control);
-  font-weight: 500;
+}
+.twodates-events .chip-btn[aria-pressed='true'] > span {
+  background: var(--main-soft);
+  box-shadow: inset 0 0 0 1.5px var(--main);
+  color: var(--text);
+}
+.twodates-see {
+  position: sticky;
+  bottom: 0;
+  background: var(--card);
+}
+.twodates-see .btn {
+  width: 100%;
 }
 @media (max-width: 640px) {
   .rangebar .segment {
@@ -2596,10 +2672,6 @@ details[open] > .fold .ui-icon {
     padding-inline: 10px;
   }
   .rangebar-when {
-    justify-content: space-between;
-  }
-  .rangebar-pick label {
-    flex: 1 1 100%;
     justify-content: space-between;
   }
 }

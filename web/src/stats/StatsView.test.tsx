@@ -7,7 +7,7 @@ import { loggedAtAll, putLogDay, setSkipped } from '../data';
 import { setFillOpen, useFillOpen } from '../missing/panel';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
-import { typeDate } from '../testing/dates';
+import { dayIn, openCalendar, typeDate } from '../testing/dates';
 import { defOf, logged, seedStore } from '../testing/fixtures';
 import { listDays } from '../util';
 import { metricId } from '../testing/local';
@@ -22,7 +22,8 @@ beforeEach(() => {
   fakeToday('2026-12-08'); // a Tuesday
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = vi.fn();
-  window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList); // jsdom has none: less motion
+  // jsdom has none: a laptop, with less motion.
+  window.matchMedia = vi.fn((asked: string) => ({ matches: !asked.includes('max-width') }) as MediaQueryList);
   seedStore(statsLog());
   startStatsPlace({ view: 'stats' });
   registerNav({ showView, saveHash });
@@ -103,57 +104,128 @@ test('the arrows go to the whole month before and back, and the range pressed ag
   expect(dates()).toBe('December 2026');
 });
 
-test('dates picked by hand make a range of their own, in either order; one still empty changes nothing', () => {
+const datesButton = () => document.querySelector<HTMLElement>('.rangebar-dates')!;
+const box = (side: 'from' | 'to') => document.getElementById('r-' + side) as HTMLInputElement;
+const boxes = () => [box('from').value, box('to').value];
+const see = () => document.querySelector<HTMLButtonElement>('.twodates button[type="submit"]')!;
+
+test('two dates on one calendar: nothing changes until they are asked for, and they never swap', () => {
   open();
-  const button = document.querySelector('.rangebar-dates')!;
-  expect(button.getAttribute('aria-expanded')).toBe('false');
-  expect(document.getElementById('r-from')).toBeNull();
-  fireEvent.click(button);
-  expect(button.getAttribute('aria-expanded')).toBe('true');
-  const box = (id: string) => document.getElementById(id) as HTMLInputElement;
-  expect([box('r-from').value, box('r-to').value]).toEqual(['7 Dec 2026', '8 Dec 2026']);
-  typeDate(box('r-from'), 'soon'); // not a day: it stays there to be put right, and Stats where it was
-  expect([box('r-from').value, dates()]).toEqual(['soon', 'This week']);
-  typeDate(box('r-from'), '');
-  expect(dates()).toBe('This week');
-  typeDate(box('r-from'), '16/11');
-  expect(dates()).toBe('16 Nov – 8 Dec 2026');
+  expect(datesButton().getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(datesButton());
+  expect(datesButton().getAttribute('aria-expanded')).toBe('true');
+  expect([boxes(), see().textContent]).toEqual([['7 Dec 2026', '8 Dec 2026'], 'See 2 days']);
+  // 10 to 20 November, and then from 24 November to 3 December.
+  fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+  fireEvent.click(dayIn('2026-11-10'));
+  expect([boxes(), see().disabled, dates()]).toEqual([['10 Nov 2026', ''], true, 'This week']);
+  fireEvent.click(dayIn('2026-11-20'));
+  expect([boxes(), see().textContent, dates()]).toEqual([['10 Nov 2026', '20 Nov 2026'], 'See 11 days', 'This week']);
+  fireEvent.click(dayIn('2026-11-24'));
+  expect(boxes()).toEqual(['24 Nov 2026', '']);
+  fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+  fireEvent.pointerEnter(dayIn('2026-12-03'));
+  expect(document.querySelectorAll('.in-band')).toHaveLength(10); // over both months: the band follows the mouse
+  fireEvent.click(dayIn('2026-12-03'));
+  expect(see().textContent).toBe('See 10 days');
+  fireEvent.click(see());
+  expect([dates(), openCalendar()]).toEqual(['24 Nov – 3 Dec 2026', null]);
+  expect(getPlace()).toMatchObject({ range: 'custom', from: '2026-11-24', to: '2026-12-03' });
   expect([...document.querySelectorAll<HTMLInputElement>('.rangebar input:checked')].map((x) => x.value)).toEqual([
     'day', // no named range is on
   ]);
-  typeDate(box('r-to'), '10/11');
-  expect([box('r-from').value, box('r-to').value]).toEqual(['10 Nov 2026', '16 Nov 2026']);
-  // A whole month picked by its two dates is that month, with its arrows.
-  typeDate(box('r-from'), '1/11');
-  typeDate(box('r-to'), '30/11');
+});
+
+test('closed with Esc, by its button or by a press outside, Stats stays where it was', () => {
+  open();
+  const ways = [
+    () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }),
+    () => fireEvent.click(datesButton()),
+    () => fireEvent.pointerDown(document.body),
+  ];
+  for (const close of ways) {
+    fireEvent.click(datesButton());
+    fireEvent.click(dayIn('2026-12-01'));
+    fireEvent.click(dayIn('2026-12-04'));
+    expect(see().textContent).toBe('See 4 days');
+    close();
+    expect([openCalendar(), dates()]).toEqual([null, 'This week']);
+  }
+  // And the same days asked for are the same range, not two dates.
+  fireEvent.click(datesButton());
+  fireEvent.click(see());
+  expect([getPlace().range, dates()]).toEqual(['week', 'This week']);
+});
+
+test('typed: what isn’t a day stays there, a "From" after the "To" empties it, and a whole month is that month', () => {
+  open();
+  fireEvent.click(datesButton());
+  typeDate(box('from'), 'soon');
+  expect([boxes(), see().disabled]).toEqual([['soon', '8 Dec 2026'], true]);
+  typeDate(box('from'), '');
+  expect(see().disabled).toBe(true);
+  typeDate(box('from'), '16/11');
+  expect([boxes(), see().textContent]).toEqual([['16 Nov 2026', '8 Dec 2026'], 'See 23 days']);
+  typeDate(box('to'), '10/11'); // before the "From": it says which day it can be
+  expect([boxes(), see().disabled]).toEqual([['16 Nov 2026', '10/11'], true]);
+  expect(screen.getByText('The first day you can choose is 16 Nov 2026.')).toBeTruthy();
+  typeDate(box('from'), '1/11'); // and now it is one
+  expect([boxes(), see().textContent]).toEqual([['1 Nov 2026', '10 Nov 2026'], 'See 10 days']);
+  typeDate(box('from'), '20/11');
+  expect(boxes()).toEqual(['20 Nov 2026', '']);
+  typeDate(box('from'), '1/11');
+  typeDate(box('to'), '30/11');
+  expect(dates()).toBe('This week');
+  fireEvent.submit(document.querySelector('.twodates')!);
   expect([dates(), range('Month').checked]).toEqual(['November 2026', true]);
   fireEvent.click(screen.getByRole('button', { name: 'Later' }));
   expect(getPlace()).toMatchObject({ range: 'month', at: '' });
 });
 
-test('from an event of the Timeline to today, or to another event', () => {
+test('from an event of the Timeline to today, or to another event; all of them behind "More"', () => {
+  const event = (day: string, title: string, text = '') => ({ id: day + title, day, title, text, tags: [] });
   seedStore({
     ...statsLog(),
     events: [
-      { id: '1', day: '2026-11-10', title: 'Moved house', text: '', tags: [] },
-      { id: '2', day: '2026-11-20', title: 'New job', text: '', tags: [] },
-      { id: '3', day: '2026-11-20', title: '', text: 'First day at the office', tags: [] },
+      event('2026-11-10', 'Moved house'),
+      event('2026-11-20', 'New job'),
+      event('2026-11-20', '', 'First day at the office'),
+      event('2026-11-12', 'Flu'),
+      event('2026-11-05', 'Trip to Rome'),
+      event('2020-01-01', 'Before the log'),
     ],
   });
   open();
-  fireEvent.click(document.querySelector('.rangebar-dates')!);
-  const select = (id: string) => document.getElementById(id) as HTMLSelectElement;
+  fireEvent.click(datesButton());
+  const group = () => within(screen.getByRole('group', { name: /an event/ }));
+  const chips = () =>
+    group()
+      .getAllByRole('button')
+      .map((b) => b.textContent);
   // Newest first; two on one day are the same end of a range.
-  expect([...select('r-from-event').options].map((o) => o.text)).toEqual([
-    'Choose…',
-    '20 Nov · New job, First day at the office',
-    '10 Nov · Moved house',
+  expect(chips()).toEqual(['New job, First day at the office', 'Flu', 'Moved house', 'More']);
+  expect(screen.getByText('From an event')).toBeTruthy();
+  fireEvent.click(group().getByRole('button', { name: 'Moved house' }));
+  expect([boxes(), see().textContent]).toEqual([['10 Nov 2026', '8 Dec 2026'], 'See 29 days']);
+  // Until another is picked: by its day, or a later event.
+  expect(screen.getByText('To an event')).toBeTruthy();
+  fireEvent.click(group().getByRole('button', { name: /New job/ }));
+  expect(boxes()).toEqual(['10 Nov 2026', '20 Nov 2026']);
+  fireEvent.click(group().getByRole('button', { name: 'More' }));
+  const list = [...document.querySelectorAll<HTMLElement>('.twodates-list button')];
+  expect(list.map((b) => b.textContent)).toEqual([
+    'New job, First day at the office20 Nov 2026',
+    'Flu12 Nov 2026',
+    'Moved house10 Nov 2026',
+    'Trip to Rome5 Nov 2026',
   ]);
-  fireEvent.change(select('r-from-event'), { target: { value: '2026-11-10' } });
-  expect(getPlace()).toMatchObject({ range: 'custom', from: '2026-11-10', to: '2026-12-08' });
-  fireEvent.change(select('r-to-event'), { target: { value: '2026-11-20' } });
-  expect(getPlace()).toMatchObject({ range: 'custom', from: '2026-11-10', to: '2026-11-20' });
-  expect(select('r-from-event').value).toBe('2026-11-10');
+  expect(document.activeElement).toBe(list[0]);
+  fireEvent.click(list[3]!);
+  expect([boxes(), document.querySelector('.twodates-list')]).toEqual([['5 Nov 2026', '8 Dec 2026'], null]);
+  expect((document.activeElement as HTMLElement).dataset.day).toBe('2026-11-05');
+  expect(dates()).toBe('This week');
+  fireEvent.click(see());
+  expect(getPlace()).toMatchObject({ range: 'custom', from: '2026-11-05', to: '2026-12-08' });
 });
 
 test('"Chart it", behind a card, charts that metric and brings the chart into view; the card stays turned', () => {
