@@ -70,15 +70,18 @@ describe('the goal', () => {
     return shownOf(m.def, TODAY)!;
   };
   const twoWeeks = range({ range: 'custom', from: '2026-11-23', to: '2026-12-06' });
+  const oneWeek = range({ range: 'custom', from: '2026-11-23', to: '2026-11-29' });
 
   test('in words, how it went, and its sign: the word is said once', () => {
     const weekly = { measure: 'total', period: 'week', target: 10 } as const;
     const met = head(metric(weekly, Array(14).fill(2)), twoWeeks).goal!;
-    expect(met).toMatchObject({ text: 'Goal: 10 L or more a week', how: 'Goal met in 2 of 2 weeks', said: true });
+    expect(met).toMatchObject({ text: 'Goal: 10 L or more a week', said: false });
+    expect(met.how).toBe('28 of 20 L · goal met in 2 of 2 weeks');
     expect(met.mark).toEqual({ status: 'ok', open: false, side: 'below' });
+    expect(head(metric(weekly, Array(14).fill(2)), oneWeek).goal).toMatchObject({ how: 'Goal met in 1 of 1 week', said: true }); // prettier-ignore
     // Below it, the sign's word isn't in the text, so both are said.
     const short = head(metric(weekly, Array(14).fill(1)), twoWeeks).goal!;
-    expect(short).toMatchObject({ how: 'Goal met in 0 of 2 weeks', said: false });
+    expect(short).toMatchObject({ how: '14 of 20 L · goal met in 0 of 2 weeks', said: false });
     expect(short.mark!.status).toBe('low');
   });
 

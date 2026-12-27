@@ -61,6 +61,9 @@ const MONTHS: Partial<Record<RangeChoice, number>> = { month: 1, '3m': 3, '6m': 
 export const isYear = ({ range, first, last }: RangeShown): boolean =>
   range === 'year' || (range === 'all' && first.endsWith('-01-01') && last === first.slice(0, 4) + '-12-31');
 
+/** True for two dates picked by hand: their goal is worked out for that many days (ADR 0024). */
+export const isPicked = (r: RangeShown): boolean => r.range === 'custom';
+
 /** The last day a range keeps room for: a week or a month still running has its days to come. */
 export const lastPlace = (r: RangeShown): Day => (r.range === 'week' || r.range === 'month' ? r.last : r.to);
 
@@ -86,9 +89,31 @@ function wholePeriod(range: NamedRange, at: Day | '', today: Day, start: Day): [
   return [first, end];
 }
 
+/** The ranges two picked dates can be. Up to a week they are only dates: any range judges those day by day. */
+const LONGER_THAN_A_WEEK = ['month', '3m', '6m', 'year', 'all'] as const;
+
+/**
+ * The range with a name that two picked dates are, so the same days never have two answers: a whole month, three or six
+ * of them or a year; or the very days one of those shows, or all time does. Null for any other two dates.
+ */
+function namedFor(first: Day, last: Day, today: Day, start: Day): RangeShown | null {
+  const [from, to] = [first < start ? start : first, last > today ? today : last];
+  if (daysInclusive(from, to) <= 7) return null;
+  const named = LONGER_THAN_A_WEEK.map((range) => {
+    const months = MONTHS[range];
+    // The one that holds the last day: of three months, its third.
+    const at = months ? monthsBack(to, months - 1) : range === 'year' ? periodOf(to, range).start : '';
+    return shownRange(at ? starting(range, at, today, start) : { range, at, from: '', to: '' }, today, start)!;
+  });
+  return (
+    named.find((r) => r.first === first && r.last === last) ?? named.find((r) => r.from === from && r.to === to) ?? null
+  );
+}
+
 /**
  * The days Stats shows, or null while a date is still to pick. Two dates in either order work; days before the data
- * starts are left out, because they would only read as "missed".
+ * starts are left out, because they would only read as "missed". Two dates that are a month, or the days of another
+ * range with a name, are that range.
  */
 export function shownRange(r: RangeAt, today: Day, start: Day): RangeShown | null {
   let first: Day;
@@ -96,6 +121,8 @@ export function shownRange(r: RangeAt, today: Day, start: Day): RangeShown | nul
   if (r.range === 'custom') {
     if (!r.from || !r.to) return null;
     [first, last] = r.from > r.to ? [r.to, r.from] : [r.from, r.to];
+    const named = namedFor(first, last, today, start);
+    if (named) return named;
   } else {
     [first, last] = wholePeriod(r.range, r.at, today, start);
     if (first > today) [first, last] = wholePeriod(r.range, '', today, start); // an address from the future
@@ -106,10 +133,10 @@ export function shownRange(r: RangeAt, today: Day, start: Day): RangeShown | nul
 }
 
 /** The named range that starts on `first`: by its day, or as the one running while today is in it. */
-const starting = (range: NamedRange, first: Day, today: Day, start: Day): RangeAt => {
+function starting(range: NamedRange, first: Day, today: Day, start: Day): RangeAt {
   const [, last] = wholePeriod(range, first, today, start);
   return { range, at: last >= today ? '' : first, from: '', to: '' };
-};
+}
 
 /**
  * Where an arrow goes: to the whole week, months or year before or after, from one still running too; two picked dates

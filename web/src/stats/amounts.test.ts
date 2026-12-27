@@ -10,7 +10,7 @@ import { seedMetrics } from '../testing/fixtures';
 import { loggedOn, TestMetric, typed } from '../testing/metric';
 import { listDays } from '../util';
 import { amountGran, amountsOf, type Amounts, type Capsule } from './amounts';
-import { shownRange, type RangeChoice, type RangeShown } from './range';
+import { isPicked, shownRange, type RangeChoice, type RangeShown } from './range';
 import { TONE } from './tones';
 
 const TODAY = '2026-12-24'; // a Thursday
@@ -320,8 +320,9 @@ test('random goals and days: the drawings agree with each other, with the card a
         if (c.line && c.value !== null) expect(c.tone >= TONE.strong).toBe(c.past);
       }
       const { line } = a.soFar!;
-      const asked = askedOf(s, range);
-      const summary = goalSummary(s, range.from, range.to)!;
+      const picked = isPicked(range);
+      const asked = askedOf(s, { ...range, picked });
+      const summary = goalSummary(s, range.from, range.to, picked)!;
       if (asked && range.last < TODAY && summary.total?.asked != null) {
         // What the line stands for is what the app compares with: an average as many times as its days.
         const { total } = summary;

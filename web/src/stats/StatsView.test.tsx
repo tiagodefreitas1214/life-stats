@@ -120,6 +120,12 @@ test('dates picked by hand make a range of their own, in either order; one still
   ]);
   fireEvent.change(box('r-to'), { target: { value: '2026-11-10' } });
   expect([box('r-from').value, box('r-to').value]).toEqual(['2026-11-10', '2026-11-16']);
+  // A whole month picked by its two dates is that month, with its arrows.
+  fireEvent.change(box('r-from'), { target: { value: '2026-11-01' } });
+  fireEvent.change(box('r-to'), { target: { value: '2026-11-30' } });
+  expect([dates(), range('Month').checked]).toEqual(['November 2026', true]);
+  fireEvent.click(screen.getByRole('button', { name: 'Later' }));
+  expect(getPlace()).toMatchObject({ range: 'month', at: '' });
 });
 
 test('from an event of the Timeline to today, or to another event', () => {

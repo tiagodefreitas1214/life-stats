@@ -156,6 +156,47 @@ test('a month has the same number and the same sign in its cell, on the card and
   );
 }, 60_000);
 
+test('the same days never have two answers: two dates picked beside each range that shows them, for every goal', () => {
+  fakeToday(TODAY);
+  const START: Day = '2026-05-20';
+  const random = seeded(824);
+  const cases = everyGoal(START);
+  let compared = 0;
+  for (let k = 0; k < cases.length; k += 23) {
+    const { def, name, answer } = cases[k]!;
+    const version = def.versions[0]!;
+    const log = listDays(START, TODAY)
+      .filter(() => random.next() < 0.7)
+      .map((day): LoggedDay => {
+        const level_id = answer === 'level' ? def.levels[Math.floor(random.next() * def.levels.length)]!.id : null;
+        const value = level_id ? null : Math.round(random.next() * (answer === 'bool' ? 1 : (version.max ?? 10)));
+        return { day, values: { [def.metric.id]: { value, level_id, version_id: version.id } }, taps: {} };
+      });
+    seedMetrics([{ def } as TestMetric], log);
+    const s = shownOf(def, TODAY)!;
+    for (const [range, at] of [
+      ['month', '2026-05-01'],
+      ['month', '2026-11-01'],
+      ['month', ''],
+      ['3m', '2026-07-01'],
+      ['3m', ''],
+      ['6m', '2026-06-01'],
+      ['year', ''],
+      ['all', ''],
+    ] as const) {
+      const any = shownRange({ range, at, from: '', to: '' }, TODAY, START)!;
+      const two = shownRange({ range: 'custom', at: '', from: any.from, to: any.to }, TODAY, START)!;
+      const say = (r: typeof any) => {
+        const { figure, rest, goal } = headlineOf(s, r, null);
+        return [name, range, at, figure, rest, goal?.how, goal?.mark];
+      };
+      expect(say(two)).toEqual(say(any));
+      compared++;
+    }
+  }
+  expect(compared).toBeGreaterThan(400);
+}, 60_000);
+
 /** Whether each is the cell's number: the card writes its own with two decimals, and none from 1,000 on. */
 const near = ({ n }: MonthCell, ...others: number[]): (boolean | number)[] =>
   others.map((x) => Math.abs(x - n!) <= (Math.abs(n!) < 1000 ? 0.0051 : 0.51) || x);

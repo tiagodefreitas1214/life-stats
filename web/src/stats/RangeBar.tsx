@@ -28,6 +28,8 @@ export function RangeBar({ place, shown, gran, offered }: Props) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const label = rangeLabel(shown, today());
+  // Two dates that are a month, or another range with a name, are that range here too.
+  const named = pickingDates(place) || shown.range === 'custom' ? null : shown.range;
   const arrow = (by: -1 | 1) => {
     const to = stepFrom(shown, by);
     return (
@@ -45,7 +47,7 @@ export function RangeBar({ place, shown, gran, offered }: Props) {
       <Choice<NamedRange>
         label={t('range.label')}
         options={RANGES.map((value) => ({ value, text: t('range.' + value) }))}
-        value={place.range === 'custom' ? null : place.range}
+        value={named}
         onChange={chooseRange}
         // Pressed again from an earlier one: back to the one still running.
         onAgain={chooseRange}

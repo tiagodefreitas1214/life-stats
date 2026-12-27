@@ -514,7 +514,7 @@ On the Log, a finished week that missed is grey. In Stats there are two views. C
 
 ### Two picked dates
 
-Decided 26 Dec. Before, only the whole weeks inside counted, so 18 days with 23.5 h read “23.5 of 10 h”.
+Decided 26 Dec, in [ADR 0024](../adr/0024-two-picked-dates.md). Before, only the whole weeks inside counted, so 18 days with 23.5 h read “23.5 of 10 h”.
 
 - **They add up every day in them,** and say the total and its average a day.
 - **The goal is worked out for that many days.** n is the days that count: not those before the metric began, paused, skipped, or required and never answered. Today counts for a limit; for a goal to reach, what was done today adds and today asks for nothing.
@@ -529,7 +529,7 @@ Decided 26 Dec. Before, only the whole weeks inside counted, so 18 days with 23.
 | “Stay between”, every N days, “none at all” | As in any other range |
 
 - The ideal is worked out the same way. A goal that changed inside is counted by parts, added up first and rounded once.
-- **It is judged against the number shown.** What the page says is asked and what decides are the same number.
+- **It is judged against the number shown.** What the page says is asked and what decides are the same number: with the metric’s own decimals and at least one, to the minute for a time, and whole from 1,000 on.
 - **The two fair rules stay and win over the sum** ([ADR 0022](../adr/0022-a-month-judged-by-its-total.md)): whoever met every period of the goal that the dates touch is never told they missed, and while no finished period was missed it is never amber or red. When a rule decides, the words say it: “every week was met”.
 - **A goal of few days can round to 0.** Then no number is asked and its own periods decide. A period that the dates only touch in part is never “missed”: it is not judged, unless it was met.
 - **The same days never have two answers.** Up to 7 days stay as they were. Two dates that are exactly a calendar month or year, or the days that 3 months, 6 months or All show, are read as that range.
