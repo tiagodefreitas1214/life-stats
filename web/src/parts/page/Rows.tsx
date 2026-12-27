@@ -12,6 +12,7 @@ import { MetricRow } from '../../log/MetricRow';
 import { cardOf } from '../../log/model';
 import { quickValues } from '../../log/quick';
 import { useTrial } from '../../log/useTrial';
+import { MENU } from './menu';
 
 const [TODAY] = eachDay('2026-10-16', '2026-10-16') as [Day]; // a Friday
 const FIRST: Day = '2026-10-01';
@@ -30,6 +31,7 @@ function Row({ x, i, startsOpen = false }: { x: Extreme; i: number; startsOpen?:
       line={rowLine(def, TODAY, answer, src)}
       quick={row.open ? quickValues(def, src.all(def), TODAY, TODAY) : undefined}
       color={colorVar(COLORS[i % COLORS.length]!)}
+      menu={() => MENU}
     />
   );
 }

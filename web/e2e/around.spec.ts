@@ -95,8 +95,8 @@ test('one column on a phone, two even ones on a laptop, where the saving is said
 test('on a phone of 360 px the menus of the day and of a category open inside the window', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openView(page, 'today');
-  for (const menu of [await dayMenu(page), (await categoryMenu(page, 'Mood')).locator('.cathead details')]) {
-    const box = (await menu.locator('.menu-items').boundingBox())!;
+  for (const open of [() => dayMenu(page), () => categoryMenu(page, 'Mood')]) {
+    const box = (await (await open()).locator('.menu-items').boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(360);
   }

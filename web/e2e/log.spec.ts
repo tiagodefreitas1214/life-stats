@@ -419,12 +419,12 @@ test('on a phone, the menu of the last row opens where the bar at the bottom doe
   await openView(page, 'today');
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   const last = page.locator('#metrics .metric').last();
-  await last.locator('summary').click();
+  await last.locator('button.namebtn').click();
   const box = (await last.locator('.menu-items').boundingBox())!;
   const bar = (await page.getByRole('tablist').boundingBox())!;
   expect(box.y).toBeGreaterThan(0);
   expect(box.y + box.height).toBeLessThan(bar.y);
-  await last.getByRole('button', { name: 'Delete', exact: true }).click({ trial: true, timeout: 5000 });
+  await last.getByRole('button', { name: 'Delete…' }).click({ trial: true, timeout: 5000 });
 });
 
 /** Where everything in an open bar's row is, measured in one go to the tenth of a pixel, and its number. */
@@ -529,7 +529,7 @@ test('a dialog opened from a row’s menu and closed with Esc gives the focus ba
     ['Edit', 'Water'],
     ['History', 'History'],
     ['Pause…', 'Pause Water'],
-    ['Delete', 'Delete Water?'],
+    ['Delete…', 'Delete Water?'],
   ]) {
     await menu.focus();
     await page.keyboard.press('Enter');

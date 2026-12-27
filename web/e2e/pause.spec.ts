@@ -44,13 +44,13 @@ test('a card paused from its menu with the keyboard: greyed, "Paused until"; Res
 
 test('a category paused from its head, everything from Settings; Resume everything on the Log', async ({ page }) => {
   await openView(page, 'today');
-  await (await categoryMenu(page, 'Mood')).getByRole('button', { name: /^Pause the category Mood/ }).click();
+  await (await categoryMenu(page, 'Mood')).getByRole('button', { name: 'Pause its metrics…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Pause the category Mood' });
   await expect(dialog).toContainText(/This pauses \d+ metrics in use\./);
   await dialog.getByRole('button', { name: 'Pause' }).click();
   await expect(notice(page)).toContainText(/metrics of Mood are paused until resumed\./);
   const mood = await categoryMenu(page, 'Mood');
-  await expect(mood.getByRole('button', { name: 'Resume the category Mood' })).toBeVisible();
+  await expect(mood.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
 
   // Each in its own section: the Log has the same button, still there for a moment while Settings opens.
   await openTab(page, 'Settings');

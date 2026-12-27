@@ -85,7 +85,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 [`docs/specs/design/session-3b/`](../specs/design/session-3b/README.md).
 
 - [x] **S3b.1** The design in the repository
-- [ ] **S3b.2** The menus
+- [x] **S3b.2** The menus
 - [ ] **S3b.3** Four corrections in Stats
 - [ ] **S3b.4** The calendar: the part, the Log and every form
 - [ ] **S3b.5** Two dates in Stats
@@ -107,7 +107,11 @@ A screen may keep its old look between two steps. Nothing that works stops worki
 
 ## Bridges, each with the step that removes it
 
-None. Each step of 3b that needs one adds its line here.
+- **“Put its metrics in order”,** in a category's menu, opens the long page of Settings on that category. S3b.11b gives its
+  metrics a screen.
+- **The rows of Settings** keep their six buttons, and don't have the metric's menu yet. S3b.11b gives them the same one.
+- **A press in the quarter of a second a section or a day takes to slide in is lost,** as it always was. S3b.13 draws that
+  movement another way, so no press waits for it.
 
 ## To look at again before 0.7.0
 
@@ -185,7 +189,8 @@ Every row must be reachable at the end of R.4e.
 - [x] Any past day, arrows and date
 - [x] Lists, and the line “Morning hides 2 still to answer” with Show all
 - [x] Important metrics first, with their mark
-- [x] The menu: Edit, History, Skip, Pause, Archive, Delete
+- [x] The menu: Edit, History, See in Stats, Skip or Ask again, Pause or Resume, Archive, Delete
+- [x] A category's menu: New metric here, name and colour, order, Pause or Resume, Archive, Delete (S3b.2)
 - [x] Pause a category or everything; Resume
 - [x] Skip this day, and ask for it again
 - [x] “Next: Journal”, after a habit
@@ -1143,10 +1148,40 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **A pause still starts today or on a past day.** Only its last day can be to come.
 - **A line of Settings with nothing in it stays,** and says “None”.
 
+**S3b.2, the menus**
+
+- **A menu is out of the page as soon as it closes.** Before, it folded for about a quarter of a second, and in that time it
+  took the press meant for the row under it. So it opens with a movement and closes without one. The same for a press on
+  any other part that folds (the table under the chart, the grid of all pairs): while it folds, it can't be pressed.
+- **The “⋯” is for the mouse.** With the keyboard or a screen reader, the name of a closed row already opens the menu, so the
+  “⋯” beside it isn't a second stop. On an open row, and on a category folded to one line, it is the only way in, so
+  everyone reaches it, but not with a finger: there you close the row or unfold the category first.
+- **A choice from an open row's menu closes the row first,** as pressing anything else does. What you had typed isn't stored,
+  and the message offers “Recover”.
+- **A menu opened upwards** is over the row, not over its name. In a small window it scrolls inside.
+- **“Delete…” has its three dots** also when nothing is logged, where it deletes at once with Undo, as before.
+- **A category's menu counts its metrics in use,** also when a list hides some of them.
+- **“New metric here” in “Other”** makes a metric with no category, a template's too.
+- **In a window as narrow as a phone, with a mouse,** the “⋯” is over the end of the words while the top of the row is
+  pointed at, on an open row too. A place of its own there made a long name wrap as its row opened.
+- **After a save, the focus goes to the metric's row only if you haven't pressed anything meanwhile.** It could come late and
+  close a menu just opened.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
 first in the message at the end.
+
+**The menus (S3b.2)**
+
+1. Your own case. Press “Start my own” and make one metric. On the Log, press the name of its category: the menu says
+   “Category · 1 metric” and has six choices. Press outside, and at once the name of the metric: its whole menu opens.
+2. On the demo, move the mouse over a metric: “⋯” shows before its button, and nothing moves. Press it, then press the name
+   of the next metric. Do the same with the last metric of the page, whose menu opens upwards.
+3. Open a row with “+ Add”. Its name closes it now, and “⋯” opens its menu.
+4. In a category's menu: “New metric here”, and choose a template of another kind. In Save, its category is the one you came
+   from. Then “Change name and colour”, and “Put its metrics in order”.
+5. On a phone, or with a narrow window and touch: no “⋯”, and the name opens the menu.
 
 ## To check by hand, session 3a
 

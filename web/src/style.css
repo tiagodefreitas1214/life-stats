@@ -978,7 +978,7 @@ textarea {
   min-width: 0;
 }
 /* Its line: the name, which opens the menu; the count beside it; and the rest of the line, up to the chevron, folds it.
-   Folded there is no menu, so the whole line opens it. */
+   Folded, the whole line opens it, but for the "⋯" of its menu. */
 .surface.cat {
   gap: 0;
   scroll-margin: calc(var(--bar-top) + 8px) 0 calc(var(--bar-bottom) + 12px);
@@ -996,16 +996,12 @@ textarea {
   font-size: calc(16px * var(--text-scale));
   overflow-wrap: anywhere;
 }
-.surface.cat .cathead .menu {
+.surface.cat .cathead > .namebtn {
   flex: 0 1 auto;
   min-width: 0;
-}
-.surface.cat .cathead summary {
-  display: flex;
-  align-items: center;
   min-height: 48px;
 }
-.surface.cat .cathead summary:hover h2 {
+.surface.cat .cathead > .namebtn:is(:hover, [aria-expanded='true']) h2 {
   text-decoration: underline;
   text-decoration-color: var(--outline);
   text-underline-offset: 3px;
@@ -1196,9 +1192,6 @@ textarea {
 }
 /* The name opens the menu. What can be pressed is taller than the word: the name with its line, however tall they are,
    and the row's own space above and below. The menu opens under them. */
-.words .menu {
-  position: static;
-}
 .namebtn {
   display: flex;
   flex-wrap: wrap;
@@ -1208,7 +1201,6 @@ textarea {
   font-weight: 500;
   line-height: 1.34;
 }
-/* An open row's name closes it. */
 button.namebtn {
   padding: 0;
   border: 0;
@@ -1224,23 +1216,96 @@ button.namebtn {
 .namebtn .importantmark {
   margin-left: 0;
 }
-:is(.words .menu summary, button.namebtn)::after {
+.words button.namebtn::after {
   content: '';
   position: absolute;
   inset: -12px 0;
 }
-:is(.words .menu summary, button.namebtn):hover .name {
+button.namebtn:is(:hover, [aria-expanded='true']) .name {
   text-decoration: underline;
   text-decoration-color: var(--outline);
   text-underline-offset: 3px;
 }
-:is(.words .menu summary, button.namebtn):focus-visible {
+button.namebtn:focus-visible {
   border-radius: var(--radius-small);
 }
-:is(.words, .cathead) .menu-items {
-  left: 0;
-  right: auto;
-  transform-origin: top left;
+/* The "⋯" that opens the same menu, for the mouse: it shows while its row or its category's line is pointed at, has the
+   focus or has its menu open, and always on an open row, whose name closes it. Its place is kept, so nothing moves as it
+   shows. A finger has the name. What can be pressed is 44 px wide, and what is drawn a little less. */
+.dots {
+  display: none;
+}
+.dots .menu-dots {
+  background: none;
+  color: var(--main);
+}
+.dots .menu-dots .ui-icon {
+  position: relative;
+}
+.dots .menu-dots::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: var(--round);
+  background: var(--main-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dots {
+    display: flex;
+    opacity: 0;
+    transition: opacity 0.12s var(--ease);
+  }
+  :is(.metric, .cathead):is(:hover, :focus-within, .is-open) > .dots,
+  .dots:has([aria-expanded='true']) {
+    opacity: 1;
+  }
+  .metric.has-menu {
+    grid-template-columns: auto minmax(0, 1fr) auto fit-content(60%);
+    grid-template-areas: 'place words dots answer' '. help help help' 'panel panel panel panel' '. more more more';
+  }
+  .metric > .dots {
+    grid-area: dots;
+    margin-inline: -4px;
+  }
+  /* In a window as narrow as a phone a row has no room to keep for it, and a place of its own on an open one would wrap
+     its name as it opens: it shows over the end of the words, while the top of the row is pointed at. */
+  @media (max-width: 640px) {
+    .metric.has-menu {
+      grid-template-columns: auto minmax(0, 1fr) fit-content(50%);
+      grid-template-areas: 'place words answer' '. help help' 'panel panel panel' '. more more';
+    }
+    .metric > .dots {
+      grid-area: words;
+      justify-self: end;
+      z-index: 1;
+      margin-inline: -9px;
+    }
+    .metric.is-open:not(:has(> :is(.place, .words, .dots, .answer):hover))
+      > .dots:not(:focus-within, :has(.menu-items)) {
+      opacity: 0;
+    }
+    .metric > .dots .menu-dots::before {
+      background: linear-gradient(var(--main-soft), var(--main-soft)), var(--card);
+    }
+  }
+  /* The rows after it, and what answers them, are drawn over it but for this. */
+  .metric > .dots:has(.menu-items) {
+    z-index: 6;
+  }
+  .cathead > .dots {
+    position: absolute;
+    right: 28px;
+    z-index: 1;
+  }
+  .cathead > .dots:has(.menu-items) {
+    z-index: 6;
+  }
+  .catfold > .catcount {
+    margin-right: 44px;
+  }
+  .catfold:not(:has(.catcount)) {
+    min-width: 88px;
+  }
 }
 /* Whole, on as many lines as it needs; the state's word is never split. */
 .metric .line {
@@ -5178,6 +5243,10 @@ details::details-content {
 }
 details[open]::details-content {
   block-size: auto;
+}
+/* What folds away takes no press from the first frame: it is still in view, over nothing, for as long as it takes. */
+details:not([open])::details-content {
+  pointer-events: none;
 }
 
 /* the range bar gets a face of its own once the page scrolls under it */

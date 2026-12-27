@@ -824,6 +824,17 @@
       "past": "Past the limit"
     }
   },
+  "menu": {
+    "inStats": "See in Stats",
+    "delete": "Delete…",
+    "newHere": "New metric here",
+    "nameAndColour": "Change name and colour",
+    "order": "Put its metrics in order",
+    "pauseCategory": "Pause its metrics…",
+    "archiveCategory": "Archive with its metrics",
+    "category_one": "Category · {{count}} metric",
+    "category_other": "Category · {{count}} metrics"
+  },
   "row": {
     "inStats": "See {{name}} in Stats",
     "add": "Add",
@@ -2106,8 +2117,6 @@
     "pausedUntil": "Paused until {{date}}",
     "resume": "Resume",
     "resumeLabel": "Resume {{name}}",
-    "categoryLabel": "Pause the category {{name}}…",
-    "resumeCategoryLabel": "Resume the category {{name}}",
     "everything": "Pause everything…",
     "resumeEverything": "Resume everything"
   },

@@ -70,7 +70,13 @@ export function DayHead({ day, now, list, wide }: DayHeadProps) {
             {t('editor.newMetric')}
           </Button>
         ) : null}
-        {day ? <Menu label={t('log.dayMenu')} items={itemsOf(day, list)} /> : null}
+        {day && now ? (
+          <Menu
+            label={t('log.dayMenu')}
+            title={{ name: dayEyebrow(day, now), line: dayDate(day, now) }}
+            items={() => itemsOf(day, list)}
+          />
+        ) : null}
       </div>
     </div>
   );

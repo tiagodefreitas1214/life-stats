@@ -1,5 +1,5 @@
-// Whether the creator, the editor, a metric's History, the questions before a delete or a pause are open, and with what: the
-// Log and Settings open them, App draws them (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them;
+// Whether the creator, the editor, a metric's History, a category's name and colour, or the questions before a delete or a
+// pause are open, and with what: the Log and Settings open them, App draws them (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them;
 // leaving the page asks first while the creator or the editor holds work not saved yet.
 import { repository } from '../data';
 import { flushSave } from '../log/session';
@@ -20,6 +20,11 @@ export interface EditorState {
   name: string;
   /** The template it opens filled in from, on its last screen (the welcome screen's, step 5.13b); none: screen 1. */
   template?: string | null;
+  /**
+   * The category whose menu opened it (null: "Other"), which a new metric starts in, a template's too, in place of its
+   * group's. None when it was opened from anywhere else.
+   */
+  category?: string | null;
   /** The metric being changed; null for a new one. */
   editing: Editing | null;
   /** The metric whose History is open, instead of the creator. */
@@ -28,6 +33,8 @@ export interface EditorState {
   deleting?: DeleteOpen | null;
   /** What the pause's questions are for (step 5.11a), instead of any of them. */
   pausing?: PauseOpen | null;
+  /** The category whose name and colour are open to change, instead of any of them. */
+  naming?: string | null;
 }
 
 /** The pause's questions: what it is for, and where the focus goes once its Undo is pressed. */
@@ -70,10 +77,10 @@ function update(next: EditorState) {
 }
 
 /** Open the creator on its first screen, the Log's day saved first. */
-export async function openCreator(name = '', template: string | null = null) {
+export async function openCreator(name = '', from: Pick<EditorState, 'template' | 'category'> = {}) {
   await flushSave();
   unsaved = false;
-  update({ open: true, opens: state.opens + 1, name, template, editing: null, history: null });
+  update({ open: true, opens: state.opens + 1, name, ...from, editing: null, history: null });
 }
 
 /** Open the editor of a metric on its last screen, the Log's day saved first, with what its planner needs. */
@@ -102,6 +109,12 @@ export function openPause(pausing: PauseOpen) {
   update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, pausing });
 }
 
+/** Open a category's name and colour. */
+export function openCategory(naming: string) {
+  unsaved = false;
+  update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, naming });
+}
+
 /** Open a metric's History, the Log's day saved first: an undo changes the metric the Log draws. */
 export async function openHistory(id: string) {
   await flushSave();
@@ -120,8 +133,8 @@ export async function refreshHistory() {
 /** Close it, whatever it holds: the creator asks first when something was typed. */
 export function closeEditor() {
   unsaved = false;
-  if (state.open || state.history || state.deleting || state.pausing)
-    update({ ...state, open: false, history: null, deleting: null, pausing: null });
+  if (state.open || state.history || state.deleting || state.pausing || state.naming)
+    update({ ...state, open: false, history: null, deleting: null, pausing: null, naming: null });
 }
 
 /** Said by the creator as its form changes: true while it holds something not saved. */
