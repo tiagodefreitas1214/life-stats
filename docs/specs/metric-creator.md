@@ -4,16 +4,18 @@ Design of step 5.1, 22 Dec 2026. Anyone can create a metric in four short screen
 
 ## The creator
 
-**Where it opens:** "+ New metric" at the end of the Log and in Settings → Metrics, which lists every metric. "Edit" and "History" are in each metric's menu, on its Log card and in that list. Editing opens the same screens. "Back" never loses what was typed.
+**Where it opens:** "New metric" on the Log and in Settings → Metrics and categories, which lists every metric, and "New metric here" in a category's menu, with that category filled in. "Edit" and "History" are in each metric's menu, wherever it opens. Editing is a card of its own ("The card that edits", below). "Back" never loses what was typed, and closing with something typed asks first.
+
+Since 27 December 2026 (session 3b of the Redesign) the four screens are the steps **Name, Answer, Goal and Save** of one frame, drawn in [`design.md`](design.md) under "The creator, and the card that edits". Where this file says "screen 4" about a new metric, it is the step Save; about editing, it is the card.
 
 | Screen | What it asks | What the app does |
 |---|---|---|
-| 1. What do you want to track? | One word in a search box | Shows templates (step 5.13a), then "Create" with that word as the name. If the metric already exists, is archived or is deleted, it offers to open or restore it |
-| 2. How will you answer each day? | One of four answers, each a real control to try | Asks only the details of that answer |
-| 3. Do you have a goal? | "No, just observe" is selected; or one sentence to fill in | Offers only the goals that fit the answer |
+| 1. What do you want to track? | One word in one field, which searches the templates in both languages and is also the name | Shows the templates as cards, pressed whole, then "Create "Guitar"" with that word as the name. If the metric already exists, is archived or is deleted, it offers to open or restore it |
+| 2. How will you answer each day? | One of four answers, each a card with a small drawing | Asks only the details of that answer, and shows one real row of the Log to try, which stores nothing |
+| 3. What do you want to reach? | "No goal, just observe" is selected; or a card and one sentence to fill in | Offers only the cards and the ways of counting that fit the answer, and shows how the goal will look on the Log, on a made-up day |
 | 4. Preview and save | Nothing: every field is already filled in | Shows the Log card and one line of Stats in plain words, such as "average 7.2 h a day" |
 
-Fields on screen 4: what a day with nothing logged is (one question, right under the preview), category, icon and colour. Under "More": priority, which way is good, average or total, first day, short name and description. The first day is today unless the user picks an earlier one.
+Fields of the step Save: what a day with nothing logged is (one question, right under the preview), category, icon and Important. Under "Colour, first day and more": colour, which way is good, average or total, first day, short name, description and what it comes after. The first day is today unless the user picks an earlier one. A metric made from a category's menu starts in that category, also when a template says another.
 
 | Answer | Type in the model | Details it asks | Starts as |
 |---|---|---|---|
@@ -24,7 +26,7 @@ Fields on screen 4: what a day with nothing logged is (one question, right under
 
 ## Goals
 
-A goal is always optional, and can be added, changed or removed at any time. There are seven kinds, and the answer decides which ones are offered.
+A goal is always optional, and can be added, changed or removed at any time. There are seven kinds, and the answer decides which ones are offered. They are what is stored and judged; on screen they are five cards and a sentence ("On screen", below).
 
 | Goal | Example | Yes / no | Amount | Rating | Levels |
 |---|---|---|---|---|---|
@@ -41,6 +43,31 @@ A goal is always optional, and can be added, changed or removed at any time. The
 - **Number of days** counts the days that meet a daily condition: a yes; "at least 7.5 h"; "above None". So "at least 7.5 h on 5 days a week" is one goal.
 - **Every N days:** the next one is due N days after the last yes. Doing it earlier is fine; doing it later is late.
 - **Which way is good:** higher, lower or neither. A goal or a template fills it in; without either it is "neither".
+
+### On screen: five cards and a sentence
+
+Since 27 December 2026. The cards say what the user wants, and one sentence says how. No goal is lost, and what is stored doesn't change.
+
+| Kind | Card | How it is counted |
+|---|---|---|
+| Reach | Get to | Each day |
+| Stay under | Stay under | Each day |
+| Stay between | Stay between | No way of counting to choose; its which days stay |
+| Total, at least or at most | Get to, or Stay under | In total |
+| Average, at least or at most | Get to, or Stay under | On average |
+| Number of days, at least or at most | Get to, or Stay under | By days |
+| None at all | None | Its "strict" switch |
+| No goal | No goal, just observe | |
+
+- **Only what the answer allows is drawn.** An amount has the five cards. A rating has no "None", and levels and a yes or no have no "Stay between".
+- **"How it is counted" is a row of buttons, always in view:** Each day · In total · On average · By days. A rating has no "In total". Levels have Each day and By days for "Stay under", and only By days for "Get to". With a single one the row isn't drawn. A yes or no is always by days.
+- **Each day:** "At least 20 min a day", then which days: every day, set weekdays, or every N days.
+- **In total:** "At least 100 min a week", month or year. **On average:** "At least 20 min a day, each week", month or year.
+- **By days:** "At least 4 days a week" or month, then "A day counts with 20 min or more", or "or less". So "at most 2 days a week with 1 drink or more" is one of them.
+- **A yes or no:** "Get to" is some days a week or month, every day, set weekdays, or every N days. "Stay under" is at most N days a week or month.
+- **The card gives "at least" or "at most":** the sentence says it, and has no list for it.
+- **Changing the card or the way of counting** keeps a number only where it means the same thing, a day's amount. Going back finds what was typed, the ideal too.
+- **A goal no screen can make** (between two amounts on a number of days, in total or on average) can only come from an imported file. It is said in words and kept as stored until the user picks another.
 
 ### Ideal target
 
@@ -115,6 +142,15 @@ A required metric has no default: every day needs an answer. An optional one fal
 | Gym | Yes / no | 3 days a week, ideal 5 | No |
 | Change the sheets | Yes / no | Every 14 days | No |
 
+## The card that edits
+
+Since 27 December 2026. "Edit" opens a list with everything in view, each line with what it is now: Name; Answer; Goal; A day with nothing logged; Category, icon and colour; More. A line opens that part alone, with the way back, and nothing is saved until the end.
+
+- A line that changed shows before and after. The button counts the lines: "Save 2 changes"; with none it is off. "Discard" asks first when something changed.
+- "Before saving" says what the edit will do and asks from when it applies: from today, from another day, or the past too, as far as each is offered. Beside "The past too" is what would change: "6 weeks met instead of 9".
+- A mistake is said on its line, and on its field once open.
+- History, Archive and Delete… are at the end.
+
 ## Changing a metric
 
 No change ever rewrites, converts or deletes a logged value. Before saving, the editor says what will be different ("12 days are outside 0 to 5"), and every change can be undone from the metric's History.
@@ -156,7 +192,7 @@ Every step except erasing can be undone, with all its values back.
 | Deleted | Only in Settings → Deleted metrics, and in exports | Kept, untouched |
 | Erased | Nowhere | Gone for good |
 
-Erasing is only possible from Deleted metrics. The app offers an export, says how many days and values will go, and asks for the metric's name. The erase waits 7 days and can be cancelled.
+Deleting asks one question (27 December 2026; it was two, ADR 0019): it says how many days and values will go and when, offers "Archive instead" and the export, and asks for the metric's name. The erase waits 7 days and can be cancelled.
 
 ## Checks before saving
 
@@ -645,7 +681,7 @@ was built.
 
 **Recorded as decided**
 
-- Deleting asks twice and asks for the erase (ADR 0019, step 5.9b). This replaces 5.6a's "Delete happens at once, with
+- Deleting asks twice and asks for the erase (ADR 0019, step 5.9b; one question since session 3b of the Redesign, with the name still typed). This replaces 5.6a's "Delete happens at once, with
   Undo", 5.6b's separate Erase, and "Erasing is only possible from Deleted metrics".
 - A template's name, description and levels follow the app's language until the user changes them (ADR 0018, step
   5.13a). This replaces "translated once" from #123.
