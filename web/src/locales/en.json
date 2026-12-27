@@ -846,7 +846,9 @@
     "pauseCategory": "Pause its metrics…",
     "archiveCategory": "Archive with its metrics",
     "category_one": "Category · {{count}} metric",
-    "category_other": "Category · {{count}} metrics"
+    "category_other": "Category · {{count}} metrics",
+    "up": "Move up",
+    "down": "Move down"
   },
   "row": {
     "inStats": "See {{name}} in Stats",
@@ -1204,53 +1206,42 @@
       "es": "Español"
     },
     "metrics": {
-      "help": "Drag a metric by its handle to change the order, also into another category.",
-      "amountIn": "Amount ({{unit}})",
-      "rating": "Rating {{low}} to {{high}}",
-      "up": "Move {{name}} up",
-      "down": "Move {{name}} down",
-      "edit": "Edit {{name}}",
-      "drag": "Drag to move it"
+      "help": "Drag one by its handle to change the order; a metric, also into another category. Move up and Move down, in its menu, do the same.",
+      "drag": "Drag to move it",
+      "search": "Search",
+      "searchLabel": "Search your metrics and categories",
+      "notFound": "No metric or category of yours has that in its name.",
+      "clearSearch": "Clear the search"
     },
     "categories": {
       "new": "New category",
       "newTitle": "New category",
-      "editTitle": "Edit the category {{name}}",
-      "editLabel": "Edit the category {{name}}",
-      "up": "Move the category {{name}} up",
-      "down": "Move the category {{name}} down",
-      "deleteLabel": "Delete the category {{name}}",
       "name": "Name",
       "color": "Colour",
       "autoColor": "By its place",
       "otherHint": "Holds every metric with no category. It can be renamed, recoloured and moved, never archived or deleted.",
       "otherNameHint": "Left empty, it is called “Other” in the page’s language.",
-      "empty": "No metrics in it.",
-      "archiveLabel": "Archive the category {{name}}"
+      "empty": "No metrics in it."
     },
     "lists": {
-      "help": "Your own selections of metrics, to show only those on the Log: “Morning”, “Gym day”. A metric can be in several lists; deleting a list never touches a metric.",
-      "none": "No lists yet.",
+      "help": "A list shows only those metrics on the Log. Deleting one never touches a metric.",
+      "none": "No lists yet. A list shows only the metrics you choose on the Log.",
       "new": "New list",
       "newTitle": "New list",
-      "editTitle": "Edit the list {{name}}",
-      "editLabel": "Edit the list {{name}}",
-      "up": "Move the list {{name}} up",
-      "down": "Move the list {{name}} down",
-      "deleteLabel": "Delete the list {{name}}",
+      "editTitle": "Edit list",
       "name": "Name",
-      "metrics": "Metrics in it",
-      "order": "Their order",
-      "orderHint": "The Log keeps its categories, and shows the list’s metrics in each in this order.",
-      "orderEmpty": "Tick the metrics to show in this list.",
-      "metricUp": "Move {{name}} up in the list",
-      "metricDown": "Move {{name}} down in the list",
+      "metrics": "Metrics",
       "count_zero": "No metrics yet",
       "count_one": "1 metric",
       "count_other": "{{count}} metrics",
       "did": "Deleted the list {{name}}. Its metrics stay as they are.",
       "undoLabel": "Undo: the list {{name}} as it was",
-      "back": "The list {{name}} is back."
+      "back": "The list {{name}} is back.",
+      "menu": "Options for the list {{name}}",
+      "place": "Place of {{name}} in the list",
+      "placeOf": "{{place}} of {{count}}",
+      "drag": "Drag to move it, or use the arrow keys",
+      "noMetrics": "There are no metrics yet."
     },
     "paused": {
       "none": "Nothing is paused.",
@@ -1258,11 +1249,15 @@
       "help": "A paused metric is never asked for, and its goals and streaks neither add nor break."
     },
     "archived": {
-      "none": "Nothing is archived. Archive a metric you no longer use from its menu: it leaves the Log and keeps its days."
+      "none": "Nothing is archived. Archive a metric you no longer use from its menu: it leaves the Log and keeps its days.",
+      "logged_one": "{{n}} day logged, up to {{day}}",
+      "logged_other": "{{n}} days logged, up to {{day}}",
+      "nothing": "Nothing logged"
     },
     "deleted": {
       "none": "Nothing is deleted. What you delete stays here for a week, and can be restored."
-    }
+    },
+    "moved": "{{name}}: {{place}} of {{count}}"
   },
   "backup": {
     "group": "Your data",
@@ -1637,7 +1632,6 @@
   },
   "history": {
     "open": "History",
-    "openLabel": "History of {{name}}",
     "title": "History",
     "entries_one": "1 entry",
     "entries_other": "{{count}} entries",
@@ -1846,9 +1840,9 @@
     "archived": "Archived",
     "deleted": "Deleted",
     "archive": "Archive",
-    "unarchive": "Unarchive",
+    "unarchive": "Use again",
     "restore": "Restore",
-    "unarchiveLabel": "Unarchive {{name}}",
+    "unarchiveLabel": "Use again: {{name}}",
     "deleteLabel": "Delete {{name}}",
     "restoreLabel": "Restore {{name}}",
     "did": {
@@ -1863,12 +1857,9 @@
     "notChanged": "Not changed: {{message}}",
     "archivedGroup": "Archived",
     "archivedHelp": "No longer asked for on the Log; still in Stats, the Timeline and the exports.",
-    "deletedHelp": "Kept with every value until the day each one is erased for good. Restore brings one back as it was.",
+    "deletedHelp": "Restoring brings back its days, its goal and its history.",
     "deletedOn": "Deleted {{day}}",
     "erasedOn": "Erased for good on {{day}}",
-    "categoryMetrics_zero": "no metrics",
-    "categoryMetrics_one": "1 metric",
-    "categoryMetrics_other": "{{count}} metrics",
     "restoreAlone": "A metric restored on its own comes back in “Other”; the rest still goes.",
     "category": {
       "archive_zero": "Archived the category {{name}}.",
@@ -1884,8 +1875,7 @@
       "restore_one": "The category {{name}} is back, with its metric.",
       "restore_other": "The category {{name}} is back, with its {{count}} metrics.",
       "undoLabel": "Undo: the category {{name}} as it was",
-      "unarchiveLabel": "Unarchive the category {{name}}",
-      "deleteLabel": "Delete the category {{name}}",
+      "unarchiveLabel": "Use again: the category {{name}}",
       "restoreLabel": "Restore the category {{name}}"
     },
     "archiveLabel": "Archive {{name}}"

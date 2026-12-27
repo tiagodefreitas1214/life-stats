@@ -1,7 +1,6 @@
 // Putting things in order by dragging (step 5.9d), the rules with no DOM: where a row dragged to a point lands among
 // the rows and groups on screen, whether that changes anything, and how fast the page scrolls near the window's top
-// or bottom edge. useDragOrder.ts runs them on Pointer Events, for the mouse and touch alike; the ↑ ↓ buttons stay
-// for the keyboard. Every box is in the window's coordinates (getBoundingClientRect), as the pointer's.
+// or bottom edge. useDragOrder.ts runs them on Pointer Events, for the mouse and touch alike. Every box is in the window's coordinates (getBoundingClientRect), as the pointer's.
 
 export interface Box {
   top: number;

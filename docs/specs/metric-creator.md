@@ -631,7 +631,7 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
   pointer or the focus is on it. Undo is the opposite action (unarchive, restore), not History's Undo: archiving,
   deleting and bringing back are each an entry in History, which offers no Undo on them, and the repository refuses
   one.
-- Settings → Metrics and categories lists the metrics in use, Settings → Archived the archived ones (Unarchive, History,
+- Settings → Metrics and categories lists the metrics in use, Settings → Archived the archived ones (Use again, History,
   Delete) and Settings → Deleted the deleted ones (Restore). A deleted metric that was archived comes back archived.
 - Screen 1 offers Restore for an archived or deleted metric with that name: it comes back into use, restored and
   unarchived, and its editor opens.
@@ -766,16 +766,16 @@ was built.
   `logList` ('all' or a live list's id, checked by the repository); one stored for a list deleted since reads as
   "All", and comes back with the list's Undo. A list's name follows the rules of a category's (needed, unique among
   live lists, capitals and spaces aside). `createList` takes the name and the metrics together, so a new list is one
-  transaction. A deleted metric keeps its place in its lists: an edit of the list leaves it, Restore brings it back
-  there, and its erase removes it. "Skip this day" (step 5.11b) follows the same rule as "Delete the whole day".
+  transaction. A deleted metric keeps its place in its lists: after an edit of the list it is still after the same metric
+  (S3b.11b), Restore brings it back there, and its erase removes it. "Skip this day" (step 5.11b) follows the same rule as "Delete the whole day".
 - Built (5.9d): in Settings → Metrics each metric and each category has a handle. A drag starts once the pointer
   has moved 6 px, so a tap is nothing, and works the same by mouse and by touch (Pointer Events; the handle is in
   `touch-action: none`, so a finger on it drags instead of scrolling; no library). The handle is hidden from screen
-  readers: the ↑ ↓ buttons stay, for the keyboard. A metric dropped in its own category only moves, with no History,
-  like ↑ ↓; dropped in another, it goes there at the drop's place, as one History entry (its change of category, as
+  readers: Move up and Move down, in each row's "⋯", are how the keyboard does it (S3b.11b). A metric dropped in its own
+  category only moves, with no History, as they do; dropped in another, it goes there at the drop's place, as one History entry (its change of category, as
   on screen 4). Dropped on a category's head it goes first; on an empty category, into it. A drop that changes
-  nothing writes nothing. Esc, leaving the window or a touch taken over puts the row back. The lists' order is set
-  with ↑ ↓ only.
+  nothing writes nothing. Esc, leaving the window or a touch taken over puts the row back. The lists are
+  dragged too since S3b.11b, and so are the metrics in one.
 - Built (5.10): "Important", in the step Save and under "More" of the card, writes `priority` 'high' when on and 'normal' when off; a 'low' one (nothing
   writes it yet) stays 'low' until the switch is turned on. On the Log the important metrics come first in each
   category, each part in the user's order; with a list open, in the list's order. Missing data lists them first in
@@ -784,10 +784,10 @@ was built.
   one being edited too) and shows from five of them, next to the switch and in its description; it never blocks.
   History says "Important: no → yes". Stats, Records and the Timeline keep the categories' order.
 
-- Built (5.14a): each metric in use has Archive and Delete in its row in Settings → Metrics, in the same place and
-  with the same words as a category's, and the card that edits a metric in use ends with History, Archive and
+- Built (5.14a): each metric in use has Archive and Delete in Settings, since S3b.11b in the "⋯" of its row, the same menu as
+  on the Log, and the card that edits a metric in use ends with History, Archive and
   "Delete…" (S3b.9b); with changes not saved, it asks first whether to go on without them, and No keeps the editor
-  and the changes. All of them, and the card's menu, ask the same questions. A metric's buttons wrap at 390 px.
+  and the changes. All of them, and the card's menu, ask the same questions.
 
 **Pause, skip and chains** (steps 5.11 and 5.12)
 

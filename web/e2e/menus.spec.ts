@@ -89,7 +89,7 @@ test('made from the Log, from Settings and from a category’s menu, with each a
     Log: () => page.getByRole('button', { name: 'New metric' }).first().click(),
     Settings: async () => {
       await openView(page, 'settings&screen=metrics');
-      await page.locator('#setting-metrics').getByRole('button', { name: 'New metric', exact: true }).click();
+      await page.getByRole('button', { name: 'New metric', exact: true }).click();
     },
     Category: async () => (await categoryMenu(page, 'Mood')).getByRole('button', { name: 'New metric here' }).click(),
   };
@@ -266,9 +266,10 @@ test('“Put its metrics in order” opens Settings on that category, and “See
   await openView(page, 'today');
   await (await categoryMenu(page, 'Mood')).getByRole('button', { name: 'Put its metrics in order' }).click();
   await expect(selectedTab(page)).toHaveAttribute('id', 'tab-settings');
-  const group = page.locator('.metriclist', { has: page.getByText('Mood', { exact: true }) }).first();
-  await expect(group).toBeInViewport();
-  await expect(group.locator('[data-move]:focus')).toHaveCount(1);
+  const card = page.getByRole('region', { name: 'Mood' });
+  await expect(card).toBeInViewport();
+  // On its first metric's menu, where Move down is.
+  await expect(card.locator('li').first().getByRole('button')).toBeFocused();
 
   await page.locator('#tab-today').click();
   await nameOf(page, 'Water').click();

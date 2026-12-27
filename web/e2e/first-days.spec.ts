@@ -139,7 +139,7 @@ test('the only metric archived: the Log says so, and leads to where it comes bac
   await expect(nothing).toContainText('Every metric is archived or deleted.');
   await expect(nothing.getByRole('button', { name: 'New metric' })).toBeVisible();
   await nothing.getByRole('button', { name: 'See the archived ones' }).click();
-  const back = page.locator('#setting-archived').getByRole('button', { name: /^Unarchive/ });
+  const back = page.locator('#setting-archived').getByRole('button', { name: /^Use again/ });
   await expect(back).toBeFocused();
   await expect(back).toBeInViewport();
   await page.keyboard.press('Enter');

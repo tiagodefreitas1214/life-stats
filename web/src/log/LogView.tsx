@@ -322,7 +322,7 @@ function LogRow({ card, day, s, goTo }: LogRowProps) {
       quick={open ? quickValues(def, readingsOf(def), day, today()) : undefined}
       onStats={() => void openInStats(def)}
       menu={() => {
-        const choices = metricChoices(def, { day, kind: card.reading.kind }, () => focusRowMenu(id));
+        const choices = metricChoices(def, { on: { day, kind: card.reading.kind } }, () => focusRowMenu(id));
         // From an open row, what is chosen closes it first, as a press on anything else of the page does.
         return open
           ? choices.map((c) => ({

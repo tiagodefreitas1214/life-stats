@@ -353,8 +353,10 @@ for (const mode of MODES) {
           }
           await openView(page, 'settings&screen=lists');
           await page.getByRole('button', { name: 'New list' }).click();
-          await expect(page.getByRole('form', { name: 'New list' })).toBeVisible();
-          await check(page, `the form of a list, ${mode}, ${width} px`, 'form.listform');
+          await expect(page.getByRole('dialog', { name: 'New list' })).toBeVisible();
+          await check(page, `the form of a list, ${mode}, ${width} px`, 'dialog[open]');
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toHaveCount(0);
         }
         if (view !== 'stats') continue;
         // The "i" of each part: a panel on a laptop, the sheet on a phone.

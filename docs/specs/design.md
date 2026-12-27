@@ -1269,7 +1269,7 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Edit; a metric’s name on the card that edits | words | `square-pen` |
 | History | words | `history` |
 | Undo | words | `undo-2` |
-| Archive, Unarchive | words | `archive`, `archive-restore` |
+| Archive; “Use again” is its word alone | words | `archive` |
 | Delete | words | `trash-2` |
 | Restore a deleted one | words | `rotate-ccw` |
 

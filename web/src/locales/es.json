@@ -846,7 +846,9 @@
     "pauseCategory": "Pausar sus métricas…",
     "archiveCategory": "Archivar con sus métricas",
     "category_one": "Categoría · {{count}} métrica",
-    "category_other": "Categoría · {{count}} métricas"
+    "category_other": "Categoría · {{count}} métricas",
+    "up": "Subir",
+    "down": "Bajar"
   },
   "row": {
     "inStats": "Ver {{name}} en Estadísticas",
@@ -1204,53 +1206,42 @@
       "es": "Español"
     },
     "metrics": {
-      "help": "Arrastra una métrica por su asa para cambiar el orden, también a otra categoría.",
-      "amountIn": "Cantidad ({{unit}})",
-      "rating": "Valoración de {{low}} a {{high}}",
-      "up": "Subir {{name}}",
-      "down": "Bajar {{name}}",
-      "edit": "Editar {{name}}",
-      "drag": "Arrastra para moverla"
+      "help": "Arrastra por el asa para cambiar el orden; una métrica, también a otra categoría. Subir y Bajar, en su menú, hacen lo mismo.",
+      "drag": "Arrastra para moverla",
+      "search": "Buscar",
+      "searchLabel": "Buscar en tus métricas y categorías",
+      "notFound": "Ninguna métrica ni categoría tuya tiene eso en su nombre.",
+      "clearSearch": "Borrar la búsqueda"
     },
     "categories": {
       "new": "Nueva categoría",
       "newTitle": "Nueva categoría",
-      "editTitle": "Editar la categoría {{name}}",
-      "editLabel": "Editar la categoría {{name}}",
-      "up": "Subir la categoría {{name}}",
-      "down": "Bajar la categoría {{name}}",
-      "deleteLabel": "Eliminar la categoría {{name}}",
       "name": "Nombre",
       "color": "Color",
       "autoColor": "Según su lugar",
       "otherHint": "Reúne las métricas sin categoría. Se puede renombrar, cambiar de color y mover, nunca archivar ni eliminar.",
       "otherNameHint": "Si lo dejas vacío, se llama «Otros» en el idioma de la página.",
-      "empty": "No tiene métricas.",
-      "archiveLabel": "Archivar la categoría {{name}}"
+      "empty": "No tiene métricas."
     },
     "lists": {
-      "help": "Tus propias selecciones de métricas, para mostrar solo esas en el Registro: «Mañana», «Día de gimnasio». Una métrica puede estar en varias listas; eliminar una lista nunca cambia una métrica.",
-      "none": "Aún no hay listas.",
+      "help": "Una lista enseña solo esas métricas en el Registro. Eliminarla no toca ninguna.",
+      "none": "Aún no hay listas. Una lista enseña en el Registro solo las métricas que elijas.",
       "new": "Nueva lista",
       "newTitle": "Nueva lista",
-      "editTitle": "Editar la lista {{name}}",
-      "editLabel": "Editar la lista {{name}}",
-      "up": "Subir la lista {{name}}",
-      "down": "Bajar la lista {{name}}",
-      "deleteLabel": "Eliminar la lista {{name}}",
+      "editTitle": "Editar lista",
       "name": "Nombre",
-      "metrics": "Métricas que incluye",
-      "order": "Su orden",
-      "orderHint": "El Registro mantiene sus categorías, y muestra en cada una las métricas de la lista en este orden.",
-      "orderEmpty": "Marca las métricas que mostrará esta lista.",
-      "metricUp": "Subir {{name}} en la lista",
-      "metricDown": "Bajar {{name}} en la lista",
+      "metrics": "Métricas",
       "count_zero": "Aún sin métricas",
       "count_one": "1 métrica",
       "count_other": "{{count}} métricas",
       "did": "Lista {{name}} eliminada. Sus métricas siguen como estaban.",
       "undoLabel": "Deshacer: la lista {{name}} como estaba",
-      "back": "La lista {{name}} ha vuelto."
+      "back": "La lista {{name}} ha vuelto.",
+      "menu": "Opciones de la lista {{name}}",
+      "place": "Lugar de {{name}} en la lista",
+      "placeOf": "{{place}} de {{count}}",
+      "drag": "Arrastra para moverla, o usa las flechas del teclado",
+      "noMetrics": "Aún no hay métricas."
     },
     "paused": {
       "none": "No hay nada en pausa.",
@@ -1258,11 +1249,15 @@
       "help": "Una métrica en pausa no se pide nunca, y sus objetivos y rachas ni suman ni se rompen."
     },
     "archived": {
-      "none": "No hay nada archivado. Archiva desde su menú una métrica que ya no uses: sale del Registro y guarda sus días."
+      "none": "No hay nada archivado. Archiva desde su menú una métrica que ya no uses: sale del Registro y guarda sus días.",
+      "logged_one": "{{n}} día registrado, hasta el {{day}}",
+      "logged_other": "{{n}} días registrados, hasta el {{day}}",
+      "nothing": "Nada registrado"
     },
     "deleted": {
       "none": "No hay nada eliminado. Lo que elimines se queda aquí una semana, y se puede restaurar."
-    }
+    },
+    "moved": "{{name}}: {{place}} de {{count}}"
   },
   "backup": {
     "group": "Tus datos",
@@ -1637,7 +1632,6 @@
   },
   "history": {
     "open": "Historial",
-    "openLabel": "Historial de {{name}}",
     "title": "Historial",
     "entries_one": "1 entrada",
     "entries_other": "{{count}} entradas",
@@ -1846,9 +1840,9 @@
     "archived": "Archivada",
     "deleted": "Eliminada",
     "archive": "Archivar",
-    "unarchive": "Desarchivar",
+    "unarchive": "Recuperar",
     "restore": "Restaurar",
-    "unarchiveLabel": "Desarchivar {{name}}",
+    "unarchiveLabel": "Recuperar: {{name}}",
     "deleteLabel": "Eliminar {{name}}",
     "restoreLabel": "Restaurar {{name}}",
     "did": {
@@ -1863,12 +1857,9 @@
     "notChanged": "Sin cambios: {{message}}",
     "archivedGroup": "Archivadas",
     "archivedHelp": "Ya no se piden en el Registro; siguen en Estadísticas, la Cronología y las exportaciones.",
-    "deletedHelp": "Se guardan con cada valor hasta el día en que cada una se borra para siempre. Restaurar devuelve una tal como estaba.",
+    "deletedHelp": "Restaurar devuelve sus días, su objetivo y su historial.",
     "deletedOn": "Eliminada el {{day}}",
     "erasedOn": "Se borra para siempre el {{day}}",
-    "categoryMetrics_zero": "ninguna métrica",
-    "categoryMetrics_one": "1 métrica",
-    "categoryMetrics_other": "{{count}} métricas",
     "restoreAlone": "Una métrica restaurada sola vuelve en «Otros»; el resto se borra igualmente.",
     "category": {
       "archive_zero": "Categoría {{name}} archivada.",
@@ -1884,8 +1875,7 @@
       "restore_one": "La categoría {{name}} ha vuelto, con su métrica.",
       "restore_other": "La categoría {{name}} ha vuelto, con sus {{count}} métricas.",
       "undoLabel": "Deshacer: la categoría {{name}} como estaba",
-      "unarchiveLabel": "Desarchivar la categoría {{name}}",
-      "deleteLabel": "Eliminar la categoría {{name}}",
+      "unarchiveLabel": "Recuperar la categoría {{name}}",
       "restoreLabel": "Restaurar la categoría {{name}}"
     },
     "archiveLabel": "Archivar {{name}}"

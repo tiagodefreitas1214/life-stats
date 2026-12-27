@@ -234,6 +234,17 @@
 .field input:disabled {
   opacity: 0.4;
 }
+/* What empties a search: a thin cross, in place of the browser's own. */
+input[type='search']::-webkit-search-cancel-button {
+  --cross: transparent 45%, var(--quiet) 45% 55%, transparent 55%;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  background:
+    linear-gradient(45deg, var(--cross)) center / 13px 13px no-repeat,
+    linear-gradient(-45deg, var(--cross)) center / 13px 13px no-repeat;
+  cursor: pointer;
+}
 .field p {
   margin: 0;
   font-size: calc(13px * var(--text-scale));
@@ -1019,7 +1030,7 @@ p.field-problem {
   gap: 12px;
   margin: 0 4px 6px;
   padding: 8px 8px 12px;
-  border-bottom: 1px solid var(--edge);
+  border-bottom: var(--row-line);
 }
 .menu-mark {
   display: grid;

@@ -1,48 +1,46 @@
-// A category's name and colour, from its menu on the Log: Save (or Enter) writes both, Cancel, ✕ and Escape leave them.
+// A category's name and colour, from its menu on the Log or in Settings, and a new category's: Save (or Enter) writes both.
 import { useId, useState, type FormEvent } from 'react';
 import { ColorChoice } from '../components/ColorChoice';
-import { categoryOfId, DEFS, isOther } from '../data';
+import { categoryOfId, DEFS, isOther, nextCategoryColor, nextSlotColor } from '../data';
 import { t } from '../i18n';
 import { MAX_NAME } from '../metrics/validate';
 import { Button } from '../parts/Button';
 import { Field } from '../parts/Field';
 import { Sheet } from '../parts/Sheet';
-import { MetricRefused } from '../repository/edit';
+import type { CategoryDraft } from '../repository/categories';
 import { saveCategory } from '../settings/categories';
-import { closeEditor } from './open';
-import { issueText } from './say';
+import { focusRow } from '../settings/focusRow';
+import { useFormSheet } from './useFormSheet';
 
-export function CategorySheet({ id }: { id: string }) {
+/** Without an `id`, a new category. */
+export function CategorySheet({ id }: { id: string | null }) {
   const form = useId();
   const [row] = useState(() => DEFS?.categories.find((c) => c.id === id));
-  const [draft, setDraft] = useState({ name: row?.name ?? '', color: row?.color ?? null });
-  const [problem, setProblem] = useState('');
-  const [saving, setSaving] = useState(false);
-  if (!row) return null;
-  const other = isOther(row);
-  const { slot } = categoryOfId(id);
+  const [first] = useState<CategoryDraft>(() =>
+    row ? { name: row.name, color: row.color } : { name: '', color: nextCategoryColor() },
+  );
+  const [draft, setDraft] = useState(first);
+  const typed = draft.name !== first.name || draft.color !== first.color;
+  const { saving, problem, clearProblem, close, save } = useFormSheet(typed);
+  if (id && !row) return null;
+  const other = row ? isOther(row) : false;
+  const slot = id ? categoryOfId(id).slot : null;
+  const byPlace = id ? (slot ? `var(--cat-${slot})` : 'var(--quiet)') : nextSlotColor();
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (saving) return;
-    setSaving(true);
-    saveCategory(id, draft)
-      .then(closeEditor)
-      .catch((err: unknown) => {
-        setSaving(false);
-        setProblem(
-          err instanceof MetricRefused
-            ? err.issues.map(issueText).join(' ')
-            : t('common.notSaved', { message: err instanceof Error ? err.message : String(err) }),
-        );
-      });
+    void save(
+      () => saveCategory(id, draft),
+      // A new one's row is where it goes on.
+      (saved) => (id ? undefined : focusRow('set-cat-' + saved.id)),
+    );
   };
   return (
     <Sheet
-      title={t('menu.nameAndColour')}
-      onClose={closeEditor}
+      title={t(id ? 'menu.nameAndColour' : 'settings.categories.newTitle')}
+      onClose={() => void close()}
       foot={
         <>
-          <Button kind="text" onClick={closeEditor}>
+          <Button kind="text" onClick={() => void close()}>
             {t('common.cancel')}
           </Button>
           <Button kind="main" type="submit" form={form} saving={saving}>
@@ -61,8 +59,9 @@ export function CategorySheet({ id }: { id: string }) {
           problem={problem}
           autoComplete="off"
           data-user-text
+          data-first={id ? undefined : ''}
           onChange={(e) => {
-            setProblem('');
+            clearProblem();
             setDraft({ ...draft, name: e.currentTarget.value });
           }}
         />
@@ -71,7 +70,7 @@ export function CategorySheet({ id }: { id: string }) {
           legend={t('settings.categories.color')}
           value={draft.color}
           onChange={(color) => setDraft({ ...draft, color })}
-          none={{ label: t('settings.categories.autoColor'), color: slot ? `var(--cat-${slot})` : 'var(--quiet)' }}
+          none={{ label: t('settings.categories.autoColor'), color: byPlace }}
         />
       </form>
     </Sheet>

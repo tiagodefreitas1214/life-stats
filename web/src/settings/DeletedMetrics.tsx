@@ -1,81 +1,50 @@
-// "Deleted" in Settings → Metrics (step 5.9b): each deleted category with the metrics deleted with it under it, then
-// the metrics deleted on their own, each with the day it is erased for good and Restore. Restoring a category brings
-// back exactly the metrics deleted with it; one of them restored alone comes back in "Other", and the rest still goes.
-// Erasing needs nothing here: deleting asked for it (ADR 0019).
-import { DEFS } from '../data';
-import { changeCategoryNow } from '../editor/lifecycle';
+// "Deleted" in Settings (step 5.9b): a card for each deleted category with the metrics deleted with it under it, then the
+// metrics deleted on their own, each with the day it is erased for good and Restore. Restoring a category brings back
+// exactly the metrics deleted with it; one of them restored alone comes back in "Other", and the rest still goes. Erasing
+// needs nothing here: deleting asked for it (ADR 0019).
+import { CatDot } from '../components/CatDot';
+import { categoryOfId, catVars, DEFS, metricVars } from '../data';
+import { changeCategoryNow, changeNow } from '../editor/lifecycle';
 import { t } from '../i18n';
-import type { MetricDef } from '../metrics/defs';
-import type { DeletedMetric } from '../repository/types';
+import { Icon } from '../icons/Icon';
+import type { DeletedCategory, DeletedMetric } from '../repository/types';
 import { useStore } from '../useStore';
-import { localDayOf, shortDate } from '../util';
-import { StateButton } from './Metrics';
+import { localDayOf } from '../util';
+import { dayMonth, dayWords } from './held';
+import { BackButton, CardHead, namedBy, Row } from './Row';
 
 /** When it goes for good, or when it was deleted for a row that never asked. */
 const whenText = (deletedAt: string, eraseDueAt: string | null) =>
   eraseDueAt
-    ? t('lifecycle.erasedOn', { day: shortDate(localDayOf(eraseDueAt)) })
-    : t('lifecycle.deletedOn', { day: shortDate(localDayOf(deletedAt)) });
+    ? t('lifecycle.erasedOn', { day: dayMonth(localDayOf(eraseDueAt)) })
+    : t('lifecycle.deletedOn', { day: dayWords(localDayOf(deletedAt)) });
+
+/** The focus back on Restore, once an Undo has deleted it again. */
+const back = (row: string) => () => document.getElementById(row)?.querySelector<HTMLElement>('[data-state]')?.focus();
 
 export function DeletedMetrics() {
   useStore();
   const deleted = DEFS?.deleted ?? [];
   const categories = DEFS?.deletedCategories ?? [];
   if (!deleted.length && !categories.length) return <p className="set-none">{t('settings.deleted.none')}</p>;
-  const byId = new Map(deleted.map((d) => [d.def.metric.id, d]));
   const withACategory = new Set(categories.flatMap((c) => c.metrics));
   const alone = deleted.filter((d) => !withACategory.has(d.def.metric.id));
   return (
     <>
-      <div className="setting" id="setting-deleted">
-        {categories.map((c) => {
-          const { id, name } = c.category;
-          return (
-            <div key={id} className="metriclist">
-              <div className="cathead-set" id={'set-delcat-' + id}>
-                <div className="grow">
-                  <b data-user-text>{name}</b>
-                  <span className="hint">
-                    {t('lifecycle.categoryMetrics', { count: c.metrics.length })} ·{' '}
-                    {whenText(c.deletedAt, c.eraseDueAt)}
-                  </span>
-                </div>
-                <span className="metricbtns">
-                  <button
-                    className="textbtn"
-                    type="button"
-                    data-state="restore"
-                    aria-label={t('lifecycle.category.restoreLabel', { name })}
-                    onClick={() =>
-                      void changeCategoryNow(id, 'restore', {
-                        focus: true,
-                        focusAfterUndo: () =>
-                          document.querySelector<HTMLElement>(`#set-delcat-${CSS.escape(id)} [data-state]`)?.focus(),
-                      })
-                    }
-                  >
-                    {t('lifecycle.restore')}
-                  </button>
-                </span>
-              </div>
-              {c.metrics.length ? <div className="hint">{t('lifecycle.restoreAlone')}</div> : null}
-              <ul>
-                {c.metrics.map((mid) => {
-                  const gone = byId.get(mid);
-                  return gone ? <DeletedRow key={mid} gone={gone} /> : null;
-                })}
-              </ul>
-            </div>
-          );
-        })}
+      <div className="set-cats" id="setting-deleted">
+        {categories.map((c) => (
+          <DeletedCategoryCard
+            key={c.category.id}
+            gone={c}
+            metrics={c.metrics.flatMap((id) => deleted.find((d) => d.def.metric.id === id) ?? [])}
+          />
+        ))}
         {alone.length ? (
-          <div className="metriclist">
-            <ul>
-              {alone.map((gone) => (
-                <DeletedRow key={gone.def.metric.id} gone={gone} />
-              ))}
-            </ul>
-          </div>
+          <ul className="surface set-rows">
+            {alone.map((gone) => (
+              <DeletedRow key={gone.def.metric.id} gone={gone} />
+            ))}
+          </ul>
         ) : null}
       </div>
       <p className="hint">{t('lifecycle.deletedHelp')}</p>
@@ -83,18 +52,52 @@ export function DeletedMetrics() {
   );
 }
 
-function DeletedRow({ gone }: { gone: DeletedMetric }) {
-  const def: MetricDef = gone.def;
-  const { id, name } = def.metric;
+function DeletedCategoryCard({ gone, metrics }: { gone: DeletedCategory; metrics: readonly DeletedMetric[] }) {
+  const { id, name } = gone.category;
+  const head = 'set-delcat-' + id;
   return (
-    <li id={'set-metric-' + id} className="deletedrow">
-      <div className="grow">
-        <b data-user-text>{name}</b>
-        <span className="hint">{whenText(gone.deletedAt, gone.eraseDueAt)}</span>
-      </div>
-      <span className="metricbtns">
-        <StateButton def={def} action="restore" />
-      </span>
-    </li>
+    <section className="surface set-rows set-cat" style={catVars(categoryOfId(id))} {...namedBy(head)}>
+      <CardHead
+        id={head}
+        mark={<CatDot />}
+        name={name}
+        own
+        count={metrics.length}
+        line={whenText(gone.deletedAt, gone.eraseDueAt)}
+      >
+        <BackButton
+          action="restore"
+          label={t('lifecycle.category.restoreLabel', { name })}
+          onClick={() => void changeCategoryNow(id, 'restore', { focus: true, focusAfterUndo: back(head) })}
+        />
+      </CardHead>
+      {metrics.length ? <p className="hint">{t('lifecycle.restoreAlone')}</p> : null}
+      <ul>
+        {metrics.map((d) => (
+          <DeletedRow key={d.def.metric.id} gone={d} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DeletedRow({ gone }: { gone: DeletedMetric }) {
+  const { def } = gone;
+  const { id, name, icon } = def.metric;
+  const row = 'set-metric-' + id;
+  return (
+    <Row
+      id={row}
+      style={metricVars(def)}
+      mark={<Icon name={icon} />}
+      name={name}
+      line={whenText(gone.deletedAt, gone.eraseDueAt)}
+    >
+      <BackButton
+        action="restore"
+        label={t('lifecycle.restoreLabel', { name })}
+        onClick={() => void changeNow(def, 'restore', { focus: true, focusAfterUndo: back(row) })}
+      />
+    </Row>
   );
 }

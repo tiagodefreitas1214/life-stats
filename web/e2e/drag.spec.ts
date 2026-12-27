@@ -1,19 +1,19 @@
-// Dragging into order in the real page, on the demo (step 5.9d): in Settings → Metrics, a metric dragged by the mouse
+// Dragging into order in the real page, on the demo (step 5.9d): in Settings, a metric dragged by the mouse
 // into another category lands where it was dropped, with a History entry, and is still there after a reload; Esc
 // puts a dragged row back; by touch (the browser's own touch events, so the handle's `touch-action: none` is what
 // keeps the page from panning), a category held at the window's top edge scrolls the page and goes first.
 import type { Locator, Page } from '@playwright/test';
-import { expect, finger, openView, test } from './fixtures';
+import { expect, finger, openView, pick, test } from './fixtures';
 
 const group = (page: Page, name: string) =>
   page.locator('#setting-metrics [data-drag-row="category"]').filter({
-    has: page.locator('.cathead-set b', { hasText: name }),
+    has: page.locator('.set-catname h3', { hasText: name }),
   });
 const namesIn = (page: Page, name: string) => group(page, name).locator('[data-drag-row="metric"] b');
 const metricRow = (page: Page, name: string) =>
   page.locator('#setting-metrics [data-drag-row="metric"]').filter({ has: page.locator('b', { hasText: name }) });
 const handleOf = (row: Locator) => row.locator('[data-drag-handle]').first();
-const categoryOrder = (page: Page) => expect(page.locator('#setting-metrics .cathead-set b'));
+const categoryOrder = (page: Page) => expect(page.locator('#setting-metrics .set-catname h3'));
 
 /** The middle of an element's box, in the window. */
 async function middle(el: Locator) {
@@ -50,7 +50,7 @@ test('a metric dragged by the mouse into another category lands where it was dro
   await page.reload();
   await expect(namesIn(page, 'Home')).toHaveText(after);
 
-  await page.getByRole('button', { name: `History of ${moved}` }).click();
+  await pick(page, `Options for ${moved}`, 'History');
   const history = page.getByRole('dialog');
   await expect(history).toContainText('Body & health');
   await expect(history).toContainText('Home');
@@ -76,7 +76,7 @@ test.describe('by touch, at 390 px', () => {
   test('a category held at the top edge scrolls the page up, and dropped there goes first', async ({ page }) => {
     await openView(page, 'settings&screen=metrics');
     await categoryOrder(page).toHaveText(['Mind & learning', 'Body & health', 'Home', 'Mood', 'Other']);
-    const handle = handleOf(group(page, 'Other').locator('.cathead-set'));
+    const handle = handleOf(group(page, 'Other').locator('.set-cathead'));
     await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     const scrolled = await page.evaluate(() => window.scrollY);
     expect(scrolled).toBeGreaterThan(700); // "Mind & learning" is far above, out of sight

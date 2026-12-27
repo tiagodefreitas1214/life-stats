@@ -1,4 +1,4 @@
-// The ↑ ↓ buttons of Settings → Metrics, for a category, a metric in its category and a list, and the drops of a drag
+// Move up and Move down in Settings, for a category, a metric in its category and a list, and the drops of a drag
 // (step 5.9d). Moves go one at a time: a second press made before the first move is saved waits for it, then reads
 // the order as it is by then, so two quick presses move a row two places (a press that read the list it was drawn
 // with would move it to where it already is).
@@ -69,6 +69,14 @@ export const dropMetric = (id: string, before: string | null, category: string) 
     const r = repository();
     await r.moveMetric(id, before, category);
     setDefinitions(await r.getDefinitions());
+  });
+
+/** A list dropped by a drag before `before` (null: at the end). */
+export const dropList = (id: string, before: string | null) =>
+  inTurn(async () => {
+    const r = repository();
+    await r.moveList(id, before);
+    putLists((await r.getDefinitions()).lists);
   });
 
 /** A category dropped by a drag before `before` (null: at the end). */
