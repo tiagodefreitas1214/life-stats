@@ -5636,7 +5636,7 @@ details:not([open])::details-content {
 }
 .cr-drawing text {
   fill: var(--text);
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 600;
   text-anchor: middle;
 }
