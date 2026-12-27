@@ -21,7 +21,7 @@ import {
   capsuleLineWords,
   capsulesTitle,
   soFarLineWords,
-  turnWords,
+  turnSaid,
   valuesOver,
   wordsUnder,
   type AxisWord,
@@ -79,7 +79,7 @@ export interface AmountDrawing {
   line: string;
   /** "goal 20 h", on the line of "So far". */
   soFar: string;
-  /** "met on 18 Dec", "3 left for 7 days". */
+  /** "met on 18 Dec", beside "So far"; "3 left for 7 days". */
   turn: string;
   /** Over each capsule of a week, where they all fit; and under them. */
   over: string[] | null;
@@ -168,7 +168,7 @@ export function amountDrawing(s: Shown, range: RangeShown, room: CardRoom): Amou
     title: capsulesTitle(amounts),
     line: capsuleLineWords(s, amounts, range.to),
     soFar: both ? soFarLineWords(s, amounts.soFar!) : '',
-    turn: turnWords(s, amounts.turn, range.range === 'week'),
+    turn: turnSaid(s, drawn, range.range === 'week'),
     over: amounts.capsules.length <= 7 && amounts.gran === 'day' ? valuesOver(s, amounts.capsules, letters) : null,
     under: wordsUnder(amounts, letters),
   };

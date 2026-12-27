@@ -46,12 +46,12 @@ import { isLimit } from './metrics/ring';
 import type { Reading } from './metrics/reading';
 import { convert } from './metrics/scale';
 import { streaksOf, yesDays } from './metrics/streaks';
+import { askedBy, askedOne, bothBeside, figureBeside, numBeside, type Asked } from './stats/apart';
 import type { Day, GoalPeriod, MetricGoalRow, MetricVersionRow } from './model/types';
 import {
   addDays,
   daysInclusive,
   fmt,
-  fmt1,
   listDays,
   mean,
   monthOf,
@@ -72,8 +72,11 @@ import {
  * nothing judged; nothing counted.
  */
 export type Status = 'good' | 'ok' | 'low' | 'far' | 'missed' | 'neutral' | 'empty';
-/** Which way it fell short, for its words: below a goal, over a limit, or neither ("stay between", "every N days"). */
-export type Side = 'below' | 'over' | 'off';
+/**
+ * Which way it fell short, for its sign and its words: below a goal, over a limit, a slip where nothing at all was asked,
+ * outside "stay between", on either side of it, or 'off', "every N days" that didn't come in time.
+ */
+export type Side = 'below' | 'over' | 'slip' | 'outside' | 'off';
 export type Gran = 'day' | 'week' | 'month';
 /** How a metric is summed up: a total, an average, the days with a yes, or the days above its "none" level. */
 export type Summary = 'total' | 'average' | 'yes' | 'level';
@@ -199,6 +202,52 @@ export interface Stat {
   days: number;
 }
 
+/**
+ * What a number for a day, or for a whole week, month or year, is read against: the goal's own number, when it asks
+ * for that very thing, and how it went. Null when nothing is to be told apart (stats/apart.ts).
+ */
+export function askedPer(s: Shown, how: GoalSummary | null, per: GoalPeriod, n: number): Asked | null {
+  const bounds = how && boundsPer(s, how.goal, how.version, per);
+  return bounds && { ...bounds, met: isMet(how.status) ?? askedBy(n, bounds.low, bounds.high).met };
+}
+
+/** What a whole range adds up to, against what was asked of it. */
+export function askedWhole(s: Shown, how: GoalSummary | null, n: number): Asked | null {
+  if (!how) return null;
+  const { total, period, goal, status } = how;
+  if (total) {
+    if (total.asked === null || total.measure !== (s.summary === 'total' ? 'total' : 'days')) return null;
+    const asked = askedOne(n, total.asked, total.limit);
+    return { ...asked, met: isMet(status) ?? asked.met };
+  }
+  return period ? askedPer(s, how, goal.period, n) : null;
+}
+
+/** How a judged status reads: met or not; null for one that says neither. */
+const isMet = (status: Status): boolean | null =>
+  status === 'good' || status === 'ok' ? true : status === 'neutral' || status === 'empty' ? null : false;
+
+/** A goal's own number for a day, or for a whole week, month or year; null when it asks for something else. */
+export function boundsPer(
+  s: Shown,
+  goal: MetricGoalRow,
+  version: MetricVersionRow,
+  per: GoalPeriod,
+): Pick<Asked, 'low' | 'high'> | null {
+  const kind = goalKind(goal);
+  if (kind === 'none' || goal.every_days !== null || !sameMeasurement(version, s.version)) return null;
+  if (kind === 'days') {
+    if (s.summary !== 'yes' || goal.period !== per || goal.days_count === null) return null;
+    return goal.days_limit === 'at_most' ? { low: null, high: goal.days_count } : { low: goal.days_count, high: null };
+  }
+  if ((s.summary !== 'total' && s.summary !== 'average') || goal.target === null) return null;
+  // An average is of days, whatever it is worked out over.
+  if ((kind === 'total' ? goal.period : 'day') !== per) return null;
+  const [target, high] = [goal.target, goal.target_high].map((n) => (n === null ? null : onShown(s, version, n)));
+  if (goal.direction === 'between') return { low: target!, high: high! };
+  return goal.direction === 'at_most' ? { low: null, high: target! } : { low: target!, high: null };
+}
+
 /** A goal for what a whole week comes to, not for a day's average: what adds up is then said by week too, beside it. */
 export function isByWeek(s: Shown, to: Day): boolean {
   const now = today();
@@ -215,7 +264,7 @@ export function isByWeek(s: Shown, to: Day): boolean {
 /** What adds up over some days: over the ones that count, by day or, for a goal by week, by week. */
 export function rateOf(total: number, counted: number, byWeek: boolean): number {
   const perDay = counted ? total / counted : 0;
-  return byWeek ? Math.round(perDay * 70) / 10 : perDay;
+  return byWeek ? perDay * 7 : perDay;
 }
 
 /**
@@ -241,6 +290,7 @@ export function statOf(s: Shown, from: Day, to: Day, long = daysInclusive(from, 
   const vals = counted(dv.v);
   const n = dv.days.length;
   const v = s.version;
+  const goal = goalSummary(s, from, to);
   let value: number | null;
   let main = '—';
   let sub = '';
@@ -248,14 +298,17 @@ export function statOf(s: Shown, from: Day, to: Day, long = daysInclusive(from, 
   if (s.summary === 'total') {
     const total = sum(vals);
     value = vals.length ? total : null;
-    main = numText(v, total);
+    main = numBeside(v, total, askedWhole(s, goal, total));
     const byWeek = long && isByWeek(s, to);
     if (vals.length) rate = rateOf(total, vals.length, byWeek);
-    sub = rate === null ? t('stat.nothingLogged') : t(byWeek ? 'stat.perWeek' : 'stat.perDay', { v: numText(v, rate) });
+    sub = rate === null ? t('stat.nothingLogged') : rateText(s, goal, rate, byWeek);
   } else if (s.summary === 'average') {
     const avg = mean(vals);
     value = avg;
-    if (avg !== null) main = v.type === 'scale' ? fmt(avg) + ' / ' + fmt(v.max ?? 0) : numText(v, avg);
+    if (avg !== null) {
+      const asked = askedPer(s, goal, 'day', avg);
+      main = v.type === 'scale' ? figureBeside(avg, asked, 2) + ' / ' + fmt(v.max ?? 0) : numBeside(v, avg, asked);
+    }
     sub = t(v.type === 'scale' ? 'stat.daysRated' : 'stat.daysLogged', { count: vals.length });
   } else {
     const answered = counted(dv.yes);
@@ -269,10 +322,15 @@ export function statOf(s: Shown, from: Day, to: Day, long = daysInclusive(from, 
       sub = streakText(s, dv, from, to);
     }
   }
-  const goal = goalSummary(s, from, to);
   const status: Status = !vals.length ? 'empty' : goal ? goal.status : 'neutral';
   return { shown: s, value, main, sub, goal, status, rate, counted: vals.length, days: n };
 }
+
+/** "2.03 cups a day on average", "6.3 h per week on average". */
+export const rateText = (s: Shown, how: GoalSummary | null, rate: number, byWeek: boolean): string =>
+  t(byWeek ? 'stat.perWeek' : 'stat.perDay', {
+    v: numBeside(s.version, rate, askedPer(s, how, byWeek ? 'week' : 'day', rate), byWeek ? 1 : undefined),
+  });
 
 /** How many days had each level above the lowest in use: "1 low · 2 moderate · 0 high". */
 function levelBreakdown(s: Shown, dv: DayValues, to: Day): string {
@@ -356,11 +414,14 @@ function overlapping(results: readonly Judged[], from: Day, to: Day): Judged[] {
 
 const DECIDED = new Set(['met', 'missed', 'undecided']);
 
-export const sideOf = (g: MetricGoalRow): Side =>
-  g.direction === 'between' || g.direction === 'none' || g.every_days !== null ? 'off' : isLimit(g) ? 'over' : 'below';
+export function sideOf(g: MetricGoalRow): Side {
+  if (g.direction === 'none') return 'slip';
+  if (g.every_days !== null) return 'off';
+  return g.direction === 'between' ? 'outside' : isLimit(g) ? 'over' : 'below';
+}
 
 /** "Stay between", "every N days" and "none at all" don't add up: they are read by their own periods. */
-const addsUp = (g: MetricGoalRow): boolean => sideOf(g) !== 'off';
+const addsUp = (g: MetricGoalRow): boolean => sideOf(g) === 'below' || sideOf(g) === 'over';
 
 const OF_TOTAL: Record<TotalState, Status> = { ideal: 'good', met: 'ok', below: 'low', far: 'far' };
 
@@ -494,19 +555,17 @@ function totalSummary(
   // The goal's numbers are in its version's measure; the page shows them on the range shown.
   const shown = (n: number) => (measure === 'days' ? n : onShown(s, version, n));
   const words = (n: number) => (measure === 'days' ? plural(n, 'day') : numText(s.version, shown(n)));
+  const told =
+    value === null || asked === null || measure === 'days'
+      ? null
+      : bothBeside(s.version, shown(value), shown(asked), limit, isMet(status));
   const parts: string[] = [];
   if (value !== null && measure === 'average') {
-    const days = plural(total.days, 'day');
-    parts.push(
-      t(soFar && total.whole === null ? 'goal.averageOverSoFar' : 'goal.averageOver', { v: words(value), days }),
-    );
+    const said = { v: told?.full ?? words(value), days: plural(total.days, 'day') };
+    parts.push(t(soFar && total.whole === null ? 'goal.averageOverSoFar' : 'goal.averageOver', said));
   } else if (value !== null && asked !== null) {
-    const v = limit
-      ? words(value)
-      : measure === 'days'
-        ? fmt(value)
-        : numText({ ...s.version, unit: null }, shown(value));
-    const of = { v, of: words(asked) };
+    const v = limit ? (told?.full ?? words(value)) : (told?.bare ?? fmt(value));
+    const of = { v, of: told?.of ?? words(asked) };
     const running = soFar && total.whole === null;
     parts.push(
       limit ? t(running ? 'goal.soFarAtMost' : 'goal.sumAtMost', of) : t(running ? 'goal.soFar' : 'goal.sum', of),
@@ -563,14 +622,10 @@ function progressSummary(s: Shown, j: Judged, version: MetricVersionRow): GoalSu
       : t('goal.soFar', { v: done, of: plural(need, 'day') });
     return saying(text);
   }
-  const amount = (n: number) => numText(s.version, onShown(s, version, n));
-  if (kind === 'average') {
-    return saying(j.value === null ? t('goal.nothingYet') : t('goal.averageSoFar', { v: amount(done) }));
-  }
-  const text = lower
-    ? t('goal.soFarAtMost', { v: amount(done), of: amount(goal.target ?? 0) })
-    : t('goal.soFar', { v: amount(done), of: amount(goal.target ?? 0) });
-  return saying(text);
+  const on = (n: number) => onShown(s, version, n);
+  const { full, of } = bothBeside(s.version, on(done), on(goal.target ?? 0), lower, open ? null : isMet(status));
+  if (kind === 'average') return saying(j.value === null ? t('goal.nothingYet') : t('goal.averageSoFar', { v: full }));
+  return saying(t(lower ? 'goal.soFarAtMost' : 'goal.soFar', { v: full, of }));
 }
 
 /** "None at all": the slips in the range; ✓ while none of them broke a streak. */
@@ -592,7 +647,7 @@ function slipsSummary(s: Shown, goal: MetricGoalRow, version: MetricVersionRow, 
     text,
     brief,
     status,
-    side: 'off',
+    side: sideOf(goal),
     open: false,
     period: null,
     reached,
@@ -686,7 +741,7 @@ export function statusWord(status: Status, open = false, side: Side = 'below'): 
   return t('status.' + status);
 }
 
-/** A limit that was passed: never an arrow down, which would say that it was too little. */
+/** A limit that was passed, or a slip: never an arrow down, which would say that it was too little. */
 export const PAST_LIMIT: UiIconName = 'circle-exclamation-point';
 
 const STATUS_ICONS: Record<Status, UiIconName | null> = {
@@ -702,7 +757,9 @@ const STATUS_ICONS: Record<Status, UiIconName | null> = {
 export function statusIcon(status: Status, open: boolean, side: Side): UiIconName | null {
   if (open) return 'hourglass';
   const short = status === 'low' || status === 'far' || status === 'missed';
-  return short && side === 'over' ? PAST_LIMIT : STATUS_ICONS[status];
+  if (short && (side === 'over' || side === 'slip')) return PAST_LIMIT;
+  // Outside a range several weeks can miss on both sides, so it has no direction.
+  return short && side === 'outside' ? 'minus' : STATUS_ICONS[status];
 }
 
 // ------------------------------------------------------------ buckets (day / week / month)
@@ -907,14 +964,18 @@ export function levelNameOf(s: Shown, score: number, day: Day = today()): string
   return (inUse ?? s.def.levels.find((l) => l.score === score && l.deleted_at === null))?.name ?? fmt(score);
 }
 
-/** "6.5 h / week", "3.2 days / week", "7.4 h", "3 h 45 min", "7.25", "Moderate". */
-export function valueText(s: Shown, v: number, gran: Gran): string {
+/** "6.5 h / week", "3.2 days / week", "7.4 h", "3 h 45 min", "7.25", "Moderate"; told apart from what is `asked`. */
+export function valueText(s: Shown, v: number, gran: Gran, asked: Asked | null = null): string {
   const day = gran === 'day';
   if (s.summary === 'level' && day) return levelNameOf(s, v);
   if (s.summary === 'total')
-    return t(day ? 'value.amount' : 'value.amountPerWeek', { v: fmt1(v), unit: s.version.unit || t('axis.times') });
-  if (s.summary === 'yes' || s.summary === 'level') return t(day ? 'value.days' : 'value.daysPerWeek', { v: fmt1(v) });
-  return s.version.unit ? numText(s.version, v) : fmt(v);
+    return t(day ? 'value.amount' : 'value.amountPerWeek', {
+      v: figureBeside(v, asked, 1),
+      unit: s.version.unit || t('axis.times'),
+    });
+  if (s.summary === 'yes' || s.summary === 'level')
+    return t(day ? 'value.days' : 'value.daysPerWeek', { v: figureBeside(v, asked, 1) });
+  return s.version.unit ? numBeside(s.version, v, asked) : figureBeside(v, asked, 2);
 }
 
 /** Trailing 7-day average for each day, over the days that count; null with fewer than 4 of them. */

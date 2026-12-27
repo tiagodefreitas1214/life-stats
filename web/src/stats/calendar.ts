@@ -10,9 +10,10 @@ import { isDue, judgedOver } from '../metrics/goals';
 import { isFirstNothing, levelFill } from '../metrics/levels';
 import type { Reading } from '../metrics/reading';
 import type { Day } from '../model/types';
-import { dayValues, goalSummary, type DayValues, type Shown } from '../stats';
-import { fmt1, lastOfMonth, monthOf, numShort, plural, weekStartOf } from '../util';
+import { askedWhole, dayValues, goalSummary, type DayValues, type GoalSummary, type Shown } from '../stats';
+import { lastOfMonth, monthOf, plural, weekStartOf } from '../util';
 import type { Amounts } from './amounts';
+import { figureBeside, shortBeside } from './apart';
 import { eventsOn, type Mark } from './read';
 
 /**
@@ -104,22 +105,20 @@ function dotOf(s: Shown, r: Reading, v: number | null): Dot {
 /** The marks alone, without a calendar round them, for the small drawing of a card. */
 export const dotsOf = (s: Shown, dv: DayValues): Dot[] => dv.readings.map((r, i) => dotOf(s, r, dv.v[i]!));
 
-/** What the days of [from, to] add up to: an amount, or the days done; null with none that counts. */
-function totalOf(s: Shown, from: Day, to: Day): Pick<Tally, 'text' | 'short'> | null {
+/** What the days of [from, to] add up to: an amount, or the days done, told apart from its goal; null with none that counts. */
+function totalOf(s: Shown, from: Day, to: Day, how: GoalSummary | null): Pick<Tally, 'text' | 'short'> | null {
   const dv = dayValues(s, from, to);
   const list = (s.summary === 'total' ? dv.v : dv.yes).filter((x): x is number => x !== null);
   if (!list.length) return null;
   const sum = list.reduce((a, b) => a + b, 0);
-  return s.summary === 'total'
-    ? { text: numShort(s.version, sum), short: fmt1(sum) }
-    : { text: plural(sum, 'day'), short: String(sum) };
+  if (s.summary !== 'total') return { text: plural(sum, 'day'), short: String(sum) };
+  const asked = askedWhole(s, how, sum);
+  return { text: shortBeside(s.version, sum, asked), short: figureBeside(sum, asked, 1) };
 }
 
-/** How the goal went over [from, to], as the cards say it; null while nothing is decided and nothing runs. */
-function markOver(s: Shown, from: Day, to: Day): Mark | null {
-  const how = goalSummary(s, from, to);
-  return how && (how.open || how.status !== 'neutral') ? { status: how.status, open: how.open, side: how.side } : null;
-}
+/** How the goal went, as the cards say it; null while nothing is decided and nothing runs. */
+const markOver = (how: GoalSummary | null): Mark | null =>
+  how && (how.open || how.status !== 'neutral') ? { status: how.status, open: how.open, side: how.side } : null;
 
 /** A week's total, with its goal's result when it is judged by the week or by its days; a longer goal isn't. */
 function weekTally(s: Shown, start: Day, first: Day): Tally | null {
@@ -129,10 +128,11 @@ function weekTally(s: Shown, start: Day, first: Day): Tally | null {
   if (start > now || end < first) return null;
   const goal = goalOn(s.def, last);
   if (goal?.direction === 'none') return null; // it isn't added up by the week: the days without are what stands out
-  const total = totalOf(s, start < first ? first : start, last);
-  if (!total) return null;
   const over = goal && goal.every_days === null ? judgedOver(goal) : null;
-  const how = over === 'day' || over === 'week' ? markOver(s, start, end) : null;
+  const summary = over === 'day' || over === 'week' ? goalSummary(s, start, end) : null;
+  const total = totalOf(s, start < first ? first : start, last, summary);
+  if (!total) return null;
+  const how = markOver(summary);
   // A week of a daily goal isn't told by its first days; a weekly one can be, once it is met or can't be any more.
   return { ...total, mark: how && over === 'day' && end >= now ? { ...how, open: true } : how };
 }
@@ -142,9 +142,10 @@ function monthTally(s: Shown, month: string, first: Day): Tally | null {
   const { start, end } = periodOf(month + '-01', 'month');
   const now = today();
   const last = end < now ? end : now;
-  const total = totalOf(s, start < first ? first : start, last);
+  const summary = goalSummary(s, start, end);
+  const total = totalOf(s, start < first ? first : start, last, summary);
   if (!total) return null;
-  const how = markOver(s, start, end);
+  const how = markOver(summary);
   const done = how?.open ? null : how;
   if (goalOn(s.def, last)?.direction !== 'none') return { ...total, mark: done };
   const slips = (judgedOf(s.def).slips?.slips ?? []).filter((d) => d >= start && d <= last).length;

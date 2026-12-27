@@ -198,8 +198,11 @@ test('the same days never have two answers: two dates picked beside each range t
 }, 60_000);
 
 /** Whether each is the cell's number: the card writes its own with two decimals, and none from 1,000 on. */
-const near = ({ n }: MonthCell, ...others: number[]): (boolean | number)[] =>
-  others.map((x) => Math.abs(x - n!) <= (Math.abs(n!) < 1000 ? 0.0051 : 0.51) || x);
+const near = ({ n, figure }: MonthCell, ...others: number[]): (boolean | number)[] => {
+  // What comes to a week is written with one decimal.
+  const off = figure === 'week' || figure === 'daysAWeek' ? 0.051 : 0.0051;
+  return others.map((x) => Math.abs(x - n!) <= (Math.abs(n!) < 1000 ? off : 0.5 + off) || x);
+};
 
 /** The number of a cell, from the words of the card. */
 function onCard({ figure, n }: MonthCell, card: ReturnType<typeof headlineOf>): number {
@@ -209,7 +212,8 @@ function onCard({ figure, n }: MonthCell, card: ReturnType<typeof headlineOf>): 
   if (figure === 'asked') return numberIn(card.goal!.how); // "6 of 13 days", whatever was done on others
   // A yes or no has them in its days done; the card of an amount says only how many of its times were in time.
   if (figure === 'times') return card.rest.startsWith('of ') ? numberIn(words) : n!;
-  if (figure === 'slips') return numberIn(/slip/.test(words) && !/since/.test(words) ? words : card.sub);
+  if (figure === 'slips')
+    return numberIn(/slip/.test(words) && !/since/.test(words) ? words : card.goal!.how || card.sub);
   const [done, of] = words.match(/\d+/g)!.map(Number);
   if (of === undefined) return done! > 0 === n! > 0 ? n! : done!; // levels: only how many
   return figure === 'share' ? done! / of : Math.round((done! / of) * 70) / 10;

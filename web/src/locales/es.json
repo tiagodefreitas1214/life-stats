@@ -85,6 +85,8 @@
     "low": {
       "below": "Por debajo del objetivo",
       "over": "Pasaste el límite",
+      "slip": "Objetivo no cumplido",
+      "outside": "Objetivo no cumplido",
       "off": "Objetivo no cumplido"
     },
     "far": {
@@ -94,6 +96,8 @@
     "missed": {
       "below": "No alcanzado",
       "over": "Pasaste el límite",
+      "slip": "Objetivo no cumplido",
+      "outside": "Objetivo no cumplido",
       "off": "Objetivo no cumplido"
     },
     "neutral": "Registrado",

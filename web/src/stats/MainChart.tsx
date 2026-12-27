@@ -29,7 +29,7 @@ import { Card } from '../parts/surfaces';
 import { changesIn, measuredBefore, shownOf, statusWord, type Bucket, type Gran, type Shown } from '../stats';
 import { addDays, fmtDate, isWeekend, listDays, monthOf, numShort, plural, shortDate, weekStartOf } from '../util';
 import type { Amounts } from './amounts';
-import { amountText, capsulesTitle, turnWords } from './amountWords';
+import { amountText, capsulesTitle, turnSaid } from './amountWords';
 import { calendarOf } from './calendar';
 import type { CardRoom } from './cards';
 import {
@@ -318,7 +318,7 @@ function AmountsOf({ main, amounts, name, width, text }: AmountsProps) {
         input={input}
         title={capsulesTitle(amounts)}
         unit={amountUnit(s, range.to)}
-        turn={turnWords(s, amounts.turn, range.range === 'week')}
+        turn={turnSaid(s, amounts, range.range === 'week')}
         {...readable(s, amounts)}
         events={events}
         changes={changes}

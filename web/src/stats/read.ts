@@ -15,6 +15,9 @@ import type { TimelineEvent } from '../repository/types';
 import {
   conditionText,
   dayValues,
+  askedPer,
+  askedWhole,
+  boundsPer,
   goalSummary,
   levelNameOf,
   onShown,
@@ -23,11 +26,13 @@ import {
   type GoalLine,
   type Gran,
   type Shown,
+  type GoalSummary,
   type Side,
   type Status,
 } from '../stats';
-import { dayDate, daysInclusive, excerpt, fmt, fmt1, numText, plural, shortDate } from '../util';
+import { dayDate, daysInclusive, excerpt, fmt, numText, plural, shortDate } from '../util';
 import type { AmountGran, Amounts } from './amounts';
+import { askedBy, numBeside, type Asked } from './apart';
 import { capsuleValue, lineWords, partsText, placeTitle, soFarAt, weekDates } from './amountWords';
 import type { MainSeries, Series } from './series';
 
@@ -74,8 +79,8 @@ export function blankReason(r: Reading | undefined): string {
   return t(loggedDay(r.day) ? 'series.blank' : 'series.dayNotLogged');
 }
 
-/** A day's value in words, a word the user wrote marked as theirs. */
-function dayWords(s: Shown, r: Reading, v: number | null): Piece {
+/** A day's value in words, a word the user wrote marked as theirs; an amount told apart from what its goal asked. */
+function dayWords(s: Shown, r: Reading, v: number | null, j: Judged | null): Piece {
   if (v === null) return { text: blankReason(r) };
   if (s.summary === 'yes') {
     const words = answerWords(r.version ?? s.version);
@@ -83,7 +88,18 @@ function dayWords(s: Shown, r: Reading, v: number | null): Piece {
     return words.own[said] ? { text: words[said], user: true } : { text: words[said] };
   }
   if (s.summary === 'level') return { text: levelNameOf(s, v, r.day), user: true };
-  return { text: valueText(s, v, 'day') };
+  return { text: valueText(s, v, 'day', j && askedOf(s, j, v)) };
+}
+
+/** A judged day, week, month or year against its goal's own number, by its verdict. */
+function askedOf(s: Shown, j: Judged, n: number): Asked | null {
+  const now = today();
+  const version = versionOn(s.def, j.end < now ? j.end : now);
+  const kind = goalKind(j.goal);
+  const bounds = version && boundsPer(s, j.goal, version, kind === 'total' || kind === 'days' ? j.goal.period : 'day');
+  if (!bounds) return null;
+  const judged = j.verdict === 'met' || j.verdict === 'missed' ? j.verdict === 'met' : null;
+  return { ...bounds, met: judged ?? askedBy(n, bounds.low, bounds.high).met };
 }
 
 /** How a judged day, week or month went; null with nothing to say of it. */
@@ -101,7 +117,8 @@ function periodValue(s: Shown, j: Judged): string {
   if (kind === 'days') return plural(j.value, 'day');
   const now = today();
   const version = versionOn(s.def, j.end < now ? j.end : now) ?? s.version;
-  const v = numText(s.version, onShown(s, version, j.value));
+  const value = onShown(s, version, j.value);
+  const v = numBeside(s.version, value, askedOf(s, j, value));
   return kind === 'average' ? t('stat.average', { v }) : v;
 }
 
@@ -127,20 +144,22 @@ const lineOf = (text: string, mark: Mark | null): ReadLine => (mark ? { text, ma
 export function readDay(s: Shown, day: Day, average: number | null = null): MetricRead {
   const r = readingOn(s.def, day);
   const v = goalValue(r, s.version);
-  const out: MetricRead = { s, value: dayWords(s, r, v), mark: null, lines: [] };
+  const goal = goalOn(s.def, day);
+  const every = goal?.direction === 'none' || goal?.every_days != null;
+  const j = goal && !every ? periodWith(judgedOf(s.def).results, day) : undefined;
+  const daily = j && judgedOver(j.goal) === 'day' ? j : null;
+  const out: MetricRead = { s, value: dayWords(s, r, v, daily), mark: null, lines: [] };
   if (average !== null) {
     const words = s.summary === 'average' ? valueText(s, average, 'day') : valueText(s, average, 'week');
     out.lines.push({ text: t(s.summary === 'average' ? 'series.average7' : 'series.last7', { v: words }) });
   }
-  const goal = goalOn(s.def, day);
   if (goal?.direction === 'none') {
     if (isSlip(s.def, r)) out.lines.push({ text: t('goal.slips', { count: 1 }) });
     return out;
   }
-  const j = goal && goal.every_days === null ? periodWith(judgedOf(s.def).results, day) : undefined;
-  if (j && judgedOver(j.goal) === 'day') {
-    out.mark = markOf(j);
-    if (j.verdict === 'undecided') out.lines.push({ text: t('series.undecided') });
+  if (daily) {
+    out.mark = markOf(daily);
+    if (daily.verdict === 'undecided') out.lines.push({ text: t('series.undecided') });
   } else if (j) {
     const text = t('series.that.' + judgedOver(j.goal), { v: periodValue(s, j) });
     out.lines.push(lineOf(text, markOf(j)));
@@ -161,12 +180,14 @@ function weekTotal(s: Shown, day: Day): string {
 
 const SPAN: Record<string, number> = { day: 0, week: 1, month: 2, year: 3 };
 
+type WentWell = Pick<MetricRead, 'mark' | 'lines'> & { how: GoalSummary | null };
+
 /**
  * How the goal went in a week, a month or a year, `first` to `last` its days the metric has: judged by the goal's own
  * days or weeks inside it, or by the whole of it, as the cards and the months say it.
  */
-function howWent(s: Shown, gran: AmountGran, first: Day, last: Day): Pick<MetricRead, 'mark' | 'lines'> {
-  const out: Pick<MetricRead, 'mark' | 'lines'> = { mark: null, lines: [] };
+function howWent(s: Shown, gran: AmountGran, first: Day, last: Day): WentWell {
+  const out: WentWell = { mark: null, lines: [], how: null };
   const add = (text: string) => out.lines.push({ text });
   const goal = goalOn(s.def, last);
   const own = goal && goal.direction !== 'none' && goal.every_days === null ? judgedOver(goal) : null;
@@ -174,6 +195,7 @@ function howWent(s: Shown, gran: AmountGran, first: Day, last: Day): Pick<Metric
   const { start, end } = periodOf(first, gran);
   const how = goalSummary(s, start, end);
   if (!how) return out;
+  out.how = how;
   if (how.open || how.status !== 'neutral') out.mark = { status: how.status, open: how.open, side: how.side };
   const undecided = own === gran && periodWith(judgedOf(s.def).results, first)?.verdict === 'undecided';
   if (undecided) add(t('series.undecided'));
@@ -188,7 +210,8 @@ function readCapsule(s: Shown, amounts: Amounts, i: number): MetricRead {
   const [now, began] = [today(), firstDay(s.def) ?? c.first];
   const first = c.first < began ? began : c.first;
   const last = c.last < now ? c.last : now;
-  const out: MetricRead = { s, value: { text: capsuleValue(s, amounts, i) }, ...howWent(s, amounts.gran, first, last) };
+  const { mark, lines } = howWent(s, amounts.gran, first, last);
+  const out: MetricRead = { s, value: { text: capsuleValue(s, amounts, i) }, mark, lines };
   // "None at all" says its slips as its value.
   if (goalOn(s.def, last)?.direction === 'none') out.lines = [];
   const add = (text: string) => out.lines.push({ text });
@@ -211,9 +234,9 @@ function readBucket(x: Series, i: number): MetricRead {
   const last = b.days.at(-1)!;
   const { end } = periodOf(first, gran);
   const running = end >= today();
-  const { mark, lines } = howWent(s, gran, first, last);
+  const { mark, lines, how } = howWent(s, gran, first, last);
   const out: MetricRead = { s, value: { text: t('stat.nothingLogged') }, mark, lines };
-  if (r.v !== null) out.value = { text: bucketWords(s, r.v, gran, r.counted, b.days.length, running) };
+  if (r.v !== null) out.value = { text: bucketWords(s, r.v, gran, r.counted, b.days.length, running, how) };
   const add = (text: string) => out.lines.push({ text });
   if (r.v !== null && r.hi !== null && r.lo !== null) add(t('series.lowHigh', { lo: fmt(r.lo), hi: fmt(r.hi) }));
   if (r.v !== null && s.summary === 'level') add(levelCounts(s, first, last));
@@ -228,11 +251,19 @@ function readBucket(x: Series, i: number): MetricRead {
  * A bucket's value: an average as it is; a whole week's total or days as they add up, and a week still running so far;
  * anything else, a month above all, as what it comes to in a week.
  */
-function bucketWords(s: Shown, v: number, gran: Gran, counted: number, days: number, running: boolean): string {
-  if (s.summary === 'average') return valueText(s, v, gran);
-  if (gran !== 'week' || (counted < days && !running)) return valueText(s, v, gran);
+function bucketWords(
+  s: Shown,
+  v: number,
+  gran: Gran,
+  counted: number,
+  days: number,
+  running: boolean,
+  how: GoalSummary | null,
+): string {
+  if (s.summary === 'average') return valueText(s, v, gran, askedPer(s, how, 'day', v));
+  if (gran !== 'week' || (counted < days && !running)) return valueText(s, v, gran, askedPer(s, how, 'week', v));
   const sum = (v * counted) / 7;
-  return s.summary === 'total' ? numText(s.version, Math.round(sum * 1000) / 1000) : plural(Math.round(sum), 'day');
+  return s.summary === 'total' ? numBeside(s.version, sum, askedWhole(s, how, sum)) : plural(Math.round(sum), 'day');
 }
 
 /** "4 of 5 days at 7.5 h or more": a period of a goal that counts days, as it judged them. */
@@ -264,7 +295,7 @@ function levelCounts(s: Shown, first: Day, last: Day): string {
 
 /** A goal line's number in words, as the chart counts: "2.5 L", "3 days / week". */
 function lineText(s: Shown, v: number, gran: Gran): string {
-  if (s.summary === 'average') return s.version.unit ? numText(s.version, Math.round(v * 10) / 10) : fmt1(v);
+  if (s.summary === 'average') return s.version.unit ? numText(s.version, v) : fmt(v);
   return valueText(s, v, gran);
 }
 

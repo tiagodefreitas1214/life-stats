@@ -6,6 +6,8 @@ import { flushSync } from 'react-dom';
 export interface Room {
   width: number;
   height: number;
+  /** The page's text size, for a drawing that leaves its words their room. */
+  text: number;
 }
 
 const heard = new Map<Element, (room: Room) => void>();
@@ -18,7 +20,9 @@ function hear(node: Element, tell: (room: Room) => void): () => void {
     flushSync(() => {
       for (const { target, contentRect } of entries) {
         const { width, height } = contentRect;
-        if (width && height) heard.get(target)?.({ width, height }); // nothing to measure while the tab is hidden
+        if (!width || !height) continue; // nothing to measure while the tab is hidden
+        const text = Number(getComputedStyle(target).getPropertyValue('--text-scale')) || 1;
+        heard.get(target)?.({ width, height, text });
       }
     });
   });
@@ -38,7 +42,9 @@ export function useRoom() {
   const place = useCallback((node: HTMLElement | null) => {
     if (!node) return;
     return hear(node, (next) =>
-      setRoom((was) => (was && near(was.width, next.width) && near(was.height, next.height) ? was : next)),
+      setRoom((was) =>
+        was && near(was.width, next.width) && near(was.height, next.height) && was.text === next.text ? was : next,
+      ),
     );
   }, []);
   return { place, room };

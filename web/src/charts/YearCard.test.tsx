@@ -1,84 +1,74 @@
 // @vitest-environment jsdom
-// A year in circles on its card: in rows of six, or of four on a phone, each with its number; a month to come and one
-// with nothing logged have none; and what each one is filled with.
-import { fireEvent, render } from '@testing-library/react';
-import { expect, test } from 'vitest';
-import type { DotDrawing, PlacedDot } from '../stats/dots';
+// The twelve circles of a year on a card: two rows of six, or three of four beside a taller card whenever that makes
+// them larger, and never smaller than two rows of six are.
+import { render } from '@testing-library/react';
+import { beforeEach, expect, test } from 'vitest';
+import type { DotDrawing } from '../stats/dots';
+import { fakeRoom, measured } from '../testing/room';
 import { DotCard } from './DotCard';
+import { shapeIn } from './YearCard';
 
-/** A year: each month's days done and counted, null for one to come, 0 of 0 for one with nothing logged. */
-function yearOf(months: ([number, number] | null)[], slips = false): DotDrawing {
-  const dots = months.map((m, column): PlacedDot => {
-    const [first, at] = [`2026-${String(column + 1).padStart(2, '0')}-01`, { column, row: 0, tone: 0 }];
-    const place = { ...at, from: first, to: first.replace(/01$/, '28') };
-    if (!m || !m[1]) return { ...place, dot: m ? 'blank' : 'coming', size: 0, done: 0, counted: 0 };
-    const [done, counted] = m;
-    if (!slips) return { ...place, dot: 'level', size: done / counted, done, counted };
-    return { ...place, dot: done < counted ? 'slip' : 'clean', size: (counted - done) / counted, done, counted };
+beforeEach(fakeRoom);
+
+/** As high as its own CSS makes the place for two rows of six, or three of four on a phone (.yearcard). */
+const least = (width: number, narrow: boolean, text = 1) => {
+  const [columns, rows, gap] = narrow ? [4, 3, 5] : [6, 2, 8];
+  return (rows * width) / columns + rows * (3 + 12.1 * text) + (rows - 1) * gap;
+};
+
+test('three rows of four when that makes the circles larger, as large as the room lets them', () => {
+  const room = (height: number, width = 300) => ({ width, height, text: 1 });
+  expect(shapeIn(12, false, room(least(300, false)))).toMatchObject({ columns: 6, side: 50 });
+  expect(shapeIn(12, false, room(200))).toMatchObject({ columns: 6, side: 50 }); // three rows would be as low as 46
+  const taller = shapeIn(12, false, room(260));
+  expect(taller.columns).toBe(4);
+  expect(taller.side).toBeCloseTo((260 - 3 * 15.1 - 16) / 3, 5);
+  expect(shapeIn(12, false, room(400))).toMatchObject({ columns: 4, side: 75 }); // as wide as they can be
+  expect(shapeIn(12, true, room(400, 140))).toMatchObject({ columns: 4, side: 35 });
+  expect(shapeIn(12, false, null)).toEqual({ columns: 6, width: 276, side: 46 });
+});
+
+test('in any room they are never smaller than before, and they fit in it', () => {
+  for (const narrow of [false, true])
+    for (const text of [0.9, 1, 1.15])
+      for (let width = 110; width <= 420; width += 7)
+        for (const more of [0, 3, 20, 60, 150]) {
+          const height = least(width, narrow, text) + more;
+          const { columns, side } = shapeIn(12, narrow, { width, height, text });
+          const at = JSON.stringify({ narrow, text, width, more });
+          expect(side, at).toBeGreaterThanOrEqual(width / (narrow ? 4 : 6) - 1e-9);
+          expect(columns * side, at).toBeLessThanOrEqual(width + 1e-9);
+          const rows = 12 / columns;
+          const words = rows * (3 + 12.1 * text) + (rows - 1) * (narrow ? 5 : 8);
+          expect(rows * side + words, at).toBeLessThanOrEqual(height + 1e-6);
+        }
+});
+
+test('each month keeps its own number and letter, and its circle, in two rows and in three', () => {
+  const dots = Array.from({ length: 12 }, (_, i) => {
+    const day = `2026-${String(i + 1).padStart(2, '0')}-01`;
+    return {
+      dot: 'full',
+      size: i / 12,
+      tone: null,
+      column: i,
+      row: 0,
+      from: day,
+      to: day,
+      done: i,
+      counted: 30,
+    } as const;
   });
-  const across = [...'JFMAMJJASOND'].slice(0, months.length).map((text, at) => ({ at, text, short: text }));
-  return { layout: 'year', columns: months.length, rows: 1, dots, across, down: [] };
-}
-const draw = (drawing: DotDrawing, narrow = false) =>
-  render(
-    <div className="sc-face">
-      <DotCard
-        drawing={drawing}
-        narrow={narrow}
-        words={(d) => ({ title: d.from, value: { text: '' }, lines: [], goal: null })}
-      />
-    </div>,
-  ).container;
-const numbers = (c: HTMLElement) => [...c.querySelectorAll('.yc-row b')].map((b) => b.textContent);
-const circles = (c: HTMLElement, kind: string) =>
-  [...c.querySelectorAll(`[data-dot="${kind}"]`)].flatMap((p) => p.getAttribute('d')!.match(/M/g) ?? []).length;
-
-const HALF: ([number, number] | null)[] = [[0, 0], [5, 31], [0, 30], [30, 30], ...Array<null>(8).fill(null)];
-
-test('two rows of six, or three of four on a phone, with the letter of each month under its number', () => {
-  for (const [narrow, rows, each] of [
-    [false, 2, 6],
-    [true, 3, 4],
-  ] as const) {
-    // prettier-ignore
-    const c = draw(yearOf(HALF), narrow);
-    const found = [...c.querySelectorAll('.yc-row')];
-    expect(found.map((r) => r.querySelectorAll('b').length)).toEqual(Array(rows).fill(each));
-    expect(found.map((r) => [...r.querySelectorAll('span')].map((s) => s.textContent).join('')).join('')).toBe(
-      'JFMAMJJASOND',
-    );
-    expect(c.innerHTML).not.toMatch(/NaN|Infinity/);
-    expect(c.querySelector('.yearcard')!.getAttribute('aria-hidden')).toBe('true');
+  const across = dots.map((_, at) => ({ at, text: 'JFMAMJJASOND'[at]!, short: 'JFMAMJJASOND'[at]! }));
+  const drawing: DotDrawing = { layout: 'year', columns: 12, rows: 1, dots, across, down: [] };
+  const { container } = render(<DotCard drawing={drawing} narrow={false} />);
+  const rows = () => [...container.querySelectorAll('.yc-row')].map((r) => r.textContent);
+  expect(rows()).toEqual(['012345JFMAMJ', '67891011JASOND']);
+  measured(container.querySelector('.yc-rows')!, { width: 300, height: 300 });
+  expect(rows()).toEqual(['0123JFMA', '4567MJJA', '891011SOND']);
+  for (const svg of container.querySelectorAll('svg')) {
+    expect(svg.getAttribute('viewBox')).toBe('0 0 300 75');
+    expect(svg.innerHTML).not.toContain('NaN');
+    expect(svg.querySelector('[data-dot="level"]')!.getAttribute('d')!.match(/M/g)).toHaveLength(4);
   }
-});
-
-test('its days inside, a 0 when there were none, and no number for a month to come or with nothing logged', () => {
-  const c = draw(yearOf(HALF));
-  expect(numbers(c)).toEqual(['', '5', '0', '30', ...Array<string>(8).fill('')]);
-  expect([circles(c, 'level'), circles(c, 'faint')]).toEqual([3, 9]);
-  expect(circles(c, 'filled')).toBe(2); // a 0 is empty
-  expect(c.querySelector('[data-dot^="slip"]')).toBeNull();
-});
-
-test('“none at all” says its slips, in amber, and is empty in the main colour without one', () => {
-  const c = draw(yearOf([[31, 31], [26, 28], [0, 31]], true)); // prettier-ignore
-  expect(numbers(c)).toEqual(['0', '2', '31']);
-  expect([circles(c, 'level'), circles(c, 'filled')]).toEqual([1, 0]);
-  expect([circles(c, 'slip'), circles(c, 'slipped')]).toEqual([2, 2]);
-});
-
-test('the mouse reads each month, in any row, but one to come', () => {
-  const months = Array.from({ length: 12 }, (_, i): [number, number] | null => (i < 11 ? [i, 28] : null));
-  const c = draw(yearOf(months));
-  const rows = [...c.querySelectorAll('svg')];
-  rows.forEach((svg, r) => {
-    svg.getBoundingClientRect = () => ({ left: 0, top: r * 100, width: 600, height: 50 }) as DOMRect;
-  });
-  const at = (x: number, y: number) => {
-    fireEvent.pointerMove(c.querySelector('.sc-face')!, { clientX: x, clientY: y });
-    return c.querySelector('.read-title')?.textContent ?? null;
-  };
-  expect([at(50, 10), at(550, 20), at(50, 120)]).toEqual(['2026-01-01', '2026-06-01', '2026-07-01']);
-  expect(c.querySelectorAll('[data-pointed]')).toHaveLength(1);
-  expect([at(550, 120), at(50, 70)]).toEqual([null, null]); // December, and between the rows
 });

@@ -85,6 +85,8 @@
     "low": {
       "below": "Below the goal",
       "over": "Past the limit",
+      "slip": "Goal not met",
+      "outside": "Goal not met",
       "off": "Goal not met"
     },
     "far": {
@@ -94,6 +96,8 @@
     "missed": {
       "below": "Not reached",
       "over": "Past the limit",
+      "slip": "Goal not met",
+      "outside": "Goal not met",
       "off": "Goal not met"
     },
     "neutral": "Logged",
