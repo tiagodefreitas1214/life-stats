@@ -34,6 +34,7 @@ import { useStore } from '../useStore';
 import { AnswerScreen } from './AnswerScreen';
 import { effectsOf, isDated, type Effect } from './effects';
 import { inputId, NotesContext, type Problems } from './fields';
+import type { Problem } from './numbers';
 import { Named } from '../components/Named';
 import { closesWith, useModal } from '../components/useModal';
 import { showCard } from '../log/showCard';
@@ -46,7 +47,6 @@ import {
   screenOf,
   withChange,
   type Form,
-  type Problem,
 } from './form';
 import { GoalScreen } from './GoalScreen';
 import { History } from './History';

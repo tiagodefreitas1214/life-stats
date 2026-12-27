@@ -138,7 +138,7 @@ function checkRing(ring: Ring, where: string) {
 describe('every goal the creator can make', () => {
   test('there is one of each kind, period and rule for which days, on each answer', () => {
     const kinds = new Set(cases.map((c) => `${c.answer} ${c.kind}`));
-    expect(kinds.size).toBe(2 + 7 + 5 + 3);
+    expect(kinds.size).toBe(3 + 7 + 5 + 3);
     const seen = new Set(cases.map((c) => goalKind(goalOn(c.def, FIRST)!)));
     expect(seen).toEqual(new Set(['reach', 'under', 'between', 'total', 'average', 'days', 'none']));
     for (const period of ['week', 'month', 'year']) {

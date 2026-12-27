@@ -11,37 +11,39 @@ import { automaticControl, controlChoices, controlOf } from '../metrics/control'
 import { blankDayOf, blankDays, type BlankRule } from '../metrics/blank';
 import { MAX_DECIMALS, MAX_NAME, type Issue } from '../metrics/validate';
 import { newId } from '../model/ids';
-import type { Better, Day, DaysLimit, LogControl, MetricType, Priority, WhenBlank } from '../model/types';
+import type { Better, Day, LogControl, MetricType, Priority, WhenBlank } from '../model/types';
 import { answerWith } from '../repository/edit';
 import { onMeasure, type Measure } from '../repository/goals';
 import type { NewCategory } from '../repository/categories';
-import type { AnswerFields, GoalDraft, GoalFields, MetricDraft } from '../repository/types';
+import type { AnswerFields, GoalDraft, MetricDraft } from '../repository/types';
 import { isDay } from '../parts/readDate';
 import { templateText } from '../templates/names';
 import type { Template } from '../templates/templates';
 import { decimalsNeeded, fmtClock, inputNumber, parseNumber } from '../util';
+import {
+  betterOf,
+  countingOf,
+  countingsOf,
+  goalFormOf,
+  goalOfForm,
+  memoryOf,
+  NO_MEMORY,
+  rememberBoxes,
+  summedAs,
+  unsaidGoal,
+  wantOf,
+  type Counting,
+  type GoalCard,
+  type GoalPeriodChoice,
+  type Limit,
+  type Memory,
+  type WhichDays,
+} from './goalForm';
+import { Numbers, shownNumber, typed, type Problem } from './numbers';
 
 /** The four answers of screen 2, as the model types them. */
 export type AnswerKind = MetricType;
 export const ANSWERS: readonly AnswerKind[] = ['bool', 'number', 'scale', 'level'];
-
-/** The seven kinds of goal of screen 3 (the spec's "Goals"). */
-export type GoalKind = 'reach' | 'under' | 'between' | 'total' | 'average' | 'days' | 'none';
-/** Which goals each answer offers, in the spec's order. */
-export const GOALS_OF: Record<AnswerKind, readonly GoalKind[]> = {
-  bool: ['days', 'none'],
-  number: ['reach', 'under', 'between', 'total', 'average', 'days', 'none'],
-  scale: ['reach', 'under', 'between', 'average', 'days'],
-  level: ['under', 'days', 'none'],
-};
-
-/**
- * Which days a daily goal asks for: every day, set weekdays or every N days; or, for a yes/no's "number of days",
- * a number of days a week or month.
- */
-export type WhichDays = 'every' | 'weekdays' | 'every_n' | 'count';
-export type Limit = DaysLimit;
-export type GoalPeriodChoice = 'week' | 'month' | 'year';
 
 export interface LevelForm {
   id: string;
@@ -100,9 +102,9 @@ export interface Form {
   // levels, in order
   levels: LevelForm[];
   // the goal: null is "No, just observe"
-  goal: GoalKind | null;
-  /** At least or at most: a total, an average, or a number of days. */
-  limit: Limit;
+  goal: GoalCard | null;
+  /** How the goal is counted, as chosen last: countingOf says how it is while the card doesn't allow that. */
+  counting: Counting;
   /** A number of days: what each day must be (an amount, a rating or a level). */
   condition: Limit;
   target: string;
@@ -118,6 +120,10 @@ export interface Form {
   weekdays: number;
   everyDays: string;
   strict: boolean;
+  /** A goal no card can say, as the metric came with it (an imported file's): it stays until a card is chosen. */
+  unsaid: GoalDraft | null;
+  /** What each box of the goal's sentence is about, and what was typed for its other meanings. */
+  memory: Memory;
   // screen 4
   /**
    * What a day with nothing logged is, picked by hand: it stays whatever else changes, and while an answer doesn't offer
@@ -148,18 +154,9 @@ export interface Form {
   summaryAuto: boolean;
   /** The summary a goal suggests that the user chose not to take (screen 3's question). */
   summaryKept: 'total' | 'average' | null;
-  /** What the goal's numbers (target, upper target, ideal) mean, as they stand: another meaning clears them. */
-  numbersMean: string | null;
   firstDay: Day;
   shortName: string;
   hint: string;
-}
-
-/** A problem the form finds itself: the field it shows at, and the key of its words. */
-export interface Problem {
-  field: string;
-  key: string;
-  values?: Record<string, string | number>;
 }
 
 /** A new metric's form, as the spec's table starts each answer: nothing chosen but the name. */
@@ -195,7 +192,7 @@ export function newForm(name: string, today: Day): Form {
       key: null,
     })),
     goal: null,
-    limit: 'at_least',
+    counting: 'day',
     condition: 'at_least',
     target: '',
     targetHigh: '',
@@ -208,6 +205,8 @@ export function newForm(name: string, today: Day): Form {
     weekdays: 0,
     everyDays: '7',
     strict: false,
+    unsaid: null,
+    memory: NO_MEMORY,
     blankPicked: null,
     categoryId: null,
     newCategory: null,
@@ -221,15 +220,11 @@ export function newForm(name: string, today: Day): Form {
     summary: 'average',
     summaryAuto: true,
     summaryKept: null,
-    numbersMean: null,
     firstDay: today,
     shortName: '',
     hint: '',
   };
 }
-
-/** A number as the form shows it: as typed in this language ("7,5"); blank for none. */
-const shownNumber = (n: number | null | undefined): string => (n === null || n === undefined ? '' : inputNumber(n));
 
 /** An amount's step as the form shows it: "0.5" ("0,5"), or for a time, "0:15". */
 const stepText = (n: number, hm: boolean): string => (hm ? fmtClock(n) : inputNumber(n));
@@ -237,44 +232,6 @@ const stepText = (n: number, hm: boolean): string => (hm ? fmtClock(n) : inputNu
 /** True when the form's amount is a time ('hm'): a template's or the metric's own, never chosen on a screen. */
 export const isTimeAmount = (f: Pick<Form, 'answer' | 'answerFrom'>): boolean =>
   f.answer === 'number' && f.answerFrom?.type === 'number' && f.answerFrom.time_format === 'hm';
-
-/** Which days a goal row asks for, as screen 3 says it. */
-function whichOf(g: GoalFields): Pick<Form, 'which' | 'weekdays' | 'everyDays'> {
-  if (g.weekdays !== null) return { which: 'weekdays', weekdays: g.weekdays, everyDays: '7' };
-  if (g.every_days !== null) return { which: 'every_n', weekdays: 0, everyDays: String(g.every_days) };
-  return { which: 'every', weekdays: 0, everyDays: '7' };
-}
-
-/** A goal as screen 3 holds it: its kind and its sentence's blanks. */
-function goalFormOf(g: GoalDraft | null, type: MetricType): Partial<Form> {
-  if (!g) return { goal: null };
-  const numbers = {
-    target: shownNumber(g.target),
-    targetHigh: shownNumber(g.target_high),
-    ideal: g.ideal_level ? '' : shownNumber(g.ideal),
-    level: g.target_level,
-    idealLevel: g.ideal_level,
-  };
-  if (g.direction === 'none') return { goal: 'none', strict: g.strict === 1 };
-  if (g.measure === 'total' || g.measure === 'average') {
-    const period = g.period === 'day' ? 'week' : g.period;
-    return { ...numbers, goal: g.measure, limit: g.direction === 'at_most' ? 'at_most' : 'at_least', period };
-  }
-  if (g.days_count !== null) {
-    return {
-      ...numbers,
-      goal: 'days',
-      which: type === 'bool' ? 'count' : 'every',
-      daysCount: String(g.days_count),
-      limit: g.days_limit ?? 'at_least',
-      condition: g.direction === 'at_most' ? 'at_most' : 'at_least',
-      period: g.period === 'month' ? 'month' : 'week',
-    };
-  }
-  if (type === 'bool') return { ...numbers, ...whichOf(g), goal: 'days' };
-  if (g.direction === 'between') return { ...numbers, ...whichOf(g), goal: 'between' };
-  return { ...numbers, ...whichOf(g), goal: g.direction === 'at_most' ? 'under' : 'reach' };
-}
 
 /** The form of a metric as it is, for the editor: every screen filled in, and the metric kept as `base`. */
 export function formOfDraft(d: MetricDraft, today: Day): Form {
@@ -316,7 +273,6 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
           key: l.key ?? null,
         }))
       : start.levels,
-    ...goalFormOf(d.goal, a.type),
     categoryId: d.metric.category_id,
     newCategory: null,
     icon: d.metric.icon,
@@ -332,7 +288,11 @@ export function formOfDraft(d: MetricDraft, today: Day): Form {
     shortName: d.metric.short_name ?? '',
     hint: words('hint', !!d.metric.hint_from_template, d.metric.hint ?? ''),
   };
-  return { ...form, numbersMean: meaningOf(form) };
+  const goal = { ...form, ...goalFormOf(d.goal, form) };
+  const memory = memoryOf(goal);
+  // A metric with a goal that says "neither" itself: coming back to that goal says so again.
+  if (goal.goal !== null && goal.better === 'neither') memory.kept['better ' + wantOf(goal)] = 'neither';
+  return { ...goal, memory };
 }
 
 /**
@@ -404,18 +364,6 @@ function followsTemplate(f: Form, text: string, path: string, before: { follows:
   return before.follows && text.trim() === (before.stored ?? '').trim();
 }
 
-/**
- * What a goal's numbers mean: the answer they are in, and what the target and the ideal count. A value per day for
- * the daily goals and the averages; an amount per period for a total; and for a number of days, the days per period
- * as the ideal. A change of meaning clears them (8 h a week is not 8 h a day); a change that keeps it keeps them.
- */
-export function meaningOf(f: Pick<Form, 'answer' | 'goal' | 'period'>): string | null {
-  if (f.goal === null || f.goal === 'none') return null;
-  const target = f.goal === 'total' ? 'total-' + f.period : 'day';
-  const ideal = f.goal === 'days' ? 'days-' + f.period : target;
-  return [f.answer, target, ideal].join('|');
-}
-
 /** The way a goal says is good, where the user's choice says otherwise and wasn't kept: screen 3 asks. */
 export function betterConflict(f: Form): Better | null {
   if (f.goal === null || f.betterAuto || f.better === 'neither') return null;
@@ -425,8 +373,9 @@ export function betterConflict(f: Form): Better | null {
 
 /** The summary a total or an average goal suggests, where the metric sums up the other way: screen 3 asks. */
 export function summaryConflict(f: Form): 'total' | 'average' | null {
-  if (f.answer !== 'number' || f.summaryAuto || (f.goal !== 'total' && f.goal !== 'average')) return null;
-  return f.goal !== f.summary && f.goal !== f.summaryKept ? f.goal : null;
+  const summed = summedAs(f);
+  if (f.answer !== 'number' || f.summaryAuto || summed === null) return null;
+  return summed !== f.summary && summed !== f.summaryKept ? summed : null;
 }
 
 /** The levels a goal or a day can pick: the ones not retired. */
@@ -483,82 +432,46 @@ function blankColumns(f: Form): Pick<AnswerFields, 'required' | 'when_blank'> {
   return { required: 1, when_blank: blankChoices(f)[0] as WhenBlank };
 }
 
-/** Which way is good, as a goal says it: more is better, less is better, or neither (a range, or no goal). */
-export function betterOf(f: Pick<Form, 'goal' | 'limit' | 'condition' | 'answer'>): Better {
-  switch (f.goal) {
-    case 'reach':
-      return 'higher';
-    case 'under':
-    case 'none':
-      return 'lower';
-    case 'total':
-    case 'average':
-      return f.limit === 'at_least' ? 'higher' : 'lower';
-    case 'days': {
-      // More days of a yes, or of "at least", is better; more days of "at most" (a level, a coffee) is worse.
-      const up = f.answer === 'bool' || f.condition === 'at_least';
-      return (f.limit === 'at_least') === up ? 'higher' : 'lower';
-    }
-    default:
-      return 'neither';
-  }
-}
-
 /**
- * The form with some fields changed, and what follows from them: a goal fills in which way is good and, for an
- * amount, whether it is summed or averaged; an answer that doesn't offer the goal drops it. What a day with nothing
- * logged is follows from the whole form (blankDay).
+ * The form with some fields changed, and what follows from them: the goal's sentence shows what was typed for what it
+ * says now; a goal fills in which way is good and, for an amount, whether it is summed or averaged; an answer that
+ * can't have the goal leaves it behind, and finds it again. What a day with nothing logged is follows from the whole
+ * form (blankDay).
  */
 export function withChange(f: Form, patch: Partial<Form>): Form {
   const next = { ...f, ...patch };
   const told = (key: keyof Form) => key in patch;
-  if (next.goal !== null && !GOALS_OF[next.answer].includes(next.goal)) next.goal = null;
-  const kindMoved = next.goal !== f.goal || next.answer !== f.answer;
-  // A yes/no's "number of days" starts as "3 days a week"; the other answers count days only that way.
-  if (kindMoved && next.answer === 'bool' && next.goal === 'days' && !told('which')) next.which = 'count';
-  if (next.answer !== 'bool' && next.which === 'count') next.which = 'every';
+  if (told('goal')) next.unsaid = null;
+  if (next.answer !== f.answer) goalOfAnswer(f, next, told);
   // A levels goal names a level that is offered: the second one ("Low") until another is picked.
-  const live = liveLevels(next);
-  if (next.answer === 'level' && !live.some((l) => l.id === next.level)) next.level = live[1]?.id ?? null;
-  if (!live.some((l) => l.id === next.idealLevel)) next.idealLevel = null;
+  if (next.level === null || told('levels')) {
+    const live = liveLevels(next);
+    if (next.answer === 'level' && !live.some((l) => l.id === next.level)) next.level = live[1]?.id ?? null;
+    if (!live.some((l) => l.id === next.idealLevel)) next.idealLevel = null;
+  }
   proposeOnRange(f, next);
-  // A new kind starts at the limit "which way is good" says: where less is better, at most.
-  if (next.goal !== f.goal) startLimits(next, told);
-  clearNumbers(next, told);
-  const goalMoved = kindMoved || next.limit !== f.limit || next.condition !== f.condition;
   if (told('better')) next.betterAuto = false;
-  // A goal fills in "which way is good" only while nothing the user chose is there; else screen 3 asks.
-  else if (goalMoved && (next.betterAuto || next.better === 'neither')) {
-    next.better = betterOf(next);
+  rememberBoxes(f, next, told);
+  // A goal fills in "which way is good" only while nothing the user chose is there; else the Goal step asks.
+  if (!told('better') && wantOf(next) !== wantOf(f) && (next.betterAuto || next.better === 'neither')) {
+    next.better = (next.memory.kept['better ' + wantOf(next)] as Better | undefined) ?? betterOf(next);
     next.betterAuto = true;
   }
   if (told('summary')) next.summaryAuto = false;
-  else if ((next.goal !== f.goal || next.plusOne !== f.plusOne) && next.summaryAuto) {
-    next.summary = next.goal === 'total' || next.goal === 'average' ? next.goal : next.plusOne ? 'total' : 'average';
+  else if (next.summaryAuto && (summedAs(next) !== summedAs(f) || next.goal !== f.goal || next.plusOne !== f.plusOne)) {
+    next.summary = summedAs(next) ?? (next.plusOne ? 'total' : 'average');
   }
   return next;
 }
 
-/** The limits a goal of a new kind starts at, from "which way is good", unless the change names them. */
-function startLimits(next: Form, told: (key: keyof Form) => boolean) {
-  const at = next.better === 'lower' ? 'at_most' : 'at_least';
-  if (next.goal === 'total' || next.goal === 'average') {
-    if (!told('limit')) next.limit = at;
-  } else if (next.goal === 'days') {
-    // A yes/no counts its yes days: at most where less is better. Otherwise each day meets a value, at least N days.
-    if (next.answer === 'bool' && !told('limit')) next.limit = at;
-    if (next.answer !== 'bool' && !told('condition')) next.condition = at;
-  }
-}
-
-/** Clears the goal's numbers when what they mean changes, unless the change sets them itself. */
-function clearNumbers(next: Form, told: (key: keyof Form) => boolean) {
-  const mean = meaningOf(next);
-  if (mean === null) return; // no goal, or none at all: the numbers wait, unchanged, for a goal that uses them
-  if (next.numbersMean !== null && mean !== next.numbersMean) {
-    for (const key of ['target', 'targetHigh', 'ideal'] as const) if (!told(key)) next[key] = '';
-  }
-  next.numbersMean = mean;
+/** Another answer has the goal it was left with; with none, the same goal as now if it can have it. */
+function goalOfAnswer(f: Form, next: Form, told: (key: keyof Form) => boolean) {
+  const { kept } = next.memory;
+  const had = kept['goal ' + next.answer];
+  if (f.goal) next.memory = { ...next.memory, kept: { ...kept, ['goal ' + f.answer]: f.goal } };
+  if (told('goal')) return;
+  if (had !== undefined) next.goal = had as GoalCard;
+  else if (!countingsOf(next).includes(countingOf(f))) next.goal = null;
 }
 
 /** A rating's range as the form holds it; undefined while its ends aren't numbers. */
@@ -589,13 +502,6 @@ function proposeOnRange(f: Form, next: Form) {
 }
 
 // ------------------------------------------------------------ numbers as typed
-
-/** A typed number ("7,5" or "7.5"): undefined when blank, NaN when it isn't one. */
-export function typed(text: string): number | undefined {
-  const raw = text.trim().replace(',', '.');
-  if (raw === '') return undefined;
-  return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(raw) ? Number(raw) : NaN;
-}
 
 /** The amount's step as typed: blank is 1; a time as the Log reads one ("0:15", "15m"); undefined when not a number. */
 export function typedStep(f: Pick<Form, 'amountStep' | 'answer' | 'answerFrom'>): number | undefined {
@@ -673,38 +579,6 @@ export function decimalsToFit(f: Form): Partial<Form> | null {
   return need > f.decimals && need <= MAX_DECIMALS ? { decimals: need } : null;
 }
 
-/** The form's numbers, each read once, with a problem where one isn't a number or is missing. */
-class Numbers {
-  readonly problems: Problem[] = [];
-  /** An optional number: null when blank. */
-  optional(field: keyof Form & string, text: string): number | null {
-    const n = typed(text);
-    if (n === undefined) return null;
-    if (Number.isNaN(n)) {
-      this.problems.push({ field, key: 'editor.problem.number' });
-      return null;
-    }
-    return n;
-  }
-  /** A number the answer or the goal needs. */
-  needed(field: keyof Form & string, text: string): number | null {
-    if (typed(text) === undefined) {
-      this.problems.push({ field, key: 'editor.problem.needed' });
-      return null;
-    }
-    return this.optional(field, text);
-  }
-  /** A whole number of days. */
-  whole(field: keyof Form & string, text: string): number | null {
-    const n = this.needed(field, text);
-    if (n !== null && !Number.isInteger(n)) {
-      this.problems.push({ field, key: 'editor.problem.whole' });
-      return null;
-    }
-    return n;
-  }
-}
-
 // ------------------------------------------------------------ the draft
 
 /** What the form makes, and what it found wrong on the way (a draft is made only when nothing was). */
@@ -727,7 +601,7 @@ const priorityOf = (important: boolean, stored: Priority | undefined): Priority 
 export function draftOfForm(f: Form): Drafted {
   const n = new Numbers();
   const parts = answerOfForm(f, n);
-  const goal = f.goal === null ? null : goalOfForm(f, n);
+  const goal = goalAsked(f, n);
   if (!f.name.trim()) n.problems.push({ field: 'name', key: 'issue.nameLength', values: { max: MAX_NAME } });
   if (!f.answerPicked) n.problems.push({ field: 'answer', key: 'editor.problem.answer' });
   if (!isDay(f.firstDay)) n.problems.push({ field: 'firstDay', key: 'date.unclear' });
@@ -815,6 +689,14 @@ export function draftOfForm(f: Form): Drafted {
   };
 }
 
+/** The goal the form asks for: the sentence's, the one it came with that no card can say (on its new range), or none. */
+function goalAsked(f: Form, n: Numbers): GoalDraft | null {
+  const unsaid = unsaidGoal(f);
+  if (!unsaid) return f.goal === null ? null : goalOfForm(f, n);
+  const range = rangeOf(f);
+  return range && f.base ? { ...unsaid, ...onMeasure(unsaid, f.base.answer, range) } : unsaid;
+}
+
 /**
  * True when screen 3 still says what the metric's goal says, on the same answer: the goal goes back exactly as
  * stored, whatever columns the form doesn't show.
@@ -822,12 +704,8 @@ export function draftOfForm(f: Form): Drafted {
 function sameGoalForm(f: Form, base: MetricDraft): boolean {
   if (f.answer !== base.answer.type) return false;
   const was = formOfDraft(base, f.firstDay);
-  const blanks = (x: Form) => (x.goal === null ? null : goalOfForm(x, new Numbers()));
-  return (
-    JSON.stringify(blanks(f)) === JSON.stringify(blanks(was)) &&
-    rangeOf(f)?.max === rangeOf(was)?.max &&
-    rangeOf(f)?.min === rangeOf(was)?.min
-  );
+  const asked = (x: Form) => JSON.stringify(goalAsked(x, new Numbers()));
+  return asked(f) === asked(was) && rangeOf(f)?.max === rangeOf(was)?.max && rangeOf(f)?.min === rangeOf(was)?.min;
 }
 
 /**
@@ -897,82 +775,6 @@ function answerOfForm(f: Form, n: Numbers): Partial<AnswerFields> & Pick<AnswerF
     case 'level':
       return { type: 'level', ...common };
   }
-}
-
-/** A goal row of no kind yet: every column empty, measured each day. */
-const BLANK_GOAL: GoalFields = {
-  measure: 'day',
-  direction: 'at_least',
-  target: null,
-  target_high: null,
-  ideal: null,
-  period: 'day',
-  days_count: null,
-  days_limit: null,
-  weekdays: null,
-  every_days: null,
-  strict: 0,
-};
-
-/** The goal as its row's columns, a levels goal naming its levels by id. */
-function goalOfForm(f: Form, n: Numbers): GoalDraft {
-  const levels = f.answer === 'level';
-  const goal: GoalDraft = { ...BLANK_GOAL, target_level: null, ideal_level: null };
-  /** The day's condition: a yes, a level (by id), or a number. */
-  const condition = (direction: Limit) => {
-    goal.direction = direction;
-    if (f.answer === 'bool') goal.target = 1;
-    else if (levels) {
-      if (!f.level) n.problems.push({ field: 'level', key: 'editor.problem.level' });
-      goal.target_level = f.level;
-    } else goal.target = n.needed('target', f.target);
-  };
-  /** Every day, set weekdays or every N days. */
-  const which = () => {
-    if (f.which === 'weekdays') {
-      if (!f.weekdays) n.problems.push({ field: 'weekdays', key: 'editor.problem.weekdays' });
-      goal.weekdays = f.weekdays || null;
-    } else if (f.which === 'every_n') goal.every_days = n.whole('everyDays', f.everyDays);
-  };
-  switch (f.goal) {
-    case 'reach':
-    case 'under':
-      condition(f.goal === 'reach' ? 'at_least' : 'at_most');
-      which();
-      if (levels) goal.ideal_level = f.idealLevel;
-      else goal.ideal = n.optional('ideal', f.ideal);
-      break;
-    case 'between':
-      goal.direction = 'between';
-      goal.target = n.needed('target', f.target);
-      goal.target_high = n.needed('targetHigh', f.targetHigh);
-      which();
-      break;
-    case 'total':
-    case 'average':
-      goal.measure = f.goal;
-      goal.direction = f.limit;
-      goal.target = n.needed('target', f.target);
-      goal.period = f.period;
-      goal.ideal = n.optional('ideal', f.ideal);
-      break;
-    case 'days':
-      condition(f.answer === 'bool' ? 'at_least' : f.condition);
-      if (f.answer === 'bool' && f.which !== 'count') {
-        which();
-        break;
-      }
-      goal.period = f.period === 'year' ? 'week' : f.period;
-      goal.days_count = n.whole('daysCount', f.daysCount);
-      goal.days_limit = f.limit;
-      goal.ideal = n.optional('ideal', f.ideal);
-      break;
-    case 'none':
-      goal.direction = 'none';
-      goal.strict = f.strict ? 1 : 0;
-      break;
-  }
-  return goal;
 }
 
 // ------------------------------------------------------------ the validator's issues, at their fields

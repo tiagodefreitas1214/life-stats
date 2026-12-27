@@ -111,10 +111,11 @@ test('a month has the same number and the same sign in its cell, on the card and
   fakeToday(TODAY);
   const START: Day = '2026-05-20';
   const random = seeded(262);
-  const cases = everyGoal(START);
+  // One in nine, and every "none at all": there are few, and they have figures of their own.
+  const cases = everyGoal(START).filter(({ kind }, k) => k % 9 === 0 || kind === 'none');
   const kinds = new Set<string>();
   let cells = 0;
-  for (let k = 0; k < cases.length; k += 9) {
+  for (let k = 0; k < cases.length; k++) {
     const { def, name, answer, kind } = cases[k]!;
     const version = def.versions[0]!;
     const goal = def.goals[0]!;

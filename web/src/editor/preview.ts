@@ -6,7 +6,7 @@ import { DEFS } from '../data';
 import { t } from '../i18n';
 import { addDays } from '../metrics/calendar';
 import { goalOn, levelsOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
-import { goalValue } from '../metrics/goals';
+import { goalValue, type GoalKind } from '../metrics/goals';
 import { readDays, type DayLog } from '../metrics/reading';
 import type { Issue } from '../metrics/validate';
 import { makeRows } from '../model/rows';
@@ -16,7 +16,6 @@ import { localStamp } from '../repository/rules';
 import type { EditChoices, EditContext, GoalFields, MetricDraft } from '../repository/types';
 import { goalText, goalWords, shownOf } from '../stats';
 import { fmt, numText } from '../util';
-import type { GoalKind } from './form';
 
 /**
  * A draft as it would be saved: the metric, or the issues that refuse it; and the warnings either way. `changed` is

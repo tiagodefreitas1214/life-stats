@@ -210,8 +210,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     Stats alone (`total.ts`, `totalOver`, its own numbers in `TOTAL`), streaks (`streaks.ts`), the "none at all" slips (`slips.ts`) and the goal ring (`ring.ts`, `ringOf`:
     the fill, the second ring, the state against an even pace and the numbers its words need, for any goal on any day; a
     hint that reads the judgements and that no streak, record or result reads; its own numbers in `RING`); its tests
-    build definitions with `testing/metric.ts`, every goal the creator can make with
-    `testing/goals.ts`, and `testing/extremes.ts` is a profile at the limits of what the app allows (the longest names,
+    build definitions with `testing/metric.ts`, every goal the model accepts with
+    `testing/goals.ts` (rows made there and kept by the validator, never from the creator's form), and `testing/extremes.ts` is a profile at the limits of what the app allows (the longest names,
     the largest numbers, 10 levels); the parts page draws a row for each of its metrics. `lastDays.ts`: the last seven days of a metric without a goal, for its small drawing, as high as they stand among the last 90.
   - One folder per view, its rules (no DOM) next to its components: `log/` (`LogView.tsx`, from the top: the day, its arrows,
     the calendar and its menu, `DayHead.tsx`; the days to fill in, from `missing/`; on today's Log the logging streak,
@@ -258,9 +258,12 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `session.ts` holds the open row and what it shows, and apart the writes, on one queue, in the order they were made and one at a
     time: answers, taps, clears), `editor/` (the creator,
     the editor and History: one `<dialog>`, `Creator.tsx`, of one size from step to step, with four screens over one form, `form.ts`: its defaults
-    per answer, the goals each answer offers, a metric's draft as a form and back, keeping what the form doesn't
+    per answer, a metric's draft as a form and back, keeping what the form doesn't
     show (a template's or the metric's own answer, `answerFrom`, while the answer keeps its kind), the draft it sends,
-    and the editor's own rule that an amount's step fits its decimals (`stepProblems`); "What if you log nothing one day?" is one
+    and the editor's own rule that an amount's step fits its decimals (`stepProblems`), its numbers read in `numbers.ts`; its goal is `goalForm.ts`: a card
+    (get to, stay under, stay between, none), a way of counting (each day, total, average, days) and a sentence, which are the model's seven kinds both
+    ways; each box keeps what was typed for each thing it can mean (`Memory`); a goal no card can say, only from a file, stays as it came (`unsaid`); `goalForm.test.ts`
+    makes again every goal session 3a's creator could make (`testing/goals-session-3a.json`); "What if you log nothing one day?" is one
     group of choices, `BlankDayField` in `SaveScreen.tsx`, whose start follows the answer and the goal until the user picks one,
     `blankPicked`, its words in `blankWords.ts`; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its
     field, and gives the preview's Stats line and each goal's example; editing opens on screen 4, and `effects.ts`

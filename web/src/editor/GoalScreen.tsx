@@ -4,24 +4,38 @@
 import type { ReactNode } from 'react';
 import { t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
+import type { GoalKind } from '../metrics/goals';
 import { Button } from '../parts/Button';
 import { weekdayAbbr, WEEKDAYS } from '../util';
 import { Chip } from '../parts/choices';
 import { Option, Select } from '../parts/Select';
 import { Choice, Field, FieldProblems, inputId, SwitchField, TextBox, type Problems } from './fields';
-import {
-  betterConflict,
-  draftOfForm,
-  GOALS_OF,
-  summaryConflict,
-  unitOf,
-  type Form,
-  type GoalKind,
-  type Limit,
-  type WhichDays,
-} from './form';
+import { betterConflict, draftOfForm, summaryConflict, unitOf, type AnswerKind, type Form } from './form';
+import { countingOf, countsDays, limitOf, type GoalPeriodChoice, type Limit, type WhichDays } from './goalForm';
 import { exampleText, previewOf } from './preview';
 import type { ScreenProps } from './screen';
+
+// The seven kinds this screen still lists, over the form's cards and ways of counting, until step S3b.8b draws those.
+const KINDS_OF: Record<AnswerKind, readonly GoalKind[]> = {
+  bool: ['days', 'none'],
+  number: ['reach', 'under', 'between', 'total', 'average', 'days', 'none'],
+  scale: ['reach', 'under', 'between', 'average', 'days'],
+  level: ['under', 'days', 'none'],
+};
+const isSummed = (kind: GoalKind) => kind === 'total' || kind === 'average' || kind === 'days';
+/** The kind the form's goal is. */
+const kindOf = (f: Form): GoalKind | null => {
+  const counting = countingOf(f);
+  return f.goal === null || counting === 'day' ? f.goal : counting;
+};
+/** A kind picked: its card and its way of counting. One with both limits starts at the one "which way is good" says. */
+const pick = (f: Form, kind: GoalKind): Partial<Form> =>
+  isSummed(kind)
+    ? {
+        goal: f.better === 'lower' && (kind !== 'days' || f.answer === 'bool') ? 'under' : 'reach',
+        counting: kind as 'days',
+      }
+    : { goal: kind as 'reach', counting: 'day' };
 
 /** The metric without a goal, for the examples: null while the answer's details don't fit. */
 function plainDef(form: Form, today: string): MetricDef | null {
@@ -31,7 +45,8 @@ function plainDef(form: Form, today: string): MetricDef | null {
 
 export function GoalScreen({ form, change, problems, today }: ScreenProps) {
   const def = plainDef(form, today);
-  const kinds = GOALS_OF[form.answer];
+  const kinds = KINDS_OF[form.answer];
+  const picked = kindOf(form);
   return (
     <>
       <div className="ed-goals" role="radiogroup" aria-labelledby="ed-heading">
@@ -45,14 +60,14 @@ export function GoalScreen({ form, change, problems, today }: ScreenProps) {
           </label>
         </div>
         {kinds.map((kind) => (
-          <div key={kind} className={'ed-goal' + (form.goal === kind ? ' on' : '')}>
+          <div key={kind} className={'ed-goal' + (picked === kind ? ' on' : '')}>
             <label className="ed-radio">
               <input
                 type="radio"
                 name="ed-goal"
                 value={kind}
-                checked={form.goal === kind}
-                onChange={() => change({ goal: kind })}
+                checked={picked === kind}
+                onChange={() => change(pick(form, kind))}
               />
               <span>
                 <b>{t('editor.goal.kind.' + kind)}</b>
@@ -66,7 +81,7 @@ export function GoalScreen({ form, change, problems, today }: ScreenProps) {
                 ) : null}
               </span>
             </label>
-            {form.goal === kind ? (
+            {picked === kind ? (
               <div className="ed-sentence">
                 <Sentence kind={kind} form={form} change={change} problems={problems} unit={unitOf(form)} />
               </div>
@@ -139,12 +154,12 @@ function Sentence({ kind, form, change, problems, unit }: SentenceProps) {
     <Choice<Limit>
       field={field}
       label={label}
-      value={field === 'condition' ? form.condition : form.limit}
+      value={field === 'condition' ? form.condition : limitOf(form)}
       options={[
         { value: 'at_least', label: t('editor.goal.atLeast') },
         { value: 'at_most', label: t('editor.goal.atMost') },
       ]}
-      onChange={(v) => change(field === 'condition' ? { condition: v } : { limit: v })}
+      onChange={(v) => change(field === 'condition' ? { condition: v } : { goal: v === 'at_most' ? 'under' : 'reach' })}
     />
   );
   const number = (field: 'target' | 'targetHigh', label: string) => (
@@ -173,10 +188,10 @@ function Sentence({ kind, form, change, problems, unit }: SentenceProps) {
     </Select>
   );
   const period = (withYear: boolean, each = false) => (
-    <Choice
+    <Choice<GoalPeriodChoice>
       field="period"
       label={t('editor.goal.period')}
-      value={form.period === 'year' && !withYear ? 'week' : form.period}
+      value={form.period}
       options={(withYear ? (['week', 'month', 'year'] as const) : (['week', 'month'] as const)).map((p) => ({
         value: p,
         label: t((each ? 'goal.each.' : 'goal.per.') + p),
@@ -259,7 +274,7 @@ function Sentence({ kind, form, change, problems, unit }: SentenceProps) {
       return (
         <>
           {bool ? <WhichDaysField form={form} change={change} problems={problems} count /> : null}
-          {!bool || form.which === 'count' ? (
+          {countsDays(form) ? (
             <>
               {row(
                 <>
@@ -326,9 +341,11 @@ function WhichDaysField({
       <Field field="which" label={t('editor.goal.which')} problems={problems}>
         <Choice<WhichDays>
           field="which"
-          value={form.which}
+          value={count && countsDays(form) ? 'count' : form.which}
           options={options.map((w) => ({ value: w, label: t('editor.goal.whichDays.' + w) }))}
-          onChange={(which) => change({ which })}
+          onChange={(which) =>
+            change(which === 'count' ? { which } : { goal: form.answer === 'bool' ? 'reach' : form.goal, which })
+          }
         />
       </Field>
       {form.which === 'weekdays' ? (
