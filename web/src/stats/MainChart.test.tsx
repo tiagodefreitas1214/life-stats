@@ -21,6 +21,7 @@ import { shownRange, type NamedRange, type RangeShown } from './range';
 const TODAY = '2026-12-08'; // a Tuesday
 const START = '2026-11-01';
 const showView = vi.fn();
+const onMonth = vi.fn();
 
 beforeEach(() => {
   fakeToday(TODAY);
@@ -34,7 +35,7 @@ const rangeOf = (range: NamedRange, at: Day | '' = '', start: Day = START): Rang
 
 function draw(key: string, range: RangeShown, { gran = null, beside }: { gran?: Gran | null; beside?: string } = {}) {
   const charted = chartedOver(range, defOf(key), beside ? defOf(beside) : null, gran, 'wide');
-  return render(<MainChart range={range} charted={charted} prev={null} foot={<p>foot</p>} />);
+  return render(<MainChart range={range} charted={charted} prev={null} onMonth={onMonth} foot={<p>foot</p>} />);
 }
 const chart = () => screen.getByRole('slider');
 const label = () => document.querySelector<HTMLElement>('.reading-label')!;
@@ -192,11 +193,83 @@ test('a goal by month: each month under the chart with its value and its sign, t
   );
   const range = rangeOf('3m', '', '2026-10-01');
   const charted = chartedOver(range, DEFS!.metrics[0]!, null, null, 'wide');
-  render(<MainChart range={range} charted={charted} prev={null} />);
+  render(<MainChart range={range} charted={charted} prev={null} onMonth={vi.fn()} />);
   const under = [...document.querySelectorAll('.chart-months > div')].map((x) => x.textContent);
   expect(under).toEqual(['October50', 'November200', 'Dec so far200']);
   expect(document.querySelectorAll('.chart-months .sign')).toHaveLength(2);
   expect(document.querySelectorAll('.monthbar')).toHaveLength(3);
+});
+
+// ------------------------------------------------------------ a year
+
+describe('a year', () => {
+  const heads = () => [...document.querySelectorAll<HTMLElement>('.monthblock-head')];
+
+  test('of a yes or no is twelve small months: a name opens its month, and a month with no day is only its name', () => {
+    draw('gym', rangeOf('year'));
+    expect(
+      heads()
+        .map((x) => x.querySelector('.is-full')!.textContent)
+        .join(' '),
+    ).toBe('January February March April May June July August September October November December');
+    expect(heads().map((x) => x.textContent!.match(/\d+/)?.[0] ?? '')).toEqual([
+      ...Array<string>(10).fill(''),
+      '9',
+      '2',
+    ]);
+    const buttons = screen.getAllByRole('button', { name: /2026/ });
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'November 2026: 9 days, Goal met',
+      'December 2026: 2 days, Goal met',
+    ]);
+    // Its days are read as in a month, and nothing in it is inside the slider.
+    expect(chart().querySelector('button')).toBeNull();
+    fireEvent.keyDown(chart(), { key: 'End' });
+    expect(label().querySelector('.read-title')!.textContent).toBe('Tuesday 8 December');
+    fireEvent.click(buttons[0]!);
+    expect(onMonth).toHaveBeenCalledExactlyOnceWith(defOf('gym'), '2026-11-01');
+  });
+
+  test('a goal by month is said beside each month, to a screen reader too', () => {
+    const m = new TestMetric({ name: 'Read' });
+    const v = m.version('2026-10-01', { type: 'bool' });
+    m.goal('2026-10-01', { target: 1, days_count: 20, days_limit: 'at_least', period: 'month' });
+    seedMetrics([m], listDays('2026-10-01', TODAY).map((d) => loggedOn(d, [m, typed(v, d < '2026-11-01' ? 1 : 0)]))); // prettier-ignore
+    const charted = chartedOver(rangeOf('year', '', '2026-10-01'), DEFS!.metrics[0]!, null, null, 'wide');
+    render(<MainChart range={rangeOf('year', '', '2026-10-01')} charted={charted} prev={null} onMonth={onMonth} />);
+    expect(screen.getAllByRole('button', { name: /2026/ }).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'October 2026: 31 days, Goal met',
+      'November 2026: 0 days, Far below the goal',
+      'December 2026: 0 days',
+    ]);
+  });
+
+  test('of an average is January to December, and a goal by month is under the months it has', () => {
+    const m = new TestMetric({ name: 'Weight', summary: 'average' });
+    const v = m.version('2025-12-10', { unit: 'kg' });
+    m.goal('2025-12-10', { measure: 'average', period: 'month', target: 70 });
+    seedMetrics([m], listDays('2025-12-10', TODAY).map((d) => loggedOn(d, [m, typed(v, 72)]))); // prettier-ignore
+    const range = rangeOf('year', '', '2025-12-10');
+    const charted = chartedOver(range, DEFS!.metrics[0]!, null, null, 'wide');
+    render(<MainChart range={range} charted={charted} prev={null} onMonth={onMonth} />);
+    const names = [...document.querySelectorAll('svg text')].map((x) => x.textContent);
+    expect(names.filter((x) => /^(Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sept?|Oct|Nov|Dec)$/.test(x!))).toHaveLength(12);
+    // Never the December before, whose last days are in the year's first week.
+    expect(document.querySelectorAll('.chart-months[data-year] > div')).toHaveLength(12);
+    expect(document.querySelectorAll('.monthbar')).toHaveLength(12);
+  });
+});
+
+test('alone, the line has an edge that keeps it clear of what is behind it; two together glow instead', () => {
+  const kinds = () => ['.edge', '.glow'].map((x) => document.querySelector('svg ' + x) !== null);
+  draw('sleep', rangeOf('month', '2026-11-01'));
+  expect(kinds()).toEqual([true, false]);
+  // The whole of the line, what is below the goal too.
+  const [edge, curve] = ['.edge', '.edge ~ g'].map((x) => document.querySelector(`svg ${x} .curve`)!.getAttribute('d'));
+  expect(edge).toBe(curve);
+  cleanup();
+  draw('sleep', rangeOf('month', '2026-11-01'), { beside: 'gym' });
+  expect(kinds()).toEqual([false, true]);
 });
 
 // ------------------------------------------------------------ at the limits of what the app allows
@@ -237,7 +310,7 @@ describe('the extremes', () => {
           ] as const) {
             const range = rangeOf(name, '', start);
             const charted = chartedOver(range, def, null, gran, 'phone');
-            const { container } = render(<MainChart range={range} charted={charted} prev={null} />);
+            const { container } = render(<MainChart range={range} charted={charted} prev={null} onMonth={vi.fn()} />);
             const slider = container.querySelector('[role="slider"]');
             const where = def.metric.name + ' ' + name + ' ' + gran;
             expect([where, !!slider]).toEqual([where, true]);

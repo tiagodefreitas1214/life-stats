@@ -118,6 +118,10 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
     TEXT,
   );
   all([mix(v('main'), 72, v('card'))], [v('card')], GRAPHIC);
+  // An average's line, against the edge in the card's colour that parts it from the shape of each day behind it: at its
+  // goal, below it and past its ideal. The goal's line has no edge, over the shape at its darkest.
+  all([v('main'), v('tone-low'), v('ideal')], [v('card')], GRAPHIC);
+  all([v('text')], [mix(v('main'), 46, v('card'))], GRAPHIC);
   // Two metrics compared, on the chart's card: the second one's line, and its words.
   all([v('compared')], [v('card')], GRAPHIC);
   all([v('compared-words')], [v('card')], TEXT);

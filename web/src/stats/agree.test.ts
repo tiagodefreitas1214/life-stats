@@ -22,6 +22,8 @@ import { seedMetrics, seedStore } from '../testing/fixtures';
 import { everyGoal } from '../testing/goals';
 import type { TestMetric } from '../testing/metric';
 import { listDays } from '../util';
+import { calendarOf } from './calendar';
+import { dotsFor } from './dots';
 import { between } from './fixtures';
 import { headlineOf } from './headline';
 import { monthRow, monthsOf, type MonthCell } from './months';
@@ -74,6 +76,33 @@ test(
     expect(compared.length).toBeGreaterThanOrEqual(12);
   },
 );
+
+test('in a year, a month of the calendars has the number that fills its circle on the card', async () => {
+  fakeToday(TODAY);
+  const db = await memoryDriver();
+  await fillDemo(db, { today: TODAY, days: 200 });
+  const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
+  seedStore({ repository: repo });
+  setDefinitions(await repo.getDefinitions());
+  setLog(await repo.getLog());
+  const range = shownRange({ range: 'year', at: '', from: '', to: '' }, TODAY, dataStartDay()!)!;
+  const compared = new Set<string>();
+  for (const def of DEFS!.metrics) {
+    const s = shownOf(def, TODAY);
+    const chart = s && mainSeries(range, [s], null);
+    if (chart?.kind !== 'calendar') continue;
+    const { months } = calendarOf(s!, range.first, range.to, range.last, true);
+    dotsFor(s!, range)!.dots.forEach(({ dot, done, counted }, k) => {
+      const { tally } = months[k]!;
+      if (!tally) return;
+      const slips = dot === 'slip' || dot === 'clean';
+      expect([def.metric.name, k, tally.short]).toEqual([def.metric.name, k, String(slips ? counted - done : done)]);
+      compared.add(def.metric.name);
+    });
+  }
+  // A yes or no, levels whose first one is nothing, and one to do without.
+  expect([...compared]).toEqual(expect.arrayContaining(['Exercise', 'Anger', 'Alcohol']));
+});
 
 /** The first number of some words: "1,234.5 h" is 1234.5, "No slips" is 0. */
 const numberIn = (text: string): number => Number(text.match(/-?[\d,]*\.?\d+/)?.[0].replaceAll(',', '') ?? 0);

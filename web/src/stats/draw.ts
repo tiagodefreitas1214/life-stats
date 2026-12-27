@@ -31,7 +31,10 @@ export function lineInput(x: Series, alone: boolean): LineInput {
   return {
     line: x.line,
     days: x.average ? x.values.map((v) => v.v) : null,
-    spread: average && gran !== 'day' ? x.values.map((v) => ({ lo: v.lo ?? v.v ?? 0, hi: v.hi ?? v.v ?? 0 })) : null,
+    spread:
+      average && gran !== 'day'
+        ? x.values.map(({ v, lo, hi }) => (v === null ? null : { lo: lo ?? v, hi: hi ?? v }))
+        : null,
     // A value that stays until the next one is measured is one line; anywhere else, days without one show.
     joined: version.when_blank === 'last',
     goals: x.goals,
@@ -111,7 +114,7 @@ export function axisWords(x: Series, alone: boolean, width: number, text = 1): s
 
 /** What a piece of the legend looks like: a stretch of the curve, or a mark. */
 export type Swatch =
-  | { kind: 'line'; tone: 'main' | 'ideal' | 'compared'; pale?: boolean }
+  | { kind: 'line'; tone: 'main' | 'low' | 'ideal' | 'compared' }
   | { kind: 'shape' | 'spread' | 'kept' | 'month' | 'event' | 'change' | 'zero' | 'band' }
   /** The palest capsule of a side of the goal, and the strongest. */
   | { kind: 'tones'; tones: [number, number] }
@@ -123,6 +126,8 @@ export interface LegendItem {
   text: string;
   /** A name the user wrote: a level's, an answer's, a metric's. */
   user?: boolean;
+  /** What the line of an average is and what is behind it: first in the legend, and larger. */
+  lead?: boolean;
   swatch: Swatch;
 }
 
@@ -133,7 +138,19 @@ const SIDES = {
   between: ['legend.between.no', 'legend.between.yes'],
 } as const;
 
-/** What the marks of a line mean, only those that are on it. */
+/** What the thick line of an average is: each day, or an average of more of them. */
+const lineWords = ({ gran, average }: Series): string =>
+  t(
+    average
+      ? 'legend.sevenDays'
+      : gran === 'day'
+        ? 'legend.eachDay'
+        : gran === 'week'
+          ? 'legend.eachWeek'
+          : 'legend.eachMonth',
+  );
+
+/** What the marks of a line mean, only those that are on it: the line itself first. */
 export function lineLegend(main: LineSeries, events: boolean): LegendItem[] {
   const out: LegendItem[] = [];
   const [x, other] = main.list;
@@ -142,15 +159,16 @@ export function lineLegend(main: LineSeries, events: boolean): LegendItem[] {
     out.push({ text: x.s.name, user: true, swatch: { kind: 'line', tone: 'main' } });
     out.push({ text: other.s.name, user: true, swatch: { kind: 'line', tone: 'compared' } });
   } else {
+    out.push({ text: lineWords(x), lead: true, swatch: { kind: 'line', tone: 'main' } });
+    if (x.average) out.push({ text: t('legend.eachDay'), lead: true, swatch: { kind: 'shape' } });
+    if (x.gran !== 'day') out.push({ text: t('legend.spread'), lead: true, swatch: { kind: 'spread' } });
     const goal = [...x.goals].reverse().find((g) => g !== null);
     const way = goal && (goal.high !== null ? 'between' : goal.lower ? 'atMost' : 'atLeast');
     if (way && x.zoned) {
-      out.push({ text: t(SIDES[way][0]), swatch: { kind: 'line', tone: 'main', pale: true } });
+      out.push({ text: t(SIDES[way][0]), swatch: { kind: 'line', tone: 'low' } });
       out.push({ text: t(SIDES[way][1]), swatch: { kind: 'line', tone: 'main' } });
       if (goal.ideal !== null) out.push({ text: t('status.good'), swatch: { kind: 'line', tone: 'ideal' } });
     }
-    if (x.average) out.push({ text: t('legend.eachDay'), swatch: { kind: 'shape' } });
-    if (x.gran !== 'day' && isAverage(x.s)) out.push({ text: t('legend.spread'), swatch: { kind: 'spread' } });
     if (x.kept) out.push({ text: t('legend.kept'), swatch: { kind: 'kept' } });
     if (x.months.length) out.push({ text: t('legend.monthAverage'), swatch: { kind: 'month' } });
   }

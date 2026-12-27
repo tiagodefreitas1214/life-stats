@@ -1,6 +1,7 @@
-// The main chart of a yes or no and of levels, by day (stats/calendar.ts plans it): one calendar with a week per row, or a
-// small month beside another. It is laid out by the browser, so its words grow with the text size and it fits any
-// width; style.css has the sizes of the dots.
+// The main chart of a yes or no and of levels, by day (stats/calendar.ts plans it): one calendar with a week per row, a
+// small month beside another, or the twelve of a year, where a month's name opens it and, on a phone, all of it does. It
+// is laid out by the browser, so its words grow with the text size and it fits any width; style.css has the sizes of
+// the dots.
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { StatusSign } from '../components/StatusMark';
 import { t } from '../i18n';
@@ -8,7 +9,7 @@ import { UiIcon } from '../icons/UiIcon';
 import type { Day } from '../model/types';
 import { statusWord } from '../stats';
 import type { Calendar, DayDot, MonthBlock, Tally, WeekRow } from '../stats/calendar';
-import { fmtDate, monthName, weekdayAbbr, weekdayLetter, WEEKDAYS } from '../util';
+import { capital, fmtDate, monthName, weekdayAbbr, weekdayLetter, WEEKDAYS } from '../util';
 import { Reading } from './Reading';
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
   spoken: (i: number) => string;
   label: (i: number) => ReactNode;
   onOpen?: (i: number) => void;
+  /** A month of a year is pressed: its first day. */
+  onMonth: (day: Day) => void;
 }
 
 /** Half of what a finger covers: a press this near a day is on it. */
@@ -38,8 +41,8 @@ function dayAt(box: HTMLElement, x: number, y: number): string | null {
   return best;
 }
 
-export function DayCalendar({ calendar, name, spoken, label, onOpen }: Props) {
-  const { days, weeks, months } = calendar;
+export function DayCalendar({ calendar, name, spoken, label, onOpen, onMonth }: Props) {
+  const { days, weeks, months, year } = calendar;
   return (
     <Reading
       className="is-calendar"
@@ -55,6 +58,7 @@ export function DayCalendar({ calendar, name, spoken, label, onOpen }: Props) {
       spoken={spoken}
       label={label}
       onOpen={onOpen}
+      under={year}
     >
       {(i) => {
         const on = i === null ? null : days[i]!;
@@ -81,9 +85,14 @@ export function DayCalendar({ calendar, name, spoken, label, onOpen }: Props) {
             ))}
           </div>
         ) : (
-          <div className="monthgrid reveal">
+          <div className="monthgrid reveal" data-year={year || undefined}>
             {months.map((m) => (
-              <Month key={m.month} block={m} on={on?.startsWith(m.month) ? on : null} />
+              <Month
+                key={m.month}
+                block={m}
+                on={on?.startsWith(m.month) ? on : null}
+                onOpen={year ? onMonth : undefined}
+              />
             ))}
           </div>
         );
@@ -123,15 +132,24 @@ function WeekTally({ tally }: { tally: Tally }) {
   );
 }
 
-const Month = memo(function Month({ block, on }: { block: MonthBlock; on: Day | null }) {
+interface MonthProps {
+  block: MonthBlock;
+  on: Day | null;
+  /** In a year: opens the month. */
+  onOpen?: (day: Day) => void;
+}
+
+const Month = memo(function Month({ block, on, onOpen }: MonthProps) {
   const { month, rows, tally } = block;
+  const first = month + '-01';
   return (
-    <div className="monthblock">
+    <div className="monthblock" data-empty={!rows.length || undefined}>
       <div className="monthblock-head">
-        <b title={monthName(month)}>{fmtDate(month + '-01', { month: 'long' })}</b>
+        {onOpen ? <YearMonth block={block} onOpen={onOpen} /> : null}
+        {onOpen ? null : <b title={monthName(month)}>{fmtDate(first, { month: 'long' })}</b>}
         {tally ? (
-          <span>
-            {tally.text}
+          <span aria-hidden={!!onOpen || undefined}>
+            {onOpen ? tally.short : tally.text}
             {tally.mark ? (
               <span className={'sign s-' + tally.mark.status}>
                 <StatusSign status={tally.mark.status} side={tally.mark.side} />
@@ -140,13 +158,15 @@ const Month = memo(function Month({ block, on }: { block: MonthBlock; on: Day | 
           </span>
         ) : null}
       </div>
-      <div className="monthblock-row is-head">
-        {WEEKDAYS.map((k) => (
-          <span key={k}>{weekdayLetter(k)}</span>
-        ))}
-      </div>
+      {onOpen ? null : (
+        <div className="monthblock-row is-head">
+          {WEEKDAYS.map((k) => (
+            <span key={k}>{weekdayLetter(k)}</span>
+          ))}
+        </div>
+      )}
       {rows.map((row, k) => (
-        <div key={k} className="monthblock-row">
+        <div key={k} className="monthblock-row" aria-hidden={!!onOpen || undefined}>
           {row.map((d, n) => (
             <Cell key={n} d={d} on={d !== null && d.day === on} />
           ))}
@@ -155,6 +175,29 @@ const Month = memo(function Month({ block, on }: { block: MonthBlock; on: Day | 
     </div>
   );
 });
+
+/** The name of a month in a year: the way into it, with what it came to; only its name while it has no day to show. */
+function YearMonth({ block: { month, rows, tally }, onOpen }: { block: MonthBlock; onOpen: (day: Day) => void }) {
+  const first = month + '-01';
+  const names = (['long', 'short'] as const).map((width) => (
+    <span key={width} className={width === 'long' ? 'is-full' : 'is-short'}>
+      {capital(fmtDate(first, { month: width }))}
+    </span>
+  ));
+  if (!rows.length) return <b>{names}</b>;
+  const mark = tally?.mark;
+  const said = [tally?.text, mark && statusWord(mark.status, mark.open, mark.side)].filter(Boolean).join(', ');
+  return (
+    <button
+      type="button"
+      className="monthblock-open"
+      aria-label={capital(monthName(month)) + (said ? ': ' + said : '')}
+      onClick={() => onOpen(first)}
+    >
+      {names}
+    </button>
+  );
+}
 
 /** One day: its date where there is room, its dot, and a diamond for an event of the Timeline. */
 function Cell({ d, on, dated }: { d: DayDot | null; on: boolean; dated?: boolean }) {

@@ -596,7 +596,8 @@
     "otherWay": "{{name}} was measured another way until {{date}}: show those days",
     "table": "Show as table",
     "edit": "Edit",
-    "editDay": "{{day}}: edit it in the Log"
+    "editDay": "{{day}}: edit it in the Log",
+    "pressMonth": "Press a month to see it whole."
   },
   "headline": {
     "average": "a day on average, over {{days}}",
@@ -655,7 +656,7 @@
       "yes": "Inside"
     },
     "eachDay": "Each day",
-    "spread": "Lowest to highest day",
+    "spread": "From the lowest to the highest day",
     "kept": "Last value kept, not measured",
     "monthAverage": "The month’s average",
     "event": "From your Timeline",
@@ -664,7 +665,10 @@
     "band": "Where you want to be",
     "zero": "A 0: an empty day has no mark",
     "skipped": "Skipped",
-    "notAsked": "Not asked for"
+    "notAsked": "Not asked for",
+    "sevenDays": "7-day average",
+    "eachWeek": "Average of each week",
+    "eachMonth": "Average of each month"
   },
   "daycal": {
     "week": "The week",

@@ -149,15 +149,18 @@ function chartPair(metric: string, compare: string) {
   scrollToChart();
 }
 
-/** One month of one metric in the main chart, from Months at a glance. */
+/** One month of one metric in the main chart, from Months at a glance or from that chart's own year. */
 function openMonth(def: MetricDef, day: string) {
   chooseMonth(def, day);
-  scrollToChart();
+  const panel = scrollToChart();
+  // The small calendars go, and the focus with them: it stays on the chart.
+  if (panel?.contains(document.activeElement)) panel.focus({ preventScroll: true });
 }
 
-function scrollToChart() {
+function scrollToChart(): HTMLElement | null {
   const panel = document.getElementById('chart-panel');
   if (panel) scrollToView(panel);
+  return panel;
 }
 
 /**
@@ -195,7 +198,13 @@ const Chart = memo(function Chart({ basis, charted }: { basis: Basis; charted: C
   const { range } = basis;
   return (
     <CardBoundary name="chart">
-      <MainChart range={range} charted={charted} prev={previousOf(range)} foot={<NothingLogged basis={basis} />} />
+      <MainChart
+        range={range}
+        charted={charted}
+        prev={previousOf(range)}
+        foot={<NothingLogged basis={basis} />}
+        onMonth={openMonth}
+      />
     </CardBoundary>
   );
 });

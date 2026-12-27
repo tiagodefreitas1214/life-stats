@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Reading a chart one place at a time: the mouse points and a press holds, a finger drags and leaves it, the arrow keys
 // walk, Enter opens, Escape and a press outside let go. jsdom has no layout, so a place is 10 px wide here.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Reading } from './Reading';
 
@@ -106,6 +106,36 @@ test('the arrow keys walk, by a day or a week, and stop at the ends; it is a sli
   // Nothing is read, so there is nothing to open, and Escape is for whatever is around the chart.
   fireEvent.keyDown(chart(), { key: 'Enter' });
   expect(onOpen).toHaveBeenCalledOnce();
+});
+
+test('a drawing with buttons of its own is beside the slider, never in it; a press there is the button’s', () => {
+  cleanup();
+  const press = vi.fn();
+  render(
+    <Reading name="Year" count={5} at={(_, x) => Math.floor(x / 10)} spoken={String} label={String} under>
+      {(i) => (
+        <div>
+          <button type="button" onClick={press}>
+            March
+          </button>
+          <output>{i === null ? 'none' : i + 1}</output>
+        </div>
+      )}
+    </Reading>,
+  );
+  const [march, days] = [screen.getByRole('button', { name: 'March' }), document.querySelector('output')!];
+  expect(chart().childElementCount).toBe(0);
+  fireEvent.pointerMove(march, at(12));
+  fireEvent.pointerDown(march, at(12));
+  expect(read()).toBe('none');
+  fireEvent.click(march);
+  expect(press).toHaveBeenCalledOnce();
+  // Its days are read as in any other, and the keys go on from the one that was pressed.
+  fireEvent.pointerDown(days, at(12));
+  fireEvent.mouseDown(days);
+  expect([read(), held(), document.activeElement]).toEqual(['2', true, chart()]);
+  fireEvent.keyDown(chart(), { key: 'ArrowRight' });
+  expect(read()).toBe('3');
 });
 
 test('it lets go when the focus leaves the chart, but not for its own label', () => {

@@ -2,12 +2,12 @@
 // about, the drawing (a line, capsules for what adds up, or a calendar of dots for a yes or no by day), what its marks
 // mean, and the same numbers as a table. What it draws comes planned from series.ts, amounts.ts, calendar.ts and
 // draw.ts; its words from read.ts.
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { AmountChart } from '../charts/AmountChart';
 import type { AmountInput } from '../charts/amountPlan';
 import { DayCalendar, Dot } from '../charts/DayCalendar';
 import { LineChart } from '../charts/LineChart';
-import type { PlanInput } from '../charts/linePlan';
+import { widthOf, type PlanInput } from '../charts/linePlan';
 import { useSize } from '../charts/useSize';
 import { ArchivedMark } from '../components/ArchivedMark';
 import { CardBoundary } from '../components/CardBoundary';
@@ -27,18 +27,7 @@ import { showView } from '../nav';
 import { IconButton } from '../parts/Button';
 import { Card } from '../parts/surfaces';
 import { changesIn, measuredBefore, shownOf, statusWord, type Bucket, type Gran, type Shown } from '../stats';
-import {
-  addDays,
-  daysInclusive,
-  fmtDate,
-  isWeekend,
-  listDays,
-  monthOf,
-  numShort,
-  plural,
-  shortDate,
-  weekStartOf,
-} from '../util';
+import { addDays, fmtDate, isWeekend, listDays, monthOf, numShort, plural, shortDate, weekStartOf } from '../util';
 import type { Amounts } from './amounts';
 import { amountText, capsulesTitle, turnWords } from './amountWords';
 import { calendarOf } from './calendar';
@@ -58,9 +47,17 @@ import { GoalHow } from './GoalHow';
 import { headlineOf } from './headline';
 import { MetricPick } from './MetricPick';
 import { chooseCompare, chooseDates, chooseMetric } from './place';
-import type { Previous, RangeShown } from './range';
+import { isYear, lastPlace, type Previous, type RangeShown } from './range';
 import { dayPlace, eventsOn, placeRead, spoken, type Mark, type PlaceRead } from './read';
-import { hasValues, mainSeries, type AmountSeries, type LineSeries, type MainSeries, type MonthBand } from './series';
+import {
+  acrossOf,
+  hasValues,
+  mainSeries,
+  type AmountSeries,
+  type LineSeries,
+  type MainSeries,
+  type MonthBand,
+} from './series';
 import { levelColor, toneColor } from './tones';
 
 /** What the chart of a range is made of: the metrics picked, as measured at its end, and their days. */
@@ -89,6 +86,8 @@ interface Props {
   prev: Previous | null;
   /** The quiet line under the chart: the days with nothing logged. */
   foot?: ReactNode;
+  /** Opens a month of a metric in this chart, from the small calendars of a year. */
+  onMonth: (def: MetricDef, day: Day) => void;
 }
 
 const openInLog = (day: Day) => {
@@ -98,7 +97,7 @@ const openInLog = (day: Day) => {
 
 const word = (m: Mark) => statusWord(m.status, m.open, m.side);
 
-export function MainChart({ range, charted, prev, foot }: Props) {
+export function MainChart({ range, charted, prev, foot, onMonth }: Props) {
   const { m, m2, shown, main } = charted;
   const drawn = main && hasValues(main) ? main : null;
   return (
@@ -124,7 +123,7 @@ export function MainChart({ range, charted, prev, foot }: Props) {
       <Notes range={range} shown={shown} main={main} />
       {drawn ? (
         <CardBoundary name="chart">
-          <Drawing range={range} main={drawn} />
+          <Drawing range={range} main={drawn} onMonth={onMonth} />
         </CardBoundary>
       ) : (
         <p className="mainchart-none">
@@ -223,7 +222,7 @@ const TALL = 340;
 const SHORT = 300;
 const NARROW = 560;
 
-function Drawing({ range, main }: { range: RangeShown; main: MainSeries }) {
+function Drawing({ range, main, onMonth }: { range: RangeShown; main: MainSeries } & Pick<Props, 'onMonth'>) {
   const { box, width, text } = useSize();
   const { shown } = main;
   const name = t('mainchart.reads', { names: shown.map((s) => s.name).join(t('common.or')) });
@@ -232,7 +231,7 @@ function Drawing({ range, main }: { range: RangeShown; main: MainSeries }) {
   return (
     <div className="mainchart-chart" ref={box}>
       {main.kind === 'calendar' ? (
-        <CalendarOf key={again} range={range} s={shown[0]!} name={name} />
+        <CalendarOf key={again} range={range} s={shown[0]!} name={name} onMonth={onMonth} />
       ) : !width ? null : main.kind === 'amounts' ? (
         <AmountsOf key={again} main={main} amounts={main.amounts!} name={name} width={width} text={text} />
       ) : (
@@ -242,11 +241,22 @@ function Drawing({ range, main }: { range: RangeShown; main: MainSeries }) {
   );
 }
 
-/** A week or a month still running keeps the room of its days to come. */
-const lastPlace = (r: RangeShown): Day => (r.range === 'week' || r.range === 'month' ? r.last : r.to);
+interface CalendarProps extends Pick<Props, 'onMonth'> {
+  range: RangeShown;
+  s: Shown;
+  name: string;
+}
 
-function CalendarOf({ range, s, name }: { range: RangeShown; s: Shown; name: string }) {
-  const calendar = useMemo(() => calendarOf(s, range.from, range.to, lastPlace(range)), [s, range]);
+function CalendarOf({ range, s, name, onMonth }: CalendarProps) {
+  const year = isYear(range);
+  const calendar = useMemo(
+    () =>
+      year
+        ? calendarOf(s, range.first, range.to, range.last, true)
+        : calendarOf(s, range.from, range.to, lastPlace(range)),
+    [s, range, year],
+  );
+  const openMonth = useCallback((day: Day) => onMonth(s.def, day), [onMonth, s]);
   const legend = dotLegend(s, calendar, range.to);
   const read = (i: number) => dayPlace([s], calendar.days[i]!);
   return (
@@ -257,7 +267,9 @@ function CalendarOf({ range, s, name }: { range: RangeShown; s: Shown; name: str
         spoken={(i) => spoken(read(i), word)}
         label={(i) => <PlaceLabel place={read(i)} />}
         onOpen={(i) => openInLog(calendar.days[i]!)}
+        onMonth={openMonth}
       />
+      {year ? <p className="monthgrid-hint">{t('mainchart.pressMonth')}</p> : null}
       <Legend items={legend} />
     </>
   );
@@ -320,25 +332,45 @@ function LineOf(p: { range: RangeShown; main: LineSeries; name: string; width: n
   const { list, gran } = main;
   const x = list[0]!;
   const events = useMemo(() => eventPlaces(main), [main]);
+  const across = useMemo(() => acrossOf(main, range), [main, range]);
+  // In a year, its own: the week it starts in may hold the end of the December before.
+  const judged = useMemo(() => {
+    if (list.length > 1) return [];
+    return x.months.flatMap((m) => {
+      const under = across.months ? across.months.find((y) => y.month === m.month) : m;
+      return under ? [{ m, under: { start: under.start, end: under.end } }] : [];
+    });
+  }, [list, x, across]);
   const plan = useMemo((): PlanInput => {
     const alone = list.length === 1;
-    const { buckets, months, changes } = list[0]!;
+    const { buckets, changes } = list[0]!;
     const start = buckets[0]!.days[0]!;
-    const slots = gran === 'day' ? Math.max(buckets.length, daysInclusive(start, lastPlace(range))) : buckets.length;
+    const { lead, slots, months: inYear } = across;
     return {
       width,
       height: width < NARROW ? SHORT : TALL,
       text,
       list: list.map((y) => lineInput(y, alone)),
       slots,
+      lead,
+      names:
+        inYear?.map(({ month, ...at }) => ({
+          ...at,
+          text: fmtDate(month + '-01', { month: 'short' }),
+          short: fmtDate(month + '-01', { month: 'narrow' }),
+        })) ?? null,
       label: (i) => placeName(buckets[i], gran, addDays(start, i)),
       weekends: (i) => gran === 'day' && isWeekend(addDays(start, i)),
       events,
       changes: alone ? changes : [],
-      months: alone ? months.map(({ start: from, end, v }) => ({ start: from, end, v })) : [],
+      months: judged.map(({ m, under }) => ({ start: m.start, end: m.end, v: m.v, under })),
     };
-  }, [list, gran, width, text, range, events]);
+  }, [across, judged, list, gran, width, text, events]);
   const read = (i: number) => placeRead(main, i);
+  // A twelfth of the chart, but for its axis and the words beside it.
+  const tight = judged.some(
+    ({ m }) => m.v !== null && widthOf(numShort(x.s.version, m.v), text) + 24 > (width * 0.86) / 12,
+  );
   return (
     <>
       <LineChart
@@ -348,11 +380,11 @@ function LineOf(p: { range: RangeShown; main: LineSeries; name: string; width: n
         spoken={(i) => spoken(read(i), word)}
         label={(i) => <PlaceLabel place={read(i)} />}
         onOpen={gran === 'day' ? (i) => openInLog(x.buckets[i]!.key) : undefined}
-        months={
-          list.length === 1
-            ? x.months.map((m) => ({ key: m.month, tone: m.status, node: <MonthUnder s={x.s} m={m} /> }))
-            : []
-        }
+        months={judged.map(({ m }) => ({
+          key: m.month,
+          tone: m.status,
+          node: across.months ? <MonthFigure s={x.s} m={m} tight={tight} /> : <MonthUnder s={x.s} m={m} />,
+        }))}
       />
       <Legend items={lineLegend(main, events.length > 0)} />
     </>
@@ -387,17 +419,23 @@ function MonthUnder({ s, m }: { s: Shown; m: MonthBand }) {
   return (
     <>
       <span>{running ? t('mainchart.soFar', { month }) : month}</span>
-      {m.v === null ? null : (
-        <b>
-          {numShort(s.version, m.v)}
-          {m.open ? null : (
-            <span className={'sign s-' + m.status}>
-              <StatusSign status={m.status} side={m.side} />
-            </span>
-          )}
-        </b>
-      )}
+      <MonthFigure s={s} m={m} />
     </>
+  );
+}
+
+/** What the month came to and its sign; its sign alone where a year has no room for more. */
+function MonthFigure({ s, m, tight }: { s: Shown; m: MonthBand; tight?: boolean }) {
+  if (m.v === null) return null;
+  return (
+    <b>
+      {tight ? null : numShort(s.version, m.v)}
+      {m.open ? null : (
+        <span className={'sign s-' + m.status}>
+          <StatusSign status={m.status} side={m.side} />
+        </span>
+      )}
+    </b>
   );
 }
 
@@ -455,7 +493,7 @@ function Legend({ items }: { items: readonly LegendItem[] }) {
   return (
     <ul className="legend" aria-label={t('legend.label')}>
       {items.map((item, k) => (
-        <li key={k}>
+        <li key={k} data-lead={item.lead ? (k ? 'too' : 'first') : undefined}>
           <SwatchOf swatch={item.swatch} />
           <span data-user-text={item.user || undefined}>{item.text}</span>
         </li>
@@ -483,13 +521,7 @@ function SwatchOf({ swatch: w }: { swatch: Swatch }) {
         style={{ backgroundColor: levelColor(w.tone) }}
       />
     );
-  return (
-    <i
-      className={'swatch is-' + w.kind}
-      data-tone={w.kind === 'line' ? w.tone : undefined}
-      data-pale={w.kind === 'line' ? w.pale : undefined}
-    />
-  );
+  return <i className={'swatch is-' + w.kind} data-tone={w.kind === 'line' ? w.tone : undefined} />;
 }
 
 // ------------------------------------------------------------ the same numbers as a table

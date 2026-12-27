@@ -30,7 +30,7 @@ import {
 import { addDays, daysInclusive, lastOfMonth, monthOf, weekStartOf, type Counted } from '../util';
 import { amountGran, amountsOf, grouped, placesIn, type AmountGran, type Amounts } from './amounts';
 import type { CardRoom } from './cards';
-import { isYear, THREE_MONTHS, type RangeShown } from './range';
+import { isYear, lastPlace, LIKE_A_MONTH, THREE_MONTHS, type RangeShown } from './range';
 
 /** What one bucket is, as a counted word. */
 export const UNIT_WORD: Record<Gran, Counted> = { day: 'day', week: 'week', month: 'month' };
@@ -63,7 +63,8 @@ export interface ChartOf {
 
 /**
  * The groupings that can say something over a range: weeks or months once it touches two of them, and single days on a
- * phone up to six months (a year day by day is for the laptop). Capsules only while each has its 3 px.
+ * phone up to six months (a year day by day is for the laptop), or a year in the small calendars of a yes or no and of
+ * levels, which fit three a row. Capsules only while each has its 3 px.
  */
 export function granOffered(gran: Gran, { range, alone, room }: ChartOf): boolean {
   if (alone && inCapsules(alone, gran)) {
@@ -71,22 +72,34 @@ export function granOffered(gran: Gran, { range, alone, room }: ChartOf): boolea
     return n <= MOST[room] && (n > 1 || gran === 'day');
   }
   const { from, to } = range;
-  if (gran === 'day') return room !== 'phone' || daysInclusive(from, to) <= SIX_MONTHS;
+  if (gran === 'day')
+    return room !== 'phone' || daysInclusive(from, to) <= (alone && !isAverage(alone) ? YEAR : SIX_MONTHS);
   return gran === 'week' ? weekStartOf(from) !== weekStartOf(to) : monthOf(from) !== monthOf(to);
 }
 
 /**
  * The chart's grouping: the one picked while the range allows it, or the one the range starts with. That one is a
- * table's for an amount (amounts.ts), and for the others comes from the length from the metric's first day, `start`.
+ * table's for an amount (amounts.ts). Things done on days have twelve small calendars for a year, and an average a line a
+ * week, once there is more of it than a month's days. For the rest it comes from the length from the metric's first
+ * day, `start`.
  */
 export function chartGran(chosen: Gran | null, chart: ChartOf, start = chart.range.from): AmountGran {
   if (chosen && granOffered(chosen, chart)) return chosen;
   const { range, alone, room } = chart;
   if (alone?.summary === 'total') return grouped(range, amountGran(range), MOST[room]);
-  const own = granOf(start, range.to);
+  const inYear = alone && isYear(range);
+  if (inYear && !isAverage(alone)) return 'day';
+  const own = inYear && isFramed(range, start) ? 'week' : granOf(start, range.to);
   if (alone && inCapsules(alone, own)) return grouped(range, own, MOST[room]);
   return granOffered(own, chart) ? own : 'week';
 }
+
+/**
+ * Whether a line has the whole year around it, January to December, as the cards have. Its first weeks fill the chart
+ * instead, a day at a time: in a year they would be a few pixels at one side.
+ */
+const isFramed = (range: RangeShown, start: Day): boolean =>
+  isYear(range) && daysInclusive(start, range.to) > LIKE_A_MONTH;
 
 /**
  * The range as the capsules of a metric that started inside it have it: a week, a month and a year keep their whole
@@ -251,6 +264,38 @@ function monthsJudged(s: Shown, buckets: readonly Bucket[], gran: Gran): MonthBa
 }
 
 // ------------------------------------------------------------ the chart
+
+/** The places across a line: how many come before its first one, how many there are, and where a year's months are. */
+export interface Across {
+  lead: number;
+  slots: number;
+  /** Where each month begins and ends, in places from the first one; null when each place says its own name. */
+  months: { month: string; start: number; end: number }[] | null;
+}
+
+/** A line fills the chart from its first place to its last; in a year each month has its own part of it. */
+export function acrossOf({ gran, list, start }: LineSeries, range: RangeShown): Across {
+  const { buckets } = list[0]!;
+  const first = buckets[0]!.days[0]!;
+  if (!isFramed(range, start)) {
+    const slots = gran === 'day' ? Math.max(buckets.length, daysInclusive(first, lastPlace(range))) : buckets.length;
+    return { lead: 0, slots, months: null };
+  }
+  const weekly = gran === 'week';
+  // Where a day begins, in places from the start of the year.
+  const yearOf = (day: Day) => Number(day.slice(0, 4));
+  const place = (day: Day) =>
+    gran === 'month'
+      ? (yearOf(day) - yearOf(range.first)) * 12 + Number(day.slice(5, 7)) - 1
+      : daysFrom(weekly ? weekStartOf(range.first) : range.first, day) / (weekly ? 7 : 1);
+  const lead = place(weekly ? weekStartOf(first) : first);
+  const months = bucketsOf(range.first, range.last, 'month').map(({ key, days }) => ({
+    month: key,
+    start: place(days[0]!) - lead,
+    end: place(addDays(days.at(-1)!, 1)) - lead,
+  }));
+  return { lead, slots: place(weekly ? addDays(weekStartOf(range.last), 7) : addDays(range.last, 1)), months };
+}
 
 /** The main chart over a range: one metric, or two each on its own scale. */
 interface Main {

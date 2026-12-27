@@ -288,6 +288,40 @@ test('more than six weeks are small months, each with its total and its sign, an
   expect([c.events, calendarOf(shown('happy'), '2026-11-01', TODAY, TODAY).events]).toEqual([false, true]);
 });
 
+describe('a year', () => {
+  const year = (s: Shown, first: Day = '2026-01-01') => calendarOf(s, first, TODAY, '2026-12-31', true);
+
+  test('is its twelve months, with what each came to; one with no day to show is only its name', () => {
+    const c = year(shown('gym'));
+    expect(c.year).toBe(true);
+    expect(c.months.map((m) => m.month.slice(5)).join(' ')).toBe('01 02 03 04 05 06 07 08 09 10 11 12');
+    expect(c.months.map((m) => m.rows.length)).toEqual([...Array<number>(10).fill(0), 6, 5]);
+    expect(c.months.map((m) => m.tally?.short)).toEqual([...Array<undefined>(10).fill(undefined), '9', '2']);
+    expect(c.days).toEqual(listDays('2026-11-01', TODAY));
+    // A year that has just begun, whatever its number of days.
+    fakeToday('2026-01-03');
+    const young = calendarOf(shown('gym'), '2026-01-01', '2026-01-03', '2026-12-31', true);
+    expect([young.weeks, young.months.length]).toEqual([null, 12]);
+  });
+
+  test('of levels says a number only where the first level is “nothing”, and a month without a value none', () => {
+    const levels = (better: 'higher' | 'lower') => {
+      const m = new TestMetric({ name: 'Sleep quality', better });
+      const v = m.version('2026-09-01', { type: 'level', when_blank: 'blank' });
+      const [, some, most] = ['Bad', 'Ok', 'Good'].map((n) => m.level(n));
+      seedMetrics(
+        [m],
+        listDays('2026-10-01', TODAY).map((d, i) => loggedOn(d, [m, picked(v, i % 2 ? some! : most!)])),
+      );
+      return year(of(m))
+        .months.slice(8)
+        .map((x) => [x.rows.length > 0, x.tally?.short ?? null]);
+    };
+    expect(levels('higher')).toEqual([true, true, true, true].map((there) => [there, null]));
+    expect(levels('lower')).toEqual([[true, null], [true, '31'], [true, '30'], [true, '8']]); // prettier-ignore
+  });
+});
+
 test('from any day to any other, every day of the range is there once', () => {
   const s = shown('gym');
   for (let n = 1; n <= 38; n += 3) {

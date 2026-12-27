@@ -61,6 +61,9 @@ const MONTHS: Partial<Record<RangeChoice, number>> = { month: 1, '3m': 3, '6m': 
 export const isYear = ({ range, first, last }: RangeShown): boolean =>
   range === 'year' || (range === 'all' && first.endsWith('-01-01') && last === first.slice(0, 4) + '-12-31');
 
+/** The last day a range keeps room for: a week or a month still running has its days to come. */
+export const lastPlace = (r: RangeShown): Day => (r.range === 'week' || r.range === 'month' ? r.last : r.to);
+
 /** First day of the month k months before the one containing s: "3 months" in October starts on 1 August. */
 export function monthsBack(s: string, k: number): string {
   const [y = 0, m = 1] = s.split('-').map(Number);

@@ -2729,13 +2729,16 @@ details[open] > .fold .ui-icon {
   margin-top: 4px;
 }
 
+/* A slider can't hold a button: where the drawing has some, it lies under it, as large. */
+.reading[data-under] > .reading-chart {
+  position: absolute;
+  inset: 0;
+}
+.reading[data-under] > .monthgrid {
+  position: relative;
+}
+
 /* the line */
-.mainchart {
-  --shape-top: 34%;
-}
-[data-mode='dark'] .mainchart {
-  --shape-top: 45%;
-}
 .reading-chart > svg {
   display: block;
   overflow: visible;
@@ -2744,7 +2747,8 @@ details[open] > .fold .ui-icon {
 .reading .glow,
 .reading .thin,
 .reading .kept,
-.reading .guide {
+.reading .guide,
+.reading .monthbar {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2768,6 +2772,27 @@ details[open] > .fold .ui-icon {
   stroke-width: 3.5;
   stroke-dasharray: 0.1 7;
 }
+/* Each day behind its average, as strong from top to bottom. What is drawn over it has an edge in the card's colour, which
+   parts it from the shape: against the card itself every tone of a line can be seen (e2e/colors.spec.ts). */
+.reading .shape {
+  fill: var(--main);
+  opacity: 0.46;
+}
+.reading .edge {
+  stroke: var(--card);
+}
+.reading .edge .curve {
+  stroke-width: 6.5;
+}
+.reading .edge .curve.is-dot {
+  stroke-width: 10;
+}
+.reading .cursor .own {
+  fill: var(--main);
+  stroke: var(--card);
+  stroke-width: 3;
+  paint-order: stroke;
+}
 .reading .spread {
   opacity: 0.18;
 }
@@ -2784,6 +2809,9 @@ details[open] > .fold .ui-icon {
 .reading .guide.is-ideal {
   stroke: var(--ideal);
   stroke-dasharray: 10 7;
+}
+.reading .guide .edge {
+  stroke-width: 5;
 }
 /* The place being read: a thin line through the chart, behind what it shows. */
 :is(.cursor line, line.cursor) {
@@ -2809,9 +2837,10 @@ details[open] > .fold .ui-icon {
 }
 .reading .monthbar {
   stroke: var(--state, var(--main));
+  stroke-width: 5;
+}
+.reading .monthbar .edge {
   stroke-width: 8;
-  stroke-linecap: round;
-  stroke-opacity: 0.45;
 }
 .reading .axis-words {
   font-weight: 500;
@@ -2832,6 +2861,11 @@ details[open] > .fold .ui-icon {
   align-items: center;
   text-align: center;
   white-space: nowrap;
+}
+/* In a year each month has its name already, on the chart. */
+.chart-months[data-year] {
+  height: calc(18px * var(--text-scale));
+  margin-top: -4px;
 }
 .chart-months b {
   color: var(--text);
@@ -3110,6 +3144,50 @@ details[open] > .fold .ui-icon {
 .monthblock-row .daycell[data-joined]::before {
   bottom: 3px;
 }
+/* The twelve of a year, four beside each other. A month's name opens it, from its number up and as high as a finger. */
+.monthgrid[data-year] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.monthgrid[data-year] .monthblock {
+  position: relative;
+}
+.monthblock[data-empty] b {
+  color: var(--quiet);
+  font-weight: 500;
+}
+.monthblock-open {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+}
+.monthblock-open:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--main);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+/* Shrinking under a press, it would be what its own room is measured from, and the click would fall on a day. */
+.monthblock-open:active:not(:disabled) {
+  scale: none;
+}
+.monthblock-open::after {
+  content: '';
+  position: absolute;
+  inset: -16px -10px -8px;
+}
+.monthblock-head > span {
+  font-variant-numeric: tabular-nums;
+}
+.monthgrid-hint {
+  display: none;
+  margin: 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
 @container chart (max-width: 560px) {
   .daycal {
     --dot: calc(24px * var(--text-scale));
@@ -3134,6 +3212,36 @@ details[open] > .fold .ui-icon {
     grid-template-columns: repeat(auto-fit, minmax(calc(132px * var(--text-scale)), 1fr));
     gap: 18px;
   }
+  /* Three a row, and a day too small for a finger: all of the month opens it. */
+  .monthgrid[data-year] {
+    --dot: min(calc(12px * var(--text-scale)), calc((100cqw - 32px) / 21 - 2px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  .monthgrid[data-year] .is-full,
+  .monthgrid[data-year] .sign {
+    display: none;
+  }
+  .monthgrid[data-year] .is-short {
+    display: inline;
+  }
+  .monthgrid[data-year] .daycell {
+    min-height: calc(var(--dot) + 3px);
+    padding: 1.5px 0;
+  }
+  .monthgrid[data-year] .daycell[data-joined]::before {
+    bottom: 1.5px;
+  }
+  .monthblock-open {
+    position: static;
+  }
+  .monthblock-open::after {
+    z-index: 2; /* over its dots: they are too small for a finger */
+    inset: -7px -8px;
+  }
+  .monthgrid-hint {
+    display: block;
+  }
 }
 
 /* what the marks mean */
@@ -3155,6 +3263,20 @@ details[open] > .fold .ui-icon {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* What the line of an average is, and what is behind it: before the rest, and larger. */
+.legend [data-lead] {
+  color: var(--text);
+  font-size: calc(15px * var(--text-scale));
+}
+.legend [data-lead='first'] {
+  font-weight: 600;
+}
+.legend [data-lead] .swatch {
+  width: 28px;
+}
+.legend [data-lead] .swatch.is-line {
+  height: 4px;
+}
 .swatch {
   flex: none;
   width: 18px;
@@ -3171,15 +3293,17 @@ details[open] > .fold .ui-icon {
 .swatch[data-tone='compared'] {
   background: var(--compared);
 }
-.swatch[data-pale] {
-  opacity: 0.4;
+.swatch[data-tone='low'] {
+  background: var(--tone-low);
 }
 .swatch.is-shape {
-  border-radius: 5px 5px 0 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--main) 45%, transparent), transparent);
+  height: 14px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--main) 46%, transparent);
 }
 .swatch.is-spread {
-  border-radius: 3px;
+  height: 14px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--main) 22%, transparent);
 }
 .swatch.is-kept {
@@ -3189,7 +3313,7 @@ details[open] > .fold .ui-icon {
 .swatch.is-month {
   height: 7px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--met) 45%, transparent);
+  background: var(--met);
 }
 .swatch.is-change {
   width: 0;

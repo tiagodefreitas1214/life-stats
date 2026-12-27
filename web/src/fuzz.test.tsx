@@ -485,7 +485,7 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
           // Alone and compared in turn, so every metric is drawn both ways.
           const m2 = Math.floor(i / 8 + g) % 2 ? defs[(i + 1) % defs.length]! : null;
           const charted = chartedOver(range, m, m2, gran, 'wide');
-          render(<MainChart range={range} charted={charted} prev={null} />);
+          render(<MainChart range={range} charted={charted} prev={null} onMonth={() => {}} />);
           // Read from its last place to its first, and its table opened.
           const slider = document.querySelector('[role="slider"]');
           if (slider) for (const key of ['ArrowLeft', 'ArrowLeft', 'Home', 'End']) fireEvent.keyDown(slider, { key });

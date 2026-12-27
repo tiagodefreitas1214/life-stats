@@ -10,7 +10,7 @@ import { addDays, listDays } from '../util';
 import type { CardRoom } from './cards';
 import { between, statsLog } from './fixtures';
 import { shownRange, type NamedRange } from './range';
-import { chartGran, granOffered, hasValues, mainSeries, seriesOf, type LineSeries } from './series';
+import { acrossOf, chartGran, granOffered, hasValues, mainSeries, seriesOf, type LineSeries } from './series';
 
 const TODAY = '2026-12-08'; // a Tuesday
 const shown = (key: string): Shown => shownOf(defOf(key), TODAY)!;
@@ -61,6 +61,25 @@ describe('by day, week or month', () => {
     expect(ranges.map((r) => start(r))).toEqual(['day', 'day', 'week', 'week', 'month', 'month']);
     expect(start('year', '2026-12-01')).toBe('month'); // eight days of it
     expect(start('all', '2026-11-20')).toBe('day'); // a log's first weeks
+  });
+
+  test('a year of a yes or no and of levels is its days, on a phone too, and of an average its weeks', () => {
+    const start = (key: string, range: NamedRange, log: Day, first: Day, room: CardRoom = 'wide') => {
+      const chart = { range: shownRange({ range, at: '', from: '', to: '' }, TODAY, log)!, alone: shown(key), room };
+      return [chartGran(null, chart, first), granOffered('day', chart)];
+    };
+    for (const range of ['year', 'all'] as const) {
+      expect(start('gym', range, '2026-01-10', '2026-01-10')).toEqual(['day', true]);
+      expect(start('anger', range, '2026-01-10', '2026-12-01', 'phone')).toEqual(['day', true]);
+      expect(start('sleep', range, '2026-01-10', '2026-01-10')).toEqual(['week', true]);
+      expect(start('sleep', range, '2026-01-10', '2026-10-24', 'phone')).toEqual(['week', false]); // 46 days
+      expect(start('sleep', range, '2026-01-10', '2026-10-25')).toEqual(['day', true]); // 45: its first weeks
+    }
+    // Over several years, and over dates picked by hand, it follows their length.
+    expect(start('gym', 'all', '2025-01-10', '2025-01-10')).toEqual(['month', true]);
+    expect(chartGran(null, over('2026-01-01', TODAY, 'phone', shown('gym')))).toBe('week');
+    expect(granOffered('day', over('2026-01-01', TODAY, 'phone', shown('gym')))).toBe(true);
+    expect(granOffered('day', over('2025-01-01', TODAY, 'phone', shown('gym')))).toBe(false);
   });
 
   test('no grouping is offered that would make a capsule narrower than 3 px, and the next one takes its place', () => {
@@ -216,6 +235,48 @@ describe('the chart', () => {
     expect(first('6m')).toBe('2026-10-26'); // the week of that day
     expect(first('year')).toBe('2026-01-01');
     expect(first('all', '2026-03-01')).toBe('2026-01-01');
+  });
+
+  describe('the places across a line', () => {
+    const across = (name: NamedRange, first: Day, gran: 'day' | 'week' | 'month' | null, log = '2025-01-01') => {
+      const { m, log: days } = daily(
+        first,
+        listDays(first, TODAY).map(() => 7),
+      );
+      seedMetrics([m], days);
+      const range = shownRange({ range: name, at: '', from: '', to: '' }, TODAY, log)!;
+      const main = mainSeries(range, [of(m)], gran) as LineSeries;
+      return { ...acrossOf(main, range), gran: main.gran, places: main.list[0]!.buckets };
+    };
+
+    test('a year is January to December by any grouping, each month in its own part of it', () => {
+      const [day, week, month] = (['day', 'week', 'month'] as const).map((g) => across('year', '2026-04-20', g));
+      expect([day!.lead, day!.slots]).toEqual([109, 365]);
+      // 1 January 2026 is a Thursday, so its week is the first, and 31 December the 53rd.
+      expect([week!.lead, week!.slots]).toEqual([16, 53]);
+      expect([month!.lead, month!.slots]).toEqual([3, 12]);
+      expect(month!.months!.slice(2, 4)).toEqual([
+        { month: '2026-03', start: -1, end: 0 },
+        { month: '2026-04', start: 0, end: 1 },
+      ]);
+      for (const a of [day!, week!, month!]) {
+        expect(a.months).toHaveLength(12);
+        a.months!.slice(1).forEach((m, i) => expect(m.start).toBeCloseTo(a.months![i]!.end));
+        expect(a.months![0]!.start + a.lead).toBeCloseTo(a === week ? 3 / 7 : 0);
+        expect(a.months![11]!.end + a.lead).toBeLessThanOrEqual(a.slots);
+        expect(a.lead + a.places.length).toBeLessThanOrEqual(a.slots);
+      }
+      expect(across('all', '2026-04-20', 'week', '2026-04-20')).toEqual(
+        across('year', '2026-04-20', 'week', '2026-04-20'),
+      );
+    });
+
+    test('a metric’s first weeks fill the chart, and so does any other range', () => {
+      const young = across('year', '2026-11-20', null);
+      expect(young).toMatchObject({ gran: 'day', lead: 0, slots: 19, months: null });
+      expect(across('6m', '2026-08-01', null)).toMatchObject({ gran: 'week', lead: 0, months: null });
+      expect(across('month', '2026-11-01', null).slots).toBe(31); // with its days to come
+    });
   });
 
   test('beside another metric, a yes or no by day is its last 7 days, never single days as a line', () => {

@@ -70,7 +70,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.7b** Levels: the columns
 - [x] **S3a.8a** The year: the ranges
 - [x] **S3a.8b** The year on the cards
-- [ ] **S3a.9** The year in the main chart, and the line with its legend
+- [x] **S3a.9** The year in the main chart, and the line with its legend
 - [ ] **S3a.10a** Two picked dates: the calculation (ADR 0024)
 - [ ] **S3a.10b** Two picked dates: the words and the drawing
 - [ ] **S3a.11** Months at a glance counts what was asked
@@ -694,6 +694,26 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **Two long picked dates in one year have a circle for each month they touch,** with only the days inside them.
 - **In a week the circles are larger from the start,** as wide as their column lets them.
 
+**S3a.9, the year: the main chart, and the line with its legend**
+
+- **Beside a month's number in the twelve calendars, a laptop keeps the goal's sign.** The picture has only the number, but
+  the sign was there already. On a phone there is no room for it, and the name of the month says it to a screen reader.
+- **The twelve have no weekday letters,** as in the picture, and the band that joins the days in a row stays.
+- **A month before the metric began or still to come is only its name,** in a quiet colour, and its row closes up.
+- **On a laptop the month's name is pressed, on a phone the whole month.** A day of it can be read on both: with the mouse or
+  the keys, and on a phone with the slider.
+- **A year framed from January to December is for more than 45 days.** In a metric's first 45, an average goes by day and
+  fills the chart. After that it starts by week, also on a laptop.
+- **The frame holds by day and by month too, and with two metrics.** The months are named, or all by their letter where one
+  doesn't fit.
+- **The ideal's dashes and the bar of a month's average have the same edge as the line,** and the bar is no longer see-through:
+  over the shape both were at 1.6 to 1.9:1.
+- **With two metrics there is no shape, so no edge:** the lines keep their glow.
+- **The legend names the line in every range,** “Each day” too when there are too few days for an average.
+- **With a goal by month in a year,** each month's figure and sign go under its name, and only the sign where the figure
+  doesn't fit.
+- **A week or a month with nothing logged was a 0 for the scale,** so the axis of a weight started at 0. Now it isn't.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -986,6 +1006,14 @@ Each step adds its lines here as it is merged. How to start is under “To check
    phone there are no averages.
 3. Choose Month and look at a card beside a taller one, such as Reading session beside Focused study: its dots are larger,
    and there is no empty band above them.
+
+**The year in the main chart, and the line (S3a.9)**
+
+1. In Stats choose Year and chart Exercise: twelve small months. Point at a day, then press the name of a month: it opens
+   that month.
+2. Chart Sleep: a line a week from January to December, in its band. Choose Month: under the chart, “7-day average” and “Each
+   day” come first and larger, and the line reads over the shape of each day, also where it is below the goal.
+3. On a phone, Year with Exercise has three months a row. Tap one.
 
 ## To check by hand, session 2
 
