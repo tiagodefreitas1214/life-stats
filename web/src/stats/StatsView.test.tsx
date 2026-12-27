@@ -7,6 +7,7 @@ import { loggedAtAll, putLogDay, setSkipped } from '../data';
 import { setFillOpen, useFillOpen } from '../missing/panel';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
+import { typeDate } from '../testing/dates';
 import { defOf, logged, seedStore } from '../testing/fixtures';
 import { listDays } from '../util';
 import { metricId } from '../testing/local';
@@ -110,19 +111,21 @@ test('dates picked by hand make a range of their own, in either order; one still
   fireEvent.click(button);
   expect(button.getAttribute('aria-expanded')).toBe('true');
   const box = (id: string) => document.getElementById(id) as HTMLInputElement;
-  expect([box('r-from').value, box('r-to').value]).toEqual(['2026-12-07', '2026-12-08']);
-  fireEvent.change(box('r-from'), { target: { value: '' } });
+  expect([box('r-from').value, box('r-to').value]).toEqual(['7 Dec 2026', '8 Dec 2026']);
+  typeDate(box('r-from'), 'soon'); // not a day: it stays there to be put right, and Stats where it was
+  expect([box('r-from').value, dates()]).toEqual(['soon', 'This week']);
+  typeDate(box('r-from'), '');
   expect(dates()).toBe('This week');
-  fireEvent.change(box('r-from'), { target: { value: '2026-11-16' } });
+  typeDate(box('r-from'), '16/11');
   expect(dates()).toBe('16 Nov – 8 Dec 2026');
   expect([...document.querySelectorAll<HTMLInputElement>('.rangebar input:checked')].map((x) => x.value)).toEqual([
     'day', // no named range is on
   ]);
-  fireEvent.change(box('r-to'), { target: { value: '2026-11-10' } });
-  expect([box('r-from').value, box('r-to').value]).toEqual(['2026-11-10', '2026-11-16']);
+  typeDate(box('r-to'), '10/11');
+  expect([box('r-from').value, box('r-to').value]).toEqual(['10 Nov 2026', '16 Nov 2026']);
   // A whole month picked by its two dates is that month, with its arrows.
-  fireEvent.change(box('r-from'), { target: { value: '2026-11-01' } });
-  fireEvent.change(box('r-to'), { target: { value: '2026-11-30' } });
+  typeDate(box('r-from'), '1/11');
+  typeDate(box('r-to'), '30/11');
   expect([dates(), range('Month').checked]).toEqual(['November 2026', true]);
   fireEvent.click(screen.getByRole('button', { name: 'Later' }));
   expect(getPlace()).toMatchObject({ range: 'month', at: '' });

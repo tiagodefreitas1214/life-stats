@@ -1,7 +1,7 @@
 // From a ring on the Log to its metric in Stats, and back (design.md, "From the ring to Stats"), in a real browser: its
 // history, the place on the page and the focus.
 import type { Page } from '@playwright/test';
-import { choose, expect, loaded, numberIn, openView, range, rowSays, selectedTab, test } from './fixtures';
+import { choose, expect, loaded, numberIn, openView, pickDay, range, rowSays, selectedTab, test } from './fixtures';
 
 const ring = (page: Page, name: string) => page.getByRole('button', { name: `See ${name} in Stats`, exact: true });
 const charted = (page: Page) => page.locator('#chart-metric option:checked');
@@ -42,7 +42,7 @@ for (const width of [390, 1280])
 
     // Another day, open while the range is changed in Stats.
     const past = new Date(Date.now() - 10 * 86_400_000).toISOString().slice(0, 10);
-    await page.getByLabel('Pick a day').fill(past);
+    await pickDay(page, past);
     await expect(page.locator('#day-eyebrow')).toHaveText(/^(9|10|11) days ago$/); // which one, by the hour and the zone
     const day = await page.locator('#day-label').textContent();
     const there = await press(page, 'Energy');

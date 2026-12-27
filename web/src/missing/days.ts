@@ -3,8 +3,18 @@
 // before a metric's first day, or paused, is never asked for. Then the days with nothing logged at all (step 5.11b,
 // Clarification 10), in runs, from where the data starts to yesterday, but a day skipped whole or with every metric
 // in use paused. No DOM: the days to fill in on the Log and Stats' line draw from here.
-import { addDays } from '../metrics/calendar';
-import { DEFS, dataStartDay, isArchived, isDaySkipped, isSkippedAlone, loggedAtAll, readingsOf, today } from '../data';
+import { addDays, eachDay } from '../metrics/calendar';
+import {
+  DEFS,
+  dataStartDay,
+  isArchived,
+  isDaySkipped,
+  isSkippedAlone,
+  loggedAtAll,
+  readingsIn,
+  readingsOf,
+  today,
+} from '../data';
 import { firstDay, importantFirst, isImportant, pausedOn } from '../metrics/defs';
 import type { Day } from '../model/types';
 
@@ -23,15 +33,21 @@ export interface BlankDay {
   metrics: BlankMetric[];
 }
 
+/** Some days only, both ends included; without them, every day there is. */
+export interface Within {
+  from: Day;
+  to: Day;
+}
+
 /** Days before today with a required metric read as `kind`, newest first; its metrics in their order, the important
  * ones first (nothing is hidden). */
-function blankDays(kind: 'unanswered' | 'skipped'): BlankDay[] {
+function blankDays(kind: 'unanswered' | 'skipped', within?: Within): BlankDay[] {
   if (!DEFS) return [];
   const now = today();
   const byDay = new Map<string, BlankMetric[]>();
   for (const def of DEFS.metrics) {
     if (isArchived(def)) continue; // no longer asked for: its blank days aren't missing
-    for (const r of readingsOf(def)) {
+    for (const r of within ? readingsIn(def, within.from, within.to) : readingsOf(def)) {
       if (r.day >= now) break;
       if (r.kind !== kind || !r.version?.required) continue;
       // A skip lists only the metric's own: a day skipped whole is listed once, apart (skippedWhole).
@@ -47,7 +63,7 @@ function blankDays(kind: 'unanswered' | 'skipped'): BlankDay[] {
 }
 
 /** Days with required values still blank, newest first. Today isn't included until it's over. */
-export const missingDays = (): BlankDay[] => blankDays('unanswered');
+export const missingDays = (within?: Within): BlankDay[] => blankDays('unanswered', within);
 
 /** Days with required values left blank on purpose (skipped), newest first. */
 export const skippedDays = (): BlankDay[] => blankDays('skipped');
@@ -80,12 +96,15 @@ export interface DayRun {
  * The days with nothing logged at all, from where the data starts to yesterday, in runs, newest first; not a day
  * skipped whole, nor one with every metric in use paused. "Nothing to add" skips a run whole.
  */
-export function nothingLoggedRuns(): DayRun[] {
+export function nothingLoggedRuns(within?: Within): DayRun[] {
   const start = dataStartDay();
   if (!DEFS || start === null) return [];
   const runs: DayRun[] = [];
   let run: DayRun | null = null;
-  for (let day = addDays(today(), -1); day >= start; day = addDays(day, -1)) {
+  const yesterday = addDays(today(), -1);
+  const first = within && within.from > start ? within.from : start;
+  const last = within && within.to < yesterday ? within.to : yesterday;
+  for (let day = last; day >= first; day = addDays(day, -1)) {
     if (loggedAtAll(day) || isDaySkipped(day) || allPausedOn(day)) {
       run = null;
       continue;
@@ -94,6 +113,25 @@ export function nothingLoggedRuns(): DayRun[] {
     else runs.push((run = { from: day, to: day, days: 1 }));
   }
   return runs;
+}
+
+export interface ToFill {
+  /** The days with a required answer missing and something logged. */
+  some: BlankDay[];
+  /** The days with nothing logged at all, in runs. A day of these is said once, in its run, not metric by metric too. */
+  runs: DayRun[];
+}
+
+/** Every day to fill in, or those of some days: what the list on the Log shows, and where its calendar puts a dot. */
+export const toFill = (within?: Within): ToFill => ({
+  some: missingDays(within).filter((x) => loggedAtAll(x.day)),
+  runs: nothingLoggedRuns(within),
+});
+
+/** The days of `toFill`, one by one: the dots of the Log's calendar. */
+export function daysToFill(from: Day, to: Day): ReadonlySet<Day> {
+  const { some, runs } = toFill({ from, to });
+  return new Set([...some.map((x) => x.day), ...runs.flatMap((run) => eachDay(run.from, run.to))]);
 }
 
 /**

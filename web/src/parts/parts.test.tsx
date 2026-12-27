@@ -271,15 +271,19 @@ test('a list is a real select: its options in their groups, each with its sign, 
   expect(change).toHaveBeenCalledExactlyOnceWith('');
 });
 
-test('no list and no tick of the page is the browser’s own: each is one of these parts', () => {
+test('no list, no tick and no calendar of the page is the browser’s own: each is one of these parts', () => {
   const code = import.meta.glob<string>(['../**/*.tsx', '!../**/*.test.tsx', '!../testing/**'], {
     query: '?raw',
     import: 'default',
     eager: true,
   });
   const found = Object.entries(code)
-    .filter(([file]) => !file.startsWith('./'))
-    .filter(([, text]) => /<(select|option)\b|type="checkbox"/.test(text.replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')))
+    .filter(([file, text]) => {
+      const bare = text.replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+      // No part draws the browser's calendar either: ours is Calendar.tsx.
+      if (/type="(date|month|week|datetime-local)"/.test(bare)) return true;
+      return !file.startsWith('./') && /<(select|option)\b|type="checkbox"/.test(bare);
+    })
     .map(([file]) => file);
   expect(Object.keys(code).length).toBeGreaterThan(80);
   expect(found).toEqual([]);

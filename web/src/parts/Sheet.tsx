@@ -1,5 +1,5 @@
-// What opens over the page: from the bottom edge on a phone, in the middle on a wider window. One at a time, never over
-// another. Escape closes it, and the focus goes back to what opened it (useModal).
+// What opens over the page: from the bottom edge on a phone, in the middle on a wider window. One at a time: only the
+// calendar and a question may stand over another. Escape closes it, and the focus goes back to what opened it (useModal).
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useModal } from '../components/useModal';
 import { t } from '../i18n';
@@ -15,14 +15,20 @@ interface SheetProps {
   onBack?: () => void;
   /** A press beside it closes it too: only where there is nothing in it to lose. */
   closesOutside?: boolean;
+  /** For something small on a phone, as the calendar: its title is only read out, it has no ✕, and a press beside it
+   * closes it. The focus starts where its content says with `data-first`. */
+  bare?: boolean;
 }
 
-export function Sheet({ title, onClose, children, foot, onBack, closesOutside = false }: SheetProps) {
+export function Sheet({ title, onClose, children, foot, onBack, bare = false, closesOutside = bare }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const startedOutside = useRef(false);
   useModal(dialog, heading);
   usePageOf(heading, !!onBack);
+  useEffect(() => {
+    if (bare) dialog.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
+  }, [bare]);
   /** On the page behind it, which the browser gives to the dialog itself. */
   const isOutside = (e: { target: EventTarget; currentTarget: HTMLElement; clientX: number; clientY: number }) => {
     if (e.target !== e.currentTarget) return false;
@@ -32,7 +38,7 @@ export function Sheet({ title, onClose, children, foot, onBack, closesOutside = 
   return (
     <dialog
       ref={dialog}
-      className="sheet"
+      className={'sheet' + (bare ? ' is-bare' : '')}
       aria-labelledby={heading}
       onCancel={(e) => {
         // React takes it out: closed by the browser alone, it would stay in the page as a closed dialog.
@@ -44,7 +50,13 @@ export function Sheet({ title, onClose, children, foot, onBack, closesOutside = 
         if (closesOutside && startedOutside.current && isOutside(e)) onClose();
       }}
     >
-      <SheetHead id={heading} title={title} onClose={onClose} onBack={onBack} />
+      {bare ? (
+        <h2 id={heading} hidden>
+          {title}
+        </h2>
+      ) : (
+        <SheetHead id={heading} title={title} onClose={onClose} onBack={onBack} />
+      )}
       <div className="sheet-body" key={String(!!onBack)}>
         {children}
       </div>

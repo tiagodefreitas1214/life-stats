@@ -35,10 +35,12 @@ import { MAX_NAME } from '../metrics/validate';
 import { newId } from '../model/ids';
 import type { Day } from '../model/types';
 import { Options } from '../parts/choices';
+import { DateBox } from '../parts/DateField';
+import { isDay } from '../parts/readDate';
 import { Option, Select } from '../parts/Select';
 import { MetricGroup } from '../stats/MetricPick';
 import { daysInclusive } from '../util';
-import { Choice, Field, FieldProblems, inputId, SwitchField, TextBox } from './fields';
+import { Choice, Field, FieldProblems, inputId, NO_PROBLEMS, SwitchField, TextBox } from './fields';
 import { countsAs } from './blankWords';
 import { blankChoices, blankDay, isBlankDayChosen, liveLevels, type Form } from './form';
 import type { FieldLine } from './entries';
@@ -168,15 +170,18 @@ export function SaveScreen(props: SaveProps) {
         <Field
           field="firstDay"
           label={t('editor.save.firstDay')}
-          problems={problems}
+          // What was typed and isn't a date is said by the box itself.
+          problems={isDay(form.firstDay) ? problems : NO_PROBLEMS}
           hint={t('editor.save.firstDayHint')}
         >
-          <input
-            type="date"
+          <DateBox
             id={inputId('firstDay')}
+            label={t('editor.save.firstDay')}
             value={form.firstDay}
+            today={today}
             max={today}
-            onChange={(e) => e.currentTarget.value && change({ firstDay: e.currentTarget.value })}
+            // A metric always has a first day: emptied, the box keeps the one it had.
+            onChange={(firstDay) => firstDay && change({ firstDay })}
           />
         </Field>
         <div className="formrow">
@@ -251,7 +256,7 @@ function FromField({ form, problems, today, edit, goalEdited }: SaveProps) {
   if (!edit) return null;
   const start = goalEdited && edit.choices.goalFrom === 'start';
   const picking = !start && edit.choices.from !== today;
-  const earliest = form.firstDay < today ? form.firstDay : today;
+  const earliest = isDay(form.firstDay) && form.firstDay < today ? form.firstDay : today;
   const yesterday = addDays(today, -1);
   return (
     <fieldset className="ed-field ed-question">
@@ -288,19 +293,19 @@ function FromField({ form, problems, today, edit, goalEdited }: SaveProps) {
           </label>
         ) : null}
         {picking ? (
-          <input
-            type="date"
+          <DateBox
             id={inputId('from')}
-            aria-label={t('editor.edit.fromDate')}
+            label={t('editor.edit.fromDate')}
             value={edit.choices.from}
+            today={today}
             min={earliest}
             max={today}
-            onChange={(e) => e.currentTarget.value && edit.choose({ from: e.currentTarget.value })}
+            onChange={(from) => from && edit.choose({ from })}
           />
         ) : null}
       </div>
       {start ? <p className="hint">{t('editor.edit.fromStartHint')}</p> : null}
-      <FieldProblems field="from" problems={problems} />
+      <FieldProblems field="from" problems={isDay(edit.choices.from) ? problems : NO_PROBLEMS} />
     </fieldset>
   );
 }
@@ -355,7 +360,7 @@ function BlankDayField({ form, change, problems, def, today, edit }: SaveProps) 
   const level = form.answer === 'level' ? ((def && noneLevelOn(def, today)) ?? liveLevels(form)[0])?.name : undefined;
   const words = () => (level ? t('blankDay.quoted', { name: level }) : form.answer === 'bool' ? t('blankDay.no') : '0');
   const as = def ? countsAs(def, today) : words();
-  const past = day === 'required' && !edit ? daysInclusive(form.firstDay, today) - 1 : 0;
+  const past = day === 'required' && !edit && isDay(form.firstDay) ? daysInclusive(form.firstDay, today) - 1 : 0;
   const chosen = isBlankDayChosen(form);
   return (
     <section className="ed-blank">

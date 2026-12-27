@@ -12,6 +12,7 @@ import { loadDay, setDayUi } from '../log/session';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
+import { typeDate } from '../testing/dates';
 import { logged, memoryRepository, seedStore, TEST_PROFILE, type EditableRows } from '../testing/fixtures';
 import { TEST_DEFS } from '../testing/definitions';
 import { metricId } from '../testing/local';
@@ -379,7 +380,7 @@ test('a required metric started on an earlier day says how many past days it ask
   next();
   next();
   fireEvent.click(blankDays().getByRole('radio', { name: 'Required' }));
-  fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2026-12-01' } });
+  typeDate(screen.getByLabelText('First day'), '1/12');
   expect(screen.getByText(/that asks for 7 past days too/)).toBeTruthy();
 });
 
@@ -506,7 +507,7 @@ test('a rating’s new range says what it does under its field and above Save, f
   expect(today.checked).toBe(true);
   expect(screen.queryByText(/were logged on 0 to 10/)).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: 'A day' }));
-  fireEvent.change(screen.getByLabelText('The day it applies from'), { target: { value: '2026-12-01' } });
+  typeDate(screen.getByLabelText('The day it applies from'), '1/12');
   expect(
     screen.getByText(
       '2 days from 1 Dec were logged on 0 to 10. They keep their value and their range, shown with a mark, and are compared by percentage.',

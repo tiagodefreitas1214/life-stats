@@ -1049,7 +1049,6 @@
     "heading": "Timeline Events",
     "hint": "What was going on in your life, to read your numbers by later",
     "pickDate": "Pick a date first.",
-    "future": "An event can't be dated in the future.",
     "writeSomething": "Write a title or a description first.",
     "countOf_one": "{{count}} event of {{total}}",
     "countOf_other": "{{count}} events of {{total}}",
@@ -1080,6 +1079,25 @@
     "travel": "Travel",
     "work": "Work & study",
     "social": "Social"
+  },
+  "calendar": {
+    "today": "Today",
+    "open": "Open the calendar",
+    "openFor": "Open the calendar: {{label}}",
+    "months": "{{month}}, pick another month",
+    "earlierMonth": "Previous month",
+    "laterMonth": "Next month",
+    "earlierYear": "Previous year",
+    "laterYear": "Next year",
+    "toFill": "Something still to fill in"
+  },
+  "date": {
+    "hint": "It also understands “22/12” and “yesterday”.",
+    "unclear": "That isn’t a date yet. Write it like “22 Dec 2026” or “22/12”.",
+    "none": "There is no such day. The day goes first, as in “22/12”.",
+    "notToCome": "Choose today or a day before it.",
+    "early": "The first day you can choose is {{date}}.",
+    "late": "The last day you can choose is {{date}}."
   },
   "missing": {
     "intro": "Fill them in, or skip what you leave blank on purpose. Today comes here once it’s over.",
@@ -2115,7 +2133,6 @@
     "toHint": "The last paused day. Leave it empty to pause until you resume.",
     "confirm": "Pause",
     "badFrom": "Choose today or a past day.",
-    "badTo": "The last paused day can’t be before the first.",
     "menu": "Pause…",
     "paused": "Paused",
     "pausedUntil": "Paused until {{date}}",

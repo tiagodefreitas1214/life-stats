@@ -10,6 +10,8 @@ import { Words } from './History';
 import { closeEditor, getEditorState, type PauseOpen } from './open';
 import { hasSlipGoal, metricsIn, pauseNow } from './pause';
 import { useModal } from '../components/useModal';
+import { DateField } from '../parts/DateField';
+import { isDay } from '../parts/readDate';
 
 export function PauseDialog({ open }: { open: PauseOpen }) {
   const { scope, name } = open.for;
@@ -22,8 +24,8 @@ export function PauseDialog({ open }: { open: PauseOpen }) {
   const id = useId();
   const kind = 'metric' in scope ? 'metric' : 'category' in scope ? 'category' : 'everything';
   const count = kind === 'metric' ? 1 : metricsIn(scope).length;
-  const badFrom = !from || from > now;
-  const badTo = !!to && !badFrom && to < from;
+  const badFrom = !isDay(from) || from > now;
+  const badTo = !!to && (!isDay(to) || (!badFrom && to < from));
 
   useModal(dialog, heading);
 
@@ -64,39 +66,26 @@ export function PauseDialog({ open }: { open: PauseOpen }) {
         {kind === 'metric' ? null : <p>{t('pause.which', { count })}</p>}
         <p>{t('pause.what')}</p>
         {hasSlipGoal(scope) ? <p>{t('pause.slips')}</p> : null}
-        <div className="ed-field">
-          <label htmlFor={id + '-from'}>{t('pause.from')}</label>
-          <input
-            id={id + '-from'}
-            className="text"
-            type="date"
-            value={from}
-            max={now}
-            required
-            aria-invalid={badFrom || undefined}
-            aria-describedby={id + '-from-hint'}
-            onChange={(e) => setFrom(e.currentTarget.value)}
-          />
-          <div className={badFrom ? 'ed-problem' : 'hint'} id={id + '-from-hint'}>
-            {t(badFrom ? 'pause.badFrom' : 'pause.fromHint')}
-          </div>
-        </div>
-        <div className="ed-field">
-          <label htmlFor={id + '-to'}>{t('pause.to')}</label>
-          <input
-            id={id + '-to'}
-            className="text"
-            type="date"
-            value={to}
-            min={from || undefined}
-            aria-invalid={badTo || undefined}
-            aria-describedby={id + '-to-hint'}
-            onChange={(e) => setTo(e.currentTarget.value)}
-          />
-          <div className={badTo ? 'ed-problem' : 'hint'} id={id + '-to-hint'}>
-            {t(badTo ? 'pause.badTo' : 'pause.toHint')}
-          </div>
-        </div>
+        <DateField
+          id={id + '-from'}
+          label={t('pause.from')}
+          value={from}
+          onChange={setFrom}
+          today={now}
+          max={now}
+          hint={t('pause.fromHint')}
+          problem={from ? null : t('pause.badFrom')}
+        />
+        <DateField
+          id={id + '-to'}
+          label={t('pause.to')}
+          value={to}
+          onChange={setTo}
+          today={now}
+          min={badFrom ? undefined : from}
+          toCome
+          hint={t('pause.toHint')}
+        />
         <div className="del-actions">
           <button className="textbtn" type="button" onClick={closeEditor}>
             {t('common.cancel')}

@@ -8,6 +8,7 @@ import { StatusLine, said, wentThrough } from '../components/StatusLine';
 import { Summary } from '../components/Summary';
 import { t } from '../i18n';
 import { Button } from '../parts/Button';
+import { DateBox } from '../parts/DateField';
 import { Empty } from '../parts/surfaces';
 import { useStore } from '../useStore';
 import { fmtDate, monthName, plural } from '../util';
@@ -92,16 +93,21 @@ export function TimelineView({ open }: { open: boolean }) {
       {head}
       <div className="journalcard">
         <div className="formrow">
-          <label className="fieldlabel">
-            {t('timeline.date')}{' '}
-            <input
-              type="date"
-              id="ev-day"
-              max={loaded ? today() : undefined}
-              value={day}
-              onChange={(e) => setDay(e.target.value)}
-            />
-          </label>
+          <div className="fieldlabel">
+            <label htmlFor="ev-day" id="ev-day-label">
+              {t('timeline.date')}
+            </label>
+            <div className="field">
+              <DateBox
+                id="ev-day"
+                labelledBy="ev-day-label"
+                value={day}
+                onChange={setDay}
+                today={today()}
+                max={today()}
+              />
+            </div>
+          </div>
           <label className="fieldlabel grow">
             {t('timeline.title')}{' '}
             <input

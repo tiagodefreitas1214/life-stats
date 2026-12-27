@@ -7,6 +7,8 @@ import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { IconButton } from '../parts/Button';
 import { Choice } from '../parts/choices';
+import { DateBox } from '../parts/DateField';
+import { isDay } from '../parts/readDate';
 import { Option, Select } from '../parts/Select';
 import type { Gran } from '../stats';
 import type { AmountGran } from './amounts';
@@ -92,11 +94,27 @@ function Dates({ place, shown }: { place: StatsPlace; shown: RangeShown }) {
   const to = picking ? place.to : shown.to;
   const now = today();
   const start = dataStartDay() ?? now;
+  /** What was typed in each box and isn't a day: it stays in its box, and Stats where it was. */
+  const [unread, setUnread] = useState<Record<string, string | undefined>>({});
   const date = (id: string, text: string, value: string, change: (v: string) => void): ReactNode => (
-    <label htmlFor={id}>
-      {text}
-      <input id={id} type="date" value={value} min={start} max={now} onChange={(e) => change(e.target.value)} />
-    </label>
+    <div className="field">
+      <label htmlFor={id} id={id + '-label'}>
+        {text}
+      </label>
+      <DateBox
+        id={id}
+        labelledBy={id + '-label'}
+        value={unread[id] ?? value}
+        today={now}
+        min={start}
+        max={now}
+        onChange={(v) => {
+          const day = !v || isDay(v);
+          setUnread((all) => ({ ...all, [id]: day ? undefined : v }));
+          if (day) change(v);
+        }}
+      />
+    </div>
   );
   const days = eventDays(start, now);
   const event = (id: string, text: string, value: string, none: string, change: (v: string) => void) => (

@@ -14,6 +14,7 @@ GROUPS.push(
   'Bar',
   'Messages',
   'Card, menu and sheet',
+  'Calendar',
   'Chart frame',
 );
 GROUPS.push('Goal ring: states', 'Goal ring: kinds of goal', 'Without a goal', 'Extremes');
@@ -40,6 +41,25 @@ for (const palette of PALETTES) {
         const { read, faint } = await tooFaint(look);
         expect(read).toBeGreaterThan(100);
         expect(faint, `${mode}, ${width} px`).toEqual([]);
+        // The dot of a day to fill in, on its day and on the one chosen, and the ring of today.
+        const marks = await look.locator('.cal-days').evaluate((days) => {
+          const rgb = (color: string) => (color.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+          const on = (el: Element) => rgb(getComputedStyle(el).backgroundColor);
+          const card = on(days.closest('.on-card')!);
+          const dot = (el: Element) => rgb(getComputedStyle(el, '::after').backgroundColor);
+          const chosen = days.querySelector('[aria-selected="true"] .has-dot')!;
+          const ring = getComputedStyle(days.querySelector('[aria-current] > span')!).boxShadow;
+          return [
+            [dot(days.querySelector('[aria-selected="false"] .has-dot')!), card],
+            [dot(chosen), on(chosen.firstElementChild!)],
+            [rgb(ring), card],
+          ];
+        });
+        for (const [ink, under] of marks) expect(contrast(ink!, under!)).toBeGreaterThanOrEqual(GRAPHIC);
+        await look.locator('button.cal-title').click();
+        const months = await tooFaint(look.locator('.cal-months'));
+        expect(months.read).toBe(12);
+        expect(months.faint).toEqual([]);
         const small = await look.locator('button, summary, input, .segment label, .tickline').evaluateAll((els) =>
           // The box's own height: what opens or is pressed is drawn a little smaller for a moment. A tick in a list is
           // pressed by its whole line, and an open row's name by all there is under it (its ::after).

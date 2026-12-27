@@ -2,7 +2,7 @@
 // 390 px, kept after a reload and asked for again; one card's day from its menu, told apart from No; and a day with
 // nothing logged at all, listed in the days to fill in and skipped whole with "Nothing to add", then asked for again.
 import type { Page } from '@playwright/test';
-import { dayMenu, daysAgo, emptyDay, expect, test } from './fixtures';
+import { dayMenu, daysAgo, emptyDay, expect, pickDay, test } from './fixtures';
 
 const card = (page: Page, name: string) =>
   page.locator('.metric').filter({ has: page.getByText(name, { exact: true }) });
@@ -20,7 +20,7 @@ test('a whole day skipped with the keyboard at 390 px: every card says so, after
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
   await page.reload();
-  await page.getByLabel('Pick a day').fill(daysAgo(20));
+  await pickDay(page, daysAgo(20));
   await expect(card(page, 'Water')).toContainText('Skipped with the whole day');
   await page.getByRole('button', { name: 'Ask for this day again' }).click();
   await expect(card(page, 'Water')).not.toContainText('Skipped');

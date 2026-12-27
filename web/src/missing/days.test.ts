@@ -6,14 +6,14 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { dataStartDay, loggedAtAll, readingOn, setLog, setSkipped } from '../data';
 import { columnsOf } from '../correlations/pairs';
 import { shownOf } from '../stats';
-import { listDays } from '../util';
+import { lastOfMonth, listDays } from '../util';
 import { makeRows } from '../model/rows';
 import { fakeToday } from '../testing/clock';
 import { defOf, logged, seedStore, TEST_PROFILE, versionOf, type EditableRows } from '../testing/fixtures';
 import { metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import type { TestDefs } from '../testing/definitions';
-import { missingDays, nothingLoggedIn, nothingLoggedRuns, skippedDays, skippedWhole } from './days';
+import { daysToFill, missingDays, nothingLoggedIn, nothingLoggedRuns, skippedDays, skippedWhole, toFill } from './days';
 
 const DEFS: TestDefs = {
   start: '2026-12-01',
@@ -116,6 +116,76 @@ test('a metric skipped alone and with the whole day: asked for again alone, it i
   setSkipped([{ day: '2026-12-06', metric: null }]);
   expect(readingOn(defOf('gym'), '2026-12-06').kind).toBe('skipped');
   expect(skippedDays()).toEqual([]);
+});
+
+test('a dot of the Log’s calendar for each day the list has, and for no other, whatever is skipped, paused or archived', () => {
+  /** The list on the Log, day by day. */
+  const listed = () => {
+    const { some, runs } = toFill();
+    return [...some.map((x) => x.day), ...runs.flatMap((r) => listDays(r.from, r.to))].sort();
+  };
+  const dots = (from: string, to: string) => [...daysToFill(from, to)].sort();
+  const pause = (rows: EditableRows, key: string, from: string, to: string) =>
+    rows.pauses.push(makeRows(TEST_PROFILE, NOW).pause(metricId(key), from, { to_day: to }));
+  seedStore({
+    defs: DEFS,
+    define: (rows) => {
+      define(rows);
+      pause(rows, 'sleep', '2026-12-04', '2026-12-04');
+    },
+    log: [logged('2026-12-02', { mood: 5 }), logged('2026-12-04', { mood: 5 }), logged('2026-12-05', { sleep: 7 })],
+  });
+  // The 2nd: Sleep was optional. The 4th: it is paused, and something was logged. The 5th: the gym is left.
+  expect(listed()).toEqual(['2026-12-01', '2026-12-03', '2026-12-05', '2026-12-06']);
+  expect(dots('2026-12-01', '2026-12-31')).toEqual(listed());
+  // "Nothing to add" skips a day whole, and one answer can be skipped alone.
+  setSkipped([
+    { day: '2026-12-03', metric: null },
+    { day: '2026-12-05', metric: metricId('gym') },
+  ]);
+  expect(dots('2026-12-01', '2026-12-31')).toEqual(['2026-12-01', '2026-12-06']);
+  expect(dots('2026-12-01', '2026-12-31')).toEqual(listed());
+  // Only the days asked for, and never today nor a day before the data starts.
+  expect(dots('2026-12-02', '2026-12-05')).toEqual([]);
+  expect(dots('2026-11-01', '2026-11-30')).toEqual([]);
+  expect([...daysToFill('2026-12-06', '2027-01-31')]).toEqual(['2026-12-06']);
+});
+
+test('by months, the dots of five random logs are the list, day by day', () => {
+  let seed = 7;
+  const chance = (share: number) => (seed = (seed * 48271) % 2147483647) / 2147483647 < share;
+  for (let n = 0; n < 5; n++) {
+    fakeToday('2026-12-07');
+    const all = listDays('2026-09-01', '2026-12-07');
+    const some = (share: number) => all.filter(() => chance(share));
+    seedStore({
+      defs: { ...DEFS, start: '2026-09-01' },
+      define: (rows) => {
+        const pauses = makeRows(TEST_PROFILE, NOW);
+        for (const key of ['sleep', 'gym', 'mood'])
+          for (const from of some(0.02)) rows.pauses.push(pauses.pause(metricId(key), from, { to_day: from }));
+        if (n % 2) rows.metrics.find((m) => m.id === metricId('gym'))!.state = 'archived';
+      },
+      log: some(0.6).map((day) =>
+        logged(day, {
+          ...(chance(0.6) ? { sleep: 7 } : {}),
+          ...(chance(0.6) ? { gym: 1 } : {}),
+          ...(chance(0.5) ? { mood: 5 } : {}),
+        }),
+      ),
+      skipped: [
+        ...some(0.08).map((day) => ({ day, metric: null })),
+        ...some(0.08).map((day) => ({ day, metric: metricId('sleep') })),
+      ],
+    });
+    const { some: left, runs: nothing } = toFill();
+    const list = new Set([...left.map((x) => x.day), ...nothing.flatMap((r) => listDays(r.from, r.to))]);
+    expect(list.size).toBeGreaterThan(10);
+    for (const month of ['2026-08', '2026-09', '2026-10', '2026-11', '2026-12'])
+      expect([...daysToFill(month + '-01', lastOfMonth(month + '-01'))].sort()).toEqual(
+        [...list].filter((d) => d.startsWith(month)).sort(),
+      );
+  }
 });
 
 const runs = () => nothingLoggedRuns().map((r) => `${r.from}..${r.to} ${r.days}`);

@@ -728,35 +728,6 @@ textarea {
   align-items: center;
   gap: 8px;
 }
-/* The calendar: the browser's own date box lies over the icon, unseen until the keyboard reaches it. */
-.daypick {
-  position: relative;
-}
-.daypick input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  padding: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.daypick input:disabled {
-  cursor: default;
-}
-.daypick:has(input:disabled) {
-  opacity: 0.4;
-}
-.daypick input:focus-visible {
-  inset: 0 0 0 auto;
-  width: calc(150px * var(--text-scale));
-  padding: 0 12px;
-  border-radius: var(--round);
-  background: var(--card);
-  opacity: 1;
-  z-index: 2;
-}
 /* The streak, and beside it, on a laptop, the week's goals by state. */
 .log-top {
   display: flex;

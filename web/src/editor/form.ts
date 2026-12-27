@@ -16,6 +16,7 @@ import { answerWith } from '../repository/edit';
 import { onMeasure, type Measure } from '../repository/goals';
 import type { NewCategory } from '../repository/categories';
 import type { AnswerFields, GoalDraft, GoalFields, MetricDraft } from '../repository/types';
+import { isDay } from '../parts/readDate';
 import { templateText } from '../templates/names';
 import type { Template } from '../templates/templates';
 import { decimalsNeeded, fmtClock, inputNumber, parseNumber } from '../util';
@@ -729,6 +730,7 @@ export function draftOfForm(f: Form): Drafted {
   const goal = f.goal === null ? null : goalOfForm(f, n);
   if (!f.name.trim()) n.problems.push({ field: 'name', key: 'issue.nameLength', values: { max: MAX_NAME } });
   if (!f.answerPicked) n.problems.push({ field: 'answer', key: 'editor.problem.answer' });
+  if (!isDay(f.firstDay)) n.problems.push({ field: 'firstDay', key: 'date.unclear' });
   // What the screens don't show goes back as it was (the metric's own, or its template's): the same answer keeps its
   // other columns. Another kind of answer starts from the model's defaults.
   const same = f.answerFrom?.type === f.answer ? f.answerFrom : null;

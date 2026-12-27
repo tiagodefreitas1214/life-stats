@@ -1,19 +1,22 @@
 // The top of the Log: which day is open, in words and by its date, and how to go to another: the day before or after,
 // any past day from the calendar, or back to today. Its menu holds what is done to the whole day now and then: the days
 // to fill in and the skipped ones, and deleting everything logged on it.
-import { useEffect, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { activeGroups, loggedDay } from '../data';
 import { openCreator } from '../editor/open';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import type { ListDef } from '../repository/lists';
+import { daysToFill } from '../missing/days';
 import { setFillOpen } from '../missing/panel';
 import { Button, IconButton } from '../parts/Button';
+import { Calendar } from '../parts/Calendar';
 import { Menu, type MenuItem } from '../parts/Menu';
+import { Popup } from '../parts/Popup';
 import { addDays, dayDate, longDate } from '../util';
 import { loggedNotShown } from './lists';
 import { dayEyebrow } from './model';
-import { deleteDay, getDayState, goDay } from './session';
+import { deleteDay, goDay } from './session';
 
 interface DayHeadProps {
   /** The open day and today; null until the data has loaded. */
@@ -64,7 +67,7 @@ export function DayHead({ day, now, list, wide }: DayHeadProps) {
           disabled={!past}
           onClick={() => day && void goDay(addDays(day, 1))}
         />
-        <DayPicker day={day} max={now ?? undefined} />
+        <DayPicker day={day} now={now} />
         {wide && day ? (
           <Button icon="plus" onClick={() => void openCreator()}>
             {t('editor.newMetric')}
@@ -112,51 +115,39 @@ function shownLogged(day: string): boolean {
   );
 }
 
-/**
- * The calendar: the browser's own date picker under an icon. Pressed, it opens; reached with the keyboard, the date
- * itself shows, to type or to open. It listens to the native change event, not React's onChange (which follows every
- * input event); if the day can't change (its changes failed to save and the person keeps them), it shows the open day
- * again. It waits until a day is open: before the data has loaded there is no today to move from.
- */
-function DayPicker({ day, max }: { day: string | null; max?: string }) {
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (input.current) input.current.value = day ?? '';
-  }, [day]);
-  useEffect(() => {
-    const node = input.current;
-    if (!node) return;
-    const onPick = () => {
-      if (!node.value) return;
-      void goDay(node.value).then((moved) => {
-        if (!moved) node.value = getDayState().day ?? '';
-      });
-    };
-    node.addEventListener('change', onPick);
-    return () => node.removeEventListener('change', onPick);
-  }, []);
+/** The calendar: any day up to today, with a dot under those "Days to fill in" lists. It waits until a day is open. */
+function DayPicker({ day, now }: { day: string | null; now: string | null }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   return (
-    <span className="daypick btn btn-soft btn-icon">
-      <UiIcon name="calendar-days" />
-      <input
-        type="date"
+    <>
+      <button
+        ref={button}
+        type="button"
         id="day-pick"
+        className="btn btn-soft btn-icon"
         aria-label={t('log.pickDay')}
         title={t('log.pickDay')}
-        ref={input}
-        max={max}
-        disabled={!day}
-        onMouseDown={(e) => {
-          if (document.activeElement !== e.currentTarget) e.preventDefault(); // the calendar, not the typed date
-        }}
-        onClick={(e) => {
-          try {
-            e.currentTarget.showPicker();
-          } catch {
-            e.currentTarget.focus(); // a browser that opens none: the date itself, to type
-          }
-        }}
-      />
-    </span>
+        aria-expanded={open}
+        disabled={!day || !now}
+        onClick={() => setOpen(!open)}
+      >
+        <UiIcon name="calendar-days" />
+      </button>
+      {open && day && now ? (
+        <Popup opener={button} label={t('log.pickDay')} onClose={() => setOpen(false)}>
+          <Calendar
+            value={day}
+            today={now}
+            max={now}
+            dots={{ on: daysToFill, means: t('calendar.toFill') }}
+            onPick={(picked) => {
+              setOpen(false);
+              void goDay(picked);
+            }}
+          />
+        </Popup>
+      ) : null}
+    </>
   );
 }

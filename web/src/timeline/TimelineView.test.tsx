@@ -8,6 +8,7 @@ import { setLanguage } from '../i18n';
 import type { MemoryRepository } from '../repository/memory';
 import type { TimelineEvent } from '../repository/types';
 import { fakeToday } from '../testing/clock';
+import { typeDate } from '../testing/dates';
 import type { TestDefs } from '../testing/definitions';
 import { logged, memoryRepository, seedStore } from '../testing/fixtures';
 import { TimelineView } from './TimelineView';
@@ -69,12 +70,11 @@ test('the date is today once the tab opens, and again whenever it opens empty', 
   const { rerender } = render(<TimelineView open={false} />);
   expect(dateField().value).toBe('');
   rerender(<TimelineView open />);
-  expect(dateField().value).toBe('2026-12-07');
-  expect(dateField().max).toBe('2026-12-07');
-  fireEvent.change(dateField(), { target: { value: '' } });
+  expect(dateField().value).toBe('7 Dec 2026');
+  typeDate(dateField(), '');
   rerender(<TimelineView open={false} />);
   rerender(<TimelineView open />);
-  expect(dateField().value).toBe('2026-12-07');
+  expect(dateField().value).toBe('7 Dec 2026');
 });
 
 test('newest first, by year and month, with the count and each month named', () => {
@@ -96,12 +96,12 @@ test('a new event is checked, saved, shown, and the form is cleared', async () =
   render(<TimelineView open />);
   fireEvent.click(screen.getByRole('button', { name: 'Add to the timeline' }));
   expect(status()).toBe('Write a title or a description first.');
-  fireEvent.change(dateField(), { target: { value: '2026-12-08' } });
+  typeDate(dateField(), '8/12/2026');
   fireEvent.change(newTitle(), { target: { value: 'Started the cello' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add to the timeline' }));
-  expect(status()).toBe("An event can't be dated in the future.");
+  expect(status()).toBe('Choose today or a day before it.');
 
-  fireEvent.change(dateField(), { target: { value: '2026-12-06' } });
+  typeDate(dateField(), 'yesterday');
   fireEvent.click(tagButton('Tags for the new event', 'Milestone'));
   expect(tagButton('Tags for the new event', 'Milestone').getAttribute('aria-pressed')).toBe('true');
   fireEvent.change(field('What happened, and how it affected you'), { target: { value: 'Lessons on Thursdays.' } });
@@ -115,7 +115,7 @@ test('a new event is checked, saved, shown, and the form is cleared', async () =
   expect((await repo.listEvents()).at(-1)).toMatchObject({ day: '2026-12-06', tags: ['milestone'] });
   expect(newTitle().value).toBe('');
   expect(field('What happened, and how it affected you').value).toBe('');
-  expect(dateField().value).toBe('2026-12-07');
+  expect(dateField().value).toBe('7 Dec 2026');
   expect(tagButton('Tags for the new event', 'Milestone').getAttribute('aria-pressed')).toBe('false');
 });
 
@@ -139,7 +139,7 @@ test('with no events yet: one line and the button that opens the form; the first
   expect(screen.queryByRole('searchbox')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Add the first event' }));
   expect(document.activeElement).toBe(newTitle());
-  expect(dateField().value).toBe('2026-12-07');
+  expect(dateField().value).toBe('7 Dec 2026');
   expect(screen.queryByRole('searchbox')).toBeNull(); // nothing to search yet
   fireEvent.change(newTitle(), { target: { value: 'New flat' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add to the timeline' }));
