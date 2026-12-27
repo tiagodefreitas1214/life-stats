@@ -93,7 +93,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.7** The creator: the frame, Name and Answer
 - [x] **S3b.8a** The creator: the goal's form
 - [x] **S3b.8b** The creator: the goal's look
-- [ ] **S3b.9a** The creator: Save
+- [x] **S3b.9a** The creator: Save
 - [ ] **S3b.9b** The card that edits
 - [ ] **S3b.10** Timeline
 - [ ] **S3b.11a** Settings: the first page, its screens and their addresses
@@ -257,15 +257,15 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 
 **A new metric: Save**
 
-- [ ] The preview: its row and its line of Stats, with an example or your last days
-- [ ] What a day with nothing logged is, with where it starts and why; how many past days “required” asks for
-- [ ] Category, a new one with its name and colour, and the group of a template
-- [ ] Icon, with the search in both languages, and no icon; colour, or the category's
-- [ ] Important, and the warning about too many
-- [ ] Which way is good, average or total, first day, short name, description, comes after (an archived or deleted one said)
-- [ ] The warning about another metric with the same name
-- [ ] Each mistake says its step and goes there
-- [ ] After saving, the Log on the new row, its control with the focus
+- [x] The preview: its row and its line of Stats, with an example or your last days (under the row, in one quiet line)
+- [x] What a day with nothing logged is, with where it starts and why; how many past days “required” asks for
+- [x] Category, a new one with its name and colour, and the group of a template (in “How it looks”)
+- [x] Icon, with the search in both languages, and no icon (eight in view; the arrow has the rest); colour, or the category's (in “Colour, first day and more”)
+- [x] Important, and the warning about too many
+- [x] Which way is good, average or total, first day, short name, description, comes after (an archived or deleted one said) (in “Colour, first day and more”)
+- [x] The warning about another metric with the same name (in “Before saving”, at the end)
+- [x] Each mistake says its step and goes there
+- [x] After saving, the Log on the new row, its control with the focus
 
 **Editing**
 
@@ -1250,7 +1250,7 @@ What the plan round of 27 December settled, beside what is in `design.md`:
   is written the same way everywhere.
 - **The hints under Unit and Levels are shorter.** The examples of a unit are inside its box.
 - **A new kind of button, outlined:** the way back beside a main button.
-- **Save and the editor keep their old look inside the new frame** until S3b.9a and S3b.9b. Nothing stops working.
+- **The editor keeps its old order inside the new frame** until S3b.9b. Nothing stops working.
 
 **S3b.8a, the creator: the goal's form**
 
@@ -1285,6 +1285,19 @@ What the plan round of 27 December settled, beside what is in `design.md`:
   (a screen reader still says it). Where a name wouldn't fit whole, the cards go one under the other.
 - **“or more” and “or less” go to the next line** on a phone when the sentence is long: a list is as wide as its words.
 
+**S3b.9a, the creator: Save**
+
+- **The preview of a new metric with a goal is on the made-up day of the step Goal,** still to answer, as in the picture: “2 of
+  4 days, going well”. Answering it there moves the ring, and stores nothing. The metric really starts today.
+- **The eight icons:** the chosen one, those *called* what the name says, those whose other words say it, then the list's own
+  order. A word of three letters or fewer has to be one of the icon's words as it is, so “de” or “the” finds nothing.
+- **They don't move while you try them.** One chosen from all of them comes first when they close. “No icon” is the first of
+  all of them.
+- **“Fix on screen 2” is now “Fix in “Answer””.** What is in the way of saving is in a card at the end, “Before saving”.
+- **“Which way is good” and “Sums up as” are buttons side by side,** like every short choice.
+- **The step's heading is “Preview”** (es: “Así quedará”), and the switch of a card is at the end of its line, in the step
+  Goal too.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1314,6 +1327,16 @@ first in the message at the end.
 5. Go back and choose “Levels”, then “Next”: no “Stay between”. With “Yes or no”: “Get to” has a list of which days.
 6. In the demo, edit Energy, step Goal, and choose “Stay under”: it asks which way is good, in a card of its own.
 7. The same on a phone, and in Spanish.
+
+**The creator: Save (S3b.9a)**
+
+1. In “New metric”, write “Guitar practice” and go to Save: the first two icons are a guitar and notes. Press the fifth one:
+   none moves. Press the arrow, write “sueño”, choose the moon, and close with the arrow: the moon is the first.
+2. With the goal of 4 days a week, press “+ Add” in the preview: 2 of 4 becomes 3 of 4. The Log has nothing of it.
+3. In “Category”, choose “New category…”: its name and its colour are there. Close with “Discard”: no category was made.
+4. Open “Colour, first day and more”, write “soon” as the first day, close it and press “Create metric”: it opens again on the
+   mistake.
+5. “Create metric”: the Log opens on its row.
 
 **The menus (S3b.2)**
 

@@ -22,7 +22,7 @@ async function setImportant(page: Page, name: string, on: boolean, sentence?: st
   await c.getByLabel(`Options for ${name}`).click();
   await c.getByRole('button', { name: 'Edit', exact: true }).click();
   const d = dialog(page);
-  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
   const important = d.getByRole('switch', { name: 'Important' });
   if (on) await important.check();
   else await important.uncheck();

@@ -39,7 +39,7 @@ export async function creatorScreens(page: Page, path: (screen: string) => strin
   await d.getByRole('textbox', { name: 'Goal' }).fill('20');
   await page.screenshot({ path: path('3') });
   await d.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
   await page.screenshot({ path: path('4') });
   const size = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });

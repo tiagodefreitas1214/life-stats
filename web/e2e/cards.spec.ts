@@ -302,7 +302,7 @@ test('the longest name a metric may have, on the narrowest phone, front and back
   await d.getByRole('button', { name: `Create “${name}”` }).click();
   await d.getByRole('radio', { name: /^Yes or no/ }).check();
   for (let i = 0; i < 2; i++) await d.getByRole('button', { name: 'Next', exact: true }).click();
-  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await d.getByRole('button', { name: 'Create metric' }).click();
   await expect(d).toBeHidden();
 
   await openView(page, 'stats&range=month');

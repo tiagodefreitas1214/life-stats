@@ -44,7 +44,8 @@ const type = (text: string) => fireEvent.change(nameBox(), { target: { value: te
 /** The cards of the templates, as they read. */
 const cards = () => [...document.querySelectorAll('.cr-card')].map((c) => c.textContent);
 const heading = () => screen.getByRole('heading', { level: 2 }).textContent;
-const save = () => act(async () => press(t('common.save')));
+/** The main button of the last step: a new metric's, or an edit's. */
+const save = () => act(async () => press(new RegExp(`^(${t('editor.createMetric')}|${t('common.save')})$`)));
 const byName = async (name: string) => (await repo.getDefinitions()).metrics.find((d) => d.metric.name === name)!;
 const shownName = (id: string) => DEFS?.metrics.find((d) => d.metric.id === id)?.metric.name;
 
@@ -95,7 +96,7 @@ test('Choose fills every screen and opens screen 4; Save makes it in its groupâ€
   await act(() => openCreator());
   type('meditate');
   press('Meditation Minutes');
-  expect(heading()).toBe('Preview and save');
+  expect(heading()).toBe('Preview');
   for (const n of ['Step 1: Name', 'Step 2: Answer', 'Step 3: Goal'])
     expect((screen.getByRole('button', { name: n }) as HTMLButtonElement).disabled).toBe(false);
   const preview = within(screen.getByRole('region', { name: 'Preview' }));
@@ -155,7 +156,7 @@ test('a template already the userâ€™s is offered back: Open opens its editor', a
   type('sleep');
   expect(cards()).toEqual(['Sleep Already yours: open it']);
   await act(async () => press('Sleep Already yours: open it'));
-  expect(heading()).toBe('Preview and save');
+  expect(heading()).toBe('Preview');
 });
 
 test('a name the user changed stays theirs through a change of language and back; one left as it came follows it', async () => {

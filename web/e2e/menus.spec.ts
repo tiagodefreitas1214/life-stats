@@ -35,7 +35,7 @@ test.describe('a new database', () => {
   test.use({ demoDays: null });
   const save = async (page: Page) => {
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Create metric' }).click();
     await expect(dialog).toBeHidden();
   };
 
@@ -94,7 +94,7 @@ test('made from the Log, from Settings and from a category’s menu, with each a
     Category: async () => (await categoryMenu(page, 'Mood')).getByRole('button', { name: 'New metric here' }).click(),
   };
   const made = async (name: string) => {
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Create metric' }).click();
     await expect(dialog).toBeHidden();
     if ((await selectedTab(page).getAttribute('id')) !== 'tab-today') {
       await page.locator('#tab-today').click();
@@ -113,7 +113,7 @@ test('made from the Log, from Settings and from a category’s menu, with each a
       await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
       await page.keyboard.press('Enter');
       await dialog.getByRole('radio', { name: new RegExp('^' + answer) }).check();
-      for (const screen of ['What do you want to achieve?', 'Preview and save']) {
+      for (const screen of ['What do you want to achieve?', 'Preview']) {
         await dialog.getByRole('button', { name: 'Next' }).click();
         await expect(dialog.getByRole('heading', { name: screen })).toBeVisible();
       }

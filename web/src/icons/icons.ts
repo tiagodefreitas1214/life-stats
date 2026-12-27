@@ -160,3 +160,29 @@ export function searchIcons(query: string): IconName[] {
   const all = words();
   return ICONS.filter((name) => typed.every((w) => all.get(name)!.includes(w)));
 }
+
+/** How many icons the creator shows before all of them. */
+export const LIKELY_ICONS = 8;
+
+/**
+ * The icons shown before all of them: the chosen one, then those whose words say what the metric's name says, first the
+ * ones named so, then the list's own order. A short word ("gym", "TV") has to be one of the icon's words as it is, so "de" or "the" finds none;
+ * a longer one also by how it starts: "reading" finds "read".
+ */
+export function likelyIcons(metric: string, chosen: string | null): IconName[] {
+  const typed = searchable(metric)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  const all = words();
+  const says = (text: string) => {
+    const said = searchable(text).split(', ');
+    const single = said.flatMap((s) => s.split(' ')).filter((w) => w.length > 3);
+    return typed.some((w) =>
+      w.length < 4 ? said.includes(w) : single.some((s) => s.startsWith(w) || w.startsWith(s)),
+    );
+  };
+  const first = isIcon(chosen) ? [chosen] : [];
+  const named = ICONS.filter((name) => says(iconLabel(name, 'en') + ', ' + iconLabel(name, 'es')));
+  const found = ICONS.filter((name) => says(all.get(name)!));
+  return [...new Set([...first, ...named, ...found, ...ICONS])].slice(0, LIKELY_ICONS);
+}

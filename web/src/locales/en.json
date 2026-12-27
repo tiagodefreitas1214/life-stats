@@ -1276,6 +1276,7 @@
     "close": "Close",
     "next": "Next",
     "create": "Create “{{name}}”",
+    "createMetric": "Create metric",
     "steps": "Steps",
     "step": {
       "1": "Name",
@@ -1288,7 +1289,7 @@
       "1": "What do you want to track?",
       "2": "How will you answer each day?",
       "3": "What do you want to achieve?",
-      "4": "Preview and save"
+      "4": "Preview"
     },
     "name": {
       "label": "Name",
@@ -1450,6 +1451,7 @@
     },
     "save": {
       "preview": "Preview",
+      "looks": "How it looks",
       "noPreview": "The preview shows once the answer's details fit.",
       "category": "Category",
       "newCategory": "New category…",
@@ -1457,14 +1459,14 @@
       "newCategoryHint": "It is made when you save the metric.",
       "newCategoryColor": "Colour of the new category",
       "icon": "Icon",
-      "iconHint": "Shown beside its name. Search in English or Spanish.",
+      "allIcons": "All the icons",
       "iconSearch": "Search icons",
       "iconSearchPlaceholder": "sleep, gym, money…",
       "noIcon": "No icon",
       "iconNone": "No icon for “{{q}}”. Try another word.",
       "color": "Colour",
       "categoryColor": "The category’s colour",
-      "more": "More",
+      "more": "Colour, first day and more",
       "betterLabel": "Which way is good",
       "better": {
         "higher": "Higher",
@@ -1479,7 +1481,7 @@
       "shortName": "Short name",
       "hint": "Description",
       "before": "Before saving",
-      "fix": "Fix on screen {{n}}",
+      "fix": "Fix in “{{step}}”",
       "important": "Important",
       "importantHint": "It comes first in its category on the Log, and first in the days to fill in.",
       "tooImportant_one": "You already have {{count}} important metric. If everything is important, nothing is.",
@@ -1491,7 +1493,7 @@
       "archiveUnsaved": "Discard and archive",
       "deleteUnsaved": "Discard and delete",
       "after": "Comes after",
-      "afterHint": "Once that one is answered on the Log, its card says \"Next\" with this one, which takes you here.",
+      "afterHint": "Once that one is answered on the Log, its card says “Next” with this one, which takes you here.",
       "afterNone": "Nothing: no cue",
       "afterArchived": "archived, so hidden",
       "afterDeleted": "deleted, so hidden"

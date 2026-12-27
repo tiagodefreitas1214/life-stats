@@ -69,7 +69,7 @@ test('"New category…" on screen 4 makes one with the metric; an empty one is d
   await expect(d.getByRole('textbox', { name: 'Name of the new category' })).toBeFocused();
   await d.getByRole('textbox', { name: 'Name of the new category' }).fill('Music');
   await d.getByRole('group', { name: 'Colour of the new category' }).getByRole('radio', { name: 'Pink' }).check();
-  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await d.getByRole('button', { name: 'Create metric' }).click();
   await expect(d).toBeHidden();
   const music = page.locator('#metrics .cat').filter({ has: page.getByText('Piano', { exact: true }) });
   await expect(music.locator('.cathead')).toContainText('Music');

@@ -4,14 +4,14 @@
 // whether it is the same unit written differently or one of another size; a stored level is retired rather than
 // removed; levels in another order, once something is logged, ask whether only their order on screen changes or their
 // ranking too.
-import { useContext, useId, useState, type ReactNode } from 'react';
+import { useId } from 'react';
 import { t } from '../i18n';
-import { UiIcon } from '../icons/UiIcon';
 import { LEVELS, MAX_DECIMALS, MAX_UNIT } from '../metrics/validate';
 import { newId } from '../model/ids';
 import { Button, IconButton } from '../parts/Button';
 import { Choice, Options } from '../parts/choices';
-import { Choice as ListChoice, Field, FieldProblems, inputId, NotesContext, TextBox, type Problems } from './fields';
+import { Choice as ListChoice, Field, FieldProblems, inputId, TextBox, type Problems } from './fields';
+import { Fold } from './Fold';
 import {
   blankDay,
   controlQuestion,
@@ -33,7 +33,7 @@ interface DetailsProps {
 
 export function AnswerDetails(props: DetailsProps) {
   return (
-    <section className="surface cr-details" aria-label={t('editor.answer.details')}>
+    <section className="surface cr-details is-chosen" aria-label={t('editor.answer.details')}>
       {props.form.answer === 'bool' ? <YesNoDetails {...props} /> : null}
       {props.form.answer === 'number' ? <AmountDetails {...props} /> : null}
       {props.form.answer === 'scale' ? <RatingDetails {...props} /> : null}
@@ -85,35 +85,6 @@ function UnitQuestion({ form, edit }: DetailsProps) {
       onChange={(unit) => edit.choose({ unit })}
     />
   );
-}
-
-/**
- * "Limits and step": what most metrics never change, behind a button. It opens by itself while something in it is wrong
- * or the edit does something there, and then stays open: what is being fixed never closes under the user.
- */
-function Limits({ fields, label, children, problems }: LimitsProps) {
-  const notes = useContext(NotesContext);
-  const wrong = fields.some((f) => problems.get(f)?.length);
-  const [open, setOpen] = useState(() => fields.some((f) => notes.get(f)?.length));
-  const id = useId();
-  if (wrong && !open) setOpen(true);
-  return (
-    <>
-      <Button kind="text" className="cr-limits" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        {label}
-        <UiIcon name="chevron-down" />
-      </Button>
-      <div id={id} className="cr-limits-body" hidden={!open}>
-        {children}
-      </div>
-    </>
-  );
-}
-interface LimitsProps extends Pick<DetailsProps, 'problems'> {
-  /** The fields in it. */
-  fields: readonly string[];
-  label: string;
-  children: ReactNode;
 }
 
 /**
@@ -229,7 +200,7 @@ function AmountDetails(props: DetailsProps) {
           />
         </Field>
       ) : null}
-      <Limits
+      <Fold
         fields={['min', 'max', 'amountStep', 'control']}
         label={t(form.plusOne ? 'editor.answer.limitsOnly' : 'editor.answer.limits')}
         problems={problems}
@@ -268,7 +239,7 @@ function AmountDetails(props: DetailsProps) {
           </Field>
         )}
         <ControlQuestion {...props} />
-      </Limits>
+      </Fold>
     </>
   );
 }
@@ -291,7 +262,7 @@ function RatingDetails(props: DetailsProps) {
   return (
     <>
       <p className="cr-range">{t('editor.answer.range', { low, high, step: step.trim() || '1' })}</p>
-      <Limits
+      <Fold
         fields={['low', 'high', 'step', 'control', 'lowLabel', 'highLabel']}
         label={t('editor.answer.limits')}
         problems={problems}
@@ -317,7 +288,7 @@ function RatingDetails(props: DetailsProps) {
             </Field>
           ))}
         </div>
-      </Limits>
+      </Fold>
     </>
   );
 }

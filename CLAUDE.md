@@ -265,9 +265,10 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     ways; each box keeps what was typed for each thing it can mean (`Memory`); a goal no card can say, only from a file, stays as it came (`unsaid`); `goalForm.test.ts`
     makes again every goal session 3a's creator could make (`testing/goals-session-3a.json`), and `GoalScreen.test.tsx` each shape of them by pressing;
     under it, "How it will look on your Log", `goalLook.ts`: the Log's own ring and line (`rowLine`, `RowDrawing`) on a made-up day, never the user's; "What if you log nothing one day?" is one
-    group of choices, `BlankDayField` in `SaveScreen.tsx`, whose start follows the answer and the goal until the user picks one,
+    group of choices, `BlankDayCard.tsx`, whose start follows the answer and the goal until the user picks one,
     `blankPicked`, its words in `blankWords.ts`; `preview.ts` runs the repository's own planner on the draft, so each issue shows at its
-    field, and gives the preview's Stats line; editing opens on screen 4, and `effects.ts`
+    field, and gives the preview's Stats line; screen 4, `SaveScreen.tsx`, is a card for each thing, its row on the made-up day (`onMadeUpDay`) for a new
+    metric with a goal, and what most never need behind "Colour, first day and more" (`MoreFields.tsx`, in `Fold.tsx`, which opens by itself on a mistake); editing opens on screen 4, and `effects.ts`
     says before saving what the edit changes, with counts from the log, each sentence under its field and again
     above Save, and `goalPreview.ts` judges the past again with a goal set since the start or levels ranked again
     (the streaks, the periods met and the records that change, through `metricRows`' own source of days);
@@ -286,7 +287,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     one field that searches the templates and names the metric, `NameScreen.tsx`: cards pressed whole, what is already the
     user's first (opened, or brought back), then the templates by group: one fills the form,
     `formOfTemplate`, and opens screen 4; screen 2 has the four answers' cards, `AnswerScreen.tsx`, the chosen one's details in one card,
-    `AnswerDetails.tsx`, whose “Limits and step” opens by itself on a mistake, and the Log's own row to try, `TryRow.tsx`, which screen 4 has too; the form follows a template's words while each box reads as them in the
+    `AnswerDetails.tsx`, whose “Limits and step” is a `Fold.tsx` too, and the Log's own row to try, `TryRow.tsx`, which screen 4 has too; the form follows a template's words while each box reads as them in the
     page's language, `followsTemplate`), `stats/` (`StatsView.tsx` keeps all under the main chart while only its metric or grouping changes, `Basis`;
     step R.5b: `RangeBar.tsx`, the ranges, their arrows and "Group by"; `DatesWindow.tsx`, two dates on one calendar, in boxes or from an event, on `twoDates.ts`, where nothing swaps and nothing changes until "See N days"; `range.ts`: the days of a
     week, a month, 3 or 6 months, a year from January to December (`isYear`: all time too, while it lies in one; an old address with 12 months opens it, `yearOfTwelve`), all time or two dates, never before the data starts or after today, which arrows follow the
@@ -343,7 +344,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `LICENSE` (also in `web/public/third-party-notices.txt`, which ships in `web/dist`; `icons.test.ts` checks both),
     `icons.ts` (the offered list in screen 4's order, each file read once, the search in both languages) and
     `Icon.tsx` (drawn inline in `currentColor`, hidden from screen readers beside the name; a name it doesn't offer
-    draws nothing); screen 4's field is `editor/IconField.tsx`. `model/`: the data model, schema version 4 (ADR
+    draws nothing); screen 4's field is `editor/IconField.tsx`: eight in view (`likelyIcons`), and the arrow opens all of them with the search. `model/`: the data model, schema version 4 (ADR
     0013, 0015, 0018, 0021: "Other" is a row, key 'other', with a derived id, one live per profile; a metric in it keeps
     `category_id` null; every new database gets it), with `checkModel` (`check.ts`) for every rule SQL doesn't enforce, each metric's definition through
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).

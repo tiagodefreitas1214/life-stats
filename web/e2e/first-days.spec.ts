@@ -20,7 +20,7 @@ const WORDS = {
     goal: 'Step 3: Goal',
     reach: /^Get to/,
     toSave: 'Step 4: Save',
-    save: 'Save',
+    save: 'Create metric',
     start: 'Log one thing to start',
     help: 'Tap when you did it. A day you don’t tap counts as no.',
     nothing: 'Nothing logged yet.',
@@ -35,7 +35,7 @@ const WORDS = {
     goal: 'Paso 3: Objetivo',
     reach: /^Llegar a/,
     toSave: 'Paso 4: Guardar',
-    save: 'Guardar',
+    save: 'Crear métrica',
     start: 'Registra algo para empezar',
     help: 'Toca cuando lo hayas hecho. Un día sin tocar cuenta como no.',
     nothing: 'Aún no hay nada registrado.',
@@ -132,7 +132,7 @@ for (const { when, day, next } of STARTS)
 test('the only metric archived: the Log says so, and leads to where it comes back', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Reading', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create metric' }).click();
   await row(page).getByLabel('Options for Reading').click();
   await row(page).getByRole('button', { name: 'Archive' }).click();
   const nothing = page.locator('#log-nothing');

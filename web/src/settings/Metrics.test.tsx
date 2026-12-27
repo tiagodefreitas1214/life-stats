@@ -78,7 +78,7 @@ test('Edit opens the editor of that metric', async () => {
   );
   await act(async () => fireEvent.click(within(row('coffee')).getByRole('button', { name: 'Edit Coffee' })));
   const dialog = within(screen.getByRole('dialog'));
-  expect(dialog.getByRole('heading', { level: 2 }).textContent).toBe('Preview and save');
+  expect(dialog.getByRole('heading', { level: 2 }).textContent).toBe('Preview');
   dialog.getByRole('button', { name: 'Step 1: Name' }).click();
   await act(async () => {});
   expect((dialog.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('Coffee');

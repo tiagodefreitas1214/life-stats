@@ -157,7 +157,7 @@ test.each(['a metric of your own', 'a template of another group'])(
     // It can still be changed before saving.
     const list = dialog.getByRole('combobox', { name: 'Category' }) as HTMLSelectElement;
     expect(list.selectedOptions[0]!.textContent).toBe('Mood');
-    await act(async () => fireEvent.click(dialog.getByRole('button', { name: 'Save' })));
+    await act(async () => fireEvent.click(dialog.getByRole('button', { name: 'Create metric' })));
     const made = (await repo.getDefinitions()).metrics.at(-1)!;
     expect(made.metric).toMatchObject({
       name: kind.startsWith('a template') ? 'Exercise' : 'Juggling',

@@ -380,7 +380,7 @@ function Creator({
       <NotesContext.Provider value={notes}>
         {/* Each step starts from its top. */}
         <div className="cr-body ed-body" key={screen}>
-          <h2 id="ed-heading" tabIndex={-1} ref={heading}>
+          <h2 id="ed-heading" tabIndex={-1} ref={heading} className={screen === 4 ? 'is-quiet' : undefined}>
             {t('editor.title.' + screen)}
           </h2>
           {screen === 1 ? (
@@ -439,7 +439,7 @@ function Creator({
           </Button>
         ) : (
           <Button kind="main" saving={saving} onClick={() => void save()}>
-            {saving ? t('common.saving') : t('common.save')}
+            {saving ? t('common.saving') : t(before ? 'common.save' : 'editor.createMetric')}
           </Button>
         )}
       </div>

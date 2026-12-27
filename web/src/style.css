@@ -5645,17 +5645,27 @@ details:not([open])::details-content {
 .cr-drawing .ring {
   stroke: var(--main);
 }
+/* A card of what is asked; the one of a card chosen above it has its outline. */
 .surface.cr-details {
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 18px;
-  border-color: var(--main);
   border-radius: 24px;
+}
+.surface.cr-details.is-chosen {
+  border-color: var(--main);
 }
 .cr-details h3 {
   color: var(--text);
   font-size: calc(14px * var(--text-scale));
+}
+.cr-details > h3 {
+  font-size: calc(16px * var(--text-scale));
+}
+/* Here the page's colour is flat, so the main colour reads on it as on a card. */
+.creator .btn-text {
+  color: var(--main);
 }
 .cr-details > .btn-text {
   align-self: flex-start;
@@ -5679,6 +5689,7 @@ details:not([open])::details-content {
   min-width: 0;
 }
 .cr-limits {
+  align-self: flex-start;
   margin: -4px 0 -4px -16px;
 }
 .cr-limits .ui-icon {
@@ -5824,6 +5835,138 @@ details:not([open])::details-content {
     width: calc(24px + 18px * var(--text-scale));
     padding: 0 12px;
   }
+}
+/* The step Save. Its heading says only that the row under it is the metric. */
+.cr-body h2.is-quiet {
+  margin-bottom: -8px;
+  color: var(--quiet);
+  font-weight: 600;
+  font-size: calc(14px * var(--text-scale));
+}
+.cr-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cr-preview > .hint {
+  margin: 0;
+  padding-inline: 4px;
+}
+.cr-blank {
+  gap: 10px;
+}
+.cr-blank p {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale));
+}
+/* A switch in a card: its words, with their line under them, and the switch at the end. */
+.cr-details .ed-switch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 14px;
+}
+.cr-details .ed-switch-line {
+  display: contents;
+}
+.cr-details .ed-switch-line .switch {
+  grid-area: 1 / 2 / span 2;
+}
+.cr-details .ed-switch-line label {
+  grid-column: 1;
+  padding-block: 0 2px;
+}
+.cr-details .ed-switch > :not(.ed-switch-line) {
+  grid-column: 1;
+}
+/* The icons: a tile each, eight in view and an arrow, or a search over all of them. */
+.cr-details fieldset.ed-field > legend {
+  margin-bottom: 8px;
+}
+.cr-icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cr-icon-row input[type='search'] {
+  flex: 1;
+  min-width: 0;
+}
+.cr-icon,
+.cr-icon-row .cr-icon-all {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--control);
+  cursor: pointer;
+}
+.cr-icon input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.cr-icon .icon {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  color: var(--text);
+}
+.cr-icon:has(:checked) {
+  background: var(--main-soft);
+  box-shadow: inset 0 0 0 2px var(--main);
+}
+.cr-icon:has(:focus-visible) {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+.cr-icon.is-none {
+  width: auto;
+  padding-inline: 12px;
+  font-weight: 600;
+  font-size: calc(13px * var(--text-scale));
+}
+.cr-icon-all .ui-icon {
+  transition: rotate 0.2s var(--ease);
+}
+.cr-icon-all[aria-expanded='true'] .ui-icon {
+  rotate: 180deg;
+}
+.cr-icon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 268px;
+  margin: 0 -4px;
+  padding: 4px;
+  overflow-y: auto;
+}
+/* A category made with the metric: its name and colour, apart from the metric's own. */
+.cr-details .ed-newcat {
+  margin-top: 0;
+  padding: 14px;
+  border-radius: 16px;
+}
+.cr-before ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cr-blocker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  color: var(--far);
 }
 /* How the goal will look on the Log: its ring and its line, on a made-up day. */
 .cr-look {
@@ -6001,24 +6144,9 @@ input.text.ed-num {
   flex-direction: column;
   gap: 2px;
 }
-.ed-body input[type='radio'] {
+.ed-radio input[type='radio'] {
   margin: 3px 0 0;
   accent-color: var(--main);
-}
-/* What a day with nothing logged is: a question with a heading of its own, and a line between it and the fields. */
-.ed-blank {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--edge);
-}
-.ed-blank h3 {
-  font-size: calc(17px * var(--text-scale));
-}
-.ed-blank p {
-  margin: 0;
-  font-size: calc(13px * var(--text-scale));
 }
 .ed-switch-line {
   display: flex;
@@ -6030,69 +6158,11 @@ input.text.ed-num {
   font-weight: 600;
   cursor: pointer;
 }
-.ed-more[open] {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
 .ed-inline {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-}
-/* Screen 4's icons: a grid of native radio buttons, each shown as its picture; the dot itself is hidden but keeps the
-   focus and the arrow keys, and the tile shows both. */
-.ed-icons {
-  align-self: stretch;
-}
-.ed-iconsearch {
-  width: min(100%, 320px);
-}
-.ed-icongrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 6px;
-  align-self: stretch;
-  max-height: 212px;
-  overflow-y: auto;
-  padding: 2px;
-}
-.ed-icon {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-field);
-  background: var(--control);
-  cursor: pointer;
-}
-.ed-icon.none {
-  grid-column: span 2;
-  padding: 0 8px;
-}
-.ed-body .ed-icon input[type='radio'] {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.ed-icon .icon {
-  color: var(--text);
-  width: 22px;
-  height: 22px;
-  margin: 0;
-}
-.ed-icon:has(input:checked) {
-  border-color: var(--main);
-  box-shadow: inset 0 0 0 1px var(--main);
-}
-.ed-icon:has(input:focus-visible) {
-  outline: 2px solid var(--main);
-  outline-offset: 2px;
 }
 /* Screen 4's colours: native radio buttons shown as swatches, as the icons are. */
 .ed-colors {
@@ -6162,33 +6232,6 @@ input.text.ed-num {
 }
 .ed-levelrow input.text + input.text {
   grid-row: 2;
-}
-.ed-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.ed-statsline {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ed-more summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.ed-before ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ed-blocker {
-  color: var(--far);
-}
-.ed-blocker button {
-  margin-left: 8px;
 }
 /* The Settings list of metrics. */
 .metriclist li {
@@ -6570,15 +6613,6 @@ form.ed-body .del-actions {
   vertical-align: middle;
   white-space: nowrap;
 }
-/* Screen 4's last row when editing (step 5.14a): Archive and Delete, apart from Save, after a rule. */
-.ed-lifecycle {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--edge);
-}
-
 /* An important metric's mark (step 5.10): the pin and the word, outlined in the accent, so it reads apart from
    "Archived"; on a card it sits beside the name, and goes under it when the name is long. */
 .importantmark {

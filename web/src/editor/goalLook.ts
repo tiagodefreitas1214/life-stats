@@ -21,13 +21,26 @@ interface Now {
   levels: readonly MetricLevelRow[];
 }
 
+/** A metric on the made-up day: what it measures now, as if it always had, and the days around that one. */
+export interface OnMadeUpDay {
+  def: MetricDef;
+  day: Day;
+  log: ReadonlyMap<Day, DayLog>;
+}
+
 /** The ring and the line of a metric's goal on the made-up day; null while it has no goal. */
 export function goalLook(def: MetricDef, today: Day): RowLine | null {
+  const made = onMadeUpDay(def, today);
+  return made && rowLine(made.def, made.day, undefined, logSource(made.log, made.day));
+}
+
+/** The metric on that day; null while it has no goal. */
+export function onMadeUpDay(def: MetricDef, today: Day): OnMadeUpDay | null {
   const now = nowOf(def);
   if (!now) return null;
   const { day, from, log } = madeUp(now, today);
   const since = <R extends { valid_from: Day }>(row: R): R => ({ ...row, valid_from: from });
-  const made: MetricDef = {
+  const made = {
     ...def,
     versions: [since(now.version)],
     goals: [since(now.goal)],
@@ -35,7 +48,7 @@ export function goalLook(def: MetricDef, today: Day): RowLine | null {
     pauses: [],
     chains: [],
   };
-  return rowLine(made, day, undefined, logSource(log, day));
+  return { def: made, day, log };
 }
 
 function nowOf(def: MetricDef): Now | null {

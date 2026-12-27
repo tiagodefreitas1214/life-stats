@@ -1,54 +1,30 @@
-// Screen 4: the preview and the last fields. The Log's own card for the metric as it would be saved, its line of
-// Stats in words, and what is already filled in: required, what a day with nothing logged shows, "Important", the
-// category, the icon and the colour; under
-// "More", which way is good, average or total, the first day, a short name, a description and the metric it comes
-// after ("After…", step 5.12). Editing, it asks from
-// when a change that starts from a day applies, and lists what the edit will do. Then what is still in the way, and
-// Save (in the dialog's footer); editing a metric in use, "Archive this metric" and "Delete this metric" last.
-import type { CSSProperties } from 'react';
+// The step Save: the Log's own row for the metric as it would be saved, on a made-up day when it has a goal, and its line
+// of Stats in words; then what is already filled in, each thing in a card: a day with nothing logged, the category and
+// the icon, "Important", and what most metrics never need behind "Colour, first day and more". Editing, until the card
+// that edits (S3b.9b), it asks from when a change that starts from a day applies, and lists what the edit will do.
 import { colorVar, isColor } from '../colors';
-import { CatDot } from '../components/CatDot';
-import { ColorChoice } from '../components/ColorChoice';
-import {
-  activeGroups,
-  categoryColor,
-  categoryLabel,
-  DEFS,
-  isArchived,
-  isOther,
-  nextCategoryColor,
-  nextSlotColor,
-  ownLabel,
-} from '../data';
-import { Named } from '../components/Named';
-import { Summary } from '../components/Summary';
+import { categoryColor, DEFS, isArchived, nextSlotColor } from '../data';
 import { t } from '../i18n';
-import { UiIcon } from '../icons/UiIcon';
-import { isImportant, noneLevelOn, type MetricDef } from '../metrics/defs';
 import { addDays } from '../metrics/calendar';
+import { isImportant, type MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
-import { MAX_NAME } from '../metrics/validate';
-import { newId } from '../model/ids';
-import { Options } from '../parts/choices';
+import { Button } from '../parts/Button';
 import { DateBox } from '../parts/DateField';
 import { isDay } from '../parts/readDate';
-import { Option, Select } from '../parts/Select';
-import { MetricGroup } from '../stats/MetricPick';
-import { daysInclusive } from '../util';
-import { Choice, Field, FieldProblems, inputId, NO_PROBLEMS, SwitchField, TextBox } from './fields';
-import { countsAs } from './blankWords';
-import { blankChoices, blankDay, isBlankDayChosen, liveLevels, type Form } from './form';
+import { BlankDayCard } from './BlankDayCard';
+import { CategoryField } from './CategoryField';
 import type { FieldLine } from './entries';
+import { FieldProblems, inputId, NO_PROBLEMS, SwitchField } from './fields';
+import { Fold } from './Fold';
+import type { Form } from './form';
+import { onMadeUpDay } from './goalLook';
 import { sideWords, type GoalPreview } from './goalPreview';
 import { Words } from './History';
-import { ColorField } from './ColorField';
 import { IconField } from './IconField';
+import { MORE_FIELDS, MoreFields } from './MoreFields';
 import { goalLine, statsLine } from './preview';
 import type { ScreenProps } from './screen';
 import { TryRow } from './TryRow';
-
-/** The colour of a category's dot in a list. */
-const dotVars = (color: string) => ({ '--cat': color }) as CSSProperties;
 
 /** Something still in the way of saving, in words, and the screen to fix it on. */
 export interface Blocker {
@@ -90,136 +66,55 @@ export function SaveScreen(props: SaveProps) {
   const made = form.newCategory && form.categoryId === form.newCategory.id ? form.newCategory : null;
   // A category not saved yet has no place in the store: its own colour, or the one its place will give it.
   const madeColor = made ? (isColor(made.color) ? colorVar(made.color) : nextSlotColor()) : null;
-  const ofCategory = madeColor ?? categoryColor(form.categoryId);
   return (
     <>
-      <section className="ed-preview" aria-label={t('editor.save.preview')}>
-        {def ? (
-          <TryRow
-            def={def}
-            today={today}
-            log={log}
-            color={madeColor && !isColor(def.metric.color) ? madeColor : undefined}
-          />
-        ) : (
-          <div className="hint">{t('editor.save.noPreview')}</div>
-        )}
-        {def ? (
-          <div className="ed-statsline">
-            <div>{statsLine(def, log, today)}</div>
-            <div className="hint">{goalLine(def, today)}</div>
-          </div>
-        ) : null}
-      </section>
+      <Preview
+        def={def}
+        today={today}
+        log={log}
+        isNew={!edit}
+        color={madeColor && def && !isColor(def.metric.color) ? madeColor : undefined}
+      />
       {edit ? <Changes {...props} /> : null}
       {edit && props.dated ? <FromField {...props} /> : null}
 
-      <BlankDayField {...props} />
-      <SwitchField
-        field="important"
-        on={form.important}
-        label={t('editor.save.important')}
-        hint={<ImportantHint form={form} self={props.self} />}
-        onChange={(important) => change({ important })}
-      />
-
-      <CategoryField form={form} change={change} problems={problems} />
-      <IconField value={form.icon} onChange={(icon) => change({ icon })} problems={problems} />
-      <ColorField
-        value={form.color}
-        onChange={(color) => change({ color })}
-        categoryColor={ofCategory}
-        problems={problems}
-      />
-
-      <details className="ed-more">
-        <Summary>{t('editor.save.more')}</Summary>
-        <fieldset className="ed-field">
-          <legend>{t('editor.save.betterLabel')}</legend>
-          <div className="ed-inline">
-            {(['higher', 'lower', 'neither'] as const).map((b) => (
-              <label key={b} className="ed-radio">
-                <input
-                  type="radio"
-                  name="ed-better"
-                  checked={form.better === b}
-                  onChange={() => change({ better: b })}
-                />
-                <span>{t('editor.save.better.' + b)}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        {form.answer === 'number' ? (
-          <Field field="summary" label={t('editor.save.summary')} problems={problems}>
-            <Choice
-              field="summary"
-              value={form.summary}
-              options={[
-                { value: 'average', label: t('editor.save.summary_average') },
-                { value: 'total', label: t('editor.save.summary_total') },
-              ]}
-              onChange={(summary) => change({ summary })}
-            />
-          </Field>
-        ) : null}
-        <Field
-          field="firstDay"
-          label={t('editor.save.firstDay')}
-          // What was typed and isn't a date is said by the box itself.
-          problems={isDay(form.firstDay) ? problems : NO_PROBLEMS}
-          hint={t('editor.save.firstDayHint')}
-        >
-          <DateBox
-            id={inputId('firstDay')}
-            label={t('editor.save.firstDay')}
-            value={form.firstDay}
-            today={today}
-            max={today}
-            // A metric always has a first day: emptied, the box keeps the one it had.
-            onChange={(firstDay) => firstDay && change({ firstDay })}
-          />
-        </Field>
-        <div className="formrow">
-          <Field field="shortName" label={t('editor.save.shortName')} problems={problems}>
-            <TextBox
-              field="shortName"
-              value={form.shortName}
-              onChange={(shortName) => change({ shortName })}
-              problems={problems}
-              userText
-              maxLength={20}
-              placeholder={t('editor.answer.optional')}
-            />
-          </Field>
-          <Field field="hint" label={t('editor.save.hint')} problems={problems} className="grow">
-            <TextBox
-              field="hint"
-              value={form.hint}
-              onChange={(hint) => change({ hint })}
-              problems={problems}
-              userText
-              maxLength={MAX_NAME * 2}
-              placeholder={t('editor.answer.optional')}
-            />
-          </Field>
-        </div>
-        <AfterField form={form} change={change} problems={problems} self={props.self} />
-      </details>
+      <BlankDayCard {...props} />
+      <section className="surface cr-details" aria-labelledby="cr-looks">
+        <h3 id="cr-looks">{t('editor.save.looks')}</h3>
+        <CategoryField form={form} change={change} problems={problems} />
+        <IconField name={form.name} value={form.icon} onChange={(icon) => change({ icon })} problems={problems} />
+      </section>
+      <section className="surface cr-details" aria-label={t('editor.save.important')}>
+        <SwitchField
+          field="important"
+          on={form.important}
+          label={t('editor.save.important')}
+          hint={<ImportantHint form={form} self={props.self} />}
+          onChange={(important) => change({ important })}
+        />
+      </section>
+      <Fold fields={MORE_FIELDS} label={t('editor.save.more')} problems={problems} card>
+        <MoreFields
+          form={form}
+          change={change}
+          problems={problems}
+          today={today}
+          ofCategory={madeColor ?? categoryColor(form.categoryId)}
+          self={props.self}
+        />
+      </Fold>
 
       {blockers.length || warnings.length ? (
-        <section className="ed-before" aria-labelledby="ed-before-head">
-          <div className="eyebrow" id="ed-before-head">
-            {t('editor.save.before')}
-          </div>
+        <section className="surface cr-details cr-before" aria-labelledby="cr-before">
+          <h3 id="cr-before">{t('editor.save.before')}</h3>
           <ul>
             {blockers.map((b) => (
-              <li key={b.screen + b.text} className="ed-blocker">
+              <li key={b.screen + b.text} className="cr-blocker">
                 <span>{b.text}</span>
                 {b.screen === 4 ? null : (
-                  <button className="textbtn" type="button" onClick={() => onGo(b.screen)}>
-                    {t('editor.save.fix', { n: b.screen })}
-                  </button>
+                  <Button onClick={() => onGo(b.screen)}>
+                    {t('editor.save.fix', { step: t('editor.step.' + b.screen) })}
+                  </Button>
                 )}
               </li>
             ))}
@@ -231,16 +126,47 @@ export function SaveScreen(props: SaveProps) {
       ) : null}
       <FieldProblems field="save" problems={problems} />
       {props.onLifecycle ? (
-        <div className="ed-field ed-lifecycle">
-          <button className="textbtn" type="button" onClick={() => props.onLifecycle!('archive')}>
-            {t('editor.save.archiveThis')}
-          </button>
-          <button className="textbtn danger" type="button" onClick={() => props.onLifecycle!('delete')}>
+        <div className="cr-question-ways">
+          <Button onClick={() => props.onLifecycle!('archive')}>{t('editor.save.archiveThis')}</Button>
+          <Button kind="danger" onClick={() => props.onLifecycle!('delete')}>
             {t('editor.save.deleteThis')}
-          </button>
+          </Button>
         </div>
       ) : null}
     </>
+  );
+}
+
+interface PreviewProps {
+  def: MetricDef | null;
+  today: string;
+  log: MetricLog;
+  isNew: boolean;
+  color: string | undefined;
+}
+
+/**
+ * The metric's row, to press and move, and its line of Stats. A new one with a goal is on the made-up day of the step
+ * Goal, still to answer, so the ring shows what it is for; one being edited is on today, with its own days.
+ */
+function Preview({ def, today, log, isNew, color }: PreviewProps) {
+  if (!def)
+    return (
+      <section className="cr-preview" aria-label={t('editor.save.preview')}>
+        <p className="hint">{t('editor.save.noPreview')}</p>
+      </section>
+    );
+  const made = isNew ? onMadeUpDay(def, today) : null;
+  const row = made
+    ? { def: made.def, today: made.day, log: new Map([...made.log].filter(([day]) => day !== made.day)) }
+    : { def, today, log };
+  return (
+    <section className="cr-preview" aria-label={t('editor.save.preview')}>
+      <TryRow {...row} color={color} />
+      <p className="hint">
+        {statsLine(def, log, today)} · {goalLine(def, today)}
+      </p>
+    </section>
   );
 }
 
@@ -346,48 +272,6 @@ function Changes({ today, edit, lines, effects, changed, goal }: SaveProps) {
   );
 }
 
-/**
- * What a day with nothing logged is, asked as one question: what the answer offers, each with what it means. Under them,
- * why it came chosen with "none at all", and how many past days a required metric that starts earlier asks for.
- */
-function BlankDayField({ form, change, problems, def, today, edit }: SaveProps) {
-  const day = blankDay(form);
-  // The first level is the one with the lowest score, wherever it stands on screen; its name is the user's.
-  const level = form.answer === 'level' ? ((def && noneLevelOn(def, today)) ?? liveLevels(form)[0])?.name : undefined;
-  const words = () => (level ? t('blankDay.quoted', { name: level }) : form.answer === 'bool' ? t('blankDay.no') : '0');
-  const as = def ? countsAs(def, today) : words();
-  const past = day === 'required' && !edit && isDay(form.firstDay) ? daysInclusive(form.firstDay, today) - 1 : 0;
-  const chosen = isBlankDayChosen(form);
-  return (
-    <section className="ed-blank">
-      <h3 id="ed-blank-title">{t('blankDay.title')}</h3>
-      <Options
-        labelledBy="ed-blank-title"
-        describedBy={chosen ? 'ed-blank-why' : undefined}
-        value={day}
-        onChange={(blankPicked) => change({ blankPicked })}
-        options={blankChoices(form).map((value) => ({
-          value,
-          name: (
-            <Named text={t('blankDay.option.' + value, { as })} names={level && value === 'default' ? [level] : []} />
-          ),
-          line: t('blankDay.line.' + value),
-        }))}
-      />
-      {chosen ? (
-        <p id="ed-blank-why">
-          <b>{t('blankDay.chosen')}</b> {t('blankDay.chosenWhy')}
-        </p>
-      ) : null}
-      {past > 0 ? <p>{t('blankDay.asksPast', { count: past })}</p> : null}
-      <FieldProblems field="blankDay" problems={problems} />
-    </section>
-  );
-}
-
-/** The choice for a category made here: not a category's id. */
-const NEW = 'new-category';
-
 /** What "Important" does; from the sixth important metric, a word against making everything important (it never
  * blocks the save). */
 function ImportantHint({ form, self }: { form: Form; self: string | null }) {
@@ -408,122 +292,6 @@ const TOO_MANY_IMPORTANT = 5;
 /** How many metrics other than `self` are important and still asked for (not archived). */
 const importantOthers = (self: string | null): number =>
   (DEFS?.metrics ?? []).filter((d) => d.metric.id !== self && isImportant(d) && !isArchived(d)).length;
-
-/**
- * The category: each live one in use in its order, "Other" where it was put (a metric in it has none), then "New category…",
- * which shows a name box and a colour. That category is saved with the metric, so cancelling leaves none behind.
- */
-function CategoryField({ form, change, problems }: Pick<ScreenProps, 'form' | 'change' | 'problems'>) {
-  // An archived category only for the metric already in it (an archived one, being edited).
-  const categories = DEFS?.categories.filter((c) => c.archived_at === null || c.id === form.categoryId) ?? [];
-  const made = form.newCategory && form.categoryId === form.newCategory.id ? form.newCategory : null;
-  // A template's group not among the categories yet (step 5.13a): offered by its name, made with the metric.
-  const group = form.newCategory?.key ? form.newCategory : null;
-  const pick = (value: string) => {
-    if (value !== NEW) return change({ categoryId: value || null });
-    const next =
-      form.newCategory && !form.newCategory.key
-        ? form.newCategory
-        : { id: newId(), name: '', color: nextCategoryColor() };
-    change({ categoryId: next.id, newCategory: next });
-    requestAnimationFrame(() => document.getElementById(inputId('new_category'))?.focus());
-  };
-  const edit = (p: Partial<NonNullable<typeof made>>) => change({ newCategory: { ...made!, ...p } });
-  return (
-    <>
-      <Field field="categoryId" label={t('editor.save.category')} problems={problems}>
-        <Select id={inputId('categoryId')} value={made && !made.key ? NEW : (form.categoryId ?? '')} onChange={pick}>
-          {categories.map((c) => (
-            <Option
-              key={c.id}
-              value={isOther(c) ? '' : c.id}
-              text={categoryLabel(c)}
-              mark={<CatDot />}
-              style={dotVars(categoryColor(c.id))}
-              userText={ownLabel(c)}
-            />
-          ))}
-          {categories.some(isOther) ? null : <Option value="" text={t('common.other')} />}
-          {group ? (
-            <Option
-              value={group.id}
-              text={categoryLabel({ ...group, key: group.key ?? null })}
-              mark={<CatDot />}
-              style={dotVars(isColor(group.color) ? colorVar(group.color) : nextSlotColor())}
-            />
-          ) : null}
-          <Option value={NEW} text={t('editor.save.newCategory')} mark={<UiIcon name="plus" />} />
-        </Select>
-      </Field>
-      {made && !made.key ? (
-        <div className="ed-newcat">
-          <Field
-            field="new_category"
-            label={t('editor.save.newCategoryName')}
-            hint={t('editor.save.newCategoryHint')}
-            problems={problems}
-          >
-            <TextBox
-              field="new_category"
-              value={made.name}
-              maxLength={MAX_NAME}
-              userText
-              problems={problems}
-              onChange={(name) => edit({ name })}
-            />
-          </Field>
-          <ColorChoice
-            name="ed-newcat-color"
-            legend={t('editor.save.newCategoryColor')}
-            value={made.color}
-            onChange={(color) => edit({ color })}
-            none={{ label: t('settings.categories.autoColor'), color: nextSlotColor() }}
-          />
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-/**
- * "After…": the metric this one comes after, so once that one is answered on the Log its card says "Next: this one".
- * Any other metric in use, in the Log's order; the one it comes after now stays offered while archived or deleted
- * (its chain is only hidden then), marked so.
- */
-function AfterField({
-  form,
-  change,
-  problems,
-  self,
-}: Pick<ScreenProps, 'form' | 'change' | 'problems'> & { self: string | null }) {
-  const groups = activeGroups()
-    .map((g) => ({ ...g, metrics: g.metrics.filter((d) => d.metric.id !== self) }))
-    .filter((g) => g.metrics.length);
-  const current = form.after;
-  const hidden =
-    current && !groups.some((g) => g.metrics.some((d) => d.metric.id === current))
-      ? (DEFS?.metrics.find((d) => d.metric.id === current) ??
-        DEFS?.deleted.find((d) => d.def.metric.id === current)?.def)
-      : undefined;
-  const mark = (d: MetricDef) =>
-    d.metric.deleted_at !== null ? t('editor.save.afterDeleted') : isArchived(d) ? t('editor.save.afterArchived') : '';
-  return (
-    <Field field="after" label={t('editor.save.after')} problems={problems} hint={t('editor.save.afterHint')}>
-      <Select
-        id={inputId('after')}
-        value={current ?? ''}
-        onChange={(v) => change({ after: v || null })}
-        quiet={!current}
-      >
-        <Option value="" text={t('editor.save.afterNone')} />
-        {groups.map((g) => (
-          <MetricGroup key={g.cat.key} label={g.cat.label} metrics={g.metrics} />
-        ))}
-        {hidden ? <Option value={hidden.metric.id} text={hidden.metric.name + ' · ' + mark(hidden)} /> : null}
-      </Select>
-    </Field>
-  );
-}
 
 /** The goal's days judged again: the streak now, the best, the periods met, and the Records rows that change. */
 function GoalJudged({ goal }: { goal: GoalPreview }) {

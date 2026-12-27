@@ -1276,6 +1276,7 @@
     "close": "Cerrar",
     "next": "Siguiente",
     "create": "Crear «{{name}}»",
+    "createMetric": "Crear métrica",
     "steps": "Pasos",
     "step": {
       "1": "Nombre",
@@ -1288,7 +1289,7 @@
       "1": "¿Qué quieres registrar?",
       "2": "¿Cómo responderás cada día?",
       "3": "¿Qué quieres conseguir?",
-      "4": "Vista previa y guardar"
+      "4": "Así quedará"
     },
     "name": {
       "label": "Nombre",
@@ -1449,7 +1450,8 @@
       "summaryKeep": "Mantener {{summary}}"
     },
     "save": {
-      "preview": "Vista previa",
+      "preview": "Así quedará",
+      "looks": "Cómo se ve",
       "noPreview": "La vista previa aparece cuando los detalles de la respuesta encajan.",
       "category": "Categoría",
       "newCategory": "Nueva categoría…",
@@ -1457,14 +1459,14 @@
       "newCategoryHint": "Se crea al guardar la métrica.",
       "newCategoryColor": "Color de la nueva categoría",
       "icon": "Icono",
-      "iconHint": "Se muestra junto a su nombre. Busca en español o en inglés.",
+      "allIcons": "Todos los iconos",
       "iconSearch": "Buscar iconos",
       "iconSearchPlaceholder": "sueño, gimnasio, dinero…",
       "noIcon": "Sin icono",
       "iconNone": "Ningún icono para «{{q}}». Prueba otra palabra.",
       "color": "Color",
       "categoryColor": "El color de la categoría",
-      "more": "Más",
+      "more": "Color, primer día y más",
       "betterLabel": "Qué es mejor",
       "better": {
         "higher": "Más",
@@ -1479,7 +1481,7 @@
       "shortName": "Nombre corto",
       "hint": "Descripción",
       "before": "Antes de guardar",
-      "fix": "Corregir en la pantalla {{n}}",
+      "fix": "Corregir en «{{step}}»",
       "important": "Importante",
       "importantHint": "Va primero en su categoría en el Registro, y primero en los días por rellenar.",
       "tooImportant_one": "Ya tienes {{count}} métrica importante. Si todo es importante, nada lo es.",
@@ -1491,7 +1493,7 @@
       "archiveUnsaved": "Descartar y archivar",
       "deleteUnsaved": "Descartar y eliminar",
       "after": "Va después de",
-      "afterHint": "Cuando esa se responde en el Registro, su tarjeta dice \"Siguiente\" con esta, que te trae aquí.",
+      "afterHint": "Cuando esa se responde en el Registro, su tarjeta dice «Siguiente» con esta, que te trae aquí.",
       "afterNone": "Nada: sin señal",
       "afterArchived": "archivada, así que oculta",
       "afterDeleted": "eliminada, así que oculta"

@@ -5,7 +5,17 @@ import en from '../locales/en.json';
 import es from '../locales/es.json';
 import notices from '../../public/third-party-notices.txt?raw';
 import licence from './lucide/LICENSE?raw';
-import { ICONS, iconFile, iconFiles, iconShapes, searchIcons, searchable, shapesOf } from './icons';
+import {
+  ICONS,
+  iconFile,
+  iconFiles,
+  iconShapes,
+  LIKELY_ICONS,
+  likelyIcons,
+  searchIcons,
+  searchable,
+  shapesOf,
+} from './icons';
 import { UI_ICONS, uiIconFile } from './interface';
 
 const ISC = 'Copyright (c) 2026 Lucide Icons and Contributors';
@@ -100,5 +110,33 @@ describe('the search', () => {
   test('nothing typed: every icon, in order; nothing found: none', () => {
     expect(searchIcons('  ')).toEqual([...ICONS]);
     expect(searchIcons('zzzz')).toEqual([]);
+  });
+});
+
+describe('the eight icons before all of them', () => {
+  test('the chosen one, then those the name says, first the ones named so, then the list’s own order', () => {
+    expect(likelyIcons('Guitar practice', 'pill').slice(0, 3)).toEqual(['pill', 'guitar', 'eighth-notes']);
+    expect(likelyIcons('Clase de guitarra', null)[0]).toBe('guitar'); // whatever the page speaks
+    expect(likelyIcons('Reading', null)[0]).toBe('book-open');
+    expect(likelyIcons('Leer', null)).toContain('book-open');
+    expect(likelyIcons('Café', null)[0]).toBe('coffee');
+    expect(likelyIcons('gym', null)[0]).toBe('dumbbell');
+  });
+
+  test('a name that says no icon gets the first of the list, and small words find none', () => {
+    const start = ICONS.slice(0, LIKELY_ICONS);
+    for (const name of ['', 'Zzzz', 'de la', 'to the', '???', '12'])
+      expect(likelyIcons(name, null), name).toEqual(start);
+    expect(likelyIcons('Zzzz', 'a-later-icon')).toEqual(start);
+  });
+
+  test('always eight, each once, for any name and any icon chosen', () => {
+    const names = Object.values(en.icons).flatMap((i) => [i.label, i.words]);
+    for (const name of names)
+      for (const chosen of [null, 'moon', ICONS.at(-1)!]) {
+        const eight = likelyIcons(name, chosen);
+        expect(new Set(eight).size, name).toBe(LIKELY_ICONS);
+        if (chosen) expect(eight[0], name).toBe(chosen);
+      }
   });
 });

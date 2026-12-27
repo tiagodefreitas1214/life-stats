@@ -44,9 +44,9 @@ async function create(
   await expect(d.getByRole('heading', { name: 'What do you want to achieve?' })).toBeVisible();
   await goal(d);
   await next(page);
-  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
   await look(d);
-  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await d.getByRole('button', { name: 'Create metric' }).click();
   await expect(d).toBeHidden();
 }
 
@@ -72,6 +72,7 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats an
     },
     (d) => d.getByRole('radio', { name: /^Get to/ }).check(),
     async (d) => {
+      await d.getByRole('button', { name: 'All the icons' }).click();
       await d.getByRole('searchbox', { name: 'Search icons' }).fill('meditation');
       await d.getByRole('radio', { name: 'Leaf' }).check();
       await expect(d.getByRole('region', { name: 'Preview' }).locator('.place svg.icon')).toBeVisible();
@@ -148,16 +149,19 @@ test('the keyboard makes a metric from Settings; Escape asks before closing with
   await expect(d.getByRole('radio', { name: /^Yes or no/ })).toBeChecked();
   await next(page);
   await next(page);
-  // The icon: a word in the search box, Enter does nothing there, Tab to the icons, an arrow key to the first found.
+  // The icon: the arrow opens all of them; a word in the search box, Enter does nothing there, Tab past the arrow to the
+  // icons, an arrow key to the first found.
+  await d.getByRole('button', { name: 'All the icons' }).press('Enter');
   await d.getByRole('searchbox', { name: 'Search icons' }).focus();
   await page.keyboard.type('sleep');
   await page.keyboard.press('Enter');
-  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(d.getByRole('radio', { name: 'No icon' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(d.getByRole('radio', { name: 'Moon' })).toBeChecked();
-  await d.getByRole('button', { name: 'Save', exact: true }).press('Enter');
+  await d.getByRole('button', { name: 'Create metric' }).press('Enter');
   await expect(d).toBeHidden();
   await expect(page.locator('#setting-metrics').getByText('Stretched', { exact: true })).toBeVisible();
   await expect(page.locator('#setting-metrics li').filter({ hasText: 'Stretched' }).locator('svg.icon')).toBeVisible();
@@ -186,11 +190,11 @@ for (const { size, width, height } of [
     await main.click();
     await d.getByRole('radio', { name: /^Amount/ }).check();
     const back = await placeOf(d.getByRole('button', { name: 'Back' }));
-    for (const heading of ['How will you answer each day?', 'What do you want to achieve?', 'Preview and save']) {
+    for (const heading of ['How will you answer each day?', 'What do you want to achieve?', 'Preview']) {
       await expect(d.getByRole('heading', { name: heading })).toBeInViewport();
       expect(await placeOf(main)).toEqual(place);
       expect(await placeOf(d.getByRole('button', { name: 'Back' }))).toEqual(back);
-      if (heading !== 'Preview and save') await main.click();
+      if (heading !== 'Preview') await main.click();
     }
     // A step already reached is one press away, and what was typed is there.
     await d.getByRole('button', { name: 'Step 1: Name' }).click();
@@ -260,7 +264,7 @@ test('a rating’s range changed from a past day: what changes is said before sa
   await energy.getByLabel('Options for Energy').click();
   await energy.getByRole('button', { name: 'Edit', exact: true }).click();
   const d = dialog(page);
-  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
   await expect(d).toContainText('Nothing has changed yet.');
 
   await d.getByRole('button', { name: 'Step 2: Answer' }).click();
@@ -297,7 +301,7 @@ async function fromMenu(page: Page, name: string, choice: 'Edit' | 'History') {
 async function edit(page: Page, name: string, steps: (d: Locator) => Promise<void>) {
   await fromMenu(page, name, 'Edit');
   const d = dialog(page);
-  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
   await steps(d);
   await d.getByRole('button', { name: 'Step 4: Save' }).click();
   await d.getByRole('button', { name: 'Save', exact: true }).click();
@@ -475,9 +479,9 @@ test('a template: "gym" finds Exercise; Meditation, chosen, opens on screen 4 an
   await expect(d.getByRole('button', { name: 'Exercise Yes or no' })).toBeVisible();
   await d.getByRole('textbox', { name: 'Name' }).fill('meditate');
   await d.getByRole('button', { name: /^Meditation/ }).click();
-  await expect(d.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
   await expect(d.getByRole('combobox', { name: 'Category' })).toHaveValue(/.+/);
-  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await d.getByRole('button', { name: 'Create metric' }).click();
   await expect(d).toBeHidden();
   const made = card(page, 'Meditation');
   await expect(made).toBeVisible();

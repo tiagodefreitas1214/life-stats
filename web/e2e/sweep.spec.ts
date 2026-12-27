@@ -242,9 +242,9 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
   await dialog.getByRole('spinbutton').or(dialog.getByRole('textbox')).first().fill('5');
   await seen('the creator, screen 3, on set weekdays');
   await dialog.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: 'Preview and save' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
   await seen('the creator, screen 4');
-  await dialog.getByText('More', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Colour, first day and more' }).click();
   await expect(dialog.getByRole('combobox', { name: 'Comes after' })).toBeVisible();
   await seen('the creator, screen 4 with More');
   await close(true);
