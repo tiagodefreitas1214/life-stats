@@ -6,7 +6,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { loggedDay } from '../data';
-import { EditorHost } from '../editor/Creator';
+import { EditorHost } from '../editor/EditorHost';
 import { closeEditor, openCreator } from '../editor/open';
 import { setLanguage, t } from '../i18n';
 import { registerNav } from '../nav';
@@ -57,7 +57,7 @@ const held = async (name: string) => {
   return loggedDay(TODAY)?.values[made.metric.id]?.value;
 };
 
-/** A template found by a word and chosen on screen 1: the creator opens on screen 4, filled in. */
+/** A template found by a word and chosen in the step Name: the creator opens on Save, filled in. */
 async function choose(word: string, template: string) {
   await act(() => openCreator());
   fireEvent.change(screen.getByRole('textbox', { name: t('editor.name.label') }), { target: { value: word } });

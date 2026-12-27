@@ -13,7 +13,7 @@ import { NoticeBar } from '../shell/NoticeBar';
 import { fakeToday } from '../testing/clock';
 import { memoryRepository, seedStore } from '../testing/fixtures';
 import { categoryId, metricId } from '../testing/local';
-import { EditorHost } from './Creator';
+import { EditorHost } from './EditorHost';
 import { whatGoes } from './DeleteDialog';
 import { askDelete } from './lifecycle';
 import { closeEditor } from './open';

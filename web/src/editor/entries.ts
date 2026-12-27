@@ -116,7 +116,7 @@ function oneBlankDay(
 }
 
 /** A metric's name, live or deleted; null for one erased since. */
-const metricName = (id: string): string | null =>
+export const metricName = (id: string): string | null =>
   DEFS?.metrics.find((d) => d.metric.id === id)?.metric.name ??
   DEFS?.deleted.find((d) => d.def.metric.id === id)?.def.metric.name ??
   null;

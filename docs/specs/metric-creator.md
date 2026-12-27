@@ -618,7 +618,7 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
   since the first day measured as it is now: the first day, unless the type or the unit's size changed since, as a
   goal can't judge days measured another way. Its goal replaces every goal row of that stretch, a rating's written
   again on each range; the History entry is dated from that day when nothing else in the edit is dated.
-- Before saving, screen 4 judges the past again, the goal as it is and as it would be, over the same logged days:
+- "Before saving", on the card, judges the past again, the goal as it is and as it would be, over the same logged days:
   the streak now, the best streak, the periods met and the Records rows that change. It shows only when a number
   changes, so a goal from today, which judges no past day differently, shows none.
 - Levels ranked again for all days get the same preview, as the goals follow their level and the days score anew.
@@ -776,7 +776,7 @@ was built.
   on screen 4). Dropped on a category's head it goes first; on an empty category, into it. A drop that changes
   nothing writes nothing. Esc, leaving the window or a touch taken over puts the row back. The lists' order is set
   with ↑ ↓ only.
-- Built (5.10): "Important" on screen 4 writes `priority` 'high' when on and 'normal' when off; a 'low' one (nothing
+- Built (5.10): "Important", in the step Save and under "More" of the card, writes `priority` 'high' when on and 'normal' when off; a 'low' one (nothing
   writes it yet) stays 'low' until the switch is turned on. On the Log the important metrics come first in each
   category, each part in the user's order; with a list open, in the list's order. Missing data lists them first in
   each day, and hides nothing. The mark is "Important" with a pin (a star until step R.3a): the pin hidden from screen readers, the word read, never
@@ -785,8 +785,8 @@ was built.
   History says "Important: no → yes". Stats, Records and the Timeline keep the categories' order.
 
 - Built (5.14a): each metric in use has Archive and Delete in its row in Settings → Metrics, in the same place and
-  with the same words as a category's, and the editor of a metric in use ends screen 4 with "Archive this metric" and
-  "Delete this metric"; with changes not saved, it asks first whether to go on without them, and No keeps the editor
+  with the same words as a category's, and the card that edits a metric in use ends with History, Archive and
+  "Delete…" (S3b.9b); with changes not saved, it asks first whether to go on without them, and No keeps the editor
   and the changes. All of them, and the card's menu, ask the same questions. A metric's buttons wrap at 390 px.
 
 **Pause, skip and chains** (steps 5.11 and 5.12)

@@ -90,7 +90,8 @@ const streakLabels = () =>
     t('records.streak'),
   ]);
 
-let last: { key: string; log: MetricLog; now: Day; value: GoalPreview | null } | null = null;
+/** The last two worked out: the goal as the edit has it, and what "The past too" would do. */
+let kept: { key: string; log: MetricLog; now: Day; value: GoalPreview | null }[] = [];
 
 /**
  * The goal as it is and as the edit leaves it, judged over the metric's log; null when nothing is logged, or when
@@ -99,7 +100,8 @@ let last: { key: string; log: MetricLog; now: Day; value: GoalPreview | null } |
 export function goalPreview(before: MetricDef, after: MetricDef, log: MetricLog, now: Day): GoalPreview | null {
   if (!log.size || !judgedAgain(before, after)) return null;
   const key = [before.metric.id, goalKey(before), scoreKey(before), goalKey(after), scoreKey(after)].join('|');
-  if (last && last.key === key && last.log === log && last.now === now) return last.value;
+  const had = kept.find((k) => k.key === key && k.log === log && k.now === now);
+  if (had) return had.value;
   const was = judged(before, log, now);
   const will = judged(after, log, now);
   const b = sideOf(before, was.judgements, now);
@@ -111,7 +113,7 @@ export function goalPreview(before: MetricDef, after: MetricDef, log: MetricLog,
   const unjudged = !b && !!a && !a.current && !a.best && !a.judged && !records.length;
   const same = (JSON.stringify(b) === JSON.stringify(a) && !records.length && !restarts) || unjudged;
   const value: GoalPreview | null = same ? null : { before: b, after: a, restarts, records };
-  last = { key, log, now, value };
+  kept = [{ key, log, now, value }, ...kept.slice(0, 1)];
   return value;
 }
 

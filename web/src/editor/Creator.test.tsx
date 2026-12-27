@@ -2,10 +2,10 @@
 // The creator as the user meets it, on the fake repository: Back, Next and the step bar keep what was typed; each
 // problem shows at its field; the preview draws the Log's own control; nothing is stored until Save, and Save puts
 // the metric on the Log with its "created" entry; closing with something typed asks first; "none at all" turns
-// "Required" chosen; a metric that already has the word can be opened in the editor instead.
+// "Required" chosen; a metric that already has the word can be opened in the card that edits instead.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { DEFS, putDeleted, putMetric } from '../data';
 import { LogView } from '../log/LogView';
 import { loadDay, setDayUi } from '../log/session';
@@ -13,14 +13,10 @@ import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
 import { typeDate } from '../testing/dates';
-import { logged, memoryRepository, seedStore, TEST_PROFILE, type EditableRows } from '../testing/fixtures';
-import { TEST_DEFS } from '../testing/definitions';
+import { memoryRepository, seedStore } from '../testing/fixtures';
 import { metricId } from '../testing/local';
-import { cueOf, versionOn } from '../metrics/defs';
-import { makeRows } from '../model/rows';
-import { NOW } from '../testing/model';
 import { answering } from '../testing/questions';
-import { EditorHost } from './Creator';
+import { EditorHost } from './EditorHost';
 import { closeEditor, editorUnsaved, openCreator, openEditor } from './open';
 
 const TODAY = '2026-12-08';
@@ -47,12 +43,13 @@ const open = async () => {
   render(<EditorHost />);
   await act(() => openCreator());
 };
+const stored = async (key: string) => (await repo.getDefinitions()).metrics.find((d) => d.metric.id === metricId(key))!;
 const heading = () => screen.getByRole('heading', { level: 2 }).textContent;
 const box = (name: string | RegExp) => screen.getByRole('textbox', { name }) as HTMLInputElement;
 const type = (name: string | RegExp, text: string) => fireEvent.change(box(name), { target: { value: text } });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-/** The main button of the last step: a new metric's, or an edit's. */
-const save = async () => act(async () => press(/^(Create metric|Save)$/));
+/** The main button of the last step, or of the card that edits. */
+const save = async () => act(async () => press(/^(Create metric|Save .* changes?)$/));
 /** What most metrics never need, on the last step. */
 const openMore = () => press('Colour, first day and more');
 const pick = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
@@ -232,10 +229,12 @@ test('screen 4: an icon found by a word in either language, shown on the preview
   expect(saved.metric.icon).toBe('moon');
 
   await act(() => openEditor(saved.metric.id));
+  press(/^Category, icon and colour/);
   const again = within(screen.getByRole('group', { name: 'Icon' }));
   expect(again.getAllByRole<HTMLInputElement>('radio')[0]).toMatchObject({ checked: true }); // the chosen one is the first
   press('All the icons');
   fireEvent.click(again.getByRole('radio', { name: 'No icon' }));
+  back();
   await save();
   expect((await repo.getDefinitions()).metrics.find((d) => d.metric.id === saved.metric.id)!.metric.icon).toBeNull();
 });
@@ -458,32 +457,29 @@ test('a required metric started on an earlier day says how many past days it ask
   expect(screen.getByText(/that asks for 7 past days too/)).toBeTruthy();
 });
 
-test('a metric that already has the word in its name can be opened in the editor instead', async () => {
+test('a metric that already has the word in its name can be opened in its card instead', async () => {
   await open();
   type('Name', 'slee');
   expect(screen.getByText('Already yours')).toBeTruthy();
   await act(async () => press('Sleep Open it'));
   expect(asked.mock.calls[0]?.[0].title).toBe('Discard what you typed?');
-  expect(heading()).toBe('Preview');
-  press('Step 1: Name');
-  expect(box('Name').value).toBe('Sleep');
-  expect(screen.queryByText('Already yours')).toBeNull(); // its own name isn't offered
+  expect(screen.getByRole('dialog', { name: 'Edit Sleep' })).toBeTruthy();
 });
 
-test('one archived or deleted with that word is offered back: its card brings it into use and opens its editor', async () => {
+test('one archived or deleted with that word is offered back: pressed, it comes into use and opens to be edited', async () => {
   putMetric(await repo.setArchived(metricId('coffee'), true));
   putDeleted(await repo.deleteMetric(metricId('gym'), 'Gym'));
   await open();
   type('Name', 'coffee');
   await act(async () => press('Coffee Archived: use it again'));
-  expect(heading()).toBe('Preview');
+  expect(screen.getByRole('dialog', { name: 'Edit Coffee' })).toBeTruthy();
   expect((await stored('coffee')).metric.state).toBe('active');
 
   act(() => closeEditor());
   await act(() => openCreator());
   type('Name', 'gym');
   await act(async () => press('Gym Deleted: restore it'));
-  expect(heading()).toBe('Preview');
+  expect(screen.getByRole('dialog', { name: 'Edit Gym' })).toBeTruthy();
   expect((await stored('gym')).metric.deleted_at).toBeNull();
   expect((await repo.getHistory(metricId('gym'))).map((c) => c.kind)).toEqual(['restore', 'delete']);
 });
@@ -525,73 +521,6 @@ test('a rating says how it looks on the Log: one comes picked, and the control t
   await save();
   const saved = (await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Focus')!;
   expect(saved.versions[0]!.log_control).toBe('number');
-});
-
-/** Open the editor of a test metric, as its card's menu does. */
-const openEdit = async (key: string) => {
-  render(<EditorHost />);
-  await act(() => openEditor(metricId(key)));
-};
-const stored = async (key: string) => (await repo.getDefinitions()).metrics.find((d) => d.metric.id === metricId(key))!;
-
-test('the editor opens on screen 4 with every screen reachable; Save with nothing changed writes nothing', async () => {
-  await openEdit('sleep');
-  expect(heading()).toBe('Preview');
-  for (const n of ['Step 1: Name', 'Step 2: Answer', 'Step 3: Goal'])
-    expect((screen.getByRole('button', { name: n }) as HTMLButtonElement).disabled).toBe(false);
-  expect(screen.getByText('Nothing has changed yet.')).toBeTruthy();
-  expect(screen.queryByText('Applies from')).toBeNull();
-  await save();
-  expect(screen.queryByRole('dialog')).toBeNull();
-  expect(await repo.getHistory(metricId('sleep'))).toEqual([]);
-});
-
-test('a new unit asks whether it is the same unit written differently, and Save waits for the answer', async () => {
-  await openEdit('sleep');
-  press('Step 2: Answer');
-  type('Unit', 'hours');
-  expect(screen.getByText('The unit was “h” and is now “hours”. Is it:')).toBeTruthy();
-  press('Step 4: Save');
-  await save();
-  expect(heading()).toBe('How will you answer each day?');
-  expect(box('Unit').getAttribute('aria-invalid')).toBe('true');
-  fireEvent.click(screen.getByRole('radio', { name: /^The same unit, written differently/ }));
-  press('Step 4: Save');
-  expect(screen.getByText('The new words show on every day, past days too.')).toBeTruthy();
-  await save();
-  expect(screen.queryByRole('dialog')).toBeNull();
-  expect(versionOn(await stored('sleep'), TODAY)?.unit).toBe('hours');
-  expect((await repo.getHistory(metricId('sleep'))).map((c) => c.kind)).toEqual(['edit']);
-  expect(DEFS!.metrics.find((d) => d.metric.id === metricId('sleep'))?.versions.at(-1)?.unit).toBe('hours');
-});
-
-test('a rating’s new range says what it does under its field and above Save, from today or from a day', async () => {
-  seedStore({
-    repository: repo,
-    log: [logged('2026-12-02', { happy: 6 }), logged('2026-12-05', { happy: 4 })],
-  });
-  await openEdit('happy');
-  press('Step 2: Answer');
-  openLimits();
-  type('Highest', '20');
-  expect(screen.getByText('From 8 Dec: a new version, 0 to 20.')).toBeTruthy(); // under the range
-  press('Step 4: Save');
-  const today = screen.getByRole('radio', { name: 'Today' }) as HTMLInputElement;
-  expect(today.checked).toBe(true);
-  expect(screen.queryByText(/were logged on 0 to 10/)).toBeNull();
-  fireEvent.click(screen.getByRole('radio', { name: 'A day' }));
-  typeDate(screen.getByLabelText('The day it applies from'), '1/12');
-  expect(
-    screen.getByText(
-      '2 days from 1 Dec were logged on 0 to 10. They keep their value and their range, shown with a mark, and are compared by percentage.',
-    ),
-  ).toBeTruthy();
-  await save();
-  const versions = (await stored('happy')).versions.filter((v) => v.deleted_at === null);
-  expect(versions.map((v) => [v.valid_from, v.max])).toEqual([
-    ['2026-11-01', 10],
-    ['2026-12-01', 20],
-  ]);
 });
 
 // ------------------------------------------------------------ what the screens show, and where
@@ -699,88 +628,6 @@ test('Answer: a yes or no says how it is answered in its card; not once both wor
   expect(tryRow()!.textContent).toMatch(/Office.*Home/);
 });
 
-test('editing, what changes is right under the preview: each field before and after, then what it does', async () => {
-  await openEdit('sleep');
-  press('Step 1: Name');
-  type('Name', 'Rest');
-  press('Step 2: Answer');
-  openLimits();
-  type('To', '16');
-  press('Step 4: Save');
-  const preview = screen.getByRole('region', { name: 'Preview' });
-  const changes = screen.getByRole('region', { name: 'What changes' });
-  expect(preview.nextElementSibling).toBe(changes);
-  const lines = within(changes)
-    .getAllByRole('listitem')
-    .map((li) => li.textContent);
-  expect(lines).toContain('Name: Sleep → Rest');
-  expect(lines).toContain('Highest: 24 → 16');
-  // The user's own words are marked as theirs.
-  expect(within(changes).getByText('Rest').closest('[data-user-text]')).toBeTruthy();
-});
-
-test('screen 3: a goal that says the other way from "which way is good" asks, and keeping it stops asking', async () => {
-  await openEdit('read'); // less is better
-  press('Step 3: Goal');
-  pick(/^Stay under/);
-  const question = () => screen.queryByRole('group', { name: /says lower is better, but this goal aims higher/ });
-  expect(question()).toBeNull(); // it aims lower, as less is better
-  pick(/^Get to/);
-  expect(question()).toBeTruthy();
-  press('Keep lower');
-  expect(question()).toBeNull();
-  press('Step 4: Save');
-  expect(screen.queryByText(/Which way is good:/)).toBeNull();
-});
-
-test('screen 3: a total goal on an average asks how Stats sums it up, and changing it says so before saving', async () => {
-  await openEdit('screen'); // an average, with no goal
-  press('Step 3: Goal');
-  pick(/^Get to/);
-  pick(/^In total/);
-  expect(
-    screen.getByRole('group', { name: /sums this metric up as an average, but this goal is a total/ }),
-  ).toBeTruthy();
-  press('Change to a total');
-  expect(screen.queryByRole('group', { name: /sums this metric up/ })).toBeNull();
-  press('Step 4: Save');
-  expect(screen.getByText('An average')).toBeTruthy();
-  expect(screen.getByText('A total')).toBeTruthy();
-});
-
-test('editing, a goal half filled in never reads as "nothing has changed"', async () => {
-  await openEdit('sleep');
-  press('Step 3: Goal');
-  type('Goal', '');
-  press('Step 4: Save');
-  expect(screen.queryByText('Nothing has changed yet.')).toBeNull();
-  expect(screen.getByText('Before saving')).toBeTruthy();
-});
-
-test('a goal since the start: the past judged again shows before saving, and the change applies from the first day', async () => {
-  const days = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-16', '2026-11-18'];
-  seedStore({ repository: repo, log: days.map((day) => logged(day, { gym: 1 })) });
-  await openEdit('gym');
-  press('Step 3: Goal');
-  type('Number of days', '3');
-  type('Ideal number of days', '4');
-  press('Step 4: Save');
-  expect(screen.queryByRole('region', { name: 'The past, judged again' })).toBeNull(); // from today: the past stays
-  fireEvent.click(screen.getByRole('radio', { name: 'Since the start' }));
-  expect(screen.getByText(/Only the goal goes back to the first day/)).toBeTruthy();
-  const judged = screen.getByRole('region', { name: 'The past, judged again' });
-  const lines = within(judged)
-    .getAllByRole('listitem')
-    .map((li) => li.textContent);
-  expect(lines).toContain('Best streak: 2 weeks → 1 week');
-  expect(lines).toContain('Met: 2 of 5 weeks → 1 of 5 weeks');
-  expect(screen.getByText(/^Since 1 Nov, the first day measured this way, the goal is/)).toBeTruthy();
-  await save();
-  const [change] = await repo.getHistory(metricId('gym'));
-  expect(change!.from).toBe('2026-11-01');
-  expect((await stored('gym')).goals.filter((g) => g.deleted_at === null)).toHaveLength(1);
-});
-
 test('screen 4: "Important" shows on the preview, says what it does, and is saved as a high priority', async () => {
   await open();
   type('Name', 'Walks');
@@ -799,143 +646,4 @@ test('screen 4: "Important" shows on the preview, says what it does, and is save
   expect(hint.textContent).not.toContain('already'); // no other important metric
   await save();
   expect((await repo.getDefinitions()).metrics.find((d) => d.metric.name === 'Walks')!.metric.priority).toBe('high');
-});
-
-describe('from the sixth important metric', () => {
-  /** Five important metrics in use, and an archived one, which the Log no longer shows. */
-  const fiveImportant = (rows: EditableRows) => {
-    for (const m of rows.metrics) {
-      if (['Sleep', 'Gym', 'Coffee', 'Screen time', 'Happiness', 'Reading'].includes(m.name)) m.priority = 'high';
-      if (m.name === 'Reading') Object.assign(m, { state: 'archived', archived_at: '2026-12-03T10:00:00.000Z' });
-    }
-  };
-  const sentence = 'You already have 5 important metrics. If everything is important, nothing is.';
-  beforeEach(() => {
-    repo = memoryRepository(TEST_DEFS, [], fiveImportant);
-    seedStore({ repository: repo, define: fiveImportant });
-  });
-
-  test('a sixth says so next to the switch, and is saved all the same', async () => {
-    await openEdit('energy');
-    const important = screen.getByRole('switch', { name: 'Important' });
-    expect(screen.queryByText(sentence, { exact: false })).toBeNull();
-    fireEvent.click(important);
-    const hint = document.getElementById(important.getAttribute('aria-describedby')!)!;
-    expect(hint.textContent).toContain(sentence);
-    expect(within(hint).getByRole('status').textContent).toBe(' ' + sentence);
-    const changes = within(screen.getByRole('region', { name: 'What changes' }));
-    expect(changes.getAllByRole('listitem').map((li) => li.textContent)).toContain('Important: no → yes');
-    await save();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect((await stored('energy')).metric.priority).toBe('high');
-    // Opened again it says so at once; switched off, it says nothing.
-    await act(() => openEditor(metricId('energy')));
-    expect(screen.getByText(sentence, { exact: false })).toBeTruthy();
-    fireEvent.click(screen.getByRole('switch', { name: 'Important' }));
-    expect(screen.queryByText(sentence, { exact: false })).toBeNull();
-  });
-
-  test('one of the five, edited, is not counted against itself', async () => {
-    await openEdit('sleep');
-    expect(screen.getByRole('switch', { name: 'Important' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.queryByText(/already have/)).toBeNull();
-  });
-});
-
-describe('editing, screen 4 ends with "Archive this metric" and "Delete this metric" (step 5.14a)', () => {
-  const live = async () =>
-    (await repo.getDefinitions()).metrics.map((d) => [d.metric.name, d.metric.category_id, d.metric.state]);
-
-  test('with changes not saved it asks first; No keeps the editor and the changes', async () => {
-    await openEdit('coffee');
-    press('Step 1: Name');
-    type('Name', 'Espresso');
-    press('Step 4: Save');
-    asked.mockReturnValueOnce(false);
-    await act(async () => press('Delete this metric'));
-    expect(asked).toHaveBeenCalledWith(
-      expect.objectContaining({
-        text: 'Your changes to Coffee aren’t saved, and they will be lost.',
-        names: ['Coffee'],
-        action: 'Discard and delete',
-      }),
-    );
-    expect(heading()).toBe('Preview');
-    press('Step 1: Name');
-    expect(box('Name').value).toBe('Espresso');
-    asked.mockReturnValueOnce(false);
-    await act(async () => press('Step 4: Save'));
-    await act(async () => press('Archive this metric'));
-    expect(asked).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'Discard and archive' }));
-    expect((await stored('coffee')).metric.state).toBe('active');
-  });
-
-  test('Delete: the editor closes and the metric goes, as from its card; its category and the others stay', async () => {
-    const categories = (await repo.getDefinitions()).categories;
-    const before = await live();
-    await openEdit('coffee');
-    await act(async () => press('Delete this metric'));
-    expect(asked).not.toHaveBeenCalled(); // nothing typed
-    expect(screen.queryByRole('dialog')).toBeNull(); // nothing ever logged: deleted at once, with Undo
-    expect((await repo.getDefinitions()).deleted.map((d) => d.def.metric.name)).toEqual(['Coffee']);
-    expect((await repo.getDefinitions()).categories).toEqual(categories);
-    expect(await live()).toEqual(before.filter(([name]) => name !== 'Coffee'));
-  });
-
-  test('Archive: archived at once; a new metric offers neither', async () => {
-    await openEdit('gym');
-    await act(async () => press('Archive this metric'));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect((await stored('gym')).metric.state).toBe('archived');
-    act(() => closeEditor());
-    await act(() => openCreator());
-    type('Name', 'Walks');
-    next();
-    pick(/^Yes or no/);
-    next();
-    next();
-    expect(heading()).toBe('Preview');
-    expect(screen.queryByRole('button', { name: 'Delete this metric' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Archive this metric' })).toBeNull();
-  });
-});
-
-describe('screen 4: "Comes after" (step 5.12)', () => {
-  /** Gym comes after Sleep. */
-  const chained = (rows: EditableRows) => {
-    rows.chains.push(makeRows(TEST_PROFILE, NOW).chain(metricId('gym'), metricId('sleep')));
-  };
-  beforeEach(() => {
-    repo = memoryRepository(TEST_DEFS, [], chained);
-    seedStore({ repository: repo, define: chained });
-  });
-  const after = () => {
-    if (!screen.queryByRole('combobox', { name: 'Comes after' })) openMore();
-    return screen.getByRole('combobox', { name: 'Comes after' }) as HTMLSelectElement;
-  };
-
-  test('it offers every other metric in use, says what it does, and is saved with a History entry', async () => {
-    await openEdit('coffee');
-    expect(after().value).toBe('');
-    const offered = [...after().options].map((o) => o.textContent);
-    expect(offered[0]).toBe('Nothing: no cue');
-    expect(offered).not.toContain('Coffee');
-    expect(offered).toContain('Gym');
-    fireEvent.change(after(), { target: { value: metricId('gym') } });
-    const changes = within(screen.getByRole('region', { name: 'What changes' }));
-    expect(changes.getAllByRole('listitem').map((li) => li.textContent)).toContain('Comes after: none → Gym');
-    await save();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(cueOf(await stored('coffee'))).toBe(metricId('gym'));
-  });
-
-  test('a circle is said at the field, with both names, and Save waits', async () => {
-    await openEdit('sleep');
-    fireEvent.change(after(), { target: { value: metricId('gym') } });
-    const sentence = 'Gym already comes after Sleep, so Sleep can’t come after Gym.';
-    expect(screen.getAllByText(sentence).length).toBeGreaterThan(0);
-    await save();
-    expect(screen.queryByRole('dialog')).not.toBeNull();
-    expect(cueOf(await stored('sleep'))).toBeNull();
-  });
 });

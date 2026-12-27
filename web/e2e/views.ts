@@ -1,7 +1,7 @@
 // The views that screenshots.spec.ts saves for CI: every view, the creator's screens, the editor's and History, on the
 // demo's made-up data, and the four palettes they are drawn in.
 import type { Page } from '@playwright/test';
-import { TABS, expect, openView, useSettings } from './fixtures';
+import { TABS, expect, inPart, openView, useSettings } from './fixtures';
 
 export const PALETTES = ['blue-violet', 'coral-indigo', 'green-amber', 'ink-mint'] as const;
 export const MODES = ['light', 'dark'] as const;
@@ -48,8 +48,8 @@ export async function creatorScreens(page: Page, path: (screen: string) => strin
 }
 
 /**
- * The editor: a card's menu open on the Log; Energy's History with Undo's question open on its halfway change; then
- * its range changed from yesterday, screen 4 with what changes, wide and narrow. Nothing is saved.
+ * Editing: a row's menu open on the Log; Energy's History with Undo's question open on its halfway change; then the card
+ * that edits it, as it opens, and with its range changed from yesterday, wide and narrow. Nothing is saved.
  */
 export async function editorScreens(page: Page, path: (screen: string) => string) {
   await openView(page, 'today');
@@ -69,16 +69,17 @@ export async function editorScreens(page: Page, path: (screen: string) => string
   await expect(d).toBeHidden();
   await energy.getByLabel('Options for Energy').click();
   await energy.getByRole('button', { name: 'Edit', exact: true }).click();
-  await d.getByRole('button', { name: 'Step 2: Answer' }).click();
-  await d.getByRole('button', { name: 'Limits and step' }).click();
-  await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('20');
-  await d.getByRole('button', { name: 'Step 4: Save' }).click();
-  await d.getByRole('radio', { name: 'A day' }).check();
-  await d.locator('.ed-changes').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path('4') });
+  await page.screenshot({ path: path('card') });
+  await inPart(d, 'Answer', async () => {
+    await d.getByRole('button', { name: 'Limits and step' }).click();
+    await d.getByRole('textbox', { name: 'Highest', exact: true }).fill('20');
+  });
+  await d.getByRole('radio', { name: 'From another day' }).check();
+  await d.getByRole('region', { name: 'Before saving' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path('changed') });
   const size = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
-  await d.locator('.ed-changes').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path('4-narrow') });
+  await d.getByRole('region', { name: 'Before saving' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path('changed-narrow') });
   if (size) await page.setViewportSize(size);
 }

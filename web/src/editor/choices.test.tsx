@@ -16,7 +16,7 @@ import { TEST_DEFS } from '../testing/definitions';
 import { memoryRepository, seedStore } from '../testing/fixtures';
 import { categoryId, metricId } from '../testing/local';
 import { openRow, rowOf, type as typeIn } from '../testing/rows';
-import { EditorHost } from './Creator';
+import { EditorHost } from './EditorHost';
 import { closeEditor } from './open';
 
 const DAY = '2026-12-08'; // a Tuesday

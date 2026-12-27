@@ -493,6 +493,67 @@ p.field-problem {
   cursor: default;
 }
 /* One of a few, each with a line of what it means: the whole box presses it. */
+/* Lines that open something, in one card: an icon in a circle, a name and what it holds now, and the arrow. */
+.surface.openrows {
+  padding: 4px 18px;
+  border-radius: 24px;
+}
+.openrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 66px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.openrow + .openrow {
+  border-top: var(--row-line);
+}
+.openrow-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--round);
+  background: var(--control);
+}
+.openrow-icon .ui-icon {
+  width: 20px;
+  height: 20px;
+}
+.openrow:hover .openrow-icon {
+  background: var(--main-soft);
+}
+.openrow-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.openrow-words > b {
+  font-weight: 600;
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.35;
+}
+.openrow-words > :not(b) {
+  font-size: calc(13.5px * var(--text-scale));
+  line-height: 1.35;
+}
+.openrow-words > :not(b, .ed-problem, .card-change) {
+  color: var(--quiet);
+}
+.openrow > .ui-icon {
+  color: var(--quiet);
+}
 .options {
   display: flex;
   flex-direction: column;

@@ -1,8 +1,8 @@
-// "Important" in the real page, on the demo (step 5.10): switched on in the editor's screen 4, a metric comes first in
+// "Important" in the real page, on the demo (step 5.10): switched on where it is edited, a metric comes first in
 // its category on the Log, marked "★ Important" in words, after a reload too; its History says so. From the sixth one
 // a sentence next to the switch warns, and never blocks the save.
 import type { Page } from '@playwright/test';
-import { expect, openView, test } from './fixtures';
+import { expect, inPart, openView, saveChanges, test } from './fixtures';
 
 const cardsOf = (page: Page, category: string) =>
   page
@@ -22,13 +22,13 @@ async function setImportant(page: Page, name: string, on: boolean, sentence?: st
   await c.getByLabel(`Options for ${name}`).click();
   await c.getByRole('button', { name: 'Edit', exact: true }).click();
   const d = dialog(page);
-  await expect(d.getByRole('heading', { name: 'Preview' })).toBeVisible();
-  const important = d.getByRole('switch', { name: 'Important' });
-  if (on) await important.check();
-  else await important.uncheck();
-  if (sentence) await expect(d.getByRole('status').filter({ hasText: sentence })).toBeVisible();
-  await d.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(d).toBeHidden();
+  await inPart(d, 'More', async () => {
+    const important = d.getByRole('switch', { name: 'Important' });
+    if (on) await important.check();
+    else await important.uncheck();
+    if (sentence) await expect(d.getByRole('status').filter({ hasText: sentence })).toBeVisible();
+  });
+  await saveChanges(d);
 }
 
 test('an important metric comes first in its category, marked in words, after a reload too', async ({ page }) => {

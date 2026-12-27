@@ -6,7 +6,7 @@
 // the delete questions stay open, each with the focus where a person would type, and Undo brings the metric back; a
 // list's form keeps the focus on ↑ ↓ as its metrics move, and gives it back to the row's Edit once saved.
 import type { Locator, Page } from '@playwright/test';
-import { expect, finish, openRow, openView, rowSays, test } from './fixtures';
+import { expect, finish, inPart, openRow, openView, rowSays, saveChanges, test } from './fixtures';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 
@@ -38,11 +38,9 @@ test('the creator, the editor and History open and stay open under the dev serve
   await fromMenu(card(page, 'Energy'), 'Energy', 'Edit');
   await staysOpen(page);
   const d = dialog(page);
-  await d.getByRole('button', { name: 'Step 1: Name' }).click();
-  await d.getByRole('textbox', { name: 'Name' }).fill('Energy level');
-  await d.getByRole('button', { name: 'Step 4: Save' }).click();
-  await d.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(d).toBeHidden();
+  await inPart(d, 'Name', () => d.getByRole('textbox', { name: 'Name' }).fill('Energy level'));
+  await expect(d.getByRole('button', { name: /^Name/ })).toBeFocused(); // StrictMode's second run keeps it
+  await saveChanges(d);
   await expect(card(page, 'Energy level')).toBeVisible();
 
   await fromMenu(card(page, 'Energy level'), 'Energy level', 'History');

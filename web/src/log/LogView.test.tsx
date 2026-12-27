@@ -29,7 +29,7 @@ import { box, finish, lineOf, openRow, rowOf as card, says, type as typeIn } fro
 import { categoryId, levelId, metricId } from '../testing/local';
 import { NOW } from '../testing/model';
 import { addDays, listDays, longDate } from '../util';
-import { EditorHost } from '../editor/Creator';
+import { EditorHost } from '../editor/EditorHost';
 import { closeEditor } from '../editor/open';
 import { toFill } from '../missing/days';
 import { setFillOpen } from '../missing/panel';
@@ -802,7 +802,7 @@ test('on a laptop the goals are counted by state once something is logged, not b
   expect(document.querySelector('.weekcard')).toBeTruthy();
 });
 
-test('each row’s menu opens the editor of its metric, the open day saved first', async () => {
+test('each row’s menu opens its metric to be edited, the open day saved first', async () => {
   render(
     <>
       <LogView />
@@ -812,7 +812,7 @@ test('each row’s menu opens the editor of its metric, the open day saved first
   const card = document.getElementById('card-' + metricId('sleep'))!;
   fireEvent.click(within(card).getByLabelText('Options for Sleep'));
   await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'Edit' })));
-  expect(within(screen.getByRole('dialog')).getByRole('heading', { level: 2 }).textContent).toBe('Preview');
+  expect(screen.getByRole('dialog', { name: 'Edit Sleep' })).toBeTruthy();
   expect(card.querySelector('.menu-items')).toBeNull();
   act(() => closeEditor());
 });

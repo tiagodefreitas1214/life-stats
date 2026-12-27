@@ -244,7 +244,7 @@ test('a metric deleted from its Settings row, from its editor and from its card:
 
   await card(fromEditor).getByLabel(`Options for ${fromEditor}`).click();
   await card(fromEditor).getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete this metric' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete…' }).click();
   await confirmDelete(fromEditor);
 
   await tab(page, 'Settings');

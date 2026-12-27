@@ -71,19 +71,16 @@ const Yours = ({ def, inUse, onOpen }: { def: MetricDef; inUse: string; onOpen: 
 
 interface NameProps extends ScreenProps {
   onOpen: (def: MetricDef) => void;
-  onTemplate?: (tpl: Template) => void;
-  /** The metric being edited: its own name isn't offered. */
-  self?: string;
+  onTemplate: (tpl: Template) => void;
 }
 
-export function NameScreen({ form, change, problems, onNext, onOpen, onTemplate, self }: NameProps) {
+export function NameScreen({ form, change, problems, onNext, onOpen, onTemplate }: NameProps) {
   const all = [...(DEFS?.metrics ?? []), ...(DEFS?.deleted ?? []).map((d) => d.def)];
-  const creating = !form.base && onTemplate;
-  const templates = creating ? templateMatches(form.name) : [];
+  const templates = templateMatches(form.name);
   const fromTemplates = new Set(templates.map((tpl) => yoursFrom(tpl, all)?.metric.id));
   const matches = matchesOf(
     form.name,
-    all.filter((d) => d.metric.id !== self && !fromTemplates.has(d.metric.id)),
+    all.filter((d) => !fromTemplates.has(d.metric.id)),
   );
   return (
     <>
@@ -97,7 +94,7 @@ export function NameScreen({ form, change, problems, onNext, onOpen, onTemplate,
             onChange={(name) => change({ name })}
             problems={problems}
             maxLength={MAX_NAME}
-            placeholder={creating ? t('editor.name.placeholder') : undefined}
+            placeholder={t('editor.name.placeholder')}
             userText
             autoFocus
             onEnter={onNext}
@@ -115,10 +112,10 @@ export function NameScreen({ form, change, problems, onNext, onOpen, onTemplate,
           </div>
         </div>
       ) : null}
-      {creating && !templates.length ? <p className="hint">{t('editor.name.noTemplate')}</p> : null}
+      {templates.length ? null : <p className="hint">{t('editor.name.noTemplate')}</p>}
       {TEMPLATE_GROUPS.map((group) => {
         const shown = templates.filter((tpl) => tpl.group === group);
-        if (!creating || !shown.length) return null;
+        if (!shown.length) return null;
         return (
           <div key={group} className="cr-group" role="group" aria-labelledby={'cr-group-' + group}>
             <h3 id={'cr-group-' + group}>{t('templates.group.' + group)}</h3>

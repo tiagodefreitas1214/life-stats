@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import { flushSync } from 'react-dom';
 import { corrHashParts, startCorr } from './correlations/selection';
 import { DEFS, origin, setDefinitions, setEvents, setLog, setSameDayLogs, setSkipped, today } from './data';
-import { EditorHost } from './editor/Creator';
+import { EditorHost } from './editor/EditorHost';
 import { editorUnsaved, getEditorState } from './editor/open';
 import { t, useLanguage } from './i18n';
 import { LogView } from './log/LogView';
