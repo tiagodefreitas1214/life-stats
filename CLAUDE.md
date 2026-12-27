@@ -289,12 +289,12 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     with no DOM, `series.ts`: each day's, week's or month's value, the line and the goal in force, for one metric or two; `amounts.ts`, what adds up: a capsule for each day,
     week or month, or a column of levels, `columns.ts` (as high as its days, a part per level, the first one out where it means "nothing"), and for a month, a year
     or two picked dates "So far", the total growing, with the goal's line only where it can't say something else than the app (what is
-    asked is `metrics/total.ts`'s), its words in `amountWords.ts`; `calendar.ts`, the calendar by day of a yes or no, in dots, of levels, in glasses, and of "none at all", in empty rings and
+    asked is `metrics/total.ts`'s), its words in `amountWords.ts`, when the goal was met only beside "So far"; `apart.ts`, the decimals that tell a number from the goal it doesn't meet, for every place that writes one; `calendar.ts`, the calendar by day of a yes or no, in dots, of levels, in glasses, and of "none at all", in empty rings and
     amber slips, with each week's or month's total, twelve small months for a year; `draw.ts`, a series as what the line draws, and the words of its axes and
     key; `read.ts`, what one place says when it is pointed at, tapped or walked to, and in the table; the cards, `StatCards.tsx`,
     one per metric in use by category, then the days fully logged, then the archived ones: the headline's own numbers, `GoalHow.tsx`, the ring, `cardRing.ts`, which is closed
     exactly when the goal was met, and the small drawing, `cards.ts`: a line, the capsules of an amount, the columns of levels from 6 months on, or dots, `dots.ts`, twelve circles for a year
-    (`charts/YearCard.tsx`), all in the room the card has, which they never make taller (`charts/useRoom.ts`);
+    (`charts/YearCard.tsx`, in six columns or four, whichever makes them larger), all in the room the card has, which they never make taller (`charts/useRoom.ts`);
     each mark as strong as `tones.ts` says, one hue with a step at the goal; `label.ts`, what the label says under the mouse; `TurnCard.tsx` turns one to its records, `CardRecords.tsx`, drawn only then, and never makes the card taller;
     a card out of view isn't laid out (`content-visibility`), so its height is a guess until it is seen, and `scrollToView` in `util.ts` goes the rest of a jump once the page stops;
     `MonthsPanel.tsx`, Months at a glance, one calendar year whatever the range, on `months.ts`: how the goal went, in the card's own state and number ("6 of 13" on set weekdays, "2 times" for every N days), or without

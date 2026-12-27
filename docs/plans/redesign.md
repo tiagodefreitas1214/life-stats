@@ -86,7 +86,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 
 - [x] **S3b.1** The design in the repository
 - [x] **S3b.2** The menus
-- [ ] **S3b.3** Four corrections in Stats
+- [x] **S3b.3** Four corrections in Stats
 - [ ] **S3b.4** The calendar: the part, the Log and every form
 - [ ] **S3b.5** Two dates in Stats
 - [ ] **S3b.6** The app's own questions
@@ -1167,6 +1167,20 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **After a save, the focus goes to the metric's row only if you haven't pressed anything meanwhile.** It could come late and
   close a menu just opened.
 
+**S3b.3, four corrections in Stats**
+
+- **A slip says how many, with “!”.** The words of a “none at all” goal on a card are its own number: “! 2 slips”. The line
+  above keeps the days since the last one and the best run. A range that is over says “2 slips” and “! Goal not met”.
+- **“Stay between” that wasn't met has “−”,** with “Goal not met”: several weeks can miss it on both sides. “Every N days”
+  keeps “↓”, because there something is missing.
+- **The number and what it is compared with get the same decimals:** “2.03 of 2”, “4.96 of 5 h”. A time has none, so it goes
+  to the whole minute on its own side of the goal: 8 h 00 min is never said of a night that fell short of 8 h.
+- **A number that already said something else isn't touched.** Only the ones that would read as the goal change.
+- **In a week, the words beside the capsules say only what is left.** The day the goal was met is said beside “So far”, and a
+  week doesn't have one.
+- **The twelve circles take six columns or four,** whichever makes them larger in the room of that card. On a phone they are
+  always four.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1182,6 +1196,15 @@ first in the message at the end.
 4. In a category's menu: “New metric here”, and choose a template of another kind. In Save, its category is the one you came
    from. Then “Change name and colour”, and “Put its metrics in order”.
 5. On a phone, or with a narrow window and touch: no “⋯”, and the name opens the menu.
+
+**The corrections in Stats (S3b.3)**
+
+1. In Stats, Month: Alcohol, with a slip, has “!” and how many, not “↓”. The same in the main chart, under its weeks, and in
+   Months at a glance.
+2. Year, on a phone or in a narrow window: Focused study says “Each month · goal 20 h a month” with no “met in July”. On the
+   laptop, with “So far” in view, it is beside it.
+3. Take a goal of at most 2 a week and log 2.03: every place says 2.03 and “!”, never “2”.
+4. Year: the circles of Reading session, beside a taller card, are three rows of four and fill it.
 
 ## To check by hand, session 3a
 
