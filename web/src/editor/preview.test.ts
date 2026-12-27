@@ -1,10 +1,9 @@
-// What the creator shows before saving: the examples under each kind of goal in the metric's own unit, and the
-// preview's line of Stats, labelled as an example when nothing is logged.
+// What the creator shows before saving: the preview's line of Stats, labelled as an example when nothing is logged.
 import { beforeEach, expect, test } from 'vitest';
 import { fakeToday } from '../testing/clock';
 import { seedStore } from '../testing/fixtures';
 import { draftOfForm, newForm, withChange, type AnswerKind, type Form } from './form';
-import { exampleText, previewOf, sampleOf, statsLine } from './preview';
+import { previewOf, sampleOf, statsLine } from './preview';
 
 const TODAY = '2026-12-08';
 
@@ -17,21 +16,6 @@ const defOf = (answer: AnswerKind, patch: Partial<Form> = {}) => {
   const f = withChange(withChange(newForm('Meditation', TODAY), { answer, answerPicked: true }), patch);
   return previewOf(draftOfForm(f).draft!, TODAY).def!;
 };
-
-test('each kind of goal has an example in the metric’s own unit', () => {
-  const minutes = defOf('number', { unit: 'min' });
-  expect(exampleText('reach', minutes, TODAY)).toBe('20 min or more a day');
-  expect(exampleText('under', minutes, TODAY)).toBe('at most 20 min a day');
-  expect(exampleText('between', minutes, TODAY)).toBe('16 min to 20 min a day');
-  expect(exampleText('total', minutes, TODAY)).toBe('100 min or more a week');
-  expect(exampleText('average', minutes, TODAY)).toBe('at most 20 min a day on average, each week');
-  expect(exampleText('days', minutes, TODAY)).toBe('on 3 days a week (20 min or more)');
-  expect(exampleText('none', minutes, TODAY)).toBe('none at all');
-  expect(exampleText('days', defOf('bool'), TODAY)).toBe('on 3 days a week');
-  expect(exampleText('under', defOf('level'), TODAY)).toBe('Low or lower a day');
-  expect(exampleText('reach', defOf('scale'), TODAY)).toBe('7 or more a day');
-  expect(exampleText('average', defOf('scale'), TODAY)).toBe('7 or more on average, each week');
-});
 
 test('made-up numbers stay inside the answer: 70% up a rating, the middle of the limits, three +1 steps', () => {
   expect(sampleOf(defOf('scale').versions[0]!)).toBe(7);

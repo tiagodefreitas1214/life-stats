@@ -392,12 +392,7 @@ function Creator({
             />
           ) : null}
           {screen === 2 ? <AnswerScreen {...props} def={asSeen((preview ?? plain)?.def)} log={log} /> : null}
-          {/* The two steps still to be drawn again keep their look on one card (S3b.8b, S3b.9a). */}
-          {screen === 3 ? (
-            <div className="surface cr-old">
-              <GoalScreen {...props} />
-            </div>
-          ) : null}
+          {screen === 3 ? <GoalScreen {...props} def={asSeen(preview?.def)} /> : null}
           {screen === 4 ? (
             <SaveScreen
               {...props}

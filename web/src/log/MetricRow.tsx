@@ -148,7 +148,7 @@ export function MetricRow(p: MetricRowProps) {
       ? {
           label: t('log.menu', { name: m.name }),
           title: {
-            mark: <Drawing line={line} icon={m.icon} />,
+            mark: <RowDrawing line={line} icon={m.icon} />,
             name: m.name,
             own: true,
             line: state ?? lineText(line),
@@ -231,13 +231,13 @@ export function MetricRow(p: MetricRowProps) {
 }
 
 /** How its goal goes, as the ring, or the last days of a metric without one. */
-const Drawing = ({ line: { place }, icon }: { line: RowLine; icon: string | null }) =>
+export const RowDrawing = ({ line: { place }, icon }: { line: RowLine; icon: string | null }) =>
   'ring' in place ? <GoalRing ring={place.ring} icon={icon} /> : <SmallDrawing days={place.days} icon={icon} />;
 
 /** The ring, or the last days of a metric without a goal: pressed on the Log, it opens the metric in Stats. */
 function Place({ line, def, onStats }: { line: RowLine; def: Card['def']; onStats?: () => void }) {
   const { name, icon } = def.metric;
-  const drawn = <Drawing line={line} icon={icon} />;
+  const drawn = <RowDrawing line={line} icon={icon} />;
   if (!onStats) return <div className="place">{drawn}</div>;
   const label = t('row.inStats', { name });
   return (

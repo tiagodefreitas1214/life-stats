@@ -1287,7 +1287,7 @@
     "title": {
       "1": "What do you want to track?",
       "2": "How will you answer each day?",
-      "3": "Do you have a goal?",
+      "3": "What do you want to achieve?",
       "4": "Preview and save"
     },
     "name": {
@@ -1367,51 +1367,72 @@
       "high": "High"
     },
     "goal": {
-      "observe": "No, just observe",
-      "observeHint": "See how it goes, with no goal",
-      "kind": {
-        "reach": "Reach",
-        "under": "Stay under",
-        "between": "Stay between",
-        "total": "Total",
-        "average": "Average",
-        "days": "Number of days",
-        "none": "None at all"
+      "unsaid": "This goal came from an imported file: {{goal}}. It stays as it is until you choose another.",
+      "card": {
+        "reach": {
+          "name": "Get to",
+          "line": "do more"
+        },
+        "under": {
+          "name": "Stay under",
+          "line": "do less"
+        },
+        "between": {
+          "name": "Stay between",
+          "line": "not too little, not too much"
+        },
+        "none": {
+          "name": "None",
+          "line": "leave it out completely"
+        },
+        "observe": {
+          "name": "No goal",
+          "line": "just observe"
+        }
       },
-      "example": "For example: {{text}}",
+      "counting": "How it is counted",
+      "countings": {
+        "day": "Each day",
+        "total": "In total",
+        "average": "On average",
+        "days": "By days"
+      },
       "atLeast": "At least",
       "atMost": "At most",
       "target": "Goal",
       "level": "Level",
+      "from": "From",
       "low": "From",
       "high": "To",
       "to": "to",
       "period": "Period",
-      "limit": "At least or at most",
-      "inTotal": "in total",
-      "onAverage": "on average,",
-      "dayOnAverage": "a day on average,",
+      "onAverage": "on average",
       "daysCount": "Number of days",
-      "daysWord": "days",
-      "eachDay": "each with",
+      "daysWord_one": "day",
+      "daysWord_other": "days",
+      "dayCounts": "A day counts with",
       "condition": "What each day needs",
+      "orMore": "or more",
+      "orLess": "or less",
       "which": "Which days",
       "whichDays": {
-        "count": "A number of days a week or month",
+        "count": "Some days a week or month",
         "every": "Every day",
         "weekdays": "Set weekdays",
         "every_n": "Every N days"
       },
+      "whichHint": "Also: Monday and Wednesday, or every 14 days.",
       "weekdays": "Weekdays",
       "every": "Every",
       "everyDays": "Days between one and the next",
       "ideal": "Ideal",
       "idealDays": "Ideal number of days",
-      "idealHint": "Optional: the best case, beyond the goal. Missing it is never a failure.",
+      "idealHint": "Optional. Missing it is never a failure.",
       "noIdeal": "No ideal",
       "strict": "Strict",
       "strictHint": "The first slip breaks the streak. Off, it takes a second slip within 7 days, or a third within 30.",
-      "noneExample": "no smoking, no alcohol",
+      "look": "How it will look on your Log",
+      "lookWaits": "Fill in what’s missing to see it.",
       "way": {
         "higher": "higher",
         "lower": "lower"

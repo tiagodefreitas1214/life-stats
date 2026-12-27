@@ -233,9 +233,9 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
   await seen('the creator, screen 2');
   await dialog.getByRole('radio', { name: /^Amount/ }).check();
   await dialog.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: /goal/i })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'What do you want to achieve?' })).toBeVisible();
   await seen('the creator, screen 3');
-  await dialog.getByRole('radio', { name: /^Reach/ }).check();
+  await dialog.getByRole('radio', { name: /^Get to/ }).check();
   await dialog.getByRole('combobox', { name: 'Which days' }).selectOption({ label: 'Set weekdays' });
   await dialog.getByRole('button', { name: 'Mon', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Mon', exact: true })).toHaveAttribute('aria-pressed', 'true');
