@@ -65,7 +65,9 @@ test('two dates, and from one event of the Timeline to another', async ({ page }
   await from.selectOption(before!);
   await page.getByLabel('to an event').selectOption(newest!);
   await expect(page).toHaveURL((url) => url.hash.includes(`from=${before}&to=${newest}`));
-  await expect(page.locator('#r-from')).toHaveValue(before!);
+  await expect(page.locator('#r-from')).toHaveValue(
+    new RegExp('^' + Number(before!.slice(8)) + ' .+ ' + before!.slice(0, 4) + '$'),
+  );
   await expect(range(page, 'Week')).not.toBeChecked();
 });
 
