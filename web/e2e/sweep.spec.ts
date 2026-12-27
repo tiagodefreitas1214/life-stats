@@ -268,7 +268,7 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
     await close();
   }
 
-  await menu('Mind & learning').click();
+  await page.getByLabel('Options for the category Mind & learning').click();
   await page.getByRole('button', { name: 'Change name and colour' }).click();
   await seen('the name and colour of a category');
   await close();

@@ -1272,8 +1272,11 @@ button.namebtn:focus-visible {
     .metric > .dots {
       margin-inline: -9px;
     }
+    .metric.has-menu {
+      grid-template-columns: auto minmax(0, 1fr) auto fit-content(50%);
+    }
     .metric.has-menu:not(.is-open) {
-      grid-template-columns: auto minmax(0, 1fr) fit-content(60%);
+      grid-template-columns: auto minmax(0, 1fr) fit-content(50%);
       grid-template-areas: 'place words answer' '. help help' 'panel panel panel' '. more more';
     }
     .metric:not(.is-open) > .dots {
