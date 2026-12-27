@@ -152,7 +152,7 @@ test('a month has the same number and the same sign in its cell, on the card and
   expect(cells).toBeGreaterThan(800);
   // Every figure a cell can have was compared.
   expect(new Set([...kinds].map((x) => x.split(' ')[0]))).toEqual(
-    new Set(['average', 'day', 'week', 'month', 'daysAWeek', 'share', 'slips']),
+    new Set(['average', 'day', 'week', 'month', 'daysAWeek', 'share', 'slips', 'asked', 'times']),
   );
 }, 60_000);
 
@@ -206,6 +206,9 @@ function onCard({ figure, n }: MonthCell, card: ReturnType<typeof headlineOf>): 
   const words = card.figure + ' ' + card.rest;
   if (figure === 'average' || figure === 'month') return numberIn(words);
   if (figure === 'day' || figure === 'week') return numberIn(card.sub);
+  if (figure === 'asked') return numberIn(card.goal!.how); // "6 of 13 days", whatever was done on others
+  // A yes or no has them in its days done; the card of an amount says only how many of its times were in time.
+  if (figure === 'times') return card.rest.startsWith('of ') ? numberIn(words) : n!;
   if (figure === 'slips') return numberIn(/slip/.test(words) && !/since/.test(words) ? words : card.sub);
   const [done, of] = words.match(/\d+/g)!.map(Number);
   if (of === undefined) return done! > 0 === n! > 0 ? n! : done!; // levels: only how many
@@ -215,6 +218,7 @@ function onCard({ figure, n }: MonthCell, card: ReturnType<typeof headlineOf>): 
 /** The number of a cell, from the place of its month on the main chart by month. */
 function onChart({ figure, n, month }: MonthCell, chart: NonNullable<ReturnType<typeof mainSeries>>): number {
   if (figure === 'slips') return n!; // its capsules count the days without
+  if (figure === 'asked' || figure === 'times') return n!; // and these every day it was done, asked for or not
   if (chart.kind !== 'amounts') {
     const { buckets, values } = chart.list[0]!;
     return values[buckets.findIndex((b) => b.key === month.key)]!.v!;

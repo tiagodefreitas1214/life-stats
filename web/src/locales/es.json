@@ -694,7 +694,7 @@
   },
   "months": {
     "heading": "Los meses de un vistazo",
-    "hint": "Cada casilla es la media de ese mes. Sin objetivo se llena como agua, según sus días reales. Pulsa una para ver sus días en el gráfico.",
+    "hint": "Cada casilla es la media de ese mes, o cuántas veces se hizo. Sin objetivo se llena como agua, según sus días reales. Pulsa una para ver sus días en el gráfico.",
     "needSecond": "{{part}}: hace falta un segundo mes. Se abre el {{date}}.",
     "before": "El año anterior",
     "after": "El año siguiente",
@@ -736,7 +736,8 @@
       "incomplete": "Incompleto: {{count}} o más días sin nada registrado",
       "past": "Pasaste el límite; en rojo, por mucho"
     },
-    "foot": "En una nota de 0 a 10, lleno es 10. En un sí o no, lleno es todos los días. En una cantidad sin máximo, como las horas, lleno es tu momento más alto del año."
+    "foot": "En una nota de 0 a 10, lleno es 10. En un sí o no, lleno es todos los días. En una cantidad sin máximo, como las horas, lleno es tu momento más alto del año.",
+    "asked": "{{done}} de {{of}}"
   },
   "patterns": {
     "heading": "Tus patrones",

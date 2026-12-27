@@ -694,7 +694,7 @@
   },
   "months": {
     "heading": "Months at a glance",
-    "hint": "Each cell is that month’s average. Without a goal it fills like water, by its real days. Press one to see its days in the chart.",
+    "hint": "Each cell is that month’s average, or how many times it was done. Without a goal it fills like water, by its real days. Press one to see its days in the chart.",
     "needSecond": "{{part}} needs a second month. It opens on {{date}}.",
     "before": "The year before",
     "after": "The year after",
@@ -736,7 +736,8 @@
       "incomplete": "Incomplete: {{count}} or more days with nothing logged",
       "past": "Past the limit; in red, far past it"
     },
-    "foot": "In a rating from 0 to 10, full is 10. In a yes or no, full is every day. In an amount with no upper limit, such as hours, full is your highest point of the year."
+    "foot": "In a rating from 0 to 10, full is 10. In a yes or no, full is every day. In an amount with no upper limit, such as hours, full is your highest point of the year.",
+    "asked": "{{done}} of {{of}}"
   },
   "patterns": {
     "heading": "Your patterns",

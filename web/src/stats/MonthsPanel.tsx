@@ -2,12 +2,13 @@
 // picked above. months.ts says what is in each cell. A row is worked out and drawn when it is about to be seen: with
 // 200 metrics a year is 2,400 cells. Its label under the mouse, or on a cell reached with the keyboard, is the same as
 // on the cards; a screen reader has all of it in the cell's own name.
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { wavePath, WAVE } from '../charts/wave';
 import { LabelBeside } from '../charts/CardLabel';
 import { ArchivedMark } from '../components/ArchivedMark';
 import { StatusSign } from '../components/StatusMark';
 import { useNear } from '../components/useNear';
+import { usePhone } from '../components/useWide';
 import { metricVars } from '../data';
 import { t } from '../i18n';
 import { goalOn, type MetricDef } from '../metrics/defs';
@@ -155,8 +156,14 @@ const GroupHead = ({ children }: { children: string }) => (
   </tr>
 );
 
-/** How much room the longest number of a row takes beside its sign (style.css). */
-const lettersOf = ({ longest }: MonthRow) => (longest > 5 ? 'long' : longest > 3 ? 'some' : undefined);
+/** What a cell writes: "6 of 13", and on a phone "6/13". */
+const writtenIn = ({ text, short }: MonthCell, phone: boolean) => (phone && short) || text;
+
+/** How many characters the longest number of a row has: how much room it takes beside its sign (style.css). */
+const lettersOf = ({ cells }: MonthRow, phone: boolean) =>
+  Math.max(0, ...cells.map((c) => (c ? writtenIn(c, phone).length : 0)));
+
+const sizeOf = (letters: number) => (letters > 5 ? 'long' : letters > 3 ? 'some' : undefined);
 
 interface RowProps {
   def: MetricDef;
@@ -169,8 +176,10 @@ interface RowProps {
 const Row = memo(function Row({ def, year, months, onMonth, onHere }: RowProps) {
   const [ref, near] = useNear<HTMLTableRowElement>();
   const row = useMemo(() => (near ? monthRow(def, year, months) : null), [near, def, year, months]);
+  const phone = usePhone();
+  const letters = row ? lettersOf(row, phone) : 0;
   return (
-    <tr ref={ref} style={metricVars(def)} data-letters={row ? lettersOf(row) : undefined}>
+    <tr ref={ref} style={{ ...metricVars(def), '--letters': letters } as CSSProperties} data-letters={sizeOf(letters)}>
       <th scope="row">
         <span className="months-name" data-user-text>
           {def.metric.name}
@@ -182,7 +191,7 @@ const Row = memo(function Row({ def, year, months, onMonth, onHere }: RowProps) 
         row.cells.map((cell, i) => (
           <td key={months[i]!.key}>
             {cell ? (
-              <Cell cell={cell} onOpen={() => onMonth(def, cell.month.first)} onHere={onHere} />
+              <Cell cell={cell} phone={phone} onOpen={() => onMonth(def, cell.month.first)} onHere={onHere} />
             ) : (
               <span className="mcell is-none" />
             )}
@@ -197,9 +206,9 @@ const Row = memo(function Row({ def, year, months, onMonth, onHere }: RowProps) 
   );
 });
 
-function Cell(p: { cell: MonthCell; onOpen: () => void; onHere: RowProps['onHere'] }) {
-  const { cell, onOpen, onHere } = p;
-  const { month, status, side, water, text } = cell;
+function Cell(p: { cell: MonthCell; phone: boolean; onOpen: () => void; onHere: RowProps['onHere'] }) {
+  const { cell, phone, onOpen, onHere } = p;
+  const { month, status, side, water } = cell;
   const show = (e: { currentTarget: HTMLElement }) => onHere({ el: e.currentTarget, cell });
   return (
     <button
@@ -217,7 +226,7 @@ function Cell(p: { cell: MonthCell; onOpen: () => void; onHere: RowProps['onHere
       }}
     >
       {water ? <Water points={water} /> : <StatusSign status={status === 'empty' ? 'neutral' : status} side={side} />}
-      <span className="mcell-n">{text || '·'}</span>
+      <span className="mcell-n">{writtenIn(cell, phone) || '·'}</span>
     </button>
   );
 }

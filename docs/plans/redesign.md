@@ -73,7 +73,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.9** The year in the main chart, and the line with its legend
 - [x] **S3a.10a** Two picked dates: the calculation (ADR 0024)
 - [x] **S3a.10b** Two picked dates: the words and the drawing
-- [ ] **S3a.11** Months at a glance counts what was asked
+- [x] **S3a.11** Months at a glance counts what was asked
 - [ ] **S3a.12** The “i”: how to read a chart
 - [ ] **S3a.13** The end: pictures in the README, the whole suite, the speed
 
@@ -733,6 +733,15 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   “not judged yet”. The last one only when there is a week to say it of.
 - **The average is always of a day** for two dates, also for a goal by week. A month keeps saying it by week.
 
+**S3a.11, Months at a glance**
+
+- **Under the name of the metric, the goal's days:** “Mon, Wed, Fri” and “every 14 days”, in place of “of its days”.
+- **“2 times” is for any answer with a goal every N days,** an amount or a rating too: the days that reached it. Its total or
+  its average stays in the label. A day paused isn't one, as in the goal itself.
+- **A month under another goal keeps its own number.** With a goal for each day before the set weekdays, that month says
+  “13 of 30”; with none, its share of days.
+- **Before any day asked for, a month still running has no number,** not “0 of 0”.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -1040,6 +1049,11 @@ Each step adds its lines here as it is merged. How to start is under “To check
    goal is 12.9 h and the ideal 20.6 h in the words and on the lines of “So far”, and under the number is a day's average.
 2. Reading session, with 3 days a week, asks for 8 days in them, and Coffee, with 2 a day, for the same average as always.
 3. Pick the first and the last day of a month: the range becomes that month, with its name and its arrows.
+
+**Months at a glance (S3a.11)**
+
+1. In Stats, Months at a glance: Journal entry, asked for on Monday, Wednesday and Friday, says “7 of 12”, and Changed the
+   sheets “2 times”. On a phone, “7/12”.
 
 ## To check by hand, session 2
 

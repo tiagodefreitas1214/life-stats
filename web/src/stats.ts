@@ -333,6 +333,8 @@ export interface GoalSummary {
   reached: Reached | null;
   /** What was reached and asked, for a range judged by its total. */
   total: RangeTotal | null;
+  /** The days that met it, of the ones it asked for; null for a goal that isn't counted in days, or with none judged. */
+  days: { met: number; of: number } | null;
 }
 
 /** The results that overlap [from, to], oldest first. They are sorted by their last day (judgeGoal). */
@@ -398,7 +400,9 @@ export function goalSummary(s: Shown, from: Day, to: Day, picked = false): GoalS
   const judged = results.filter((j) => DECIDED.has(j.verdict));
   const met = judged.filter((j) => j.verdict === 'met').length;
   const ideal = judged.filter((j) => j.ideal).length;
-  const base = { goal, version, side: sideOf(goal), period, total: null };
+  const byDay = judgedOver(goal) === 'day' && goal.every_days === null && judged.length > 0;
+  const days = byDay ? { met, of: judged.length } : null;
+  const base = { goal, version, side: sideOf(goal), period, total: null, days };
   const open = results.some((j) => j.end >= now);
   const nothing = { ...base, status: 'neutral', open, reached: null } as const;
   if (!judged.length) return { ...nothing, text: notJudged(open), brief: notJudged(open) };
@@ -536,6 +540,7 @@ function totalSummary(
     period: null,
     reached,
     total,
+    days: measure === 'days' && value !== null && asked !== null ? { met: value, of: asked } : null,
   };
 }
 
@@ -546,7 +551,7 @@ function progressSummary(s: Shown, j: Judged, version: MetricVersionRow): GoalSu
   const status: Status =
     j.verdict === 'met' ? (j.ideal ? 'good' : 'ok') : j.verdict === 'missed' ? 'missed' : 'neutral';
   const open = j.verdict === 'open' || j.verdict === 'undecided';
-  const base = { goal, version, status, side: sideOf(goal), open, period: j, reached: null, total: null };
+  const base = { goal, version, status, side: sideOf(goal), open, period: j, reached: null, total: null, days: null };
   const saying = (text: string): GoalSummary => ({ ...base, text, brief: text });
   if (goal.every_days !== null) return saying(t('goal.dueBy', { date: shortDate(j.end) }));
   const lower = goal.direction === 'at_most' || goal.days_limit === 'at_most';
@@ -581,7 +586,19 @@ function slipsSummary(s: Shown, goal: MetricGoalRow, version: MetricVersionRow, 
   const status = broke ? 'low' : 'ok';
   const days = daysInclusive(startIn(s.def, from, to) ?? from, to);
   const reached = { value: days - count, asked: days, ideal: null, limit: false, from: 0 };
-  return { goal, version, text, brief, status, side: 'off', open: false, period: null, reached, total: null };
+  return {
+    goal,
+    version,
+    text,
+    brief,
+    status,
+    side: 'off',
+    open: false,
+    period: null,
+    reached,
+    total: null,
+    days: null,
+  };
 }
 
 /** A goal's number on the shown version: a rating's by percentage, on the range shown. */
@@ -610,7 +627,7 @@ export function conditionText(s: Shown, goal: MetricGoalRow, goalVersion: Metric
 }
 
 /** The weekdays a goal asks for, in the week's order: "Mon, Wed, Fri". */
-function weekdaysText(bits: number): string {
+export function weekdaysText(bits: number): string {
   return WEEKDAYS.filter((i) => (bits & (1 << i)) !== 0)
     .map(weekdayAbbr)
     .join(', ');

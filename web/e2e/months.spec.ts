@@ -92,6 +92,15 @@ const cut = (page: Page) =>
     return [...tight.map((n) => n.textContent), ...(sideways ? ['sideways'] : [])];
   });
 
+/** What the demo has no goal for: a goal from Monday to Friday asks for up to 23 days of a month. */
+const longest = (page: Page) =>
+  page.evaluate(() => {
+    for (const tr of document.querySelectorAll<HTMLElement>('.months-year tr[data-letters="long"]')) {
+      tr.style.setProperty('--letters', '8');
+      for (const n of tr.querySelectorAll('.mcell-n')) n.textContent = '18 de 23';
+    }
+  });
+
 for (const text of ['normal', 'large']) {
   test(`every number fits its cell at any width, ${text} text, in Spanish`, async ({ page }) => {
     test.slow(); // six widths
@@ -100,6 +109,8 @@ for (const text of ['normal', 'large']) {
       await page.setViewportSize({ width, height: 900 });
       await openView(page, 'stats');
       await allDrawn(page);
+      expect([width, await cut(page)]).toEqual([width, []]);
+      await longest(page);
       expect([width, await cut(page)]).toEqual([width, []]);
     }
   });
@@ -113,6 +124,9 @@ for (const width of [390, 360]) {
     const box = panel(page).locator('#months');
     const [whole, now] = [await boxOf(box), await boxOf(running(page))];
     expect(now.x + now.width).toBeLessThanOrEqual(whole.x + whole.width + 1);
+    // Set weekdays say done out of asked, shorter here than with room, where it is "6 of 13".
+    await expect(row(page, 'Journal entry').locator('.mcell-n').last()).toHaveText(/^\d+\/\d+$/);
+    await expect(row(page, 'Changed the sheets').locator('.mcell-n').last()).toHaveText(/^\d+ times?$/);
     const name = row(page, 'Sleep quality').locator('.months-name');
     const before = await boxOf(name);
     expect(before.x + before.width).toBeLessThan(now.x);
