@@ -2,9 +2,12 @@
 // The dots of a card as they are drawn: one path for each kind of mark, whatever the number of days, words that stay
 // words, and nothing that isn't a number in the picture.
 import { render } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import type { DotDrawing, PlacedDot } from '../stats/dots';
+import { fakeRoom, measured } from '../testing/room';
 import { DotCard } from './DotCard';
+
+beforeEach(fakeRoom);
 
 const day = (dot: PlacedDot['dot'], column: number, size = 0): PlacedDot => ({
   dot,
@@ -66,20 +69,57 @@ test('a level is a glass: empty at the first, filled up to its place, whole at t
   }
 });
 
-test('a week with slips fills by them, and one without is empty: the same marks as a day', () => {
-  const week = (dot: PlacedDot['dot'], column: number, size: number) => ({ ...day(dot, column, size), tone: 0 });
-  const dots = [week('clean', 0, 0), week('slip', 1, 2 / 7), week('tiny', 2, 0)];
-  const c = render(<DotCard drawing={drawing({ layout: 'months', columns: 12, rows: 5, dots })} narrow={false} />);
-  expect(kinds(c.container)).toEqual(['clean', 'slip', 'slipped', 'tiny']);
-  expect(filled(c.container, 'slip', 'slipped')).toBeCloseTo(2 / 7, 1);
-});
-
-test('a week or a month in one dot has its own size and tone', () => {
+test('a month in one dot has its own size and tone, and under “none at all” it fills by its slips, as a day does', () => {
   const dots = [0.2, 1].map((size, i): PlacedDot => ({ ...day('full', i, size), tone: size }));
-  const c = render(<DotCard drawing={drawing({ layout: 'months', columns: 12, rows: 5, dots })} narrow />).container;
+  const years = { layout: 'years', columns: 12, rows: 5 } as const;
+  const c = render(<DotCard drawing={drawing({ ...years, dots })} narrow />).container;
   const [small, large] = [...c.querySelectorAll('circle')];
   expect(+large!.getAttribute('r')!).toBeGreaterThan(+small!.getAttribute('r')!);
   expect(c.innerHTML).not.toMatch(/NaN|Infinity/);
+  const month = (dot: PlacedDot['dot'], column: number, size: number) => ({ ...day(dot, column, size), tone: 0 });
+  const slips = [month('clean', 0, 0), month('slip', 1, 2 / 7), month('tiny', 2, 0)];
+  const none = render(<DotCard drawing={drawing({ ...years, dots: slips })} narrow={false} />).container;
+  expect(kinds(none)).toEqual(['clean', 'slip', 'slipped', 'tiny']);
+  expect(filled(none, 'slip', 'slipped')).toBeCloseTo(2 / 7, 1);
+});
+
+describe('beside a taller card', () => {
+  /** The dots in a room so high for its width, once the page has measured it. */
+  function drawnIn(at: Partial<DotDrawing>, narrow: boolean, room: { width: number; height: number } | null) {
+    const c = render(<DotCard drawing={drawing({ dots: [day('full', 0, 1)], ...at })} narrow={narrow} />).container;
+    if (room) measured(c.querySelector('.dc-plot')!, room);
+    const [, top, width, height] = c.querySelector('svg')!.getAttribute('viewBox')!.split(' ').map(Number) as number[];
+    const r = /a([\d.]+)/.exec(c.querySelector('path')!.getAttribute('d')!)![1];
+    const left = parseFloat(c.querySelector<HTMLElement>('.dotcard')!.style.getPropertyValue('--left'));
+    return { r: Number(r), top: top!, width: width!, height: height!, left };
+  }
+  const month = { layout: 'calendar', columns: 7, rows: 5 } as const;
+
+  test('the dots of a month grow with the room, until they are as far apart as the columns', () => {
+    const least = drawnIn(month, false, null);
+    const more = drawnIn(month, false, { width: 319, height: 180 });
+    const most = drawnIn(month, false, { width: 319, height: 228 });
+    expect([least.r, more.r, most.r]).toEqual([least.r, more.r, most.r].sort((a, b) => a - b));
+    expect(most.r).toBeGreaterThan(1.7 * least.r);
+    // They never touch, and the picture is the very shape of its room, so nothing in it is stretched.
+    expect(2 * most.r).toBeLessThan(most.width / 7);
+    expect(more.height / more.width).toBeCloseTo(180 / 319, 2);
+  });
+
+  test('what they can’t fill is left as much over them as under, and their words close in by it', () => {
+    const high = drawnIn(month, false, { width: 319, height: 328 });
+    expect(high.r).toBeCloseTo(drawnIn(month, false, { width: 319, height: 228 }).r, 1);
+    expect(high.top).toBeCloseTo(-50, 0);
+    expect(high.left).toBeCloseTo(50, 0);
+    // A week is as wide as the card from the start, so all of it is around it. On a card half as wide, half as much.
+    const week = drawnIn({}, true, { width: 280, height: 140 });
+    expect(week.r).toBe(drawnIn({}, true, null).r);
+    expect([week.top, week.left]).toEqual([-25, 50]);
+  });
+
+  test('in no room at all, or a hidden tab, they are drawn as they start', () => {
+    expect(drawnIn(month, false, { width: 0, height: 0 })).toEqual(drawnIn(month, false, null));
+  });
 });
 
 test('a phone’s card has a letter for a month, and every other weekday', () => {

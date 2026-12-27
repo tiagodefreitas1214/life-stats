@@ -9,11 +9,12 @@ import {
   startIn,
   statOf,
   type Bucket,
+  type DayValues,
   type Gran,
   type Shown,
   type Stat,
 } from '../stats';
-import { daysInclusive, fmt, isHM, numText, plural } from '../util';
+import { daysInclusive, fmt, isHM, lastOfMonth, numText, plural } from '../util';
 import { firstDay } from '../metrics/defs';
 import { amountGran, amountsOf, grouped, type Amounts } from './amounts';
 import {
@@ -25,9 +26,10 @@ import {
   wordsUnder,
   type AxisWord,
 } from './amountWords';
-import { dotsFor, layoutFor, type DotDrawing } from './dots';
+import type { Day } from '../model/types';
+import { dotsFor, layoutFor, letterOf, type DotDrawing } from './dots';
 import { capsulesIn } from '../charts/capsulePlan';
-import { THREE_MONTHS, type Previous, type RangeShown } from './range';
+import { isYear, THREE_MONTHS, type Previous, type RangeShown } from './range';
 
 /** "12 of 31 days" → ["12", "of 31 days"], so the number can be set large. Times stay whole ("3 h 45 min"). */
 export function splitMain(s: Shown, text: string): [string, string] {
@@ -103,14 +105,47 @@ export const BOX = 26;
 const LETTER = 6.4;
 
 /**
- * The small drawing at the foot of a card: a line for what is averaged, capsules for what adds up, dots for a yes or no,
- * and for levels circles up to three months and columns from there on.
+ * The small drawing at the foot of a card: a line for what is averaged, capsules for what adds up, dots for a yes or no
+ * and circles for a year of it, and for levels circles up to three months and columns from there on.
  */
 export type Spark =
-  | { kind: 'line'; values: (number | null)[]; joined: boolean; gran: Gran; places: Bucket[] }
+  | { kind: 'line'; values: (number | null)[]; joined: boolean; gran: Gran; places: Bucket[]; year: YearLine | null }
   | { kind: 'amounts'; drawing: AmountDrawing }
   | { kind: 'dots'; drawing: DotDrawing }
   | { kind: 'columns'; drawing: ColumnDrawing };
+
+/** What a year adds to the line of an average, a week at a time: January to December, whatever has come of them. */
+export interface YearLine {
+  /** Where each week stands, 0 to 1. A month is a twelfth, so its letter and its average are in the middle of it. */
+  at: number[];
+  /** The lowest and the highest day of each week: the band round the line. */
+  spread: ({ lo: number; hi: number } | null)[];
+  letters: string[];
+  /** Each month's average, '' with none, and whether one is as long as "72.4" or "3:45"; null on a phone, and for
+      longer ones, which have no room in any card. */
+  averages: { texts: string[]; long: boolean } | null;
+}
+
+/** The place of a day in a year whose months are all as wide. */
+const inYear = (day: Day): number => {
+  const [, month, date] = day.split('-').map(Number) as [number, number, number];
+  return (month - 1 + (date - 0.5) / Number(lastOfMonth(day).slice(8))) / 12;
+};
+
+function yearLine(s: Shown, dv: DayValues, weeks: readonly Bucket[], range: RangeShown, room: CardRoom): YearLine {
+  const months = bucketsOf(range.first, range.last, 'month');
+  const means = months.map((b) => ({ value: b.days[0]! > range.to ? null : bucketValue(s, dv, b, 'month').v }));
+  const texts = room === 'phone' ? null : valuesOver(s, means, 3.5);
+  return {
+    at: weeks.map(({ days }) => (inYear(days[0]!) + inYear(days.at(-1)!)) / 2),
+    spread: weeks.map((b) => {
+      const { lo, hi } = bucketValue(s, dv, b, 'week');
+      return lo === null || hi === null ? null : { lo, hi };
+    }),
+    letters: months.map((b) => letterOf(b.days[0]!)),
+    averages: texts && { texts, long: !valuesOver(s, means, 2.5) },
+  };
+}
 
 export function amountDrawing(s: Shown, range: RangeShown, room: CardRoom): AmountDrawing | null {
   const gran = amountGran(range);
@@ -171,7 +206,8 @@ export function sparkOf(s: Shown, range: RangeShown, room: CardRoom = 'wide'): S
     return drawing && { kind: 'amounts', drawing };
   }
   const { from, to } = range;
-  const gran = granFor(from, to);
+  const year = isYear(range);
+  const gran = year ? 'week' : granFor(from, to);
   const start = startIn(s.def, from, to); // it starts where the metric does
   if (start === null) return null;
   const dv = dayValues(s, start, to);
@@ -179,5 +215,6 @@ export function sparkOf(s: Shown, range: RangeShown, room: CardRoom = 'wide'): S
   const places = bucketsOf(start, to, gran);
   const values = places.map((b) => bucketValue(s, dv, b, gran).v);
   // What keeps its last value (a weight) is one line, however far apart it is measured, as in the main chart.
-  return { kind: 'line', values, joined: s.version.when_blank === 'last', gran, places };
+  const joined = s.version.when_blank === 'last';
+  return { kind: 'line', values, joined, gran, places, year: year ? yearLine(s, dv, places, range, room) : null };
 }

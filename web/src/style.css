@@ -1909,13 +1909,14 @@ details[open] > .fold .ui-icon {
 .sc-how b {
   font-weight: 600;
 }
-/* Beside a taller card, the drawing stays at the foot, and a line grows into the room there is. */
+/* Beside a taller card, the drawing grows into the room there is: nothing has an empty band over it. */
 .sc-trend {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   padding-top: 10px;
+  pointer-events: none; /* the whole card is one button, its drawing too */
 }
 .sc-title {
   display: flex;
@@ -2026,21 +2027,81 @@ details[open] > .fold .ui-icon {
     opacity: 0;
   }
 }
+.sc-trend > * {
+  flex: 1 0 auto;
+}
 /* the small drawing of what is averaged: only a shape, in the palette's main colour */
+.sparkline {
+  display: flex;
+  flex-direction: column;
+}
 .spark {
+  position: relative;
   flex: 1 1 40px;
-  max-height: 96px;
+}
+.spark[data-year] {
+  flex-basis: 96px;
 }
 @media (max-width: 640px) {
-  .spark {
-    max-height: 64px;
+  .spark[data-year] {
+    flex-basis: 64px;
   }
 }
-.spark > svg {
-  display: block;
+/* Over a year: the letter of each month, and its average. */
+.spark-months {
+  container-type: inline-size;
+  margin-top: 8px;
+  color: var(--quiet);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1.1;
+}
+.spark-months > div {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+.spark-months > [data-averages] {
+  margin-top: 5px;
+}
+/* Twelve like "7.4", or like "72.4" and "3:45", with a little room between them; without it, none. */
+@container (max-width: 22em) {
+  .spark-months > [data-averages] {
+    display: none;
+  }
+}
+@container (max-width: 29em) {
+  .spark-months > [data-averages='long'] {
+    display: none;
+  }
+}
+.spark-months > div > * {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+.spark-months b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* A picture never makes its place higher: it is drawn as high as the place turns out to be. */
+.spark > svg,
+.dc-plot > svg,
+.am-plot > svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+:is(.dc-plot, .am-plot)::before {
+  content: '';
+  display: block;
+  padding-top: calc(var(--least) * 100%);
+}
+.spark-spread {
+  fill: var(--main);
+  opacity: 0.18;
 }
 .spark-line {
   fill: none;
@@ -2077,6 +2138,7 @@ details[open] > .fold .ui-icon {
 .dotcard {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 6px 8px;
   max-width: 420px;
   color: var(--quiet);
@@ -2088,14 +2150,15 @@ details[open] > .fold .ui-icon {
     column-gap: 4px;
   }
 }
-.dotcard > svg {
+.dc-plot {
+  position: relative;
   grid-column: 2;
   grid-row: 1;
-  display: block;
-  width: 100%;
-  overflow: visible;
 }
-.dotcard[data-layout='calendar'] > svg {
+.dotcard[data-layout='calendar'] {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.dotcard[data-layout='calendar'] .dc-plot {
   grid-row: 2;
 }
 .dotcard [data-dot] {
@@ -2130,6 +2193,14 @@ details[open] > .fold .ui-icon {
   display: grid;
   grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
   align-items: center;
+  /* The dots stand in the middle of what they can't fill, and their words go with them. */
+  padding-block: var(--left);
+}
+.dotcard > .dc-across {
+  translate: 0 calc(-1 * var(--left));
+}
+.dotcard[data-layout='calendar'] > .dc-across {
+  translate: 0 var(--left);
 }
 .dc-across {
   grid-column: 2;
@@ -2155,6 +2226,69 @@ details[open] > .fold .ui-icon {
   height: 0;
 }
 
+/* a year of a yes or no: twelve circles in two rows, or three on a phone, each with its number and its month's letter */
+.yearcard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 8px;
+  max-width: 420px;
+}
+.yc-row {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  justify-items: center;
+  row-gap: 3px;
+}
+.yc-row > svg {
+  grid-area: 1 / 1 / 2 / -1;
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.yc-row > b {
+  grid-row: 1;
+  align-self: center;
+  z-index: 1;
+  font-size: calc(12.5px * var(--text-scale));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.yc-row > span {
+  grid-row: 2;
+  color: var(--quiet);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1.1;
+}
+@media (max-width: 640px) {
+  .yearcard {
+    gap: 5px;
+  }
+  .yc-row > b {
+    font-size: calc(11px * var(--text-scale));
+  }
+}
+.yearcard [data-dot] {
+  fill: none;
+  stroke: var(--main);
+}
+.yearcard [data-dot='slip'] {
+  stroke: var(--behind);
+}
+/* to come, or with nothing logged: there, and never a zero */
+.yearcard [data-dot='faint'] {
+  stroke: var(--track);
+}
+/* What is in it is quiet, so its number reads in every palette. */
+.yearcard :is([data-dot='filled'], [data-dot='slipped']) {
+  fill: color-mix(in srgb, var(--main) 34%, transparent);
+  stroke: none;
+}
+.yearcard [data-dot='slipped'] {
+  fill: color-mix(in srgb, var(--behind) 34%, transparent);
+}
+
 /* an amount: capsules from zero, and "So far" over them, each chart in a box of its own */
 .amounts {
   display: flex;
@@ -2165,6 +2299,11 @@ details[open] > .fold .ui-icon {
 }
 .am-chart {
   min-width: 0;
+}
+.amounts > .am-chart {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
 }
 .am-chart:not([data-chart='alone']) {
   padding: 8px 12px;
@@ -2194,15 +2333,11 @@ details[open] > .fold .ui-icon {
 }
 .am-plot {
   position: relative;
+  flex: 1 0 auto;
 }
 /* Room for the words over the tallest capsule, or over a line at the top. */
 .am-plot:is([data-over], [data-words]) {
   margin-top: calc(18px * var(--text-scale));
-}
-.am-plot svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
 }
 .am-zero {
   fill: var(--outline);

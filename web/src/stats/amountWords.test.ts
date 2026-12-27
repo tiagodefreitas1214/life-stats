@@ -236,7 +236,7 @@ describe('the label of a card', () => {
     });
   });
 
-  test('a dot: a day’s own answer, the days done of a week, and the slips of “none at all”', () => {
+  test('a dot: a day’s own answer, the days done of a month, the slips of “none at all”, and a month with nothing', () => {
     const yes = { type: 'bool', unit: null } as const;
     const gym = metric(
       every('2026-12-07', '2026-12-10', 1),
@@ -246,16 +246,17 @@ describe('the label of a card', () => {
     );
     const day = dotsFor(gym, rangeOf('month'))!.dots.find((d) => d.from === '2026-12-08')!;
     expect(dotLabel(gym, day, 'day')).toMatchObject({ title: 'Tue 8 December', value: { text: 'Done' } });
-    const week = dotsFor(gym, rangeOf('year'))!.dots.find((d) => d.from === '2026-12-07')!;
-    expect(dotLabel(gym, week, 'week')).toMatchObject({
-      title: '2nd week of December',
-      value: { text: '4 of 4 days' },
-      lines: ['7 – 13 Dec'],
-      goal: { mark: { status: 'ok' } },
+    const year = dotsFor(gym, rangeOf('year'))!.dots;
+    expect(dotLabel(gym, year[11]!, 'month')).toMatchObject({ title: 'December 2026', value: { text: '4 of 4 days' } });
+    expect(dotLabel(gym, year[10]!, 'month')).toEqual({
+      title: 'November 2026',
+      value: { text: 'Nothing logged' },
+      lines: [],
+      goal: null,
     });
     const none = metric({ '2026-12-07': 1, '2026-12-08': 0 }, { direction: 'none', target: null }, yes, null);
-    const slip = dotsFor(none, rangeOf('year'))!.dots.find((d) => d.from === '2026-12-07')!;
-    expect(dotLabel(none, slip, 'week').value.text).toBe('1 slip');
+    const slip = dotsFor(none, rangeOf('year'))!.dots[11]!;
+    expect(dotLabel(none, slip, 'month').value.text).toBe('1 slip');
   });
 
   test('an average: its day, or what a week or a month averages', () => {

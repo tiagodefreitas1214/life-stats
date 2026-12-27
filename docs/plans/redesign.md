@@ -69,7 +69,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.7a** Levels and “none at all”: the days
 - [x] **S3a.7b** Levels: the columns
 - [x] **S3a.8a** The year: the ranges
-- [ ] **S3a.8b** The year on the cards
+- [x] **S3a.8b** The year on the cards
 - [ ] **S3a.9** The year in the main chart, and the line with its legend
 - [ ] **S3a.10a** Two picked dates: the calculation (ADR 0024)
 - [ ] **S3a.10b** Two picked dates: the words and the drawing
@@ -680,6 +680,20 @@ What `design.md` left open, and what was chosen. The user checks these at the en
 - **Where the main chart starts:** 3 and 6 months start with the metric, and so does All over several years. A year, and All
   inside one, always start in January.
 
+**S3a.8b, the year: the cards**
+
+- **What fills a month's circle is 34% of its colour,** the strength the shape under a line had, so its number reads in every
+  palette. At the 42% of the columns it falls to 4.2:1 in dark Ink & mint.
+- **A month before the metric began, one with nothing logged and one to come are the same circle,** faint and with no number.
+  Under the mouse one that has passed says “Nothing logged”. A real 0 has its number and the outline in the main colour.
+- **“None at all” has its slips as the number,** as Months at a glance does, and a 0 in an empty circle without one.
+- **The averages under the letters show only where all twelve fit:** never on a phone, nor from 1,000 on, and in smaller
+  words where they are long, such as “7 h 30”. All of them or none.
+- **Every kind of drawing grows beside a taller card,** not only the dots: a line, the capsules, the columns and “So far”. The
+  dots grow until their rows are as far apart as their columns; what is left goes above and below them alike.
+- **Two long picked dates in one year have a circle for each month they touch,** with only the days inside them.
+- **In a week the circles are larger from the start,** as wide as their column lets them.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -963,6 +977,15 @@ Each step adds its lines here as it is merged. How to start is under “To check
 
 1. Stats has Week, Month, 3 months, 6 months, Year and All. There is no “12 months”.
 2. Choose All in a log that began this year: the same drawings as Year, with the dates of your log.
+
+**The year on the cards (S3a.8b)**
+
+1. In Stats choose Year. Reading session has twelve circles with the days of each month inside; the months before the demo
+   began are faint, with no number. Put the mouse on one.
+2. Sleep has a line a week, in a band from its lowest to its highest day, and under each letter that month's average. On a
+   phone there are no averages.
+3. Choose Month and look at a card beside a taller one, such as Reading session beside Focused study: its dots are larger,
+   and there is no empty band above them.
 
 ## To check by hand, session 2
 

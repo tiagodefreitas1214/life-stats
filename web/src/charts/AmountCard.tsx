@@ -1,6 +1,7 @@
 // An amount on its Stats card (docs/specs/design.md, "Amounts that add up"): a capsule for each day, week or month, and
 // over a month or a year "So far", the total growing, each in a box of its own so the two are never mistaken for one.
-// The words are the page's own text round the pictures, so they keep their size however narrow the card is.
+// The words are the page's own text round the pictures, so they keep their size however narrow the card is. Beside a
+// taller card the pictures grow into the room there is.
 import { memo, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n';
 import type { AxisWord } from '../stats/amountWords';
@@ -11,8 +12,10 @@ import { levelColor, toneColor } from '../stats/tones';
 import { growPlan, round, type Box, type CapsulePlan, type ColumnPaths, type GrowPlan } from './capsulePlan';
 import { CardLabel, usePointed } from './CardLabel';
 import { amountsPlan } from './columnPlan';
+import { useRoom, type Room } from './useRoom';
 
-/** The pictures' own sizes, one unit for a pixel at the narrowest a card gets: they grow with it. */
+/** The pictures' own sizes, one unit for a pixel at the narrowest a card gets: they grow with it. The heights are the
+    least they have. */
 interface Shape {
   width: number;
   height: number;
@@ -80,7 +83,7 @@ export function ColumnCard({ drawing, room, words }: { drawing: ColumnDrawing } 
   const here = at && at.i < capsules.length ? at.i : null;
   return (
     <div className="amounts" ref={setRoot}>
-      <div>
+      <div className="am-chart" data-chart="alone">
         <Plot amounts={amounts} shape={ALONE[room]} over={over} under={under} here={here} most={drawing.most} />
       </div>
       {at && here !== null && words ? <CardLabel root={root} plot={at.plot} words={words(here)} /> : null}
@@ -102,11 +105,20 @@ interface PlotProps {
 function Plot({ amounts, shape, over, under, here, most }: PlotProps) {
   const { capsules, parts } = amounts;
   const n = capsules.length;
-  const plan = amountsPlan(amounts, { ...shape, scale: most ? { lo: 0, hi: most } : undefined });
+  const { place, room } = useRoom();
+  const height = heightIn(room, shape.width, shape.height);
+  const plan = amountsPlan(amounts, { ...shape, height, scale: most ? { lo: 0, hi: most } : undefined });
   return (
     <>
-      <div className="am-plot" data-plot="each" data-over={over ? '' : undefined} aria-hidden="true">
-        <svg viewBox={`0 0 ${shape.width} ${shape.height}`} focusable="false">
+      <div
+        className="am-plot"
+        ref={place}
+        data-plot="each"
+        data-over={over ? '' : undefined}
+        aria-hidden="true"
+        style={leastOf(shape.height, shape.width)}
+      >
+        <svg viewBox={`0 0 ${shape.width} ${height}`} focusable="false">
           <Each capsules={capsules} plan={plan} parts={parts} />
           {plan.line ? <path className="am-line" d={plan.line} /> : null}
           {here !== null && plan.marks[here] ? <Outline {...plan.marks[here]} column={parts !== null} /> : null}
@@ -117,7 +129,7 @@ function Plot({ amounts, shape, over, under, here, most }: PlotProps) {
             <span
               key={capsules[i]!.first}
               className="am-over"
-              style={{ left: share(m.x + m.width / 2, shape.width), bottom: share(shape.height - m.y, shape.height) }}
+              style={{ left: share(m.x + m.width / 2, shape.width), bottom: share(height - m.y, height) }}
             >
               {text}
             </span>
@@ -136,6 +148,13 @@ function Plot({ amounts, shape, over, under, here, most }: PlotProps) {
 }
 
 const share = (part: number, whole: number) => round((part / whole) * 100) + '%';
+
+/** How high a picture is in the room it has, in its own units. */
+const heightIn = (room: Room | null, width: number, least: number) =>
+  room ? round((width * room.height) / room.width) : least;
+
+/** The least height of a picture's place, as a share of its width. */
+const leastOf = (height: number, width: number) => ({ '--least': round(height / width) }) as CSSProperties;
 
 /** A word wider than its narrow place, at an end of the chart, stays inside it. */
 const endOf = (at: number, text: string, n: number) =>
@@ -253,10 +272,19 @@ interface GrowingProps {
 }
 
 /** "So far" of a card, with its goal's words over the line. */
-function Growing({ soFar, shape: { width, total: height }, words, here }: GrowingProps) {
+function Growing({ soFar, shape: { width, total }, words, here }: GrowingProps) {
+  const { place, room } = useRoom();
+  const height = heightIn(room, width, total);
   const plan = growPlan(soFar, { width, height });
   return (
-    <div className="am-plot" data-plot="sum" data-words={words ? '' : undefined} aria-hidden="true">
+    <div
+      className="am-plot"
+      ref={place}
+      data-plot="sum"
+      data-words={words ? '' : undefined}
+      aria-hidden="true"
+      style={leastOf(total, width)}
+    >
       <svg viewBox={`0 0 ${width} ${height}`} focusable="false">
         <Grown soFar={soFar} plan={plan} width={width} height={height} />
         {plan.goal !== null ? <path className="am-line" d={`M0 ${plan.goal}H${width}`} /> : null}
