@@ -701,6 +701,9 @@ January to December of one year, with its arrows. “12 months” goes; an old a
 - **It explains the kind of drawing on screen,** with a small made-up example and three short sentences, their first words in bold. It changes with the range, the grouping and the metric. With two drawings, “So far” and its capsules, it explains both. It never reads the user’s data and never talks about their metric.
 - **For two metrics it is longer,** and a button inside opens “How are they compared if they are measured differently?” in the same panel, with a way back.
 - **To close it:** an X at the top right, Esc, a press outside, or the button itself. The focus goes in and comes back. On a laptop it is a panel over the chart, inside the window; on a phone it comes up from the bottom.
+- **The panel opens under its button** while all of it fits there. If not, it opens beside the button, as high up as it needs, so the button stays in reach; in a window too low for it, it scrolls inside.
+- **It says only what is in the drawing:** a line without gaps in it by rule doesn’t speak of gaps, and the part of a goal that isn’t drawn isn’t named. With nothing drawn there is no button.
+- **With two drawings** the title is “How to read this chart”, and each has its own name over its example.
 - The examples use the same tokens in the 8 looks, and are hidden from a screen reader, which reads the sentences. The words are in [`explanations.md`](design/session-3/explanations.md).
 
 ![The “i”: where it is, its three states and its panel](design/session-3/info-button.jpg)

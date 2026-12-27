@@ -10,16 +10,29 @@ import { t, useLanguage } from '../i18n';
 import { saveHash } from '../nav';
 import { IconButton } from '../parts/Button';
 import { Choice } from '../parts/choices';
+import { InfoButton } from '../stats/InfoButton';
 import { MetricPick } from '../stats/MetricPick';
 import { NeedsMore } from '../stats/NeedsMore';
 import { metricById } from '../stats/place';
 import { shownOf, type Shown } from '../stats';
 import { listDays, scrollToView } from '../util';
+import { explainPair, GRID } from './explain';
 import { FindingList } from './Findings';
 import { MIN_PAIR_DAYS } from './maths';
 import { PairMatrix } from './Matrix';
 import { PairDetail } from './PairDetail';
-import { cellsFor, columnsOf, findingsOf, pairShown, pairsNeed, realCells, type Pair, type Pick } from './pairs';
+import {
+  cellsFor,
+  columnsOf,
+  findingsOf,
+  pairFacts,
+  pairShown,
+  pairsNeed,
+  realCells,
+  type Pair,
+  type Pick,
+} from './pairs';
+import type { View } from './PairViews';
 import { chooseLag, chooseOnly, getCorr, pickPair, subscribeCorr } from './selection';
 
 const LAGS = [
@@ -50,6 +63,8 @@ export function CorrelationsPanel({ from, to, version, onBoth }: Props) {
   const { pair, lag, only } = useSyncExternalStore(subscribeCorr, getCorr);
   const language = useLanguage();
   const [grid, setGrid] = useState(false);
+  // The drawing chosen stays from one pair to the next.
+  const [view, setView] = useState<View>('average');
 
   // Every pair is measured once per range, log, lag and language; picking a pair only changes what is explained.
   const all = useMemo(() => {
@@ -64,6 +79,11 @@ export function CorrelationsPanel({ from, to, version, onBoth }: Props) {
   }, [from, to, lag, version, language]);
   const findings = useMemo(() => findingsOf(all.real, lag, only), [all, lag, only]);
   const on = pairShown(all.ms, pair, findings);
+  const [a, b] = [on?.a, on?.b];
+  const drawn = useMemo(
+    () => (a && b ? explainPair(pairFacts({ a, b }, all.cols, lag), all.cols, view) : null),
+    [a, b, all, lag, view],
+  );
 
   useEffect(() => {
     saveHash();
@@ -81,16 +101,19 @@ export function CorrelationsPanel({ from, to, version, onBoth }: Props) {
   const listed = only === null ? null : (metricById(only) ?? null);
   return (
     <div className="panel lk" id="corr-panel">
-      <div className="lk-head">
-        <h2>{t('corr.heading')}</h2>
-        <div id="corr-lag">
-          <Choice
-            label={t('corr.whichDay')}
-            options={LAGS.map(({ value, text }) => ({ value, text: t(text) }))}
-            value={lag ? '1' : '0'}
-            onChange={(value) => chooseLag(value === '1' ? 1 : 0)}
-          />
+      <div className="has-info">
+        <div className="lk-head">
+          <h2>{t('corr.heading')}</h2>
+          <div id="corr-lag">
+            <Choice
+              label={t('corr.whichDay')}
+              options={LAGS.map(({ value, text }) => ({ value, text: t(text) }))}
+              value={lag ? '1' : '0'}
+              onChange={(value) => chooseLag(value === '1' ? 1 : 0)}
+            />
+          </div>
         </div>
+        <InfoButton about={t('corr.heading')} parts={[...(drawn ? [drawn] : []), ...(grid ? [GRID] : [])]} />
       </div>
       <p className="hint">{t(lag ? 'corr.introNextDay' : 'corr.intro')}</p>
       <div className="lk-body">
@@ -124,7 +147,7 @@ export function CorrelationsPanel({ from, to, version, onBoth }: Props) {
           <Picks on={on} />
           {on ? (
             <div id="corr-detail" className="corrdetail">
-              <PairDetail pair={on} cols={all.cols} lag={lag} onBoth={onBoth} />
+              <PairDetail pair={on} cols={all.cols} lag={lag} view={view} onView={setView} onBoth={onBoth} />
             </div>
           ) : null}
         </div>

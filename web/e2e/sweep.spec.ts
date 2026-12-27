@@ -296,6 +296,15 @@ for (const mode of MODES) {
           await check(page, `the form of a list, ${mode}, ${width} px`, 'form.listform');
         }
         if (view !== 'stats') continue;
+        // The "i" of each part: a panel on a laptop, the sheet on a phone.
+        for (const info of await page.locator('.info-button').all()) {
+          const part = await info.getAttribute('aria-label');
+          await info.click();
+          await expect(page.getByRole('dialog')).toBeVisible();
+          await check(page, `${part}, ${mode}, ${width} px`, '.info-panel, dialog.sheet[open]');
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+        }
         for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();
         await page.locator('.sc-back .sc-actions [aria-expanded="false"]').first().click();
         await check(page, `the cards turned, ${mode}, ${width} px`, '#stat-cards');

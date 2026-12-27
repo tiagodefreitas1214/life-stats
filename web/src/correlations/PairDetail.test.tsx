@@ -3,6 +3,7 @@
 // both languages: nothing may throw, no number may be missing from a sentence, and every place can be read. Then the
 // lines over time, whose places are averages of a week, or a metric's own days when it is logged too seldom for that.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { DEFS, groupedDefs } from '../data';
 import { seeded } from '../demo/random';
@@ -15,8 +16,8 @@ import { loggedOn } from '../testing/metric';
 import { listDays } from '../util';
 import { KINDS, shownAt } from './fixtures';
 import { PairDetail } from './PairDetail';
-import { columnsOf, pairFacts } from './pairs';
-import { linesOf } from './PairViews';
+import { columnsOf, pairFacts, type Pair } from './pairs';
+import { linesOf, type View } from './PairViews';
 
 const FROM = '2026-11-02';
 const TO = '2026-12-31'; // sixty days
@@ -56,11 +57,15 @@ function seedKinds(less = 0.1) {
   });
 }
 
+/** As the panel has it: over all the days, with the drawing chosen kept above it. */
+function Detail({ pair, lag = 0 }: { pair: Pair; lag?: number }) {
+  const [view, setView] = useState<View>('average');
+  return <PairDetail pair={pair} cols={columnsOf(DAYS)} lag={lag} view={view} onView={setView} onBoth={vi.fn()} />;
+}
+
 /** Draws a pair in each of its drawings, reading every place of each; what the page said of it. */
 function readAll(a: Shown, b: Shown, lag: number): string {
-  const { container, unmount } = render(
-    <PairDetail pair={{ a, b }} cols={columnsOf(DAYS)} lag={lag} onBoth={vi.fn()} />,
-  );
+  const { container, unmount } = render(<Detail pair={{ a, b }} lag={lag} />);
   const pair = `${a.name} × ${b.name}, ${lag}`;
   let said = '';
   const read = () => {
@@ -128,7 +133,7 @@ test('at the limits of what the app allows, every pair is said and drawn', () =>
 
 test('with two to six days both logged the sentence says how many are needed, over their dots', () => {
   seedStore({ defs: KINDS, log: DAYS.slice(0, 3).map((day, i) => logged(day, { sleep: 6 + i, energy: 5 })) });
-  render(<PairDetail pair={{ a: shownAt('sleep'), b: shownAt('energy') }} cols={columnsOf(DAYS)} lag={0} onBoth={vi.fn()} />); // prettier-ignore
+  render(<Detail pair={{ a: shownAt('sleep'), b: shownAt('energy') }} />);
   expect(screen.getByRole('heading').textContent).toMatch(/^Only 3 days with both logged/);
   expect(document.querySelector('.pr-dots')!.getAttribute('d')!.match(/M/g)).toHaveLength(3);
   expect(document.querySelector('.pr-halves, .pr-sure')).toBeNull();
@@ -168,7 +173,7 @@ test('over time: with no two places of either, one line says what it needs', () 
     log: DAYS.slice(0, 20).flatMap((day, i) => (i % 3 ? [] : [logged(day, { gym: i % 2, sleep: 6 + (i % 4) })])),
   });
   expect(linesFor('sleep', 'gym')).toBeNull();
-  render(<PairDetail pair={{ a: shownAt('sleep'), b: shownAt('gym') }} cols={columnsOf(DAYS)} lag={0} onBoth={vi.fn()} />); // prettier-ignore
+  render(<Detail pair={{ a: shownAt('sleep'), b: shownAt('gym') }} />);
   fireEvent.click(screen.getByRole('radio', { name: 'Over time' }));
   expect(screen.getByText(/^Not enough days close together yet/)).toBeTruthy();
 });

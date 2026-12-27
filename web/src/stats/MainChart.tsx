@@ -43,9 +43,11 @@ import {
   type LegendItem,
   type Swatch,
 } from './draw';
+import { explainMain } from './explain';
 import { GoalHow } from './GoalHow';
 import { headlineOf } from './headline';
 import { MetricPick } from './MetricPick';
+import { InfoButton } from './InfoButton';
 import { chooseCompare, chooseDates, chooseMetric } from './place';
 import { isYear, lastPlace, type Previous, type RangeShown } from './range';
 import { dayPlace, eventsOn, placeRead, spoken, type Mark, type PlaceRead } from './read';
@@ -103,17 +105,20 @@ export function MainChart({ range, charted, prev, foot, onMonth }: Props) {
   return (
     <Card className="mainchart" id="chart-panel" tabIndex={-1} aria-label={t('mainchart.heading')}>
       <h3 className="vh">{t('mainchart.heading')}</h3>
-      <div className="mainchart-pick">
-        <MetricPick id="chart-metric" label={t('mainchart.metric')} def={m} onChange={chooseMetric} />
-        <ArchivedMark def={m} />
-        <MetricPick
-          id="chart-compare"
-          label={t('mainchart.compare')}
-          def={m2}
-          onChange={chooseCompare}
-          empty={t('mainchart.compareWith')}
-        />
-        {m2 ? <ArchivedMark def={m2} /> : null}
+      <div className="has-info">
+        <div className="mainchart-pick">
+          <MetricPick id="chart-metric" label={t('mainchart.metric')} def={m} onChange={chooseMetric} />
+          <ArchivedMark def={m} />
+          <MetricPick
+            id="chart-compare"
+            label={t('mainchart.compare')}
+            def={m2}
+            onChange={chooseCompare}
+            empty={t('mainchart.compareWith')}
+          />
+          {m2 ? <ArchivedMark def={m2} /> : null}
+        </div>
+        <InfoButton about={t('mainchart.heading')} parts={drawn ? explainMain(drawn, range) : []} />
       </div>
       <div className="headlines">
         {shown.map((s, k) => (

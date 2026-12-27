@@ -2544,6 +2544,179 @@ details[open] > .fold .ui-icon {
   }
 }
 
+/* ---------------------------------------------------------------- stats: how to read a chart, the "i" (InfoButton.tsx) */
+/* The head of a part with its "i" at the top right, whatever its lists and choices take. */
+.has-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.has-info > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.info {
+  position: relative;
+  flex: none;
+}
+/* Under the mouse it lifts off the card, as the sketch does, where the page's other buttons only darken a little. */
+@media (hover: hover) {
+  .info .info-button.btn:hover:not(.is-on) {
+    background: var(--card);
+    box-shadow: var(--shadow-raised);
+    filter: none;
+  }
+}
+.info .info-button {
+  transition:
+    background-color 0.12s var(--ease),
+    box-shadow 0.12s var(--ease),
+    scale 0.12s var(--ease);
+}
+.info-button.is-on {
+  background: var(--main);
+  color: var(--on-main);
+}
+/* Over the part it explains: InfoButton.tsx says how high up, and how wide and high it can be at most. */
+.info-panel {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: calc(340px * var(--text-scale));
+  border: 1px solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-raised);
+  transform-origin: top right;
+  animation: menu-open 0.3s var(--ease);
+}
+.info-panel[data-drawings='2'] {
+  width: calc(640px * var(--text-scale));
+}
+.info-panel[data-beside] {
+  right: calc(100% + 8px);
+}
+.info-panel .sheet-head {
+  padding: 12px 12px 6px 18px;
+}
+.info-panel .sheet-body {
+  padding: 4px 18px 18px;
+}
+.sheet-head > .btn-icon:first-child {
+  margin-left: -8px;
+}
+.explain {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 22px 20px;
+}
+.explain section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+}
+.explain h3 {
+  margin: 0;
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+}
+.explain p {
+  margin: 0;
+  font-size: calc(14.5px * var(--text-scale));
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.explain b {
+  font-weight: 600;
+}
+.explain .btn {
+  text-align: left;
+}
+.explain-example {
+  align-self: stretch;
+  padding: 11px;
+  border-radius: 14px;
+  background: var(--box-sum);
+}
+.explain-example svg:not(.ui-icon, .mcell svg) {
+  display: block;
+  width: 100%;
+}
+.explain-example text {
+  font-size: 12.5px;
+}
+/* On its own ground, so the line behind it never runs through it. */
+.explain-marked text {
+  stroke: var(--box-sum);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.explain-days {
+  --dot: 22px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.explain-levels {
+  --dot: 42px;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+}
+.explain-levels > span {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: 5px;
+}
+.explain-months {
+  --cat: var(--main);
+  display: flex;
+  gap: 7px;
+}
+.explain-months .mcell {
+  flex: 1;
+  height: 52px;
+  font-size: 15px;
+}
+.explain-months .mcell.is-water {
+  height: 72px;
+}
+.explain-example[data-kind='columns'] {
+  --glass: var(--main);
+}
+.explain-example table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: calc(14px * var(--text-scale));
+}
+.explain-example caption {
+  padding-bottom: 8px;
+  font-weight: 600;
+  text-align: left;
+}
+.explain-example td {
+  padding: 7px 0;
+  text-align: center;
+}
+.explain-example td:first-child {
+  font-weight: 500;
+  text-align: left;
+}
+.explain-example tr:first-child td {
+  padding: 3px 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.explain-example tr + tr td {
+  border-top: 1px solid var(--edge);
+}
+
 /* ---------------------------------------------------------------- stats: the main chart */
 .mainchart {
   display: flex;

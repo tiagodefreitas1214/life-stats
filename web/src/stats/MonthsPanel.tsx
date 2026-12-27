@@ -3,8 +3,8 @@
 // 200 metrics a year is 2,400 cells. Its label under the mouse, or on a cell reached with the keyboard, is the same as
 // on the cards; a screen reader has all of it in the cell's own name.
 import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { wavePath, WAVE } from '../charts/wave';
 import { LabelBeside } from '../charts/CardLabel';
+import { Water } from '../charts/Water';
 import { ArchivedMark } from '../components/ArchivedMark';
 import { StatusSign } from '../components/StatusMark';
 import { useNear } from '../components/useNear';
@@ -17,6 +17,8 @@ import type { Day } from '../model/types';
 import { IconButton } from '../parts/Button';
 import { statusWord, type Status } from '../stats';
 import { capital, fmtDate } from '../util';
+import { explainMonths } from './explain';
+import { InfoButton } from './InfoButton';
 import {
   metricsIn,
   monthLabel,
@@ -85,32 +87,35 @@ export const MonthsPanel = memo(function MonthsPanel({ version, today, onMonth }
     ));
   return (
     <div className="panel months-panel" ref={setPanel}>
-      <div className="panelhead months-head">
-        <div>
-          <div className="months-title">
-            <h2>
-              {t('months.heading')} · {year}
-            </h2>
-            {years.first < years.last ? (
-              <>
-                <IconButton
-                  icon="chevron-left"
-                  label={t('months.before')}
-                  disabled={year <= years.first}
-                  onClick={() => go(-1)}
-                />
-                <IconButton
-                  icon="chevron-right"
-                  label={t('months.after')}
-                  disabled={year >= years.last}
-                  onClick={() => go(1)}
-                />
-              </>
-            ) : null}
+      <div className="has-info">
+        <div className="panelhead months-head">
+          <div>
+            <div className="months-title">
+              <h2>
+                {t('months.heading')} · {year}
+              </h2>
+              {years.first < years.last ? (
+                <>
+                  <IconButton
+                    icon="chevron-left"
+                    label={t('months.before')}
+                    disabled={year <= years.first}
+                    onClick={() => go(-1)}
+                  />
+                  <IconButton
+                    icon="chevron-right"
+                    label={t('months.after')}
+                    disabled={year >= years.last}
+                    onClick={() => go(1)}
+                  />
+                </>
+              ) : null}
+            </div>
+            <p className="hint">{t('months.hint')}</p>
           </div>
-          <p className="hint">{t('months.hint')}</p>
+          {others.length ? <WaterKey of={others[0]!} /> : null}
         </div>
-        {others.length ? <WaterKey of={others[0]!} /> : null}
+        <InfoButton about={t('months.heading')} parts={explainMonths(goals.length > 0, others.length > 0)} />
       </div>
       <div className="scroll" id="months" ref={scroll} onScroll={() => setHere(null)}>
         <table className="months-year">
@@ -228,17 +233,6 @@ function Cell(p: { cell: MonthCell; phone: boolean; onOpen: () => void; onHere: 
       {water ? <Water points={water} /> : <StatusSign status={status === 'empty' ? 'neutral' : status} side={side} />}
       <span className="mcell-n">{writtenIn(cell, phone) || '·'}</span>
     </button>
-  );
-}
-
-/** As high as its days were, with their shape. */
-function Water({ points }: { points: readonly number[] }) {
-  const { line, area } = wavePath(points);
-  return (
-    <svg viewBox={`0 0 ${WAVE.width} ${WAVE.height}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path className="water" d={area} />
-      <path className="water-top" d={line} />
-    </svg>
   );
 }
 

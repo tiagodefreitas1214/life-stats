@@ -17,7 +17,7 @@ GROUPS.push(
   'Chart frame',
 );
 GROUPS.push('Goal ring: states', 'Goal ring: kinds of goal', 'Without a goal', 'Extremes');
-GROUPS.push("A metric's row: open", "A metric's row: extremes");
+GROUPS.push("A metric's row: open", "A metric's row: extremes", 'How to read a chart');
 
 test('the page shows the eight looks, each with every part', async ({ page }) => {
   await page.goto('/parts.html');
