@@ -8,7 +8,7 @@ import { Icon } from '../../icons/Icon';
 import type { MetricVersionRow } from '../../model/types';
 import { Bar } from '../Bar';
 import { Button, IconButton } from '../Button';
-import { Calendar, type Dots } from '../Calendar';
+import { Calendar, type Dots, type Two } from '../Calendar';
 import { Chip, Choice, Options, Switch, Tick, TickLine } from '../choices';
 import { DateField } from '../DateField';
 import { Field } from '../Field';
@@ -75,6 +75,13 @@ const TAPS: [string, Partial<MetricVersionRow>, Partial<ComponentProps<typeof Ta
 ];
 
 const TODAY = '2026-12-27';
+const TWO: Two = {
+  from: '2026-12-10',
+  to: '2026-12-22',
+  band: { from: '2026-12-10', to: '2026-12-22' },
+  says: { from: 'From', to: 'To' },
+  onPoint: nothing,
+};
 const DOTS: Dots = {
   on: () => new Set(['2026-12-09', '2026-12-14', '2026-12-19', '2026-12-22']),
   means: 'Something still to fill in',
@@ -352,6 +359,11 @@ export function Parts() {
         <State name="A month: its name opens the twelve of the year" wide>
           <div className="on-card">
             <Calendar value={day} today={TODAY} max={TODAY} onPick={setDay} dots={DOTS} />
+          </div>
+        </State>
+        <State name="Two dates, and the band between them" wide>
+          <div className="on-card">
+            <Calendar value="2026-12-22" today={TODAY} max={TODAY} onPick={nothing} two={TWO} />
           </div>
         </State>
         <State name="A date in a form" wide>

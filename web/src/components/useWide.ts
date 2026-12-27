@@ -15,5 +15,7 @@ const mediaHook = (condition: string) => {
 
 /** Room for two columns side by side: a laptop, or a tablet on its side. */
 export const useWide = mediaHook('(min-width: 1000px)');
+/** Room for two months of the calendar side by side (stats/DatesWindow.tsx). */
+export const useTwoMonths = mediaHook('(min-width: 700px)');
 /** A phone's width, where the bar is at the bottom (style.css). */
 export const usePhone = mediaHook('(max-width: 640px)');

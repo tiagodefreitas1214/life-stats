@@ -282,7 +282,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     Restore for an archived or deleted one, and the templates by group, `NameScreen.tsx`: Choose fills the form,
     `formOfTemplate`, and opens screen 4; the form follows a template's words while each box reads as them in the
     page's language, `followsTemplate`), `stats/` (`StatsView.tsx` keeps all under the main chart while only its metric or grouping changes, `Basis`;
-    step R.5b: `RangeBar.tsx`, the ranges, their arrows and "Group by", on `range.ts`: the days of a
+    step R.5b: `RangeBar.tsx`, the ranges, their arrows and "Group by"; `DatesWindow.tsx`, two dates on one calendar, in boxes or from an event, on `twoDates.ts`, where nothing swaps and nothing changes until "See N days"; `range.ts`: the days of a
     week, a month, 3 or 6 months, a year from January to December (`isYear`: all time too, while it lies in one; an old address with 12 months opens it, `yearOfTwelve`), all time or two dates, never before the data starts or after today, which arrows follow the
     calendar, and the period a range is compared with; `place.ts`, what Stats is on, kept in the address, where a
     deleted metric leaves the charted place, `forgetChartMetric`; `MainChart.tsx`, one or two metrics picked from a list with their icons, its headline, `headline.ts`, its notes, the picture and its table; and,

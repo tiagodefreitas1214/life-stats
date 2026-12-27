@@ -1086,7 +1086,8 @@ Decided 27 Dec. One part, `parts/Calendar.tsx`, in every place that asks for a d
 - The days between have a soft band, which follows the mouse before the second press.
 - “From” and “To” can be typed. A “From” typed after the “To” empties the “To”. They never swap.
 - **Stats changes only with “See 16 days”,** which counts them as they are picked. Esc and a press outside change nothing.
-- “From an event” has the last 3 events, and the rest behind “More”. One gives the “From”, and “To” is today until another is picked.
+- “From an event” has the last 3 events, and the rest behind “More”. One gives the “From”, and “To” is today until another is picked. After a “From”, the row says “To an event”.
+- The box in the main colour is the one the next press gives. Pressing a box chooses it.
 
 ![A month on the Log, the months of a year, a date in a form, and two dates in Stats](design/session-3b/calendar.jpg)
 

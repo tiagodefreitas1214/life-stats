@@ -89,11 +89,12 @@ test('in Spanish no English is left on any view, and the choice stays after a re
     if (view === 'stats') {
       await page.locator('details.allpairs > summary').click();
       await page.locator('#chart-table > summary').click();
-      await page.locator('.rangebar-dates').click();
       // Every card turned, and two of them opened: a metric's records and the days fully logged.
       for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();
       await page.locator('.statcard[data-turned] .sc-actions [aria-expanded="false"]').first().click();
       await page.locator('.statcard[data-open] details > summary').click();
+      await page.locator('.rangebar-dates').click(); // last: a press anywhere else closes it
+      await expect(page.locator('.twodates')).toBeVisible();
     }
     if (view === 'timeline') await page.locator('details.ev-numbers > summary').first().click();
     if (view === 'today') await page.locator('#fill-head').click();

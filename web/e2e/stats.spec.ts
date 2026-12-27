@@ -2,7 +2,19 @@
 // kept in the address, so a reload comes back to them; the arrows and two events; a day read by mouse, by finger and
 // with the keyboard, on a line and on a calendar of dots, and opened in the Log; the table; and nothing sideways.
 import type { Locator, Page } from '@playwright/test';
-import { expect, groupBy, mainChart, openView, range, selectedTab, statCard, test, turnCard } from './fixtures';
+import {
+  daysAgo,
+  expect,
+  groupBy,
+  mainChart,
+  openView,
+  pressDay,
+  range,
+  selectedTab,
+  statCard,
+  test,
+  turnCard,
+} from './fixtures';
 
 const label = (page: Page) => page.locator('.reading-label');
 const dates = (page: Page) => page.locator('.rangebar-dates');
@@ -56,19 +68,103 @@ test('the arrows follow the calendar, and the range pressed again comes back to 
   await expect(page.getByRole('button', { name: 'Later' })).toBeDisabled();
 });
 
-test('two dates, and from one event of the Timeline to another', async ({ page }) => {
+const see = (page: Page) => page.locator('.twodates').getByRole('button', { name: /^See/ });
+const between = (from: string, to: string) => (url: URL) => url.hash.includes(`from=${from}&to=${to}`);
+
+test('two dates by the mouse: other two after them never swap, and only “See” changes Stats', async ({ page }) => {
   await openView(page, 'stats');
   await dates(page).click();
-  const from = page.getByLabel('From an event');
-  const events = await from.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value));
-  const [newest, before] = events.filter(Boolean);
-  await from.selectOption(before!);
-  await page.getByLabel('to an event').selectOption(newest!);
-  await expect(page).toHaveURL((url) => url.hash.includes(`from=${before}&to=${newest}`));
-  await expect(page.locator('#r-from')).toHaveValue(
-    new RegExp('^' + Number(before!.slice(8)) + ' .+ ' + before!.slice(0, 4) + '$'),
-  );
+  await pressDay(page, daysAgo(80));
+  await pressDay(page, daysAgo(63));
+  await expect(see(page)).toHaveText('See 18 days');
+  await see(page).click();
+  await expect(page).toHaveURL(between(daysAgo(80), daysAgo(63)));
+  // Later than both: before, this first press took the place of the second date.
+  await dates(page).click();
+  await pressDay(page, daysAgo(40));
+  await expect(page.getByLabel('To', { exact: true })).toHaveValue('');
+  await expect(see(page)).toBeDisabled();
+  // The band goes with the mouse before the second press.
+  await page.locator(`[data-day="${daysAgo(37)}"]`).hover();
+  await expect(page.locator('.in-band')).toHaveCount(4);
+  await pressDay(page, daysAgo(25));
+  await expect(see(page)).toHaveText('See 16 days');
+  await expect(page).toHaveURL(between(daysAgo(80), daysAgo(63)));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.twodates')).toHaveCount(0);
+  await expect(dates(page)).toBeFocused();
+  await expect(page).toHaveURL(between(daysAgo(80), daysAgo(63)));
+  await dates(page).click();
+  await pressDay(page, daysAgo(40));
+  await pressDay(page, daysAgo(25));
+  await see(page).click();
+  await expect(page).toHaveURL(between(daysAgo(40), daysAgo(25)));
   await expect(range(page, 'Week')).not.toBeChecked();
+});
+
+test('two dates with the keys alone, typed and by the arrows; Enter asks for them', async ({ page }) => {
+  await openView(page, 'stats');
+  await dates(page).focus();
+  await page.keyboard.press('Enter');
+  const [y, m, d] = daysAgo(30).split('-');
+  await page.getByLabel('From', { exact: true }).fill(`${d}/${m}/${y}`);
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('To', { exact: true })).toBeFocused();
+  await page.keyboard.type('yesterday');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(between(daysAgo(30), daysAgo(1)));
+  await expect(dates(page)).toBeFocused();
+  // It opens on the last day chosen: a week before it, and two days more.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(see(page)).toHaveText('See 3 days');
+  await see(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(between(daysAgo(8), daysAgo(6)));
+});
+
+test('from one event of the Timeline to another; all of them behind “More”', async ({ page }) => {
+  await openView(page, 'stats');
+  await dates(page).click();
+  const events = page.getByRole('group', { name: /an event/ });
+  await events.getByRole('button', { name: 'More' }).click();
+  const all = page.locator('.twodates-list button');
+  const days = await all.locator('time').evaluateAll((list) => list.map((time) => time.getAttribute('datetime')!));
+  expect(days.length).toBeGreaterThan(3);
+  await all.nth(3).click();
+  await expect(page.locator(`[data-day="${days[3]}"]`)).toBeFocused();
+  await expect(events).toContainText('To an event');
+  await events.getByRole('button').first().click();
+  await see(page).click();
+  await expect(page).toHaveURL(between(days[3]!, days[0]!));
+});
+
+test.describe('two dates on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 700 } });
+
+  test('from the bottom edge, by the finger, with the button always in view', async ({ page }) => {
+    await openView(page, 'stats');
+    await dates(page).tap();
+    await expect(see(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.cal-days')).toHaveCount(1);
+    const last = page.locator('.cal-day:enabled').last();
+    const day = (await last.getAttribute('data-day'))!;
+    await last.tap();
+    await last.tap();
+    await expect(see(page)).toHaveText('See 1 day');
+    await page.touchscreen.tap(180, 20); // outside: nothing changes
+    await expect(page.locator('.twodates')).toHaveCount(0);
+    await expect(dates(page)).toHaveText('This week');
+    await dates(page).tap();
+    await last.tap();
+    await last.tap();
+    await see(page).tap();
+    await expect(page).toHaveURL(between(day, day));
+  });
 });
 
 test('a day is read by the mouse and held by a press, so its button opens it in the Log', async ({ page }) => {

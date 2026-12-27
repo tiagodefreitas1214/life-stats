@@ -71,12 +71,12 @@ test('picked dates come back in order, kept within the log', () => {
   expect(statsHashParts()).toEqual(['from=2026-11-01', 'to=2026-11-20', 'metric=' + id('sleep')]);
 });
 
-test('a picked date is stored the way it is shown; while one is empty, the range shown stays', () => {
+test('two dates are stored the way they are shown; an address with one alone opens the range Stats starts on', () => {
   chooseDates('2026-10-01', '2026-11-05');
   expect(getPlace()).toMatchObject({ range: 'custom', from: '2026-11-01', to: '2026-11-05' });
   expect(days()).toEqual(['2026-11-01', '2026-11-05']);
-  chooseDates('', '2026-11-05');
-  expect(days()).toEqual(['2026-11-01', '2026-11-05']);
+  startStatsPlace({ view: 'stats', from: '2026-11-05' });
+  expect(getPlace()).toMatchObject({ range: 'week', from: '', to: '' });
 });
 
 test('a new range chooses the grouping again; Day / Week / Month and the selects change only their part', () => {

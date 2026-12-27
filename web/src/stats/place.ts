@@ -28,7 +28,6 @@ export interface StatsPlace extends RangeAt {
 
 const FIRST: StatsPlace = { range: 'week', at: '', from: '', to: '', gran: null, metric: '', compare: '' };
 let place: StatsPlace = FIRST;
-let lastShown: RangeShown | null = null;
 const listeners = new Set<() => void>();
 
 export function subscribePlace(listener: () => void): () => void {
@@ -54,28 +53,21 @@ export function startStatsPlace(at: Place) {
   if (isGran(at.gran)) next.gran = at.gran;
   if (at.metric && isMetric(at.metric)) next.metric = at.metric;
   if (at.compare && isMetric(at.compare)) next.compare = at.compare;
-  lastShown = null;
   update(next);
 }
 
 const rangeFor = (p: RangeAt): RangeShown | null => shownRange(p, today(), dataStartDay() ?? today());
 
-/** Two dates being picked, one of them still empty. */
-export const pickingDates = (p: StatsPlace): boolean => p.range === 'custom' && (!p.from || !p.to);
-
-/** The days Stats shows. While a picked date is still empty, the range shown before stays. */
-export function currentRange(): RangeShown {
-  lastShown = rangeFor(place) ?? lastShown ?? rangeFor(FIRST)!;
-  return lastShown;
-}
+/** The days Stats shows. */
+export const currentRange = (): RangeShown => rangeFor(place) ?? rangeFor(FIRST)!;
 
 /** A range by name, the one still running, with the chart's grouping chosen again from its length. */
 export const chooseRange = (range: NamedRange) => update({ range, at: '', from: '', to: '', gran: null });
 
-/** Two dates. Once both are set they are kept the way they are shown: in order, within the log. */
-export function chooseDates(from: string, to: string) {
-  const r = rangeFor({ range: 'custom', at: '', from, to });
-  update({ range: 'custom', at: '', from: r ? r.from : from, to: r ? r.to : to, gran: null });
+/** Two dates, picked together. They are kept the way they are shown: within the log. */
+export function chooseDates(from: Day, to: Day) {
+  const shown = rangeFor({ range: 'custom', at: '', from, to })!;
+  update({ range: 'custom', at: '', from: shown.from, to: shown.to, gran: null });
 }
 
 /** Where an arrow goes from what is shown, or null when it is off. */
@@ -125,7 +117,7 @@ export function comparedMetric(): MetricDef | null {
 export function statsHashParts(): string[] {
   const parts: string[] = [];
   if (place.range !== 'custom') parts.push('range=' + place.range);
-  else if (lastShown) parts.push('from=' + lastShown.from, 'to=' + lastShown.to);
+  else parts.push('from=' + currentRange().from, 'to=' + currentRange().to);
   if (place.at) parts.push('at=' + place.at);
   const m = chartedMetric();
   if (m) parts.push('metric=' + m.metric.id);

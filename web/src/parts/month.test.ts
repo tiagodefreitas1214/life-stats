@@ -1,7 +1,18 @@
 // The calendar's rules: its weeks, where each key goes, and where it opens.
 import { describe, expect, test } from 'vitest';
 import { listDays, monthOf, weekdayIndex } from '../util';
-import { addMonths, beside, canChoose, dayOfKey, monthHasDays, monthOfKey, nearest, weeksOf } from './month';
+import {
+  addMonths,
+  beside,
+  canChoose,
+  dayOfKey,
+  monthHasDays,
+  monthOfKey,
+  monthsShown,
+  nearest,
+  nextMonth,
+  weeksOf,
+} from './month';
 
 describe('the weeks of a month', () => {
   test('from Monday to Sunday, with the days before the 1st to be seen and nothing after the last', () => {
@@ -91,6 +102,35 @@ test('over the twelve months the arrows go by one and by a row, and Page Up by y
   expect(go('End')).toBe('2026-12-27');
   expect(go('PageUp')).toBe('2025-05-31');
   expect(go('Enter')).toBeNull();
+});
+
+describe('two months side by side', () => {
+  const limits = { min: '2026-03-10', max: '2026-12-27' };
+
+  test('move as little as they can, and never show one with nothing to choose where there is another', () => {
+    expect(monthsShown('2026-11', '2026-11-25', limits, true)).toEqual(['2026-11', '2026-12']);
+    expect(monthsShown('2026-12', '2026-12-27', limits, true)).toEqual(['2026-11', '2026-12']);
+    expect(monthsShown('2026-10', '2026-11-25', limits, true)).toEqual(['2026-10', '2026-11']);
+    expect(monthsShown('2026-10', '2026-12-01', limits, true)).toEqual(['2026-11', '2026-12']);
+    expect(monthsShown('2026-10', '2026-04-01', limits, true)).toEqual(['2026-04', '2026-05']);
+    expect(monthsShown('2026-02', '2026-03-10', limits, true)).toEqual(['2026-03', '2026-04']);
+  });
+
+  test('are one while the log is all in one month, or without the room for two', () => {
+    expect(monthsShown('2026-12', '2026-12-27', { min: '2026-12-02', max: '2026-12-27' }, true)).toEqual(['2026-12']);
+    expect(monthsShown('2026-06', '2026-11-25', limits, false)).toEqual(['2026-11']);
+  });
+
+  test('always hold the day, both with something to choose', () => {
+    for (let first = '2026-01'; first <= '2027-02'; first = nextMonth(first, 1))
+      for (const day of listDays(limits.min, limits.max)) {
+        const shown = monthsShown(first, day, limits, true);
+        expect(shown).toHaveLength(2);
+        expect(shown).toContain(monthOf(day));
+        expect(shown[1]).toBe(nextMonth(shown[0]!, 1));
+        expect(shown.every((m) => monthHasDays(m, limits))).toBe(true);
+      }
+  });
 });
 
 describe('where it opens', () => {
