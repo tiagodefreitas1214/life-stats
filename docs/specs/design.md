@@ -1076,8 +1076,8 @@ Decided 27 Dec. One part, `parts/Calendar.tsx`, in every place that asks for a d
 
 - **A month:** Monday first, the chosen day filled, today with a ring, the days that can’t be chosen pale and off, arrows, and “Today”. The month’s name opens the twelve months of a year, with arrows by year, and only the months that can be chosen.
 - **On the Log,** a small amber dot under each past day that “Days to fill in” lists, from the same function, worked out for the month on screen. A line under the calendar says what the dot means, only when there is one. The Log has no first day to choose: any past day can be filled in. In other places there are no dots.
-- **In a form,** a field to type in or to open. It reads “22 dec 2026”, “22/12”, “22.12.26”, “2026-12-22”, “today” and “yesterday”, in the page’s language, the day always first. With no year it is the last such day that can be chosen, or the next one where the date is to come. What it understood shows as the field is left, and what it didn’t, it says in words.
-- **On a laptop** it opens beside its button, inside the window, over a dialog too. On a phone it comes up from the bottom, with the sheet part.
+- **In a form,** a field to type in or to open. It reads “22 dec 2026”, “22/12”, “22.12.26”, “2026-12-22”, “today” and “yesterday”, in the page’s language, the day always first. With no year it is the last such day that can be chosen, or the next one where the date is to come. What it understood shows as the field is left. What it didn’t stays there, with the reason in words, and the form doesn’t save it.
+- **On a laptop** it opens beside its button, inside the window, over a dialog too, and never over the button. On a phone it comes up from the bottom, with the sheet part.
 - **Keys:** arrows by day and by week, Page Up and Page Down by month, with Shift by year, Home and End for the week, Enter to choose, Esc to close with the focus back. For a screen reader it is a grid, each day said in full.
 
 **Two dates in Stats** share one calendar, two months wide on a laptop and one on a phone:

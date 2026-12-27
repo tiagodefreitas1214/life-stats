@@ -87,7 +87,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.1** The design in the repository
 - [x] **S3b.2** The menus
 - [x] **S3b.3** Four corrections in Stats
-- [ ] **S3b.4** The calendar: the part, the Log and every form
+- [x] **S3b.4** The calendar: the part, the Log and every form
 - [ ] **S3b.5** Two dates in Stats
 - [ ] **S3b.6** The app's own questions
 - [ ] **S3b.7** The creator: the frame, Name and Answer
@@ -107,6 +107,8 @@ A screen may keep its old look between two steps. Nothing that works stops worki
 
 ## Bridges, each with the step that removes it
 
+- **The two dates of Stats** still swap when the first is after the second. They already have the new field and the new
+  calendar, one each. S3b.5 puts both on one calendar.
 - **“Put its metrics in order”,** in a category's menu, opens the long page of Settings on that category. S3b.11b gives its
   metrics a screen.
 - **The rows of Settings** keep their six buttons, and don't have the metric's menu yet. S3b.11b gives them the same one.
@@ -1181,6 +1183,24 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **The twelve circles take six columns or four,** whichever makes them larger in the room of that card. On a phone they are
   always four.
 
+**S3b.4, the calendar**
+
+- **Each day is 44 px high,** not the picture's 42, so a finger never presses the one beside it.
+- **On a phone it always keeps the room of six weeks,** so its arrows stay under the finger from month to month. It has no
+  title and no “✕”: a press outside, Esc or a day closes it.
+- **The days of the month before** are pale and can't be pressed. After the last day there is nothing.
+- **In a low window** it opens at the side of its button, and never over it.
+- **What was typed and can't be read stays in its box,** with the reason under it, and the form doesn't save until it is put
+  right. Before, the browser emptied it.
+- **Both languages are read everywhere:** “22 dic” with the page in English too. The day always comes first. With a month in
+  words, “December 22” is read as well, because it can't be anything else.
+- **Two figures for a year** are 20xx, or 19xx where that day can't be chosen yet. 29 February with no year is the last one
+  there was.
+- **A date outside what can be chosen says which one can:** “Choose today or a day before it.” or “The first day you can
+  choose is 3 Oct 2026.”
+- **The dots are the days that “Days to fill in” has,** the ones with nothing logged at all too: they read the same function.
+  The words under them are “Something still to fill in”.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1205,6 +1225,17 @@ first in the message at the end.
    laptop, with “So far” in view, it is beside it.
 3. Take a goal of at most 2 a week and log 2.03: every place says 2.03 and “!”, never “2”.
 4. Year: the circles of Reading session, beside a taller card, are three rows of four and fill it.
+
+**The calendar (S3b.4)**
+
+1. On the Log, press the calendar beside the arrows. Go back a month or two: the days with an amber dot are the ones in “Days
+   to fill in”. Press the month's name and choose another one. Press a day: it opens.
+2. Open it again and use the keys: arrows, Page Up, Enter. Then open it and press Esc.
+3. In Timeline, write “ayer”, then “22/12”, then “22 dic 2025”, and leave the box each time. Write “pronto”: it says why it
+   can't be used, and nothing is lost.
+4. Press “Pause everything…” at the foot of the Log and open the calendar of “Until”: it stands over the window, and Esc
+   closes only the calendar.
+5. The same on a phone, or with a narrow window: it comes from the bottom, and its arrows don't move from month to month.
 
 ## To check by hand, session 3a
 

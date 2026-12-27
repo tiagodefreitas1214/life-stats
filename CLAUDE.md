@@ -312,7 +312,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     line on the Log that opens on them, also from the day's menu, Stats' line and the old address of Missing data,
     `panel.ts`; `days.ts`: a required version's unanswered days, from the
     readings, the important ones first in each day; the days with nothing logged at all, in runs, `nothingLoggedRuns`,
-    which "Nothing to add" skips whole; `nothingLoggedIn`, Stats' line under the main chart, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library: `LineChart.tsx` on
+    which "Nothing to add" skips whole, both in `toFill`, which the dots of the Log's calendar read too, for the month on screen; `nothingLoggedIn`, Stats' line under the main chart, on its days within the same span), `settings/`. Shared: `charts/` (our own SVG, no chart library: `LineChart.tsx` on
     `linePlan.ts` and `scale.ts`, `AmountChart.tsx` on `amountPlan.ts`, `PairChart.tsx` on `pairPlan.ts`, `DayCalendar.tsx`, and `Reading.tsx`, how those four are read, one place at a time by mouse, finger or
     arrow keys, a slider for a screen reader; the cards' `Sparkline.tsx`, `AmountCard.tsx` and `DotCard.tsx`, read by the mouse alone, `CardLabel.tsx`; `capsulePlan.ts`, the capsules of cards and chart, `columnPlan.ts`, the columns of levels of both, `Water.tsx`, a month without a goal, `labelPlace.ts`, a label beside its mark, never over it or
     outside, `wave.ts`, the water of a month, and `useSize.ts`, the real room of a chart) and `components/` (`CardBoundary.tsx`
@@ -343,7 +343,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,
     switch, chips, choice, which may have nothing chosen, `TickLine`, a tick with its words, and `Options`, a group of choices with a line
-    under each; `Select.tsx`, every list to choose one from, a real `<select>` with the app's look where the browser can; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Menu.tsx`, whose title says whose it is, opened by a name or by a "⋯" (`useMenu`), in the page only while it is open, so a closed one takes no press; `Sheet.tsx`, and
+    under each; `Select.tsx`, every list to choose one from, a real `<select>` with the app's look where the browser can; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Calendar.tsx`, the only calendar, on `month.ts` (its weeks, its keys, what can be chosen, where it opens), which `Popup.tsx` opens beside its button, or as a sheet on a phone, and `DateField.tsx`, a date typed or picked, on `readDate.ts`: it holds a day or what was typed and isn't one, so a form asks `isDay` before saving; `Menu.tsx`, whose title says whose it is, opened by a name or by a "⋯" (`useMenu`), in the page only while it is open, so a closed one takes no press; `Sheet.tsx`, and
     `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered; and in
     `components/`, `Ring.tsx`: the goal ring, its sign and word, and the small drawings, all in one 44 px place, on the
     arcs of `ringArcs.ts`), with their styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,
@@ -364,11 +364,11 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
 - **Tests**: the page's next to their modules
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
   `web/src/testing/` (the tests' metrics in the model's own form, `definitions.ts`, with ids derived from their
-  keys, categories' too; `seedStore()`, `logged()`, `defOf()`, a Log row opened and read with `rows.ts`, the room of a card's drawing, `room.ts`, `localRepository()`, `fakeToday()`, and what is undone after each
+  keys, categories' too; `seedStore()`, `logged()`, `defOf()`, a Log row opened and read with `rows.ts`, a date typed or picked with `dates.ts`, the room of a card's drawing, `room.ts`, `localRepository()`, `fakeToday()`, and what is undone after each
   test; each file loads its own modules, `isolate: true` in `web/vite.config.ts`, as `project.test.ts` checks, and one
   that draws `<App>`, which starts the page once per module load, has one test); end to
   end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`
-  and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`, with `TABS`, the bar's sections, `turnCard()`
+  and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`, with `TABS`, the bar's sections, `pickDay()`, a day of the Log's calendar, `turnCard()`
   and `allRecords()`, a card of Stats turned or opened, and `finger()`, the browser's own touch; `sweep.spec.ts`:
   every tab and dialog in light and dark at 390 px and full width, nothing sideways, every control named, Tab
   never into something hidden); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
