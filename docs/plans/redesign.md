@@ -96,7 +96,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.9a** The creator: Save
 - [x] **S3b.9b** The card that edits
 - [x] **S3b.10** Timeline
-- [ ] **S3b.11a** Settings: the first page, its screens and their addresses
+- [x] **S3b.11a** Settings: the first page, its screens and their addresses
 - [ ] **S3b.11b** Settings: metrics and categories, lists, paused, archived and deleted
 - [ ] **S3b.12** History, deleting (ADR 0025) and pausing
 - [ ] **S3b.13** Movement, and the older classes gone
@@ -107,8 +107,8 @@ A screen may keep its old look between two steps. Nothing that works stops worki
 
 ## Bridges, each with the step that removes it
 
-- **“Put its metrics in order”,** in a category's menu, opens the long page of Settings on that category. S3b.11b gives its
-  metrics a screen.
+- **“Put its metrics in order”,** in a category's menu, opens “Metrics and categories” on that category, with its rows still in
+  the old look. S3b.11b draws them again.
 - **The rows of Settings** keep their six buttons, and don't have the metric's menu yet. S3b.11b gives them the same one.
 - **A press in the quarter of a second a section or a day takes to slide in is lost,** as it always was. S3b.13 draws that
   movement another way, so no press waits for it.
@@ -307,16 +307,16 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 
 **Settings**
 
-- [ ] The four palettes, light, dark or the system's, text size, language, each at once, and how its save went
+- [x] The four palettes, light, dark or the system's, text size, language, each at once, and how its save went
 - [ ] Every metric in use by category, with how it is answered and its goal in words
 - [ ] New metric; Edit, Archive, Delete, Pause… or Resume of each metric
 - [ ] Move a metric up or down, or drag it, also into another category; the same with a category
 - [ ] A category: make, rename, recolour, move, archive, delete; “Other” renamed, recoloured and moved
-- [ ] Pause everything, resume everything
+- [x] Pause everything, resume everything
 - [ ] Lists: make, rename, choose metrics and their order, move, delete with Undo
 - [ ] Archived categories and metrics: Unarchive, Delete, History; deleted ones: the day each is erased, Restore
-- [ ] Export: everything (JSON), the days (CSV), the timeline (CSV); the warning that they are not encrypted
-- [ ] Import an export into the demo after a yes, or into an empty app; refused over your own log
+- [x] Export: everything (JSON), the days (CSV), the timeline (CSV); the warning that they are not encrypted
+- [x] Import an export into the demo after a yes, or into an empty app; refused over your own log
 
 **Around them**
 
@@ -1336,6 +1336,22 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **The search is closed at first.** Closing it clears it, so nothing is hidden by a search out of view.
 - **An old event with only text shows its text,** and its menu is called by its day.
 
+**S3b.11a, Settings: the first page and its screens**
+
+- **From 1000 px wide the first page has two columns:** how the app looks, and beside it the lines. A screen is one column.
+- **On a phone the text of the rules wins over the picture:** Paused, Export and Import have a line each, and the language is
+  in view.
+- **A palette is shown in its two light colours in both modes,** as in the picture. The larger previews of the welcome
+  screen stay there, with a line about each palette.
+- **“Match system” is now “System”,** for the mode and for the language.
+- **The sizes of the text are drawn, “A” with less and more,** and a screen reader says “Small”, “Normal” and “Large”.
+- **Settings is where it was left** when you come back from another section. Pressed again on one of its screens, it goes to
+  its first page.
+- **A category or a list half written stays** while you look at another screen of Settings.
+- **The metrics in use are counted, and the categories you made:** “Other” counts only with a metric in it.
+- **The next one to be erased:** with several days, the line of Deleted says only the first.
+- **Every address of before still works:** `#setting-archived` and the others open the screen of the same name.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1451,6 +1467,19 @@ first in the message at the end.
 5. Press the search and write a word without its accent. Then press two tags: the count is beside the title. Close the search.
 6. On a phone, or in a narrow window: the tags are one row that slides, and the form comes from the bottom.
 7. Press “Start my own”, make a metric, and add an event: the six tags are there, as in the demo.
+
+**Settings (S3b.11a)**
+
+1. Open Settings: everything fits on one page. Press a palette, “Dark” and “A” with the plus: each shows at once, and
+   “Saved” is beside the title.
+2. Press each line: its screen opens. Go back with the arrow, with the browser's Back, and with Forward again. You are on
+   the line you pressed.
+3. On “Archived”, reload the page: it is still there. Press “Log” and then “Settings”: the same. Press “Settings” again: the
+   first page.
+4. In “Metrics and categories”, press “New category” and write half a name. Go back, open “Lists”, and come back: it is still
+   there.
+5. Pause a metric from the Log, and open “Paused”: it says until when. Press “Resume”, then “Undo” in the message.
+6. On a phone: “Archived and deleted” is one line, and its screen has the two.
 
 ## To check by hand, session 3a
 

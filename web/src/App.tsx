@@ -32,6 +32,7 @@ import { ask } from './parts/ask';
 import { isAsking, onceAnswered, stayedUnder } from './parts/over';
 import { Questions } from './parts/QuestionSheet';
 import type { Repository } from './repository/types';
+import { closeScreen, settingsHashParts, startSettings } from './settings/screens';
 import { SettingsView } from './settings/SettingsView';
 import { DemoLine } from './shell/DemoLine';
 import { Header } from './shell/Header';
@@ -68,11 +69,11 @@ export function App({ repo }: { repo: Repository }) {
   const wide = useWide();
   const openNow = useRef<View>('today'); // for saveHash, which views call between renders
 
-  /** Keep the open tab, range and charted metrics in the address, so a reload comes back to the same place. */
+  /** Keep the open tab, and where it is, in the address, so a reload comes back to the same place. */
   const saveHash = useCallback(() => {
     if (!DEFS) return;
     const view = openNow.current;
-    const hash = hashFor(view, view === 'stats' ? [...statsHashParts(), ...corrHashParts()] : []);
+    const hash = hashFor(view, partsOf(view));
     if (location.hash !== hash) history.replaceState(null, '', hash);
   }, []);
 
@@ -136,6 +137,7 @@ export function App({ repo }: { repo: Repository }) {
       if (asksToFill(location.hash)) setFillOpen(true);
       startStatsPlace(at);
       startCorr(at);
+      startSettings(at);
       setDayUi({
         ask,
         present: (apply, direction) => transition(() => flushSync(apply), [direction]),
@@ -151,12 +153,18 @@ export function App({ repo }: { repo: Repository }) {
     })();
   }, [repo, showView, saveHash]);
 
+  /** A section's button; Settings' own, pressed on one of its screens, goes back to its first page. */
+  const openSection = (view: View) => {
+    if (view === 'settings' && open === view && !isAsking() && closeScreen()) return;
+    void showView(view);
+  };
+
   // A new database (step 5.13b): the welcome screen in place of the tabs, until the first metric is saved.
   const welcome = origin() === 'new';
   return (
     <>
       <Header note={open === 'today' && wide && !welcome ? <SaveStatus /> : null}>
-        {welcome ? null : <Tabs open={open} onOpen={(v) => void showView(v)} />}
+        {welcome ? null : <Tabs open={open} onOpen={openSection} />}
       </Header>
       <main className="wrap">
         {origin() === 'demo' ? <DemoLine /> : null}
@@ -180,6 +188,12 @@ export function App({ repo }: { repo: Repository }) {
       <Questions />
     </>
   );
+}
+
+/** What a view adds to the address: where Stats is, or the open screen of Settings. */
+function partsOf(view: View): string[] {
+  if (view === 'stats') return [...statsHashParts(), ...corrHashParts()];
+  return view === 'settings' ? settingsHashParts() : [];
 }
 
 /**
@@ -206,8 +220,9 @@ function keepUnsavedWork(openView: () => View) {
 
 /**
  * Back and Forward, also the phone's: the view of the address they go to, with its range and metrics, and the Log at the
- * day and the place it was left. The day kept with the Log follows the one open, so going forward and back again is right
- * too. With a sheet or a question open they only close it, as Escape does.
+ * day and the place it was left; and in Settings, its screens and its first page. The day kept with the Log follows the
+ * one open, so going forward and back again is right too. With a sheet or a question open they only close it, as Escape
+ * does.
  */
 function followTheHistory(openView: () => View, showView: ShowView) {
   window.addEventListener('popstate', (e) => {
@@ -217,6 +232,10 @@ function followTheHistory(openView: () => View, showView: ShowView) {
     if (at.view === 'stats') {
       startStatsPlace(at);
       startCorr(at);
+    }
+    if (at.view === 'settings') {
+      startSettings(at);
+      if (openView() === 'settings') return; // it is there already, and goes to its own place (SettingsView.tsx)
     }
     void showView(at.view, { back: at.view === 'today' ? placeIn(e.state) : null });
   });

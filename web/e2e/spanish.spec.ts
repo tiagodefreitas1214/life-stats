@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import es from '../src/locales/es.json' with { type: 'json' };
-import { TABS, answer, choose, expect, openView, question, test } from './fixtures';
+import { SCREENS, TABS, answer, choose, expect, openScreen, openTab, openView, question, test } from './fixtures';
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ''): [string, string][] =>
@@ -105,10 +105,14 @@ test('in Spanish no English is left on any view, and the choice stays after a re
     if (view === 'today') await page.locator('#fill-head').click();
     left.push(...(await englishOn(page)).map((x) => view + ': ' + x));
   }
+  for (const screen of SCREENS) {
+    await openScreen(page, screen);
+    left.push(...(await englishOn(page)).map((x) => screen + ': ' + x));
+  }
 
   // The creator, in Spanish too: its templates, each answer with what it folds away, and its last screen; and an icon
   // found by a Spanish word.
-  await page.goto('/#settings');
+  await page.goto('/#settings&screen=metrics');
   await page.reload();
   await page.locator('#setting-metrics').getByRole('button', { name: 'Nueva métrica' }).click();
   const d = page.getByRole('dialog');
@@ -149,6 +153,7 @@ test('in Spanish no English is left on any view, and the choice stays after a re
 test('in Spanish, "gimnasio" finds Exercise: made as "Ejercicio", it reads "Exercise" in English', async ({ page }) => {
   await openView(page, 'settings');
   await choose(page, 'Language', 'Español');
+  await openScreen(page, 'metrics');
   await page.locator('#setting-metrics').getByRole('button', { name: 'Nueva métrica' }).click();
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Nombre' }).fill('gimnasio');
@@ -158,9 +163,12 @@ test('in Spanish, "gimnasio" finds Exercise: made as "Ejercicio", it reads "Exer
   const named = (name: string) => page.locator('#setting-metrics').getByText(name, { exact: true });
   await expect(named('Ejercicio')).toHaveCount(1);
   // The template's name follows the language: the demo's own Exercise and the new one, in English.
+  await openTab(page, 'Ajustes'); // pressed again, the first page
   await choose(page, 'Idioma', 'English');
+  await openScreen(page, 'metrics');
   await expect(named('Ejercicio')).toHaveCount(0);
   await expect(named('Exercise')).toHaveCount(2);
+  await openTab(page, 'Settings');
   await choose(page, 'Language', 'System');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });

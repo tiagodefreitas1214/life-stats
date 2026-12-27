@@ -12,9 +12,9 @@ import { Icon } from '../icons/Icon';
 import { Button } from '../parts/Button';
 import { chooseSetting } from '../settings/choose';
 import { ALL_SETTINGS } from '../settings/options';
-import { SettingRow } from '../settings/SettingsView';
 import { importChosen } from '../settings/YourData';
 import { TEMPLATE_GROUPS, TEMPLATES } from '../templates/templates';
+import { SettingRow } from './SettingRow';
 
 /** The settings offered here, in this order: the language first, since everything above is read in it. */
 const OFFERED = ['language', 'palette', 'mode'].map((key) => ALL_SETTINGS.find((s) => s.key === key)!);
@@ -97,12 +97,7 @@ export function Welcome({ reload = () => location.reload() }: { reload?: () => v
           <p className="hint">{t('welcome.lookHint')}</p>
         </div>
         {OFFERED.map((item) => (
-          <SettingRow
-            key={item.key}
-            item={item}
-            prefix="welcome-"
-            onChoose={(value) => void chooseSetting(item, value, setLook)}
-          />
+          <SettingRow key={item.key} item={item} onChoose={(value) => void chooseSetting(item, value, setLook)} />
         ))}
         <StatusLine id="welcome-saved" outcome={look} />
       </section>

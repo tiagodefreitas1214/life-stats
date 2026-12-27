@@ -1,7 +1,7 @@
 // Your data, end to end on the demo (step 4.6): the exports download, the warning that they are not encrypted is
 // there, an export imports back in place of the demo after a yes, and a log of the user's own is never overwritten.
 import type { Download, Page } from '@playwright/test';
-import { answer, expect, openView, question, test } from './fixtures';
+import { answer, expect, openScreen, openView, question, test } from './fixtures';
 
 interface Exported {
   format: string;
@@ -32,10 +32,14 @@ async function exportFile(page: Page, name: string): Promise<Downloaded> {
   return { download, ...read };
 }
 
-const everything = async (page: Page) => JSON.parse((await exportFile(page, 'Everything (JSON)')).text) as Exported;
+async function everything(page: Page): Promise<Exported> {
+  await openScreen(page, 'export');
+  return JSON.parse((await exportFile(page, 'Everything (JSON)')).text) as Exported;
+}
 
 /** Choose a file made in the test, as the file field would get it. */
 async function chooseText(page: Page, content: string) {
+  await openScreen(page, 'import');
   await page.locator('#setting-import input[type=file]').evaluate((input: HTMLInputElement, json) => {
     const files = new DataTransfer();
     files.items.add(new File([json], 'export.json', { type: 'application/json' }));
@@ -45,7 +49,7 @@ async function chooseText(page: Page, content: string) {
 }
 
 test('three exports download, and the page says they are not encrypted', async ({ page }) => {
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=export');
   await expect(page.getByText(/These files are not encrypted/)).toBeVisible();
 
   const json = await exportFile(page, 'Everything (JSON)');
@@ -66,15 +70,16 @@ test('three exports download, and the page says they are not encrypted', async (
 });
 
 test('an export imports back in place of the demo after a yes, and exports as the same data', async ({ page }) => {
-  await openView(page, 'settings');
+  await openView(page, 'settings&screen=export');
   const json = await exportFile(page, 'Everything (JSON)');
   const before = JSON.parse(json.text) as Exported;
 
+  await openScreen(page, 'import');
   await page.getByLabel('Choose an export…').setInputFiles((await json.download.path())!);
   await expect(question(page)).toContainText('Replace the demo?');
   await Promise.all([page.waitForEvent('load'), answer(page, 'Replace the demo')]);
 
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Import' })).toBeVisible();
   const after = await everything(page);
   expect({ ...after, exported_at: '' }).toEqual({ ...before, exported_at: '' });
 });
@@ -84,7 +89,7 @@ test("once the app holds the user's own log, an import never overwrites it", asy
   const mine = { ...(await everything(page)), origin: 'user' };
   await chooseText(page, JSON.stringify(mine));
   await Promise.all([page.waitForEvent('load'), answer(page, 'Replace the demo')]);
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Import' })).toBeVisible();
   expect((await everything(page)).origin).toBe('user');
 
   // Nobody is asked: the import is refused outright, and the log is as it was.

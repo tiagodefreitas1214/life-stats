@@ -1,158 +1,173 @@
-// The Settings tab: how the app looks and reads, and which language it speaks (the list is in options.ts; a choice is
-// made and saved by choose.ts). The welcome screen ends with some of the same choices, drawn by the same SettingRow.
-import { useState, type ReactNode } from 'react';
-import { StatusLine, said } from '../components/StatusLine';
-import { t } from '../i18n';
-import { BrandLogo } from '../shell/BrandLogo';
-import { fmt } from '../util';
-import {
-  SETTINGS,
-  optionLabel,
-  optionNote,
-  settingHelp,
-  shownOptions,
-  settingLabel,
-  type Setting,
-  type SettingOption,
-} from './options';
-import { chooseSetting, useSettingValues } from './choose';
-import { Metrics } from './Metrics';
+// The Settings tab: a short first page, with how the app looks and reads in view, then a line for everything else, each
+// opening a screen of its own (screens.ts). What a line holds now is said by held.ts.
+import { useLayoutEffect, useRef, useState } from 'react';
 import { hasDataFiles } from '../backup/files';
-import { YourData } from './YourData';
+import { StatusLine, said } from '../components/StatusLine';
+import { usePhone } from '../components/useWide';
+import { t } from '../i18n';
+import type { UiIconName } from '../icons/interface';
+import { IconButton } from '../parts/Button';
+import { OpenRow, OpenRows } from '../parts/OpenRow';
+import { useStore } from '../useStore';
+import { ArchivedMetrics } from './Archived';
+import { chooseSetting } from './choose';
+import { DeletedMetrics } from './DeletedMetrics';
+import { archivedText, deletedText, goneText, listsText, metricsText, pausedText } from './held';
+import { ListsSetting } from './ListsSetting';
+import { Metrics } from './Metrics';
+import { ALL_SETTINGS } from './options';
+import { Paused } from './Paused';
+import { Palettes, SettingLine } from './SettingLine';
+import { closeScreen, firstPageAt, openScreen, useScreen, type Screen } from './screens';
+import { ExportScreen, ImportScreen } from './YourData';
 
-export function SettingsView() {
+const isData = (screen: Screen | null) => screen === 'export' || screen === 'import';
+
+export function SettingsView({ open }: { open: boolean }) {
+  useStore();
+  const phone = usePhone();
+  const asked = useScreen();
+  // The demo kept in memory has no files to export or import.
+  const screen = isData(asked) && !hasDataFiles() ? null : asked;
+  const title = useRef<HTMLHeadingElement>(null);
+  const was = useRef(screen);
+  useLayoutEffect(() => {
+    const from = was.current;
+    was.current = screen;
+    if (from === screen || !open) return;
+    window.scrollTo(0, screen ? 0 : firstPageAt());
+    if (screen) title.current?.focus({ preventScroll: true });
+    else if (from) lineOf(from)?.focus({ preventScroll: true });
+  }, [screen, open]);
+
+  // On a phone the archived and the deleted ones share a line and a screen, each under its name there.
+  const both = phone && (screen === 'archived' || screen === 'deleted');
+  return (
+    <div className="settings">
+      {screen ? (
+        <div className="set-head">
+          <IconButton icon="arrow-left" label={t('settings.back')} onClick={closeScreen} />
+          <h2 ref={title} tabIndex={-1}>
+            {t('settings.home.' + (both ? 'gone' : screen))}
+          </h2>
+        </div>
+      ) : (
+        <FirstPage phone={phone} />
+      )}
+      {/* These two stay drawn, out of view, so a list or a category half written is still there on the way back. */}
+      <div className="set-screen" hidden={screen !== 'metrics'}>
+        <Metrics />
+      </div>
+      <div className="set-screen" hidden={screen !== 'lists'}>
+        <ListsSetting />
+      </div>
+      {screen === 'paused' ? (
+        <div className="set-screen">
+          <Paused />
+        </div>
+      ) : null}
+      {both || screen === 'archived' ? (
+        <section className="set-screen" aria-label={both ? t('settings.home.archived') : undefined}>
+          {both ? <h3 className="set-group">{t('settings.home.archived')}</h3> : null}
+          <ArchivedMetrics />
+        </section>
+      ) : null}
+      {both || screen === 'deleted' ? (
+        <section className="set-screen" aria-label={both ? t('settings.home.deleted') : undefined}>
+          {both ? <h3 className="set-group">{t('settings.home.deleted')}</h3> : null}
+          <DeletedMetrics />
+        </section>
+      ) : null}
+      {screen === 'export' ? (
+        <div className="set-screen">
+          <ExportScreen />
+        </div>
+      ) : null}
+      {screen === 'import' ? (
+        <div className="set-screen">
+          <ImportScreen />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const LINES = 'data-screen';
+/** The line that opens a screen, or the one it shares on a phone. */
+const lineOf = (screen: Screen) =>
+  document.querySelector<HTMLElement>(`[${LINES}="${screen}"]`) ??
+  (screen === 'deleted' ? document.querySelector<HTMLElement>(`[${LINES}="archived"]`) : null);
+
+function FirstPage({ phone }: { phone: boolean }) {
   const [status, setStatus] = useState(said(''));
+  const line = (screen: Screen, icon: UiIconName, holds: string, name: string = screen) => (
+    <OpenRow
+      key={screen}
+      icon={icon}
+      name={t('settings.home.' + name)}
+      data-screen={screen}
+      onClick={() => openScreen(screen)}
+    >
+      <span>{holds}</span>
+    </OpenRow>
+  );
+  const lists = listsText();
   return (
     <>
       <div className="viewhead">
         <h2>{t('settings.heading')}</h2>
         <StatusLine id="settings-status" outcome={status} />
       </div>
-      <div className="settings">
-        {SETTINGS.map((g) => (
-          <section key={g.group} className="setgroup" aria-label={t('settings.group.' + g.group)}>
-            <div className="eyebrow">{t('settings.group.' + g.group)}</div>
-            {g.items.map((item) => (
-              <SettingRow
-                key={item.key}
-                item={item}
-                help={settingHelp(item)}
-                onChoose={(v) => void chooseSetting(item, v, setStatus)}
-              />
-            ))}
-          </section>
-        ))}
-        <Metrics />
-        {hasDataFiles() ? <YourData onStatus={(text) => setStatus(said(text))} /> : null}
+      <div className="set-first">
+        <section aria-labelledby="set-look">
+          <h3 className="set-group" id="set-look">
+            {t('settings.home.look')}
+          </h3>
+          <div className="surface set-look">
+            {ALL_SETTINGS.map((item) => {
+              const Setting = item.kind === 'palette' ? Palettes : SettingLine;
+              return (
+                <Setting key={item.key} item={item} onChoose={(value) => void chooseSetting(item, value, setStatus)} />
+              );
+            })}
+          </div>
+        </section>
+        <section aria-labelledby="set-yours">
+          <h3 className="set-group" id="set-yours">
+            {t('settings.home.yours')}
+          </h3>
+          <OpenRows>
+            {line('metrics', 'layout-list', metricsText())}
+            <OpenRow
+              icon="list"
+              name={t('settings.home.lists')}
+              data-screen="lists"
+              onClick={() => openScreen('lists')}
+            >
+              <span className="set-names">
+                {lists.count}
+                {lists.names ? <span data-user-text>{lists.names}</span> : null}
+              </span>
+            </OpenRow>
+            {line('paused', 'circle-pause', pausedText())}
+            {phone
+              ? line('archived', 'archive', goneText(), 'gone')
+              : [line('archived', 'archive', archivedText()), line('deleted', 'trash', deletedText())]}
+          </OpenRows>
+        </section>
+        <section aria-labelledby="set-data">
+          <h3 className="set-group" id="set-data">
+            {t('backup.group')}
+          </h3>
+          {hasDataFiles() ? (
+            <OpenRows>
+              {line('export', 'download', t('settings.home.exportLine'))}
+              {line('import', 'upload', t('settings.home.importLine'))}
+            </OpenRows>
+          ) : null}
+          <p className="hint">{t('settings.home.device')}</p>
+        </section>
       </div>
     </>
-  );
-}
-
-interface SettingRowProps {
-  item: Setting;
-  /** The line beside its name. */
-  help?: string;
-  /** Before its ids, where it is offered besides Settings: both can be on the page at once. */
-  prefix?: string;
-  onChoose: (value: string) => void;
-}
-
-/** A setting: its name, and its choices as a radio group with that name. */
-export function SettingRow({ item, help, prefix = '', onChoose }: SettingRowProps) {
-  const label = prefix + 'label-' + item.key;
-  return (
-    <div className="setting" id={prefix + 'setting-' + item.key}>
-      <div className="sethead">
-        <b id={label}>{settingLabel(item)}</b>
-        {help ? <span className="hint">{help}</span> : null}
-      </div>
-      <Choices item={item} label={label} onChoose={onChoose} />
-    </div>
-  );
-}
-
-function Choices({ item, label, onChoose }: { item: Setting; label: string; onChoose: (value: string) => void }) {
-  const values = useSettingValues();
-  const radio = (o: SettingOption, className: string | undefined, children: ReactNode) => (
-    <button
-      key={o.value}
-      type="button"
-      role="radio"
-      className={className}
-      data-value={o.value}
-      aria-checked={o.value === values[item.key]}
-      onClick={() => onChoose(o.value)}
-    >
-      {children}
-    </button>
-  );
-  const group = (className: string, children: ReactNode) => (
-    <div className={className} role="radiogroup" aria-labelledby={label}>
-      {children}
-    </div>
-  );
-  if (item.kind === 'segmented')
-    return group(
-      'seg',
-      shownOptions(item).map((o) => radio(o, undefined, optionLabel(item, o))),
-    );
-  return group(
-    'choices',
-    item.options.map((o) =>
-      radio(
-        o,
-        'choice',
-        <>
-          <PalettePreview palette={o.value} />
-          <span className="clabel">
-            {optionLabel(item, o)}
-            <i aria-hidden="true" />
-          </span>
-          <span className="cnote">{optionNote(item, o)}</span>
-        </>,
-      ),
-    ),
-  );
-}
-
-// ------------------------------------------------------------ previews
-
-/** A palette, light beside dark. */
-function PalettePreview({ palette }: { palette: string }) {
-  return (
-    <span className="sp-pair" aria-hidden="true">
-      <Half mode="light" palette={palette} />
-      <Half mode="dark" palette={palette} />
-    </span>
-  );
-}
-
-/** A small piece of the app in one mode of a palette, drawn from the real tokens. */
-function Half({ mode, palette }: { mode: 'light' | 'dark'; palette: string }) {
-  return (
-    <span className="sp" data-mode={mode} data-palette={palette}>
-      <span className="sp-bar">
-        <BrandLogo />
-        Life Stats
-      </span>
-      <span className="sp-card">
-        <span className="sp-fig">
-          {fmt(7.25)}
-          <small>/ 10</small>
-        </span>
-        <span className="meter">
-          <span className="track">
-            <i className="fill" style={{ width: '72%' }} />
-          </span>
-        </span>
-      </span>
-      <span className="sp-btn">{t('common.save')}</span>
-      <span className="sp-dots">
-        {['main', 'second', 'met', 'ideal'].map((name) => (
-          <i key={name} style={{ background: `var(--${name})` }} />
-        ))}
-      </span>
-    </span>
   );
 }

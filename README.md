@@ -44,7 +44,8 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
   its numbers, with the change from the month before; a press opens all of them. An event deleted can be undone.
 - **Settings** — one look in four palettes (Blue & violet, Coral & indigo, Green & amber, Ink & mint), each light and
   dark, with text that stays readable in all eight (WCAG AA contrast); the text's size (small, normal or large);
-  English or Spanish (Español), or whichever of the two your system prefers.
+  English or Spanish (Español), or whichever of the two your system prefers. Under them, a line for each list says what it
+  holds and opens it on a screen of its own: metrics and categories, lists, paused, archived, deleted, export, import.
 
 | Log | Timeline |
 |---|---|
@@ -88,8 +89,8 @@ npm run dev     # the page at http://localhost:5173
 This opens the page as it is being rebuilt, on a database inside your browser. The first time, it opens on the
 welcome screen: choose what to track (a template, or one of your own), look around with the demo (five months of
 made-up days; nothing you do there touches a real log, and "Start my own" removes it), or import a copy. **Settings →
-Your data** exports everything as one JSON file, plus the days and the timeline as CSV for a spreadsheet; none of them
-is encrypted. It also imports such a JSON file in place of the demo, and never over a log of your own.
+Export a copy** makes one JSON file with everything, plus the days and the timeline as CSV for a spreadsheet; none of
+them is encrypted. **Settings → Import** takes such a JSON file in place of the demo, and never over a log of your own.
 
 ## Run it from source
 
@@ -107,7 +108,7 @@ reaches its database through the Windows app's two storage commands, or through 
 |---|---|
 | Every day you log, every metric with its whole history, the timeline and your settings | One database. With the Windows app built from this repository: `lifestats.sqlite` in `%APPDATA%\LifeStats-dev` (paste that into the Explorer address bar to open it), or in the folder given with `--data <folder>`. In a browser: that browser's own storage for the page's address, so another browser or address has a log of its own |
 | A copy of the look (palette, mode, text size), so the first frame already has it | The browser's storage for the page; the settings in the database are what count |
-| Exports: the whole database as JSON, the days and the timeline as CSV | Where you save them, from Settings → Your data. They are not encrypted |
+| Exports: the whole database as JSON, the days and the timeline as CSV | Where you save them, from Settings → Export a copy. They are not encrypted |
 
 - The installed 0.2.0 app keeps its log in `%APPDATA%\LifeStats`. Nothing built from this repository opens that folder,
   a copy of it, or a folder holding its `tracker.db`, before 0.7.0.
@@ -136,7 +137,7 @@ value you logged.
   While the demo is open, a line above every tab says so, with **Start my own**: one question, which offers the
   export first, then an empty log and the welcome screen again. Your look and language stay.
 
-- **Make one** with "+ New metric", at the end of the Log or in Settings → Metrics, in four screens:
+- **Make one** with "+ New metric", at the end of the Log or in Settings → Metrics and categories, in four screens:
   1. **Name,** or a **template:** 16 ready-made ones in four groups (Body, Mind, Habits, Cut down), found by a word in
      English or Spanish ("gym" or "gimnasio" finds Exercise). Choose fills in every screen, with an icon, no goal and
      not required, and opens the last to look it over; the metric goes in the group's category (yours if you have one
@@ -160,13 +161,13 @@ value you logged.
      nothing is, and never stops the save), and under "More" its short name, hint, which way is good, how it sums up
      and its first day.
 - **Icons** show beside the metric's name on its Log row, its Stats card and chart, the Timeline's month in numbers
-  and Settings → Metrics. A level's name can be an emoji ("😀"); one with no letter or digit needs a description,
+  and Settings → Metrics and categories. A level's name can be an emoji ("😀"); one with no letter or digit needs a description,
   which a screen reader reads.
 - **Colours** draw the metric's icon, its card's edge, its chart line and its row in Settings, always beside its
   name. A metric without one takes its category's: the category's own, else one of the first five by its place;
   "Other" is grey. The 8 colours have one shade in light mode and one in dark, each at least 3:1 against the page,
   the cards and the controls in every palette (a test checks all 8 looks); they never colour text.
-- **Change one** with Edit, in each Log row's menu (press its name) or in Settings → Metrics. From the editor, a metric can also be
+- **Change one** with Edit, in each Log row's menu (press its name) or in Settings → Metrics and categories. From the editor, a metric can also be
   archived or deleted; with changes not saved, it asks about those first.
   - It opens a card with everything in view: each line says what the metric is now, and opens that part alone. A line you
     change shows before and after, and nothing is saved until the end ("Save 2 changes").
@@ -183,45 +184,45 @@ value you logged.
     met, and the records that change. The same shows when levels are ranked again, since goals follow their level.
   - **Levels** can be renamed, reordered, added and retired. Once something is logged, a new order asks whether
     only the order on screen changes, or the ranking too (goals follow their level).
-- **Order:** in Settings → Metrics, drag a metric or a category by its handle, with the mouse or a finger, or
+- **Order:** in Settings → Metrics and categories, drag a metric or a category by its handle, with the mouse or a finger, or
   use Move up and Move down. A metric dropped in another category moves there, where it was dropped, and that change
   of category is in History; the order itself is not. Near the top or the bottom of the window the page scrolls; Esc
   puts the row back.
-- **Categories,** in Settings → Metrics: "+ New category", then Edit (its name and colour, in place), ↑ ↓, Archive
+- **Categories,** in Settings → Metrics and categories: "+ New category", then Edit (its name and colour, in place), ↑ ↓, Archive
   and Delete, each with its metrics (below). Each new category gets a colour no other
   category shows yet, or "By its place". "Other" holds every metric with no category: it can be renamed, recoloured
   and moved, never archived or deleted, and with no name of yours it is called "Other" in the app's language. Two categories
   can't share a name (capitals aside). The Log, Stats and the Timeline follow their order.
-- **Lists,** in Settings → Metrics → Lists: your own selections of metrics ("Morning", "Gym day"), each with its
+- **Lists,** in Settings → Lists: your own selections of metrics ("Morning", "Gym day"), each with its
   metrics ticked and put in order. A metric can be in several lists, and archived ones stay in theirs. On the Log a
   row of chips, "All" then your lists, shows only a list's metrics, in its order within each category; the device
   remembers the last one. Each category's count and the days to fill in still count every metric, and a line says
   how many required metrics the list hides that are still to answer, with "Show all" (no line when none are). With a list open, "Delete the whole day"
   still deletes every metric's values that day, and its question says how many are not on screen. Deleting a list
   never touches a metric: it happens at once, with Undo. A metric deleted and then restored is back in its lists.
-- **History,** in each row's menu and in Settings → Metrics: every change, newest first, each field before and
+- **History,** in each row's menu and in Settings → Metrics and categories: every change, newest first, each field before and
   after.
   - **Undo** first says what it will do, with the same counts as an edit, and names what stays because a later
     change set it again.
   - An undo is a change of its own, so it can be undone too.
   - An undo that would no longer fit (a later change built on it) says which change to undo first, and writes
     nothing.
-- **Archive,** in each Log row's menu, in each metric's and category's row in Settings → Metrics and at the end of
+- **Archive,** in each Log row's menu, in each metric's and category's row in Settings → Metrics and categories and at the end of
   the card that edits it, happens at once: a message says what happened, with
   **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in the days to fill in; it stays in
-  Stats, after every other metric and with its records, in the Timeline (marked "Archived" in both) and in the exports. Settings → Metrics → Archived lists it, with
+  Stats, after every other metric and with its records, in the Timeline (marked "Archived" in both) and in the exports. Settings → Archived lists it, with
   Unarchive.
   - **A category** is archived with its metrics, and Unarchive brings back exactly those, not one archived on its own
     before. Unarchiving one of its metrics alone brings the category back with only that one.
 - **Pause,** in each Log row's menu ("Pause…"), in each category's menu on the Log (press its name), and "Pause everything…" under the
-  Log's rows and in Settings → Metrics: from today or a past day, until a day you choose (it may be a later one) or
+  Log's rows and in Settings → Paused: from today or a past day, until a day you choose (it may be a later one) or
   until you resume it. A paused row is greyed, says "Paused until 5 Jan" (or "Paused"), and has **Resume** while
   the pause covers today; it can still be answered. A paused day is never asked for later, and
   goals and streaks neither add nor break on it. A value you log on one stays, and counts in averages, totals and
   charts, and toward its week or month, which then counts only if met. For a "none at all" goal, a slip logged on a
   paused day still counts as a slip. Metrics already paused on those days are left as they are, and the message says
   how many. Resume makes yesterday the last paused day. The message offers **Undo**; Pause and Resume are each an
-  entry in History. Pausing past days never touches a value.
+  entry in History. Pausing past days never touches a value. Settings → Paused lists what is paused today, until when, with Resume.
 - **After…** ("Comes after", under "Colour, first day and more" of a new metric and "More" of one you edit): one metric this one follows, such as Journal after Coffee. Once
   Coffee has a value or a Yes on the Log, its row says **Next: Journal**, which opens Journal's row. It
   never moves the page or opens anything by itself, and doesn't show when Journal is answered, skipped, paused or
@@ -235,7 +236,7 @@ value you logged.
   2. The name, typed as it is shown. Delete stays off until it matches.
 
   Neither question alone deletes anything. A metric with nothing ever logged, or a category whose metrics have
-  nothing logged, goes at once, with Undo in the message. Either way it waits its 7 days in Settings → Metrics →
+  nothing logged, goes at once, with Undo in the message. Either way it waits its 7 days in Settings →
   Deleted, with the day it is erased for good and **Restore**, which brings back every value, tap, goal and History
   entry. A category comes back with exactly the metrics deleted with it; one of them restored on its own comes back
   in "Other", and the rest still goes.

@@ -49,7 +49,7 @@ test('the first question says what goes; Cancel, Back and Escape delete nothing'
   expect(screen.getByRole('dialog', { name: 'Delete Sleep?' })).toBeTruthy();
   expect(dialog().getByText('This goes, and is erased for good on 15 Dec:')).toBeTruthy();
   expect(document.querySelector('.del-list li')!.textContent).toBe('Sleep: 2 values on 2 days');
-  expect(dialog().getByText('Until 15 Dec you can restore it in Settings → Metrics → Deleted.')).toBeTruthy();
+  expect(dialog().getByText('Until 15 Dec you can restore it in Settings → Deleted.')).toBeTruthy();
   expect(dialog().getByRole('button', { name: 'Export everything first' })).toBeTruthy();
   const archive = dialog().getByRole('button', { name: 'Archive instead' });
   expect(archive.className).toContain('primary');
@@ -87,7 +87,7 @@ test('both questions answered, it is deleted, and the message gives the erase da
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(isDeleted('sleep')).toBe(true);
   expect(document.querySelector('.noticebar .grow')!.textContent).toBe(
-    'Deleted Sleep: erased for good on 15 Dec, unless you restore it in Settings → Metrics.',
+    'Deleted Sleep: erased for good on 15 Dec, unless you restore it in Settings → Deleted.',
   );
   const undo = screen.getByRole('button', { name: 'Undo: Sleep as it was' });
   expect(document.activeElement).toBe(undo);

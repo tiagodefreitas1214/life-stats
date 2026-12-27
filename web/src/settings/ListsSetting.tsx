@@ -57,60 +57,59 @@ export function ListsSetting() {
     focusOn(...(id ? rowButton(id, 'edit') : [back]));
   };
   return (
-    <div className="setting" id="setting-lists">
-      <div className="sethead">
-        <b>{t('settings.lists.label')}</b>
-        <span className="hint">{t('settings.lists.help')}</span>
-      </div>
-      {lists.length ? null : <div className="hint">{t('settings.lists.none')}</div>}
-      {lists.length ? (
-        <div className="metriclist">
-          <ul>
-            {lists.map((l, i) =>
-              editing === l.list.id ? (
-                <li key={l.list.id} className="listform-row">
-                  <ListForm
-                    id={l.list.id}
-                    initial={{ name: l.list.name, metrics: l.metrics }}
-                    legend={t('settings.lists.editTitle', { name: l.list.name })}
-                    onDone={(saved) => done(saved ?? l.list.id, '')}
+    <>
+      <div className="setting" id="setting-lists">
+        {lists.length ? null : <div className="hint">{t('settings.lists.none')}</div>}
+        {lists.length ? (
+          <div className="metriclist">
+            <ul>
+              {lists.map((l, i) =>
+                editing === l.list.id ? (
+                  <li key={l.list.id} className="listform-row">
+                    <ListForm
+                      id={l.list.id}
+                      initial={{ name: l.list.name, metrics: l.metrics }}
+                      legend={t('settings.lists.editTitle', { name: l.list.name })}
+                      onDone={(saved) => done(saved ?? l.list.id, '')}
+                    />
+                  </li>
+                ) : (
+                  <ListRow
+                    key={l.list.id}
+                    def={l}
+                    first={i === 0}
+                    last={i === lists.length - 1}
+                    onEdit={() => setEditing(l.list.id)}
+                    onFailed={setFailed}
                   />
-                </li>
-              ) : (
-                <ListRow
-                  key={l.list.id}
-                  def={l}
-                  first={i === 0}
-                  last={i === lists.length - 1}
-                  onEdit={() => setEditing(l.list.id)}
-                  onFailed={setFailed}
-                />
-              ),
-            )}
-          </ul>
-        </div>
-      ) : null}
-      {failed ? (
-        <div className="ed-problem" role="alert">
-          {failed}
-        </div>
-      ) : null}
-      {editing === 'new' ? (
-        <ListForm
-          id={null}
-          initial={{ name: '', metrics: [] }}
-          legend={t('settings.lists.newTitle')}
-          onDone={(saved) => done(saved, '#new-list')}
-        />
-      ) : (
-        <div className="setbtns">
-          <button className="textbtn" type="button" id="new-list" disabled={!DEFS} onClick={() => setEditing('new')}>
-            <UiIcon name="plus" lead />
-            {t('settings.lists.new')}
-          </button>
-        </div>
-      )}
-    </div>
+                ),
+              )}
+            </ul>
+          </div>
+        ) : null}
+        {failed ? (
+          <div className="ed-problem" role="alert">
+            {failed}
+          </div>
+        ) : null}
+        {editing === 'new' ? (
+          <ListForm
+            id={null}
+            initial={{ name: '', metrics: [] }}
+            legend={t('settings.lists.newTitle')}
+            onDone={(saved) => done(saved, '#new-list')}
+          />
+        ) : (
+          <div className="setbtns">
+            <button className="textbtn" type="button" id="new-list" disabled={!DEFS} onClick={() => setEditing('new')}>
+              <UiIcon name="plus" lead />
+              {t('settings.lists.new')}
+            </button>
+          </div>
+        )}
+      </div>
+      <p className="hint">{t('settings.lists.help')}</p>
+    </>
   );
 }
 

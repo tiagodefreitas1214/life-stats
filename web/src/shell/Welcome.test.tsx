@@ -49,7 +49,7 @@ test('a new database opens on the welcome screen; its language and a template le
   expect(screen.getByRole('heading', { name: '¿Qué te gustaría entender?', level: 1 })).toBeTruthy();
   expect(await repo.getSettings()).toMatchObject({ language: 'es', palette: 'ink-mint', mode: 'dark' });
   const inSettings = (key: string) =>
-    document.querySelector('#setting-' + key + ' [aria-checked="true"]')?.getAttribute('data-value');
+    document.querySelector<HTMLInputElement>('#setting-' + key + ' input:checked')?.value;
   expect(['language', 'palette', 'mode'].map(inSettings)).toEqual(['es', 'ink-mint', 'dark']);
 
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sueño' })));

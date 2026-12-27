@@ -20,7 +20,7 @@ import {
   today,
 } from '../data';
 import { t } from '../i18n';
-import { showView } from '../nav';
+import { goToScreen } from '../settings/screens';
 import { useStore } from '../useStore';
 import { forMetric, metricChoices } from '../editor/choices';
 import { openCreator } from '../editor/open';
@@ -212,7 +212,7 @@ function Nothing({ none }: { none: NoRows }) {
       </p>
     );
   const restore = async (part: 'archived' | 'deleted') => {
-    await showView('settings');
+    await goToScreen(part);
     const list = document.getElementById('setting-' + part);
     if (list) scrollToView(list);
     list?.querySelector<HTMLElement>('[data-state]')?.focus({ preventScroll: true });

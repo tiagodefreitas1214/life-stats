@@ -4,7 +4,7 @@ import 'react';
 
 declare global {
   interface Window {
-    /** Set by index.html before the first paint: resolves "Match system" and the palette in use onto <html>. */
+    /** Set by index.html before the first paint: resolves "System" and the palette in use onto <html>. */
     applyMode?: () => void;
   }
 }

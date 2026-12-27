@@ -1,7 +1,7 @@
 // The views that screenshots.spec.ts saves for CI: every view, the creator's screens, the editor's and History, on the
 // demo's made-up data, and the four palettes they are drawn in.
 import type { Page } from '@playwright/test';
-import { TABS, expect, inPart, openView, useSettings } from './fixtures';
+import { SCREENS, TABS, expect, inPart, openView, useSettings } from './fixtures';
 
 export const PALETTES = ['blue-violet', 'coral-indigo', 'green-amber', 'ink-mint'] as const;
 export const MODES = ['light', 'dark'] as const;
@@ -21,6 +21,14 @@ export async function forEachView(
     await openView(page, view === 'stats' ? 'stats&range=3m' : view);
     await page.waitForLoadState('networkidle');
     await picture(view);
+  }
+}
+
+/** Each screen of Settings, as a picture. */
+export async function settingsScreens(page: Page, path: (screen: string) => string) {
+  for (const screen of SCREENS) {
+    await openView(page, 'settings&screen=' + screen);
+    await page.screenshot({ path: path(screen) });
   }
 }
 

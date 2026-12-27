@@ -3,13 +3,13 @@
 // ones to device_settings (local), and an unknown key nowhere. The start date and "required from" are no longer
 // settings (ADR 0015): where the data starts is derived.
 import { expect, test } from 'vitest';
-import { SETTINGS } from '../settings/options';
+import { ALL_SETTINGS } from '../settings/options';
 import { testModel } from '../testing/model';
 import { insert } from './schema';
 import { SETTING_SCOPES, settingRow } from './settings';
 
 test('every setting the page has today has a scope, and the list names nothing else', () => {
-  const page = SETTINGS.flatMap((g) => g.items.map((s) => s.key));
+  const page = ALL_SETTINGS.map((s) => s.key);
   for (const key of page) expect(SETTING_SCOPES[key], key).toBeDefined();
   const configFields = ['dayStartsAtHour', 'eventMarkersOn'];
   const elsewhere = ['logList']; // the Log's chips, not Settings

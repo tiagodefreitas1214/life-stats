@@ -5050,15 +5050,233 @@ a.textbtn {
 }
 
 /* ---------------------------------------------------------------- settings */
+/* One column, no wider than its lines need; on a laptop the first page is two, how the app looks beside the rest. */
 .settings {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 18px;
+  width: 100%;
 }
-.setgroup {
+.set-screen,
+.set-head {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+.set-screen {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+}
+.set-screen[hidden] {
+  display: none;
+}
+/* The way back, beside the name of the screen. */
+.set-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.set-head h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(22px * var(--text-scale));
+  line-height: 1.25;
+}
+.set-head h2:focus {
+  outline: none;
+}
+.set-group {
+  padding-left: 6px;
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 600;
+}
+.set-first,
+.set-first > section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.set-first {
+  gap: 24px;
+}
+.set-first .hint {
+  padding-left: 6px;
+}
+@media (min-width: 1000px) {
+  .set-first {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .set-first > :first-child {
+    grid-row: 1 / 3;
+  }
+}
+.surface.set-look {
+  padding: 18px;
+  border-radius: 24px;
+}
+.set-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 66px;
+  padding: 10px 0;
+}
+.set-line > b {
+  flex: 1;
+  min-width: 90px;
+  font-size: calc(15px * var(--text-scale));
+}
+.set-line > .segment {
+  margin-left: auto;
+}
+.set-line + .set-line {
+  border-top: var(--row-line);
+}
+.set-look > :last-child {
+  padding-bottom: 0;
+}
+/* On a phone the mode says itself, and the languages take the line under their name. */
+@media (max-width: 640px) {
+  #setting-mode > :not(.segment) {
+    display: none;
+  }
+  :is(#setting-mode, #setting-language) > .segment {
+    width: 100%;
+  }
+}
+.set-size,
+.set-size > [aria-hidden] {
+  display: inline-flex;
+  align-items: center;
+}
+.set-size .ui-icon {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+/* The palettes: two circles in each one's own colours, the light mode's in both, so a palette always looks the same. */
+.palettes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+.palette {
+  position: relative;
+  display: flex;
+  align-items: center;
   gap: 12px;
+  min-height: 54px;
+  padding: 8px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.25;
+  cursor: pointer;
+}
+.palette > input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.palette > b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.palette:hover {
+  border-color: var(--outline);
+}
+.palette:has(:checked) {
+  background: var(--main-soft);
+  border-color: var(--main);
+  box-shadow: inset 0 0 0 1px var(--main);
+}
+.palette:has(:focus-visible) {
+  outline: 2px solid var(--main);
+  outline-offset: 3px;
+}
+.palette-dots {
+  --around: var(--outline);
+  --between: var(--card);
+  display: flex;
+  flex: none;
+}
+.palette-dots > i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--main);
+  box-shadow: 0 0 0 1px var(--around);
+}
+.palette-dots > i + i {
+  margin-left: -10px;
+  background: var(--second);
+  box-shadow: 0 0 0 2px var(--between);
+}
+/* The rows of a list of Settings, a line between each two. */
+.surface.set-rows {
+  margin: 0;
+  padding: 4px 18px;
+  border-radius: 24px;
+  list-style: none;
+}
+.set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 60px;
+  padding: 10px 0;
+}
+.set-row + .set-row {
+  border-top: var(--row-line);
+}
+.set-row > .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--cat, var(--quiet));
+}
+.set-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  overflow-wrap: anywhere;
+}
+.set-words > b {
+  font-weight: 600;
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.35;
+}
+.set-words > span {
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+  line-height: 1.35;
+}
+.set-none {
+  max-width: 60ch;
+  padding: 4px 6px;
+  font-size: calc(15px * var(--text-scale));
+}
+.surface.set-import {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 24px;
 }
 .setting {
   background: var(--card-face);
@@ -5082,12 +5300,7 @@ a.textbtn {
 .setting > .seg {
   align-self: flex-start;
 }
-/* Your data: the export's buttons in a row, and the import's file field shown as one of them. */
-.filebtns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+/* A file field shown as a button. */
 .filepick {
   position: relative;
   align-self: flex-start;
@@ -5226,6 +5439,12 @@ a.textbtn {
 }
 #settings-status:empty {
   display: none;
+}
+.set-names {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 /* ---------------------------------------------------------------- motion

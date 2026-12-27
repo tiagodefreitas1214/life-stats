@@ -4,7 +4,7 @@
 // whatever format the browser writes it in. The colours of metrics and categories are every `--color-*` token the
 // page's style sheets declare (colors.test.ts ties them to colors.ts); they draw icons and dots, never text.
 import type { Page } from '@playwright/test';
-import { expect, openView, test } from './fixtures';
+import { choose, expect, openView, test } from './fixtures';
 import { TONE, toneColor } from '../src/stats/tones';
 import { contrast, GRAPHIC, TEXT } from './contrast';
 import { MODES, PALETTES } from './views';
@@ -133,8 +133,8 @@ test('every text, icon, goal sign and outline has its contrast in the four palet
 }) => {
   await openView(page, 'settings');
   const palettes = await page
-    .locator('#setting-palette [data-value]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-value')!));
+    .locator('#setting-palette input')
+    .evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   expect(palettes).toHaveLength(4);
   const colors = await declared(page);
   expect(colors).toHaveLength(8);
@@ -216,10 +216,25 @@ test('the glow at the top of the page keeps text at 4.5:1 and icons at 3:1, on a
   expect(failures).toEqual([]);
 });
 
-test('a preview shows its own palette, whatever look the page has', async ({ page }) => {
+test('each palette is shown in its own two colours, whatever look the page has', async ({ page }) => {
   await openView(page, 'settings');
-  const shown = await page
-    .locator('#setting-palette .sp')
-    .evaluateAll((els) => els.map((el) => getComputedStyle(el.querySelector('.sp-bar svg')!).color));
+  const dots = () =>
+    page.locator('.palette-dots > i').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+  const shown = await dots();
   expect(new Set(shown).size).toBe(8);
+  await choose(page, 'Colours', 'Ink & mint');
+  await choose(page, 'Light or dark', 'Dark');
+  expect(await dots()).toEqual(shown);
+});
+
+test.describe('on the welcome screen', () => {
+  test.use({ demoDays: null });
+  test('a preview shows its own palette, whatever look the page has', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.sp').first()).toBeVisible();
+    const shown = await page
+      .locator('.sp')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el.querySelector('.sp-bar svg')!).color));
+    expect(new Set(shown).size).toBe(8);
+  });
 });

@@ -271,7 +271,7 @@ test('with something typed every way out asks first; with nothing changed none d
   ask.mockReturnValue(true);
   press('Close');
   await waitFor(() => expect(form()).toBeNull());
-  expect(eventUnsaved()).toBe(false);
+  await waitFor(() => expect(eventUnsaved()).toBe(false)); // cleared just after the form is gone
   expect(await repo.listEvents()).toHaveLength(3);
 });
 

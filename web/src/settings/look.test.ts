@@ -43,7 +43,7 @@ test('with no copy, or a broken one, index.html starts in the default look', () 
   localStorage.setItem(LOOK_KEY, '{not json');
   runIndexScript(true);
   expect(html.getAttribute('data-palette')).toBeNull(); // style.css has the first palette's colours without one
-  expect(html.getAttribute('data-mode')).toBe('dark'); // "Match system", and the system is dark
+  expect(html.getAttribute('data-mode')).toBe('dark'); // "System", and the system is dark
 });
 
 test('a copy kept before the four palettes changes nothing, and the default palette shows', () => {
