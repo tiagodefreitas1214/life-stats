@@ -15,6 +15,7 @@ import { RowButton, TapButtons } from '../RowButton';
 import { Option, Select } from '../Select';
 import { Sheet } from '../Sheet';
 import { Card, ChartFrame, Empty, Message } from '../surfaces';
+import { Examples } from './Examples';
 import { Rings } from './Rings';
 import { Rows } from './Rows';
 
@@ -366,6 +367,7 @@ export function Parts() {
       </Group>
       <Rings />
       <Rows />
+      <Examples />
       {sheet ? (
         <Sheet
           title="A sheet"

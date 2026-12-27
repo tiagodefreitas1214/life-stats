@@ -3,6 +3,10 @@
 One text for each kind of drawing. It explains the drawing, never the user's metric. The first words of each sentence
 are in bold. Correct a sentence only if the drawing it describes ended up different.
 
+The app says only the sentences that are true of the drawing on screen: nothing of a goal's line where the metric has none, or
+of a gap in a line that keeps the last value. `web/src/stats/explain.ts` chooses them, and a test holds the app's words to this
+page's.
+
 ## Simple
 
 | Drawing | Español | English |
@@ -10,6 +14,7 @@ are in bold. Correct a sentence only if the drawing it describes ended up differ
 | **A line, by day** · Una línea / A line | **La línea gruesa** es la media de los últimos 7 días. Dice si vas subiendo o bajando. | **The thick line** is the average of the last 7 days. It says whether you are going up or down. |
 | | **La sombra** es cada día por separado. | **The shade** is each day on its own. |
 | | **Un hueco** es un día sin anotar. | **A gap** is a day with nothing logged. |
+| **A line, by day, with fewer than ten days**, in place of the first two | **La línea** une el valor de cada día. | **The line** joins the value of each day. |
 | **A line, by week or month** · Una línea / A line | **La línea** es la media de cada semana o de cada mes. | **The line** is the average of each week or month. |
 | | **La franja** va del día más bajo al más alto. | **The band** goes from the lowest day to the highest. |
 | | **Un hueco** es un tiempo sin anotar. | **A gap** is a time with nothing logged. |
@@ -23,6 +28,7 @@ are in bold. Correct a sentence only if the drawing it describes ended up differ
 | | **Un punto en el suelo** es un tiempo sin nada. | **A dot on the floor** is a time with none. |
 | **So far** · Lo que llevas / So far | **La línea** suma todo desde el primer día. | **The line** adds up everything since the first day. |
 | | **Los puntos** son lo que pide todo el mes o el año. | **The dots** are what the whole month or year asks for. |
+| **So far, over two dates**, in place of the second sentence | **Los puntos** son lo que piden todos esos días. | **The dots** are what all those days ask for. |
 | | **Donde se cruzan** llegaste al objetivo o pasaste el límite. | **Where they cross** you reached the goal or passed the limit. |
 | **Dots** · Puntos / Dots | **Un punto grande** es un día que sí. | **A large dot** is a day with a yes. |
 | | **Un punto chico** es un día que no. | **A small dot** is a day with a no. |
@@ -31,9 +37,9 @@ are in bold. Correct a sentence only if the drawing it describes ended up differ
 | | **Uno con color** es un día en que pasó. | **One with colour** is a day it happened. |
 | | **La banda** une los días seguidos sin. | **The band** joins the days in a row without it. |
 | **Levels, a glass a day** · Cuánto, en niveles / How much, in levels | **Vacío** es el primer nivel y lleno es el último. | **Empty** is the first level and full is the last. |
-| | **La banda** une los días seguidos sin nada. | **The band** joins the days in a row with none. |
 | | **Sin círculo** es un día sin anotar. | **No circle** is a day with nothing logged. |
 | **Levels, columns** · Días de cada nivel / Days of each level | **Cada columna** es una semana o un mes. | **Each column** is a week or a month. |
+| **The same, by year**, in place of the first sentence | **Cada columna** es un año. | **Each column** is a year. |
 | | **Más alta** es más días. | **Taller** is more days. |
 | | **Cada tono** es un nivel. El más fuerte es el último. | **Each tone** is a level. The strongest is the last one. |
 | **The same, where the first level is something that happened**, one more sentence | **Una pieza vacía** es el primer nivel. | **An empty part** is the first level. |
@@ -62,6 +68,8 @@ are in bold. Correct a sentence only if the drawing it describes ended up differ
 | | **Más a la derecha,** más cafés. Más arriba, mejor ánimo. | **Further right,** more coffees. Higher up, a better mood. |
 | | **La línea es la tendencia.** Aquí baja: los días con más café suelen tener peor ánimo. | **The line is the trend.** Here it goes down: days with more coffee tend to have a worse mood. |
 | | **Puntos cerca de la línea:** relación fuerte. Puntos por todas partes: casi ninguna. | **Dots close to the line:** a strong link. Dots all over the place: almost none. |
+| **Each day, where one of them is a yes or no or levels**, in place of the last two | **Más puntos juntos** son más días así. | **More dots together** are more days like that. |
+| **The same, where the second one is a number**, one more sentence | **La raya corta** es la media de cada grupo. | **The short line** is the average of each group. |
 | **Average** · Media por grupos / Average by group | **Tus días se parten en grupos,** de menos a más cafés. | **Your days are split into groups,** from fewer to more coffees. |
 | | **Cada punto** es la media de ánimo de ese grupo. | **Each dot** is the average mood of that group. |
 | | **La franja** tiene la mitad de los días. Si es ancha, varían mucho. | **The band** holds half of the days. If it is wide, they vary a lot. |

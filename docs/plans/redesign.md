@@ -74,7 +74,7 @@ One issue, one branch and one PR each, in this order. The pictures are in
 - [x] **S3a.10a** Two picked dates: the calculation (ADR 0024)
 - [x] **S3a.10b** Two picked dates: the words and the drawing
 - [x] **S3a.11** Months at a glance counts what was asked
-- [ ] **S3a.12** The “i”: how to read a chart
+- [x] **S3a.12** The “i”: how to read a chart
 - [ ] **S3a.13** The end: pictures in the README, the whole suite, the speed
 
 ## Session 3b
@@ -742,6 +742,18 @@ What `design.md` left open, and what was chosen. The user checks these at the en
   “13 of 30”; with none, its share of days.
 - **Before any day asked for, a month still running has no number,** not “0 of 0”.
 
+**S3a.12, the “i”**
+
+- **Only what is drawn is explained.** A sentence that would be false for the drawing is left out: gaps, where a blank day
+  keeps the last value; “where they cross”, with no line to cross. With nothing drawn there is no button.
+- **Five sentences are new,** for drawings `explanations.md` had no words for, and are in it now: “The line joins the value of
+  each day” (fewer than ten days), “The dots are what all those days ask for” (two picked dates), “Each column is a year”,
+  “More dots together are more days like that” and “The short line is the average of each group”.
+- **One sentence went:** the band of levels by day. No band is drawn there, and with “none at all” it has its own words.
+- **With the grid of all pairs open,** its explanation goes beside the pair's, under “How to read this chart”.
+- **The panel moves beside its button** where it doesn't fit under it, and scrolls inside in a window too low for it.
+- **The examples are on the developers' page** (`/parts.html`), all of them, where the contrast is read in the 8 looks.
+
 **What session 3a makes untrue**
 
 Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops being true in the step named here.
@@ -1054,6 +1066,15 @@ Each step adds its lines here as it is merged. How to start is under “To check
 
 1. In Stats, Months at a glance: Journal entry, asked for on Monday, Wednesday and Friday, says “7 of 12”, and Changed the
    sheets “2 times”. On a phone, “7/12”.
+
+**The “i” (S3a.12)**
+
+1. In Stats, at the top right of the main chart, point at the “i”: it lifts. Press it with Focused study in Month: it
+   explains “So far” and the capsules. Close it with Esc, with its ✕, by pressing outside, and with the button.
+2. Choose Exercise, then Year, then Sleep, and press it each time: the example and the words are those of the drawing.
+3. Compare Sleep with Coffee and press it, then “How are they compared if they are measured differently?”, and go back.
+4. The same button is on Months at a glance, By weekday and How your metrics move together; there, open the grid of all
+   pairs first. On a phone it comes up from the bottom.
 
 ## To check by hand, session 2
 

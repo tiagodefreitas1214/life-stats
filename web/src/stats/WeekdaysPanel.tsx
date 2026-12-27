@@ -15,6 +15,8 @@ import type { Day } from '../model/types';
 import { Button } from '../parts/Button';
 import { Choice } from '../parts/choices';
 import { capital, plural, WEEKDAYS, weekdayAbbr } from '../util';
+import { WEEKDAYS_EXPLAINED } from './explain';
+import { InfoButton } from './InfoButton';
 import { MetricPick } from './MetricPick';
 import { NeedsMore } from './NeedsMore';
 import { metricById } from './place';
@@ -79,16 +81,19 @@ export function WeekdaysPanel({ from, to, version, onChart }: Props) {
   };
   return (
     <div className="panel wd" id="weekday-panel">
-      <div className="wd-head">
-        <h2>{t('weekdays.heading')}</h2>
-        <MetricPick id="weekday-metric" label={t('weekdays.metric')} def={def} onChange={setPicked} />
-        <ArchivedMark def={def} />
-        <Choice
-          label={t('weekdays.show')}
-          options={SHOWS.map((value) => ({ value, text: t('weekdays.shows.' + value) }))}
-          value={show}
-          onChange={setShow}
-        />
+      <div className="has-info">
+        <div className="wd-head">
+          <h2>{t('weekdays.heading')}</h2>
+          <MetricPick id="weekday-metric" label={t('weekdays.metric')} def={def} onChange={setPicked} />
+          <ArchivedMark def={def} />
+          <Choice
+            label={t('weekdays.show')}
+            options={SHOWS.map((value) => ({ value, text: t('weekdays.shows.' + value) }))}
+            value={show}
+            onChange={setShow}
+          />
+        </div>
+        <InfoButton about={t('weekdays.heading')} parts={at ? [WEEKDAYS_EXPLAINED] : []} />
       </div>
       {at && most >= WEEKDAY.shown ? (
         <>

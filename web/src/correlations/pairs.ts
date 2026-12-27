@@ -216,3 +216,6 @@ export function pairFacts({ a, b }: Pair, cols: Columns, lag: number): PairFacts
   const v = pairValues(cols.of(a), cols.of(b), cols.days, lag);
   return { a, b, ...v, r: pearson(v.xs, v.ys), lag };
 }
+
+/** Whether a pair has a link to speak of: enough days with both, and neither the same on all of them. */
+export const isEnough = ({ n, r }: PairFacts): boolean => n >= MIN_PAIR_DAYS && r !== null;

@@ -44,8 +44,9 @@ test('one year of months: the one still running, the incomplete one and the ones
   expect(heads.filter(Boolean)).toEqual(
     'Jan Feb Mar Apr May Jun Jul Aug Sept Oct6 empty days Nov Decso far'.split(/ (?=[A-Z])/),
   );
-  // September to December; nothing to press in the others.
-  expect(screen.getAllByRole('button')).toHaveLength(8);
+  // September to December; nothing to press in the others. And the "i" that explains them.
+  expect(document.querySelectorAll('table button')).toHaveLength(8);
+  expect(cell(/^How to read it/)).toBeTruthy();
   expect(document.querySelectorAll('td .mcell.is-none')).toHaveLength(16);
   expect(document.querySelectorAll('button.mcell[data-incomplete]')).toHaveLength(2);
 });

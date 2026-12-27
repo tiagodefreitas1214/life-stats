@@ -1,7 +1,7 @@
 // The pair that was chosen (docs/specs/design.md, "How your metrics move together"): what its days say in one sentence,
 // how the app knows (the days in two groups, side by side), three drawings of it, how sure it is, and the way to both in
 // the main chart. With too few days, or a metric that never changed, it says that, over the days there are.
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { Named } from '../components/Named';
 import { Summary } from '../components/Summary';
@@ -10,9 +10,9 @@ import { UiIcon } from '../icons/UiIcon';
 import { Button } from '../parts/Button';
 import { Choice } from '../parts/choices';
 import { halvesOf, measureOf, type Halves, type Measure } from './groups';
-import { MIN_PAIR_DAYS, confidenceOf, fisherCI, type Confidence } from './maths';
+import { confidenceOf, fisherCI, type Confidence } from './maths';
 import { meaningsOf } from './meanings';
-import { pairFacts, type Columns, type Pair, type PairFacts } from './pairs';
+import { isEnough, pairFacts, type Columns, type Pair, type PairFacts } from './pairs';
 import {
   differenceSaid,
   goesAgainst,
@@ -30,16 +30,17 @@ interface Props {
   pair: Pair;
   cols: Columns;
   lag: number;
+  /** Which of its three drawings is shown. */
+  view: View;
+  onView: (view: View) => void;
   /** Shows both in the main chart, by id. */
   onBoth: (metric: string, compare: string) => void;
 }
 
 const Words = ({ said }: { said: Said }) => <Named text={said.text} names={said.names} />;
 
-export function PairDetail({ pair, cols, lag, onBoth }: Props) {
+export function PairDetail({ pair, cols, lag, view, onView, onBoth }: Props) {
   const { a, b } = pair;
-  // The drawing chosen stays from one pair to the next.
-  const [view, setView] = useState<View>('average');
   const f = useMemo(() => pairFacts({ a, b }, cols, lag), [a, b, cols, lag]);
   // On the same day a metric always goes with itself.
   if (a === b && !lag)
@@ -49,8 +50,8 @@ export function PairDetail({ pair, cols, lag, onBoth }: Props) {
       </p>
     );
   const { n, r } = f;
-  const enough = n >= MIN_PAIR_DAYS && r !== null;
-  const conf = enough ? confidenceOf(r, n) : null;
+  const enough = isEnough(f);
+  const conf = enough ? confidenceOf(r!, n) : null;
   const m = measureOf(b, f.ys);
   const halves = enough ? halvesOf(f, m) : null;
   const shown = enough ? view : 'days';
@@ -67,7 +68,7 @@ export function PairDetail({ pair, cols, lag, onBoth }: Props) {
               label={t('corr.view.label')}
               options={VIEWS.map((value) => ({ value, text: t('corr.view.' + value) }))}
               value={view}
-              onChange={setView}
+              onChange={onView}
             />
           ) : null}
           <p className="hint">
@@ -80,7 +81,7 @@ export function PairDetail({ pair, cols, lag, onBoth }: Props) {
           <PairDrawing f={f} cols={cols} view={shown} />
         </CardBoundary>
       ) : null}
-      {enough && conf ? <HowSure f={f} r={r} conf={conf} /> : null}
+      {r !== null && conf ? <HowSure f={f} r={r} conf={conf} /> : null}
       {a === b ? null : (
         <Button icon="chart-line" className="pr-both" onClick={() => onBoth(a.key, b.key)}>
           {t('corr.both')}
