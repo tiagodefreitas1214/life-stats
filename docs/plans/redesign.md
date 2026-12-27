@@ -1,8 +1,8 @@
 # Redesign
 
 **Status:** session 1 of 3 is built and checked by hand (24 and 25 December 2026). Session 2 is built (25 and
-26 December 2026) and checked by hand. Session 3 is split in two: 3a is built (26 and 27 December 2026) and waits for its
-check by hand, and 3b comes after it.
+26 December 2026) and checked by hand. Session 3 is split in two: 3a is built (26 and 27 December 2026) and checked by
+hand, and 3b, which closes the Redesign, is being built since 27 December 2026.
 
 The design is [`docs/specs/design.md`](../specs/design.md); why there is one look is in
 [ADR 0020](../adr/0020-one-look-four-palettes.md). This file says what is built, what was decided on the way, and what
@@ -80,12 +80,34 @@ One issue, one branch and one PR each, in this order. The pictures are in
 
 ## Session 3b
 
-After the check of 3a: the rest of the creator, Timeline, Settings, History, delete (R.6), movement, with the widening of
-“All 9” (R.7), and the final check (R.8).
+What the check of 3a found, the app's own calendar, the creator, Timeline, Settings, History, deleting and pausing (R.6),
+movement (R.7), and the final check (R.8). One issue, one branch and one PR each, in this order. The pictures are in
+[`docs/specs/design/session-3b/`](../specs/design/session-3b/README.md).
+
+- [x] **S3b.1** The design in the repository
+- [ ] **S3b.2** The menus
+- [ ] **S3b.3** Four corrections in Stats
+- [ ] **S3b.4** The calendar: the part, the Log and every form
+- [ ] **S3b.5** Two dates in Stats
+- [ ] **S3b.6** The app's own questions
+- [ ] **S3b.7** The creator: the frame, Name and Answer
+- [ ] **S3b.8a** The creator: the goal's form
+- [ ] **S3b.8b** The creator: the goal's look
+- [ ] **S3b.9a** The creator: Save
+- [ ] **S3b.9b** The card that edits
+- [ ] **S3b.10** Timeline
+- [ ] **S3b.11a** Settings: the first page, its screens and their addresses
+- [ ] **S3b.11b** Settings: metrics and categories, lists, paused, archived and deleted
+- [ ] **S3b.12** History, deleting (ADR 0025) and pausing
+- [ ] **S3b.13** Movement, and the older classes gone
+- [ ] **S3b.14** The end: the final check, the pictures in the README, the speed
+
+A screen may keep its old look between two steps. Nothing that works stops working on `main` without a line under
+“Bridges” with the step that brings it back.
 
 ## Bridges, each with the step that removes it
 
-None is left. The last one, the link to Records in Stats, went in R.5c.
+None. Each step of 3b that needs one adds its line here.
 
 ## To look at again before 0.7.0
 
@@ -134,6 +156,10 @@ user's word.
 | 7 days | A whole column of levels in 6 months (S3a.7b) |
 | 46% | How strong the shape of each day is under an average (S3a.9) |
 | The nearest whole day, a half goes up | What two picked dates ask for, in days (S3a.10a) |
+| 3 | The events in view in “From an event”, before “More” (S3b.5) |
+| 8 | The icons in view in the creator, before all of them are opened (S3b.9a) |
+| 3 | The metrics of a month in numbers, before it is opened (S3b.10) |
+| 7 days, and the same day of the next month | “A week” and “A month” of a pause: the day it comes back. Its last day is the one before (S3b.12) |
 
 The 45 and 200 days of the cards also choose how an amount starts in the main chart over two picked dates, and up to
 7 values also means groups side by side for a rating in a pair.
@@ -187,6 +213,133 @@ Every row must be reachable at the end of R.4e.
 - [x] Slips, last time, days without, days by level, steadiest week, most in a week or month
 - [x] Records of one year or of all time
 - [x] Days fully logged in a row
+
+## Safety list: the creator, Timeline, Settings and the rest
+
+Every single thing these screens let the user do before session 3b, read from the code on 27 December 2026. Each is ticked by
+the step that keeps it, with where it is now. Nothing may be missing at the end.
+
+**A new metric: Name**
+
+- [ ] Search the templates in both languages, accents aside, and see them by group
+- [ ] Choose a template: every step filled in, on Save
+- [ ] Name a metric of your own, and create it with that name whatever matches
+- [ ] A metric already yours with that name or template: open it; archived or deleted: bring it back
+- [ ] Go back to any step already reached, with everything typed kept, each answer's own fields too
+- [ ] Close with something typed: it asks first
+
+**A new metric: Answer**
+
+- [ ] The four answers, each to be tried before choosing it
+- [ ] Yes or no: your own words for each
+- [ ] Amount: unit; decimals, 0 to 3 or as typed; typed or with +1, and what each +1 adds; its step, also as a time; from and to
+- [ ] Decimals rise to fit the step; a step too fine is said
+- [ ] A new unit: the same one written another way, or one of another size
+- [ ] Rating: lowest, highest, step, a word at each end
+- [ ] Levels: 2 to 10, each with a name and a description; add, remove, move up and down; retire one in use and offer it again
+- [ ] Levels in another order: only on screen, or the ranking too
+- [ ] How a rating or an amount with two limits looks on the Log: bar, number or buttons
+
+**A new metric: Goal**
+
+- [ ] No goal; reach; stay under; stay between; total; average; number of days; none at all, strict or not
+- [ ] Which days: every day, set weekdays, every N days; for a yes or no, a number of days a week or month too
+- [ ] A total and an average by week, month or year, at least or at most
+- [ ] A number of days a week or month, at least or at most, each with a value or more, or or less
+- [ ] The ideal, only where the goal can have one; a level's too
+- [ ] The question when the goal and “which way is good” disagree, and the one about an average or a total
+- [ ] An example of each goal in words
+
+**A new metric: Save**
+
+- [ ] The preview: its row and its line of Stats, with an example or your last days
+- [ ] What a day with nothing logged is, with where it starts and why; how many past days “required” asks for
+- [ ] Category, a new one with its name and colour, and the group of a template
+- [ ] Icon, with the search in both languages, and no icon; colour, or the category's
+- [ ] Important, and the warning about too many
+- [ ] Which way is good, average or total, first day, short name, description, comes after (an archived or deleted one said)
+- [ ] The warning about another metric with the same name
+- [ ] Each mistake says its step and goes there
+- [ ] After saving, the Log on the new row, its control with the focus
+
+**Editing**
+
+- [ ] Every field above, with the metric's own values, a template's words in the page's language
+- [ ] What changes, before and after, each effect in words with its counts; “Start today instead”
+- [ ] From today, from another day, or since the start for a goal, with the past judged again
+- [ ] A rating's new range proposes the same goal on it
+- [ ] Archive and Delete from the editor, asking about changes not saved
+- [ ] Opening it, from the Log and from Settings; changing nothing stores nothing
+
+**History**
+
+- [ ] Every change with its date and hour, each field before and after, the user's words marked
+- [ ] Undo, which says first what it does, what stays because of a later change, or why it can't
+- [ ] An entry undone says so; the undo is an entry too, and can be undone
+- [ ] Of an archived metric too
+
+**Archive, delete and restore**
+
+- [ ] Archive a metric, or a category with its metrics, at once, with Undo; bring each back
+- [ ] Delete a metric or a category: what goes, counted (values, +1 taps, days, metrics, lists, “comes after”), the day it is erased
+- [ ] “Archive instead”, the export, and “move it first” for a metric of a category
+- [ ] The name typed, in either language for a template's; nothing ever logged: at once, with Undo
+- [ ] Restore within 7 days, a category with exactly its metrics, or one of them alone
+
+**Pausing**
+
+- [ ] A metric, a category or everything, from today or a past day, to any later day or until resumed
+- [ ] Resume each, with Undo; how many were already paused; the word about slips
+- [ ] The row says until when, and has Resume
+
+**Timeline**
+
+- [ ] A new event: its day (not to come), title, text and tags; a title or a text is needed
+- [ ] Edit and delete one; the tags of an old event that no longer exist stay on it
+- [ ] Search in titles and texts, accents aside; filter by several tags; how many of how many
+- [ ] The events by month, newest first, each with its month in numbers, against the month before
+- [ ] No events yet: a line and the button; nothing logged that month: said
+
+**Settings**
+
+- [ ] The four palettes, light, dark or the system's, text size, language, each at once, and how its save went
+- [ ] Every metric in use by category, with how it is answered and its goal in words
+- [ ] New metric; Edit, Archive, Delete, Pause… or Resume of each metric
+- [ ] Move a metric up or down, or drag it, also into another category; the same with a category
+- [ ] A category: make, rename, recolour, move, archive, delete; “Other” renamed, recoloured and moved
+- [ ] Pause everything, resume everything
+- [ ] Lists: make, rename, choose metrics and their order, move, delete with Undo
+- [ ] Archived categories and metrics: Unarchive, Delete, History; deleted ones: the day each is erased, Restore
+- [ ] Export: everything (JSON), the days (CSV), the timeline (CSV); the warning that they are not encrypted
+- [ ] Import an export into the demo after a yes, or into an empty app; refused over your own log
+
+**Around them**
+
+- [ ] The demo's line and “Start my own”, with the export offered; leaving the demo kept in memory
+- [ ] The welcome screen: templates, your own metric, the demo, the import, the look
+- [ ] A database of another version: its copy, the demo, or a new start after two yeses
+- [ ] Every message with Undo; the days to fill in, from the day's menu and from Stats
+- [ ] Delete a day, or the whole day with a list open, saying how many values are not on screen
+- [ ] Leave or close with something not saved: it asks first
+
+## The risks of session 3b, and the test of each
+
+| Risk | Test | Step |
+| --- | --- | --- |
+| A goal can't be made any more, or opens as another | Goal rows made from the model, for the four answers, kept when the validator accepts them: row → screen → draft → the same row, then random ones; and the list of every goal the creator made before the change | S3b.8a |
+| Opening the editor and saving changes something | Every template and every metric of the demo and of “extremes”: open each part, change nothing, and nothing is stored | S3b.9b |
+| A menu misses a choice, or takes a press it shouldn't | A metric made in every way there is, with each answer, has the whole menu at once; a press on what was under a menu, on the first frame after it closes, with a real mouse | S3b.2 |
+| Something is typed and lost | Closing each form with something typed, in every way there is; Back in the creator; a part of the editor | S3b.6, S3b.7, S3b.9b, S3b.10 |
+| A date is read wrong | Every way of typing, in both languages; 29 February; the change of the clocks; a day that starts at 4:00; min and max | S3b.4 |
+| Two dates still swap | 3 to 20 October, then From 10 November and To 25 November; and random pairs, pressed and typed | S3b.5 |
+| The amber dots disagree with “Days to fill in” | One function, and the same days, with skips, pauses, “Nothing to add” and archived metrics | S3b.4 |
+| Something changes behind a question | While one is open: another day, another section, the browser's Back, midnight, a second press | S3b.6 |
+| A delete is easier than it was | The name with other letters, with spaces, in the other language; Enter; a category; the repository asked directly | S3b.12 |
+| An old address or link goes nowhere | Every address, and every sentence that names a place in Settings | S3b.11a |
+| It works with the mouse only | Every screen with the keys alone, and with a finger | Every step with a drawing |
+| Something can't be seen | The contrast of every new token, line, dot and band in the 8 looks | Every step with a drawing |
+| It works for the demo only | “Extremes” and an empty database, at 360 px, in both languages | Every step with a drawing |
+| Nothing fits a small window | 720 × 520 and 360 px, large text | Every step with a drawing |
 
 ## The risks of session 3a, and the test of each
 
@@ -977,6 +1130,23 @@ Decisions of sessions 1 and 2 below that changed on 26 December 2026. Each stops
 - **A jump goes the rest of the way.** “Explain this pair” passes over those cards, which grow as they are drawn. When the page
   stops, it goes on to the pair, unless you have touched anything by then. Once there it is over: a later scroll is
   never taken back.
+
+**S3b.1, the design of session 3b**
+
+What the plan round of 27 December settled, beside what is in `design.md`:
+
+- **Two new icons,** from the same release of Lucide: `layout-list` for “Metrics and categories” and “Put its metrics in
+  order”, and `crosshair` for the line of a metric's goal on the card that edits. `goal` was left out because it draws a
+  flag, and flags are for Year goals.
+- **“Put its metrics in order”** opens today's Settings on that category until S3b.11 gives it a screen.
+- **The month in numbers** of a month still running compares with the same days of the month before, closed and opened.
+- **A pause still starts today or on a past day.** Only its last day can be to come.
+- **A line of Settings with nothing in it stays,** and says “None”.
+
+## To check by hand, session 3b
+
+Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
+first in the message at the end.
 
 ## To check by hand, session 3a
 

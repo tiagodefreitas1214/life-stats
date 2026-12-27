@@ -8,6 +8,7 @@ from; what is built and what isn't is in [`docs/plans/redesign.md`](../plans/red
 - **Sketches** are in `design/sketch/`, as code to read for exact sizes and colours (see its README).
 - **Session 2’s pictures and sketches** are in [`design/session-2/`](design/session-2/README.md), approved on 25 December. They are newer: where one of them shows a part, it wins over an older picture.
 - **Session 3a’s pictures and sketches** are in [`design/session-3/`](design/session-3/README.md), approved on 26 December. They win over every older picture, and [`explanations.md`](design/session-3/explanations.md) wins over the words in them.
+- **Session 3b’s pictures and sketches** are in [`design/session-3b/`](design/session-3b/README.md), approved on 27 December: the calendar, the menus, the creator, Timeline, Settings, History, deleting and pausing. They win over every older picture.
 - **Every number, name, unit and goal in a picture is an example.** The user chooses all of them.
 - **The text wins over any picture or sketch.** Some were drawn before the last decisions: the old green of Green & amber, the bar with Goals, bars over time, dots on a line, stairs for levels, “Days you opened Life Stats”.
 
@@ -132,6 +133,15 @@ The rows of 24 December replace what the earlier design or the sketch says.
 | Two picked dates | They count every day in them, and ask for that many days’ share of the goal. See “Two picked dates” | 26 Dec |
 | A limit that was passed | Its own sign, a “!” in a circle, and never an arrow | 26 Dec |
 | How to read a chart | An “i” on four parts of Stats explains the drawing on screen. See “The ‘i’” | 26 Dec |
+| Menus | Each says whose it is, a metric’s has the same choices everywhere, and a closed one takes no press. See “Menus” | 27 Dec |
+| Dates | One calendar of the app’s own, in every place that asks for a date. See “The calendar” | 27 Dec |
+| “None at all” after a slip | The sign of a passed limit, “!” in a circle. An arrow down means only that something is missing | 27 Dec |
+| “Stay between”, not met | “−” and “Goal not met”, with no direction, as several weeks can miss on both sides | 27 Dec |
+| The seven goals in the creator | Five cards and one sentence. What is stored doesn’t change. See “Goals” in [`metric-creator.md`](metric-creator.md) | 27 Dec |
+| Editing a metric | A card with everything in view, in place of the last step of the creator | 27 Dec |
+| Deleting | One question with the name typed (it was: two) | 27 Dec |
+| Settings | A short first page, and each long list on a screen of its own, with an address | 27 Dec |
+| The system’s questions | Gone: the app asks with its own | 27 Dec |
 
 ## When to build it, and what waits
 
@@ -173,12 +183,12 @@ Today the app has six tabs: Log, Stats, Records, Timeline, Missing data and Sett
 | Stats, cards | A card per metric: figure, status, change against the period before, small trend, goal bar | The same facts on a calmer card that turns over |
 | Stats, below | Months at a glance, By weekday, How your metrics move together, Everything logged | Kept, except the ones under “Still to decide” |
 | Records | A card per metric with 3 to 9 records each, for all time or one year | The back of each card in Stats |
-| Timeline | A form always open at the top, search, tags, events by month, the month in numbers | The form opens from a button on a phone and is a side panel on a laptop |
+| Timeline | A form always open at the top, search, tags, events by month, the month in numbers | The form opens from a button: a sheet on a phone, a side panel on a laptop |
 | Missing data | Each day with required answers left, then each day with nothing logged | A notice on the Log that opens |
 | Settings | Ten choices of look and reading, then every metric with six buttons, lists, export and import | Four choices, and each long list on its own screen |
-| Creator | One dialog with four screens: Name, Answer, Goal, Save | The same four screens |
+| Creator | One dialog with four screens: Name, Answer, Goal, Save | The same four steps, and a card of its own to edit |
 | A card’s menu | Edit, History, Skip, Pause, Archive, Delete | The same menu, opened from the row |
-| History and Delete | Each change with Undo. Deleting asks two questions | The same content and the same two questions |
+| History and Delete | Each change with Undo. Deleting asks two questions | The same content, and one question with the name typed |
 
 *(Not copied here: Two pages of the Log today: cards of metrics in three columns on green graph paper.)*
 
@@ -616,6 +626,8 @@ The same on the cards and, larger and with axes, in the main chart.
 - **A calendar year always goes by month,** however few of its days have passed. Two picked dates follow the row nearest to their length.
 - **The main chart keeps its own choice** of day, week or month, which rules the capsules. This table is only where an amount starts. A yes or no starts as before: by day up to three months, then by week or month.
 - **By day in the main chart,** each week’s total is under its days, with its sign.
+- **When the goal was met or the limit passed,** “met on 18 Dec”, “limit passed in August”, is about the total of the whole range, so it is said only beside “So far”, on a card and in the main chart (27 Dec).
+- **A number never reads as the goal while the result is the other one.** For a limit of 2 passed with 2.03 it says 2.03: it shows the decimals needed to tell them apart, on cards, in totals, in the months and in the label under the mouse (27 Dec).
 - **A capsule is exactly as high as its value,** with its corners at most half its height, and never under 2 px, so a small one isn’t taken for a 0 (26 Dec, it was never lower than it is wide).
 - **A capsule is never narrower than 3 px.** Where it would be, the next grouping takes its place, and that one isn’t offered.
 - **On a phone** a card keeps the capsules, and “So far” only if both read well at 360 px. The main chart always has it.
@@ -687,6 +699,7 @@ January to December of one year, with its arrows. “12 months” goes; an old a
 | Yes or no | Twelve circles, one a month, with the number of days inside, filled by its share of the days that count. “None at all”: its slips inside, filled in amber, and empty in the main colour with none | Twelve small calendars, a dot a day, each month with its name and its number |
 | Levels | Columns by month | Twelve small calendars, a glass a day; the month’s number only where the first level is “nothing” |
 
+- **The twelve circles use the height they have:** two rows of six, or three rows of four where that makes them larger, as beside a taller card (27 Dec).
 - A month to come is a faint empty circle, never a zero. A month with nothing logged is not a zero either.
 - The main chart keeps its choice of day, week or month. Twelve calendars are “Day” for a year.
 - **Each month’s name in the twelve calendars opens that month.** On a phone, a tap on a month opens it.
@@ -751,13 +764,13 @@ The names in the last column are the frames in the sketch. The data in them is m
 | Days to fill in | A notice on the Log that opens in two parts, as the code already tells them apart: days with a required answer missing, and days with nothing logged at all, when the user wasn’t there | Missing days |
 | Stats | Main chart, a card per metric, what moves together, by weekday | Stats |
 | Records | The back of a card: two records. “All 9” widens it, “Chart it” sends the metric to the main chart | Records, opened |
-| Timeline | Months, events with tags, the month in numbers | Timeline |
+| Timeline | Months, events with tags, the month in numbers. See “Timeline” | `session-3b/timeline.jpg` |
 | Timeline, the goals side | A card per year goal, its progress and the mark of an even pace. Built in the Year goals phase | Goals |
 | Profile | Level, badges, challenges and, later, the account. Designed with them, in Phases 8 and 9 | Later |
-| Settings | Colours, light or dark, text size, language, then metrics and data | Settings |
-| New metric | The same four screens, with the drawing each answer will have | New metric, 1 to 4 |
-| History | Each change, before and after, with Undo | History |
-| Delete and archive | What goes, then the name typed. Archiving is done at once, with Undo | Deleting; Archived |
+| Settings | Colours, light or dark, text size, language, then a line for each long list. See “Settings” | `session-3b/settings.jpg`, `settings-lists.jpg` |
+| New metric, and Edit | Four steps to make one, and a card to edit it. See “The creator, and the card that edits” | `session-3b/creator-*.jpg` |
+| History | Each change, before and after, with Undo | `session-3b/history-delete-pause.jpg` |
+| Delete and archive | One question: what goes, and the name typed. Archiving is done at once, with Undo | `session-3b/history-delete-pause.jpg` |
 | Welcome | Templates, your own metric, the demo, a copy, the language | The first time |
 
 ![The five sections on a phone in dark: Log, Stats, Timeline, Goals and Settings](design/phone-dark.jpg)
@@ -1044,6 +1057,102 @@ The same bar serves every metric that uses one.
 
 Sketch: a new metric, screens 1 to 4.
 
+### Menus
+
+Decided 27 Dec. A category with one metric had a menu that covered that metric’s whole row, had no title and offered one choice, so it was taken for the metric’s own.
+
+- **Every menu begins with whose it is:** a metric’s ring or drawing, its name and its line, with its description under them; a category’s dot, its name and “Category · 2 metrics”; an event’s title and date; the day, for the day’s menu.
+- **A metric’s menu:** Edit, History, See in Stats (what pressing the ring does), Skip or Ask again, Pause… or Resume, Archive, Delete…. One function decides the choices, wherever the menu opens. In Settings there is no day, so Skip isn’t there, and Move up and Move down are.
+- **A category’s menu:** New metric here (the creator with that category filled in: it wins over a template’s own group), Change name and colour, Put its metrics in order, Pause its metrics… or Resume, Archive with its metrics, Delete…. “Other” has no Archive and no Delete.
+- **“⋯” at the end of the line.** With a mouse it shows while the row or the category’s line is pointed at, has the focus or has its menu open, and always on an open row, where the name closes the row. With a finger there is no “⋯”: the name opens the menu. The name opens it with a mouse too. Its place is kept, so nothing moves when it shows.
+- **Where it opens:** under its “⋯”, or under the name when that was pressed, and never over the name of what it is about.
+- **A closed menu takes no press,** from the first frame. The same goes for any panel, list, sheet or message that is leaving.
+
+![The menu of a metric and of a category, each with its title](design/session-3b/menus.jpg)
+
+### The calendar
+
+Decided 27 Dec. One part, `parts/Calendar.tsx`, in every place that asks for a date. The browser’s own is nowhere.
+
+- **A month:** Monday first, the chosen day filled, today with a ring, the days that can’t be chosen pale and off, arrows, and “Today”. The month’s name opens the twelve months of a year, with arrows by year, and only the months that can be chosen.
+- **On the Log,** a small amber dot under each past day that “Days to fill in” lists, from the same function, worked out for the month on screen. A line under the calendar says what the dot means, only when there is one. The Log has no first day to choose: any past day can be filled in. In other places there are no dots.
+- **In a form,** a field to type in or to open. It reads “22 dec 2026”, “22/12”, “22.12.26”, “2026-12-22”, “today” and “yesterday”, in the page’s language, the day always first. With no year it is the last such day that can be chosen, or the next one where the date is to come. What it understood shows as the field is left, and what it didn’t, it says in words.
+- **On a laptop** it opens beside its button, inside the window, over a dialog too. On a phone it comes up from the bottom, with the sheet part.
+- **Keys:** arrows by day and by week, Page Up and Page Down by month, with Shift by year, Home and End for the week, Enter to choose, Esc to close with the focus back. For a screen reader it is a grid, each day said in full.
+
+**Two dates in Stats** share one calendar, two months wide on a laptop and one on a phone:
+
+- The first press is “From” and clears what was picked; the second is “To”. A second press before the first becomes the new “From”. The same day twice is one day.
+- The days between have a soft band, which follows the mouse before the second press.
+- “From” and “To” can be typed. A “From” typed after the “To” empties the “To”. They never swap.
+- **Stats changes only with “See 16 days”,** which counts them as they are picked. Esc and a press outside change nothing.
+- “From an event” has the last 3 events, and the rest behind “More”. One gives the “From”, and “To” is today until another is picked.
+
+![A month on the Log, the months of a year, a date in a form, and two dates in Stats](design/session-3b/calendar.jpg)
+
+### The creator, and the card that edits
+
+What each step asks is in [`metric-creator.md`](metric-creator.md). How it looks:
+
+- **The frame:** the name and ✕ above; four bars with the step’s words under them, and a step already reached can be pressed; the page’s colour behind white cards; “Back” and the main button always in view at the foot. On a phone it fills the screen.
+- **Name:** one field that searches the templates and names a metric of your own. The templates are cards in two columns by group, pressed whole. With something typed, the main button is “Create “Guitar””.
+- **Answer:** four cards, two by two, each with a small still drawing. The details of the chosen one open in one card under them. “Try it” is the real row of the Log and stores nothing. Limits, step and the words at the ends are behind “Limits and step”, which opens by itself when something in it is wrong.
+- **Goal:** five cards say what the person wants, and one sentence says how. See “Goals” there.
+- **Save:** the preview, “What if you log nothing one day?”, how it looks (category and icon), Important, and “Colour, first day and more”. Eight icons are in view: the chosen one, then those whose words match the name, then the list’s own order.
+- **Editing is a card,** with a line each for the name, the answer, the goal, a day with nothing logged, the category with its icon and colour, and the rest. A line opens that part alone. A changed line shows before and after, and the button counts them: “Save 2 changes”.
+
+![The steps Name and Answer](design/session-3b/creator-name-answer.jpg)
+
+![The Goal step: five cards, four ways to count](design/session-3b/creator-goal.jpg)
+
+![The Save step, and the card that edits a metric](design/session-3b/creator-save-edit.jpg)
+
+### Timeline
+
+Decided 27 Dec.
+
+- **Above:** “Timeline”, a button that opens the search, and “New event”. Then one row of tags, “All” first, several at once. On a phone it scrolls sideways and is cut at the edge, so it shows that there is more. The number of events is beside each month, and beside the search while something is filtered.
+- **An event:** its day, title, text, and its tags as dots with words. “⋯” has Edit, See that month in Stats, and Delete. It is there with a finger too, as nothing else opens it.
+- **New event and Edit are the same form:** a panel at the side on a laptop, a sheet on a phone. Closing it with something typed asks first.
+- **Deleting an event** is done at once, with Undo in the message.
+- **The month in numbers** shows 3 metrics with their change from the month before: the important ones first, then in the person’s order, and only those with something logged that month. A press opens all of them, by category. A month still running compares with the same days of the month before, closed and opened alike, and the table says which days they are.
+- With no events: one line and the button.
+
+![Timeline, its form and the menu of an event](design/session-3b/timeline.jpg)
+
+### Settings
+
+Decided 27 Dec.
+
+- **The first page is short:** the four palettes, light or dark, text size and language in view. Then a line for each of Metrics and categories, Lists, Paused, Archived, Deleted, Export and Import, with how many there are and the day the next one is erased, or “None”. “Your data stays on this device” closes it.
+- **Each line opens a screen of its own,** with the way back, an address (`#settings&screen=metrics`) and the browser’s Back. On a phone, Archived and Deleted share a line and a screen.
+- **Metrics and categories:** a search, “New metric” and “New category”, a card per category, a line per metric with its goal in words. The order changes by dragging the handle, or with Move up and Move down in “⋯”. Everything else is in “⋯”.
+- **Lists:** each with its metrics in words, and “⋯” with Edit, Move up, Move down and Delete (at once, with Undo). Editing one is a sheet: its name, then the metrics, the chosen ones first and in their order.
+- **Paused** has Resume, until when, and “Pause everything…”. **Archived** has “Use again”, and “⋯” with History and Delete…. **Deleted** has the day each is erased, and Restore; a deleted category keeps its metrics under it.
+- **The lines between rows** are 1.5 px, in one colour, `--row-line`, on every list of the app.
+
+![Settings, and its screen of metrics and categories](design/session-3b/settings.jpg)
+
+![Lists, editing one, archived and deleted](design/session-3b/settings-lists.jpg)
+
+### History, deleting and pausing
+
+Decided 27 Dec. The three use the sheet part.
+
+- **History:** each change with its icon, its date, before and after, and Undo. What Undo will do is said first, in the same sheet.
+- **Deleting is one question,** with the name typed: what goes, counted, and the day it is erased; “Archive instead” as the choice that stands out; the export. Delete is off until the name matches, and Enter doesn’t delete before that. With nothing logged it is done at once, with Undo. ADR 0025 replaces the two questions of ADR 0019 when it is built.
+- **Pausing:** Today, A week, A month, Until I resume, or two dates. Under them, the day it comes back, and that what is logged meanwhile still counts in the averages. The first and the last day are inside the pause: a week from the 27th ends on the 2nd, and a month from 27 December ends on 26 January.
+
+![History, the question of a delete, and a pause](design/session-3b/history-delete-pause.jpg)
+
+### The app’s own questions
+
+Decided 27 Dec. Nothing asks with a dialog of the system. The app’s own question is a sheet: the button that does it is named by what it does (“Discard”, never “OK”), the safe one has the focus, and Esc is the safe one. While it is open nothing behind it changes, not the day, the view or the row, and what was asked is done with what it was asked about, or not at all. Only closing the window or the tab keeps the browser’s, which can’t be changed.
+
+**One sheet at a time.** Only the calendar and a question may stand over another one.
+
+![The Goal step, Timeline, Settings and the calendar on a phone](design/session-3b/phone.jpg)
+
 ## Parts and movement
 
 There is one version of each part, seen together on one page that only developers open (step R.3).
@@ -1053,6 +1162,7 @@ There is one version of each part, seen together on one page that only developer
 | Button: main, soft, text, danger | Resting, pointed at, pressed, keyboard focus, off, saving |
 | Field | Resting, focused, wrong with a sentence, off |
 | Tick (yes or no) | Empty with an outline, full with ✓ |
+| Calendar, and a field for a date | Resting, a day pointed at, chosen, today, off, with a dot, keyboard focus; the band between two dates |
 | Switch, chips, choices | Off, on, keyboard focus |
 | Ring | The six goal states, and empty |
 | Card, sheet, menu | Resting; a menu’s row pointed at |
@@ -1078,13 +1188,18 @@ Movement shows where something came from or what just changed. It never delays t
 | Section or day changes | A short fade and slide | 220 ms |
 | Panel, list or sheet opens | Slides and grows from its place | 300 ms |
 | Card turns over in Stats | Turns in 3D round its vertical axis | 550 ms |
-| “See all” | The card widens and its neighbours make room | 300 ms |
 | Ring fills | Length and colour change together | 900 ms |
 | Second ring, on reaching the ideal | Draws itself round the first | 900 ms |
 | First thing logged that day | The day’s circle closes and the flame grows once | 500 ms |
+| “All 9” of a card in Stats | The card widens and its neighbours make room | 300 ms |
+| A row dragged | It follows the finger or the mouse, and settles where it is dropped | 220 ms |
+| A row that goes, or comes back with Undo | It fades and its room closes, or opens | 220 ms |
+| A screen of Settings, a step of the creator | It slides in the way it was gone: forward from the right, back from the left | 220 ms |
 
 - The curve is `cubic-bezier(.22, .8, .3, 1)`: quick at first, soft at the end.
 - 3D is for movement only. A 3D bar or pie hides its value, so charts stay flat.
+- **It never takes a press.** Every control works from its first frame, a new press redirects what is moving, and what is leaving takes no press.
+- Only opacity, transforms and View Transitions move. Twenty quick presses on “+1” stay twenty.
 - With “reduce motion” on, all of it is off and the card shows its back at once.
 - Browser tools are enough: CSS transitions and View Transitions, both already used in the app.
 
@@ -1128,11 +1243,12 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Open or close a section | the browser’s triangle | `chevron-down` |
 | Back, in the creator and the delete questions | ← | `arrow-left` |
 | Close a dialog or a message | × and ✕ | `x` |
-| A metric’s menu | ⋯ | `ellipsis` |
+| A menu, and “More” | ⋯ | `ellipsis` |
 | Drag a row | ⠿ | `grip-vertical` |
 | Move up, move down | ↑ ↓ | `arrow-up`, `arrow-down` |
 | Search events, templates, icons | words | `search` |
-| Lists on the Log | words | `list` |
+| Lists, on the Log and in Settings | words | `list` |
+| Metrics and categories, the screen of Settings, and “Put its metrics in order” | words | `layout-list` |
 
 ### Answering, and changing a metric
 
@@ -1145,7 +1261,7 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Pause, Resume | words | `circle-pause`, `circle-play` |
 | “Next: Journal”, after a habit | words | `corner-down-right` |
 | Saving… | words | `loader-circle` |
-| Edit | words | `square-pen` |
+| Edit; a metric’s name on the card that edits | words | `square-pen` |
 | History | words | `history` |
 | Undo | words | `undo-2` |
 | Archive, Unarchive | words | `archive`, `archive-restore` |
@@ -1159,7 +1275,8 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Important | ★ | `pin` |
 | Ideal reached | ★ (the same sign as Important) | `star` |
 | Goal met | ✓ | `circle-check` |
-| A limit that was passed (26 Dec, it was “Goal not reached” and nothing drew it) | ↓ | `circle-exclamation-point` |
+| A limit that was passed (26 Dec, it was “Goal not reached” and nothing drew it), and “none at all” after a slip (27 Dec) | ↓ | `circle-exclamation-point` |
+| “Stay between”, not met (27 Dec) | ↓ | `minus` |
 | In progress | words | `hourglass` |
 | Nothing logged | words | `circle-dashed` |
 | Streak | words | `flame` |
@@ -1182,18 +1299,21 @@ Important and Ideal share a star today and mean different things. Ideal keeps th
 | Average | `equal-approximately` |
 | Number of days | `calendar-check` |
 | None at all | `ban` |
+| A metric’s goal, its line on the card that edits (27 Dec) | `crosshair` |
+
+The card that edits shows the answer with the icon of its kind, a day with nothing logged with `circle-dashed`, the category, icon and colour with `palette`, and “More” with `ellipsis`. The pictures of session 3b draw some of these with `pencil`, `target` and `star`: the first two belong to metrics, and the star is the ideal’s alone. `flag` is kept for Year goals.
 
 ### Stats, Timeline, Settings and messages
 
 | Where | Icon |
 | --- | --- |
-| Chart over time | `chart-line` |
+| Chart over time, and “See in Stats” | `chart-line` |
 | Show as table | `table` |
 | What moves together, compare two | `chart-scatter` |
 | Swap the two metrics | `arrow-left-right` |
 | Going up, going down | `trending-up`, `trending-down` |
 | An event’s tag | `tag` |
-| Palette | `palette` |
+| Palette; a metric’s colour | `palette` |
 | Light or dark | `sun-moon` |
 | Language | `globe` |
 | Text size | `a-large-small` |
@@ -1323,7 +1443,7 @@ All three are decided.
 | “Morning hides 2 still to answer”, Show all | Under the chips | To draw |
 | Important metrics first, with their mark | In the row | Drawn |
 | Each card’s menu: Edit, History, Skip, Pause, Archive, Delete | Tap the metric’s name; the same menu | Menu drawn; opening it from a row to draw |
-| Pause a category or everything; Resume | The category’s name, and the foot of the Log | To draw |
+| Pause a category or everything; Resume | The category’s menu, and the foot of the Log | Drawn in 3b |
 | Skip this day, ask for it again | Foot of the Log | Drawn, without “ask again” |
 | “Next: Journal”, after a habit | Under the row just answered | To draw |
 | Delete this day | The day’s menu at the top | To draw |
@@ -1337,18 +1457,19 @@ All three are decided.
 
 | Today | Where it goes | State |
 | --- | --- | --- |
-| Events, tags, search, the month in numbers | Timeline | Drawn |
-| Editing and deleting an event | The event’s menu | Button drawn; the form to draw |
-| Light or dark, text size, language | Settings | Drawn |
-| Metrics and categories: order by dragging or ↑ ↓, colour, rename, archive | Settings, Metrics | Row drawn; the screen to draw |
-| Lists: make, order, delete | Settings, Lists | Row drawn; the screen to draw |
-| Archived and deleted, with Restore and the day each is erased | Settings | Rows drawn; the screens to draw |
-| Export and import | Settings, Your data | Drawn |
-| Creating a metric, its goals and its icon | New metric, 1 to 4 | Drawn, except the points in the list of conflicts |
-| Editing a metric, and what it changes in the past | New metric, screen 4 | To draw |
+| Events, tags, search, the month in numbers | Timeline | Drawn in 3b |
+| Editing and deleting an event | The event’s “⋯”, and the form | Drawn in 3b |
+| Light or dark, text size, language | Settings, the first page | Drawn in 3b |
+| Metrics and categories: order by dragging or Move up and Move down, colour, rename, pause, archive | Settings → Metrics and categories; a category’s own menu on the Log | Drawn in 3b |
+| Lists: make, order, delete | Settings → Lists | Drawn in 3b |
+| Paused metrics | Settings → Paused, and their rows on the Log | Drawn in 3b |
+| Archived and deleted, with Restore and the day each is erased | Settings → Archived, Settings → Deleted | Drawn in 3b |
+| Export and import | Settings → Export, Settings → Import | Drawn in 3b |
+| Creating a metric, its goals and its icon | New metric, 4 steps | Drawn in 3b |
+| Editing a metric, and what it changes in the past | The card that edits, with “Before saving” | Drawn in 3b |
 | The line “this is a demo” with “Start my own” | Above every section | To draw |
-| History and Undo | History | Drawn |
-| Deleting in two steps, “Archive instead” | Deleting | Drawn as one sheet; see the list of conflicts |
+| History and Undo | History | Drawn in 3b |
+| Deleting, “Archive instead” | One question, with the name typed | Drawn in 3b |
 | Colour for each metric | Everywhere | Drawn: the icon, in the category’s colour or the metric’s own |
 
 ## What the code needs
@@ -1415,7 +1536,7 @@ One Stats load with 200 metrics over 12 months took 4.4 s in the plan’s last m
 | Blue & violet’s second colour is the same as “Ideal” in dark (`#A88BFF`), and close in light | Settled: Ideal takes the palette’s second colour on purpose |
 | Coral’s main colour in light is close to “Not reached” | This is the one that matters: a main button would look like an alarm. In this palette only, the red becomes crimson (#9B1040 light, #FF5C93 dark) |
 | “Going well” in light has a contrast of 2.6:1 against the ring’s empty track | Settled 24 Dec: darkened to #36895A, 3.15:1 against the track and 4.3:1 against the card |
-| The sketch deletes with one sheet and “Keep it”. ADR 0019 asks two questions and makes “Archive instead” stand out | Keep the ADR |
+| The sketch deletes with one sheet and “Keep it”. ADR 0019 asks two questions and makes “Archive instead” stand out | Settled 27 Dec: one question, with the name typed and “Archive instead” standing out (ADR 0025, in step S3b.12) |
 | The sketch’s templates bring goals and use other groups. The built ones never set a goal | Keep the built ones |
 | The sketch’s welcome picks several templates at once. Today one opens the creator | Keep today’s way, and add the two missing buttons: “Create your own” and “Import a copy” |
 | The sketch uses `square-pen` for Log, `pencil` for Edit, a calendar for Timeline and `languages` for Language | Follow the icon list |
@@ -1442,11 +1563,11 @@ One Stats load with 200 metrics over 12 months took 4.4 s in the plan’s last m
 | A metric that started inside a week, a month or a year | Its first period is never amber, red or grey. See “The first period, and any broken one” |
 | Changing how a rating is answered | It keeps every value, and isn’t a new version of the metric |
 | The five kinds of metric with a first drawing | Built as drawn, without the dotted “Not logged” mark: levels, “none at all”, a band, days not asked for, monthly goals |
-| Timeline, Settings and the creator before session 3 | Their old layout with the new colours, font and parts. They look unfinished, and that is expected |
+| Timeline, Settings and the creator before session 3b | Their old layout with the new colours, font and parts. They look unfinished, and that is expected |
 | The button at the end of a row | One button for every metric, whatever it measures: grey, with the plus in the main colour. Its words come from how the metric is answered, and a one-tap button says what it adds, as the user set it: “+1”, “+0.25 L”, “+30 min” |
 | The “This week” card beside the streak, only in the sketch | Kept on a laptop: how many goals are in each state. Not on a phone, where the Log is already long |
 | The count beside a category’s name | Only the metrics that wait for an answer: required ones, and optional ones with no default. A category where nothing waits shows no count. It folds once the open row closes, never under a finger |
-| “Reach” and “Number of days”, two goals that look alike in the creator | One goal on screen, in session 3: an amount a day, then which days: every day, some days a week or month, set weekdays, or every N days. A yes or no already works like this. What is stored doesn’t change |
+| “Reach” and “Number of days”, two goals that look alike in the creator | Settled 27 Dec: “Get to” and “Stay under”, each counted each day, in total, on average or by days, in place of the seven. What is stored doesn’t change |
 | A goal for a metric made from a template | It exists: the creator’s step “3 Goal” is one press away. Nothing new |
 
 From this round:
@@ -1468,7 +1589,9 @@ From this round:
 - [x] Do By weekday and How your metrics move together keep a range of their own? The proposal: yes, all time at first.
 
   Decided 25 Dec 2026: yes, 3 months, 6 months or all, starting at all.
-- [ ] Can a range go from one Timeline event to another? The proposal: yes.
+- [x] Can a range go from one Timeline event to another? The proposal: yes.
+
+  Decided 27 Dec 2026: yes, from the last 3 events or from the whole list.
 
 From the design of 23 December and the work on Stats:
 
@@ -1480,7 +1603,9 @@ From the design of 23 December and the work on Stats:
 - [x] Is “Not reached” red or grey? It is red now. Grey would be gentler, and would separate a closed week from “Far behind”, which you can still change.
 
   Decided 24 Dec 2026: grey.
-- [ ] Where do paused metrics show? The proposal: in their row, dimmed, with “Resume”.
+- [x] Where do paused metrics show? The proposal: in their row, dimmed, with “Resume”.
+
+  Decided 27 Dec 2026: there, and in a screen of Settings, each with the day it comes back.
 - [x] When you study twice in a day, does “Add” replace the total or add to it? The proposal: add for study and exercise, replace for sleep and phone, chosen when the metric is made.
 
   Decided 24 Dec 2026: neither. There is one total per day, and you raise it or type it.
@@ -1521,7 +1646,7 @@ In the order of the steps. Each is drawn just before it is built:
 2. **R.3b, the ring** in its other forms: the needle, the emptying ring and the “none at all” ring.
 3. **R.4, the Log:** the sections of the first sketch in the new look; the folded category; the menu of a row and its hints; “Next: Journal”; a paused and a skipped row; the day’s menu; pausing from one day to another; “Not saved, retry”.
 4. **R.5, Stats:** the kinds of metric with a first drawing below, once approved; the grid of all pairs; the table; the band of lowest and highest; archived metrics; a metric measured another way before; the line about days with nothing logged; the range of this year; records of one year; the card “Logging”.
-5. **R.6, the rest:** the event form; editing a metric and what it changes in the past; the long lists of Settings (metrics and categories, lists, archived and deleted); the welcome screen; the demo line.
+5. **R.6, the rest:** drawn on 27 December, in `design/session-3b/`. The welcome screen and the demo line keep what sessions 1 to 3a gave them.
 6. **Later phases:** Profile, Timeline’s switch between events and goals, quitting, the new charts, the game.
 
 ### What today’s app does and the new design doesn’t show yet
@@ -1540,11 +1665,11 @@ Found on 24 December by opening the app of today (`main` at #213) on its demo an
 | Log | “Morning hides 2 still to answer”, delete the whole day, “Not saved, retry” | The day’s own menu, and one message at the foot |
 | Log | The slider’s number keeps the decimals of its step (7.00, 7.25) in a box of fixed width, so nothing beside it moves (#217) | Keep it in the new bar, and in every number that changes under a finger |
 | Log | “This week” goes from one line to two when its average gains a decimal, so on a laptop a card with an ideal grows by 19 px | The row’s line goes on to a second one instead of losing words. While a row is open its room is kept, so nothing moves (25 Dec, it was: never wraps) |
-| Dialogs | Pause from one day to another, for a metric, a category or everything | One sheet with two dates |
-| Dialogs | Editing a metric: from which day it applies, what changes, the past judged again | The same four screens, with “Before saving” as a list |
-| Creator | The Step of an amount, new on 24 December (#215), Decimals that rise to fit it, and a step written as a time (0:15) | Beside the unit and the decimals, as today |
-| Timeline | The form of an event, new and edit | A sheet on a phone, a side panel on a laptop |
-| Settings | 23 metrics with six buttons each, categories, lists, archived and deleted | One menu per row, and each long list on its own screen |
+| Dialogs | Pause from one day to another, for a metric, a category or everything | Drawn in 3b: a sheet with four lengths, or two dates |
+| Dialogs | Editing a metric: from which day it applies, what changes, the past judged again | Drawn in 3b: a card with “Before saving” |
+| Creator | The Step of an amount, new on 24 December (#215), Decimals that rise to fit it, and a step written as a time (0:15) | In “Limits and step”, with the decimals beside the unit |
+| Timeline | The form of an event, new and edit | Drawn in 3b: a sheet on a phone, a side panel on a laptop |
+| Settings | 23 metrics with six buttons each, categories, lists, archived and deleted | Drawn in 3b: one menu per row, and each long list on its own screen |
 | Everywhere | The message with Undo, the demo line, “already open in another window”, a card that couldn’t be drawn | One part, the message, in four tones |
 | Profile | Everything: nothing exists today | Waits for the game and the account, Phases 8 and 9 |
 
