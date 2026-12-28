@@ -4,6 +4,16 @@
 // starts elsewhere says `test.use({ demoDays: null })`.
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
+/**
+ * The day the tests run on, whatever today is: a Saturday near the end of a month and of a year, so each of them has days
+ * behind it. On the computer's own day they would find something else each time (on a Monday, a week of one day).
+ * `E2E_DAY=2027-01-01` runs them on another one, to see how the app does there; first-days.spec.ts has its own clock.
+ */
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
+const TEST_DAY = env?.E2E_DAY ?? '2026-12-26';
+/** From the computer's clock to theirs, which starts in the morning and runs as fast. */
+const SHIFT = Date.parse(TEST_DAY + 'T09:00:00Z') - Date.now();
+
 export const test = base.extend<{ demoDays: number | null; page: Page }>({
   demoDays: [150, { option: true }],
   page: async ({ page, demoDays }, use) => {
@@ -12,6 +22,14 @@ export const test = base.extend<{ demoDays: number | null; page: Page }>({
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await page.context().addInitScript((shift) => {
+      const real = Date;
+      const now = () => real.now() + shift;
+      globalThis.Date = new Proxy(real, {
+        construct: (date, args, as) => Reflect.construct(date, args.length ? args : [now()], as) as Date,
+        get: (date, key) => (key === 'now' ? now : (Reflect.get(date, key) as unknown)),
+      });
+    }, SHIFT);
     if (demoDays) {
       await page.goto('/?demo-days=' + demoDays);
       await expect(page.locator('#tab-today')).toBeVisible({ timeout: 60_000 }); // the panels are drawn with it
@@ -233,8 +251,9 @@ export const settled = (page: Page) =>
   );
 
 /** The day the page is on: it starts at 4:00, in the browser's own time zone (playwright.config.ts). */
-const pageToday = () => new Date(Date.now() - 4 * 3_600_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
-/** The day `n` days after the page's today, "2026-12-31": the same at any hour the tests run. */
+const pageToday = () =>
+  new Date(Date.now() + SHIFT - 4 * 3_600_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+/** The day `n` days after the page's today, "2026-12-31". */
 export const inDays = (n: number): string =>
   new Date(Date.parse(pageToday()) + n * 86_400_000).toISOString().slice(0, 10);
 export const daysAgo = (n: number): string => inDays(-n);
