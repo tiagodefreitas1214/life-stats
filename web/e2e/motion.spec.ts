@@ -1,7 +1,9 @@
 // Movement (step S3b.13; design.md, "Movement"): it never takes a press, and with "reduce motion" on there is none.
 // 1. A press in the middle of each movement, on what is moving, does what it says. The movements last ten times as long
 //    here, so the press always falls inside one, and a check says that it did.
-// 2. With the system's "reduce motion" on, every screen is gone through and nothing moves: no animation is started from
+// 2. What moves away under the pointer, once it went down on it, still gets the press (press.ts); and a second press in the
+//    same place, while what the first one set off still moves, is of the same button.
+// 3. With the system's "reduce motion" on, every screen is gone through and nothing moves: no animation is started from
 //    code, and none of the styles' lasts.
 import type { Locator, Page } from '@playwright/test';
 import {
@@ -25,11 +27,23 @@ const middle = async (el: Locator): Promise<[number, number]> => {
   const box = (await el.boundingBox())!;
   return [box.x + box.width / 2, box.y + box.height / 2];
 };
-/** The mouse goes where `el` is seen now and presses, without waiting for it to stand still, as a person does. */
+/** What code moves is held where it is now, or goes on from there. */
+const hold = (page: Page, still: boolean) =>
+  page.evaluate(async (still) => {
+    for (const a of document.getAnimations())
+      if (a.constructor === Animation && a.playState === (still ? 'running' : 'paused')) a[still ? 'pause' : 'play']();
+    await new Promise((drawn) => requestAnimationFrame(drawn));
+  }, still);
+/**
+ * The mouse goes where `el` is seen now and presses, without waiting for it to stand still, as a person does. What moves
+ * is held from the look to the press: between the two this test took 25 ms, and what flew by was already something else.
+ */
 const press = async (page: Page, el: Locator) => {
+  await hold(page, true);
   const [x, y] = await middle(el);
   expect(y, 'what is pressed is in the window').toBeLessThan(page.viewportSize()!.height);
   await page.mouse.click(x, y);
+  await hold(page, false);
 };
 /** What code moves now (motion.ts): neither a style's own animation nor its transition. */
 const moving = (page: Page) =>
@@ -121,13 +135,19 @@ test.describe('a press in the middle of a movement', () => {
     await expect(amount).toBeChecked();
   });
 
-  test('“All” of a card in Stats: closed on the way, and a neighbour turned while it makes room', async ({ page }) => {
+  /** Sleep's card turned and still, high enough for all of it to be in the window once it is open; and its “All”. */
+  const turnedCard = async (page: Page) => {
     await slowly(page);
     await openView(page, 'stats&range=all');
-    const card = statCard(page, 'Sleep');
-    const back = await turnCard(page, 'Sleep');
-    const all = back.locator('.sc-actions [aria-expanded]');
+    const all = (await turnCard(page, 'Sleep')).locator('.sc-actions [aria-expanded]');
     await settled(page); // the turn, which is a style's and isn't slowed
+    await page.evaluate(() => scrollBy({ top: 300, behavior: 'instant' }));
+    return all;
+  };
+
+  test('“All” of a card in Stats: closed on the way, and a neighbour turned while it makes room', async ({ page }) => {
+    const card = statCard(page, 'Sleep');
+    const all = await turnedCard(page);
     await press(page, all);
     await expect(all).toHaveAttribute('aria-expanded', 'true');
     await inTheMiddle(page);
@@ -139,6 +159,47 @@ test.describe('a press in the middle of a movement', () => {
       .nth(await card.evaluate((el) => [...document.querySelectorAll('.statcard')].indexOf(el) + 1));
     await press(page, next.locator('.sc-turn').first());
     await expect(next).toHaveAttribute('data-turned', 'true');
+  });
+
+  test('“See less” pressed while the card still widens: the press is its own though it moves away under the mouse', async ({
+    page,
+  }) => {
+    const all = await turnedCard(page);
+    await press(page, all);
+    // Down on it, and up a little later, as a hand does: by then it is somewhere else.
+    await hold(page, true);
+    const [x, y] = await middle(all);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.evaluate(() => {
+      for (const a of document.getAnimations())
+        if (a.constructor === Animation) a.currentTime = Number(a.currentTime) + 800;
+    });
+    const under = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.closest('button')?.textContent,
+      [x, y],
+    );
+    expect(under, 'it has moved away').not.toBe('See less');
+    await page.mouse.up();
+    await expect(all).toHaveAttribute('aria-expanded', 'false');
+    await expect(statCard(page, 'Sleep')).toHaveAttribute('data-turned', 'true');
+  });
+
+  test('“All” pressed twice in the same place opens the card and closes it, and never a neighbour that slides in there', async ({
+    page,
+  }) => {
+    const all = await turnedCard(page);
+    const at = await middle(all);
+    await page.mouse.click(...at);
+    await inTheMiddle(page);
+    await page.mouse.click(...at);
+    await expect(all).toHaveAttribute('aria-expanded', 'false');
+    await settled(page);
+    await expect(page.locator('.statcard[data-turned]')).toHaveCount(1);
+    await expect(page.locator('.statcard[data-open]')).toHaveCount(0);
+    // Once nothing moves, a press there is of what is there: the same button, back in its place.
+    await page.mouse.click(...at);
+    await expect(all).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('a metric archived: the row under it answers while its room closes, and Undo while it opens', async ({

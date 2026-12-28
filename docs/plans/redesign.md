@@ -103,6 +103,10 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.13** Movement, and the older classes gone
 - [x] **S3b.14** The end: the final check, the pictures in the README, the speed
 
+What the review of 3b found:
+
+- [x] **S3b.15** A press keeps its button while the page moves
+
 A screen may keep its old look between two steps. Nothing that works stops working on `main` without a line under
 “Bridges” with the step that brings it back.
 
@@ -1418,6 +1422,19 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **The words of the second metric** are a little darker in Ink & mint, light (`#007b66`): in the example of the “i” they were at
   4.41:1. The line keeps its colour.
 
+**S3b.15, a press keeps its button while the page moves**
+
+- **What the review found:** in `e2e/motion.spec.ts`, the second press on “All” of a card in Stats didn't close it, 2 times in 8
+  (4 in 10 here). Both were true. **A person could lose that press:** “See less” crosses about 840 px in 300 ms at 1280 px wide,
+  and the browser gives a press to what is under the pointer as it is let go. A second press in the same place landed on a
+  neighbour, whose records it opened, and one held for 80 ms on “Chart it”, or on the card, which turned back. **And the test
+  was late:** it pressed where the button had been 25 ms before.
+- **The app is fixed** (`press.ts`), on every screen: a press is of what it began on, if that moved and the pointer didn't; and a
+  second press in the same place, while what the first one set off still moves, is of the same button. A pointer that leaves
+  the button by itself takes its press with it, as before.
+- **The test** holds what moves from the look to the press. Two new ones, which fail without the fix: a press held while the
+  button moves away, and two presses in the same place.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1579,7 +1596,8 @@ first in the message at the end.
 2. Press “+1” on Coffee twenty times, fast: it says 20 more, and nothing blinks. Its ring moves to its new length.
 3. On a day with nothing logged yet, today, log one thing: the day's circle closes and the flame grows once.
 4. Archive Water: it fades, and the rows under it go up. Press “Undo”: it comes back and they make room.
-5. In Stats, turn a card and press “All 9”: it widens and its neighbours move. Press “See less” before it ends: it goes back.
+5. In Stats, turn a card at the right and press “All 9” twice, as fast as you can, without moving the mouse: it opens and
+   closes, and no neighbour turns or opens (S3b.15). Then press it once, and “See less” where it is now.
 6. In Settings, press two palettes, one right after the other: the second one stays. Open a screen and go back: it slides from
    the right, then from the left. The creator's steps do the same.
 7. In “Metrics and categories”, drag a row slowly: it is under the pointer, and the dots at its sides say where it lands. Let it

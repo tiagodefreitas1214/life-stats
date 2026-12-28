@@ -99,6 +99,8 @@ const fadeIn = (el: Element, ms: number) => el.animate([{ opacity: 0 }, {}], { d
 
 /** The movements still going, which a new change goes on from. */
 const going = new Set<Animation>();
+/** Rows or cards are on their way to another place. */
+export const isMoving = (): boolean => going.size > 0;
 function move(el: Element, frames: Keyframe[], ms: number): Animation {
   const animation = el.animate(frames, { duration: ms, easing: EASE });
   going.add(animation);

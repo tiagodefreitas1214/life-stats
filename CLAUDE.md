@@ -115,7 +115,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     sheet's second page) and `drawMoving`, which draws a change and moves what is marked `data-moves` (a name of its own on
     the page: rows, their cards and what stands under them) from where it was; the store draws the definitions and the events
     through it. A page works from its first frame, a new change takes over, and with "reduce motion" it is only drawn
-    (`e2e/motion.spec.ts`).
+    (`e2e/motion.spec.ts`). `press.ts` keeps each press with the button it began on, though that one moves away under the
+    pointer.
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
     (`types.ts`: `getDefinitions`, every live metric, active or archived, with every version, goal, level and pause it
     ever had, and apart the deleted ones (`deleted`) and the deleted categories with the metrics that went with them

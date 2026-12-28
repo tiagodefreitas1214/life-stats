@@ -1198,6 +1198,7 @@ Movement shows where something came from or what just changed. It never delays t
 - The curve is `cubic-bezier(.22, .8, .3, 1)`: quick at first, soft at the end.
 - 3D is for movement only. A 3D bar or pie hides its value, so charts stay flat.
 - **It never takes a press.** Every control works from its first frame, a new press redirects what is moving, and what is leaving takes no press.
+- **A press belongs to what it began on** (28 Dec, S3b.15). If a button moves away under a pointer that stays still, it still gets the press, not what slid in there. A second press in the same place, while what the first one set off still moves, is of the same button: “All 9” pressed twice opens and closes.
 - Only opacity and transforms move, and the length of a ring. Twenty quick presses on “+1” stay twenty.
 - With “reduce motion” on, all of it is off and the card shows its back at once.
 - Browser tools are enough: CSS transitions and the browser’s own animations. Not View Transitions: what they move gets no press while they run (tried 28 Dec, S3b.13).
