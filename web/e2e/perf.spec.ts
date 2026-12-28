@@ -161,7 +161,7 @@ test('switching tabs', async ({ page }, testInfo) => {
   for (let i = 0; i < RUNS; i++) {
     for (const [name, view] of order) {
       samples[name]!.push(await timed(page, tab(view), shown(view), 400));
-      await page.waitForTimeout(500); // the view transition
+      await page.waitForTimeout(500); // the section has slid in
     }
   }
   await report(testInfo, 'Tab', samples);
@@ -231,6 +231,52 @@ test('correlations, all time', async ({ page }, testInfo) => {
     await page.locator(fold.css).click(); // the grid is drawn once it is opened
   }
   await report(testInfo, 'Correlations', samples);
+});
+
+test('the screens of Settings, and back', async ({ page }, testInfo) => {
+  await open(page, '#settings', '[data-screen]');
+  const screens: [string, string, string][] = [
+    ['Metrics and categories', 'metrics', '.set-screen [data-drag-row="metric"]'],
+    ['Lists', 'lists', '.set-screen'],
+    ['Archived', 'archived', '.set-screen'],
+  ];
+  const samples: Record<string, Sample[]> = Object.fromEntries([...screens.map(([name]) => [name, []]), ['Back', []]]);
+  for (let i = 0; i < RUNS; i++) {
+    for (const [name, screen, done] of screens) {
+      samples[name]!.push(await timed(page, { css: `[data-screen="${screen}"]` }, { css: done }));
+      samples.Back!.push(await timed(page, { css: '.set-head button' }, { css: '[data-screen]' }));
+    }
+  }
+  await report(testInfo, 'Settings', samples);
+});
+
+test('opening the creator, a metric’s card and the calendar', async ({ page }, testInfo) => {
+  await open(page, '', FIRST.log!);
+  const samples: Record<string, Sample[]> = { 'New metric': [], 'Edit Coffee': [], 'Pick a day': [], 'its months': [] };
+  const closed = () => expect(page.locator('dialog[open], .calendar')).toHaveCount(0);
+  for (let i = 0; i < RUNS; i++) {
+    samples['New metric']!.push(
+      await timed(page, { css: '#view-today button', text: 'New metric' }, { css: 'dialog[open] .cr-body' }),
+    );
+    await page.keyboard.press('Escape');
+    await closed();
+    await page.getByRole('button', { name: 'Options for Coffee', exact: true }).click();
+    samples['Edit Coffee']!.push(
+      await timed(page, { css: '.menu-items button', text: 'Edit' }, { css: 'dialog[open] .cr-body' }),
+    );
+    await page.keyboard.press('Escape');
+    await closed();
+    samples['Pick a day']!.push(
+      await timed(page, { css: 'button[aria-label="Pick a day"]' }, { css: '.calendar .cal-day' }),
+    );
+    // Another month, with the dots of its days to fill in.
+    samples['its months']!.push(
+      await timed(page, { css: '.calendar button[aria-label="Previous month"]' }, { css: '.calendar .cal-day' }),
+    );
+    await page.keyboard.press('Escape');
+    await closed();
+  }
+  await report(testInfo, 'Open', samples);
 });
 
 test('a change on the Log, and its save', async ({ page }, testInfo) => {

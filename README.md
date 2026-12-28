@@ -137,9 +137,9 @@ value you logged.
   While the demo is open, a line above every tab says so, with **Start my own**: one question, which offers the
   export first, then an empty log and the welcome screen again. Your look and language stay.
 
-- **Make one** with "+ New metric", at the end of the Log or in Settings → Metrics and categories, in four screens:
+- **Make one** with "+ New metric", at the end of the Log or in Settings → Metrics and categories, in four steps:
   1. **Name,** or a **template:** 16 ready-made ones in four groups (Body, Mind, Habits, Cut down), found by a word in
-     English or Spanish ("gym" or "gimnasio" finds Exercise). Choose fills in every screen, with an icon, no goal and
+     English or Spanish ("gym" or "gimnasio" finds Exercise). Choosing one fills in every step, with an icon, no goal and
      not required, and opens the last to look it over; the metric goes in the group's category (yours if you have one
      by that name, else a new one). Its name, description and levels follow the app's language until you change them;
      its unit is written once, in the language of that day. A template you already have offers to open it instead,
@@ -150,16 +150,18 @@ value you logged.
      - a rating, with its lowest, highest and step, and how it looks on the Log: a bar, a number,
        or a button for each of up to 7 values. An amount between two limits can be a bar too;
      - levels: 2 to 10 named steps, the lowest first.
-  3. **A goal, or none:** reach, stay under, stay between, a total, an average, a number of days, or "none at all".
-     Each has its period and an optional ideal, and shows an example in your own unit.
-  4. **Preview and save:** the row as the Log will draw it and a line of Stats. Then what a day with nothing logged
+  3. **A goal, or none:** a card (No goal, Get to, Stay under, Stay between or None, which means none at all), then, where
+     there is more than one way to count it, which: each day, in total, on average, or by days. Under it is one sentence
+     to fill in, in your own unit, with its period and an optional ideal, and then how it will look on your Log, on a
+     made-up day.
+  4. **Save:** the row as the Log will draw it, to try, and a line of Stats. Then what a day with nothing logged
      is (it counts as "no", 0 or the first level; it stays blank; it repeats the last value; or an answer is
      required), its category (or "New category…", a name and a colour, made with the metric
      when you save), an icon (about 60, found by a word in English or Spanish), a
      colour (one of 8, or its category's), whether it is **Important** (it comes first in its category on the Log and
      in the days to fill in, marked "Important" with a pin; from the sixth one a sentence says that if everything is important,
-     nothing is, and never stops the save), and under "More" its short name, hint, which way is good, how it sums up
-     and its first day.
+     nothing is, and never stops the save), and under "Colour, first day and more" its short name, hint, which way is good,
+     how it sums up, what it comes after and its first day.
 - **Icons** show beside the metric's name on its Log row, its Stats card and chart, the Timeline's month in numbers
   and Settings → Metrics and categories. A level's name can be an emoji ("😀"); one with no letter or digit needs a description,
   which a screen reader reads.

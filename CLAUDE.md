@@ -4,9 +4,10 @@ A private, local log of daily numbers (sleep, habits, mood, anything the user de
 streaks and a timeline of life events, on the user's own computer. Elsewhere, each in one place: what it does for
 the user (features, config format, how the numbers work, the API) in `README.md`; the tools on this PC and every
 test suite in `docs/dev-setup.md`; the decisions in `docs/adr/README.md`; the designs of features being built in
-`docs/specs/`; plans in progress in `docs/plans/`. **The Redesign is in progress:** the look, the goal ring and every
-screen are in `docs/specs/design.md` (its text wins over its pictures), one look with four palettes is ADR 0020, and
-what is built, decided on the way and still open is in `docs/plans/redesign.md`. Read both before changing a screen.
+`docs/specs/`; plans in progress in `docs/plans/`. **The Redesign is built, and waits for the
+user's check by hand:** the look, the goal ring and every screen are in `docs/specs/design.md` (its text wins over its
+pictures), one look with four palettes is ADR 0020, and what is built, decided on the way and still open is in
+`docs/plans/redesign.md`. Read both before changing a screen.
 
 ## Hard rules
 
@@ -53,8 +54,9 @@ npm run check                      # types, lint, formatting, unit tests (Vitest
 npm run e2e                        # build, then end-to-end tests (Playwright) on `vite preview` (port 8790), each on
                                    # a new database filled with the demo (fixtures.ts opens ?demo-days=150 first;
                                    # welcome and first-days start empty); Edge on Windows, Chromium elsewhere;
-                                   # screenshots in test-results/screenshots/; and e2e/dev.spec.ts and parts.spec.ts on the
-                                   # Vite dev server (port 8792), where StrictMode runs each effect twice
+                                   # screenshots in test-results/screenshots/; and those of DEV_SPECS
+                                   # (playwright.config.ts) on the Vite dev server (port 8792), where StrictMode runs
+                                   # each effect twice
 npm run perf                       # speed on 5 years of made-up days (port 8791): a table and test-results/perf.json
 
 cd desktop; npm ci                 # once: the pinned Tauri CLI
@@ -384,11 +386,12 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
   keys, categories' too; `seedStore()`, `logged()`, `defOf()`, a Log row opened and read with `rows.ts`, a choice of a "⋯" with `menus.ts`, a date typed or picked with `dates.ts`, the room of a card's drawing, `room.ts`, `localRepository()`, `fakeToday()`, and what is undone after each
   test; each file loads its own modules, `isolate: true` in `web/vite.config.ts`, as `project.test.ts` checks, and one
   that draws `<App>`, which starts the page once per module load, has one test); end to
-  end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`, `openScreen()`, a screen of Settings,
+  end in `web/e2e/` (Playwright on the demo, by role and visible text, every page on a day of the tests' own, `TEST_DAY`; `useSettings()`, `choose()`, `openScreen()`, a screen of Settings,
   and `openView()`, which waits until the view's panel is no longer `aria-busy`, in `fixtures.ts`, with `TABS`, the bar's sections, `pickDay()`, a day of the Log's calendar, `turnCard()`
   and `allRecords()`, a card of Stats turned or opened, and `finger()`, the browser's own touch; `sweep.spec.ts`:
   every tab and dialog in light and dark at 390 px and full width, nothing sideways, every control named, Tab
-  never into something hidden); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
+  never into something hidden; `everywhere.spec.ts`: the same in Spanish and in the 8 looks. Both go where `walk.ts` goes,
+  so a new screen, menu or dialog is a stop there); Rust in `desktop/src-tauri/src/`. `web/src/fuzz.test.tsx` draws every view on
   random definitions the validator accepts (a fixed seed), with values that fit and values that don't: nothing may
   throw and no boundary may show. Most rules above have a test that checks them.
   Each suite's command and what it covers: `docs/dev-setup.md`.

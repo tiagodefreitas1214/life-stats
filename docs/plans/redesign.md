@@ -2,7 +2,8 @@
 
 **Status:** session 1 of 3 is built and checked by hand (24 and 25 December 2026). Session 2 is built (25 and
 26 December 2026) and checked by hand. Session 3 is split in two: 3a is built (26 and 27 December 2026) and checked by
-hand, and 3b, which closes the Redesign, is being built since 27 December 2026.
+hand, and 3b is built (27 and 28 December 2026). **What is left is to check 3b by hand:** the Redesign is done once the
+user says so.
 
 The design is [`docs/specs/design.md`](../specs/design.md); why there is one look is in
 [ADR 0020](../adr/0020-one-look-four-palettes.md). This file says what is built, what was decided on the way, and what
@@ -100,7 +101,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.11b** Settings: metrics and categories, lists, paused, archived and deleted
 - [x] **S3b.12** History, deleting (ADR 0025) and pausing
 - [x] **S3b.13** Movement, and the older classes gone
-- [ ] **S3b.14** The end: the final check, the pictures in the README, the speed
+- [x] **S3b.14** The end: the final check, the pictures in the README, the speed
 
 A screen may keep its old look between two steps. Nothing that works stops working on `main` without a line under
 “Bridges” with the step that brings it back.
@@ -316,11 +317,11 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 
 **Around them**
 
-- [ ] The demo's line and “Start my own”, with the export offered; leaving the demo kept in memory
-- [ ] The welcome screen: templates, your own metric, the demo, the import, the look
-- [ ] A database of another version: its copy, the demo, or a new start after two yeses
-- [ ] Every message with Undo; the days to fill in, from the day's menu and from Stats
-- [ ] Delete a day, or the whole day with a list open, saying how many values are not on screen
+- [x] The demo's line and “Start my own”, with the export offered (S3b.6); leaving the demo kept in memory
+- [x] The welcome screen: templates, your own metric, the demo, the import, the look (as in R.4e; the creator it opens is S3b.7's)
+- [x] A database of another version: its copy, the demo, or a new start after two yeses (S3b.6)
+- [x] Every message with Undo, a deleted event's too since S3b.10; the days to fill in, from the day's menu and from Stats
+- [x] Delete a day, or the whole day with a list open, saying how many values are not on screen (S3b.6)
 - [x] Leave or close with something not saved: it asks first (S3b.6)
 
 ## The risks of session 3b, and the test of each
@@ -1404,7 +1405,18 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **A section pressed while the page still loads stays open.** The address of before took its place once the data came: Settings,
   pressed then, opened on the screen a reload had left.
 - **The page is drawn once as it starts,** when all of its data is there. Drawn after each piece, it opened 11 to 14% slower.
+- **The browser tests run on a day of their own,** a Saturday in December. On the computer's they failed on a Monday, when a week
+  has one day, and on 1 January they would have failed for a month and a year too. The app is right on both days.
 - **The older buttons are gone:** the demo's line and the message at the foot have the app's own, 44 px high.
+
+**S3b.14, the end**
+
+- **One walk through the whole app** (`e2e/walk.ts`) for the checks of every screen: a new screen, menu or dialog is added there
+  once. In English it is `sweep.spec.ts`, and in Spanish and in the 8 looks `everywhere.spec.ts`.
+- **An open question keeps the words it was asked with** if the language changes behind it. Nobody can change the language with a
+  question open, so only that test sees it.
+- **The words of the second metric** are a little darker in Ink & mint, light (`#007b66`): in the example of the “i” they were at
+  4.41:1. The line keeps its colour.
 
 ## To check by hand, session 3b
 
@@ -1859,6 +1871,54 @@ logged there before R.4b: delete it yourself, or use a private window. The insta
 
 17. Press a ring, then go back with Alt+Left, and again with the mouse's back button.
 18. Open the calendar of the Log and the list of metrics over the main chart.
+
+## Speed, before and after session 3b
+
+Nothing got slower: at most +5%, where “no slower” means within 10%, but for one row of 8 ms explained below. Going from one
+section to another takes about half of the time or less.
+
+Medians of 5 runs of `npm run perf` on this PC, on 28 December 2026: 47aa065, the end of session 3a, and the page at the end of
+this one, one just after the other, twice each. The numbers are the mean of both turns. The PC was at a third of its speed: the
+check loop of `docs/dev-setup.md` read 296 to 383 ms, and 484 once, just before the new page with 200 metrics. “5 years” are
+1,825 days, so the calendar's rows are on 5 years in the first column.
+
+| Part | What | 5 years, 23 metrics: before (ms) | after | change | 1 year, 200 metrics: before (ms) | after | change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Load | Log | 1979 | 1904 | −4% | 3024 | 2936 | −3% |
+| Load | Stats, all time | 2365 | 2312 | −2% | 4021 | 3747 | −7% |
+| Tab | Stats | 129 | 82 | −37% | 360 | 175 | −51% |
+| Tab | Timeline | 99 | 58 | −41% | 205 | 94 | −54% |
+| Tab | Settings (another page) | 103 | 48 | −54% | 308 | 81 | −74% |
+| Tab | Log | 108 | 56 | −48% | 351 | 234 | −33% |
+| Stats | Year | 142 | 146 | +3% | 595 | 624 | +5% |
+| Stats | All | 223 | 219 | −2% | 506 | 504 | 0% |
+| Stats | Day | 63 | 64 | +2% | 42 | 39 | −7% |
+| Stats | Week | 31 | 31 | 0% | 31 | 29 | −7% |
+| Stats | Month | 28 | 27 | −3% | 32 | 32 | −2% |
+| Stats | 3 months | 106 | 107 | +1% | 435 | 450 | +3% |
+| Cards | turn a card | 33 | 32 | −1% | 24 | 32 | +35% |
+| Cards | all its records | 43 | 42 | −3% | 35 | 32 | −8% |
+| Correlations | pick a pair | 30 | 31 | +4% | 48 | 49 | +3% |
+| Correlations | Next day | 97 | 97 | 0% | 998 | 964 | −3% |
+| Correlations | Same day | 64 | 64 | 0% | 527 | 518 | −2% |
+| Correlations | open All pairs | 92 | 88 | −4% | 5044 | 5154 | +2% |
+| Settings | Metrics and categories | – | 48 | new | – | 159 | new |
+| Settings | Lists | – | 27 | new | – | 29 | new |
+| Settings | Archived | – | 27 | new | – | 29 | new |
+| Settings | back to its first page | – | 29 | new | – | 37 | new |
+| Open | New metric, the creator | – | 47 | new | – | 126 | new |
+| Open | Edit, on Coffee | – | 101 | new | – | 186 | new |
+| Open | the calendar of the Log, on its month | – | 38 | new | – | 44 | new |
+| Open | its months of the year | – | 26 | new | – | 25 | new |
+| Log | Coffee +1, with the save | 21 | 20 | −4% | 86 | 64 | −25% |
+
+- **“Tab, Settings” isn't the same page:** before, everything in Settings was on it, and now it is a short first page. What was
+  there is in the rows of “Settings”, a press away.
+- **Sections open sooner** because a View Transition no longer takes a picture of both pages first (S3b.13).
+- **“Turn a card”, with 200 metrics, is one frame of the screen more or less.** Measured alone three more times, it was 26, 26 and
+  34 ms before, and 26, 33 and 27 after.
+- **The page opened 11 to 14% slower for a while,** in S3b.13: it was drawn again after each piece of the data. Now it waits
+  for all of it, and it opens as fast as before.
 
 ## Speed, before and after session 3a
 

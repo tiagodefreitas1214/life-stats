@@ -60,7 +60,26 @@ Every notable change to Life Stats, newest first. The format follows
 - A year has a drawing for each kind of metric: a line of its weeks, capsules by month, twelve circles, or columns; and in the
   main chart twelve small months, each opening its own.
 - Two picked dates count every day in them, and ask for the goal of that many days.
-- A limit that was passed has a sign of its own, in place of an arrow down.
+- A limit that was passed has a sign of its own, in place of an arrow down. So has a slip on "none at all", and "Stay
+  between" not met says "−", with no direction.
+- Every date is picked on the app's own calendar, or typed in many ways ("3 oct", "yesterday"). On the Log it marks the days
+  that still have something to fill in. Two dates in Stats are picked on one calendar, and nothing changes until "See 16
+  days".
+- Every menu says whose it is, and a metric's has the same choices everywhere.
+- A new metric is made in four steps, Name, Answer, Goal and Save, in one frame that never changes size. One field names a
+  metric of your own or finds a template. The answer is tried on the Log's own row, and so is the finished metric. A goal is
+  a card and one sentence, with how it will look on your Log, in place of seven kinds.
+- Edit opens a card with everything a metric is. Each line opens that part alone and shows before and after, and one save
+  at the end says how many lines change.
+- The Timeline starts with your events. Its form opens beside them, or as a sheet on a phone, each month shows three
+  numbers that open into all of them, and a deleted event has an Undo.
+- Settings has a short first page, and each long list has a screen of its own, with its own address.
+- History says what each change was in its title, and Undo says first what it will do, in the same sheet.
+- Deleting asks one question, with the name typed, in place of two. A pause has four lengths, or two dates, and says the
+  day it comes back.
+- The app asks with its own questions, never the system's.
+- Days, sections, screens and rows move to where they go, and nothing makes you wait: every press counts while they move.
+  With "reduce motion" on, nothing moves.
 
 ### Added
 - An "i" on four parts of Stats says how to read what is drawn there, with a small made-up example.
