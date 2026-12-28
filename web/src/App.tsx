@@ -42,6 +42,7 @@ import { isGoingBack, registerNav, wentBack, type Showing, type ShowView } from 
 import { ask } from './parts/ask';
 import { isAsking, onceAnswered, stayedUnder } from './parts/over';
 import { Questions } from './parts/QuestionSheet';
+import { keepPresses } from './press';
 import type { Repository } from './repository/types';
 import { closeScreen, settingsHashParts, startSettings } from './settings/screens';
 import { SettingsView } from './settings/SettingsView';
@@ -160,6 +161,7 @@ export function App({ repo }: { repo: Repository }) {
         unsaved: sayUnsaved,
         cleared: sayCleared,
       });
+      keepPresses();
       keepUnsavedWork(() => openNow.current);
       followTheDay();
       followTheHistory(() => openNow.current, showView, saveHash);
