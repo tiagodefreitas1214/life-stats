@@ -2,7 +2,7 @@
 // there, every way of closing it and where the focus goes, on a laptop, in the smallest window of the app and on a phone.
 // Which words go with which drawing is stats/explain.test.ts's and correlations/explain.test.tsx's.
 import type { Page } from '@playwright/test';
-import { expect, groupBy, openTab, openView, range, selectedTab, test } from './fixtures';
+import { expect, groupBy, openTab, openView, range, selectedTab, settled, test } from './fixtures';
 
 /** Each part, by its heading, and where it is on the page. */
 const PARTS = [
@@ -151,6 +151,7 @@ test('it speaks of the drawing on screen: another range or grouping, or a second
   await expect(title).toHaveText('How are they compared if they are measured differently?');
   await expect(title).toBeFocused();
   await expect(panel).toContainText('Moving together doesn’t prove that one causes the other.');
+  await settled(page); // the second page has slid in
   expect(await outside(page)).toEqual([]);
   await panel.getByRole('button', { name: 'Back' }).click();
   await expect(panel).toContainText('Is 10 the same as 4 coffees?');

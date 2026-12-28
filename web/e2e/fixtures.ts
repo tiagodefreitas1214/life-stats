@@ -219,6 +219,19 @@ export async function emptyDay(page: Page): Promise<string> {
   return (await page.locator('#day-label').getAttribute('title')) ?? '';
 }
 
+/** Until nothing moves by itself any more: what is measured before that is on its way somewhere else. */
+export const settled = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.playState !== 'running' ||
+          a.timeline !== document.timeline ||
+          a.effect?.getComputedTiming().endTime === Infinity,
+      ),
+  );
+
 /** The day the page is on: it starts at 4:00, in the browser's own time zone (playwright.config.ts). */
 const pageToday = () => new Date(Date.now() - 4 * 3_600_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 /** The day `n` days after the page's today, "2026-12-31": the same at any hour the tests run. */

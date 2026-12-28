@@ -123,7 +123,6 @@ export function App({ repo }: { repo: Repository }) {
 
   useEffect(() => {
     registerNav({ showView, saveHash, openView: () => openNow.current });
-    setDrawMoving(drawMoving);
     if (started) return;
     started = true;
     void (async () => {
@@ -140,6 +139,7 @@ export function App({ repo }: { repo: Repository }) {
         setSameDayLogs(sameDay);
         setLog(log);
         setEvents(list);
+        setDrawMoving(drawMoving); // from now on: until all of it is here nothing is drawn, so nothing can move
       } catch (e) {
         setProblem(t('app.cantRead', { message: e instanceof Error ? e.message : String(e) }));
         return;

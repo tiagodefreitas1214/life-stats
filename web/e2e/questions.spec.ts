@@ -116,7 +116,7 @@ test('leaving the Log with a save that failed asks nothing, because nothing is l
   await expect(rowSays(page, 'Sleep')).toHaveText('6.25 h');
   await saves(page, true);
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.locator('.savefail')).toHaveCount(0);
+  await expect(page.locator('#savestate')).toContainText('Saved for'); // and not only on its way
   await page.reload();
   await loaded(page);
   await expect(rowSays(page, 'Sleep')).toHaveText('6.25 h');

@@ -25,7 +25,11 @@ const middle = async (el: Locator): Promise<[number, number]> => {
   return [box.x + box.width / 2, box.y + box.height / 2];
 };
 /** The mouse goes where `el` is seen now and presses, without waiting for it to stand still, as a person does. */
-const press = async (page: Page, el: Locator) => page.mouse.click(...(await middle(el)));
+const press = async (page: Page, el: Locator) => {
+  const [x, y] = await middle(el);
+  expect(y, 'what is pressed is in the window').toBeLessThan(page.viewportSize()!.height);
+  await page.mouse.click(x, y);
+};
 /** What code moves now (motion.ts): neither a style's own animation nor its transition. */
 const moving = (page: Page) =>
   page.evaluate(
@@ -140,6 +144,7 @@ test.describe('a press in the middle of a movement', () => {
   }) => {
     await slowly(page);
     await openView(page, 'today');
+    await row(page, 'Water').evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await pick(page, 'Options for Water', 'Archive');
     await expect(row(page, 'Water')).toHaveCount(0);
     await inTheMiddle(page);

@@ -3,7 +3,7 @@
 // open, "Delete the whole day" says how many values are not on screen, and deletes them too; a list deleted at once
 // comes back with Undo.
 import type { Page } from '@playwright/test';
-import { answer, dayMenu, expect, finger, openTab as tab, openView, pick, test } from './fixtures';
+import { answer, dayMenu, expect, finger, openTab as tab, openView, pick, settled, test } from './fixtures';
 
 const chips = (page: Page) => page.getByRole('group', { name: 'Which metrics to show' });
 const body = (page: Page) =>
@@ -86,6 +86,7 @@ test('in its sheet a chosen metric is dragged by the mouse; Esc puts it back and
   await expect(chosen(page)).toHaveText(['Weight', 'Sleep', 'Water']);
   const at = async (i: number) => (await chosen(page).nth(i).boundingBox())!;
   const hold = async () => {
+    await settled(page); // put back by Esc, the row goes to its place
     const handle = (await chosen(page).nth(2).locator('[data-drag-handle]').boundingBox())!;
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
     await page.mouse.down();
