@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { UiIcon } from '../icons/UiIcon';
+import { drawMoving, WIDEN_MS } from '../motion';
 
 /** How long the turn takes (style.css, .sc-turn), and a little more: only then is the side that left taken away. */
 const TURN_MS = 600;
@@ -58,13 +59,23 @@ export function TurnCard({ id, style, label, backLabel, children, instead, back 
   const card = useRef<HTMLElement>(null);
   const pressed = useRef(false);
 
+  /** "All 9", and back: the card widens and its neighbours make room. */
+  const widen = (to: boolean, also?: () => void) =>
+    drawMoving(() => {
+      setOpen(to);
+      also?.();
+    }, WIDEN_MS);
+
   const turn = () => {
     if (instead) return instead();
     pressed.current = true;
     if (!turned && !leaving) setTall(card.current!.offsetHeight);
-    setLeaving(turned);
-    setTurned(!turned);
-    setOpen(false);
+    const flip = () => {
+      setLeaving(turned);
+      setTurned(!turned);
+    };
+    if (open) widen(false, flip);
+    else flip();
   };
 
   // The focus goes to the side that comes: the other one can no longer be reached.
@@ -108,6 +119,8 @@ export function TurnCard({ id, style, label, backLabel, children, instead, back 
       className="statcard"
       style={style}
       data-key={id}
+      data-moves={'card-' + id}
+      data-grows=".sc-back"
       data-turned={turned || undefined}
       data-moving={turned || leaving || undefined}
       data-open={open || undefined}
@@ -125,7 +138,7 @@ export function TurnCard({ id, style, label, backLabel, children, instead, back 
             <button type="button" className="sc-press" aria-label={backLabel} onClick={turn}>
               <UiIcon name="arrow-left" />
             </button>
-            {back(open, setOpen, tall)}
+            {back(open, widen, tall)}
           </div>
         ) : null}
       </div>

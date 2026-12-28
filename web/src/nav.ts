@@ -32,3 +32,20 @@ export const isOpenView = (view: string): boolean => open() === view;
 
 /** Put the open tab, range and charted metrics in the address, so a reload comes back to them. */
 export const saveHash = () => save();
+
+let goingBack = false;
+/**
+ * The browser's own Back, for something the page shows already. The browser takes a moment to do it, and until then the
+ * address isn't written: it would go over the step being left, and Forward would lead nowhere.
+ */
+export function stepBack() {
+  goingBack = true;
+  history.back();
+}
+export const isGoingBack = (): boolean => goingBack;
+/** The browser has gone to another step: true when it was the page that asked. */
+export function wentBack(): boolean {
+  const asked = goingBack;
+  goingBack = false;
+  return asked;
+}

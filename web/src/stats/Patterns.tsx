@@ -30,7 +30,7 @@ export const Patterns = memo(function Patterns({ version, today, onChart, onBoth
   // All the days of every metric, and of every pair: worked out once the rest of the page is there to read.
   const drawn = useDeferredValue(wanted, null);
   return (
-    <section className="patterns" aria-labelledby="patterns-heading" aria-busy={drawn !== wanted}>
+    <section className="patterns" data-moves="patterns" aria-labelledby="patterns-heading" aria-busy={drawn !== wanted}>
       <div className="sectionhead patterns-head">
         <div>
           <h2 id="patterns-heading">{t('patterns.heading')}</h2>

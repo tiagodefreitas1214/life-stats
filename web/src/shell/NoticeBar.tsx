@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Words } from '../editor/Words';
 import { t } from '../i18n';
-import { UiIcon } from '../icons/UiIcon';
+import { Button, IconButton } from '../parts/Button';
 import { isAsking, subscribeOver } from '../parts/over';
 import { closeNotice, getNotice, NOTICE_MS, subscribeNotice } from './notice';
 
@@ -45,10 +45,8 @@ export function NoticeBar() {
             <Words pieces={n.words} />
           </span>
           {n.undo ? (
-            <button
+            <Button
               ref={undo}
-              className="textbtn"
-              type="button"
               aria-label={n.undo.label}
               disabled={busy}
               onClick={() => {
@@ -58,17 +56,9 @@ export function NoticeBar() {
               }}
             >
               {n.undo.word ?? t('lifecycle.undo')}
-            </button>
+            </Button>
           ) : null}
-          <button
-            className="iconbtn"
-            type="button"
-            aria-label={t('lifecycle.close')}
-            title={t('lifecycle.close')}
-            onClick={() => closeNotice(n.id)}
-          >
-            <UiIcon name="x" />
-          </button>
+          <IconButton icon="x" label={t('lifecycle.close')} onClick={() => closeNotice(n.id)} />
         </div>
       ) : null}
     </div>

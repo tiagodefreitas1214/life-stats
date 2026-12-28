@@ -234,22 +234,3 @@ export function scrollToView(node: Element, block: ScrollLogicalPosition = 'star
     document.addEventListener(done, stop, { signal, passive: true });
   go();
 }
-
-/**
- * Run a DOM update as a view transition where the browser has them, or instantly. `types` name the kind of change
- * (tab, day-back, day-forward, theme), which the CSS uses to pick the animation. Resolves once the DOM is updated.
- */
-export function transition(update: () => void, types?: string[]): Promise<void> {
-  if (!document.startViewTransition || reducedMotion()) {
-    update();
-    return Promise.resolve();
-  }
-  let vt: ViewTransition;
-  try {
-    vt = document.startViewTransition({ update, types: types || [] });
-  } catch {
-    vt = document.startViewTransition(update);
-  }
-  vt.ready.catch(() => {}); // a transition cut short by the next one only skips its animation; the update still runs
-  return vt.updateCallbackDone;
-}

@@ -1,9 +1,10 @@
 // What opens over the page: from the bottom edge on a phone, in the middle on a wider window. One at a time: only the
 // calendar and a question may stand over another. Escape and the browser's Back close it (over.ts), and the focus goes back
 // to what opened it (useModal).
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { closesWith, useModal } from '../components/useModal';
 import { t } from '../i18n';
+import { useSlide } from '../motion';
 import { IconButton } from './Button';
 import { useOver } from './useOver';
 
@@ -45,7 +46,8 @@ export function Sheet({
   const leave = onBack ?? onClose;
   useOver(leave, { enabled: !question });
   useModal(dialog, heading);
-  usePageOf(heading, !!onBack);
+  const page = useRef<HTMLDivElement>(null);
+  usePageOf(heading, !!onBack, page);
   useEffect(() => {
     dialog.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
   }, []);
@@ -75,7 +77,7 @@ export function Sheet({
       ) : (
         <SheetHead id={heading} title={title} sub={sub} onClose={onClose} onBack={onBack} />
       )}
-      <div className="sheet-body" id={body} key={String(!!onBack)}>
+      <div className="sheet-body" id={body} key={String(!!onBack)} ref={page}>
         {children}
       </div>
       {foot ? <div className="sheet-foot">{foot}</div> : null}
@@ -83,8 +85,9 @@ export function Sheet({
   );
 }
 
-/** A second page of what is open is read from its title, and so is the first one after going back. */
-export function usePageOf(heading: string, second: boolean) {
+/** A second page of what is open slides in, and is read from its title; so is the first one after going back. */
+export function usePageOf(heading: string, second: boolean, page: RefObject<Element | null>) {
+  useSlide(page, second ? 1 : 0);
   const at = useRef(second);
   useEffect(() => {
     if (at.current === second) return;

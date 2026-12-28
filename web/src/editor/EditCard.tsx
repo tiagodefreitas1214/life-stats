@@ -22,6 +22,7 @@ import { RowDrawing } from '../log/MetricRow';
 import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import type { Day } from '../model/types';
+import { useSlide } from '../motion';
 import { Button, IconButton } from '../parts/Button';
 import { OpenRow, OpenRows } from '../parts/OpenRow';
 import { isDay } from '../parts/readDate';
@@ -74,6 +75,8 @@ export function EditCard({ context, def: before }: Editing & { def: MetricDef })
   const [part, setPart] = useState<Part | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef<HTMLDivElement>(null);
+  useSlide(shown, part ? 1 : 0);
   const log = metricLog(before.metric.id);
 
   // ---------------------------------------------------------- what the form makes, through the planner
@@ -217,7 +220,7 @@ export function EditCard({ context, def: before }: Editing & { def: MetricDef })
       </div>
       <NotesContext.Provider value={notes}>
         {/* Each part starts from its top. */}
-        <div className="cr-body ed-body" key={part}>
+        <div className="cr-body ed-body" key={part} ref={shown}>
           {part ? (
             <>
               <h2 id="ed-heading" tabIndex={-1} ref={heading}>

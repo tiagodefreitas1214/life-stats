@@ -29,9 +29,7 @@ export function ListsSetting() {
   useStore();
   const lists = listsOf();
   const { movesOf, said } = useMoves(moveListBy);
-  const drag = useDragOrder('list', (id, drop) => {
-    dropList(id, drop.before).catch(sayFailed);
-  });
+  const drag = useDragOrder('list', (id, drop) => dropList(id, drop.before).catch(sayFailed));
   if (!lists.length)
     return (
       <Empty icon="list" actions={<NewList />}>

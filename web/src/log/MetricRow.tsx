@@ -165,6 +165,7 @@ export function MetricRow(p: MetricRowProps) {
       className={'metric' + (paused ? ' is-paused' : '') + (open ? ' is-open' : '') + (p.menu ? ' has-menu' : '')}
       data-how={how}
       id={p.id}
+      data-moves={p.id}
       style={p.color ? { '--cat': p.color } : metricVars(card.def)}
       onKeyDown={keys}
     >

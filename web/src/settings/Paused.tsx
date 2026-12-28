@@ -39,7 +39,7 @@ function PausedRow({ def }: { def: MetricDef }) {
   const rowId = 'set-paused-' + id;
   const back = () => document.querySelector<HTMLElement>(`#${CSS.escape(rowId)} button`)?.focus();
   return (
-    <li className="set-row" id={rowId} style={metricVars(def)}>
+    <li className="set-row" id={rowId} data-moves={rowId} style={metricVars(def)}>
       <Icon name={icon} />
       <div className="set-words">
         <b data-user-text>{name}</b>

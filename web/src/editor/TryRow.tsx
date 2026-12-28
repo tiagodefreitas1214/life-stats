@@ -1,6 +1,6 @@
 // The Log's own row for a metric not saved yet: it opens, moves and is pressed as there, and stores nothing. The creator
 // has one, under the answer and again before saving.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { cardOf } from '../log/model';
 import { logSource, rowLine } from '../log/line';
 import { MetricRow } from '../log/MetricRow';
@@ -8,6 +8,7 @@ import { useTrial } from '../log/useTrial';
 import type { MetricDef } from '../metrics/defs';
 import { readDays, type MetricLog } from '../metrics/reading';
 import type { Day } from '../model/types';
+import { useLive } from '../motion';
 
 interface TryRowProps {
   /** The metric as it would be saved. */
@@ -28,11 +29,13 @@ export function TryRow({ def, today, log = NO_LOG, color, opened = false, onOpen
   const card = cardOf(def, today, readDays(def, today, today, log, today)[0]);
   const trial = useTrial(card, opened);
   const open = !!trial?.open;
+  const place = useRef<HTMLDivElement>(null);
+  useLive(place);
   useEffect(() => onOpened?.(open), [open, onOpened]);
   if (!card || !trial) return null;
   const { answer, ...row } = trial;
   return (
-    <div className="surface rows">
+    <div className="surface rows" ref={place}>
       <MetricRow card={card} {...row} line={rowLine(def, today, answer, logSource(log, today))} color={color} />
     </div>
   );

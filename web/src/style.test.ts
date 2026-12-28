@@ -108,3 +108,19 @@ test('chart text and inline styles size their fonts with textPx, never a bare nu
   );
   expect(bare).toEqual([]);
 });
+
+/** The buttons and chips of before the Redesign (parts/ has the app's own since), and the old way of moving a page. */
+const OLDER = /(?<![\w-])(primary|textbtn|iconbtn|chip|view-transition[\w-]*|startViewTransition)(?![\w-])/;
+
+test('no older class is left, in the styles or on the page, and nothing moves as a picture that takes no press', () => {
+  const styled = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  expect([...styled.matchAll(new RegExp('\\.' + OLDER.source, 'g'))].map((m) => m[1])).toEqual([]);
+  expect(styled).not.toMatch(/view-transition/);
+  const drawn = Object.entries(sources).flatMap(([file, code]) =>
+    [...code.matchAll(/className=(?:"([^"]*)"|\{([^}]*)\})/g)]
+      .filter((m) => OLDER.test(m[1] ?? m[2] ?? ''))
+      .map(() => file),
+  );
+  expect(drawn).toEqual([]);
+  expect(Object.entries(sources).filter(([, code]) => /startViewTransition/.test(code))).toEqual([]);
+});

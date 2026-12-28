@@ -96,11 +96,7 @@ test('made from the Log, from Settings and from a category’s menu, with each a
   const made = async (name: string) => {
     await dialog.getByRole('button', { name: 'Create metric' }).click();
     await expect(dialog).toBeHidden();
-    if ((await selectedTab(page).getAttribute('id')) !== 'tab-today') {
-      await page.locator('#tab-today').click();
-      // The section has slid in: until step S3b.13 a press on the way is lost.
-      await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
-    }
+    if ((await selectedTab(page).getAttribute('id')) !== 'tab-today') await page.locator('#tab-today').click();
     await nameOf(page, name).scrollIntoViewIfNeeded();
     await page.mouse.click(...(await middle(nameOf(page, name))));
     expect(await menuNow(page), name).toEqual(wholeMenuOf(name));

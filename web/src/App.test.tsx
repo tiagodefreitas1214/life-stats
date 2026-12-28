@@ -5,20 +5,28 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from './App';
-import { loggedDay, setRepository } from './data';
+import { loggedDay, setRepository, subscribe } from './data';
 import { fakeToday } from './testing/clock';
 import { memoryRepository } from './testing/fixtures';
 import { metricId } from './testing/local';
 import { openRow } from './testing/rows';
 
-test('the page loads, and Ctrl+S saves the open day at once', async () => {
+test('the page loads, drawn once all of the data is here, and Ctrl+S saves the open day at once', async () => {
   fakeToday('2026-12-08');
   const repo = memoryRepository();
   setRepository(repo);
+  // At each piece of the data the Log is still to draw: drawn from the first ones, it would read every day with half of it.
+  const busy = () => document.querySelector('#view-today')!.getAttribute('aria-busy');
+  const seen: (string | null)[] = [];
+  const stop = subscribe(() => seen.push(busy()));
   render(<App repo={repo} />);
 
   expect(await screen.findByText('Not logged yet')).toBeTruthy(); // loaded, and today open
   expect(screen.queryByRole('alert')).toBeNull();
+  stop();
+  expect(seen.length).toBeGreaterThan(3);
+  expect(new Set(seen)).toEqual(new Set(['true']));
+  expect(busy()).toBeNull();
 
   const save = vi.spyOn(repo, 'saveValues');
   openRow('Coffee');

@@ -58,6 +58,14 @@ test('the way back pressed twice at once goes back one step only', async ({ page
   await expect(line(page, 'lists')).toBeFocused();
   await page.goForward();
   await expect(title(page)).toHaveText('Lists');
+  // Another section pressed before the browser has gone back is the one that opens.
+  await back.evaluate((button: HTMLElement) => {
+    button.click();
+    document.getElementById('tab-today')!.click();
+  });
+  await expect(page).toHaveURL(/#today$/);
+  await expect(page.locator('#view-today')).toBeVisible();
+  await expect(page.locator('#view-settings')).toBeHidden();
 });
 
 test('the first page comes back where it was left, and a screen opens at its top', async ({ page }) => {

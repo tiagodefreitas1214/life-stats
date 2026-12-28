@@ -39,7 +39,7 @@ export function EventCard({ ev, onEdit, onStats, onDelete }: { ev: TimelineEvent
   ];
   const name = nameOf(ev);
   return (
-    <article className="event surface" id={cardId(ev.id)}>
+    <article className="event surface" id={cardId(ev.id)} data-moves={cardId(ev.id)}>
       <div className="ev-date" title={longDate(ev.day)}>
         <b>{fmtDate(ev.day, { day: 'numeric' })}</b>
         <span>{fmtDate(ev.day, { weekday: 'short' })}</span>

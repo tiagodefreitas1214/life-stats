@@ -74,7 +74,12 @@ function ArchivedCategory({ row, metrics }: { row: CategoryRowData; metrics: rea
   const head = 'set-archcat-' + id;
   const back = () => focusRow(head);
   return (
-    <section className="surface set-rows set-cat" style={catVars(categoryOfId(id))} {...namedBy(head)}>
+    <section
+      className="surface set-rows set-cat"
+      data-moves={'card-' + head}
+      style={catVars(categoryOfId(id))}
+      {...namedBy(head)}
+    >
       <CardHead id={head} mark={<CatDot />} name={name} own count={metrics.length}>
         <BackButton
           action="unarchive"

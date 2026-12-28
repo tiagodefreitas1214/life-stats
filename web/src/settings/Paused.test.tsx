@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Settings → Paused: what a pause covers today, until when, and Resume; and a pause of everything.
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { setDefinitions } from '../data';
 import { EditorHost } from '../editor/EditorHost';
@@ -55,7 +55,8 @@ test('Resume brings it back at once, and its Undo pauses it again', async () => 
   const undo = within(document.querySelector<HTMLElement>('.noticebar')!).getByRole('button', { name: /^Undo/ });
   await act(async () => fireEvent.click(undo));
   expect(said()).toEqual([['Gym', 'Paused until 10 Dec']]);
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Resume Gym' }));
+  // On the next frame, once its row is drawn.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Resume Gym' })));
 });
 
 test('with nothing paused it says so, and everything can be', async () => {

@@ -17,17 +17,13 @@ export function DemoLine({ reload = () => location.reload() }: { reload?: () => 
     return (
       <div className="demoline" role="note">
         <span>{t('demo.inMemory')}</span>
-        <button type="button" className="textbtn" onClick={reload}>
-          {t('demo.leave')}
-        </button>
+        <Button onClick={reload}>{t('demo.leave')}</Button>
       </div>
     );
   return (
     <div className="demoline" role="note">
       <span>{t('demo.line')}</span>
-      <button type="button" className="textbtn" onClick={() => setAsking(true)}>
-        {t('demo.start')}
-      </button>
+      <Button onClick={() => setAsking(true)}>{t('demo.start')}</Button>
       {asking ? <StartOwnDialog onClose={() => setAsking(false)} reload={reload} /> : null}
     </div>
   );

@@ -51,10 +51,15 @@ export function GoalRing({ ring, icon }: { ring: RingDrawing; icon: string | nul
     <span className="ring" data-state={ring.state ?? 'none'} data-shape={ring.shape}>
       <svg viewBox={`0 0 ${PLACE} ${PLACE}`} aria-hidden="true" focusable="false">
         {main.map((arc, i) => (
-          <ArcLine key={i} arc={arc} radius={MAIN.radius} width={arc.thin ? THIN : MAIN.width} />
+          <ArcLine
+            key={'main-' + nameOf(arc, i, main)}
+            arc={arc}
+            radius={MAIN.radius}
+            width={arc.thin ? THIN : MAIN.width}
+          />
         ))}
         {second.map((arc, i) => (
-          <ArcLine key={'second' + i} arc={arc} radius={SECOND.radius} width={SECOND.width} />
+          <ArcLine key={'second-' + nameOf(arc, i, second)} arc={arc} radius={SECOND.radius} width={SECOND.width} />
         ))}
         {needle === null ? null : <Needle at={needle} />}
       </svg>
@@ -67,9 +72,19 @@ export function GoalRing({ ring, icon }: { ring: RingDrawing; icon: string | nul
 const Middle = ({ icon }: { icon: string | null }) =>
   iconShapes(icon) ? <Icon name={icon} className="in-place" /> : <i className="in-place dot" aria-hidden="true" />;
 
-/** An arc from a place on the turn, with round ends; a whole turn has none. */
+/** An arc's own name in its ring, the same however far it goes: the track of a part, and what fills it, stay what they are. */
+const nameOf = (arc: Arc, i: number, arcs: readonly Arc[]): string => {
+  const part = arcs.slice(0, i).filter((a) => a.tone === 'track').length;
+  return arc.tone === 'track' ? 'track' + part : 'fill' + Math.max(part - 1, 0);
+};
+
+/**
+ * An arc from a place on the turn, with round ends, which a whole track doesn't need. It is a dash as long as the arc, so
+ * parts.css can take it from one length to the next; one that goes on past the top is turned to where it starts.
+ */
 function ArcLine({ arc, radius, width }: { arc: Arc; radius: number; width: number }) {
   const whole = arc.length >= 1;
+  const turned = !whole && arc.from + arc.length > 1.001;
   return (
     <circle
       cx={MIDDLE}
@@ -79,17 +94,18 @@ function ArcLine({ arc, radius, width }: { arc: Arc; radius: number; width: numb
       strokeWidth={width}
       strokeLinecap={whole ? 'butt' : 'round'}
       pathLength={1}
-      strokeDasharray={whole ? undefined : `${arc.length} 2`}
-      transform={`rotate(${arc.from * 360 - 90} ${MIDDLE} ${MIDDLE})`}
+      strokeDasharray={`${whole ? 1.01 : arc.length} 2`}
+      strokeDashoffset={turned ? 0 : -arc.from}
+      transform={`rotate(${(turned ? arc.from * 360 : 0) - 90} ${MIDDLE} ${MIDDLE})`}
     />
   );
 }
 
-/** A short pointer across the arc, so the icon keeps the middle. */
+/** A short pointer across the arc, so the icon keeps the middle. It turns by the top, never through the opening below. */
 function Needle({ at }: { at: number }) {
   const line = { x1: MIDDLE, x2: MIDDLE, y1: 9.5, y2: 1.8 };
   return (
-    <g transform={`rotate(${at * 360} ${MIDDLE} ${MIDDLE})`}>
+    <g className="needle-turn" style={{ rotate: (at < 0.5 ? at + 1 : at) + 'turn' }}>
       <line {...line} className="needle-edge" />
       <line {...line} className="needle" />
     </g>

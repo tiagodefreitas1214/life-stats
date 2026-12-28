@@ -10,6 +10,7 @@ import { DEFS, repository, today as todayOf } from '../data';
 import { language, t } from '../i18n';
 import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
+import { useSlide } from '../motion';
 import { Button, IconButton } from '../parts/Button';
 import { groupCategory } from '../templates/choose';
 import { asShown } from '../templates/names';
@@ -60,6 +61,8 @@ export function Creator({ name, template, category }: CreatorProps) {
   const [checked, setChecked] = useState<ReadonlySet<Screen>>(new Set());
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const step = useRef<HTMLDivElement>(null);
+  useSlide(step, screen);
   /** The screen whose heading had the focus last; the one it opens on needs none (its first control has it). */
   const focused = useRef(screen);
 
@@ -168,7 +171,7 @@ export function Creator({ name, template, category }: CreatorProps) {
         </nav>
       </div>
       {/* Each step starts from its top. */}
-      <div className="cr-body ed-body" key={screen}>
+      <div className="cr-body ed-body" key={screen} ref={step}>
         <h2 id="ed-heading" tabIndex={-1} ref={heading} className={screen === 4 ? 'is-quiet' : undefined}>
           {t('editor.title.' + screen)}
         </h2>

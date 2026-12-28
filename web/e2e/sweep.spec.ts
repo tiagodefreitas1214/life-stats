@@ -114,7 +114,7 @@ const plainLists = (page: Page, scope: string) =>
  */
 const shining = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('dialog[open] :is(.primary, .btn-main)')]
+    [...document.querySelectorAll<HTMLElement>('dialog[open] .btn-main')]
       .filter((el) => {
         const { boxShadow, backgroundImage } = getComputedStyle(el);
         const colours = boxShadow.match(/[\w-]+\([^)]*\)/g) ?? [];

@@ -18,7 +18,7 @@ import { anyLogged, daysTitle, inView, monthDays, type InView, type MonthDays } 
 export function MonthNumbers({ month }: { month: string }) {
   const [place, near] = useNear<HTMLDivElement>();
   return (
-    <div className="ev-numbers" ref={place}>
+    <div className="ev-numbers" data-moves={'numbers-' + month} ref={place}>
       {near ? <Numbers month={month} /> : null}
     </div>
   );

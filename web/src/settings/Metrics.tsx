@@ -54,12 +54,8 @@ export function Metrics() {
   const shown = searching ? found(groups, query) : groups;
   const metricMoves = useMoves(moveMetricBy);
   const categoryMoves = useMoves(moveCategoryBy);
-  const dragMetric = useDragOrder('metric', (id, drop) => {
-    dropMetric(id, drop.before, drop.group).catch(sayFailed);
-  });
-  const dragCategory = useDragOrder('category', (id, drop) => {
-    dropCategory(id, drop.before).catch(sayFailed);
-  });
+  const dragMetric = useDragOrder('metric', (id, drop) => dropMetric(id, drop.before, drop.group).catch(sayFailed));
+  const dragCategory = useDragOrder('category', (id, drop) => dropCategory(id, drop.before).catch(sayFailed));
   /** With a search some rows are out of view: nothing is put in order among the ones that are left. */
   const ordered = (cat: CategoryWithSlot) => !searching && !!cat.id;
   return (
@@ -142,6 +138,7 @@ function CategoryCard({ cat, metrics, handle, moves, rowOf }: CategoryCardProps)
   return (
     <section
       className="surface set-rows set-cat"
+      data-moves={'card-' + head}
       style={catVars(cat)}
       {...namedBy(head)}
       {...(cat.id

@@ -1191,22 +1191,22 @@ Movement shows where something came from or what just changed. It never delays t
 | --- | --- | --- |
 | Button pressed | Shrinks slightly | 120 ms |
 | Section or day changes | A short fade and slide | 220 ms |
-| Panel, list or sheet opens | Slides and grows from its place | 300 ms |
+| Panel, list or sheet opens | Slides and grows from its place. An open row and the Timeline’s form only slide, so nothing in them changes size under a press | 300 ms |
 | Card turns over in Stats | Turns in 3D round its vertical axis | 550 ms |
 | Ring fills | Length and colour change together | 900 ms |
 | Second ring, on reaching the ideal | Draws itself round the first | 900 ms |
 | First thing logged that day | The day’s circle closes and the flame grows once | 500 ms |
 | “All 9” of a card in Stats | The card widens and its neighbours make room | 300 ms |
-| A row dragged | It follows the finger or the mouse, and settles where it is dropped | 220 ms |
+| A row dragged | It follows the finger or the mouse, and settles where it is dropped. A line shows where it would land, with a dot on each side of the row, which covers the rest | 220 ms |
 | A row that goes, or comes back with Undo | It fades and its room closes, or opens | 220 ms |
 | A screen of Settings, a step of the creator | It slides in the way it was gone: forward from the right, back from the left | 220 ms |
 
 - The curve is `cubic-bezier(.22, .8, .3, 1)`: quick at first, soft at the end.
 - 3D is for movement only. A 3D bar or pie hides its value, so charts stay flat.
 - **It never takes a press.** Every control works from its first frame, a new press redirects what is moving, and what is leaving takes no press.
-- Only opacity, transforms and View Transitions move. Twenty quick presses on “+1” stay twenty.
+- Only opacity and transforms move, and the length of a ring. Twenty quick presses on “+1” stay twenty.
 - With “reduce motion” on, all of it is off and the card shows its back at once.
-- Browser tools are enough: CSS transitions and View Transitions, both already used in the app.
+- Browser tools are enough: CSS transitions and the browser’s own animations. Not View Transitions: what they move gets no press while they run (tried 28 Dec, S3b.13).
 
 ## Icons
 

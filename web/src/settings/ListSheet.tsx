@@ -6,6 +6,7 @@ import { useDragOrder } from '../components/useDragOrder';
 import { groupedDefs, listsOf, metricVars } from '../data';
 import { useFormSheet } from '../editor/useFormSheet';
 import { t } from '../i18n';
+import { drawMoving } from '../motion';
 import { Icon } from '../icons/Icon';
 import { MAX_NAME } from '../metrics/validate';
 import { Button } from '../parts/Button';
@@ -38,7 +39,7 @@ export function ListSheet({ id }: { id: string | null }) {
   const { saving, problem, clearProblem, close, save } = useFormSheet(typed);
   const setMetrics = (metrics: string[]) => {
     clearProblem();
-    setDraft((d) => ({ ...d, metrics }));
+    drawMoving(() => setDraft((d) => ({ ...d, metrics })));
   };
   const drag = useDragOrder('listed', (metric, drop) => setMetrics(put(draft.metrics, metric, drop.before)));
 
@@ -110,6 +111,7 @@ export function ListSheet({ id }: { id: string | null }) {
                 <li
                   key={metric}
                   data-metric={metric}
+                  data-moves={'listed-' + metric}
                   style={metricVars(d)}
                   {...(on ? { 'data-drag-row': 'listed', 'data-id': metric, 'data-group': 'all' } : {})}
                 >

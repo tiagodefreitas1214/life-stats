@@ -4,6 +4,16 @@
 // starts elsewhere says `test.use({ demoDays: null })`.
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
+/**
+ * The day the tests run on, whatever today is: a Saturday near the end of a month and of a year, so each of them has days
+ * behind it. On the computer's own day they would find something else each time (on a Monday, a week of one day).
+ * `E2E_DAY=2027-01-01` runs them on another one, to see how the app does there; first-days.spec.ts has its own clock.
+ */
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
+const TEST_DAY = env?.E2E_DAY ?? '2026-12-26';
+/** From the computer's clock to theirs, which starts in the morning and runs as fast. */
+const SHIFT = Date.parse(TEST_DAY + 'T09:00:00Z') - Date.now();
+
 export const test = base.extend<{ demoDays: number | null; page: Page }>({
   demoDays: [150, { option: true }],
   page: async ({ page, demoDays }, use) => {
@@ -12,6 +22,14 @@ export const test = base.extend<{ demoDays: number | null; page: Page }>({
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await page.context().addInitScript((shift) => {
+      const real = Date;
+      const now = () => real.now() + shift;
+      globalThis.Date = new Proxy(real, {
+        construct: (date, args, as) => Reflect.construct(date, args.length ? args : [now()], as) as Date,
+        get: (date, key) => (key === 'now' ? now : (Reflect.get(date, key) as unknown)),
+      });
+    }, SHIFT);
     if (demoDays) {
       await page.goto('/?demo-days=' + demoDays);
       await expect(page.locator('#tab-today')).toBeVisible({ timeout: 60_000 }); // the panels are drawn with it
@@ -107,19 +125,20 @@ export async function allRecords(page: Page, name: string): Promise<Locator> {
   return back;
 }
 
-/** A metric's row on the Log, by its name. */
+/** A metric's row on the Log, by its name; never the picture of one that has just gone (motion.ts). */
 export const row = (page: Page, name: string): Locator =>
-  page.locator('#metrics .metric').filter({
+  page.locator('#metrics .metric:not(.moving-away)').filter({
     has: page.locator('.name', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }),
   });
 
-/** Open a metric's row, if it isn't, by the button at its end: what answers it is drawn in it. */
+/** Open a metric's row, if it isn't, by the button at its end: what answers it is drawn in it, and has slid into place. */
 export async function openRow(page: Page, name: string): Promise<Locator> {
   const r = row(page, name);
   await expect(r).toBeVisible();
   const opener = r.locator('.answer [aria-expanded="false"]');
   if (await opener.count()) await opener.click();
   await expect(r).toHaveClass(/is-open/);
+  await r.locator('.metric-panel').evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)));
   return r;
 }
 
@@ -218,9 +237,23 @@ export async function emptyDay(page: Page): Promise<string> {
   return (await page.locator('#day-label').getAttribute('title')) ?? '';
 }
 
+/** Until nothing moves by itself any more: what is measured before that is on its way somewhere else. */
+export const settled = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.playState !== 'running' ||
+          a.timeline !== document.timeline ||
+          a.effect?.getComputedTiming().endTime === Infinity,
+      ),
+  );
+
 /** The day the page is on: it starts at 4:00, in the browser's own time zone (playwright.config.ts). */
-const pageToday = () => new Date(Date.now() - 4 * 3_600_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
-/** The day `n` days after the page's today, "2026-12-31": the same at any hour the tests run. */
+const pageToday = () =>
+  new Date(Date.now() + SHIFT - 4 * 3_600_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+/** The day `n` days after the page's today, "2026-12-31". */
 export const inDays = (n: number): string =>
   new Date(Date.parse(pageToday()) + n * 86_400_000).toISOString().slice(0, 10);
 export const daysAgo = (n: number): string => inDays(-n);

@@ -1,6 +1,6 @@
 // At the top of today's Log: the streak of days with something logged, with the days of this week, and, on a laptop,
 // how the goals are going, counted by state. They never warn and never blame (design.md, "The streak").
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { RING_SIGNS } from '../components/Ring';
 import { activeGroups, sameDayLogs, today } from '../data';
 import { t } from '../i18n';
@@ -8,6 +8,7 @@ import { UiIcon } from '../icons/UiIcon';
 import { pausedOn } from '../metrics/defs';
 import type { RingState } from '../metrics/ring';
 import { allPausedOn } from '../missing/days';
+import { lightUp } from '../motion';
 import { Card } from '../parts/surfaces';
 import { useStore } from '../useStore';
 import { fmtDate, weekdayAbbr, weekdayIndex } from '../util';
@@ -21,16 +22,28 @@ export function StreakCard() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the store's version stands for what it holds
   const streak = useMemo(() => loggingStreak(sameDayLogs(), now, allPausedOn), [version, now]);
   const [title, about] = wordsOf(streak);
+  const head = useRef<HTMLDivElement>(null);
+  const week = useRef<HTMLOListElement>(null);
+  const lit = streak.week.some(({ day, is }) => day === now && is === 'logged');
+  const was = useRef({ now, lit });
+  useEffect(() => {
+    if (lit && was.current.now === now && !was.current.lit)
+      lightUp(
+        week.current?.querySelector('[aria-current] .streak-dot') ?? null,
+        head.current?.firstElementChild ?? null,
+      );
+    was.current = { now, lit };
+  }, [now, lit]);
   return (
     <Card className="streak" aria-labelledby="streak-title">
-      <div className="streak-head">
+      <div className="streak-head" ref={head}>
         <UiIcon name="flame" className={streak.now ? 'is-lit' : undefined} />
         <div>
           <h2 id="streak-title">{title}</h2>
           <p className="hint">{about}</p>
         </div>
       </div>
-      <ol className="streak-week">
+      <ol className="streak-week" ref={week}>
         {streak.week.map(({ day, is }) => (
           <li key={day} data-day={is} aria-current={day === now ? 'date' : undefined}>
             <span className="streak-dot" aria-hidden="true">
