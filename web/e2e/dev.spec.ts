@@ -112,12 +112,14 @@ test('categories under the dev server: the focus comes back to the row after a s
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'New category' })).toBeFocused();
   // Two moves in a row, the second chosen before the first is saved: Job moves two places.
-  await job.evaluate((dots: HTMLElement) => {
+  await job.evaluate(async (dots: HTMLElement) => {
     const up = () =>
       [...document.querySelectorAll<HTMLElement>('.menu-items button')].find((b) => b.textContent === 'Move up')!;
     for (let i = 0; i < 2; i++) {
       dots.click();
+      await null; // React draws what a press changed as soon as the press is over
       up().click();
+      await null;
     }
   });
   await expect(page.locator('#setting-metrics .set-catname h3')).toHaveText([

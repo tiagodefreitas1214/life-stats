@@ -2,17 +2,11 @@
 // until), then the card greyed with "Paused until" and Resume, at 390 px with nothing sideways; a category from its
 // head; everything from Settings → Metrics, resumed from the Log. Each is said in a message with Undo.
 import type { Page } from '@playwright/test';
-import { categoryMenu, expect, openScreen, openTab, openView, test } from './fixtures';
+import { categoryMenu, expect, inDays, openScreen, openTab, openView, test } from './fixtures';
 
 const card = (page: Page, name: string) =>
   page.locator('.metric').filter({ has: page.getByText(name, { exact: true }) });
 const notice = (page: Page) => page.locator('.noticebar');
-/** A day `n` days from today, as a date input takes it. */
-const inDays = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
-};
 
 test('a card paused from its menu with the keyboard: greyed, "Paused until"; Resume, then Undo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

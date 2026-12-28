@@ -6,6 +6,7 @@ import {
   answer,
   dayMenu,
   expect,
+  daysAgo,
   finger,
   finish,
   loaded,
@@ -96,7 +97,7 @@ test("moving to another day and back keeps both days' values", async ({ page }) 
 
 test('deleting a day empties it', async ({ page }) => {
   await openView(page, 'today');
-  const day = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
+  const day = daysAgo(20);
   await pickDay(page, day);
   await expect(page.locator('#day-eyebrow')).toHaveText(/days ago$/);
   await addCoffee(page, 1); // so the day surely holds something

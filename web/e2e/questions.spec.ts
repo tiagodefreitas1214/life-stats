@@ -7,6 +7,7 @@ import {
   dayMenu,
   expect,
   finish,
+  inDays,
   loaded,
   numberIn,
   openView,
@@ -44,10 +45,7 @@ async function answerInVain(page: Page) {
 }
 /** The next morning at 5:00, seen as the person comes back to the page. */
 async function nextMorning(page: Page) {
-  const at = new Date();
-  at.setDate(at.getDate() + 1);
-  at.setHours(5, 0, 0, 0);
-  await page.clock.setFixedTime(at);
+  await page.clock.setFixedTime(new Date(inDays(1) + 'T05:00'));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 }
 

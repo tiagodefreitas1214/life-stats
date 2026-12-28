@@ -218,8 +218,12 @@ export async function emptyDay(page: Page): Promise<string> {
   return (await page.locator('#day-label').getAttribute('title')) ?? '';
 }
 
-/** The day `n` days before now, as a date input takes it. */
-export const daysAgo = (n: number): string => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+/** The day the page is on: it starts at 4:00, in the browser's own time zone (playwright.config.ts). */
+const pageToday = () => new Date(Date.now() - 4 * 3_600_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+/** The day `n` days after the page's today, "2026-12-31": the same at any hour the tests run. */
+export const inDays = (n: number): string =>
+  new Date(Date.parse(pageToday()) + n * 86_400_000).toISOString().slice(0, 10);
+export const daysAgo = (n: number): string => inDays(-n);
 
 /** One finger on the screen, through the browser's own touch input (it makes the pointer events, as a phone's). */
 export async function finger(page: Page) {

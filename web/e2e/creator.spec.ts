@@ -6,6 +6,7 @@
 import type { Locator, Page } from '@playwright/test';
 import {
   expect,
+  daysAgo,
   numberIn,
   openRow,
   inPart,
@@ -250,13 +251,6 @@ test('Escape with nothing typed closes at once', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
 });
-
-/** A day `n` days before today, as the page's date input takes it. */
-function daysAgo(n: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
-}
 
 test('a rating’s range changed from a past day: what changes is said before saving, and the Log uses it', async ({
   page,
