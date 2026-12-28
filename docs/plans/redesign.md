@@ -1401,6 +1401,9 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **A category that folds or opens** has no movement: the table doesn't have it.
 - **Found on the way:** the way back of a screen of Settings and another section, pressed one right after the other, could leave
   Forward leading nowhere. The slide of before hid it. The address now waits until the browser has gone back.
+- **A section pressed while the page still loads stays open.** The address of before took its place once the data came: Settings,
+  pressed then, opened on the screen a reload had left.
+- **The page is drawn once as it starts,** when all of its data is there. Drawn after each piece, it opened 11 to 14% slower.
 - **The older buttons are gone:** the demo's line and the message at the foot have the app's own, 44 px high.
 
 ## To check by hand, session 3b

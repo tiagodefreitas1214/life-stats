@@ -78,6 +78,7 @@ export function App({ repo }: { repo: Repository }) {
   const [problem, setProblem] = useState('');
   const wide = useWide();
   const openNow = useRef<View>('today'); // for saveHash, which views call between renders
+  const pressed = useRef<View | null>(null); // the section pressed while the data still loads
 
   /** Keep the open tab, and where it is, in the address, so a reload comes back to the same place. */
   const saveHash = useCallback(() => {
@@ -149,7 +150,7 @@ export function App({ repo }: { repo: Repository }) {
       if (asksToFill(location.hash)) setFillOpen(true);
       startStatsPlace(at);
       startCorr(at);
-      startSettings(at);
+      if (pressed.current === null) startSettings(at);
       setDayUi({
         ask,
         present: (apply, way) => {
@@ -163,13 +164,16 @@ export function App({ repo }: { repo: Repository }) {
       followTheDay();
       followTheHistory(() => openNow.current, showView, saveHash);
       loadDay(today());
-      if (at.view !== 'today') void showView(at.view, { animate: false });
-      else saveHash(); // a tab opened while the data loaded goes in the address now, as it couldn't before
+      // A section pressed while the data loaded wins over the address, which takes it now, as it couldn't before.
+      const view = pressed.current ?? at.view;
+      if (view !== openNow.current) void showView(view, { animate: false });
+      else saveHash();
     })();
   }, [repo, showView, saveHash]);
 
   /** A section's button; Settings' own, pressed on one of its screens, goes back to its first page. */
   const openSection = (view: View) => {
+    if (!DEFS) pressed.current = view;
     if (view === 'settings' && open === view && !isAsking() && closeScreen()) return;
     void showView(view);
   };

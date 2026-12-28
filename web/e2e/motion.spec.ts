@@ -15,6 +15,7 @@ import {
   range,
   row,
   selectedTab,
+  settled,
   statCard,
   test,
   turnCard,
@@ -126,6 +127,7 @@ test.describe('a press in the middle of a movement', () => {
     const card = statCard(page, 'Sleep');
     const back = await turnCard(page, 'Sleep');
     const all = back.locator('.sc-actions [aria-expanded]');
+    await settled(page); // the turn, which is a style's and isn't slowed
     await press(page, all);
     await expect(all).toHaveAttribute('aria-expanded', 'true');
     await inTheMiddle(page);
