@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import { Icon } from '../icons/Icon';
 import type { MetricDef } from '../metrics/defs';
 import { Button } from '../parts/Button';
+import { Empty } from '../parts/surfaces';
 import { useStore } from '../useStore';
 import { shortDate } from '../util';
 import { pausedNow } from './held';
@@ -14,17 +15,22 @@ import { pausedNow } from './held';
 export function Paused() {
   useStore();
   const paused = pausedNow();
+  if (!paused.length)
+    return (
+      <>
+        <Empty icon="circle-pause" actions={<PauseEverything />}>
+          {t('settings.paused.none')}
+        </Empty>
+        <p className="hint">{t('settings.paused.help')}</p>
+      </>
+    );
   return (
     <>
-      {paused.length ? (
-        <ul className="surface set-rows" id="setting-paused">
-          {paused.map((d) => (
-            <PausedRow key={d.metric.id} def={d} />
-          ))}
-        </ul>
-      ) : (
-        <p className="set-none">{t('settings.paused.none')}</p>
-      )}
+      <ul className="surface set-rows" id="setting-paused">
+        {paused.map((d) => (
+          <PausedRow key={d.metric.id} def={d} />
+        ))}
+      </ul>
       <div>
         <PauseEverything />
       </div>

@@ -32,9 +32,9 @@ export function DayHead({ day, now, list, wide }: DayHeadProps) {
   const past = !!day && !!now && day < now;
   return (
     <div className="dayhead">
-      <div className="dayhead-words">
+      <div className="dayhead-words" data-about="">
         {/* Where the focus goes when a day opens from the days to fill in. */}
-        <h2 id="day-eyebrow" tabIndex={-1}>
+        <h2 id="day-eyebrow" tabIndex={-1} data-name="">
           {day && now ? dayEyebrow(day, now) : t('log.today')}
         </h2>
         <p className="hint">

@@ -417,19 +417,6 @@ for (const width of [1280, 390, 360]) {
   });
 }
 
-test('on a phone, the menu of the last row opens where the bar at the bottom doesn’t cover it', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openView(page, 'today');
-  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-  const last = page.locator('#metrics .metric').last();
-  await last.locator('button.namebtn').click();
-  const box = (await last.locator('.menu-items').boundingBox())!;
-  const bar = (await page.getByRole('tablist').boundingBox())!;
-  expect(box.y).toBeGreaterThan(0);
-  expect(box.y + box.height).toBeLessThan(bar.y);
-  await last.getByRole('button', { name: 'Delete…' }).click({ trial: true, timeout: 5000 });
-});
-
 /** Where everything in an open bar's row is, measured in one go to the tenth of a pixel, and its number. */
 const barRow = (r: Locator) =>
   r.evaluate((el) => {

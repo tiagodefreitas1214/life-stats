@@ -106,6 +106,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 What the review of 3b found:
 
 - [x] **S3b.15** A press keeps its button while the page moves
+- [x] **S3b.16** A menu is always seen whole, and the same card for the four empty screens of Settings
 
 A screen may keep its old look between two steps. Nothing that works stops working on `main` without a line under
 “Bridges” with the step that brings it back.
@@ -1160,7 +1161,8 @@ What the plan round of 27 December settled, beside what is in `design.md`:
   everyone reaches it, but not with a finger: there you close the row or unfold the category first.
 - **A choice from an open row's menu closes the row first,** as pressing anything else does. What you had typed isn't stored,
   and the message offers “Recover”.
-- **A menu opened upwards** is over the row, not over its name. In a small window it scrolls inside.
+- **A menu opened upwards** is over the row, not over its name. In a small window it scrolled inside, which was wrong:
+  S3b.16 changed it.
 - **“Delete…” has its three dots** also when nothing is logged, where it deletes at once with Undo, as before.
 - **A category's menu counts its metrics in use,** also when a list hides some of them.
 - **“New metric here” in “Other”** makes a metric with no category, a template's too.
@@ -1435,10 +1437,44 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **The test** holds what moves from the look to the press. Two new ones, which fail without the fix: a press held while the
   button moves away, and two presses in the same place.
 
+**S3b.16, menus seen whole, and four empty screens**
+
+- **Under, over, or beside.** The rule is in `design.md`, “Menus”. Under and over it keeps clear of the bars, as before.
+  Beside the name it does too, and goes over the bar at the top only in a window too low for both.
+- **Beside, it keeps off the line under the name too,** where there is room. It can cover the row's own button and the rows
+  around it: its title says whose it is.
+- **A name with no room beside it,** in a low window under about 750 px wide, is covered: the menu is whole all the same.
+- **If the page scrolls with a menu open,** the menu finds its place again and stays whole. Before, it went with its row.
+- **“On a phone” is up to 640 px wide,** as for the calendar. A phone on its side has the menu beside the name; its window is
+  lower than most menus, so there it scrolls, with the last choice in view cut in half.
+- **In the sheet the focus starts on the title,** so Enter pressed twice doesn't choose the first thing.
+- **Archived and Deleted have no button in their card:** what fills them is done from a metric's menu, and their line says so.
+  Paused has “Pause everything…”.
+- **A menu opened right after archiving something stays open.** The message with “Undo” comes once the save ends, and took the
+  focus from it, which closed it. Now it leaves the focus where the user has gone: in an open menu or in a box to type in.
+- **Every menu is tested** (`e2e/menus-whole.spec.ts`): the Log's, Timeline's and Settings', by the name and by the “⋯”, with its
+  row at the top, in the middle and at the bottom, in the six windows of the review. And ten thousand made-up rows, in
+  windows of every size (`menuPlace.test.ts`).
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
 first in the message at the end.
+
+**What the review found (S3b.15 and S3b.16)**
+
+1. On the Log of the demo, put Sleep in the middle of the window and press its name: the whole menu is beside it, with
+   “Delete…” in view. Do the same with a row at the top and one at the bottom: the menu is under it, then over it. Try the
+   “⋯” too.
+2. In Settings → Metrics and categories, press the “⋯” of a metric in the middle: the same. Then the “⋯” of a category, of an
+   event in Timeline, and of the day.
+3. Make the window very low, about 300 px: the last choice in view is cut in half. Move the wheel over the menu: the rest
+   comes.
+4. On a phone, or in a narrow window: press a name. The menu comes from the bottom, whole, with the same title. Press
+   beside it: it closes, and nothing under it is pressed.
+5. In Settings, open “Lists”, “Paused”, “Archived” and “Deleted” with nothing in them: the same card, each with its icon.
+6. In Stats, turn a card at the right and press “All 9” twice, as fast as you can, without moving the mouse: it opens and
+   closes, and no neighbour turns or opens.
 
 **The creator: the frame, Name and Answer (S3b.7)**
 
@@ -1493,7 +1529,7 @@ first in the message at the end.
 1. Your own case. Press “Start my own” and make one metric. On the Log, press the name of its category: the menu says
    “Category · 1 metric” and has six choices. Press outside, and at once the name of the metric: its whole menu opens.
 2. On the demo, move the mouse over a metric: “⋯” shows before its button, and nothing moves. Press it, then press the name
-   of the next metric. Do the same with the last metric of the page, whose menu opens upwards.
+   of the next metric. Do the same with the last metric of the page, whose menu opens over it or beside it.
 3. Open a row with “+ Add”. Its name closes it now, and “⋯” opens its menu.
 4. In a category's menu: “New metric here”, and choose a template of another kind. In Save, its category is the one you came
    from. Then “Change name and colour”, and “Put its metrics in order”.
@@ -1596,8 +1632,7 @@ first in the message at the end.
 2. Press “+1” on Coffee twenty times, fast: it says 20 more, and nothing blinks. Its ring moves to its new length.
 3. On a day with nothing logged yet, today, log one thing: the day's circle closes and the flame grows once.
 4. Archive Water: it fades, and the rows under it go up. Press “Undo”: it comes back and they make room.
-5. In Stats, turn a card at the right and press “All 9” twice, as fast as you can, without moving the mouse: it opens and
-   closes, and no neighbour turns or opens (S3b.15). Then press it once, and “See less” where it is now.
+5. In Stats, turn a card and press “All 9”: it widens and its neighbours move. Press “See less”: it goes back.
 6. In Settings, press two palettes, one right after the other: the second one stays. Open a screen and go back: it slides from
    the right, then from the left. The creator's steps do the same.
 7. In “Metrics and categories”, drag a row slowly: it is under the pointer, and the dots at its sides say where it lands. Let it

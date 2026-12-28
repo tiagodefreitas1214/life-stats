@@ -9,6 +9,7 @@ import { Icon } from '../icons/Icon';
 import type { MetricDef } from '../metrics/defs';
 import type { CategoryRow as CategoryRowData } from '../model/types';
 import { Menu } from '../parts/Menu';
+import { Empty } from '../parts/surfaces';
 import { useStore } from '../useStore';
 import { focusRow } from './focusRow';
 import { loggedText } from './held';
@@ -19,7 +20,7 @@ export function ArchivedMetrics() {
   const archived = DEFS ? DEFS.metrics.filter(isArchived) : [];
   const shelved = archivedCategories();
   const loose = archived.filter((d) => !shelved.some((c) => c.id === d.metric.category_id));
-  if (!archived.length && !shelved.length) return <p className="set-none">{t('settings.archived.none')}</p>;
+  if (!archived.length && !shelved.length) return <Empty icon="archive">{t('settings.archived.none')}</Empty>;
   return (
     <>
       <div className="set-cats" id="setting-archived">

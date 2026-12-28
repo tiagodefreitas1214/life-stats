@@ -7,6 +7,7 @@ import { categoryOfId, catVars, DEFS, metricVars } from '../data';
 import { changeCategoryNow, changeNow } from '../editor/lifecycle';
 import { t } from '../i18n';
 import { Icon } from '../icons/Icon';
+import { Empty } from '../parts/surfaces';
 import type { DeletedCategory, DeletedMetric } from '../repository/types';
 import { useStore } from '../useStore';
 import { localDayOf } from '../util';
@@ -26,7 +27,7 @@ export function DeletedMetrics() {
   useStore();
   const deleted = DEFS?.deleted ?? [];
   const categories = DEFS?.deletedCategories ?? [];
-  if (!deleted.length && !categories.length) return <p className="set-none">{t('settings.deleted.none')}</p>;
+  if (!deleted.length && !categories.length) return <Empty icon="trash">{t('settings.deleted.none')}</Empty>;
   const withACategory = new Set(categories.flatMap((c) => c.metrics));
   const alone = deleted.filter((d) => !withACategory.has(d.def.metric.id));
   return (

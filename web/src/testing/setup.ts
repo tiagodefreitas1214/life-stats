@@ -4,6 +4,9 @@
 // question left open is closed. Each test sets up the store it needs (seedStore in fixtures.ts); each file has its own modules, so its own store.
 import { afterEach, vi } from 'vitest';
 
+// jsdom lays nothing out: each element's box is empty there, and what is written has none at all.
+if (typeof Range !== 'undefined') Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+
 afterEach(async () => {
   vi.useRealTimers();
   if (typeof document !== 'undefined') (await import('@testing-library/react')).cleanup();

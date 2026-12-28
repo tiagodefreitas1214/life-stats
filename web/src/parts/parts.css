@@ -902,6 +902,9 @@ p.field-problem {
   margin: 0;
   text-wrap: balance;
 }
+.nothingyet-actions:empty {
+  display: none;
+}
 .nothingyet-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1001,9 +1004,10 @@ p.field-problem {
   display: inline-flex;
   flex: none;
 }
-/* Where it goes, and how tall it may be, is worked out as it opens (Menu.tsx). */
+/* Over everything. Where it goes, and how tall it may be, is worked out as it opens (Menu.tsx). */
 .menu-items {
-  position: absolute;
+  position: fixed;
+  inset: 0 auto auto 0;
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -1011,16 +1015,41 @@ p.field-problem {
   min-width: 220px;
   max-width: min(340px, calc(100vw - 16px));
   overflow-y: auto;
+  margin: 0;
   padding: 6px;
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--card);
+  color: var(--text);
   box-shadow: var(--shadow-raised);
   transform-origin: top;
   animation: menu-open 0.3s var(--ease);
 }
-.menu-items[data-up] {
+.menu-items[data-side='over'] {
   transform-origin: bottom;
+}
+.menu-items[data-side='beside'] {
+  transform-origin: center;
+}
+/* On a phone the sheet around it is what opens. What is cut is cut by the window's edge: the room at the end scrolls too. */
+.sheet.is-bare:has(.menu-items) {
+  padding-bottom: 0;
+}
+.sheet .menu-items {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  width: auto;
+  max-width: none;
+  padding: 0 0 max(16px, env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+.sheet .menu-title {
+  margin-inline: 0;
+  outline: none;
 }
 /* Whose it is, over a line, and its choices under it. */
 .menu-title {

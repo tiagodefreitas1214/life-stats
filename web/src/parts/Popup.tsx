@@ -27,7 +27,7 @@ export function Popup(props: PopupProps) {
 }
 
 /** A browser without popovers draws it over what is around it, in its place. */
-const TOP_LAYER = typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function';
+export const TOP_LAYER = typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function';
 
 function Beside({ opener, label, onClose, children }: PopupProps) {
   const panel = useRef<HTMLDivElement>(null);

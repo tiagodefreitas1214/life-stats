@@ -23,8 +23,10 @@ export function Row({ handle, mark, name, line, own, children, ...li }: RowProps
     <li className="set-row" data-moves={li.id} {...li}>
       {handle ? <DragHandle props={handle} /> : null}
       {mark}
-      <div className="set-words">
-        <b data-user-text>{name}</b>
+      <div className="set-words" data-about="">
+        <b data-user-text data-name="">
+          {name}
+        </b>
         {line ? <span data-user-text={own || undefined}>{line}</span> : null}
       </div>
       <div className="set-ends">{children}</div>
@@ -53,9 +55,9 @@ export function CardHead({ id, mark, handle, name, own, count, line, children }:
     <div className="set-row set-cathead" id={id}>
       {handle ? <DragHandle props={handle} /> : null}
       {mark}
-      <div className="set-words">
+      <div className="set-words" data-about="">
         <span className="set-catname">
-          <h3 id={id + '-name'} data-user-text={own || undefined}>
+          <h3 id={id + '-name'} data-user-text={own || undefined} data-name="">
             {name}
           </h3>
           {count === undefined ? null : <span>{count}</span>}

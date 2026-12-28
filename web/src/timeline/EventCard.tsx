@@ -46,12 +46,12 @@ export function EventCard({ ev, onEdit, onStats, onDelete }: { ev: TimelineEvent
       </div>
       <div className="ev-body">
         {ev.title ? (
-          <h4 className="ev-title" data-user-text>
+          <h4 className="ev-title" data-user-text data-about="">
             {ev.title}
           </h4>
         ) : null}
         {ev.text ? (
-          <p className="ev-text" data-user-text>
+          <p className="ev-text" data-user-text data-about={ev.title ? undefined : ''}>
             {ev.text}
           </p>
         ) : null}

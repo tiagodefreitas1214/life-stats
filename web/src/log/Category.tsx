@@ -30,7 +30,7 @@ export function Category({ cat, count: { done, total }, folded, onFold, children
   }, [folded]);
 
   const name = (
-    <h2 data-user-text={cat.own || undefined}>
+    <h2 data-user-text={cat.own || undefined} data-name="">
       <CatDot />
       {cat.label}
     </h2>

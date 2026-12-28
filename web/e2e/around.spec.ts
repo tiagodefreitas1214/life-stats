@@ -2,7 +2,7 @@
 // category that folds, one column or two, the calendar with the keyboard, and nothing sideways at 360 px. The days to
 // fill in are in skip.spec.ts, the lists in lists.spec.ts.
 import type { Page } from '@playwright/test';
-import { categoryMenu, choose, dayMenu, daysAgo, expect, openRow, openView, pickDay, row, test } from './fixtures';
+import { choose, daysAgo, expect, openRow, openView, pickDay, row, test } from './fixtures';
 
 const streak = (page: Page) => page.locator('.streak h2');
 /** How long it says it is: "1 day in a row", or no number at all while it is 0. The demo's depends on today's date. */
@@ -90,16 +90,6 @@ test('one column on a phone, two even ones on a laptop, where the saving is said
   expect(new Set(await places()).size).toBe(1);
   await expect(page.locator('.weekcard')).toHaveCount(0);
   await expect(page.locator('.logfoot #savestate')).toHaveCount(1);
-});
-
-test('on a phone of 360 px the menus of the day and of a category open inside the window', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await openView(page, 'today');
-  for (const open of [() => dayMenu(page), () => categoryMenu(page, 'Mood')]) {
-    const box = (await (await open()).locator('.menu-items').boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(360);
-  }
 });
 
 test('the calendar with the keyboard: it opens on the day that is open, the arrows move it, and Enter opens that one', async ({
