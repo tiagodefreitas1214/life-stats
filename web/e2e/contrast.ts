@@ -31,18 +31,24 @@ interface Drawn {
 const drawnIn = (root: Locator) =>
   root.evaluate((el): Drawn[] => {
     const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const read = new Map<string, number[]>();
     const rgba = (color: string) => {
+      const known = read.get(color);
+      if (known) return known;
       ctx.clearRect(0, 0, 1, 1);
       ctx.fillStyle = color;
       ctx.fillRect(0, 0, 1, 1);
-      return [...ctx.getImageData(0, 0, 1, 1).data];
+      const found = [...ctx.getImageData(0, 0, 1, 1).data];
+      read.set(color, found);
+      return found;
     };
     const COLOR = /(?:rgba?|color|oklab|oklch)\([^()]*\)/g;
     const surface = (from: Element): number[][] => {
       for (let n: Element | null = from; n; n = n.parentElement) {
         const style = getComputedStyle(n);
-        const stops = style.backgroundImage.match(COLOR) ?? [];
-        const own = (stops.length ? stops : [style.backgroundColor]).map(rgba).filter((c) => c[3] === 255);
+        const solid = (colors: string[]) => colors.map(rgba).filter((c) => c[3] === 255);
+        const stops = solid(style.backgroundImage.match(COLOR) ?? []); // a glow you see through isn't the surface
+        const own = stops.length ? stops : solid([style.backgroundColor]);
         if (own.length) return own.map((c) => c.slice(0, 3));
       }
       return [[255, 255, 255]];
@@ -67,7 +73,7 @@ const drawnIn = (root: Locator) =>
       out.push({
         what: name + (at ? ' (' + at + ')' : ''),
         icon,
-        ink: lit(rgba(getComputedStyle(n).color)),
+        ink: lit(rgba(getComputedStyle(n)[!icon && n instanceof SVGElement ? 'fill' : 'color'])),
         under: surface(n).map(lit),
       });
     }

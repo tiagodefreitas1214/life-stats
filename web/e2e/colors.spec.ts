@@ -122,9 +122,9 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   // goal, below it and past its ideal. The goal's line has no edge, over the shape at its darkest.
   all([v('main'), v('tone-low'), v('ideal')], [v('card')], GRAPHIC);
   all([v('text')], [mix(v('main'), 46, v('card'))], GRAPHIC);
-  // Two metrics compared, on the chart's card: the second one's line, and its words.
+  // Two metrics compared, on the chart's card: the second one's line, and its words, in the example of the "i" too.
   all([v('compared')], [v('card')], GRAPHIC);
-  all([v('compared-words')], [v('card')], TEXT);
+  all([v('compared-words')], [v('card'), v('box-sum')], TEXT);
   return out;
 }
 

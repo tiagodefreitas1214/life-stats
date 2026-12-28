@@ -249,6 +249,7 @@
   --second: #00806a;
   --ideal: #007f86;
   --compared: #00806a;
+  --compared-words: #007b66;
   --chosen: color-mix(in srgb, var(--main) 18%, var(--card)); /* black: a little less of it, or amber fades on it */
   --pill: #baf1e1;
   --pill-add: #4ed4b6;

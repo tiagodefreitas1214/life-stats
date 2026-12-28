@@ -1,7 +1,8 @@
 # Life Stats: the redesign in one document
 
-The design of the Redesign phase, 24 December 2026, with the last decisions of that night. This file is the one to build
-from; what is built and what isn't is in [`docs/plans/redesign.md`](../plans/redesign.md).
+The design of the Redesign phase, begun on 24 December 2026 and built whole by 28 December. This file says what every
+screen looks like and why, so it is the one to read before changing one; the steps, what was decided on the way and what
+the user has to check by hand are in [`docs/plans/redesign.md`](../plans/redesign.md).
 
 - **The engineering plan, the sketches and the icon list** it names are private documents. Everything needed is in this file and in `design/`.
 - **Pictures** are in `design/`. The ones of today's app aren't copied: open it on the demo.
@@ -12,9 +13,9 @@ from; what is built and what isn't is in [`docs/plans/redesign.md`](../plans/red
 - **Every number, name, unit and goal in a picture is an example.** The user chooses all of them.
 - **The text wins over any picture or sketch.** Some were drawn before the last decisions: the old green of Green & amber, the bar with Goals, bars over time, dots on a line, stairs for levels, “Days you opened Life Stats”.
 
-Life Stats gets one calm look with four palettes: the app opens on the Log, every goal shows as a ring, and records sit behind each metric’s card in Stats. This is the one document to read before building the Redesign phase. It joins the design of 23 December, the 43 frames of the first sketch, the working sketch of Stats, the icon list and the screens of the app as it is today.
+Life Stats gets one calm look with four palettes: the app opens on the Log, every goal shows as a ring, and records sit behind each metric’s card in Stats. It joins the design of 23 December, the 43 frames of the first sketch, the working sketch of Stats, the icon list, the screens of the app before the redesign, and the drawings of the three sessions that built it.
 
-**Status:** the base is approved, and [ADR 0020](../adr/0020-one-look-four-palettes.md) replaces the part of ADR 0003 that kept the three styles, the palettes and the accents. The rest is drawn step by step, each part just before it is built.
+**Status:** the base is approved, and [ADR 0020](../adr/0020-one-look-four-palettes.md) replaces the part of ADR 0003 that kept the three styles, the palettes and the accents. Everything the Redesign covers is drawn and built, and waits for Tiago’s check by hand. Later phases draw their own parts, just before they are built.
 
 - **Goal:** the app is understood without thinking, and logging a day takes less effort than today.
 - **Function first:** the engineering plan says how each part works, and the design only shows it better. No drawing changes a rule; if a drawing needs one, the plan changes first.
@@ -24,44 +25,37 @@ Life Stats gets one calm look with four palettes: the app opens on the Log, ever
 - **Honest:** a chart never draws something that wasn’t logged, and a missed goal is never shown as a personal failure.
 - **The same everywhere:** phone and laptop use the same parts. Only the number of columns changes.
 
-**If two sources disagree:** the decisions below win over the rest of this document, this document wins over the sketch, and the repository is right about what exists today. The engineering plan stays the place for phases, steps and rules.
+**If two sources disagree:** the decisions below win over the rest of this document, this document wins over the sketch, and the repository is right about what exists. The engineering plan stays the place for phases, steps and rules.
 
-## Start here, if you are the chat that builds it
+## Start here, if you are the chat that changes a screen
 
-Phase 5 was closed on 24 December 2026, so the Redesign can start. It is almost a complete change of look, and no change of rules: what the app does today stays, except what “Deleted” lists.
+It was almost a complete change of look, and no change of rules: what the app did before stays, except what “Deleted” lists.
 
 | Open | What it is for |
 | --- | --- |
-| Engineering plan | The phase “Redesign”, its steps R.1 to R.8, and every rule. The plan decides how a part works |
-| Working sketch of Stats | Every button works, on a laptop and on a phone. Its numbers for colours, shadows, sizes and times are the ones to copy |
-| First sketch, 43 frames | Every other section, as drawings without logic. Where it disagrees with this document, this document wins |
-| Icon list and the 65 metric icons | Pictures of each icon with its name |
-| [The repository](https://github.com/tiagodefreitas1214/life-stats) | What exists today. `npm run dev` in `web/` opens it on the demo |
+| Engineering plan | Every rule, and the phases to come. The plan decides how a part works |
+| `docs/plans/redesign.md` | What each step built, what was decided on the way, the app’s own numbers, and the safety lists |
+| Working sketch of Stats | Its numbers for colours, shadows, sizes and times are the ones that were copied |
+| First sketch, 43 frames | The first drawings of every section. Where it disagrees with this document, this document wins |
+| [The repository](https://github.com/tiagodefreitas1214/life-stats) | What exists. `npm run dev` in `web/` opens it on the demo, and `/parts.html` there shows every part in every state and look |
 
 **Where each part stands**
 
 | Part | State |
 | --- | --- |
-| Colours, type, shape, shadows, the ring, icons, movement | Decided, with their numbers here |
-| Stats | Designed, and working in the sketch. The kinds of metric the sketch lacks have a first drawing below |
-| Log, Timeline, Settings, creator, History, delete, welcome | Drawn in the first sketch, before the new shadows and the category colours. Each needs a pass with the new look, and the states listed under “What today’s app does and the new design doesn’t show yet” |
+| Colours, type, shape, shadows, the ring, icons, movement | Built, with their numbers here |
+| Log, Stats and Records, Timeline, Settings, creator, History, delete, pause, welcome | Built |
 | Profile, year goals, quitting, the new charts, the game | Not now. Each is made first and designed in its own phase |
 
 **How to work**
 
 1. **Function first.** Before drawing or asking, look up how the part works in the plan and in the code. The design only shows it better.
 2. **Step by step, never everything at once.** One step of the plan, shown to Tiago, then the next.
-3. **For each screen:** open today’s version, put it beside its drawing, list what the drawing lacks, draw that, and only then build it.
+3. **For each screen:** open it as it is, put it beside its drawing, list what the drawing lacks, draw that, and only then build it.
 4. **Show it before moving on,** in light and dark, on a phone and on a laptop, in the four palettes.
 5. **Ask everything at once,** with a proposal for each question, and only what the plan doesn’t answer.
 6. **The rules of `CLAUDE.md` hold:** a short plan and Tiago’s OK before code, tests in every pull request, an ADR for each big decision, and never his real data. Use the demo.
 7. **Language:** Tiago writes in Spanish and gets his answers in Spanish. Documents, code and commits are in English.
-
-**The first three things to do**
-
-1. Read this document whole, then the plan’s Redesign phase, then try the working sketch.
-2. Go through “Open questions” and settle the ones that touch the base: colours, parts and data.
-3. Close R.1: copy this text to `docs/specs/design.md`, write the ADR, and start R.2 with the colours.
 
 **What the working sketch doesn’t do**
 
@@ -143,15 +137,15 @@ The rows of 24 December replace what the earlier design or the sketch says.
 | Settings | A short first page, and each long list on a screen of its own, with an address | 27 Dec |
 | The system’s questions | Gone: the app asks with its own | 27 Dec |
 
-## When to build it, and what waits
+## Why it came first, and what waits
 
-**Recommendation: start as soon as Phase 5 is closed, and don’t wait for the other features.** Build the base once, then design each new feature in its own phase with the same parts.
+**Decided 24 December: the Redesign came right after Phase 5, before the other features.** The base was built once, so each new feature is designed in its own phase with the same parts.
 
-- **Waiting costs double.** Year goals, quitting, the new charts and the game would each be built in today’s look and then redrawn. Today’s look also means 21 combinations to test, against 8 in the new one.
-- **Designing everything now would be guessing.** Quitting, the new charts and the game have no detailed design yet. The three frames drawn for them only prove that the parts are enough.
+- **Waiting would have cost double.** Year goals, quitting, the new charts and the game would each have been built in the old look and then redrawn.
+- **Designing everything at once would have been guessing.** Quitting, the new charts and the game have no detailed design yet. The three frames drawn for them only prove that the parts are enough.
 - **The risk is a part that doesn’t fit a later screen.** That is why each part is made once, in one place, so a later phase can change it everywhere at the same time.
 
-| Now, in the Redesign phase | Later, designed first in its own phase |
+| Built in the Redesign phase | Later, designed first in its own phase |
 | --- | --- |
 | Colours, type, shape and every shared part | Year goals: the goals side of Timeline, and its form |
 | The bar: Log, Stats, Timeline and Settings, with a place kept for Profile | Phase 6: quitting, with its live counter, milestones and money saved |
@@ -164,15 +158,15 @@ The rows of 24 December replace what the earlier design or the sketch says.
 
 Sketch: first ideas for later phases (quitting, year in pixels, level). They are not part of the Redesign.
 
-Stats is the one section to leave open on purpose. The Redesign gives it its frame and what it already shows, and Phase 7 adds the new charts.
+Stats is the one section left open on purpose. The Redesign gave it its frame and what it already showed, and Phase 7 adds the new charts.
 
-## The app today, screen by screen
+## The app before the redesign, screen by screen
 
-Today the app has six tabs: Log, Stats, Records, Timeline, Missing data and Settings. It works, but it is long: at a phone width of 390 px the Log was about 6 screens long, and Stats, Records and Settings about 10 each (demo, 23 December).
+What the redesign started from. The app had six tabs: Log, Stats, Records, Timeline, Missing data and Settings. It worked, but it was long: at a phone width of 390 px the Log was about 6 screens long, and Stats, Records and Settings about 10 each (demo, 23 December).
 
-**The look:** green graph paper behind everything, IBM Plex for text, a serif for big numbers, sharp corners, and a coloured line on top of each card. It is one of three styles, with seven palettes and nine accents. The pictures show Field Notes, the style the app was in when they were taken.
+**The look:** green graph paper behind everything, IBM Plex for text, a serif for big numbers, sharp corners, and a coloured line on top of each card. It was one of three styles, with seven palettes and nine accents.
 
-| Screen | What it shows | What the redesign changes |
+| Screen | What it showed | What the redesign changed |
 | --- | --- | --- |
 | Welcome | The language, 16 templates in 4 groups, “Create your own”, the demo, and importing a copy | The same ways in, with less text |
 | Log | The day with arrows and a date, chips to jump to a category, then a card per metric, three across | Rows instead of cards. The control is closed until pressed, instead of always in view |
@@ -1370,7 +1364,7 @@ The app’s own logo (a line of days rising to today’s dot) is not from Lucide
 
 ## Everything the app has today, and where it goes
 
-This is the safety list: a feature may only disappear if it is under “Deleted”. **Drawn** means the sketch shows it. **To draw** means it stays and still needs a picture.
+This is the safety list: a feature may only disappear if it is under “Deleted”. **Built** names the step that built it; the same list, feature by feature and ticked, is in [`docs/plans/redesign.md`](../plans/redesign.md). “Today” is the app of 24 December, before the redesign.
 
 ### Deleted
 
@@ -1409,33 +1403,33 @@ All three are decided.
 
 | Today | Where it goes | State |
 | --- | --- | --- |
-| Chart over time, 7-day average, goal and ideal lines, events | Main chart | Drawn |
-| Week, Month, Year, All, with arrows and a date | Main chart | Drawn |
+| Chart over time, 7-day average, goal and ideal lines, events | Main chart | Built in R.5b |
+| Week, Month, Year, All, with arrows and a date | Main chart | Built in R.5b; the two dates in S3b.5 |
 | Last 3 and 6 months | Main chart, beside Week, Month, Year and All, all in view | Built in R.5b. “12 months” went in S3a.8a |
-| Group by day, week or month | Its own choice, beside the range | Drawn |
-| Compare two metrics | “Compare with…”, beside the metric | Drawn |
-| Explain this pair | Below the comparison | To draw |
-| Lowest and highest day as a band, weekends shaded | Main chart, by week or month | Weekends drawn; the band to draw |
-| Reading one day: value, average, skipped, paused, left blank | Tap the chart | Drawn; skipped, paused and left blank have a first drawing |
-| A metric measured another way before: the mark and “show those days” | Main chart | To draw |
-| Show as table, with a way to edit each day | Behind “Show as table” | To draw |
-| Card per metric: figure, goal, small chart | Cards | Drawn, for any range |
-| Change against the period before | On the card and under the main number | Drawn |
-| Periods met: “3 of 4 weeks” | On the card | Drawn |
-| Days with nothing logged, and how many were skipped | One quiet line under the main chart | To draw |
-| What moves together, same day or the day after | What moves together | Drawn |
-| All pairs, the grid | “See all” in What moves together | To draw |
-| One pair in detail: dots, how sure, what it could mean, the checks for weekends and drift | Tap a pair | Drawn; the checks for weekends and drift to draw |
-| By weekday | By weekday | Drawn |
-| The sentences under By weekday | The sentence above the bars, and the list beside them | Drawn |
+| Group by day, week or month | Its own choice, beside the range | Built in R.5b |
+| Compare two metrics | “Compare with…”, beside the metric | Built in R.5b |
+| Explain this pair | Below the comparison | Built in R.5b; the pair itself in S2.11b |
+| Lowest and highest day as a band, weekends shaded | Main chart, by week or month | Built in R.5b |
+| Reading one day: value, average, skipped, paused, left blank | Tap the chart | Built in R.5b |
+| A metric measured another way before: the mark and “show those days” | Main chart | Built in R.5b |
+| Show as table, with a way to edit each day | Behind “Show as table” | Built in R.5b |
+| Card per metric: figure, goal, small chart | Cards | Built in R.5c; amounts in S2.8b |
+| Change against the period before | On the card and under the main number | Built in R.5b and R.5c |
+| Periods met: “3 of 4 weeks” | On the card | Built in R.5c |
+| Days with nothing logged, and how many were skipped | One quiet line under the main chart | Built in R.5b |
+| What moves together, same day or the day after | How your metrics move together | Built in S2.11a |
+| All pairs, the grid | “All pairs” in the same part | Built in S2.11a |
+| One pair in detail: dots, how sure, what it could mean, the checks for weekends and drift | Tap a pair | Built in S2.11b, the checks under “What it could mean” |
+| By weekday | By weekday | Built in S2.10 |
+| The sentences under By weekday | The sentence above the bars, and the list beside them | Built in S2.10 |
 | Archived metrics | Their own cards, last, with the word | Built in R.5c |
 
 ### Records
 
 | Today | Where it goes | State |
 | --- | --- | --- |
-| Best and worst day, week and month; days in a row; periods at the goal and the ideal | The back of each card, then “See all” | Drawn |
-| Slips, last time, days without, days by level, steadiest week, most in a week or month | “See all”, by kind of metric | Built in R.5c |
+| Best and worst day, week and month; days in a row; periods at the goal and the ideal | The back of each card, then “All 9” | Built in R.5c |
+| Slips, last time, days without, days by level, steadiest week, most in a week or month | “All 9”, by kind of metric | Built in R.5c |
 | Records of one year or of all time | A choice on the opened card | Built in R.5c |
 | Days fully logged in a row | A card called Logging in Stats | Built in R.5c |
 
@@ -1443,95 +1437,58 @@ All three are decided.
 
 | Today | Where it goes | State |
 | --- | --- | --- |
-| Any past day, arrows and date | Top of the Log | Drawn |
-| Lists | Chips above the categories | Drawn |
-| “Morning hides 2 still to answer”, Show all | Under the chips | To draw |
-| Important metrics first, with their mark | In the row | Drawn |
-| Each card’s menu: Edit, History, Skip, Pause, Archive, Delete | Tap the metric’s name; the same menu | Menu drawn; opening it from a row to draw |
-| Pause a category or everything; Resume | The category’s menu, and the foot of the Log | Drawn in 3b |
-| Skip this day, ask for it again | Foot of the Log | Drawn, without “ask again” |
-| “Next: Journal”, after a habit | Under the row just answered | To draw |
-| Delete this day | The day’s menu at the top | To draw |
-| Typing the total of a +1 metric | Press the total | To draw |
+| Any past day, arrows and date | Top of the Log | Built in R.4d; the calendar in S3b.4 |
+| Lists | Chips above the categories | Built in R.4d |
+| “Morning hides 2 still to answer”, Show all | Under the chips | Built in R.4d |
+| Important metrics first, with their mark | In the row | Built in R.4c |
+| Each card’s menu: Edit, History, Skip, Pause, Archive, Delete | Tap the metric’s name; the same menu | Built in R.4c; one list of choices everywhere in S3b.2 |
+| Pause a category or everything; Resume | The category’s menu, and the foot of the Log | Built in R.4d and S3b.12 |
+| Skip this day, ask for it again | Foot of the Log | Built in R.4d |
+| “Next: Journal”, after a habit | Under the row just answered | Built in R.4d |
+| Delete this day | The day’s menu at the top | Built in R.4d |
+| Typing the total of a +1 metric | Press the total | Built in R.4c |
 | Hints: taps still being saved, kept from another day, outside its limits | In the row | Built in R.4c. Undo +1 is the total of the pill since session 3a |
-| Saved, not saved, Retry | Foot of the Log, or the top bar on a laptop | Saved drawn; the rest to draw |
-| Days to fill in, Skip, Skip all, Nothing to add | The notice on the Log | Drawn |
-| Skipped days, to ask for them again | At the end of the opened notice | To draw |
+| Saved, not saved, Retry | Foot of the Log, or the top bar on a laptop | Built in R.4d |
+| Days to fill in, Skip, Skip all, Nothing to add | The notice on the Log | Built in R.4d |
+| Skipped days, to ask for them again | At the end of the opened notice | Built in R.4d |
 
 ### Timeline, Settings and the rest
 
 | Today | Where it goes | State |
 | --- | --- | --- |
-| Events, tags, search, the month in numbers | Timeline | Drawn in 3b |
-| Editing and deleting an event | The event’s “⋯”, and the form | Drawn in 3b |
-| Light or dark, text size, language | Settings, the first page | Drawn in 3b |
-| Metrics and categories: order by dragging or Move up and Move down, colour, rename, pause, archive | Settings → Metrics and categories; a category’s own menu on the Log | Drawn in 3b |
-| Lists: make, order, delete | Settings → Lists | Drawn in 3b |
-| Paused metrics | Settings → Paused, and their rows on the Log | Drawn in 3b |
-| Archived and deleted, with Restore and the day each is erased | Settings → Archived, Settings → Deleted | Drawn in 3b |
-| Export and import | Settings → Export, Settings → Import | Drawn in 3b |
-| Creating a metric, its goals and its icon | New metric, 4 steps | Drawn in 3b |
-| Editing a metric, and what it changes in the past | The card that edits, with “Before saving” | Drawn in 3b |
-| The line “this is a demo” with “Start my own” | Above every section | To draw |
-| History and Undo | History | Drawn in 3b |
-| Deleting, “Archive instead” | One question, with the name typed | Drawn in 3b |
-| Colour for each metric | Everywhere | Drawn: the icon, in the category’s colour or the metric’s own |
+| Events, tags, search, the month in numbers | Timeline | Built in S3b.10 |
+| Editing and deleting an event | The event’s “⋯”, and the form | Built in S3b.10 |
+| Light or dark, text size, language | Settings, the first page | Built in S3b.11a |
+| Metrics and categories: order by dragging or Move up and Move down, colour, rename, pause, archive | Settings → Metrics and categories; a category’s own menu on the Log | Built in S3b.11b and S3b.2 |
+| Lists: make, order, delete | Settings → Lists | Built in S3b.11b |
+| Paused metrics | Settings → Paused, and their rows on the Log | Built in S3b.11b |
+| Archived and deleted, with Restore and the day each is erased | Settings → Archived, Settings → Deleted | Built in S3b.11b |
+| Export and import | Settings → Export, Settings → Import | Built in S3b.11a |
+| Creating a metric, its goals and its icon | New metric, 4 steps | Built in S3b.7 to S3b.9a |
+| Editing a metric, and what it changes in the past | The card that edits, with “Before saving” | Built in S3b.9b |
+| The line “this is a demo” with “Start my own” | Above every section | Built in R.4e; its question in S3b.6 |
+| History and Undo | History | Built in S3b.12 |
+| Deleting, “Archive instead” | One question, with the name typed | Built in S3b.12 |
+| Colour for each metric | Everywhere | Built in R.2: the icon, in the category’s colour or the metric’s own |
 
-## What the code needs
+## What the code needed
 
-Most of the redesign is drawing. The calculations behind the charts, records, goals and missing days exist and stay. Only the four pieces below need new logic or new data.
+Most of the redesign was drawing. The calculations behind the charts, records, goals and missing days existed and stayed. Four pieces needed new logic or new data, and all four are built:
 
-| Piece | What exists | What is new |
-| --- | --- | --- |
-| The ring | Final judgement: met, missed, undecided or still open (`metrics/goals.ts`) | A module with no screen in it that gives each goal its fill, pace and state on any day, with one test per kind of goal |
-| The streak | Which days have something logged (`loggedAtAll`) | One small row per day on which the user logged something |
-| How a rating or amount is answered | The Log picks buttons or a slider by the number of values | Bar, Number or Buttons, saved with the metric |
-| The palette | Six settings: style, two palettes, accent, cards or rows, font | One setting with four values |
+| Piece | Where it is |
+| --- | --- |
+| The ring: its fill, pace and state for any goal on any day | `metrics/ring.ts`, with no screen in it, and a test per kind of goal |
+| The streak | `log/streak.ts`, on one small row per day on which the user logged something (`logged_days`, ADR 0021) |
+| How a rating or amount is answered: bar, number or buttons | `metrics/control.ts`, saved with the metric |
+| The palette: one setting with four values | ADR 0020 |
 
-### New data
+- **The streak needed a row** because the app stores which day a value belongs to, not on which day you wrote it. ADR 0013 forbids working out a day from the time a row was created. It couldn’t reuse the whole-day mark in `day_marks`: that row’s id allows only one mark per day, and “skipped” already uses it.
+- **Real data stays in the installed app until 0.7.0.** During the rebuild, a new version of the model refuses an older database instead of converting it. Anything logged in the development app is lost at such a step.
+- **Speed:** each session measured the page before and after, with 23 and with 200 metrics. The tables are at the end of [`docs/plans/redesign.md`](../plans/redesign.md). The back of a card is drawn only when it is turned.
 
-- **A row for the streak is needed** because the app stores which day a value belongs to, not on which day you wrote it. ADR 0013 forbids working out a day from the time a row was created.
-- **It can’t reuse the whole-day mark** in `day_marks`: that row’s id allows only one mark per day, and “skipped” already uses it.
-- **How the metric is answered** and the streak’s row change the data model, from version 3 to 4. They should go in the same step.
-- **Real data stays in the installed app until 0.7.0.** During the rebuild, a new version of the model refuses an older database instead of converting it. Anything logged in the development app would be lost at that step.
+It was built in four sessions of Claude Code, with Tiago’s check between them: the base, the Log and half of Stats (1), the rest of Stats (2), saving with “Done”, a day with nothing logged, the year and the levels (3a), and the menus, the calendar, the creator, Timeline, Settings, History and movement (3b).
 
-### Work step by step
-
-The build runs in sessions of Claude Code, with Tiago’s check between them. The first is the longest.
-
-1. **Session 1:** R.1 to R.4, the first days of a new user with the welcome screen, then the first half of R.5: the main chart, and the cards with their records.
-2. **Session 2:** what the check found, then the rest of R.5: Months at a glance, By weekday, How your metrics move together.
-3. **Session 3a:** what the check of session 2 found: the Log saves with “Done”, a day with nothing logged, the year, the levels, two picked dates and the “i”.
-4. **Session 3b:** R.6, R.7 and R.8.
-
-The names follow the engineering plan. Each step is one issue and one pull request, or is split if it is too big.
-
-| Step | What it does | Done when |
-| --- | --- | --- |
-| R.1 | Settles the open questions; the text becomes `docs/specs/design.md`, with the new ADR | Nothing under “Open questions” changes the base |
-| R.2 | Tokens: four palettes, neutrals, goal states, Inter, corners, spacing. Old looks go | 8 looks pass the contrast tests |
-| R.3 | Parts and interface icons | A page for developers shows every part in every state |
-| R.3b | The ring: first its calculation, with no screen in it, then its drawing | Every kind of goal has a test for each state, and no streak or record changes |
-| R.4 | The bar with its four buttons and a place for Profile, then the Log: rows, answering, the notice for missing days, the streak, the new data | A day can be logged by phone, mouse and keyboard |
-| R.5 | Stats: main chart, cards that follow the range, records behind them | Everything in the safety list for Stats and Records is reachable |
-| R.6 | Timeline, Settings, creator, History, delete, welcome | The rest of the safety list is reachable |
-| R.7 | Movement | “Reduce motion” turns all of it off |
-| R.8 | Final check: accessibility, Spanish, 360 px, 200 metrics, real devices | Every row of the safety list is ticked |
-
-### Tests that change
-
-- `style.test.ts` and `e2e/colors.spec.ts` go from 21 looks to 8.
-- `e2e/tabs.spec.ts` goes from six tabs to four (five with Profile, later), and the old addresses of Records and Missing data lead to Stats and the Log.
-- `e2e/sweep.spec.ts` gets the new screens and dialogs.
-- The tests of Settings lose the six deleted choices.
-- The words in `en.json` and `es.json` change together.
-- The script in `index.html` that sets the look before the page draws reads the new setting.
-
-### Speed
-
-One Stats load with 200 metrics over 12 months took 4.4 s in the plan’s last measure. The new cards must not make it worse, so draw the back of a card only when it is turned.
-
-## Conflicts, open questions and what is left to draw
+## Conflicts, open questions and what was missing
 
 ### Conflicts found between the sources
 
@@ -1568,7 +1525,6 @@ One Stats load with 200 metrics over 12 months took 4.4 s in the plan’s last m
 | A metric that started inside a week, a month or a year | Its first period is never amber, red or grey. See “The first period, and any broken one” |
 | Changing how a rating is answered | It keeps every value, and isn’t a new version of the metric |
 | The five kinds of metric with a first drawing | Built as drawn, without the dotted “Not logged” mark: levels, “none at all”, a band, days not asked for, monthly goals |
-| Timeline, Settings and the creator before session 3b | Their old layout with the new colours, font and parts. They look unfinished, and that is expected |
 | The button at the end of a row | One button for every metric, whatever it measures: grey, with the plus in the main colour. Its words come from how the metric is answered, and a one-tap button says what it adds, as the user set it: “+1”, “+0.25 L”, “+30 min” |
 | The “This week” card beside the streak, only in the sketch | Kept on a laptop: how many goals are in each state. Not on a phone, where the Log is already long |
 | The count beside a category’s name | Only the metrics that wait for an answer: required ones, and optional ones with no default. A category where nothing waits shows no count. It folds once the open row closes, never under a finger |
@@ -1641,44 +1597,37 @@ From the design of 23 December and the work on Stats:
 - [x] Do “Jump to a category” chips stay on the Log, now that finished categories fold? The proposal: delete them on a laptop and try the phone without them.
 
   Decided 24 Dec 2026: they go everywhere.
-- [ ] Up to how many values does a rating start with the bar? This document says 21, and Number above that. Since 24 December the templates Mood, Energy and Stress have 37 (1 to 10 in steps of 0.25), and Tiago wants them with a bar. The proposal: the bar up to 41 values, tried with a finger on a phone in step R.4.
+- [ ] Up to how many values does a rating start with the bar? This document says 21, and Number above that. Since 24 December the templates Mood, Energy and Stress have 37 (1 to 10 in steps of 0.25), and Tiago wants them with a bar. The proposal: the bar up to 41 values. Built so in S2.6a.
 
-### Left to draw before building
+### Left to draw
 
-In the order of the steps. Each is drawn just before it is built:
+Only what later phases bring: Profile, Timeline’s switch between events and goals, quitting, the new charts, the game. Each is drawn just before it is built.
 
-1. **R.2 and R.3, the base:** the parts of the first sketch again, with the new shadows, the category colours and the hover styles; and the message, in its four tones.
-2. **R.3b, the ring** in its other forms: the needle, the emptying ring and the “none at all” ring.
-3. **R.4, the Log:** the sections of the first sketch in the new look; the folded category; the menu of a row and its hints; “Next: Journal”; a paused and a skipped row; the day’s menu; pausing from one day to another; “Not saved, retry”.
-4. **R.5, Stats:** the kinds of metric with a first drawing below, once approved; the grid of all pairs; the table; the band of lowest and highest; archived metrics; a metric measured another way before; the line about days with nothing logged; the range of this year; records of one year; the card “Logging”.
-5. **R.6, the rest:** drawn on 27 December, in `design/session-3b/`. The welcome screen and the demo line keep what sessions 1 to 3a gave them.
-6. **Later phases:** Profile, Timeline’s switch between events and goals, quitting, the new charts, the game.
+### What the first design didn’t show
 
-### What today’s app does and the new design doesn’t show yet
+Found on 24 December by opening the app of that day (`main` at #213) on its demo and going through every section, menu and dialog. The working sketch of Stats has 10 metrics, all with weekly goals; the demo has 23, with every kind of answer and goal. All of it is built since, but for Profile.
 
-Found on 24 December by opening the app of today (`main` at #213) on its demo and going through every section, menu and dialog. The working sketch of Stats has 10 metrics, all with weekly goals; the demo has 23, with every kind of answer and goal.
-
-| Where | What is missing | First idea |
+| Where | What was missing | What it became |
 | --- | --- | --- |
-| Stats | Metrics with levels: sleep quality, alcohol, anger | First drawing below. The same calendar; the higher the level, the fuller the dot |
-| Stats | “None at all” goals, with slips and their streak | First drawing below. With the goal, clean days joined by a band and each slip marked; with no goal, when it happened and how much |
+| Stats | Metrics with levels: sleep quality, alcohol, anger | First drawing below. Then a circle that fills like a glass, and columns from 6 months on. See “Levels” |
+| Stats | “None at all” goals, with slips and their streak | First drawing below. With the goal, a clean day is an empty ring and a slip fills in amber; with no goal, when it happened and how much |
 | Stats | “Stay between”: weight from 70 to 75 kg | First drawing below. A soft band across the chart instead of a line |
 | Stats | Days a goal doesn’t ask for: Monday, Wednesday and Friday, or every 14 days | First drawing below. Those days get a faint line, never a “no” |
 | Stats | Monthly and yearly goals: steps on average each month | First drawing below. The sign is judged by month, and the card says “1 of 2 months” |
-| Stats | Days with nothing logged, skipped and paused days, a metric measured another way before, archived metrics, the table | Marks for paused and skipped: first drawing below. A day with no value has no mark. The rest to draw: one quiet line under the chart, and the table behind a button |
+| Stats | Days with nothing logged, skipped and paused days, a metric measured another way before, archived metrics, the table | Marks for paused and skipped: first drawing below. A day with no value has no mark. The days with nothing logged are one quiet line under the chart, and the table is behind a button |
 | Log | A paused or skipped row, “Ask again”, “Next: Journal”, a value kept from another day, a value outside its limits | One line under the row’s name, never two |
 | Log | “Morning hides 2 still to answer”, delete the whole day, “Not saved, retry” | The day’s own menu, and one message at the foot |
-| Log | The slider’s number keeps the decimals of its step (7.00, 7.25) in a box of fixed width, so nothing beside it moves (#217) | Keep it in the new bar, and in every number that changes under a finger |
+| Log | The slider’s number keeps the decimals of its step (7.00, 7.25) in a box of fixed width, so nothing beside it moves (#217) | Kept in the bar, and in every number that changes under a finger |
 | Log | “This week” goes from one line to two when its average gains a decimal, so on a laptop a card with an ideal grows by 19 px | The row’s line goes on to a second one instead of losing words. While a row is open its room is kept, so nothing moves (25 Dec, it was: never wraps) |
-| Dialogs | Pause from one day to another, for a metric, a category or everything | Drawn in 3b: a sheet with four lengths, or two dates |
-| Dialogs | Editing a metric: from which day it applies, what changes, the past judged again | Drawn in 3b: a card with “Before saving” |
+| Dialogs | Pause from one day to another, for a metric, a category or everything | A sheet with four lengths, or two dates |
+| Dialogs | Editing a metric: from which day it applies, what changes, the past judged again | A card with “Before saving” |
 | Creator | The Step of an amount, new on 24 December (#215), Decimals that rise to fit it, and a step written as a time (0:15) | In “Limits and step”, with the decimals beside the unit |
-| Timeline | The form of an event, new and edit | Drawn in 3b: a sheet on a phone, a side panel on a laptop |
-| Settings | 23 metrics with six buttons each, categories, lists, archived and deleted | Drawn in 3b: one menu per row, and each long list on its own screen |
+| Timeline | The form of an event, new and edit | A sheet on a phone, a side panel on a laptop |
+| Settings | 23 metrics with six buttons each, categories, lists, archived and deleted | One menu per row, and each long list on its own screen |
 | Everywhere | The message with Undo, the demo line, “already open in another window”, a card that couldn’t be drawn | One part, the message, in four tones |
 | Profile | Everything: nothing exists today | Waits for the game and the account, Phases 8 and 9 |
 
-The first five rows change how a chart works, so they have a drawing already, approved on 24 December without the dotted “Not logged” mark. The rest is drawing with parts that already exist, made just before each step.
+The first five rows changed how a chart works, so they had a drawing first, approved on 24 December without the dotted “Not logged” mark.
 
 ![Eight first drawings in dark: levels, alcohol with and without a goal, days not asked for, a band for weight, a monthly goal, paused and skipped days, and a folded category](design/first-drawings-dark.jpg)
 
@@ -1688,7 +1637,7 @@ First drawings of what the working sketch lacks, dark. The data is made up.
 
 The same drawings in light.
 
-What the drawings follow, from the rules of today’s app:
+What the drawings follow, from the rules of the app:
 
 - **Levels:** the outer ring means “answered”, so the lowest level, an empty circle, is never taken for an empty day.
 - **“None at all”:** the big number is the days since the last slip. The streak keeps its own rule: one slip alone doesn’t break it, a second within 7 days or a third within 30 does, unless the goal is strict.
@@ -1699,12 +1648,10 @@ What the drawings follow, from the rules of today’s app:
 
 ### What can still improve
 
-- **Compare with the app.** Some things in today’s app may be better. Put each screen next to its sketch and keep the better one.
 - **The Log is still long on a phone.** 17 metrics take about 1,900 px, a little over two screens. Folding a finished category helps as the day goes on, but not in the morning.
 - **Green & amber gives a brownish shadow in light mode.** Try a lighter amber for the shadow only; the palette keeps its two colours.
-- **Real devices.** Corners, the turning card and the bottom bar have to be tried on an Android phone, an iPhone and the Windows app.
-- **Spanish** words are longer, so the bottom bar and the buttons need a check.
-- **200 metrics:** the Stats cards and the metric list need a test at that size.
+- **Real devices.** Corners, the turning card and the bottom bar have only been tried in a browser at a phone’s size, with its own touch. An Android phone and an iPhone come with the mobile app.
+- **200 metrics:** measured at the end of each session; the grid of all pairs is the one part that takes seconds.
 
 ## How the design got here
 
