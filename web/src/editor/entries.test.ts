@@ -12,7 +12,17 @@ import type { EditChoices, GoalDraft, MetricChange, MetricDraft } from '../repos
 import { fakeToday } from '../testing/clock';
 import { ANGER_FACES, logged, memoryRepository, seedStore } from '../testing/fixtures';
 import { categoryId, metricId } from '../testing/local';
-import { canUndo, changedLines, linesOf, previewUndo, titleOf, type FieldLine, type Piece } from './entries';
+import {
+  canUndo,
+  changedLines,
+  datesOf,
+  iconOfEntry,
+  linesOf,
+  previewUndo,
+  titleOf,
+  type FieldLine,
+  type Piece,
+} from './entries';
 import { previewEdit } from './preview';
 import { categoryName, categoryOf, say } from './say';
 
@@ -41,6 +51,11 @@ const text = (pieces: readonly Piece[]) => pieces.map((p) => (p.user ? `«${p.te
 const lineText = (l: FieldLine) => `${l.label}: ${text(l.before)} → ${text(l.after)}`;
 const linesSaid = async (key: string, change: MetricChange) =>
   linesOf(change, await def(key), categoryOf).map(lineText);
+/** The titles of a metric's entries, the newest first. */
+async function titles(key: string) {
+  const [all, d] = [await history(key), await def(key)];
+  return all.map((c) => titleOf(c, all, linesOf(c, d, categoryOf)));
+}
 
 describe('entries', () => {
   test('a new metric’s entry says when it starts, and has no Undo: removing a metric is Delete', async () => {
@@ -49,7 +64,8 @@ describe('entries', () => {
     draft.firstDay = '2026-12-01';
     const naps = await repo.createMetric(draft);
     const [created] = await repo.getHistory(naps.metric.id);
-    expect(titleOf(created!, [created!])).toBe('Created, starting 1 Dec');
+    expect(titleOf(created!, [created!], [])).toBe('Created');
+    expect(datesOf(created!)).toMatch(/^8 Dec 2026, .* · starts on 1 Dec 2026$/);
     expect(linesOf(created!, naps, categoryOf)).toEqual([]);
     expect(canUndo(created!)).toBe(false);
   });
@@ -67,7 +83,11 @@ describe('entries', () => {
       { unit: 'spelling' },
     );
     const [change] = await history('sleep');
-    expect(titleOf(change!, [change!])).toBe('Changed');
+    expect(await titles('sleep')).toEqual(['5 changes']);
+    expect(iconOfEntry(change!, linesOf(change!, await def('sleep'), categoryOf), await def('sleep'))).toBe(
+      'square-pen',
+    );
+    expect(datesOf(change!)).not.toContain('·');
     expect(canUndo(change!)).toBe(true);
     expect(await linesSaid('sleep', change!)).toEqual([
       'Name: «Sleep» → «Night sleep»',
@@ -97,6 +117,7 @@ describe('entries', () => {
   test('the choice kept under a required answer is no news: no line for it', async () => {
     await edit('gym', (d) => void (d.answer.when_blank = 'blank'));
     expect(await linesSaid('gym', (await history('gym'))[0]!)).toEqual([]);
+    expect(await titles('gym')).toEqual(['Changed']);
   });
 
   test('a rating’s new range from a day, with its goal in words on each range', async () => {
@@ -112,10 +133,33 @@ describe('entries', () => {
       { from: '2026-12-05' },
     );
     const [range, set] = await history('happy');
-    expect(titleOf(set!, [range!, set!])).toBe('Changed');
+    expect(await titles('happy')).toEqual(['2 changes', 'New goal']);
+    expect(datesOf(range!)).toMatch(/^8 Dec 2026, .* · from 5 Dec 2026$/);
     expect(await linesSaid('happy', set!)).toEqual(['Goal: No goal set → 6 or more a day']);
-    expect(titleOf(range!, [range!, set!])).toBe('Changed, from 5 Dec');
     expect(await linesSaid('happy', range!)).toEqual(['Highest: 10 → 20', 'Goal: 6 or more a day → 12 or more a day']);
+  });
+
+  test('one change is titled by what it is, with its own icon', async () => {
+    const g = goal({ measure: 'day', direction: 'at_least', target: 6, period: 'day' });
+    const edits: [string, (d: MetricDraft) => void][] = [
+      ['New goal', (d) => (d.goal = g)],
+      ['Higher goal', (d) => (d.goal = { ...g, target: 7 })],
+      ['Lower goal', (d) => (d.goal = { ...g, target: 5 })],
+      ['Changed goal', (d) => (d.goal = { ...g, target: 5, ideal: 7 })],
+      ['Higher goal', (d) => (d.goal = { ...g, target: 6, ideal: 8 })],
+      ['Changed goal', (d) => (d.goal = { ...g, target: 5, ideal: 9 })],
+      ['Changed goal', (d) => (d.goal = { ...g, target: 4, direction: 'at_most' })],
+      ['Goal removed', (d) => (d.goal = null)],
+      ['Changed category', (d) => (d.metric.category_id = null)],
+      ['Name', (d) => (d.metric.name = 'Joy')],
+      ['Highest', (d) => (d.answer.max = 20)],
+      ['Important', (d) => (d.metric.priority = 'high')],
+    ];
+    for (const [, change] of edits) await edit('happy', change);
+    expect(await titles('happy')).toEqual(edits.map(([title]) => title).reverse());
+    const d = await def('happy');
+    const icons = (await history('happy')).map((c) => iconOfEntry(c, linesOf(c, d, categoryOf), d)).reverse();
+    expect(icons).toEqual([...Array(8).fill('crosshair'), 'layout-list', 'square-pen', 'sliders-horizontal', 'pin']);
   });
 
   test('levels: the ones offered, in order, each name the user’s own', async () => {
@@ -156,7 +200,7 @@ describe('entries', () => {
     await repo.deleteMetric(metricId('coffee'), 'Coffee');
     await repo.restoreMetric(metricId('coffee'));
     const all = await history('coffee');
-    expect(all.map((c) => titleOf(c, all))).toEqual(['Restored', 'Deleted', 'Back in use', 'Archived']);
+    expect(await titles('coffee')).toEqual(['Restored', 'Deleted', 'Back in use', 'Archived']);
     expect(all.map(canUndo)).toEqual([false, false, false, false]);
     const lines = linesOf(all[3]!, await def('coffee'), categoryOf);
     expect(lines.map((l) => [l.label, text(l.before), text(l.after)])).toEqual([['State', 'in use', 'archived']]);
@@ -167,7 +211,7 @@ describe('entries', () => {
     await repo.resume({ metric: metricId('coffee') });
     await repo.pause({ metric: metricId('coffee') }, TODAY, '2026-12-20');
     const all = await history('coffee');
-    expect(all.map((c) => titleOf(c, all))).toEqual(['Paused', 'Resumed', 'Paused']);
+    expect(await titles('coffee')).toEqual(['Paused', 'Resumed', 'Paused']);
     expect(all.map(canUndo)).toEqual([false, false, false]);
     expect(await Promise.all(all.map((c) => linesSaid('coffee', c)))).toEqual([
       ['Pause: no pause → 8 Dec to 20 Dec'],
@@ -184,7 +228,7 @@ describe('entries', () => {
     await repo.undoChange(rename!.id);
     const all = await history('sleep');
     const [undo, undone] = all;
-    expect(titleOf(undo!, all)).toMatch(/^Undid the change of 8 Dec, /);
+    expect((await titles('sleep'))[0]).toMatch(/^Undid the change of 8 Dec, /);
     expect(await linesSaid('sleep', undo!)).toEqual(['Name: «Night sleep» → «Sleep»']);
     expect([canUndo(undo!), canUndo(undone!)]).toEqual([true, false]);
   });

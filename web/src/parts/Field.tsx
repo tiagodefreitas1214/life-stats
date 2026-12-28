@@ -1,10 +1,10 @@
 // A box to type in, with its name above it. What is wrong is said under it in words, with a sign, and the box is
 // outlined in red: never the colour alone.
-import { useId, type ComponentProps } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import { UiIcon } from '../icons/UiIcon';
 
 export interface FieldProps extends ComponentProps<'input'> {
-  label: string;
+  label: ReactNode;
   hint?: string;
   /** What is wrong with what is typed, as a sentence. */
   problem?: string | null;

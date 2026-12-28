@@ -7,11 +7,11 @@ import { iconLabel, isIcon } from '../icons/icons';
 import type { UiIconName } from '../icons/interface';
 import { blankDayOf } from '../metrics/blank';
 import { cueOf, firstDay, isImportant, levelsOn, liveVersions, type MetricDef } from '../metrics/defs';
-import type { Day, MetricType } from '../model/types';
+import type { Day } from '../model/types';
 import { stepShown } from '../parts/RowButton';
 import { fmt, plural, shortDate } from '../util';
 import { countsAs } from './blankWords';
-import { changedLines, metricName, type FieldLine, type Piece } from './entries';
+import { answerIcon, changedLines, metricName, type FieldLine, type Piece } from './entries';
 import { blankDay, screenOf, type Form } from './form';
 import type { GoalPreview, GoalSide } from './goalPreview';
 import { goalSaid } from './preview';
@@ -19,13 +19,6 @@ import { goalSaid } from './preview';
 /** The card's lines, in their order; each opens that part of the form alone. */
 export const PARTS = ['name', 'answer', 'goal', 'blank', 'looks', 'more'] as const;
 export type Part = (typeof PARTS)[number];
-
-const ANSWER_ICONS: Readonly<Record<MetricType, UiIconName>> = {
-  bool: 'toggle-right',
-  number: 'hash',
-  scale: 'sliders-horizontal',
-  level: 'chart-no-axes-column-increasing',
-};
 
 /** A line's icon; the answer's is that of its kind. */
 export function iconOf(part: Part, def: MetricDef): UiIconName {
@@ -36,8 +29,7 @@ export function iconOf(part: Part, def: MetricDef): UiIconName {
     looks: 'palette',
     more: 'ellipsis',
   };
-  if (part !== 'answer') return icons[part];
-  return ANSWER_ICONS[liveVersions(def).at(-1)?.type ?? 'bool'];
+  return part === 'answer' ? answerIcon(def) : icons[part];
 }
 
 /** What each part holds of the form. What the form only remembers (a goal's other numbers) is in none. */

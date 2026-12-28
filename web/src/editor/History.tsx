@@ -1,84 +1,54 @@
-// A metric's History (step 5.4d): one <dialog>, opened from a Log card's menu or Settings → Metrics, with every entry
-// newest first and each field it changed, before and after. Undo first says what the undo will do, from the
+// A metric's History (design.md, "History, deleting and pausing"): a sheet with every entry, newest first, each with its
+// icon, its date, and what it changed, before and after. Undo first says on the same sheet what the undo will do, from the
 // repository's own planner, or why it can't; confirmed, it is written as a new entry, and the list is read again.
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { metricLog, putMetric, repository, today as todayOf } from '../data';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import type { MetricDef } from '../metrics/defs';
 import { Button } from '../parts/Button';
-import { MetricRefused } from '../repository/edit';
+import { Sheet } from '../parts/Sheet';
 import type { MetricChange } from '../repository/types';
 import { useStore } from '../useStore';
-import { canUndo, labelOf, linesOf, previewUndo, titleOf, whenOf, type Piece } from './entries';
-import { closeEditor, getEditorState, refreshHistory, type HistoryOpen } from './open';
-import { categoryName, categoryOf, issueText, say } from './say';
-import { useModal } from '../components/useModal';
+import {
+  canUndo,
+  datesOf,
+  iconOfEntry,
+  labelOf,
+  linesOf,
+  previewUndo,
+  titleOf,
+  whenOf,
+  type FieldLine,
+} from './entries';
+import { closeEditor, refreshHistory, type HistoryOpen } from './open';
+import { categoryName, categoryOf, issueText, problemOf, say } from './say';
+import { BeforeAfter } from './Words';
 
-/**
- * Pieces of words, the user's own marked so they are never translated. The page's own words are plain text, so the
- * spaces around a name stay in what a screen reader says ("Erase Coffee for good?").
- */
-export function Words({ pieces }: { pieces: readonly Piece[] }) {
-  return (
-    <>
-      {pieces.map((p, i) =>
-        p.user ? (
-          <span key={i} className="hist-theirs" data-user-text>
-            {p.text}
-          </span>
-        ) : (
-          <Fragment key={i}>{p.text}</Fragment>
-        ),
-      )}
-    </>
-  );
-}
+/** The part of an Undo's button that its entry's id follows. */
+const UNDO = 'undo-';
 
 export function History({ open, def }: { open: HistoryOpen; def: MetricDef }) {
   useStore(); // an undo changes the metric, and the days its preview counts
   const [asking, setAsking] = useState<string | null>(null);
-  const [status, setStatus] = useState('');
-  const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const [said, setSaid] = useState('');
+  const [failed, setFailed] = useState('');
+  const [busy, setBusy] = useState(false);
+  /** The entry whose question was left: the focus goes back to its Undo. */
+  const left = useRef<string | null>(null);
+  useEffect(() => {
+    if (asking || !left.current) return;
+    document.getElementById(UNDO + left.current)?.focus();
+    left.current = null;
+  }, [asking]);
 
-  useModal(dialog, heading);
-
-  const undone = async () => {
-    setAsking(null);
-    setStatus(t('history.undoneStatus'));
-    heading.current?.focus();
-  };
-
-  return (
-    <dialog
-      ref={dialog}
-      className="editor history"
-      aria-labelledby="hist-heading"
-      onCancel={(e) => {
-        e.preventDefault();
-        closeEditor();
-      }}
-      onClose={(e) => {
-        // As the creator's: the late close event of StrictMode's first close must not close it again.
-        if (!e.currentTarget.open && getEditorState().history) closeEditor();
-      }}
-    >
-      <div className="ed-top">
-        <div className="ed-where">
-          <span data-user-text>{def.metric.name}</span>
-          <span className="hint">{t('history.entries', { count: open.changes.length })}</span>
-        </div>
-        <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={closeEditor}>
-          <UiIcon name="x" />
-        </button>
-      </div>
-      <div className="ed-body">
-        <h2 id="hist-heading" tabIndex={-1} ref={heading}>
-          {t('history.title')}
-        </h2>
-        <p className="hist-status" role="status">
-          {status}
+  const asked = open.changes.find((c) => c.id === asking && canUndo(c));
+  const name = <span data-user-text>{def.metric.name}</span>;
+  if (!asked)
+    return (
+      <Sheet title={t('history.title')} sub={name} onClose={closeEditor}>
+        <p className="hist-said" role="status">
+          {said}
         </p>
         <ol className="hist">
           {open.changes.map((c) => (
@@ -87,18 +57,79 @@ export function History({ open, def }: { open: HistoryOpen; def: MetricDef }) {
               change={c}
               all={open.changes}
               def={def}
-              open={open}
-              asking={asking === c.id}
-              onAsk={(ask) => {
-                setStatus('');
-                setAsking(ask ? c.id : null);
+              onAsk={() => {
+                setSaid('');
+                setFailed('');
+                setAsking(c.id);
               }}
-              onUndone={() => void undone()}
             />
           ))}
         </ol>
+        <p className="hint">{t('history.daysStay')}</p>
+      </Sheet>
+    );
+
+  const preview = previewUndo(def, asked, open.context, metricLog(def.metric.id), todayOf(), categoryName);
+  const refused = preview.issues.map(issueText).join(' ');
+  const back = () => {
+    if (busy) return;
+    left.current = asked.id;
+    setAsking(null);
+  };
+  const undo = async () => {
+    setBusy(true);
+    try {
+      putMetric(await repository().undoChange(asked.id));
+      await refreshHistory();
+      setAsking(null);
+      setSaid(t('history.undoneStatus'));
+    } catch (e) {
+      setFailed(problemOf(e));
+    }
+    setBusy(false);
+  };
+  return (
+    <Sheet
+      title={t('history.undoTitle')}
+      sub={name}
+      onClose={() => (busy ? undefined : closeEditor())}
+      onBack={back}
+      foot={
+        <>
+          <Button onClick={back}>{t('common.cancel')}</Button>
+          {refused ? null : (
+            <Button kind="main" icon="undo-2" saving={busy} onClick={() => void undo()}>
+              {t('history.undo')}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="hist hist-asked">
+        <EntryWords change={asked} all={open.changes} def={def} />
       </div>
-    </dialog>
+      {refused || failed ? (
+        <p className="field-problem" role="alert">
+          <UiIcon name="triangle-exclamation-point" lead />
+          {refused || failed}
+        </p>
+      ) : null}
+      {refused ? null : (
+        <>
+          <p>{t('history.undoQuestion')}</p>
+          {preview.effects.length || preview.kept.length ? (
+            <ul className="hist-effects">
+              {preview.effects.map((e) => (
+                <li key={e.key + e.field}>{say(e.key, e.values)}</li>
+              ))}
+              {preview.kept.length ? (
+                <li>{t('history.kept', { fields: preview.kept.map(labelOf).join(', ') })}</li>
+              ) : null}
+            </ul>
+          ) : null}
+        </>
+      )}
+    </Sheet>
   );
 }
 
@@ -106,131 +137,53 @@ interface EntryProps {
   change: MetricChange;
   all: readonly MetricChange[];
   def: MetricDef;
-  open: HistoryOpen;
-  asking: boolean;
-  onAsk: (ask: boolean) => void;
-  onUndone: () => void;
 }
 
-/** One entry: its title, when, each field before and after, and its Undo. */
-function Entry({ change, all, def, open, asking, onAsk, onUndone }: EntryProps) {
-  const lines = linesOf(change, def, categoryOf);
-  const when = whenOf(change.at);
-  const undoButton = useRef<HTMLButtonElement>(null);
-  const wasAsking = useRef(false);
-  useEffect(() => {
-    // Back from the question: the focus goes back to the Undo it came from.
-    if (wasAsking.current && !asking) undoButton.current?.focus();
-    wasAsking.current = asking;
-  }, [asking]);
-
+function Entry({ onAsk, ...entry }: EntryProps & { onAsk: () => void }) {
+  const { change } = entry;
   return (
-    <li className={change.undoneBy ? 'undone' : undefined}>
-      <div className="hist-head">
-        <strong>{titleOf(change, all)}</strong>
-        <span className="hint">{when}</span>
-        {change.undoneBy ? <span className="hist-tag">{t('history.undone')}</span> : null}
-      </div>
-      {lines.length ? (
-        <ul className="hist-fields">
-          {lines.map((l) => (
-            <li key={l.field}>
-              <span className="hist-label">{l.label}:</span> <Words pieces={l.before} />
-              {' → '}
-              <Words pieces={l.after} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {canUndo(change) && !asking ? (
-        <button
-          ref={undoButton}
-          className="textbtn"
-          type="button"
-          aria-label={t('history.undoLabel', { when })}
-          onClick={() => onAsk(true)}
+    <li className={change.undoneBy ? 'is-undone' : undefined}>
+      <EntryWords {...entry} />
+      {change.undoneBy ? <span className="hist-tag">{t('history.undone')}</span> : null}
+      {canUndo(change) ? (
+        <Button
+          id={UNDO + change.id}
+          icon="undo-2"
+          aria-label={t('history.undoLabel', { when: whenOf(change.at) })}
+          onClick={onAsk}
         >
           {t('history.undo')}
-        </button>
-      ) : null}
-      {asking ? (
-        <UndoQuestion change={change} def={def} open={open} onCancel={() => onAsk(false)} onUndone={onUndone} />
+        </Button>
       ) : null}
     </li>
   );
 }
 
-interface UndoProps {
-  change: MetricChange;
-  def: MetricDef;
-  open: HistoryOpen;
-  onCancel: () => void;
-  onUndone: () => void;
-}
-
-/** What the undo will do, or why it can't, before anything is written. */
-function UndoQuestion({ change, def, open, onCancel, onUndone }: UndoProps) {
-  const today = todayOf();
-  const preview = previewUndo(def, change, open.context, metricLog(def.metric.id), today, categoryName);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState('');
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus(), []);
-
-  const refused = preview.issues.length > 0;
-  const sentences = preview.effects.map((e) => say(e.key, e.values));
-  if (preview.kept.length) {
-    sentences.push(t('history.kept', { fields: preview.kept.map(labelOf).join(', ') }));
-  }
-  const undoNow = async () => {
-    setBusy(true);
-    try {
-      putMetric(await repository().undoChange(change.id));
-      await refreshHistory();
-      onUndone();
-    } catch (e) {
-      setBusy(false);
-      setFailed(
-        e instanceof MetricRefused
-          ? e.issues.map(issueText).join(' ')
-          : t('common.notSaved', { message: e instanceof Error ? e.message : String(e) }),
-      );
-    }
-  };
-
+/** What an entry says: its icon, its title, its date, and each thing it changed, before and after. */
+function EntryWords({ change, all, def }: EntryProps) {
+  const lines = linesOf(change, def, categoryOf);
   return (
-    <div className="hist-undo" role="group" aria-label={t('history.undoTitle')}>
-      {refused ? (
-        <p className="ed-problem" role="alert">
-          {preview.issues.map(issueText).join(' ')}
-        </p>
-      ) : (
-        <>
-          <p className="hist-ask">{t('history.undoQuestion')}</p>
-          {sentences.length ? (
-            <ul>
-              {sentences.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
-          ) : null}
-        </>
-      )}
-      {failed ? (
-        <p className="ed-problem" role="alert">
-          {failed}
-        </p>
-      ) : null}
-      <div className="hist-actions">
-        {refused ? null : (
-          <Button ref={first} kind="main" saving={busy} onClick={() => void undoNow()}>
-            {busy ? t('common.saving') : t('history.undoConfirm')}
-          </Button>
-        )}
-        <Button ref={refused ? first : undefined} onClick={onCancel}>
-          {t('common.cancel')}
-        </Button>
+    <>
+      <span className="hist-mark">
+        <UiIcon name={iconOfEntry(change, lines, def)} />
+      </span>
+      <div className="hist-words">
+        <b>{titleOf(change, all, lines)}</b>
+        <span>{datesOf(change)}</span>
       </div>
-    </div>
+      {lines.length ? <Changed lines={lines} named={change.kind !== 'edit' || lines.length > 1} /> : null}
+    </>
   );
 }
+
+/** `named`: each with the name of its field, where the entry's title doesn't say it. */
+const Changed = ({ lines, named }: { lines: readonly FieldLine[]; named: boolean }) => (
+  <ul className="hist-fields">
+    {lines.map((l) => (
+      <li key={l.field}>
+        {named ? l.label + ': ' : null}
+        <BeforeAfter line={l} was={t('history.was')} is={t('history.became')} />
+      </li>
+    ))}
+  </ul>
+);

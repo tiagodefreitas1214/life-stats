@@ -317,15 +317,15 @@ async function undoOlder(page: Page, name: string, said?: RegExp) {
   await expect(d.getByRole('heading', { name: 'History' })).toBeFocused();
   const entries = d.locator('.hist > li');
   await expect(entries).toHaveCount(3);
-  await expect(entries.nth(2)).toContainText(/^Created, starting/);
+  await expect(entries.nth(2)).toContainText(/^Created/);
   await entries
     .nth(1)
     .getByRole('button', { name: /^Undo the change of/ })
     .click();
-  const question = d.getByRole('group', { name: 'Undo this change' });
-  await expect(question).toContainText('Each field this change set goes back to what it was before it.');
-  if (said) await expect(question).toContainText(said);
-  await question.getByRole('button', { name: 'Undo this change' }).click();
+  await expect(d.getByRole('heading', { name: 'Undo this change?' })).toBeFocused();
+  await expect(d).toContainText('Each field this change set goes back to what it was before it.');
+  if (said) await expect(d).toContainText(said);
+  await d.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(entries).toHaveCount(4);
   await expect(entries.nth(0)).toContainText(/^Undid the change of/);
   await expect(entries.nth(2)).toContainText('Undone');
@@ -444,7 +444,7 @@ test('a goal set since the start: the past is judged again before saving, and Hi
 
   await fromMenu(page, 'Water', 'History');
   const first = d.locator('.hist > li').first();
-  await expect(first).toContainText(/^Changed, from /);
+  await expect(first).toContainText(/^Higher goal.* · from \d+ \w+ \d{4}/);
   await expect(first).toContainText('2.75 L or more a day on average, each week');
 });
 

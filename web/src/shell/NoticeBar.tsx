@@ -3,7 +3,7 @@
 // what the message offers; the cross closes it. It goes on its own after a while, but never while the pointer or the
 // focus is on it.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Words } from '../editor/History';
+import { Words } from '../editor/Words';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { isAsking, subscribeOver } from '../parts/over';

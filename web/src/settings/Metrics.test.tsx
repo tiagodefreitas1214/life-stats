@@ -347,13 +347,11 @@ test('a metric archived or deleted from its row: its category and its other metr
   expect(within(screenOf('archived')!).getByText('Gym')).toBeTruthy();
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Undo: Gym as it was' })));
   expect(listed('body')).toEqual(['Sleep', 'Gym', 'Coffee', 'Screen time']);
-  // Delete with something logged: the two questions, then it goes; nothing else does.
+  // Delete with something logged: its name typed, then it goes; nothing else does.
   await pick('Options for Coffee', 'Delete…');
   const question = within(screen.getByRole('dialog', { name: 'Delete Coffee?' }));
-  await act(async () => fireEvent.click(question.getByRole('button', { name: 'Continue to delete…' })));
-  const forGood = within(screen.getByRole('dialog', { name: 'Delete Coffee for good?' }));
-  fireEvent.change(forGood.getByRole('textbox'), { target: { value: 'Coffee' } });
-  await act(async () => fireEvent.click(forGood.getByRole('button', { name: 'Delete' })));
+  fireEvent.change(question.getByRole('textbox'), { target: { value: 'Coffee' } });
+  await act(async () => fireEvent.click(question.getByRole('button', { name: 'Delete' })));
   expect(listed('body')).toEqual(['Sleep', 'Gym', 'Screen time']);
   expect((await repo.getDefinitions()).categories).toEqual(categories);
   expect(await live()).toEqual(before.filter(([name]) => name !== 'Coffee'));

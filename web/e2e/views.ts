@@ -70,7 +70,7 @@ export async function editorScreens(page: Page, path: (screen: string) => string
     .getByRole('button', { name: /^Undo the change of/ })
     .first()
     .click();
-  await expect(d.getByRole('group', { name: 'Undo this change' })).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'Undo this change?' })).toBeVisible();
   await page.screenshot({ path: path('history') });
   await d.getByRole('button', { name: 'Cancel' }).click();
   await d.getByRole('button', { name: 'Close' }).click();

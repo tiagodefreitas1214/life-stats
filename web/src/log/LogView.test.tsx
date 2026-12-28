@@ -876,7 +876,7 @@ test('Archive in a row’s menu happens at once, with Undo; Delete asks first wh
   expect(document.getElementById('card-' + metricId('coffee'))).not.toBeNull();
   expect(bar().textContent).toContain('Coffee is back on the Log.');
 
-  // Gym has a value: the two questions open (DeleteDialog.test.tsx), and nothing is deleted yet.
+  // Gym has a value: the question opens (DeleteDialog.test.tsx), and nothing is deleted yet.
   act(() => closeNotice());
   await choose('gym', 'Gym', 'Delete…');
   expect(screen.getByRole('dialog', { name: 'Delete Gym?' })).toBeTruthy();
@@ -1027,7 +1027,7 @@ test('Pause… from a row’s menu: its questions, then the card greyed with "Pa
   fireEvent.click(within(sleep()).getByRole('button', { name: 'Pause…' }));
   const dialog = screen.getByRole('dialog', { name: 'Pause Sleep' });
   expect(within(dialog).getByLabelText('From')).toHaveProperty('value', '8 Dec 2026');
-  const until = within(dialog).getByLabelText('Until (optional)');
+  const until = within(dialog).getByRole('textbox', { name: 'Until' });
   typeDate(until, '7/12/2026');
   expect(within(dialog).getByRole('button', { name: 'Pause' })).toHaveProperty('disabled', true);
   expect(dialog.textContent).toContain('The first day you can choose is 8 Dec 2026.');

@@ -1,5 +1,5 @@
-// Pausing in the real page, on the demo (step 5.11a): from a card's menu, with the keyboard, its questions (from,
-// until), then the card greyed with "Paused until" and Resume, at 390 px with nothing sideways; a category from its
+// Pausing in the real page, on the demo (step 5.11a): from a card's menu, with the keyboard, how long or its two days,
+// then the card greyed with "Paused until" and Resume, at 390 px with nothing sideways; a category from its
 // head; everything from Settings → Metrics, resumed from the Log. Each is said in a message with Undo.
 import type { Page } from '@playwright/test';
 import { categoryMenu, expect, inDays, openScreen, openTab, openView, test } from './fixtures';
@@ -17,8 +17,13 @@ test('a card paused from its menu with the keyboard: greyed, "Paused until"; Res
   await water.getByRole('button', { name: 'Pause…' }).focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Pause Water' });
-  await expect(dialog).toContainText('A paused day is never asked for');
-  await dialog.getByLabel('Until (optional)').fill(inDays(3));
+  await expect(dialog).toContainText('goals and streaks neither add nor break');
+  // It opens on a week; with the last day in three days, it comes back the day after it.
+  await expect(dialog.getByRole('button', { name: 'A week' })).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('textbox', { name: 'Until' }).fill(inDays(3));
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'A week' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(dialog).toContainText(new RegExp(`It comes back by itself on \\w+,? ${Number(inDays(4).slice(-2))} `));
   await dialog.getByRole('button', { name: 'Pause' }).press('Enter');
   await expect(dialog).toBeHidden();
   await expect(water).toHaveClass(/is-paused/);
@@ -41,6 +46,8 @@ test('a category paused from its head, everything from Settings; Resume everythi
   await (await categoryMenu(page, 'Mood')).getByRole('button', { name: 'Pause its metrics…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Pause the category Mood' });
   await expect(dialog).toContainText(/This pauses \d+ metrics in use\./);
+  await dialog.getByRole('button', { name: 'Until I resume' }).click();
+  await expect(dialog).toContainText('It lasts until you press “Resume”.');
   await dialog.getByRole('button', { name: 'Pause' }).click();
   await expect(notice(page)).toContainText(/metrics of Mood are paused until resumed\./);
   const mood = await categoryMenu(page, 'Mood');

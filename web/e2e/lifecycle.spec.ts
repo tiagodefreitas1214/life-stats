@@ -1,5 +1,5 @@
 // Archive, delete and restore in the real page, on the demo (steps 5.6a, 5.9b): archive is done at once from a card's
-// menu and said in a message with Undo; a delete asks twice (what goes, then the name typed), and offers "Archive
+// menu and said in a message with Undo; a delete asks once (what goes, and the name typed), and offers "Archive
 // instead". A metric deleted while Stats charts it, compares it, explains it in a pair and names it in the address
 // leaves every tab clean; restored, every value is back. A category is archived and deleted with its metrics, and
 // comes back with exactly those.
@@ -55,18 +55,19 @@ test('Energy deleted while charted, compared and paired: every tab opens clean; 
   await card.getByLabel('Options for Energy').click();
   await card.getByRole('button', { name: 'Delete…' }).click();
   const ask = page.getByRole('dialog', { name: 'Delete Energy?' });
-  await expect(ask).toContainText('This goes, and is erased for good on');
-  await expect(ask.locator('.del-list li').first()).toHaveText(/^Energy: \d+ values on \d+ days$/);
-  await ask.getByRole('button', { name: 'Continue to delete…' }).click();
-  const forGood = page.getByRole('dialog', { name: 'Delete Energy for good?' });
-  const remove = forGood.getByRole('button', { name: 'Delete', exact: true });
+  await expect(ask).toContainText(/You can restore it until \d+ \w+/);
+  await expect(ask.locator('.deleting li').first()).toHaveText(/^\d+ values on \d+ days$/);
+  await expect(ask).toContainText(/On \d+ \w+( \d{4})? it is erased for good/);
+  const remove = ask.getByRole('button', { name: 'Delete', exact: true });
   await expect(remove).toBeDisabled();
-  await forGood.getByRole('textbox', { name: 'Type the metric’s name to delete it.' }).fill('Energ');
+  await ask.getByRole('textbox', { name: 'Type “Energy” to delete it' }).fill('energy');
   await expect(remove).toBeDisabled(); // only the name as shown
+  await page.keyboard.press('Enter');
+  await expect(ask).toBeVisible();
   await expect(card).toBeVisible();
-  await forGood.getByRole('textbox').fill('Energy');
+  await ask.getByRole('textbox').fill('Energy');
   await remove.click();
-  await expect(forGood).toBeHidden();
+  await expect(ask).toBeHidden();
   await expect(card).toHaveCount(0);
   await expect(page.locator('.noticebar')).toContainText(/Deleted Energy: erased for good on \d+ \w+, unless/);
   await page.getByRole('button', { name: 'Close the message' }).click();
@@ -140,7 +141,7 @@ test('archived from its card: off the Log, marked and last in Stats, marked in t
   ).toBeVisible();
 });
 
-test('the delete question: Cancel and Esc delete nothing; "Archive instead" archives; for an archived one it is not offered', async ({
+test('the delete question: ✕, Esc and Back delete nothing; "Archive instead" archives; for an archived one it is not offered', async ({
   page,
 }) => {
   await openView(page, 'today');
@@ -151,16 +152,20 @@ test('the delete question: Cancel and Esc delete nothing; "Archive instead" arch
     await card.getByRole('button', { name: 'Delete…' }).click();
     await expect(ask).toBeVisible();
   };
+  const ways = [
+    () => ask.getByRole('button', { name: 'Close' }).click(),
+    () => page.keyboard.press('Escape'),
+    () => page.goBack(),
+  ];
+  for (const way of ways) {
+    await openAsk();
+    await ask.getByRole('textbox').fill('Water');
+    await way();
+    await expect(ask).toBeHidden();
+    await expect(card).toBeVisible();
+  }
   await openAsk();
-  await ask.getByRole('button', { name: 'Cancel' }).click();
-  await expect(ask).toBeHidden();
-  await openAsk();
-  await page.keyboard.press('Escape');
-  await expect(ask).toBeHidden();
-  await openAsk();
-  await ask.getByRole('button', { name: 'Continue to delete…' }).click();
-  await page.getByRole('button', { name: 'Back' }).click();
-  await ask.getByRole('button', { name: 'Archive instead' }).click();
+  await ask.getByRole('button', { name: 'Archive', exact: true }).click();
   await expect(ask).toBeHidden();
   await expect(card).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Undo: Water as it was' })).toBeFocused();
@@ -172,8 +177,8 @@ test('the delete question: Cancel and Esc delete nothing; "Archive instead" arch
   await expect(archived).toContainText('Water');
   await pick(page, 'Options for Water', 'Delete…');
   await expect(ask).toBeVisible();
-  await expect(ask.getByRole('button', { name: 'Archive instead' })).toHaveCount(0);
-  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).not.toContainText('Archive instead');
+  await ask.getByRole('button', { name: 'Close' }).click();
   await expect(archived).toContainText('Water');
 });
 
@@ -196,14 +201,12 @@ test('a category archived with its metrics and back; deleted after its name is t
 
   await openScreen(page, 'metrics');
   await pick(page, 'Options for the category Home', 'Delete…');
-  const ask = page.getByRole('dialog', { name: 'Delete Home?' });
-  await expect(ask.locator('.del-list li').first()).toContainText(/^Home: 2 metrics, \d+ values on \d+ days/);
+  const ask = page.getByRole('dialog', { name: 'Delete the category Home?' });
+  await expect(ask.locator('.deleting li').first()).toContainText(/^2 metrics, \d+ values on \d+ days/);
   await expect(ask).toContainText('Tidied up, Changed the sheets');
   await expect(ask).toContainText('To keep a metric, move it to another category first.');
-  await ask.getByRole('button', { name: 'Continue to delete…' }).click();
-  const forGood = page.getByRole('dialog', { name: 'Delete Home for good?' });
-  await forGood.getByRole('textbox', { name: 'Type the category’s name to delete it and its 2 metrics.' }).fill('Home');
-  await forGood.getByRole('button', { name: 'Delete', exact: true }).click();
+  await ask.getByRole('textbox', { name: 'Type “Home” to delete it with its 2 metrics' }).fill('Home');
+  await ask.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.locator('.noticebar')).toContainText(
     /The category Home and its 2 metrics will be erased for good on \d+ \w+\./,
   );
@@ -232,15 +235,11 @@ test('a metric deleted from its Settings row, from its editor and from its card:
   await expect(body.locator('.metric').first()).toBeVisible();
   const names = await body.locator('.metric .name').allTextContents();
   const [fromSettings, fromEditor, fromCard] = names.slice(-3) as [string, string, string];
-  /** The two questions answered: what goes, then the name typed. */
+  /** The question answered: its name typed. */
   const confirmDelete = async (name: string) => {
-    await page
-      .getByRole('dialog', { name: `Delete ${name}?` })
-      .getByRole('button', { name: 'Continue to delete…' })
-      .click();
-    const forGood = page.getByRole('dialog', { name: `Delete ${name} for good?` });
-    await forGood.getByRole('textbox').fill(name);
-    await forGood.getByRole('button', { name: 'Delete', exact: true }).click();
+    const ask = page.getByRole('dialog', { name: `Delete ${name}?` });
+    await ask.getByRole('textbox').fill(name);
+    await ask.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.locator('.noticebar')).toContainText(`Deleted ${name}: erased for good on`);
   };
 

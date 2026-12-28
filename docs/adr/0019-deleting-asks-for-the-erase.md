@@ -1,6 +1,6 @@
 # 0019. Deleting asks for the erase
 
-- **Status:** Accepted
+- **Status:** Accepted; its two questions replaced by one in [0025](0025-one-question-before-deleting.md)
 - **Date:** 2026-12-23
 - **Supersedes** one point of [0013](0013-data-model-version-1.md): "Erasing exists only as an explicit, separate
   action by the user". Erasing is still explicit, never automatic, but it is no longer separate: the delete asks for

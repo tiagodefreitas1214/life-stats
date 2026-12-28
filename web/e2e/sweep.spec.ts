@@ -295,6 +295,7 @@ async function dialogs(page: Page, label: string, keyboard: boolean, also?: (wha
       await dialog.getByRole('button', { name: /^Undo the change of/ }).first().click(); // prettier-ignore
       await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
       await seen('History, asking before an Undo');
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
     }
     await close(item === 'Edit');
   }

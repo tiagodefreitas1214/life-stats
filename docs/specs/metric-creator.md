@@ -685,7 +685,8 @@ was built.
 
 **Recorded as decided**
 
-- Deleting asks twice and asks for the erase (ADR 0019, step 5.9b; one question since session 3b of the Redesign, with the name still typed). This replaces 5.6a's "Delete happens at once, with
+- Deleting asks for the erase, and asks first when anything was logged (ADR 0019, step 5.9b; one question with the name
+  typed since session 3b of the Redesign, ADR 0025). This replaces 5.6a's "Delete happens at once, with
   Undo", 5.6b's separate Erase, and "Erasing is only possible from Deleted metrics".
 - A template's name, description and levels follow the app's language until the user changes them (ADR 0018, step
   5.13a). This replaces "translated once" from #123.
@@ -728,7 +729,7 @@ was built.
   profiles meet in one account later.
 - A metric with nothing ever logged (no value and no tap, deleted rows included) is deleted at once, with Undo in a
   message, like an empty category. So is a category whose metrics all have nothing logged. They still wait their 7
-  days in Deleted. Everything else gets the two questions, and the repository refuses a delete without the typed name
+  days in Deleted. Everything else gets the question, with the name typed, and the repository refuses a delete without the typed name
   when something was logged.
 - "Archive instead" doesn't show for something already archived. The counts say what they count: "5 metrics, 640
   values on 134 days".

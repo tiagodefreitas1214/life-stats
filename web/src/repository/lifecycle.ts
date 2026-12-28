@@ -44,12 +44,16 @@ export interface World {
 /** A metric's state in words for History: active, archived or deleted. */
 const stateOf = (m: MetricRow) => (m.deleted_at !== null ? 'deleted' : m.state === 'archived' ? 'archived' : 'active');
 const isLive = (c: CategoryRow | undefined): boolean => !!c && c.deleted_at === null;
+/** A name as the page shows it: several spaces in it are one there, and an accent is part of its letter. */
+const shown = (name: string) => name.normalize('NFC').trim().replace(/\s+/g, ' ');
+/** True when what was typed is the name as shown, with its capitals and its accents. */
+export const isNameTyped = (typed: string, name: string) => shown(name) !== '' && shown(typed) === shown(name);
 /**
  * True when the typed name is one of the names shown: the row's own, or while it follows a template, the template's
  * in either language (Decision 8), as the page may speak either.
  */
 const sameName = (typed: string | undefined, names: readonly string[]) =>
-  typed !== undefined && names.some((name) => name.trim() !== '' && typed.trim() === name.trim());
+  typed !== undefined && names.some((name) => isNameTyped(typed, name));
 /** A category's names as shown: its own, or with none, its group's words in either language (a template's group). */
 const categoryNames = (row: CategoryRow): string[] =>
   row.name.trim() || !row.key

@@ -9,7 +9,8 @@ import { goalOn, type MetricDef } from '../metrics/defs';
 import type { Day, MetricPauseRow } from '../model/types';
 import type { PauseResult, PauseScope } from '../repository/types';
 import { named, showNotice } from '../shell/notice';
-import { shortDate } from '../util';
+import { addMonths } from '../parts/month';
+import { addDays, dayDate, shortDate } from '../util';
 import type { Piece } from './entries';
 
 /** What a pause or a resume is for, as the page names it: a metric's or a category's name, or none for everything. */
@@ -50,6 +51,25 @@ export function metricsIn(scope: PauseScope): MetricDef[] {
 export const hasSlipGoal = (scope: PauseScope): boolean =>
   metricsIn(scope).some((d) => goalOn(d, today())?.direction === 'none');
 
+/** How long a pause can be with one press. The first and the last day are inside it. */
+export const PAUSE_LENGTHS = ['today', 'week', 'month', 'open'] as const;
+export type PauseLength = (typeof PAUSE_LENGTHS)[number];
+
+/** The last day of a pause of that length from `from`; '' for one with no end. */
+export function lastDayOf(length: PauseLength, from: Day): Day | '' {
+  if (length === 'open') return '';
+  if (length === 'today') return from;
+  return addDays(length === 'week' ? addDays(from, 7) : addMonths(from, 1), -1);
+}
+
+/** What happens after a pause up to `to` (null: with no end): the day it comes back, unless that is over already. */
+export function comesBack(kind: PauseKind, to: Day | null): string {
+  if (to === null) return t('pause.back.open');
+  const now = today();
+  if (to < now) return t('pause.back.over');
+  return t('pause.back.' + (kind === 'metric' ? 'one' : 'several'), { day: dayDate(addDays(to, 1), now) });
+}
+
 /** The days of a pause in words: "until 5 Jan", "until you resume it", "from 1 Dec to 5 Dec"… */
 export function spanWords(from: Day, to: Day | null): string {
   const past = from < today();
@@ -59,9 +79,13 @@ export function spanWords(from: Day, to: Day | null): string {
     : t('pause.span.until', { to: shortDate(to) });
 }
 
+export type PauseKind = 'metric' | 'category' | 'everything';
+export const kindOf = (scope: PauseScope): PauseKind =>
+  'metric' in scope ? 'metric' : 'category' in scope ? 'category' : 'everything';
+
 /** The words of what was done, by what it was for and how many it changed or left. */
 function doneWords(f: PauseFor, action: 'pause' | 'resume', r: PauseResult, span: string): Piece[] {
-  const kind = 'metric' in f.scope ? 'metric' : 'category' in f.scope ? 'category' : 'everything';
+  const kind = kindOf(f.scope);
   if (!r.changed.length) {
     const key = 'pause.nothing.' + action + '.' + kind;
     return kind === 'everything' ? said(t(key)) : named(key, f.name);

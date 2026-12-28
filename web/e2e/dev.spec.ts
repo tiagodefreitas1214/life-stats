@@ -3,7 +3,7 @@
 // again, and the close event of the first close arrives late; and React can draw after the next frame. From the Log and
 // from Settings, the creator, the editor and History open and stay open, and one edit saves, with no error in the
 // page; +1 taps count once each; a category's form gives the focus back to its row's "⋯", and quick moves all count;
-// the delete questions stay open, each with the focus where a person would type, and Undo brings the metric back; a
+// the question of a delete stays open, with the focus on its title, and Undo brings the metric back; a
 // list's form keeps the focus on a handle as its metric moves, and gives it to the list's "⋯" once saved.
 import type { Locator, Page } from '@playwright/test';
 import { expect, finish, inPart, openRow, openView, pick, rowSays, saveChanges, test } from './fixtures';
@@ -46,6 +46,12 @@ test('the creator, the editor and History open and stay open under the dev serve
   await fromMenu(card(page, 'Energy level'), 'Energy level', 'History');
   await staysOpen(page);
   await expect(d.locator('.hist > li')).toHaveCount(3);
+  // Undo's question and back, by Escape: the focus is on the same Undo.
+  const undo = d.getByRole('button', { name: /^Undo the change of/ }).first();
+  await undo.click();
+  await expect(d.getByRole('heading', { name: 'Undo this change?' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(undo).toBeFocused();
   await d.getByRole('button', { name: 'Close' }).click();
   await expect(d).toBeHidden();
 
@@ -132,7 +138,7 @@ test('categories under the dev server: the focus comes back to the row after a s
   ]);
 });
 
-test('the delete questions under the dev server: they stay open, the focus is where it should be, Undo restores', async ({
+test('the delete question under the dev server: it stays open, the focus is where it should be, Undo restores', async ({
   page,
 }) => {
   test.slow();
@@ -142,8 +148,7 @@ test('the delete questions under the dev server: they stay open, the focus is wh
   await water.getByRole('button', { name: 'Delete…' }).click();
   await staysOpen(page);
   await expect(dialog(page).getByRole('heading', { name: 'Delete Water?' })).toBeFocused();
-  await dialog(page).getByRole('button', { name: 'Continue to delete…' }).click();
-  await expect(dialog(page).getByRole('textbox')).toBeFocused();
+  await dialog(page).getByRole('textbox').focus();
   await page.keyboard.type('Water');
   await page.keyboard.press('Enter');
   await expect(dialog(page)).toBeHidden();
