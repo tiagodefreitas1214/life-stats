@@ -1095,16 +1095,14 @@ test('a category’s Pause… pauses its metrics in use; once all are paused tod
   const dialog = screen.getByRole('dialog', { name: 'Pause the category Mood' });
   expect(dialog.textContent).toContain('This pauses 4 metrics in use.');
   await settle(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Pause' })));
-  expect(bar().textContent).toContain('4 metrics of Mood are paused until resumed.');
+  expect(bar().textContent).toContain('4 metrics of Mood are paused until 14 Dec.'); // a week, today inside it
   expect(inCategoryMenu('mood', 'Resume')).toBeTruthy();
   expect(document.querySelectorAll('.metric.is-paused')).toHaveLength(4);
 
   fireEvent.click(screen.getByRole('button', { name: 'Pause everything…' }));
-  await settle(() =>
-    fireEvent.click(
-      within(screen.getByRole('dialog', { name: 'Pause everything' })).getByRole('button', { name: 'Pause' }),
-    ),
-  );
+  const everything = within(screen.getByRole('dialog', { name: 'Pause everything' }));
+  fireEvent.click(everything.getByRole('button', { name: 'Until I resume' }));
+  await settle(() => fireEvent.click(everything.getByRole('button', { name: 'Pause' })));
   expect(bar().textContent).toContain(
     '4 metrics are paused until resumed. 4 were already paused on some of those days',
   );
