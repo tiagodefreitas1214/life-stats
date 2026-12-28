@@ -62,7 +62,7 @@ export interface DayUi {
   /** A question of the app's own: true for a yes. */
   ask(question: Question): Promise<boolean>;
   /** Show the change to another day. */
-  present(apply: () => void, direction: 'day-back' | 'day-forward'): Promise<void> | void;
+  present(apply: () => void, way: 'back' | 'forward'): void;
   /** A row was closed without "Done" and held a change. */
   unsaved(lost: Unsaved): void;
   /** An answer was cleared; `said` is the answer in words. */
@@ -360,12 +360,7 @@ export async function goDay(to: string): Promise<boolean> {
     if (!yes || state.day !== from) return false;
   }
   // The values slide in from the side you are moving towards.
-  await ui.present(
-    () => {
-      if (!isAsking()) loadDay(day);
-    },
-    from && day < from ? 'day-back' : 'day-forward',
-  );
+  ui.present(() => loadDay(day), from && day < from ? 'back' : 'forward');
   return state.day === day;
 }
 

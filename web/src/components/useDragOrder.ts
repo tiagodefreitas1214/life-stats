@@ -1,14 +1,16 @@
 // Dragging rows into order (step 5.9d), on Pointer Events, so the mouse and touch work alike; no library. A row is
 // dragged by its handle (touch-action: none, so a touch drags instead of scrolling); the drag starts once the pointer
-// has moved a little, so a tap does nothing. While it lasts, the row is marked `.is-dragging` and the place it would
-// land is shown: `.drop-before` on the row it goes before, `.drop-end` on its group, or `.drop-after` on the last row.
+// has moved a little, so a tap does nothing. While it lasts, the row is marked `.is-dragging` and follows the pointer up and
+// down, within the rows it can go among, and the place it would land is shown: `.drop-before` on the row it goes before, `.drop-end` on its group, or `.drop-after` on the last row.
 // Near the top or the bottom of what scrolls, the page or a sheet, that scrolls. Releasing drops it (only when that changes
-// something); Esc, or the pointer taken away, puts it back. The rules are in dragOrder.ts; the keyboard has its own ways,
+// something), and it settles from where it was let go once the new order is drawn (motion.ts); Esc, or the pointer taken
+// away, puts it back. The rules are in dragOrder.ts; the keyboard has its own ways,
 // Move up and Move down in a row's "⋯", or the arrow keys on the handle.
 //
 // The rows are found on the page by their attributes: `data-drag-row="<kind>"` with `data-id` and `data-group`, and
 // the groups by `data-drag-group="<kind>"` with `data-id`. A kind with no group element drops in one group, 'all'.
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { holdUntilDrawn, settle, SETTLING } from '../motion';
 import { DRAG_START_PX, dropAt, edgeScroll, isSamePlace, type Drop, type Group, type Slot } from './dragOrder';
 
 interface Held {
@@ -16,12 +18,16 @@ interface Held {
   pointer: number;
   x: number;
   y: number;
-  /** The pointer's last height in the window. */
+  /** The pointer's last height in the window, and how far below the row's top it took hold of it. */
   at: number;
+  grip: number;
   started: boolean;
   drop: Drop | null;
   frame: number;
 }
+
+type OnDrop = (id: string, drop: Drop) => Promise<unknown> | void;
+export type HandleProps = ReturnType<DragOrder['handle']>;
 
 const boxOf = (el: Element) => el.getBoundingClientRect();
 
@@ -66,12 +72,18 @@ function mark(kind: string, held: string, drop: Drop | null) {
   else [...document.querySelectorAll(`[data-drag-row="${kind}"]`)].at(-1)?.classList.add('drop-after');
 }
 
+/** How far from its place in the list a row is drawn. */
+const pulled = (row: HTMLElement) => parseFloat(row.style.translate?.split(' ')[1] ?? '') || 0;
+const pull = (row: HTMLElement, by: number) => {
+  row.style.translate = by ? `0 ${by.toFixed(1)}px` : '';
+};
+
 /** One kind of row's drags: at most one at a time, from a handle's pointer going down to it coming up. */
 class DragOrder {
   private held: Held | null = null;
   constructor(
     private readonly kind: string,
-    public onDrop: (id: string, drop: Drop) => void,
+    public onDrop: OnDrop,
   ) {}
 
   /** Ends the drag: dropped where it is shown (`commit`), or put back. */
@@ -81,15 +93,41 @@ class DragOrder {
     this.held = null;
     cancelAnimationFrame(h.frame);
     unmark(this.kind);
-    if (!commit || !h.started || !h.drop) return;
-    const { slots } = measure(this.kind);
-    if (!isSamePlace(h.drop, slots, h.id)) this.onDrop(h.id, h.drop);
+    if (!h.started) return;
+    const row = this.row(h.id);
+    if (row) {
+      row.classList.add(SETTLING);
+      holdUntilDrawn(row, () => {
+        row.classList.remove(SETTLING);
+        pull(row, 0);
+      });
+    }
+    const drop = commit && h.drop && !isSamePlace(h.drop, measure(this.kind).slots, h.id) ? h.drop : null;
+    // Whatever becomes of it, a move refused too, the row ends in a place of its own.
+    if (drop) void Promise.resolve(this.onDrop(h.id, drop)).finally(settle);
+    else settle();
   }
+
+  private row = (id: string) => byId(`[data-drag-row="${this.kind}"]`, id);
 
   private follow(h: Held) {
     const { slots, groups } = measure(this.kind);
     h.drop = dropAt(h.at, slots, groups, h.id);
     mark(this.kind, h.id, h.drop);
+    this.carry(h, slots, groups);
+  }
+
+  /** The row goes where the pointer is, never past the first or the last place it could be dropped. */
+  private carry(h: Held, slots: Slot[], groups: Group[]) {
+    const row = this.row(h.id);
+    if (!row) return;
+    const { top, bottom } = boxOf(row);
+    const own = top - pulled(row);
+    const others = slots.filter((s) => s.id !== h.id);
+    const ends = groups.every((g) => Number.isFinite(g.top)) ? groups : others;
+    const first = Math.min(own, ...ends.map((b) => b.top));
+    const last = Math.max(own + bottom - top, ...ends.map((b) => b.bottom)) - (bottom - top);
+    pull(row, Math.min(Math.max(h.at - h.grip, first), last) - own);
   }
 
   /** Each frame while dragging: scroll near the edges, and follow what moves under the pointer. */
@@ -133,7 +171,9 @@ class DragOrder {
         e.preventDefault(); // no text selected, no focus moved
         e.currentTarget.setPointerCapture?.(e.pointerId);
         const at = e.clientY;
-        this.held = { id, pointer: e.pointerId, x: e.clientX, y: at, at, started: false, drop: null, frame: 0 };
+        const row = this.row(id);
+        const grip = row ? at - boxOf(row).top : 0;
+        this.held = { id, pointer: e.pointerId, x: e.clientX, y: at, at, grip, started: false, drop: null, frame: 0 };
       },
       onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
         const h = this.held;
@@ -158,11 +198,10 @@ class DragOrder {
 
 /**
  * The props for the handles of rows of `kind`: `handle(id)`. `onDrop(id, drop)` is called once a row is released
- * somewhere new, worked out from the page as it is then.
+ * somewhere new, worked out from the page as it is then; the row stays where it was let go until the new order is drawn,
+ * or what `onDrop` returned is over.
  */
-export type HandleProps = ReturnType<DragOrder['handle']>;
-
-export function useDragOrder(kind: string, onDrop: (id: string, drop: Drop) => void): (id: string) => HandleProps {
+export function useDragOrder(kind: string, onDrop: OnDrop): (id: string) => HandleProps {
   const [drag] = useState(() => new DragOrder(kind, onDrop));
   useEffect(() => {
     drag.onDrop = onDrop;

@@ -7,6 +7,7 @@ import { usePhone } from '../components/useWide';
 import { listsOf } from '../data';
 import { t } from '../i18n';
 import type { UiIconName } from '../icons/interface';
+import { useSlide } from '../motion';
 import { IconButton } from '../parts/Button';
 import { OpenRow, OpenRows } from '../parts/OpenRow';
 import { useStore } from '../useStore';
@@ -31,6 +32,8 @@ export function SettingsView({ open }: { open: boolean }) {
   // The demo kept in memory has no files to export or import.
   const screen = isData(asked) && !hasDataFiles() ? null : asked;
   const title = useRef<HTMLHeadingElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  useSlide(page, screen ? 1 : 0);
   const was = useRef(screen);
   useLayoutEffect(() => {
     const from = was.current;
@@ -44,7 +47,7 @@ export function SettingsView({ open }: { open: boolean }) {
   // On a phone the archived and the deleted ones share a line and a screen, each under its name there.
   const both = phone && (screen === 'archived' || screen === 'deleted');
   return (
-    <div className="settings">
+    <div className="settings" ref={page}>
       {screen ? (
         <div className="set-head">
           <IconButton icon="arrow-left" label={t('settings.back')} onClick={closeScreen} />

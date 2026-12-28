@@ -86,7 +86,7 @@ export const MonthsPanel = memo(function MonthsPanel({ version, today, onMonth }
       <Row key={def.metric.id} def={def} year={year} months={months} onMonth={onMonth} onHere={setHere} />
     ));
   return (
-    <div className="panel months-panel" ref={setPanel}>
+    <div className="panel months-panel" data-moves="months" ref={setPanel}>
       <div className="has-info">
         <div className="panelhead months-head">
           <div>

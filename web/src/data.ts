@@ -113,6 +113,14 @@ function changed() {
   for (const listener of listeners) listener();
 }
 
+let drawMoving = (draw: () => void) => draw();
+/** How a change is drawn that can add rows, take them away or move them: App gives the page's own way (motion.ts). */
+export const setDrawMoving = (way: typeof drawMoving) => {
+  drawMoving = way;
+};
+/** The metrics, the categories, the lists or the events changed. */
+const rowsChanged = () => drawMoving(changed);
+
 // ------------------------------------------------------------ definitions and the log
 
 /** The definitions as stored, and DEFS from them, in the page's language. */
@@ -158,7 +166,7 @@ export function setDefinitions(defs: Definitions) {
   setRaw(defs);
   regroup();
   forgetAll();
-  changed();
+  rowsChanged();
 }
 
 /** A metric as stored, live or deleted, by id: what the editor starts from (a template's words as the row has them). */
@@ -173,7 +181,7 @@ export function putCategories(categories: Definitions['categories']) {
   if (!RAW) return;
   setRaw({ ...RAW, categories });
   regroup();
-  changed();
+  rowsChanged();
 }
 
 /** The groups, all and active, and each metric's category, from DEFS. */
@@ -207,7 +215,7 @@ export function putMetric(def: MetricDef) {
   START = undefined;
   if (dataStartDay() !== startBefore) KEPT.clear();
   else KEPT.delete(def.metric.id);
-  changed();
+  rowsChanged();
 }
 
 /** A deleted metric as the repository just gave it, with when its erase is due (or none). */
@@ -417,12 +425,12 @@ export function setLogList(value: string | null | undefined) {
 export function putLists(lists: ListDef[]) {
   if (!RAW) return;
   setRaw({ ...RAW, lists });
-  changed();
+  rowsChanged();
 }
 
 export function setEvents(list: TimelineEvent[]) {
   events = list;
-  changed();
+  rowsChanged();
 }
 export function setSkipped(list: Skip[]) {
   const next = new Set(list.filter((s) => s.metric !== null).map((s) => s.day + '|' + s.metric));

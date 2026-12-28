@@ -125,7 +125,8 @@ function InfoPanel({ title, onClose, onBack, children, root, drawings }: PanelPr
   useEffect(() => {
     close.current = onClose;
   });
-  usePageOf(heading, !!onBack);
+  const page = useRef<HTMLDivElement>(null);
+  usePageOf(heading, !!onBack, page);
   useLayoutEffect(() => {
     const again = () => {
       if (root.current && panel.current) place(root.current, panel.current);
@@ -151,7 +152,7 @@ function InfoPanel({ title, onClose, onBack, children, root, drawings }: PanelPr
   return (
     <div className="info-panel" role="dialog" aria-labelledby={heading} data-drawings={drawings} ref={panel}>
       <SheetHead id={heading} title={title} onClose={onClose} onBack={onBack} />
-      <div className="sheet-body" key={String(!!onBack)}>
+      <div className="sheet-body" key={String(!!onBack)} ref={page}>
         {children}
       </div>
     </div>

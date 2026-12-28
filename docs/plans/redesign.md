@@ -99,7 +99,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.11a** Settings: the first page, its screens and their addresses
 - [x] **S3b.11b** Settings: metrics and categories, lists, paused, archived and deleted
 - [x] **S3b.12** History, deleting (ADR 0025) and pausing
-- [ ] **S3b.13** Movement, and the older classes gone
+- [x] **S3b.13** Movement, and the older classes gone
 - [ ] **S3b.14** The end: the final check, the pictures in the README, the speed
 
 A screen may keep its old look between two steps. Nothing that works stops working on `main` without a line under
@@ -107,8 +107,7 @@ A screen may keep its old look between two steps. Nothing that works stops worki
 
 ## Bridges, each with the step that removes it
 
-- **A press in the quarter of a second a section or a day takes to slide in is lost,** as it always was. S3b.13 draws that
-  movement another way, so no press waits for it.
+None left.
 
 ## To look at again before 0.7.0
 
@@ -337,6 +336,7 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 | The amber dots disagree with “Days to fill in” | One function, and the same days, with skips, pauses, “Nothing to add” and archived metrics | S3b.4 |
 | Something changes behind a question | While one is open: another day, another section, the browser's Back, midnight, a second press | S3b.6 |
 | A delete is easier than it was | The name with other letters, with spaces, in the other language; Enter; a category; the repository asked directly | S3b.12 |
+| A movement takes a press, or never ends | Every movement ten times as long, and a press in the middle of each, on what moves: a section, two days, two palettes, a screen of Settings, a step of the creator, “All 9” and a neighbour, a row archived and its Undo, a row dropped. Then every screen with “reduce motion”: nothing moves | S3b.13 |
 | An old address or link goes nowhere | Every address, and every sentence that names a place in Settings | S3b.11a |
 | It works with the mouse only | Every screen with the keys alone, and with a finger | Every step with a drawing |
 | Something can't be seen | The contrast of every new token, line, dot and band in the 8 looks | Every step with a drawing |
@@ -1381,6 +1381,28 @@ What the plan round of 27 December settled, beside what is in `design.md`:
   “To” leaves the four of them off.
 - **A pause that is over already** says so, instead of a day it comes back that has passed.
 
+**S3b.13, Movement**
+
+- **View Transitions are gone.** While one runs, the browser gives no press to what it moves, whatever the page says (tried in
+  Edge), so a press on a section that slides in was lost. The page itself moves now, with the browser's own animations and no
+  library: what comes in is drawn and works from its first frame. `design.md` is corrected.
+- **What comes in starts at 30%,** so no frame is an empty page. What is left behind isn't drawn going out: with one page
+  instead of two pictures, only the new one moves.
+- **Another palette, mode or text size shows at once,** with a short fade of what is on it. The background changes with no fade.
+- **The ring's length isn't a transform.** An arc can only grow by its length, so the ring of a row draws itself again for
+  0.9 s. Only on the Log and on the creator's “Try it”, only where something changed, and not as the day opens. The cards of
+  Stats show another range at once.
+- **What has gone is a picture** for 220 ms: it takes no press and screen readers don't read it.
+- **A row that is dragged follows the pointer** up and down, never past the first or the last place it can go. Its place stays
+  empty until it is dropped. It covers the line that shows where it lands, so the line ends in a dot on each side of it.
+- **A move the app can't save** takes the row back to where it was, with the message.
+- **An open row and the Timeline's form** slide in, 300 ms, as menus and sheets do. The rows under an open row are at their
+  place at once, so nothing you press moves away.
+- **A category that folds or opens** has no movement: the table doesn't have it.
+- **Found on the way:** the way back of a screen of Settings and another section, pressed one right after the other, could leave
+  Forward leading nowhere. The slide of before hid it. The address now waits until the browser has gone back.
+- **The older buttons are gone:** the demo's line and the message at the foot have the app's own, 44 px high.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1534,6 +1556,21 @@ first in the message at the end.
 6. In the menu of Coffee, press “Pause…”. Press the four lengths, one after another: “From”, “To” and the day it comes back
    follow. Pick another day in “To”: no length is chosen. Press “Pause”, then “Undo” in the message.
 7. The same on a phone, and in Spanish.
+
+**Movement (S3b.13)**
+
+1. On the Log, press the arrow back three times, fast: three days back, and each day comes from the left. Press “+1” on Coffee
+   while the day is still sliding: it counts.
+2. Press “+1” on Coffee twenty times, fast: it says 20 more, and nothing blinks. Its ring moves to its new length.
+3. On a day with nothing logged yet, today, log one thing: the day's circle closes and the flame grows once.
+4. Archive Water: it fades, and the rows under it go up. Press “Undo”: it comes back and they make room.
+5. In Stats, turn a card and press “All 9”: it widens and its neighbours move. Press “See less” before it ends: it goes back.
+6. In Settings, press two palettes, one right after the other: the second one stays. Open a screen and go back: it slides from
+   the right, then from the left. The creator's steps do the same.
+7. In “Metrics and categories”, drag a row slowly: it is under the pointer, and the dots at its sides say where it lands. Let it
+   go: it settles there. Press Esc in the middle of another: it goes back.
+8. In Windows, Settings → Accessibility → Visual effects, turn “Animation effects” off, and go through every screen: nothing
+   moves. Turn it on again.
 
 ## To check by hand, session 3a
 

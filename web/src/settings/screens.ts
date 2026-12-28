@@ -2,7 +2,7 @@
 // ("#settings&screen=metrics"), so a reload comes back to it. A line pressed is a step in the browser's history, and Back
 // returns to the first page, at the line it left. No DOM but the address.
 import { useSyncExternalStore } from 'react';
-import { saveHash, showView } from '../nav';
+import { saveHash, showView, stepBack } from '../nav';
 import { hashFor, type Place } from '../shell/hash';
 
 /** What the lines of the first page open, in their order. */
@@ -55,7 +55,7 @@ export function closeScreen(): boolean {
   const step = isFromFirst(history.state);
   if (!step) leftAt = 0;
   show(null);
-  if (step) history.back();
+  if (step) stepBack();
   else saveHash();
   return true;
 }

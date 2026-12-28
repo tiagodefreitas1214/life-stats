@@ -56,7 +56,12 @@ function DeletedCategoryCard({ gone, metrics }: { gone: DeletedCategory; metrics
   const { id, name } = gone.category;
   const head = 'set-delcat-' + id;
   return (
-    <section className="surface set-rows set-cat" style={catVars(categoryOfId(id))} {...namedBy(head)}>
+    <section
+      className="surface set-rows set-cat"
+      data-moves={'card-' + head}
+      style={catVars(categoryOfId(id))}
+      {...namedBy(head)}
+    >
       <CardHead
         id={head}
         mark={<CatDot />}

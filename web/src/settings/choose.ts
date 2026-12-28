@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom';
 import { said, wentThrough, type Outcome } from '../components/StatusLine';
 import { repository } from '../data';
 import { t } from '../i18n';
-import { transition } from '../util';
+import { comeIn } from '../motion';
 import { applySetting, rememberLook, subscribeLook } from './look';
 import { ALL_SETTINGS, type Setting } from './options';
 
@@ -30,16 +30,18 @@ export const useSettingValues = (): SettingValues => useSyncExternalStore(subscr
 export async function chooseSetting(item: Setting, value: string, say: (outcome: Outcome) => void): Promise<void> {
   const before = valueOf(item); // <html>, not what a view was drawn with: two quick clicks must not undo each other
   if (value === before) return;
-  // flushSync: the page is fully redrawn inside the transition's update, so the cross-fade ends on the new look.
-  const show = (v: string) => transition(() => flushSync(() => applySetting(item, v)), ['theme']);
-  await show(value);
+  const show = (v: string) => {
+    flushSync(() => applySetting(item, v));
+    comeIn(document.body, 'here');
+  };
+  show(value);
   say(said(t('common.saving'))); // after the change, so a new language writes it in its own words
   try {
     await repository().saveSettings({ [item.key]: value });
     rememberLook();
     say(wentThrough(t('common.saved')));
   } catch (e) {
-    void show(before);
+    show(before);
     say(said(t('common.notSaved', { message: e instanceof Error ? e.message : String(e) })));
   }
 }

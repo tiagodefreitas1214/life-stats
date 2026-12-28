@@ -3,7 +3,17 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
 import { corrHashParts, startCorr } from './correlations/selection';
-import { DEFS, origin, setDefinitions, setEvents, setLog, setSameDayLogs, setSkipped, today } from './data';
+import {
+  DEFS,
+  origin,
+  setDefinitions,
+  setDrawMoving,
+  setEvents,
+  setLog,
+  setSameDayLogs,
+  setSkipped,
+  today,
+} from './data';
 import { EditorHost } from './editor/EditorHost';
 import { editorUnsaved, getEditorState } from './editor/open';
 import { t, useLanguage } from './i18n';
@@ -27,7 +37,8 @@ import { focusRing } from './log/showCard';
 import { SaveStatus } from './log/SaveStatus';
 import { setFillOpen } from './missing/panel';
 import { useWide } from './components/useWide';
-import { registerNav, type Showing, type ShowView } from './nav';
+import { comeIn, drawMoving } from './motion';
+import { isGoingBack, registerNav, wentBack, type Showing, type ShowView } from './nav';
 import { ask } from './parts/ask';
 import { isAsking, onceAnswered, stayedUnder } from './parts/over';
 import { Questions } from './parts/QuestionSheet';
@@ -40,14 +51,13 @@ import { NoticeBar } from './shell/NoticeBar';
 import { asksToFill, hashFor, readHash } from './shell/hash';
 import { placeIn, stateOf } from './shell/logPlace';
 import { Panel } from './shell/Panel';
-import { Tabs } from './shell/Tabs';
+import { panelId, Tabs } from './shell/Tabs';
 import { TimelineView } from './timeline/TimelineView';
 import { eventUnsaved } from './timeline/unsaved';
 import { VIEWS, isView, type View } from './shell/views';
 import { startStatsPlace, statsHashParts } from './stats/place';
 import { StatsView } from './stats/StatsView';
 import { useStore } from './useStore';
-import { transition } from './util';
 import { Welcome } from './shell/Welcome';
 
 /** What each tab draws, told whether its tab is open. */
@@ -71,7 +81,7 @@ export function App({ repo }: { repo: Repository }) {
 
   /** Keep the open tab, and where it is, in the address, so a reload comes back to the same place. */
   const saveHash = useCallback(() => {
-    if (!DEFS) return;
+    if (!DEFS || isGoingBack()) return;
     const view = openNow.current;
     const hash = hashFor(view, partsOf(view));
     if (location.hash !== hash) history.replaceState(null, '', hash);
@@ -90,8 +100,8 @@ export function App({ repo }: { repo: Repository }) {
         closeRow();
         await flushSave(); // these views read saved data; each save is in the store already
       } else if (back) await goDay(back.day);
+      if (isAsking()) return;
       const show = () => {
-        if (isAsking()) return;
         if (from) {
           history.scrollRestoration = 'manual'; // the page goes back to its place itself, once the Log is drawn
           history.replaceState(stateOf(from), '');
@@ -105,13 +115,15 @@ export function App({ repo }: { repo: Repository }) {
         } else if (window.scrollY > 0) window.scrollTo(0, 0); // a new tab starts at its top
         saveHash();
       };
-      return animate ? transition(show, ['tab']) : show();
+      show();
+      if (animate && openNow.current === v) comeIn(document.getElementById(panelId(v)), 'below');
     },
     [saveHash],
   );
 
   useEffect(() => {
     registerNav({ showView, saveHash, openView: () => openNow.current });
+    setDrawMoving(drawMoving);
     if (started) return;
     started = true;
     void (async () => {
@@ -140,13 +152,16 @@ export function App({ repo }: { repo: Repository }) {
       startSettings(at);
       setDayUi({
         ask,
-        present: (apply, direction) => transition(() => flushSync(apply), [direction]),
+        present: (apply, way) => {
+          flushSync(apply);
+          comeIn(document.getElementById('metrics'), way === 'back' ? 'left' : 'right');
+        },
         unsaved: sayUnsaved,
         cleared: sayCleared,
       });
       keepUnsavedWork(() => openNow.current);
       followTheDay();
-      followTheHistory(() => openNow.current, showView);
+      followTheHistory(() => openNow.current, showView, saveHash);
       loadDay(today());
       if (at.view !== 'today') void showView(at.view, { animate: false });
       else saveHash(); // a tab opened while the data loaded goes in the address now, as it couldn't before
@@ -224,8 +239,10 @@ function keepUnsavedWork(openView: () => View) {
  * one open, so going forward and back again is right too. With a sheet or a question open they only close it, as Escape
  * does.
  */
-function followTheHistory(openView: () => View, showView: ShowView) {
+function followTheHistory(openView: () => View, showView: ShowView, saveHash: () => void) {
   window.addEventListener('popstate', (e) => {
+    // What the page asked for itself is on screen already, or something pressed since is.
+    if (wentBack()) return saveHash();
     if (stayedUnder()) return;
     const at = readHash(location.hash);
     if (asksToFill(location.hash)) setFillOpen(true);

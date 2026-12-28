@@ -183,7 +183,7 @@ test('moving to another day saves the open one first; any past day opens, a futu
   // No lower limit: the first day is each metric's own, and a day before it can still be logged (ADR 0015).
   await goDay('2000-01-01');
   expect(getDayState()).toMatchObject({ day: '2000-01-01', status: { kind: 'none' } });
-  expect(directions).toEqual(['day-back', 'day-forward', 'day-back']);
+  expect(directions).toEqual(['back', 'forward', 'back']);
 });
 
 test('when the open day cannot be saved, moving away asks; keeping the changes stays on the day', async () => {

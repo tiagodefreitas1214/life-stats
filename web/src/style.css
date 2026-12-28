@@ -371,8 +371,6 @@ code {
   flex-direction: column;
   gap: 16px;
 }
-.num {
-}
 
 /* header + tabs */
 /* The room the bar takes: at the top on a laptop, at the bottom on a phone. What sticks, scrolls into view or stands
@@ -591,45 +589,6 @@ button {
 button:disabled {
   opacity: 0.4;
   cursor: default;
-}
-.iconbtn {
-  display: inline-grid;
-  place-items: center;
-  padding: 0;
-  width: 38px;
-  height: 38px;
-  flex: none;
-  border-radius: var(--round);
-  border: 1px solid var(--edge);
-  background: var(--control);
-  font-size: calc(18px * var(--text-scale));
-  line-height: 1;
-}
-.iconbtn:hover:not(:disabled),
-.textbtn:hover:not(:disabled) {
-  border-color: var(--outline);
-}
-.textbtn {
-  border: 1px solid var(--edge);
-  background: var(--control);
-  border-radius: var(--round);
-  padding: 8px 12px;
-  font-size: calc(14px * var(--text-scale));
-}
-.primary {
-  background: var(--lit);
-  box-shadow: var(--lit-shadow);
-  color: var(--on-main);
-  border: none;
-  border-radius: var(--round);
-  padding: 11px 22px;
-  font-weight: 600;
-}
-.danger {
-  color: var(--far);
-}
-.textbtn.danger {
-  background: var(--card);
 }
 input[type='date'],
 input[type='search'],
@@ -1658,11 +1617,6 @@ button.namebtn:focus-visible {
 .ui-icon.lead {
   margin-right: 0.35em;
 }
-.iconbtn .ui-icon {
-  display: block;
-  width: calc(20px * var(--text-scale));
-  height: calc(20px * var(--text-scale));
-}
 /* The line that opens a section: the chevron points up while it is open. */
 .fold {
   list-style: none;
@@ -1690,22 +1644,6 @@ details[open] > .fold .ui-icon {
   white-space: nowrap;
   border: 0;
 }
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  border: 1px solid var(--edge);
-  background: var(--card);
-  border-radius: var(--round);
-  padding: 6px 13px;
-  font-size: calc(13.5px * var(--text-scale));
-  font-weight: 600;
-}
-.chip:hover {
-  border-color: var(--outline);
-}
-
 /* A status: its colour is only a tint, and its sign and word are written on it. */
 .s-good,
 .s-ok,
@@ -1740,12 +1678,6 @@ details[open] > .fold .ui-icon {
 }
 
 /* ---------------------------------------------------------------- stats */
-.chartctl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
 .seg {
   display: inline-flex;
   flex-wrap: wrap;
@@ -5034,10 +4966,6 @@ table.monthsum tbody th[scope='row'] {
   text-decoration-thickness: 2px;
   text-underline-offset: 2px;
 }
-a.textbtn {
-  color: inherit;
-  text-decoration: none;
-}
 
 .notice {
   border-radius: var(--radius-field);
@@ -5539,102 +5467,58 @@ a.textbtn {
 }
 
 /* ---------------------------------------------------------------- motion
-   Short and purposeful: tabs fade and rise, days slide in the direction you move, charts draw in once,
-   new cards settle in, details open smoothly, and controls answer a press. All of it stops for reduced motion. */
-html:active-view-transition-type(tab) .view:not([hidden]) {
-  view-transition-name: page;
+   Where something came from, or what just changed (design.md, "Movement"). What a change moves is in motion.ts: a
+   section, a day and a screen that slide in, and rows and cards that make room. Here is what the styles do alone. All of
+   it stops for reduced motion, and nothing of it takes a press. */
+/* What slides in from the side never makes the page, a sheet or the creator scroll sideways. */
+body {
+  overflow-x: clip;
 }
-html:active-view-transition-type(day-back, day-forward) #metrics {
-  view-transition-name: daygrid;
+.creator,
+.sheet,
+.info-panel {
+  overflow: hidden;
 }
-/* The bar is a layer of its own while something under it moves, or that would be drawn over it. */
-html:active-view-transition-type(tab, day-back, day-forward) .topbar {
-  view-transition-name: bar;
+.creator .cr-body,
+.sheet-body {
+  overflow-x: hidden;
 }
-@media (max-width: 640px) {
-  html:active-view-transition-type(tab, day-back, day-forward) .topbar {
-    view-transition-name: none;
-  }
-  html:active-view-transition-type(tab, day-back, day-forward) .tabs {
-    view-transition-name: bar;
-  }
+/* The picture of what is gone, and the face of a card that got shorter while the rows left in it go up (motion.ts). */
+.moving-away {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
 }
-::view-transition-group(bar) {
-  animation: none;
+:has(> .moving-face) {
+  position: relative;
+  isolation: isolate;
 }
-::view-transition-old(bar) {
-  display: none;
+.moving-face {
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border: 1px solid var(--edge);
+  border-radius: inherit;
+  background: var(--card-face);
+  transform-origin: top;
+  pointer-events: none;
 }
-::view-transition-new(bar) {
-  animation: none;
+
+/* An open row and the Timeline's form come out of where they were opened. */
+.metric-panel,
+.ev-panel {
+  animation: panel-open 0.3s var(--ease);
 }
-::view-transition-group(page),
-::view-transition-group(daygrid) {
-  animation-duration: 0s;
-}
-::view-transition-old(page) {
-  animation: vt-out 0.14s ease-in both;
-}
-::view-transition-new(page) {
-  animation: vt-rise 0.26s var(--ease) both;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.24s;
-}
-html:active-view-transition-type(day-forward)::view-transition-old(daygrid) {
-  animation: vt-out-left 0.16s ease-in both;
-}
-html:active-view-transition-type(day-forward)::view-transition-new(daygrid) {
-  animation: vt-in-right 0.26s var(--ease) both;
-}
-html:active-view-transition-type(day-back)::view-transition-old(daygrid) {
-  animation: vt-out-right 0.16s ease-in both;
-}
-html:active-view-transition-type(day-back)::view-transition-new(daygrid) {
-  animation: vt-in-left 0.26s var(--ease) both;
-}
-@keyframes vt-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes vt-rise {
+@keyframes panel-open {
   from {
     opacity: 0;
-    transform: translateY(8px);
-  }
-}
-@keyframes vt-out-left {
-  to {
-    opacity: 0;
-    transform: translateX(-16px);
-  }
-}
-@keyframes vt-out-right {
-  to {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-}
-@keyframes vt-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-}
-@keyframes vt-in-left {
-  from {
-    opacity: 0;
-    transform: translateX(-16px);
+    translate: 0 -8px;
   }
 }
 
-/* new cards and rows settle in instead of popping */
-.statcard,
+/* what a list adds settles in instead of popping */
 .finding,
 .fill-day,
-.event,
 .choice {
   transition:
     opacity 0.26s ease,
@@ -5645,10 +5529,8 @@ html:active-view-transition-type(day-back)::view-transition-new(daygrid) {
     scale 0.12s;
 }
 @starting-style {
-  .statcard,
   .finding,
-  .fill-day,
-  .event {
+  .fill-day {
     opacity: 0;
     translate: 0 5px;
   }
@@ -5656,7 +5538,6 @@ html:active-view-transition-type(day-back)::view-transition-new(daygrid) {
 
 /* controls answer a hover and a press */
 button,
-.chip,
 .corrcell {
   transition:
     background-color 0.15s,
@@ -5715,11 +5596,6 @@ details:not([open])::details-content {
     animation-duration: 0.001ms !important;
     animation-delay: 0s !important;
     transition-duration: 0.001ms !important;
-  }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
   }
 }
 
@@ -6429,7 +6305,6 @@ details:not([open])::details-content {
     padding-inline: 16px;
   }
 }
-.ed-top,
 .ed-foot {
   display: flex;
   flex-wrap: wrap;
@@ -6437,23 +6312,8 @@ details:not([open])::details-content {
   gap: 10px;
   padding: 12px 14px;
 }
-.ed-top {
-  border-bottom: 1px solid var(--edge);
-}
 .ed-foot {
   border-top: 1px solid var(--edge);
-}
-.ed-where {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.ed-where > span:first-child {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .ed-body {
   flex: 1;
@@ -6611,7 +6471,8 @@ input.text.ed-num {
   background: var(--card);
 }
 /* Dragging into order (step 5.9d). The handle takes the touch, with no scrolling from it, and never selects text. The row
-   held stands out, and a line shows where it would land: over a row, or at the end of a group. */
+   held stands out and follows the pointer (useDragOrder.ts), over the ones it passes, and a line shows where it would
+   land: over a row, or at the end of a group. It ends in a dot on each side, out of the row held, which covers the rest. */
 .draghandle {
   flex: none;
   display: inline-flex;
@@ -6643,7 +6504,10 @@ input.text.ed-num {
 [data-drag-group] {
   position: relative;
 }
-[data-drag-row].is-dragging::before {
+[data-drag-row]:is(.is-dragging, .is-settling) {
+  z-index: 2;
+}
+[data-drag-row]:is(.is-dragging, .is-settling)::before {
   content: '';
   position: absolute;
   z-index: 0;
@@ -6654,10 +6518,10 @@ input.text.ed-num {
   box-shadow: var(--shadow);
   pointer-events: none;
 }
-[data-drag-row].is-dragging > * {
+[data-drag-row]:is(.is-dragging, .is-settling) > * {
   position: relative;
 }
-[data-drag-row='category'].is-dragging::before {
+[data-drag-row='category']:is(.is-dragging, .is-settling)::before {
   inset: 0;
   border-radius: inherit;
 }
@@ -6667,27 +6531,29 @@ input.text.ed-num {
   content: '';
   position: absolute;
   z-index: 1;
-  inset: -2px 0 auto;
-  height: 3px;
-  border-radius: var(--round);
-  background: var(--main);
+  inset: -5px -18px auto;
+  height: 9px;
+  background:
+    radial-gradient(circle at 4.5px 50%, var(--main) 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 4.5px) 50%, var(--main) 4px, transparent 4.5px),
+    linear-gradient(var(--main), var(--main)) center / calc(100% - 8px) 3px no-repeat;
   pointer-events: none;
 }
 [data-drag-row='category'].drop-before::after {
-  top: -9px;
+  inset: -12px -10px auto;
 }
 [data-drag-row].drop-after::after,
 [data-drag-group].drop-end::after {
   top: auto;
-  bottom: -2px;
+  bottom: -5px;
 }
 [data-drag-group].drop-end::after {
-  inset-inline: 18px;
-  bottom: 3px;
+  inset-inline: 0;
+  bottom: 0;
 }
 [data-drag-row='category'].drop-after::after {
-  inset-inline: 0;
-  bottom: -9px;
+  inset-inline: -10px;
+  bottom: -12px;
 }
 
 /* A list's metrics, in its sheet: a tick, the icon and the name, and a handle on the chosen ones. */
@@ -6729,13 +6595,9 @@ input.text.ed-num {
   color: var(--cat, var(--quiet));
 }
 /* The main button of a dialog has no light of its own, and in dark a quieter colour (design.md, "An open row"). */
-:is(dialog, .sheet) :is(.primary, .btn-main) {
+:is(dialog, .sheet) .btn-main {
   background: var(--press);
   box-shadow: var(--press-shadow);
-}
-:is(dialog, .sheet) .primary.danger {
-  background: var(--far);
-  color: var(--on-main);
 }
 
 /* The screen for data of another version: what happens, a copy to save first in a box of its own, and two buttons of the
@@ -6847,9 +6709,6 @@ input.text.ed-num {
 .noticebar-box .grow {
   flex: 1;
 }
-.noticebar-box .textbtn {
-  font-weight: 600;
-}
 
 /* ---------------------------------------------------------------- responsive */
 @media (min-width: 780px) {
@@ -6869,10 +6728,6 @@ input.text.ed-num {
   .panel {
     padding: 14px 12px;
   }
-}
-
-.setactions {
-  margin: 0 0 10px;
 }
 
 /* ---------------------------------------------------------------- the welcome screen and the demo line (shell/) */

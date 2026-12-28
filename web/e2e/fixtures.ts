@@ -107,19 +107,20 @@ export async function allRecords(page: Page, name: string): Promise<Locator> {
   return back;
 }
 
-/** A metric's row on the Log, by its name. */
+/** A metric's row on the Log, by its name; never the picture of one that has just gone (motion.ts). */
 export const row = (page: Page, name: string): Locator =>
-  page.locator('#metrics .metric').filter({
+  page.locator('#metrics .metric:not(.moving-away)').filter({
     has: page.locator('.name', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }),
   });
 
-/** Open a metric's row, if it isn't, by the button at its end: what answers it is drawn in it. */
+/** Open a metric's row, if it isn't, by the button at its end: what answers it is drawn in it, and has slid into place. */
 export async function openRow(page: Page, name: string): Promise<Locator> {
   const r = row(page, name);
   await expect(r).toBeVisible();
   const opener = r.locator('.answer [aria-expanded="false"]');
   if (await opener.count()) await opener.click();
   await expect(r).toHaveClass(/is-open/);
+  await r.locator('.metric-panel').evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)));
   return r;
 }
 

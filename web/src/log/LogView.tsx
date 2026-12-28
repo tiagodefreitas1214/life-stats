@@ -5,7 +5,7 @@
 // one row open at a time, which a press anywhere else closes (pressOutside.ts), in two columns on a laptop. At the foot, how the save went (on a laptop it is in the top bar),
 // and pausing everything or skipping the day (skipping.ts). An answered row offers "Next: Journal" for what comes after
 // it (step 5.12, next.ts).
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { useWide } from '../components/useWide';
 import {
@@ -27,6 +27,7 @@ import { openCreator } from '../editor/open';
 import { pauseOn, pausedToday, resumeNow } from '../editor/pause';
 import { PauseEverything } from '../editor/PauseButtons';
 import type { MetricDef } from '../metrics/defs';
+import { useLive } from '../motion';
 import { DaysToFill } from '../missing/DaysToFill';
 import { Button } from '../parts/Button';
 import { Chip } from '../parts/choices';
@@ -73,6 +74,8 @@ export function LogView() {
   const few = !!DEFS && hasFew();
   const two = wide && !few;
   const s = useSyncExternalStore(subscribeDay, getDayState);
+  const cards = useRef<HTMLDivElement>(null);
+  useLive(cards, s.loads);
   const opened = s.row?.metric ?? null;
   useEffect(
     () => (opened === null ? undefined : onPressOutside(() => document.getElementById('card-' + opened), closeRow)),
@@ -175,7 +178,7 @@ export function LogView() {
       ) : null}
 
       {/* Every load starts the controls fresh, as a new day should (a box half typed in is not carried over). */}
-      <div className="cats" id="metrics" key={s.loads}>
+      <div className="cats" id="metrics" key={s.loads} ref={cards}>
         {day
           ? columns.map((side, i) => (
               <div key={i} className="cats-column">
@@ -187,12 +190,12 @@ export function LogView() {
       {none ? <Nothing none={none} /> : null}
 
       {day && !two && !empty ? (
-        <Button icon="plus" className="newmetric" onClick={() => void openCreator()}>
+        <Button icon="plus" className="newmetric" data-moves="newmetric" onClick={() => void openCreator()}>
           {t('editor.newMetric')}
         </Button>
       ) : null}
 
-      <div className="logfoot">
+      <div className="logfoot" data-moves="logfoot">
         {wide ? null : <SaveStatus />}
         <span className="spacer" />
         {day && !empty ? <PauseEverything /> : null}

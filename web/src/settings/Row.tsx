@@ -20,7 +20,7 @@ interface RowProps extends Omit<ComponentProps<'li'>, 'name'> {
 
 export function Row({ handle, mark, name, line, own, children, ...li }: RowProps) {
   return (
-    <li className="set-row" {...li}>
+    <li className="set-row" data-moves={li.id} {...li}>
       {handle ? <DragHandle props={handle} /> : null}
       {mark}
       <div className="set-words">

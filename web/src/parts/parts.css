@@ -1746,6 +1746,26 @@ button.cal-title:hover {
 .ring [data-tone='missed'] {
   stroke: var(--missed);
 }
+/* A press moves it: its length and its colour together. Only where a press fills it, on the Log and on the row to try,
+   and once what was there has been seen (useLive, motion.ts); a new arc, and the ideal's ring, draw themselves from
+   nothing. */
+.ring .needle-turn {
+  transform-origin: 22px 22px;
+}
+[data-live] .ring [data-tone] {
+  transition:
+    stroke-dasharray 0.9s var(--ease),
+    stroke-dashoffset 0.9s var(--ease),
+    stroke 0.9s var(--ease);
+}
+[data-live] .ring .needle-turn {
+  transition: rotate 0.9s var(--ease);
+}
+@starting-style {
+  [data-live] .ring [data-tone]:not([data-tone='track']) {
+    stroke-dasharray: 0 2;
+  }
+}
 /* The needle is the text's colour until the value is out of its zone; its edge keeps it off the arc. */
 .ring .needle,
 .ring .needle-edge {

@@ -53,6 +53,7 @@ export function Category({ cat, count: { done, total }, folded, onFold, children
       ref={root}
       className={'surface cat' + (folded ? ' is-folded' : '')}
       id={'log-' + cat.key}
+      data-moves={'log-' + cat.key}
       style={catVars(cat)}
       onFocus={() => void (focused.current = true)}
       onBlur={(e: FocusEvent) => {

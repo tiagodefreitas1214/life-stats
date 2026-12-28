@@ -107,8 +107,13 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     the store's `origin()` is 'new': the templates by group, the demo, the import, then the language, the palette and the
     mode, each with its preview (`SettingRow.tsx`), through `settings/choose.ts`, which Settings uses too; `DemoLine.tsx`, above every tab while it is 'demo', with "Start my own"; `OtherVersion.tsx`, in place of the page when the database is the user's
     and of another schema version, older or newer: nothing is changed, a copy of every row (`copyOfOther`), the demo in memory
-    (`repository/memoryDemo.ts`), or a new start after two yeses), and
-    `nav.ts` (tab switching for views).
+    (`repository/memoryDemo.ts`), or a new start after two yeses),
+    `nav.ts` (tab switching for views, and `stepBack`, the page's own Back, during which the address isn't written), and `motion.ts`, everything that moves from code, on the browser's own animations and
+    never a View Transition, which takes the presses: `comeIn` (a section, a day), `useSlide` (a screen of Settings, a step, a
+    sheet's second page) and `drawMoving`, which draws a change and moves what is marked `data-moves` (a name of its own on
+    the page: rows, their cards and what stands under them) from where it was; the store draws the definitions and the events
+    through it. A page works from its first frame, a new change takes over, and with "reduce motion" it is only drawn
+    (`e2e/motion.spec.ts`).
   - The data: `repository/` is the only way to it (ADR 0002), and nothing calls `fetch`: the `Repository` interface
     (`types.ts`: `getDefinitions`, every live metric, active or archived, with every version, goal, level and pause it
     ever had, and apart the deleted ones (`deleted`) and the deleted categories with the metrics that went with them
@@ -334,7 +339,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     changes while the user presses or drags (the bar's, the +1's total, "x / y done") in a box as
     wide as the widest text it can show, drawn unseen in its place, so nothing beside it moves; `glass.ts`, a circle filled from its floor; `dragOrder.ts`, where a dragged
     row lands and how fast the page scrolls at an edge, with no DOM, run by `useDragOrder.ts` on Pointer Events with
-    no library: a handle in `touch-action: none`, a drag only past 6 px, Esc puts it back; `useModal.ts`, how every
+    no library: a handle in `touch-action: none`, a drag only past 6 px, the row under the pointer until it is dropped and drawn
+    in its place, Esc puts it back; `useModal.ts`, how every
     `<dialog>` opens and closes: the focus back on what opened it, which a row's menu makes its own button; after a save,
     `log/showCard.ts` waits for the row to be drawn and focuses its control). `templates/` (step
     5.13a, no DOM): the 16 templates in four groups, `templates.ts` (each one's answer, icon and which way is good;
@@ -358,8 +364,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     under each; `OpenRow.tsx`, a line that opens something, with what it holds now, several in one card; `Select.tsx`, every list to choose one from, a real `<select>` with the app's look where the browser can; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Calendar.tsx`, the only calendar, on `month.ts` (its weeks, its keys, what can be chosen, where it opens), which `Popup.tsx` opens beside its button, or as a sheet on a phone, and `DateField.tsx`, a date typed or picked, on `readDate.ts`: it holds a day or what was typed and isn't one, so a form asks `isDay` before saving; `Menu.tsx`, whose title says whose it is, opened by a name or by a "⋯" (`useMenu`), in the page only while it is open, so a closed one takes no press; `Sheet.tsx`, with a quiet line under its title and, on a second page, the way back, which Esc and the browser's Back take too; `ask.ts` and `QuestionSheet.tsx`, the app's own yes-or-no question, never `window.confirm`, on `over.ts`, what is open over the page: Back is its Esc, and behind a question nothing changes the day, the view or the row (`isAsking`, `onceAnswered`); and
     `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered; and in
     `components/`, `Ring.tsx`: the goal ring, its sign and word, and the small drawings, all in one 44 px place, on the
-    arcs of `ringArcs.ts`), with their styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,
-    `.textbtn`, `.iconbtn`, `.chip`) go with the last old screen. `web/parts.html` (`parts/page/`, under `npm run dev`
+    arcs of `ringArcs.ts`, whose length moves under `data-live`, `useLive`), with their styles in `parts.css`, loaded after `style.css`. Every screen uses them. `web/parts.html` (`parts/page/`, under `npm run dev`
     at `/parts.html`, `?palette=ink-mint&mode=dark` for one look) shows every part in every state and look, in English
     only; a new part or state goes there too, and `e2e/parts.spec.ts` reads its contrast and size from it. The built app
     doesn't have the page.

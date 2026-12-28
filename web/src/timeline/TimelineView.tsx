@@ -151,7 +151,7 @@ export function TimelineView({ open }: { open: boolean }) {
         ) : (
           groupByMonth(shown).map(({ month, list }) => (
             <CardBoundary key={month} name="month">
-              <section className="ev-month" aria-label={monthTitle(month)}>
+              <section className="ev-month" data-moves={'month-' + month} aria-label={monthTitle(month)}>
                 <div className="ev-monthhead">
                   <h3>{monthTitle(month)}</h3>
                   <span className="hint">{plural(list.length, 'event')}</span>
