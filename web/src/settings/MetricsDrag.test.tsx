@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Settings → Metrics by dragging (step 5.9d), with pointer events as the mouse and a touch send them: a metric dragged
+// Settings, “Metrics and categories” by dragging (step 5.9d), with pointer events as the mouse and a touch send them: a metric dragged
 // by its handle into another category lands where it was dropped, as one History entry; into an empty one, at its
 // end; a category among the others. A tap or a small slip of the pointer is no drag, and Esc or a cancelled touch puts
 // the row back with nothing written. jsdom lays nothing out, so each row's box is given here, as a browser would.
@@ -58,7 +58,8 @@ const group = (key: string) => document.querySelector(`[data-drag-row="category"
 const handleOf = (el: Element) => el.querySelector('[data-drag-handle]')!;
 const namesIn = (key: string) =>
   [...group(key).querySelectorAll('[data-drag-row="metric"] b')].map((b) => b.textContent);
-const categoryNames = () => [...document.querySelectorAll('#setting-metrics .cathead-set b')].map((b) => b.textContent);
+const categoryNames = () =>
+  [...document.querySelectorAll('#setting-metrics .set-catname h3')].map((b) => b.textContent);
 const marked = () =>
   [...document.querySelectorAll('.is-dragging, .drop-before, .drop-end, .drop-after')].map(
     (el) => `${el.getAttribute('data-id')} ${el.className.match(/is-dragging|drop-\w+/g)!.join(' ')}`,
@@ -124,13 +125,13 @@ test('Esc puts the row back, and so does a cancelled touch: nothing is written',
 
 test('a category dragged by touch above another goes before it; dropped where it was, nothing is written', async () => {
   render(<Metrics />);
-  const other = handleOf(group('other').querySelector('.cathead-set')!);
+  const other = handleOf(group('other').querySelector('.set-cathead')!);
   const held = drag(other, 520, [400, 110], 'touch');
   expect(marked()).toEqual([`${catId('body')} drop-before`, `${catId('other')} is-dragging`]);
   await act(async () => held.release(110));
   await waitFor(() => expect(categoryNames()).toEqual(['Other', 'Body', 'Mood']));
   const stored = (await repo.getDefinitions()).categories;
-  await act(async () => drag(handleOf(group('body').querySelector('.cathead-set')!), 200, [250]).release(250));
+  await act(async () => drag(handleOf(group('body').querySelector('.set-cathead')!), 200, [250]).release(250));
   expect(categoryNames()).toEqual(['Other', 'Body', 'Mood']);
   expect((await repo.getDefinitions()).categories).toEqual(stored);
 });

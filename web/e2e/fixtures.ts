@@ -179,12 +179,18 @@ export async function dayMenu(page: Page): Promise<Locator> {
 
 /** The menu of a category on the Log, opened by its name. */
 export async function categoryMenu(page: Page, name: string): Promise<Locator> {
-  await page.getByLabel(`Options for the category ${name}`).click();
+  await page.locator('#metrics').getByLabel(`Options for the category ${name}`).click();
   return page.locator('#metrics section.cat').filter({ has: page.getByRole('heading', { name }) });
 }
 
 /** The app's own question, while one is open; its safe button has the focus. */
 export const question = (page: Page): Locator => page.getByRole('alertdialog');
+
+/** A choice of the menu whose "⋯" has this label, as in Settings: "Options for Sleep". */
+export async function pick(page: Page, label: string, choice: string): Promise<void> {
+  await page.getByRole('button', { name: label, exact: true }).click();
+  await page.locator('.menu-items').getByRole('button', { name: choice, exact: true }).click();
+}
 
 /** Answer the open question with one of its buttons, as a person would; what it said. */
 export async function answer(page: Page, button: string): Promise<string> {
@@ -212,8 +218,12 @@ export async function emptyDay(page: Page): Promise<string> {
   return (await page.locator('#day-label').getAttribute('title')) ?? '';
 }
 
-/** The day `n` days before now, as a date input takes it. */
-export const daysAgo = (n: number): string => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+/** The day the page is on: it starts at 4:00, in the browser's own time zone (playwright.config.ts). */
+const pageToday = () => new Date(Date.now() - 4 * 3_600_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+/** The day `n` days after the page's today, "2026-12-31": the same at any hour the tests run. */
+export const inDays = (n: number): string =>
+  new Date(Date.parse(pageToday()) + n * 86_400_000).toISOString().slice(0, 10);
+export const daysAgo = (n: number): string => inDays(-n);
 
 /** One finger on the screen, through the browser's own touch input (it makes the pointer events, as a phone's). */
 export async function finger(page: Page) {

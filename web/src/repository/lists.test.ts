@@ -135,11 +135,28 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await lists()).toEqual([['Morning', [id('sleep'), id('happy')]]]);
       await write(() => repo.editList(morning.list.id, { name: 'Morning', metrics: [id('happy'), id('sleep')] }));
       await write(() => repo.restoreMetric(id('gym')));
-      expect((await lists())[0]![1]).toContain(id('gym'));
+      expect((await lists())[0]![1]).toEqual([id('happy'), id('sleep'), id('gym')]); // after Sleep, as it was
       await write(() => repo.deleteMetric(id('gym')));
       expect(await write(() => repo.eraseDue(inDays(8)))).toEqual([id('gym')]);
       expect(await subject.naming(id('gym'))).not.toContain('list_metrics');
       expect(await lists()).toEqual([['Morning', [id('happy'), id('sleep')]]]);
+    });
+
+    test('deleted ones come back between the same metrics after an edit that takes one out and adds another', async () => {
+      const [sleep, gym, happy, coffee, anger] = ['sleep', 'gym', 'happy', 'coffee', 'anger'].map(id) as [
+        string,
+        string,
+        string,
+        string,
+        string,
+      ];
+      const morning = await write(() => repo.createList({ name: 'Morning', metrics: [sleep, gym, happy, coffee] }));
+      await write(() => repo.deleteMetric(sleep, 'Sleep'));
+      await write(() => repo.deleteMetric(happy, 'Happiness'));
+      await write(() => repo.editList(morning.list.id, { name: 'Morning', metrics: [gym, coffee, anger] }));
+      await write(() => repo.editList(morning.list.id, { name: 'Early', metrics: [coffee, anger] }));
+      for (const gone of [happy, sleep]) await write(() => repo.restoreMetric(gone));
+      expect(await lists()).toEqual([['Early', [sleep, happy, coffee, anger]]]);
     });
 
     test('an archived metric stays in its lists', async () => {

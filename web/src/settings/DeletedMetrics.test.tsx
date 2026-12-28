@@ -38,7 +38,7 @@ const draw = () =>
 
 test('a deleted metric says when it is erased for good; Restore brings it back, and Undo deletes it again', async () => {
   draw();
-  expect(row('coffee').getByText(/^Erased for good on \d+ Dec$/)).toBeTruthy();
+  expect(row('coffee').getByText(/^Erased for good on \d+ December$/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Erase/ })).toBeNull();
   await act(async () => fireEvent.click(row('coffee').getByRole('button', { name: 'Restore Coffee' })));
   expect(notice()).toBe('Coffee is back, with every value.');
@@ -54,15 +54,16 @@ test('a deleted category lists its metrics; one restored alone comes back in "Ot
   draw();
   const mood = within(document.getElementById('set-delcat-' + categoryId('mood'))!);
   expect(mood.getByText('Mood')).toBeTruthy();
-  expect(mood.getByText(/^4 metrics · Erased for good on/)).toBeTruthy();
+  expect(mood.getByText('4')).toBeTruthy();
+  expect(mood.getByText(/^Erased for good on/)).toBeTruthy();
   expect(screen.getByText('A metric restored on its own comes back in “Other”; the rest still goes.')).toBeTruthy();
   // Coffee, deleted on its own before, is listed apart.
-  const names = [...document.querySelectorAll('#setting-deleted .deletedrow b')].map((b) => b.textContent);
+  const names = [...document.querySelectorAll('#setting-deleted li b')].map((b) => b.textContent);
   expect(names).toEqual(['Happiness', 'Energy', 'Anger', 'Reading', 'Coffee']);
 
   await act(async () => fireEvent.click(row('happy').getByRole('button', { name: 'Restore Happiness' })));
   expect(DEFS!.metrics.find((d) => d.metric.id === metricId('happy'))?.metric.category_id).toBeNull();
-  expect(mood.getByText(/^3 metrics/)).toBeTruthy();
+  expect(mood.getByText('3')).toBeTruthy();
 
   await act(async () => fireEvent.click(mood.getByRole('button', { name: 'Restore the category Mood' })));
   expect(notice()).toBe('The category Mood is back, with its 3 metrics.');

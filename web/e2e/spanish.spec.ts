@@ -109,12 +109,22 @@ test('in Spanish no English is left on any view, and the choice stays after a re
     await openScreen(page, screen);
     left.push(...(await englishOn(page)).map((x) => screen + ': ' + x));
   }
+  for (const [screen, button] of [
+    ['metrics', 'Nueva categoría'],
+    ['lists', 'Nueva lista'],
+  ] as const) {
+    await openScreen(page, screen);
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.getByRole('dialog', { name: button })).toBeVisible();
+    left.push(...(await englishOn(page)).map((x) => button + ': ' + x));
+    await page.keyboard.press('Escape');
+  }
 
   // The creator, in Spanish too: its templates, each answer with what it folds away, and its last screen; and an icon
   // found by a Spanish word.
   await page.goto('/#settings&screen=metrics');
   await page.reload();
-  await page.locator('#setting-metrics').getByRole('button', { name: 'Nueva métrica' }).click();
+  await page.getByRole('button', { name: 'Nueva métrica' }).click();
   const d = page.getByRole('dialog');
   left.push(...(await englishOn(page)).map((x) => 'templates: ' + x));
   await d.getByRole('textbox', { name: 'Nombre' }).fill('Descanso');
@@ -154,7 +164,7 @@ test('in Spanish, "gimnasio" finds Exercise: made as "Ejercicio", it reads "Exer
   await openView(page, 'settings');
   await choose(page, 'Language', 'Español');
   await openScreen(page, 'metrics');
-  await page.locator('#setting-metrics').getByRole('button', { name: 'Nueva métrica' }).click();
+  await page.getByRole('button', { name: 'Nueva métrica' }).click();
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: 'Nombre' }).fill('gimnasio');
   await d.getByRole('button', { name: 'Ejercicio Sí o no' }).click();

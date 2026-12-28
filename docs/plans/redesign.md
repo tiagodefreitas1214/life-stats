@@ -97,7 +97,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.9b** The card that edits
 - [x] **S3b.10** Timeline
 - [x] **S3b.11a** Settings: the first page, its screens and their addresses
-- [ ] **S3b.11b** Settings: metrics and categories, lists, paused, archived and deleted
+- [x] **S3b.11b** Settings: metrics and categories, lists, paused, archived and deleted
 - [ ] **S3b.12** History, deleting (ADR 0025) and pausing
 - [ ] **S3b.13** Movement, and the older classes gone
 - [ ] **S3b.14** The end: the final check, the pictures in the README, the speed
@@ -107,9 +107,6 @@ A screen may keep its old look between two steps. Nothing that works stops worki
 
 ## Bridges, each with the step that removes it
 
-- **“Put its metrics in order”,** in a category's menu, opens “Metrics and categories” on that category, with its rows still in
-  the old look. S3b.11b draws them again.
-- **The rows of Settings** keep their six buttons, and don't have the metric's menu yet. S3b.11b gives them the same one.
 - **A press in the quarter of a second a section or a day takes to slide in is lost,** as it always was. S3b.13 draws that
   movement another way, so no press waits for it.
 
@@ -308,13 +305,13 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 **Settings**
 
 - [x] The four palettes, light, dark or the system's, text size, language, each at once, and how its save went
-- [ ] Every metric in use by category, with how it is answered and its goal in words
-- [ ] New metric; Edit, Archive, Delete, Pause… or Resume of each metric
-- [ ] Move a metric up or down, or drag it, also into another category; the same with a category
-- [ ] A category: make, rename, recolour, move, archive, delete; “Other” renamed, recoloured and moved
+- [x] Every metric in use by category, with its goal in words (how it is answered is on the card that edits it)
+- [x] New metric; Edit, Archive, Delete, Pause… or Resume of each metric (in its “⋯”)
+- [x] Move a metric up or down (in its “⋯”), or drag it, also into another category; the same with a category
+- [x] A category: make, rename and recolour (in a sheet), move, archive, delete; “Other” renamed, recoloured and moved
 - [x] Pause everything, resume everything
-- [ ] Lists: make, rename, choose metrics and their order, move, delete with Undo
-- [ ] Archived categories and metrics: Unarchive, Delete, History; deleted ones: the day each is erased, Restore
+- [x] Lists: make, rename, choose metrics and their order (in a sheet), move, delete with Undo
+- [x] Archived categories and metrics: “Use again” (was Unarchive), Delete, History; deleted ones: the day each is erased, Restore
 - [x] Export: everything (JSON), the days (CSV), the timeline (CSV); the warning that they are not encrypted
 - [x] Import an export into the demo after a yes, or into an empty app; refused over your own log
 
@@ -1347,10 +1344,27 @@ What the plan round of 27 December settled, beside what is in `design.md`:
 - **The sizes of the text are drawn, “A” with less and more,** and a screen reader says “Small”, “Normal” and “Large”.
 - **Settings is where it was left** when you come back from another section. Pressed again on one of its screens, it goes to
   its first page.
-- **A category or a list half written stays** while you look at another screen of Settings.
 - **The metrics in use are counted, and the categories you made:** “Other” counts only with a metric in it.
 - **The next one to be erased:** with several days, the line of Deleted says only the first.
 - **Every address of before still works:** `#setting-archived` and the others open the screen of the same name.
+
+**S3b.11b, Settings: its lists**
+
+- **A category's name and colour, and a list, are sheets now.** Closed with something typed, they ask first, as every form
+  does. So nothing half written waits behind another screen any more.
+- **A metric's row says its goal, not how it is answered,** as in the picture. That is on the card that edits it.
+- **The search looks at the names of metrics and of categories.** A category found by its own name shows whole. While there is
+  something in the search nothing can be put in order, because some rows are out of view.
+- **Move up and Move down** are only in the menu while the row can go there. After a move the focus is on the same “⋯”, and a
+  screen reader hears the new place.
+- **A list's metrics have a handle that also takes the arrow keys,** and Home and End. With one chosen there is no handle.
+- **A list no longer shows its metrics by category in its sheet:** the chosen ones are first, in their order, then the others in
+  the order of the Log.
+- **“Unarchive” is now “Use again”,** in Spanish “Recuperar”, with how many days are logged and up to when.
+- **An empty category doesn't offer “Pause its metrics…”:** there is nothing in it to pause.
+- **A fault from before:** with a metric deleted, editing one of its lists and then restoring it could bring it back one place off.
+  Now it comes back after the same metric.
+- **The line of 1.5 px** is also under a category's name on the Log and under the title of a menu.
 
 ## To check by hand, session 3b
 
@@ -1476,10 +1490,21 @@ first in the message at the end.
    the line you pressed.
 3. On “Archived”, reload the page: it is still there. Press “Log” and then “Settings”: the same. Press “Settings” again: the
    first page.
-4. In “Metrics and categories”, press “New category” and write half a name. Go back, open “Lists”, and come back: it is still
-   there.
+4. In “Metrics and categories”, press “New category”, write half a name and press Esc: it asks before losing it.
 5. Pause a metric from the Log, and open “Paused”: it says until when. Press “Resume”, then “Undo” in the message.
 6. On a phone: “Archived and deleted” is one line, and its screen has the two.
+
+**The lists of Settings (S3b.11b)**
+
+1. In “Metrics and categories”, drag a metric by its dots into another category, with the mouse and with a finger. Press Esc in
+   the middle of another drag: it stays where it was.
+2. With the keyboard: Tab to a “⋯”, Enter, “Move down”. The focus is still on that “⋯”, so you can do it again.
+3. Search for a word without its accent, then for the name of a category: it shows whole.
+4. In “Lists”, make one with four metrics. Drag one by its dots, then move another with the arrow keys. On the Log, its chip
+   shows them in that order within each category.
+5. Archive a category from its “⋯” and open “Archived”: its metrics are under it, each with its days. Press “Use again” on the
+   category: all are back. Do the same with one metric alone.
+6. In “Deleted”, a deleted category has its metrics under it. Restore one alone: it comes back in “Other”.
 
 ## To check by hand, session 3a
 

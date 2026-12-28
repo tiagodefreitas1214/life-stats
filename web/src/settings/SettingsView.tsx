@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { hasDataFiles } from '../backup/files';
 import { StatusLine, said } from '../components/StatusLine';
 import { usePhone } from '../components/useWide';
+import { listsOf } from '../data';
 import { t } from '../i18n';
 import type { UiIconName } from '../icons/interface';
 import { IconButton } from '../parts/Button';
@@ -13,7 +14,7 @@ import { ArchivedMetrics } from './Archived';
 import { chooseSetting } from './choose';
 import { DeletedMetrics } from './DeletedMetrics';
 import { archivedText, deletedText, goneText, listsText, metricsText, pausedText } from './held';
-import { ListsSetting } from './ListsSetting';
+import { ListsSetting, NewList } from './ListsSetting';
 import { Metrics } from './Metrics';
 import { ALL_SETTINGS } from './options';
 import { Paused } from './Paused';
@@ -50,17 +51,21 @@ export function SettingsView({ open }: { open: boolean }) {
           <h2 ref={title} tabIndex={-1}>
             {t('settings.home.' + (both ? 'gone' : screen))}
           </h2>
+          {screen === 'lists' && listsOf().length ? <NewList /> : null}
         </div>
       ) : (
         <FirstPage phone={phone} />
       )}
-      {/* These two stay drawn, out of view, so a list or a category half written is still there on the way back. */}
-      <div className="set-screen" hidden={screen !== 'metrics'}>
-        <Metrics />
-      </div>
-      <div className="set-screen" hidden={screen !== 'lists'}>
-        <ListsSetting />
-      </div>
+      {screen === 'metrics' ? (
+        <div className="set-screen">
+          <Metrics />
+        </div>
+      ) : null}
+      {screen === 'lists' ? (
+        <div className="set-screen">
+          <ListsSetting />
+        </div>
+      ) : null}
       {screen === 'paused' ? (
         <div className="set-screen">
           <Paused />

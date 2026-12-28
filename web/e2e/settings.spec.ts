@@ -152,3 +152,18 @@ test('with the keyboard: a palette by its arrows, then a line, and back', async 
   await page.keyboard.press('Enter');
   await expect(line(page, 'paused')).toBeFocused();
 });
+
+test('the search leaves only what has it in its name, and everything is back once it is empty', async ({ page }) => {
+  await openView(page, 'settings&screen=metrics');
+  const rows = page.locator('#setting-metrics li');
+  const all = await rows.count();
+  const search = page.getByRole('searchbox', { name: 'Search your metrics and categories' });
+  await search.fill('sleep');
+  await expect(rows).toHaveCount(2);
+  await expect(page.locator('#setting-metrics .draghandle')).toHaveCount(0);
+  await search.press('Escape');
+  await expect(rows).toHaveCount(all);
+  await search.fill('zzz');
+  await page.getByRole('button', { name: 'Clear the search' }).click();
+  await expect(rows).toHaveCount(all);
+});

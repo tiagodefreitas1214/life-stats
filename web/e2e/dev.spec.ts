@@ -2,11 +2,11 @@
 // what the built page never does: React's StrictMode runs each effect twice, so a dialog is opened, closed and opened
 // again, and the close event of the first close arrives late; and React can draw after the next frame. From the Log and
 // from Settings, the creator, the editor and History open and stay open, and one edit saves, with no error in the
-// page; +1 taps count once each; a category's form gives the focus back to its row's button, and quick moves all count;
+// page; +1 taps count once each; a category's form gives the focus back to its row's "⋯", and quick moves all count;
 // the delete questions stay open, each with the focus where a person would type, and Undo brings the metric back; a
-// list's form keeps the focus on ↑ ↓ as its metrics move, and gives it back to the row's Edit once saved.
+// list's form keeps the focus on a handle as its metric moves, and gives it to the list's "⋯" once saved.
 import type { Locator, Page } from '@playwright/test';
-import { expect, finish, inPart, openRow, openView, rowSays, saveChanges, test } from './fixtures';
+import { expect, finish, inPart, openRow, openView, pick, rowSays, saveChanges, test } from './fixtures';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 
@@ -50,14 +50,13 @@ test('the creator, the editor and History open and stay open under the dev serve
   await expect(d).toBeHidden();
 
   await openView(page, 'settings&screen=metrics');
-  const list = page.locator('#setting-metrics');
-  await list.getByRole('button', { name: 'New metric' }).click();
+  await page.getByRole('button', { name: 'New metric' }).click();
   await staysOpen(page);
   await page.keyboard.press('Escape');
-  await list.getByRole('button', { name: 'Edit Sleep', exact: true }).click();
+  await pick(page, 'Options for Sleep', 'Edit');
   await staysOpen(page);
   await d.getByRole('button', { name: 'Close' }).click();
-  await list.getByRole('button', { name: 'History of Sleep', exact: true }).click();
+  await pick(page, 'Options for Sleep', 'History');
   await staysOpen(page);
   await d.getByRole('button', { name: 'Close' }).click();
   await expect(d).toBeHidden();
@@ -100,21 +99,30 @@ test('categories under the dev server: the focus comes back to the row after a s
   test.slow();
   await openView(page, 'settings&screen=metrics');
   await page.getByRole('button', { name: 'New category' }).click();
-  await page.getByRole('form', { name: 'New category' }).getByLabel('Name').fill('Work');
+  await expect(dialog(page).getByLabel('Name')).toBeFocused(); // StrictMode's second run keeps it
+  await dialog(page).getByLabel('Name').fill('Work');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Edit the category Work' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Options for the category Work' })).toBeFocused();
+  await pick(page, 'Options for the category Work', 'Change name and colour');
+  await dialog(page).getByLabel('Name').fill('Job');
   await page.keyboard.press('Enter');
-  await page.getByRole('form', { name: 'Edit the category Work' }).getByLabel('Name').fill('Job');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Edit the category Job' })).toBeFocused();
+  const job = page.getByRole('button', { name: 'Options for the category Job' });
+  await expect(job).toBeFocused();
   await page.getByRole('button', { name: 'New category' }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'New category' })).toBeFocused();
-  // Two presses in a row, the second before the first is saved: Job moves two places.
-  await page.getByRole('button', { name: 'Move the category Job up' }).focus();
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#setting-metrics .cathead-set b')).toHaveText([
+  // Two moves in a row, the second chosen before the first is saved: Job moves two places.
+  await job.evaluate(async (dots: HTMLElement) => {
+    const up = () =>
+      [...document.querySelectorAll<HTMLElement>('.menu-items button')].find((b) => b.textContent === 'Move up')!;
+    for (let i = 0; i < 2; i++) {
+      dots.click();
+      await null; // React draws what a press changed as soon as the press is over
+      up().click();
+      await null;
+    }
+  });
+  await expect(page.locator('#setting-metrics .set-catname h3')).toHaveText([
     'Mind & learning',
     'Body & health',
     'Job',
@@ -148,23 +156,24 @@ test('the delete questions under the dev server: they stay open, the focus is wh
   await expect(page.locator('[data-boundary]')).toHaveCount(0);
 });
 
-test('a list under the dev server: the focus stays on ↑ as a metric moves, and goes to Edit once saved', async ({
+test('a list under the dev server: the focus stays on the handle as its metric moves, and goes to the list once saved', async ({
   page,
 }) => {
   test.slow();
   await openView(page, 'settings&screen=lists');
   await page.getByRole('button', { name: 'New list' }).click();
-  const form = page.getByRole('form', { name: 'New list' });
+  const form = page.getByRole('dialog', { name: 'New list' });
   await expect(form.getByRole('textbox', { name: 'Name' })).toBeFocused();
   await page.keyboard.type('Morning');
   for (const name of ['Weight', 'Water', 'Sleep']) await form.getByRole('checkbox', { name, exact: true }).check();
-  const up = form.getByRole('button', { name: 'Move Sleep up in the list' });
-  await up.focus();
-  await page.keyboard.press('Enter');
-  await expect(up).toBeFocused();
-  await page.keyboard.press('Enter'); // now first: the focus moves to its ↓
-  await expect(form.getByRole('button', { name: 'Move Sleep down in the list' })).toBeFocused();
-  await expect(form.locator('.listorder li')).toHaveText(['Sleep', 'Weight', 'Water'].map((n) => new RegExp('^' + n)));
+  const handle = form.getByRole('slider', { name: 'Place of Sleep in the list' });
+  await handle.focus();
+  for (const place of ['2 of 3', '1 of 3', '1 of 3']) {
+    await page.keyboard.press('ArrowUp');
+    await expect(handle).toBeFocused();
+    await expect(handle).toHaveAttribute('aria-valuetext', place);
+  }
+  await expect(form.locator('.listed [data-drag-row]')).toHaveText(['Sleep', 'Weight', 'Water']);
   await form.getByRole('textbox', { name: 'Name' }).press('Enter');
-  await expect(page.getByRole('button', { name: 'Edit the list Morning' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Options for the list Morning' })).toBeFocused();
 });

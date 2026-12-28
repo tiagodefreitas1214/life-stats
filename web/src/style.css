@@ -171,7 +171,7 @@
   --lit-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 14px -5px color-mix(in srgb, var(--main) 62%, transparent);
   --press-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.6);
-  /* the line between two rows of the Log; how deep the box of an open one is; and what stands out of it */
+  /* the line between two rows of any list; how deep the box of an open one is; and what stands out of it */
   --row-line: 1.5px solid color-mix(in srgb, var(--outline) 52%, var(--card));
   --sunk-shadow:
     inset 0 6px 14px rgba(10, 10, 30, 0.36), inset 0 1px 3px rgba(10, 10, 30, 0.4),
@@ -978,7 +978,7 @@ textarea {
   text-underline-offset: 3px;
 }
 .surface.cat .cathead + .rows {
-  border-top: 1px solid var(--edge);
+  border-top: var(--row-line);
 }
 .catfold {
   display: flex;
@@ -5252,8 +5252,18 @@ a.textbtn {
   flex: 1;
   flex-direction: column;
   gap: 2px;
-  min-width: 140px;
+  min-width: calc(100px * var(--text-scale));
   overflow-wrap: anywhere;
+}
+/* Its button and its "⋯", which go under the words together where there is no room beside them. */
+.set-ends {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.set-ends > .menu {
+  margin-right: -8px;
 }
 .set-words > b {
   font-weight: 600;
@@ -5264,6 +5274,87 @@ a.textbtn {
   color: var(--quiet);
   font-size: calc(13.5px * var(--text-scale));
   line-height: 1.35;
+}
+/* The "⋯" of each row is quiet until it is pointed at or open: a circle on every line would be all there is to see. */
+.set-row .btn-icon:not(:hover, [aria-expanded='true']) {
+  background: transparent;
+}
+/* A category's card: its name is its first line, and its metrics are the rows under it. */
+.set-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.set-cat > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-cathead + ul:not(:empty) {
+  border-top: var(--row-line);
+}
+.set-cat > .hint {
+  padding: 0 0 12px;
+}
+.set-cathead {
+  min-height: 52px;
+  padding: 6px 0;
+}
+.set-catname {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.set-catname > h3 {
+  min-width: 0;
+  color: var(--text);
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.set-catname > span {
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+}
+/* What is over them: the search, and what makes a new one; on a phone each has its line. */
+.set-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.set-search {
+  position: relative;
+  flex: 1 1 200px;
+  justify-content: center;
+}
+.set-search > .ui-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--quiet);
+  pointer-events: none;
+}
+.field.set-search input {
+  padding-left: calc(24px + 1.3em);
+  border-radius: var(--round);
+}
+.set-notfound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-left: 6px;
+}
+.set-notfound p {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .set-search {
+    flex-basis: 100%;
+  }
+  .set-tools > .btn {
+    flex: 1 1 auto;
+  }
 }
 .set-none {
   max-width: 60ch;
@@ -6448,14 +6539,6 @@ input.text.ed-num {
   color: var(--far);
   font-size: calc(13px * var(--text-scale));
 }
-.metriclist ul {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 .ed-switch-line {
   display: flex;
   align-items: center;
@@ -6535,15 +6618,6 @@ input.text.ed-num {
 .ed-levelrow input.text + input.text {
   grid-row: 2;
 }
-/* The Settings list of metrics. */
-.metriclist li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  border-left: 3px solid var(--cat, transparent);
-  padding-left: 8px;
-}
 /* Editing: what the edit will do, under the field that causes it. */
 .ed-note {
   color: var(--quiet);
@@ -6622,38 +6696,7 @@ input.text.ed-num {
   flex-wrap: wrap;
   gap: 8px;
 }
-.metriclist li .grow {
-  flex: 1 1 14em;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-}
-.metricbtns {
-  display: flex;
-  flex-wrap: wrap; /* a metric's six buttons wrap at 390 px rather than push the page sideways */
-  align-items: center;
-  gap: 4px;
-}
-/* A category's row in Settings → Metrics: its name on a band of its colour, its buttons beside. */
-.cathead-set {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin-top: 10px;
-  padding: 6px 0 6px 8px;
-  border-left: 3px solid var(--cat);
-  border-bottom: 1px solid var(--edge);
-}
-.cathead-set .grow {
-  flex: 1 1 14em;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-/* A category's name and colour, in place; and a new one's, on screen 4. */
-.catform,
+/* A new category's name and colour, on screen 4. */
 .ed-newcat {
   display: flex;
   flex-direction: column;
@@ -6664,38 +6707,19 @@ input.text.ed-num {
   border-radius: var(--radius-field);
   background: var(--card);
 }
-.catform .ed-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.catform .ed-field legend,
-.catform .ed-field label {
-  font-weight: 600;
-}
-.catform-buttons,
-.setbtns {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* Dragging into order (step 5.9d): the handle takes the touch (no scrolling from it) and never selects text; the row
-   held is faded, and a line in the accent shows where it would land: above a row, or at the end of a group. */
+/* Dragging into order (step 5.9d). The handle takes the touch, with no scrolling from it, and never selects text. The row
+   held stands out, and a line shows where it would land: over a row, or at the end of a group. */
 .draghandle {
   flex: none;
-  align-self: center;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  min-height: 32px;
-  margin-left: -6px;
+  width: 32px;
+  min-height: 44px;
+  margin-inline: -8px -4px;
+  border-radius: var(--radius-field);
   color: var(--quiet);
-  font-size: calc(16px * var(--text-scale));
+  font-size: calc(18px * var(--text-scale));
   line-height: 1;
   cursor: grab;
   touch-action: none;
@@ -6708,59 +6732,99 @@ input.text.ed-num {
 .draghandle:active {
   cursor: grabbing;
 }
-[data-drag-row].is-dragging {
-  opacity: 0.45;
+.draghandle:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: -2px;
 }
-[data-drag-row].drop-before {
-  box-shadow: 0 -3px 0 0 var(--main);
+[data-drag-row],
+[data-drag-group] {
+  position: relative;
 }
-[data-drag-row].drop-after,
-[data-drag-group].drop-end {
-  box-shadow: 0 3px 0 0 var(--main);
+[data-drag-row].is-dragging::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0 -10px;
+  border: 1px solid var(--main);
+  border-radius: 14px;
+  background: var(--main-soft);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+[data-drag-row].is-dragging > * {
+  position: relative;
+}
+[data-drag-row='category'].is-dragging::before {
+  inset: 0;
+  border-radius: inherit;
+}
+[data-drag-row].drop-before::after,
+[data-drag-row].drop-after::after,
+[data-drag-group].drop-end::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -2px 0 auto;
+  height: 3px;
+  border-radius: var(--round);
+  background: var(--main);
+  pointer-events: none;
+}
+[data-drag-row='category'].drop-before::after {
+  top: -9px;
+}
+[data-drag-row].drop-after::after,
+[data-drag-group].drop-end::after {
+  top: auto;
+  bottom: -2px;
+}
+[data-drag-group].drop-end::after {
+  inset-inline: 18px;
+  bottom: 3px;
+}
+[data-drag-row='category'].drop-after::after {
+  inset-inline: 0;
+  bottom: -9px;
 }
 
-/* Lists in Settings (step 5.9c): a box per metric under its category, then the ticked ones in their order. */
-.listpick {
+/* A list's metrics, in its sheet: a tick, the icon and the name, and a handle on the chosen ones. */
+.listed {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.listed ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.listed li {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
-.listpick-cat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.listed li + li {
+  border-top: var(--row-line);
 }
-.catform .ed-field .tickline {
-  font-weight: 400;
+.listed .tickline {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  padding-block: 4px;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.listed .draghandle {
+  margin-inline: 0 -8px;
 }
 .tickline > .icon {
   flex: none;
   width: calc(18px * var(--text-scale));
   height: calc(18px * var(--text-scale));
+  color: var(--cat, var(--quiet));
 }
-.listorder {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 4px 0 0;
-  padding-left: 22px;
-}
-.listorder li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.listorder .grow {
-  flex: 1;
-}
-.metriclist li.listform-row {
-  display: block;
-  border-left: 0;
-  padding-left: 0;
-}
-.metriclist .listorder li {
-  border-left: 0;
-  padding-left: 0;
-}
-
 /* The two questions before a delete (step 5.9b): what goes, as a list, then the actions stacked the whole width, so
    none wraps beside another at 390 px; the second question's Back and Delete side by side. */
 .deleting .ed-body > p,

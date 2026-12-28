@@ -11,6 +11,7 @@ import {
   openScreen,
   openTab as tab,
   openView,
+  pick,
   range,
   statCard,
   TABS,
@@ -169,7 +170,7 @@ test('the delete question: Cancel and Esc delete nothing; "Archive instead" arch
   await openScreen(page, 'archived');
   const archived = page.locator('#setting-archived');
   await expect(archived).toContainText('Water');
-  await archived.getByRole('button', { name: 'Delete Water' }).click();
+  await pick(page, 'Options for Water', 'Delete…');
   await expect(ask).toBeVisible();
   await expect(ask.getByRole('button', { name: 'Archive instead' })).toHaveCount(0);
   await ask.getByRole('button', { name: 'Cancel' }).click();
@@ -181,20 +182,20 @@ test('a category archived with its metrics and back; deleted after its name is t
 }) => {
   await openView(page, 'settings&screen=metrics');
   const mood = ['Satisfaction & peace', 'Happiness & enjoyment', 'Stress', 'Energy', 'Anger', 'Sadness'];
-  await page.getByRole('button', { name: 'Archive the category Mood' }).click();
+  await pick(page, 'Options for the category Mood', 'Archive with its metrics');
   await expect(page.locator('.noticebar')).toContainText('Archived the category Mood with its 6 metrics');
   await openScreen(page, 'archived');
   const archived = page.locator('#setting-archived');
-  await expect(archived.locator('.cathead-set')).toContainText('Mood');
+  await expect(archived.locator('.set-cathead')).toContainText('Mood');
   await tab(page, 'Log');
   for (const name of mood) await expect(page.locator('#metrics').getByText(name, { exact: true })).toHaveCount(0);
   await tab(page, 'Settings'); // where it was left: on "Archived"
-  await archived.getByRole('button', { name: 'Unarchive the category Mood' }).click();
+  await archived.getByRole('button', { name: 'Use again: the category Mood' }).click();
   await expect(page.locator('.noticebar')).toContainText('The category Mood is back, with its 6 metrics.');
   await expect(page.locator('#setting-archived')).toHaveCount(0);
 
   await openScreen(page, 'metrics');
-  await page.getByRole('button', { name: 'Delete the category Home' }).click();
+  await pick(page, 'Options for the category Home', 'Delete…');
   const ask = page.getByRole('dialog', { name: 'Delete Home?' });
   await expect(ask.locator('.del-list li').first()).toContainText(/^Home: 2 metrics, \d+ values on \d+ days/);
   await expect(ask).toContainText('Tidied up, Changed the sheets');
@@ -208,7 +209,7 @@ test('a category archived with its metrics and back; deleted after its name is t
   );
   await openScreen(page, 'deleted');
   const deleted = page.locator('#setting-deleted');
-  await expect(deleted.locator('.cathead-set')).toContainText('Home');
+  await expect(deleted.locator('.set-cathead')).toContainText('Home');
   await expect(deleted).toContainText('Tidied up');
   await page.reload(); // stored, and nothing is erased before its day
   await deleted.getByRole('button', { name: 'Restore the category Home' }).click();
@@ -253,10 +254,7 @@ test('a metric deleted from its Settings row, from its editor and from its card:
   await confirmDelete(fromEditor);
 
   await openScreen(page, 'metrics');
-  await page
-    .locator('#setting-metrics')
-    .getByRole('button', { name: `Delete ${fromSettings}`, exact: true })
-    .click();
+  await pick(page, `Options for ${fromSettings}`, 'Delete…');
   await confirmDelete(fromSettings);
   await openScreen(page, 'deleted');
   const deleted = page.locator('#setting-deleted');

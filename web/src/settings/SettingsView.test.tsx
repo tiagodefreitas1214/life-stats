@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { DataFiles, setDataFiles } from '../backup/files';
-import { putMetric, setDefinitions } from '../data';
+import { putLists, putMetric, setDefinitions } from '../data';
 import { memoryDriver } from '../db/memory';
 import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
@@ -179,16 +179,18 @@ test('each line opens its screen, with the focus on its name and its address; an
   }
 });
 
-test('a screen has only what is its own; a new category half written waits while another one is seen', () => {
+test('a screen has only what is its own; “New list” is beside its name once there is a list', async () => {
   draw();
   act(() => line('metrics').click());
-  fireEvent.click(screen.getByRole('button', { name: 'New category' }));
-  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mus' } });
-  act(() => startSettings({ view: 'settings', screen: 'archived' }));
-  expect(screen.getByText(/^Nothing is archived\./)).toBeTruthy();
-  expect(screen.queryByRole('form')).toBeNull();
-  act(() => startSettings({ view: 'settings', screen: 'metrics' }));
-  expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Mus');
+  expect(screen.getByRole('searchbox')).toBeTruthy();
+  act(() => startSettings({ view: 'settings', screen: 'lists' }));
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  const button = () => screen.getByRole('button', { name: 'New list' });
+  expect(button().closest('.set-head')).toBeNull(); // with none, it is under what a list is
+  await repo.createList({ name: 'Morning', metrics: [] });
+  const { lists } = await repo.getDefinitions();
+  act(() => putLists(lists));
+  expect(button().closest('.set-head')).not.toBeNull();
 });
 
 test('the lines say how many are paused, archived and deleted, and when the next is erased', async () => {

@@ -16,8 +16,9 @@ const DAY_MS = 86400000;
  * on a long log. None of these reads the device's time zone (days are written in UTC), so keeping them can't keep a
  * zone the device has left.
  */
-const FORMATTERS = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
-function formatter<F extends Intl.NumberFormat | Intl.DateTimeFormat>(key: string, make: (locale: string) => F): F {
+type Formatter = Intl.NumberFormat | Intl.DateTimeFormat | Intl.ListFormat;
+const FORMATTERS = new Map<string, Formatter>();
+function formatter<F extends Formatter>(key: string, make: (locale: string) => F): F {
   const id = locale() + ' ' + key;
   let kept = FORMATTERS.get(id) as F | undefined;
   if (kept === undefined) FORMATTERS.set(id, (kept = make(locale())));
@@ -25,6 +26,9 @@ function formatter<F extends Intl.NumberFormat | Intl.DateTimeFormat>(key: strin
 }
 export const numberFormat = (key: string, o?: Intl.NumberFormatOptions): Intl.NumberFormat =>
   formatter(key, (l) => new Intl.NumberFormat(l, o));
+/** Several names as one: "Mood, Sleep and Weight". */
+export const allOf = (names: readonly string[]): string =>
+  formatter('list', (l) => new Intl.ListFormat(l, { type: 'conjunction' })).format(names);
 
 // ------------------------------------------------------------ dates
 // All arithmetic happens in UTC so daylight-saving changes never shift a day. Days are 'YYYY-MM-DD' strings.

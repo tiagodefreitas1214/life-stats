@@ -1,22 +1,15 @@
-// What Settings → Metrics does with a list (step 5.9c): save one new or changed, and delete one at once, said in a
+// What Settings → Lists does with a list (step 5.9c): save one new or changed, and delete one at once, said in a
 // message with Undo; then the lists read again into the store. No reading changes, and no metric. Its moves are in
 // moves.ts.
 import { putLists, repository } from '../data';
-import { issueText } from '../editor/say';
+import { problemOf } from '../editor/say';
 import { t } from '../i18n';
-import { MetricRefused } from '../repository/edit';
 import type { ListDef, ListDraft } from '../repository/lists';
 import { named, showNotice } from '../shell/notice';
 
 async function refresh() {
   putLists((await repository().getDefinitions()).lists);
 }
-
-/** What went wrong, in words: each refusal at its field, or the error's own message. */
-export const problemOf = (e: unknown): string =>
-  e instanceof MetricRefused
-    ? e.issues.map(issueText).join(' ')
-    : t('common.notSaved', { message: e instanceof Error ? e.message : String(e) });
 
 /** A list created (no id) or changed, its metrics sent whole; then the store. */
 export async function saveList(id: string | null, draft: ListDraft): Promise<ListDef> {

@@ -3,6 +3,7 @@
 import { categoryOfId, DEFS } from '../data';
 import { t } from '../i18n';
 import type { Issue } from '../metrics/validate';
+import { MetricRefused } from '../repository/edit';
 import { fmt, shortDate } from '../util';
 
 export type Values = Readonly<Record<string, string | number>>;
@@ -19,6 +20,12 @@ export function say(key: string, values: Values = {}): string {
 
 /** A problem's words in the page's language: its numbers and days written the page's way. */
 export const issueText = (issue: Pick<Issue, 'code' | 'values'>): string => say(issue.code, issue.values);
+
+/** What went wrong, in words: each refusal, or the error's own message. */
+export const problemOf = (e: unknown): string =>
+  e instanceof MetricRefused
+    ? e.issues.map(issueText).join(' ')
+    : t('common.notSaved', { message: e instanceof Error ? e.message : String(e) });
 
 /**
  * A category's name as the page shows it: the user's own words (marked), or a built-in one's in the page's language;

@@ -6,6 +6,7 @@
 import type { Locator, Page } from '@playwright/test';
 import {
   expect,
+  daysAgo,
   numberIn,
   openRow,
   inPart,
@@ -122,12 +123,12 @@ test('one metric of each answer: made from the Log, then on the Log, in Stats an
   await openView(page, 'settings&screen=metrics');
   const list = page.locator('#setting-metrics');
   for (const name of names) await expect(list.getByText(name, { exact: true })).toBeVisible();
-  await expect(list).toContainText('Amount (pages) · Goal: 20 pages or more a day');
+  await expect(list).toContainText('Goal: 20 pages or more a day');
 });
 
 test('the keyboard makes a metric from Settings; Escape asks before closing with something typed', async ({ page }) => {
   await openView(page, 'settings&screen=metrics');
-  await page.locator('#setting-metrics').getByRole('button', { name: 'New metric' }).click();
+  await page.getByRole('button', { name: 'New metric' }).click();
   const d = dialog(page);
   const name = d.getByRole('textbox', { name: 'Name' });
   await expect(name).toBeFocused();
@@ -250,13 +251,6 @@ test('Escape with nothing typed closes at once', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
 });
-
-/** A day `n` days before today, as the page's date input takes it. */
-function daysAgo(n: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
-}
 
 test('a rating’s range changed from a past day: what changes is said before saving, and the Log uses it', async ({
   page,

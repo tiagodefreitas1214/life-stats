@@ -185,16 +185,16 @@ value you logged.
   - **Levels** can be renamed, reordered, added and retired. Once something is logged, a new order asks whether
     only the order on screen changes, or the ranking too (goals follow their level).
 - **Order:** in Settings → Metrics and categories, drag a metric or a category by its handle, with the mouse or a finger, or
-  use Move up and Move down. A metric dropped in another category moves there, where it was dropped, and that change
-  of category is in History; the order itself is not. Near the top or the bottom of the window the page scrolls; Esc
-  puts the row back.
-- **Categories,** in Settings → Metrics and categories: "+ New category", then Edit (its name and colour, in place), ↑ ↓, Archive
-  and Delete, each with its metrics (below). Each new category gets a colour no other
+  use Move up and Move down in its "⋯". A metric dropped in another category moves there, where it was dropped, and that
+  change of category is in History; the order itself is not. Near the top or the bottom of the window the page scrolls; Esc
+  puts the row back. A search over the list finds a metric or a category by its name.
+- **Categories,** in Settings → Metrics and categories: "New category", then its "⋯" has its name and colour, Move up and Move
+  down, Pause, Archive and Delete, the last three with its metrics (below). Each new category gets a colour no other
   category shows yet, or "By its place". "Other" holds every metric with no category: it can be renamed, recoloured
   and moved, never archived or deleted, and with no name of yours it is called "Other" in the app's language. Two categories
   can't share a name (capitals aside). The Log, Stats and the Timeline follow their order.
 - **Lists,** in Settings → Lists: your own selections of metrics ("Morning", "Gym day"), each with its
-  metrics ticked and put in order. A metric can be in several lists, and archived ones stay in theirs. On the Log a
+  metrics ticked and put in order, the ticked ones first: drag one by its handle, or move it with the arrow keys. A metric can be in several lists, and archived ones stay in theirs. On the Log a
   row of chips, "All" then your lists, shows only a list's metrics, in its order within each category; the device
   remembers the last one. Each category's count and the days to fill in still count every metric, and a line says
   how many required metrics the list hides that are still to answer, with "Show all" (no line when none are). With a list open, "Delete the whole day"
@@ -207,13 +207,13 @@ value you logged.
   - An undo is a change of its own, so it can be undone too.
   - An undo that would no longer fit (a later change built on it) says which change to undo first, and writes
     nothing.
-- **Archive,** in each Log row's menu, in each metric's and category's row in Settings → Metrics and categories and at the end of
-  the card that edits it, happens at once: a message says what happened, with
+- **Archive,** in each Log row's menu, in the "⋯" of each metric and category in Settings → Metrics and categories and at the end of
+  the card that edits a metric, happens at once: a message says what happened, with
   **Undo**. It touches no value. An archived metric is no longer asked for on the Log or in the days to fill in; it stays in
   Stats, after every other metric and with its records, in the Timeline (marked "Archived" in both) and in the exports. Settings → Archived lists it, with
-  Unarchive.
-  - **A category** is archived with its metrics, and Unarchive brings back exactly those, not one archived on its own
-    before. Unarchiving one of its metrics alone brings the category back with only that one.
+  how many days it has logged and up to when, and **Use again**.
+  - **A category** is archived with its metrics, and Use again brings back exactly those, not one archived on its own
+    before. One of its metrics used again alone brings the category back with only that one.
 - **Pause,** in each Log row's menu ("Pause…"), in each category's menu on the Log (press its name), and "Pause everything…" under the
   Log's rows and in Settings → Paused: from today or a past day, until a day you choose (it may be a later one) or
   until you resume it. A paused row is greyed, says "Paused until 5 Jan" (or "Paused"), and has **Resume** while
@@ -247,7 +247,7 @@ value you logged.
   - Once the 7 days have passed, the app erases it as it opens: every value and +1 tap, its history, goals and levels.
     Timeline events that mention it keep their words. Erasing and deleting a value or a day are the only ways a
     logged value goes.
-  - Archive, Unarchive, Delete and Restore are each an entry in the metric's History ("with its category Mood" when
+  - Archive, Use again, Delete and Restore are each an entry in the metric's History ("with its category Mood" when
     the category took it).
 
 ## How the numbers work

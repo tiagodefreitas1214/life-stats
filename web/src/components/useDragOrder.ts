@@ -2,8 +2,9 @@
 // dragged by its handle (touch-action: none, so a touch drags instead of scrolling); the drag starts once the pointer
 // has moved a little, so a tap does nothing. While it lasts, the row is marked `.is-dragging` and the place it would
 // land is shown: `.drop-before` on the row it goes before, `.drop-end` on its group, or `.drop-after` on the last row.
-// Near the window's top or bottom the page scrolls. Releasing drops it (only when that changes something); Esc, or
-// the pointer taken away, puts it back. The rules are in dragOrder.ts; the ↑ ↓ buttons stay for the keyboard.
+// Near the top or the bottom of what scrolls, the page or a sheet, that scrolls. Releasing drops it (only when that changes
+// something); Esc, or the pointer taken away, puts it back. The rules are in dragOrder.ts; the keyboard has its own ways,
+// Move up and Move down in a row's "⋯", or the arrow keys on the handle.
 //
 // The rows are found on the page by their attributes: `data-drag-row="<kind>"` with `data-id` and `data-group`, and
 // the groups by `data-drag-group="<kind>"` with `data-id`. A kind with no group element drops in one group, 'all'.
@@ -95,9 +96,11 @@ class DragOrder {
   private tick = () => {
     const h = this.held;
     if (!h?.started) return;
-    const step = edgeScroll(h.at, window.innerHeight);
+    const sheet = byId(`[data-drag-row="${this.kind}"]`, h.id)?.closest('.sheet-body');
+    const { top, height } = sheet ? boxOf(sheet) : { top: 0, height: window.innerHeight };
+    const step = edgeScroll(h.at - top, height);
     if (step) {
-      window.scrollBy(0, step);
+      (sheet ?? window).scrollBy(0, step);
       this.follow(h);
     }
     h.frame = requestAnimationFrame(this.tick);

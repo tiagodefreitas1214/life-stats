@@ -241,9 +241,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     drawn as `controlOf` says, a button per value, the bar, whose number shows its step's decimals (`readout`), or a
     number box; what a metric's menu and a category's offer is decided in one place, `editor/choices.ts`, wherever they open: Edit, History, See in Stats,
     Skip (or Ask again), Pause… (or Resume), Archive and Delete; and New metric here (which wins over a template's group), name and colour
-    (`editor/CategorySheet.tsx`), order, Pause, Archive and Delete (Edit, History, Archive and Delete are also in each
-    metric's row in Settings, `StateButton` in `settings/Metrics.tsx`, and the end of the card that edits, but for
-    the skip and the pause); Skip, while nothing is logged that day, and "Skip this day" at the Log's foot ("Skip the
+    (`editor/CategorySheet.tsx`), order, Pause, Archive and Delete (in Settings the same menus have no day to skip, and Move up and Move down; History, Archive and Delete are also at the
+    end of the card that edits); Skip, while nothing is logged that day, and "Skip this day" at the Log's foot ("Skip the
     whole day" with a list open), each at once with Undo (`skipping.ts`), and a skipped row says so, with Ask again
     for its own skip; once a row is answered (a Yes, or any value), "Next: Journal" for each metric that comes after
     it and is still to answer (not skipped, paused or archived), which opens its row and takes the focus to its control, a list that
@@ -276,15 +275,16 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `History.tsx` lists a metric's changes, each field before and after in words (`entries.ts`, the
     user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
-    metric" and each row's menu on the Log and from Settings → Metrics and categories, `settings/Metrics.tsx`, which also moves a
+    metric" and each row's menu on the Log and from Settings → Metrics and categories, `settings/Metrics.tsx`, a card per category with the rows
+    of `settings/Row.tsx` and a search, which also moves a
     metric up or down in its category (`settings/moves.ts`: one move at a time, each reading the order as it is
     then) or by dragging its handle, by mouse or touch, within it or into another, and a category the same way
     (`settings/DragHandle.tsx`, on `components/useDragOrder.ts`), makes, renames, recolours and moves categories, "Other" too, archives one with its metrics and deletes one
-    through the same questions (`settings/CategoryRow.tsx`, `settings/categories.ts`; screen 4's "New category…"
-    makes one with the metric); beside it, each a screen of Settings, the archived categories and metrics (`settings/Archived.tsx`: Unarchive, History, Delete), the deleted ones,
+    through the same questions (`editor/CategorySheet.tsx`, which with a list's sheet shares `editor/useFormSheet.ts`, `settings/categories.ts`; screen 4's "New category…"
+    makes one with the metric); beside it, each a screen of Settings, the archived categories and metrics (`settings/Archived.tsx`: Use again, History, Delete), the deleted ones,
     each with the day it is erased for good and Restore, a deleted category with its metrics under it, each with its
-    own Restore (`settings/DeletedMetrics.tsx`), the paused ones (`settings/Paused.tsx`) and the lists, made, renamed, filled and ordered in place, moved,
-    and deleted at once with Undo (`settings/ListsSetting.tsx`, `settings/lists.ts`); screen 1 is
+    own Restore (`settings/DeletedMetrics.tsx`), the paused ones (`settings/Paused.tsx`) and the lists, made, renamed, filled and ordered in a sheet (`settings/ListSheet.tsx`), moved or dragged,
+    and deleted at once with Undo (`settings/ListsSetting.tsx`, `settings/lists.ts`); a move or a save puts the focus on the row's "⋯" (`settings/focusRow.ts`); screen 1 is
     one field that searches the templates and names the metric, `NameScreen.tsx`: cards pressed whole, what is already the
     user's first (opened, or brought back), then the templates by group: one fills the form,
     `formOfTemplate`, and opens screen 4; screen 2 has the four answers' cards, `AnswerScreen.tsx`, the chosen one's details in one card,
@@ -376,7 +376,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
 - **Tests**: the page's next to their modules
   (`*.test.ts`, Vitest; `*.test.tsx` components start with `// @vitest-environment jsdom`), their shared set-up in
   `web/src/testing/` (the tests' metrics in the model's own form, `definitions.ts`, with ids derived from their
-  keys, categories' too; `seedStore()`, `logged()`, `defOf()`, a Log row opened and read with `rows.ts`, a date typed or picked with `dates.ts`, the room of a card's drawing, `room.ts`, `localRepository()`, `fakeToday()`, and what is undone after each
+  keys, categories' too; `seedStore()`, `logged()`, `defOf()`, a Log row opened and read with `rows.ts`, a choice of a "⋯" with `menus.ts`, a date typed or picked with `dates.ts`, the room of a card's drawing, `room.ts`, `localRepository()`, `fakeToday()`, and what is undone after each
   test; each file loads its own modules, `isolate: true` in `web/vite.config.ts`, as `project.test.ts` checks, and one
   that draws `<App>`, which starts the page once per module load, has one test); end to
   end in `web/e2e/` (Playwright on the demo, by role and visible text; `useSettings()`, `choose()`, `openScreen()`, a screen of Settings,

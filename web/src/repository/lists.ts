@@ -2,8 +2,8 @@
 // repositories write to create, change, move, delete and restore one, and the checks before. No I/O.
 // - A metric can be in several lists, and a list never changes a metric: deleting one touches none.
 // - A list's metrics are sent whole, in their order: each a live metric, archived ones too (the Log doesn't show them).
-// - A deleted metric keeps its place in its lists, which an edit leaves alone, so restoring it brings it back where it
-//   was; erasing it removes the place (erase.ts, from the model's links).
+// - A deleted metric keeps its place in its lists, after the same metric when the list is edited meanwhile, so restoring it
+//   brings it back where it was; erasing it removes the place (erase.ts, from the model's links).
 // - Two live lists can't share a name, case and spaces aside. The order of the lists, and of the metrics in one, is
 //   not history.
 import { MAX_NAME, type Issue } from '../metrics/validate';
@@ -161,14 +161,29 @@ function renumbered(order: readonly ListRow[], placed: { id: string; position: n
     .map((p): ListWrite => ({ table: 'lists', id: p.id, set: { position: p.position, updated_at: now } }));
 }
 
+/** `metrics` with the deleted ones that have a place in the list, each after the one it was after, or first. */
+function withGone(metrics: readonly string[], places: readonly ListMetricRow[], gone: ReadonlySet<string>): string[] {
+  const all = [...metrics];
+  places.forEach((p, i) => {
+    if (!live(p) || !gone.has(p.metric_id)) return;
+    const before = places
+      .slice(0, i)
+      .reverse()
+      .find((q) => all.includes(q.metric_id));
+    all.splice(before ? all.indexOf(before.metric_id) + 1 : 0, 0, p.metric_id);
+  });
+  return all;
+}
+
 /**
- * The places of `metrics` in a list, in that order (0, 1, 2…): new ones made, gone ones brought back, ones moved
- * renumbered, ones left out deleted. A deleted metric's place is never touched.
+ * The places of `metrics` in a list, in that order (0, 1, 2…), a deleted metric's among them: new ones made, ones taken out
+ * before brought back, ones moved renumbered, ones left out deleted.
  */
 function placesOf(listId: string, metrics: readonly string[], w: ListWorld, rows: RowMaker, now: Instant): ListWrite[] {
   const gone = new Set(w.metrics.filter((m) => !live(m)).map((m) => m.id));
-  const mine = new Map(w.places.filter((p) => p.list_id === listId).map((p) => [p.metric_id, p]));
-  const writes: ListWrite[] = metrics
+  const places = inOrder(w.places.filter((p) => p.list_id === listId));
+  const mine = new Map(places.map((p) => [p.metric_id, p]));
+  const writes: ListWrite[] = withGone(metrics, places, gone)
     .map((metricId, position): ListWrite[] => {
       const had = mine.get(metricId);
       if (!had) return [{ table: 'list_metrics', insert: rows.listMetric(listId, metricId, { position }) }];

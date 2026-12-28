@@ -1,9 +1,29 @@
-// What each line of the first page of Settings holds now, in words: how many, and the day the next one is erased. No DOM.
-import { activeGroups, archivedCategories, categoryList, DEFS, isArchived, isOther, listsOf } from '../data';
+// What the lines of Settings hold now, in words: on its first page how many, and the day the next one is erased; on the screen
+// of the archived ones, what is logged in each. No DOM.
+import {
+  activeGroups,
+  archivedCategories,
+  categoryList,
+  DEFS,
+  isArchived,
+  isOther,
+  listsOf,
+  readingsOf,
+  today,
+} from '../data';
 import { pausedToday } from '../editor/pause';
 import { t } from '../i18n';
+import type { MetricDef } from '../metrics/defs';
 import type { Day } from '../model/types';
-import { fmtDate, localDayOf, plural } from '../util';
+import { fmt, fmtDate, localDayOf, plural } from '../util';
+
+/** "3 January": a day that is near, with no year. */
+export const dayMonth = (day: Day): string => fmtDate(day, { day: 'numeric', month: 'long' });
+/** The same, with its year when it isn't this one. */
+export const dayWords = (day: Day): string =>
+  day.slice(0, 4) === today().slice(0, 4)
+    ? dayMonth(day)
+    : fmtDate(day, { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** "1 category, 3 metrics", without what there is none of; "None" with neither. */
 function holds(categories: number, metrics: number): string {
@@ -41,6 +61,15 @@ export const pausedText = (): string => holds(0, pausedNow().length);
 export const archivedText = (): string =>
   holds(archivedCategories().length, (DEFS?.metrics ?? []).filter(isArchived).length);
 
+/** "53 days logged, up to 4 October". */
+export function loggedText(def: MetricDef): string {
+  const logged = readingsOf(def).filter((r) => r.kind === 'logged');
+  const last = logged.at(-1);
+  if (!last) return t('settings.archived.nothing');
+  const count = logged.length;
+  return t('settings.archived.logged', { count, n: fmt(count), day: dayWords(last.day) });
+}
+
 /** The day each deleted category or metric is erased, the next one first. */
 function eraseDays(): Day[] {
   const all = [...(DEFS?.deleted ?? []), ...(DEFS?.deletedCategories ?? [])];
@@ -52,8 +81,8 @@ function erasedText(): string {
   const days = eraseDays();
   const next = days[0];
   if (!next) return '';
-  const day = fmtDate(next, { day: 'numeric', month: 'long' });
-  return ', ' + t(days.at(-1) === next ? 'settings.home.erased' : 'settings.home.nextErased', { day });
+  const words = t(days.at(-1) === next ? 'settings.home.erased' : 'settings.home.nextErased', { day: dayMonth(next) });
+  return ', ' + words;
 }
 
 const deletedHeld = () => holds(DEFS?.deletedCategories.length ?? 0, DEFS?.deleted.length ?? 0);

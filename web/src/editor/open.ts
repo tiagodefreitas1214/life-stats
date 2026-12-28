@@ -1,5 +1,5 @@
-// Whether the creator, the editor, a metric's History, a category's name and colour, or the questions before a delete or a
-// pause are open, and with what: the Log and Settings open them, App draws them (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them;
+// Whether the creator, the editor, a metric's History, a category's name and colour, a list, or the questions before a delete
+// or a pause are open, and with what: the Log and Settings open them, App draws them (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them;
 // leaving the page asks first while the creator or the editor holds work not saved yet.
 import { repository } from '../data';
 import { flushSave } from '../log/session';
@@ -33,8 +33,10 @@ export interface EditorState {
   deleting?: DeleteOpen | null;
   /** What the pause's questions are for (step 5.11a), instead of any of them. */
   pausing?: PauseOpen | null;
-  /** The category whose name and colour are open to change, instead of any of them. */
-  naming?: string | null;
+  /** The category whose name and colour are open, instead of any of them; a new one's, with no id. */
+  naming?: { id: string | null } | null;
+  /** The list that is open, instead of any of them; a new one, with no id. */
+  listing?: { id: string | null } | null;
 }
 
 /** The pause's questions: what it is for, and where the focus goes once its Undo is pressed. */
@@ -109,10 +111,16 @@ export function openPause(pausing: PauseOpen) {
   update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, pausing });
 }
 
-/** Open a category's name and colour. */
-export function openCategory(naming: string) {
+/** Open a category's name and colour; null: a new category's. */
+export function openCategory(id: string | null) {
   unsaved = false;
-  update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, naming });
+  update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, naming: { id } });
+}
+
+/** Open a list: its name and its metrics; null: a new one. */
+export function openList(id: string | null) {
+  unsaved = false;
+  update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, listing: { id } });
 }
 
 /** Open a metric's History, the Log's day saved first: an undo changes the metric the Log draws. */
@@ -133,14 +141,14 @@ export async function refreshHistory() {
 /** Close it, whatever it holds: the creator asks first when something was typed. */
 export function closeEditor() {
   unsaved = false;
-  if (state.open || state.history || state.deleting || state.pausing || state.naming)
-    update({ ...state, open: false, history: null, deleting: null, pausing: null, naming: null });
+  if (state.open || state.history || state.deleting || state.pausing || state.naming || state.listing)
+    update({ ...state, open: false, history: null, deleting: null, pausing: null, naming: null, listing: null });
 }
 
-/** Said by the creator as its form changes: true while it holds something not saved. */
+/** Said by the form that is open as it changes: true while it holds something not saved. */
 export function setEditorUnsaved(value: boolean) {
   unsaved = value;
 }
 
-/** True while the creator is open with work not saved: leaving the page asks first. */
-export const editorUnsaved = (): boolean => state.open && unsaved;
+/** True while what is open holds work not saved: leaving the page asks first. */
+export const editorUnsaved = (): boolean => (state.open || !!state.naming || !!state.listing) && unsaved;
