@@ -1219,17 +1219,10 @@ button.namebtn:focus-visible {
       background: linear-gradient(var(--main-soft), var(--main-soft)), var(--card);
     }
   }
-  /* The rows after it, and what answers them, are drawn over it but for this. */
-  .metric > .dots:has(.menu-items) {
-    z-index: 6;
-  }
   .cathead > .dots {
     position: absolute;
     right: 28px;
     z-index: 1;
-  }
-  .cathead > .dots:has(.menu-items) {
-    z-index: 6;
   }
   .catfold > .catcount {
     margin-right: 44px;
@@ -5284,11 +5277,6 @@ table.monthsum tbody th[scope='row'] {
   .set-tools > .btn {
     flex: 1 1 auto;
   }
-}
-.set-none {
-  max-width: 60ch;
-  padding: 4px 6px;
-  font-size: calc(15px * var(--text-scale));
 }
 .surface.set-import {
   display: flex;

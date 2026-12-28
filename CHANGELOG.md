@@ -65,7 +65,8 @@ Every notable change to Life Stats, newest first. The format follows
 - Every date is picked on the app's own calendar, or typed in many ways ("3 oct", "yesterday"). On the Log it marks the days
   that still have something to fill in. Two dates in Stats are picked on one calendar, and nothing changes until "See 16
   days".
-- Every menu says whose it is, and a metric's has the same choices everywhere.
+- Every menu says whose it is, and a metric's has the same choices everywhere. It is always seen whole, and on a phone it
+  comes from the bottom.
 - A new metric is made in four steps, Name, Answer, Goal and Save, in one frame that never changes size. One field names a
   metric of your own or finds a template. The answer is tried on the Log's own row, and so is the finished metric. A goal is
   a card and one sentence, with how it will look on your Log, in place of seven kinds.

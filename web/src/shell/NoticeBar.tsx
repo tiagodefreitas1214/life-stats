@@ -6,8 +6,16 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Words } from '../editor/Words';
 import { t } from '../i18n';
 import { Button, IconButton } from '../parts/Button';
+import { isMenuOpen } from '../parts/Menu';
 import { isAsking, subscribeOver } from '../parts/over';
 import { closeNotice, getNotice, NOTICE_MS, subscribeNotice } from './notice';
+
+/**
+ * A message comes once the save ends, which on a slow computer is after the next press: a menu opened meanwhile would
+ * close as it lost the focus, and what is being typed would go to Undo.
+ */
+const isBusyElsewhere = (): boolean =>
+  isMenuOpen() || (document.activeElement?.matches('input, textarea, select') ?? false);
 
 export function NoticeBar() {
   const n = useSyncExternalStore(subscribeNotice, getNotice);
@@ -20,7 +28,7 @@ export function NoticeBar() {
   const focus = n?.focus ?? false;
 
   useEffect(() => {
-    if (id !== undefined && focus) undo.current?.focus();
+    if (id !== undefined && focus && !isBusyElsewhere()) undo.current?.focus();
   }, [id, focus]);
   useEffect(() => {
     if (id === undefined || held || busy || asking) return;

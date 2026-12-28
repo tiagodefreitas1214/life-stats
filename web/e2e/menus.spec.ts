@@ -128,11 +128,12 @@ test('a menu that opened upwards, closed either way: on the next frame what was 
 }) => {
   await openView(page, 'today');
   await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
-  const column = page.locator('.cats-column').last().locator('.metric');
+  // The longer column, whose last row is low enough for its menu to fit over it.
+  const column = page.locator('.cats-column').first().locator('.metric');
   const last = column.last();
   for (const how of ['a press outside', 'Escape']) {
     await page.mouse.click(...(await middle(last.locator('.name'))));
-    await expect(page.locator('.menu-items[data-up]')).toBeVisible();
+    await expect(page.locator('.menu-items[data-side="over"]')).toBeVisible();
     await page.waitForTimeout(400);
     // A metric whose name it covers, above the one it is of; and somewhere with nothing under it.
     const covered = await column.evaluateAll((rows) =>

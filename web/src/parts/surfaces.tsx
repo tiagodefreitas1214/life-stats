@@ -38,17 +38,17 @@ export function Message({ tone, icon = TONE_ICONS[tone], children, actions }: Me
 interface EmptyProps {
   icon: UiIconName;
   children: ReactNode;
-  /** What to do about it: the main button, and at most one more before it. */
-  actions: ReactNode;
+  /** What to do about it, where that is done from here: the main button, and at most one more before it. */
+  actions?: ReactNode;
 }
 
-/** In place of a whole screen that has nothing in it yet: one line, and the button that gets it going. Not a warning. */
+/** In place of a whole screen that has nothing in it: one line, and the button that gets it going. Not a warning. */
 export function Empty({ icon, children, actions }: EmptyProps) {
   return (
     <div className="surface nothingyet">
       <UiIcon name={icon} />
       <p>{children}</p>
-      <div className="nothingyet-actions">{actions}</div>
+      {actions ? <div className="nothingyet-actions">{actions}</div> : null}
     </div>
   );
 }

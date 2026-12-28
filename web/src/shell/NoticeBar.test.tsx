@@ -3,6 +3,7 @@
 // closing it, and closing on its own after a while, but never while the focus is on it.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
+import { Menu } from '../parts/Menu';
 import { closeNotice, named, NOTICE_MS, showNotice } from './notice';
 import { NoticeBar } from './NoticeBar';
 
@@ -30,6 +31,34 @@ test('Undo runs what the message offers; ✕ closes it; the bar is there, empty,
   expect(undo).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button', { name: 'Close the message' }));
   expect(bar.textContent).toBe('');
+});
+
+test('a message that comes after the next press leaves the focus there: a menu just opened stays open, and so does what is typed', () => {
+  render(
+    <>
+      <Menu
+        label="Options for Mood"
+        title={{ name: 'Mood' }}
+        items={() => [{ icon: 'square-pen', text: 'Edit', onPick: () => {} }]}
+      />
+      <input aria-label="Search" />
+      <NoticeBar />
+    </>,
+  );
+  const late = () => act(() => showNotice([{ text: 'Done.' }], { label: 'Undo', run: async () => {} }, true));
+  fireEvent.click(screen.getByRole('button', { name: 'Options for Mood' }));
+  late();
+  expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+  expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Undo' }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  act(() => screen.getByRole('textbox', { name: 'Search' }).focus());
+  late();
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Search' }));
+
+  act(() => screen.getByRole('textbox', { name: 'Search' }).blur());
+  late();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Undo' }));
 });
 
 test('it closes on its own after a while, but not while the focus is on it', () => {

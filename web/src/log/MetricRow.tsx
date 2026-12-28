@@ -132,7 +132,7 @@ export function MetricRow(p: MetricRowProps) {
 
   const name = (
     <>
-      <span className="name" data-user-text>
+      <span className="name" data-user-text data-name="">
         {m.name}
       </span>
       <ImportantMark on={isImportant(card.def)} />

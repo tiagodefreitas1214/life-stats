@@ -566,6 +566,7 @@ The design is for someone who opens the app with nothing in it, before it is for
 | A part that needs more days | One line in its place, with what is missing: “By weekday needs 3 more weeks”. Records say how many days are missing for the first one |
 | Everything archived or deleted | The Log says so, with “New metric” and the way to restore |
 | The Timeline, empty | One line, and the button to add the first event |
+| Lists, Paused, Archived or Deleted, empty | The same card for the four: the icon of its line in Settings, one line, and its button where there is something to do from there |
 
 The other end counts too: 200 metrics, a name of 60 characters, a unit of 12, 10 levels, a rating from −5 to 5, three decimals, and five years of days.
 
@@ -1059,7 +1060,9 @@ Decided 27 Dec. A category with one metric had a menu that covered that metric�
 - **A metric’s menu:** Edit, History, See in Stats (what pressing the ring does), Skip or Ask again, Pause… or Resume, Archive, Delete…. One function decides the choices, wherever the menu opens. In Settings there is no day, so Skip isn’t there, and Move up and Move down are.
 - **A category’s menu:** New metric here (the creator with that category filled in: it wins over a template’s own group), Change name and colour, Put its metrics in order, Pause its metrics… or Resume, Archive with its metrics, Delete…. “Other” has no Archive and no Delete.
 - **“⋯” at the end of the line.** With a mouse it shows while the row or the category’s line is pointed at, has the focus or has its menu open, and always on an open row, where the name closes the row. With a finger there is no “⋯”: the name opens the menu. The name opens it with a mouse too. Its place is kept, so nothing moves when it shows.
-- **Where it opens:** under its “⋯”, or under the name when that was pressed, and never over the name of what it is about.
+- **It is always seen whole** (28 Dec, S3b.16; before, it opened under or over its row and could be cut with nothing to say so). On a laptop: under its row if all of it fits there; over the row if it fits there; else beside the name, or the “⋯” when that was pressed, moved up or down until all of it is inside the window. It is never over the name of what it is about.
+- **On a phone it is a sheet from the bottom,** with the same title. A touch beside it, Esc and Back close it.
+- **It scrolls inside only when the window itself is lower than the menu.** Then the last choice in view is cut in half, so it shows that there is more.
 - **A closed menu takes no press,** from the first frame. The same goes for any panel, list, sheet or message that is leaving.
 
 ![The menu of a metric and of a category, each with its title](design/session-3b/menus.jpg)

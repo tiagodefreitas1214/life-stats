@@ -379,6 +379,15 @@ describe('a menu', () => {
     );
   };
 
+  /** What the browser would measure, for every element. */
+  const measured = ({ ofBox = {}, inside = {} }: Record<string, Record<string, number>>) => {
+    for (const [key, value] of Object.entries(ofBox))
+      vi.spyOn(HTMLElement.prototype, key as 'offsetWidth', 'get').mockReturnValue(value);
+    for (const [key, value] of Object.entries(inside))
+      vi.spyOn(Element.prototype, key as 'scrollHeight', 'get').mockReturnValue(value);
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024);
+  };
+
   test('says whose it is, and works out its choices only once it opens', () => {
     draw();
     expect([choices(), items.mock.calls.length, opener().getAttribute('aria-expanded')]).toEqual([[], 0, 'false']);
@@ -429,27 +438,61 @@ describe('a menu', () => {
     document.removeEventListener('keydown', heard);
   });
 
-  // A window 1024 by 768 px (jsdom's) and a menu of 260 by 300 px, its button at each place.
+  // A window 1024 by 768 px (jsdom's) and a menu of 260 by 300 px, its button at each place. Every other place it can have:
+  // menuPlace.test.ts, and in the real page e2e/menus-whole.spec.ts.
   test.each([
-    { at: [500, 100], up: false, room: 768 - 144 - 6, top: 150, left: 284 },
-    { at: [500, 600], up: true, room: 600 - 6, top: 294, left: 284 },
-    { at: [10, 100], up: false, room: 768 - 144 - 6, top: 150, left: 8 },
-  ])('its button at $at: upwards $up, inside the window, never higher than the room there is', (p) => {
-    const size = { offsetHeight: 300, offsetWidth: 260 };
-    for (const [key, value] of Object.entries(size))
-      vi.spyOn(HTMLElement.prototype, key as keyof typeof size, 'get').mockReturnValue(value);
-    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024);
+    { at: [500, 100], side: 'under', top: 150, left: 284 },
+    { at: [500, 600], side: 'over', top: 294, left: 284 },
+    { at: [500, 420], side: 'over', top: 114, left: 284 },
+    { at: [10, 100], side: 'under', top: 150, left: 8 },
+  ])('its button at $at: $side it, whole inside the window', ({ at, ...place }) => {
+    measured({ ofBox: { offsetHeight: 300, offsetWidth: 260 } });
     draw();
-    for (const el of [opener(), opener().parentElement!])
-      el.getBoundingClientRect = () => new DOMRect(p.at[0], p.at[1], 44, 44);
+    opener().getBoundingClientRect = () => new DOMRect(at[0], at[1], 44, 44);
     fireEvent.click(opener());
     const { style, dataset } = document.querySelector<HTMLElement>('.menu-items')!;
-    expect(['up' in dataset, style.maxHeight, style.top, style.left]).toEqual([
-      p.up,
-      `${p.room}px`,
-      `${p.top}px`,
-      `${p.left}px`,
+    expect([dataset.side, style.maxHeight, style.top, style.left]).toEqual([
+      place.side,
+      '',
+      `${place.top}px`,
+      `${place.left}px`,
     ]);
+  });
+
+  test('in a window lower than the menu it ends in the middle of a choice', () => {
+    measured({ ofBox: { offsetHeight: 900, offsetWidth: 260 }, inside: { scrollHeight: 900, clientHeight: 900 } });
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.textContent === 'Edit' ? 0 : 500; // each choice as tall as the mock says: 900
+    });
+    draw();
+    fireEvent.click(opener());
+    expect(document.querySelector<HTMLElement>('.menu-items')!.style.maxHeight).toBe('450px');
+  });
+
+  test('on a phone it is a sheet with the same title; what is chosen happens with the sheet gone, and beside it or Escape closes it', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }));
+    draw();
+    const sheet = () => screen.queryByRole('dialog', { name: 'Options for Sleep' });
+    opener().focus();
+    fireEvent.click(opener());
+    expect(sheet()!.querySelector('.menu-title')!.textContent).toBe('Sleep7 of 8 h');
+    expect(document.activeElement).toBe(sheet()!.querySelector('.menu-title'));
+    pick.mockImplementationOnce(() => {
+      expect(sheet()).toBeNull();
+      expect(document.activeElement).toBe(opener());
+    });
+    fireEvent.click(within(sheet()!).getByRole('button', { name: 'Edit' }));
+    expect(pick).toHaveBeenCalledOnce();
+
+    fireEvent.click(opener());
+    fireEvent.keyDown(sheet()!, { key: 'Escape' });
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(opener());
+    fireEvent.click(opener());
+    sheet()!.getBoundingClientRect = () => new DOMRect(0, 400, 390, 444);
+    fireEvent.pointerDown(sheet()!, { clientX: 100, clientY: 100 });
+    fireEvent.click(sheet()!, { clientX: 100, clientY: 100 });
+    expect(sheet()).toBeNull();
   });
 });
 
