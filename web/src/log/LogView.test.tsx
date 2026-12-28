@@ -876,7 +876,7 @@ test('Archive in a row’s menu happens at once, with Undo; Delete asks first wh
   expect(document.getElementById('card-' + metricId('coffee'))).not.toBeNull();
   expect(bar().textContent).toContain('Coffee is back on the Log.');
 
-  // Gym has a value: the two questions open (DeleteDialog.test.tsx), and nothing is deleted yet.
+  // Gym has a value: the question opens (DeleteDialog.test.tsx), and nothing is deleted yet.
   act(() => closeNotice());
   await choose('gym', 'Gym', 'Delete…');
   expect(screen.getByRole('dialog', { name: 'Delete Gym?' })).toBeTruthy();
@@ -1027,7 +1027,7 @@ test('Pause… from a row’s menu: its questions, then the card greyed with "Pa
   fireEvent.click(within(sleep()).getByRole('button', { name: 'Pause…' }));
   const dialog = screen.getByRole('dialog', { name: 'Pause Sleep' });
   expect(within(dialog).getByLabelText('From')).toHaveProperty('value', '8 Dec 2026');
-  const until = within(dialog).getByLabelText('Until (optional)');
+  const until = within(dialog).getByRole('textbox', { name: 'Until' });
   typeDate(until, '7/12/2026');
   expect(within(dialog).getByRole('button', { name: 'Pause' })).toHaveProperty('disabled', true);
   expect(dialog.textContent).toContain('The first day you can choose is 8 Dec 2026.');
@@ -1095,16 +1095,14 @@ test('a category’s Pause… pauses its metrics in use; once all are paused tod
   const dialog = screen.getByRole('dialog', { name: 'Pause the category Mood' });
   expect(dialog.textContent).toContain('This pauses 4 metrics in use.');
   await settle(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Pause' })));
-  expect(bar().textContent).toContain('4 metrics of Mood are paused until resumed.');
+  expect(bar().textContent).toContain('4 metrics of Mood are paused until 14 Dec.'); // a week, today inside it
   expect(inCategoryMenu('mood', 'Resume')).toBeTruthy();
   expect(document.querySelectorAll('.metric.is-paused')).toHaveLength(4);
 
   fireEvent.click(screen.getByRole('button', { name: 'Pause everything…' }));
-  await settle(() =>
-    fireEvent.click(
-      within(screen.getByRole('dialog', { name: 'Pause everything' })).getByRole('button', { name: 'Pause' }),
-    ),
-  );
+  const everything = within(screen.getByRole('dialog', { name: 'Pause everything' }));
+  fireEvent.click(everything.getByRole('button', { name: 'Until I resume' }));
+  await settle(() => fireEvent.click(everything.getByRole('button', { name: 'Pause' })));
   expect(bar().textContent).toContain(
     '4 metrics are paused until resumed. 4 were already paused on some of those days',
   );

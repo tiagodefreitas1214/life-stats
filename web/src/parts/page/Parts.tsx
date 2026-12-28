@@ -106,6 +106,7 @@ export function Parts() {
   const [option, setOption] = useState<'zero' | 'blank'>('zero');
   const [value, setValue] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
+  const [second, setSecond] = useState(false);
   const [day, setDay] = useState('2026-12-22');
   const [late, setLate] = useState('28/12/2026');
   const say = (unit: string) => (n: number) => n + unit;
@@ -373,7 +374,7 @@ export function Parts() {
         <State name="A menu and a sheet">
           <span className="pair">
             <Menu label="Options for Mind & learning" title={WHOSE} items={() => MENU} />
-            <Button onClick={() => setSheet(true)}>Open the sheet</Button>
+            <Button onClick={() => (setSecond(false), setSheet(true))}>Open the sheet</Button>
             <Button onClick={() => void ask(QUESTION)}>Ask a question</Button>
           </span>
         </State>
@@ -425,8 +426,10 @@ export function Parts() {
       <Examples />
       {sheet ? (
         <Sheet
-          title="A sheet"
+          title={second ? 'Its second page' : 'A sheet'}
+          sub="A quiet line under its title"
           onClose={() => setSheet(false)}
+          onBack={second ? () => setSecond(false) : undefined}
           foot={
             <>
               <Button onClick={() => setSheet(false)}>Cancel</Button>
@@ -436,7 +439,14 @@ export function Parts() {
             </>
           }
         >
-          <Field label="Name" defaultValue="Sleep" />
+          {second ? (
+            <p>The arrow, Esc and the browser’s Back go to the first page. Its “Close” closes it all.</p>
+          ) : (
+            <>
+              <Field label="Name" defaultValue="Sleep" />
+              <Button onClick={() => setSecond(true)}>To its second page</Button>
+            </>
+          )}
         </Sheet>
       ) : null}
       <Questions />

@@ -98,7 +98,7 @@ movement (R.7), and the final check (R.8). One issue, one branch and one PR each
 - [x] **S3b.10** Timeline
 - [x] **S3b.11a** Settings: the first page, its screens and their addresses
 - [x] **S3b.11b** Settings: metrics and categories, lists, paused, archived and deleted
-- [ ] **S3b.12** History, deleting (ADR 0025) and pausing
+- [x] **S3b.12** History, deleting (ADR 0025) and pausing
 - [ ] **S3b.13** Movement, and the older classes gone
 - [ ] **S3b.14** The end: the final check, the pictures in the README, the speed
 
@@ -275,24 +275,24 @@ the step that keeps it, with where it is now. Nothing may be missing at the end.
 
 **History**
 
-- [ ] Every change with its date and hour, each field before and after, the user's words marked
-- [ ] Undo, which says first what it does, what stays because of a later change, or why it can't
-- [ ] An entry undone says so; the undo is an entry too, and can be undone
-- [ ] Of an archived metric too
+- [x] Every change with its date and hour, each field before and after, the user's words marked
+- [x] Undo, which says first what it does, what stays because of a later change, or why it can't (a second page of the same sheet)
+- [x] An entry undone says so; the undo is an entry too, and can be undone
+- [x] Of an archived metric too
 
 **Archive, delete and restore**
 
-- [ ] Archive a metric, or a category with its metrics, at once, with Undo; bring each back
-- [ ] Delete a metric or a category: what goes, counted (values, +1 taps, days, metrics, lists, “comes after”), the day it is erased
-- [ ] “Archive instead”, the export, and “move it first” for a metric of a category
-- [ ] The name typed, in either language for a template's; nothing ever logged: at once, with Undo
-- [ ] Restore within 7 days, a category with exactly its metrics, or one of them alone
+- [x] Archive a metric, or a category with its metrics, at once, with Undo; bring each back
+- [x] Delete a metric or a category: what goes, counted (values, +1 taps, days, metrics, lists, “comes after”), the day it is erased
+- [x] “Archive instead”, the export, and “move it first” for a metric of a category
+- [x] The name typed, in either language for a template's; nothing ever logged: at once, with Undo
+- [x] Restore within 7 days, a category with exactly its metrics, or one of them alone
 
 **Pausing**
 
-- [ ] A metric, a category or everything, from today or a past day, to any later day or until resumed
-- [ ] Resume each, with Undo; how many were already paused; the word about slips
-- [ ] The row says until when, and has Resume
+- [x] A metric, a category or everything, from today or a past day, to any later day or until resumed
+- [x] Resume each, with Undo; how many were already paused; the word about slips
+- [x] The row says until when, and has Resume
 
 **Timeline**
 
@@ -1366,6 +1366,21 @@ What the plan round of 27 December settled, beside what is in `design.md`:
   Now it comes back after the same metric.
 - **The line of 1.5 px** is also under a category's name on the Log and under the title of a menu.
 
+**S3b.12, History, deleting and pausing**
+
+- **An entry of History says what changed in its title** (“Higher goal”, “Changed category”, “3 changes”), not only that it was
+  edited. Its date keeps the hour and the year, so two changes of one day can be told apart.
+- **Undo opens a second page of the same sheet.** Esc, the browser's Back and the arrow go back to the list, on the same
+  Undo; ✕ closes everything. The creator's own steps already did the same.
+- **The delete's sheet has no “Cancel”,** as in the picture: ✕, Esc and Back leave it, and nothing is deleted.
+- **Its title says “the category”** for a category, because a metric can have the same name.
+- **The name typed** has to have the same capitals and accents. Spaces at its ends, or several in a row, don't count: a name is
+  shown with one space, so nobody could see them.
+- **A pause opens on “A week”,** as in the picture. Before, it opened with no end.
+- **“Today” is always today.** The other three start on the day in “From”, and change “To” when it changes. A date picked in
+  “To” leaves the four of them off.
+- **A pause that is over already** says so, instead of a day it comes back that has passed.
+
 ## To check by hand, session 3b
 
 Each step adds its lines here as it is merged. How to start is under “To check by hand, session 1”. The metric creator goes
@@ -1505,6 +1520,20 @@ first in the message at the end.
 5. Archive a category from its “⋯” and open “Archived”: its metrics are under it, each with its days. Press “Use again” on the
    category: all are back. Do the same with one metric alone.
 6. In “Deleted”, a deleted category has its metrics under it. Restore one alone: it comes back in “Other”.
+
+**History, deleting and pausing (S3b.12)**
+
+1. In the demo, change the goal of Exercise, then its icon and its name together. In its menu, press “History”: “Higher goal” or
+   “Lower goal”, with before and after, and “2 changes”. The days are never touched.
+2. Press “Undo” on the older one: the same sheet says what it will do. Press Esc: you are back on the list, on that “Undo”.
+   Press it again and confirm: the list has a new entry, and the older one says “Undone”.
+3. In the menu of Sleep, press “Delete”. Read what goes. Write “sleep”: Delete stays off, and Enter does nothing. Write
+   “Sleep”: Delete works. Press Esc instead.
+4. Delete it now, and press “Undo” in the message. Then delete a whole category: its sheet names its metrics.
+5. Delete a metric you have just made, with nothing logged: it goes at once, with “Undo”.
+6. In the menu of Coffee, press “Pause…”. Press the four lengths, one after another: “From”, “To” and the day it comes back
+   follow. Pick another day in “To”: no length is chosen. Press “Pause”, then “Undo” in the message.
+7. The same on a phone, and in Spanish.
 
 ## To check by hand, session 3a
 

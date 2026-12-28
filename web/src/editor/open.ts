@@ -1,5 +1,5 @@
-// Whether the creator, the editor, a metric's History, a category's name and colour, a list, or the questions before a delete
-// or a pause are open, and with what: the Log and Settings open them, App draws them (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them;
+// Whether the creator, the editor, a metric's History, a category's name and colour, a list, or the question before a delete
+// or a pause is open, and with what: the Log and Settings open them, App draws them (EditorHost). No DOM. The open day's answers are saved first, so the store the preview reads holds them;
 // leaving the page asks first while the creator or the editor holds work not saved yet.
 import { repository } from '../data';
 import { flushSave } from '../log/session';
@@ -29,7 +29,7 @@ export interface EditorState {
   editing: Editing | null;
   /** The metric whose History is open, instead of the creator. */
   history: HistoryOpen | null;
-  /** The metric or category the two questions before a delete are about, instead of either. */
+  /** The metric or category the question before a delete is about, instead of either. */
   deleting?: DeleteOpen | null;
   /** What the pause's questions are for (step 5.11a), instead of any of them. */
   pausing?: PauseOpen | null;
@@ -45,10 +45,10 @@ export interface PauseOpen {
   options: { focusAfterUndo?: () => void };
 }
 
-/** The two questions before a delete (step 5.9b): what goes, in numbers, and what to do once it is done. */
+/** The question before a delete (ADR 0025): what goes, in numbers, and what to do once it is done. */
 export interface DeleteOpen {
   target: { metric: string } | { category: string };
-  /** Its name as shown, which the second question asks for. */
+  /** Its name as shown, which has to be typed. */
   name: string;
   /** Archived already: "Archive instead" isn't offered. */
   archived: boolean;
@@ -99,7 +99,7 @@ async function historyOf(id: string): Promise<HistoryOpen> {
   return { id, changes, context };
 }
 
-/** Open the two questions before deleting a metric or a category. */
+/** Open the question before deleting a metric or a category. */
 export function openDelete(deleting: DeleteOpen) {
   unsaved = false;
   update({ open: false, opens: state.opens + 1, name: '', editing: null, history: null, deleting });

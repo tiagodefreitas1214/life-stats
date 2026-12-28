@@ -62,6 +62,7 @@ import { goalSaid, previewEdit, statsLine } from './preview';
 import { categoryOf, issueText, say } from './say';
 import type { ScreenProps } from './screen';
 import { useMetricForm } from './useMetricForm';
+import { BeforeAfter, Words } from './Words';
 import { MAX_NAME } from '../metrics/validate';
 
 export function EditCard({ context, def: before }: Editing & { def: MetricDef }) {
@@ -405,22 +406,8 @@ function PartSays({ problems, lines, waits, now }: PartSaysProps) {
     return lines.map((l) => (
       <span key={l.field} className="card-change">
         {isWhole(l.field) ? null : l.label + ': '}
-        <span className="vh">{t('editor.card.was')} </span>
-        <s>
-          <Pieces of={l.before} />
-        </s>{' '}
-        <span aria-hidden="true">→</span> <span className="vh">{t('editor.card.is')} </span>
-        <strong>
-          <Pieces of={l.after} />
-        </strong>
+        <BeforeAfter line={l} was={t('editor.card.was')} is={t('editor.card.is')} />
       </span>
     ));
-  return <span>{waits ? t('editor.goal.lookWaits') : <Pieces of={now} />}</span>;
+  return <span>{waits ? t('editor.goal.lookWaits') : <Words pieces={now} />}</span>;
 }
-
-const Pieces = ({ of }: { of: readonly Piece[] }) =>
-  of.map((p, i) => (
-    <span key={i} data-user-text={p.user}>
-      {p.text}
-    </span>
-  ));

@@ -1,100 +1,115 @@
-// The pause's questions (step 5.11a), in one <dialog>: from which day (today, or a past day) and until which (none:
-// until resumed; it may be a later day), what a paused day does, and, when a metric in it has a "None at all" goal,
-// that a slip logged on a paused day still counts. Pause does it at once; the message that says so offers Undo.
-import { useId, useRef, useState } from 'react';
+// The pause's sheet (design.md, "History, deleting and pausing"): how long, with one press, or its first and last day, both
+// inside it; under them the day it comes back, and what is logged meanwhile. When a metric in it has a "None at all"
+// goal, that a slip logged on a paused day still counts. Pause does it at once; the message that says so offers Undo.
+import { useId, useState } from 'react';
 import { today } from '../data';
 import { t } from '../i18n';
-import { UiIcon } from '../icons/UiIcon';
-import { named } from '../shell/notice';
-import { Words } from './History';
-import { closeEditor, getEditorState, type PauseOpen } from './open';
-import { hasSlipGoal, metricsIn, pauseNow } from './pause';
-import { useModal } from '../components/useModal';
+import { Button } from '../parts/Button';
+import { Chip } from '../parts/choices';
 import { DateField } from '../parts/DateField';
 import { isDay } from '../parts/readDate';
+import { Sheet } from '../parts/Sheet';
+import { named } from '../shell/notice';
+import { closeEditor, type PauseOpen } from './open';
+import {
+  comesBack,
+  hasSlipGoal,
+  kindOf,
+  lastDayOf,
+  metricsIn,
+  PAUSE_LENGTHS,
+  pauseNow,
+  type PauseLength,
+} from './pause';
+import { Words } from './Words';
 
 export function PauseDialog({ open }: { open: PauseOpen }) {
   const { scope, name } = open.for;
   const now = today();
+  const form = useId();
+  /** The length chosen, which the last day follows; null once that day was picked by itself. */
+  const [length, setLength] = useState<PauseLength | null>('week');
   const [from, setFrom] = useState(now);
-  const [to, setTo] = useState('');
-  const [busy, setBusy] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const id = useId();
-  const kind = 'metric' in scope ? 'metric' : 'category' in scope ? 'category' : 'everything';
-  const count = kind === 'metric' ? 1 : metricsIn(scope).length;
+  const [to, setTo] = useState<string>(() => lastDayOf('week', now));
+  const kind = kindOf(scope);
   const badFrom = !isDay(from) || from > now;
   const badTo = !!to && (!isDay(to) || (!badFrom && to < from));
+  const wrong = badFrom || badTo;
 
-  useModal(dialog, heading);
+  const choose = (next: PauseLength) => {
+    // "Today" is today, whatever day was there; the others start on the day that is.
+    const first = next === 'today' || badFrom ? now : from;
+    setLength(next);
+    setFrom(first);
+    setTo(lastDayOf(next, first));
+  };
+  const startOn = (day: string) => {
+    setFrom(day);
+    if (length === 'today' && day !== now) setLength(null);
+    else if (length && isDay(day)) setTo(lastDayOf(length, day));
+  };
+  const endOn = (day: string) => {
+    setTo(day);
+    setLength(day ? null : 'open');
+  };
 
-  const title = kind === 'everything' ? [{ text: t('pause.title.everything') }] : named('pause.title.' + kind, name);
   return (
-    <dialog
-      ref={dialog}
-      className="editor pausing"
-      aria-labelledby={id + '-heading'}
-      onCancel={(e) => {
-        e.preventDefault();
-        closeEditor();
-      }}
-      onClose={(e) => {
-        // As the creator's: the late close event of StrictMode's first close must not close it again.
-        if (!e.currentTarget.open && getEditorState().pausing) closeEditor();
-      }}
+    <Sheet
+      title={
+        kind === 'everything' ? t('pause.title.everything') : <Words pieces={named('pause.title.' + kind, name)} />
+      }
+      sub={t('pause.sub')}
+      onClose={closeEditor}
+      foot={
+        <Button kind="main" type="submit" form={form} disabled={wrong}>
+          {t('pause.confirm')}
+        </Button>
+      }
     >
-      <div className="ed-top">
-        <div className="ed-where">{kind === 'metric' ? <span data-user-text>{name}</span> : null}</div>
-        <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={closeEditor}>
-          <UiIcon name="x" />
-        </button>
-      </div>
       <form
-        className="ed-body"
+        id={form}
+        className="pausing"
         onSubmit={(e) => {
           e.preventDefault();
-          if (badFrom || badTo || busy) return;
-          setBusy(true);
+          if (wrong) return;
           closeEditor();
           void pauseNow(open.for, from, to || null, open.options);
         }}
       >
-        <h2 id={id + '-heading'} tabIndex={-1} ref={heading}>
-          <Words pieces={title} />
-        </h2>
-        {kind === 'metric' ? null : <p>{t('pause.which', { count })}</p>}
-        <p>{t('pause.what')}</p>
-        {hasSlipGoal(scope) ? <p>{t('pause.slips')}</p> : null}
-        <DateField
-          id={id + '-from'}
-          label={t('pause.from')}
-          value={from}
-          onChange={setFrom}
-          today={now}
-          max={now}
-          hint={t('pause.fromHint')}
-          problem={from ? null : t('pause.badFrom')}
-        />
-        <DateField
-          id={id + '-to'}
-          label={t('pause.to')}
-          value={to}
-          onChange={setTo}
-          today={now}
-          min={badFrom ? undefined : from}
-          toCome
-          hint={t('pause.toHint')}
-        />
-        <div className="del-actions">
-          <button className="textbtn" type="button" onClick={closeEditor}>
-            {t('common.cancel')}
-          </button>
-          <button className="primary" type="submit" disabled={badFrom || badTo || busy}>
-            {t('pause.confirm')}
-          </button>
+        {kind === 'metric' ? null : <p>{t('pause.which', { count: metricsIn(scope).length })}</p>}
+        <div className="lengths" role="group" aria-label={t('pause.howLong')}>
+          {PAUSE_LENGTHS.map((l) => (
+            <Chip key={l} on={length === l} onClick={() => choose(l)}>
+              {t('pause.length.' + l)}
+            </Chip>
+          ))}
         </div>
+        <div className="fromto">
+          <DateField
+            label={t('pause.from')}
+            value={from}
+            onChange={startOn}
+            today={now}
+            max={now}
+            hint={t('pause.fromHint')}
+            problem={from ? null : t('pause.badFrom')}
+          />
+          <DateField
+            label={t('pause.to')}
+            value={to}
+            onChange={endOn}
+            today={now}
+            min={badFrom ? undefined : from}
+            toCome
+            placeholder={t('pause.length.open')}
+            hint={t('pause.toHint')}
+          />
+        </div>
+        <p className="hint" aria-live="polite">
+          {wrong ? null : comesBack(kind, to || null) + ' ' + t('pause.meanwhile')}
+        </p>
+        {hasSlipGoal(scope) ? <p className="hint">{t('pause.slips')}</p> : null}
       </form>
-    </dialog>
+    </Sheet>
   );
 }

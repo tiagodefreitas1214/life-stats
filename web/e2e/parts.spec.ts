@@ -254,6 +254,12 @@ test('the bar, the choice, the menu and the sheet work with the keyboard alone',
   await open.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'A sheet' })).toBeVisible();
+  // On its second page, Escape is the way back, and the focus is on the title of what is read.
+  await page.getByRole('button', { name: 'To its second page' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Its second page' }).getByRole('heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'A sheet' }).getByRole('heading')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(open).toBeFocused();

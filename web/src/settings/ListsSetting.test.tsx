@@ -13,7 +13,7 @@ import { NoticeBar } from '../shell/NoticeBar';
 import { fakeToday } from '../testing/clock';
 import { memoryRepository, seedStore } from '../testing/fixtures';
 import { metricId } from '../testing/local';
-import { nextFrame, offered, pick } from '../testing/menus';
+import { focused, offered, pick } from '../testing/menus';
 import { answering } from '../testing/questions';
 import { ListsSetting } from './ListsSetting';
 
@@ -75,8 +75,7 @@ test('a list is made in a sheet: its name, the metrics ticked, their order; then
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(await stored()).toEqual([['Morning', [metricId('happy'), metricId('gym')]]]);
   expect(document.getElementById('setting-lists')!.textContent).toBe('MorningHappiness and Gym');
-  await nextFrame();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Options for the list Morning' }));
+  await focused('Options for the list Morning');
 });
 
 test('the arrow keys on a handle move a metric, keep the focus on it and say its new place', async () => {
@@ -154,8 +153,7 @@ test('an edit changes only the list; an archived metric is offered, marked; the 
   await pick('Options for the list Evening', 'Move up');
   expect((await stored()).map(([name]) => name)).toEqual(['Evening', 'Mornings']);
   expect(document.querySelector('.vh[aria-live]')!.textContent).toBe('Evening: 1 of 2');
-  await nextFrame();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Options for the list Evening' }));
+  await focused('Options for the list Evening');
 });
 
 test('a deleted metric keeps its place in a list that is edited meanwhile', async () => {

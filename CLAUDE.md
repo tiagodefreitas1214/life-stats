@@ -124,7 +124,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `moveMetric` (with a `toCategory`, step 5.9d: into another category at the drop's place, a History entry,
     `planDrop`), `setArchived`, `deleteSummary` (what a delete takes, counted: metrics, values, taps, days, lists,
     chains, and whether anything was logged), `deleteMetric(id, typedName?)` and `deleteCategory(id, typedName?)`
-    (ADR 0019: the name typed as shown is required when anything was logged; each writes the erase requests in the
+    (ADR 0019, 0025: the name typed as shown is required when anything was logged, compared by `isNameTyped`, which the page uses too; each writes the erase requests in the
     same transaction; a category takes its live metrics, each marked `deleted_with`), `restoreMetric` (alone from a
     deleted category it comes back in "Other"), `restoreCategory` (with exactly the metrics deleted with it; each
     restore cancels its erase), `setCategoryArchived` (its active metrics with it, `archived_with`; unarchived, exactly
@@ -248,9 +248,9 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     it and is still to answer (not skipped, paused or archived), which opens its row and takes the focus to its control, a list that
     hides it giving way to "All" (`next.ts`); a paused row is greyed, says "Paused until …" and has Resume while the pause covers today, and each
     category's menu and the Log's foot have Pause… or Resume (`editor/PauseButtons.tsx`, "Pause everything…" in
-    Settings too), through `editor/pause.ts` and its questions, `editor/PauseDialog.tsx`, said with Undo; Archive
-    done at once with Undo in the message, `editor/lifecycle.ts`, and Delete through `editor/DeleteDialog.tsx`: the two
-    questions of ADR 0019 (what goes, the export and "Archive instead"; then the name typed), or at once with Undo when
+    Settings too), through `editor/pause.ts` (how long, `PAUSE_LENGTHS`, both days inside it, and the day it comes back) and its sheet, `editor/PauseDialog.tsx`, said with Undo; Archive
+    done at once with Undo in the message, `editor/lifecycle.ts`, and Delete through `editor/DeleteDialog.tsx`: the one
+    question of ADR 0025 (what goes, "Archive instead", the export and the name typed), or at once with Undo when
     nothing was ever logged; the lists' chips, "All" then each list, once there is one (`lists.ts`: a list shows its
     metrics in its order within each category, the counts still count every metric that waits, a line says how many it hides
     still to answer, and "Delete the whole day" says how many values are not on screen; the choice is `logList`);
@@ -272,8 +272,8 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     share, closing, the question and the save, is `useMetricForm.ts`, and `made.ts`, a form through the planner); its last card, `BeforeSaving.tsx`, asks from when the edit applies, and
     `effects.ts` says what it changes, with counts from the log, each sentence under its field and again there, and `goalPreview.ts` judges the past again with a goal set since the start or levels ranked again
     (the streaks, the periods met and the records that change, through `metricRows`' own source of days);
-    `History.tsx` lists a metric's changes, each field before and after in words (`entries.ts`, the
-    user's own text marked), and Undo first says what it will do, from `planUndo` and the same sentences, or why it
+    `History.tsx` lists a metric's changes in a sheet, each with its icon, a title that says what changed and its date, and each field before and after in words (`entries.ts`, drawn by `Words.tsx`, the
+    user's own text marked), and Undo first says, on a second page of the same sheet, what it will do, from `planUndo` and the same sentences, or why it
     can't; `say.ts` puts numbers and days in an issue's or an effect's words; `open.ts` opens them, from "+ New
     metric" and each row's menu on the Log and from Settings → Metrics and categories, `settings/Metrics.tsx`, a card per category with the rows
     of `settings/Row.tsx` and a search, which also moves a
@@ -355,7 +355,7 @@ nothing is installed on this PC. Do visual checks on the demo (`npm run dev`), n
     `metrics/validate.ts`; `db/`: the SQL driver interface every storage sits behind (ADR 0012).
   - `parts/` (step R.3b): one version of each part a screen is made of (`Button.tsx`, `Field.tsx`, `choices.tsx`: tick,
     switch, chips, choice, which may have nothing chosen, `TickLine`, a tick with its words, and `Options`, a group of choices with a line
-    under each; `OpenRow.tsx`, a line that opens something, with what it holds now, several in one card; `Select.tsx`, every list to choose one from, a real `<select>` with the app's look where the browser can; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Calendar.tsx`, the only calendar, on `month.ts` (its weeks, its keys, what can be chosen, where it opens), which `Popup.tsx` opens beside its button, or as a sheet on a phone, and `DateField.tsx`, a date typed or picked, on `readDate.ts`: it holds a day or what was typed and isn't one, so a form asks `isDay` before saving; `Menu.tsx`, whose title says whose it is, opened by a name or by a "⋯" (`useMenu`), in the page only while it is open, so a closed one takes no press; `Sheet.tsx`; `ask.ts` and `QuestionSheet.tsx`, the app's own yes-or-no question, never `window.confirm`, on `over.ts`, what is open over the page: Back is its Esc, and behind a question nothing changes the day, the view or the row (`isAsking`, `onceAnswered`); and
+    under each; `OpenRow.tsx`, a line that opens something, with what it holds now, several in one card; `Select.tsx`, every list to choose one from, a real `<select>` with the app's look where the browser can; `Bar.tsx`, `Tile.tsx`, `surfaces.tsx`: card, message, an empty screen's one line and button, chart frame; `Calendar.tsx`, the only calendar, on `month.ts` (its weeks, its keys, what can be chosen, where it opens), which `Popup.tsx` opens beside its button, or as a sheet on a phone, and `DateField.tsx`, a date typed or picked, on `readDate.ts`: it holds a day or what was typed and isn't one, so a form asks `isDay` before saving; `Menu.tsx`, whose title says whose it is, opened by a name or by a "⋯" (`useMenu`), in the page only while it is open, so a closed one takes no press; `Sheet.tsx`, with a quiet line under its title and, on a second page, the way back, which Esc and the browser's Back take too; `ask.ts` and `QuestionSheet.tsx`, the app's own yes-or-no question, never `window.confirm`, on `over.ts`, what is open over the page: Back is its Esc, and behind a question nothing changes the day, the view or the row (`isAsking`, `onceAnswered`); and
     `RowButton.tsx`, the button at the end of a Log row, whose words come from how the metric is answered; and in
     `components/`, `Ring.tsx`: the goal ring, its sign and word, and the small drawings, all in one 44 px place, on the
     arcs of `ringArcs.ts`), with their styles in `parts.css`, loaded after `style.css`. A screen drawn again uses them; the older classes (`.primary`,

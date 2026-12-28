@@ -9,10 +9,12 @@ import { liveVersions, versionOn, type MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import { hasWords, type Issue } from '../metrics/validate';
 import { makeRows } from '../model/rows';
-import type { Day, MetricVersionRow, WhenBlank } from '../model/types';
+import type { Day, MetricType, MetricVersionRow, WhenBlank } from '../model/types';
+import { writeDate } from '../parts/readDate';
 import { t } from '../i18n';
 import { colorLabel, isColor } from '../colors';
 import { iconLabel, isIcon } from '../icons/icons';
+import type { UiIconName } from '../icons/interface';
 import { draftOf, fieldsChanged, goalColumns, MetricRefused } from '../repository/edit';
 import type { EditChoices, EditContext, FieldChange, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
 import { planUndo } from '../repository/undo';
@@ -132,18 +134,90 @@ export function whenOf(at: string): string {
   return t('history.when', { day: shortDate(localDayOf(at)), time: fmtTime(at) });
 }
 
-/** An entry's title: created, changed (from a day, when that isn't the day it was made), or undid an earlier one. */
-export function titleOf(change: MetricChange, all: readonly MetricChange[]): string {
-  if (LIFECYCLE.has(change.kind)) return t('history.kind.' + change.kind);
-  if (change.kind === 'create')
-    return change.from ? t('history.created', { day: shortDate(change.from) }) : t('history.createdAny');
+/** The line under an entry's title: when it was made, with its year, and the day it counts from when that is another. */
+export function datesOf({ at, from, kind }: MetricChange): string {
+  const made = localDayOf(at);
+  const when = t('history.when', { day: writeDate(made), time: fmtTime(at) });
+  if (!from || from === made || (kind !== 'create' && kind !== 'edit')) return when;
+  return when + ' · ' + t(kind === 'create' ? 'history.starts' : 'history.appliesFrom', { day: writeDate(from) });
+}
+
+/** An entry's title: what the edit changed, or how many things; created, archived… or an earlier entry undone. */
+export function titleOf(change: MetricChange, all: readonly MetricChange[], lines: readonly FieldLine[]): string {
+  if (change.kind !== 'edit' && change.kind !== 'undo') return t('history.kind.' + change.kind);
   if (change.kind === 'undo') {
     const undone = all.find((c) => c.id === change.undoes);
     return undone ? t('history.undid', { when: whenOf(undone.at) }) : t('history.undidAny');
   }
-  return change.from && change.from !== localDayOf(change.at)
-    ? t('history.changedFrom', { day: shortDate(change.from) })
-    : t('history.changed');
+  const [only, more] = lines;
+  if (!only) return t('history.changed');
+  if (more) return t('history.changes', { count: lines.length });
+  if (only.field === 'goal') return goalTitle(change);
+  return only.field === 'category_id' ? t('history.moved') : only.label;
+}
+
+/** The numbers of a goal that make it higher or lower. */
+const AMOUNTS = ['target', 'target_high', 'ideal', 'days_count'] as const;
+
+/** A goal set, removed, higher or lower than it was (all that changed went the same way), or another one. */
+function goalTitle(change: MetricChange): string {
+  const field = change.fields.find((f) => f.field === 'goal');
+  const [before, after] = [field?.before, field?.after] as (GoalDraft | null | undefined)[];
+  if (!before || !after) return t('history.goal.' + (after ? 'set' : 'removed'));
+  const rest = (g: GoalDraft) => JSON.stringify({ ...g, ...Object.fromEntries(AMOUNTS.map((k) => [k, 0])) });
+  const ways = AMOUNTS.filter((k) => before[k] !== after[k]).map((k) => {
+    const [was, is] = [before[k], after[k]];
+    return was === null || is === null ? 0 : Math.sign(is - was);
+  });
+  const way = rest(before) === rest(after) && ways.every((w) => w === ways[0]) ? ways[0] : 0;
+  return t('history.goal.' + (way ? (way > 0 ? 'higher' : 'lower') : 'changed'));
+}
+
+const KIND_ICONS: Readonly<Record<Exclude<MetricChange['kind'], 'edit'>, UiIconName>> = {
+  create: 'plus',
+  undo: 'undo-2',
+  archive: 'archive',
+  unarchive: 'archive-arrow-up',
+  delete: 'trash',
+  restore: 'rotate-ccw',
+  pause: 'circle-pause',
+  resume: 'circle-play',
+};
+
+/** The icon of how a metric is answered, as the creator's cards draw it. */
+const ANSWER_ICONS: Readonly<Record<MetricType, UiIconName>> = {
+  bool: 'toggle-right',
+  number: 'hash',
+  scale: 'sliders-horizontal',
+  level: 'chart-no-axes-column-increasing',
+};
+export const answerIcon = (def: MetricDef): UiIconName => ANSWER_ICONS[liveVersions(def).at(-1)?.type ?? 'bool'];
+
+/** What isn't the answer's: the rest of what an edit can change is how the metric is answered. */
+const FIELD_ICONS: Readonly<Record<string, UiIconName>> = {
+  goal: 'crosshair',
+  category_id: 'layout-list',
+  icon: 'palette',
+  color: 'palette',
+  blank_day: 'circle-dashed',
+  priority: 'pin',
+  after: 'corner-down-right',
+  first_day: 'calendar-days',
+  name: 'square-pen',
+  short_name: 'square-pen',
+  hint: 'square-pen',
+  name_from_template: 'square-pen',
+  hint_from_template: 'square-pen',
+  better: 'square-pen',
+  summary: 'square-pen',
+  in_records: 'square-pen',
+};
+
+/** An entry's icon: what was done, and for an edit of one thing, that thing's. */
+export function iconOfEntry(change: MetricChange, lines: readonly FieldLine[], def: MetricDef): UiIconName {
+  if (change.kind !== 'edit') return KIND_ICONS[change.kind];
+  const [only, more] = lines;
+  return !only || more ? 'square-pen' : (FIELD_ICONS[only.field] ?? answerIcon(def));
 }
 
 /**

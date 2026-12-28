@@ -2,12 +2,13 @@
 // repository (one transaction each, with a History entry for each metric it touches, repository/lifecycle.ts), the
 // Log's day saved first, and the definitions read again (a metric's change can take its category with it). Archive
 // and restore are done at once; the message that says so offers Undo, the opposite action. A delete with something
-// logged asks twice first (DeleteDialog.tsx, opened by askDelete); with nothing logged it is done at once too. No DOM.
+// logged asks first (DeleteDialog.tsx, opened by askDelete); with nothing logged it is done at once too. No DOM.
 import { forgetPairMetric } from '../correlations/selection';
 import { categoryLabel as labelOf, DEFS, repository, setDefinitions } from '../data';
 import { t } from '../i18n';
 import { flushSave } from '../log/session';
 import type { MetricDef } from '../metrics/defs';
+import type { Day } from '../model/types';
 import { saveHash } from '../nav';
 import { dueAt } from '../repository/erase';
 import type { Lifecycle } from '../repository/lifecycle';
@@ -40,10 +41,11 @@ function forget(ids: readonly string[]) {
   saveHash();
 }
 
-/** The day an erase asked for now is carried out, in words. */
-export const eraseDay = (): string => shortDate(localDayOf(dueAt(new Date().toISOString())));
+/** The day an erase asked for now is carried out. */
+export const dayErased = (): Day => localDayOf(dueAt(new Date().toISOString()));
+const eraseDay = (): string => shortDate(dayErased());
 
-/** Carry out one action on a metric, then read the definitions again. `typedName`: a delete's second question. */
+/** Carry out one action on a metric, then read the definitions again. `typedName`: what a delete's question asked for. */
 export async function changeState(id: string, action: Lifecycle, typedName?: string): Promise<void> {
   await flushSave();
   const r = repository();
@@ -177,8 +179,8 @@ export function changeCategoryNow(id: string, action: Lifecycle, options: FocusO
 }
 
 /**
- * Delete a metric or a category, as the user asked: with nothing ever logged, at once and with Undo; else the two
- * questions (DeleteDialog.tsx), which call `changeNow` or `changeCategoryNow` with the name typed.
+ * Delete a metric or a category, as the user asked: with nothing ever logged, at once and with Undo; else the question
+ * (DeleteDialog.tsx), which calls `changeNow` or `changeCategoryNow` with the name typed.
  */
 export async function askDelete(target: Target, options: FocusOptions = {}): Promise<void> {
   await flushSave();

@@ -1141,7 +1141,7 @@ Decided 27 Dec.
 Decided 27 Dec. The three use the sheet part.
 
 - **History:** each change with its icon, its date, before and after, and Undo. What Undo will do is said first, in the same sheet.
-- **Deleting is one question,** with the name typed: what goes, counted, and the day it is erased; “Archive instead” as the choice that stands out; the export. Delete is off until the name matches, and Enter doesn’t delete before that. With nothing logged it is done at once, with Undo. ADR 0025 replaces the two questions of ADR 0019 when it is built.
+- **Deleting is one question,** with the name typed: what goes, counted, and the day it is erased; “Archive instead” as the choice that stands out; the export. Delete is off until the name matches, and Enter doesn’t delete before that. With nothing logged it is done at once, with Undo. ADR 0025 replaces the two questions of ADR 0019.
 - **Pausing:** Today, A week, A month, Until I resume, or two dates. Under them, the day it comes back, and that what is logged meanwhile still counts in the averages. The first and the last day are inside the pause: a week from the 27th ends on the 2nd, and a month from 27 December ends on 26 January.
 
 ![History, the question of a delete, and a pause](design/session-3b/history-delete-pause.jpg)
@@ -1246,7 +1246,7 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Next day | › | `chevron-right` |
 | Today, pick a day | words and the browser’s own icon | `calendar-days` |
 | Open or close a section | the browser’s triangle | `chevron-down` |
-| Back, in the creator and the delete questions | ← | `arrow-left` |
+| Back, in the creator, in a screen of Settings and in a sheet’s second page | ← | `arrow-left` |
 | Close a dialog or a message | × and ✕ | `x` |
 | A menu, and “More” | ⋯ | `ellipsis` |
 | Drag a row | ⠿ | `grip-vertical` |
@@ -1541,7 +1541,7 @@ One Stats load with 200 metrics over 12 months took 4.4 s in the plan’s last m
 | Blue & violet’s second colour is the same as “Ideal” in dark (`#A88BFF`), and close in light | Settled: Ideal takes the palette’s second colour on purpose |
 | Coral’s main colour in light is close to “Not reached” | This is the one that matters: a main button would look like an alarm. In this palette only, the red becomes crimson (#9B1040 light, #FF5C93 dark) |
 | “Going well” in light has a contrast of 2.6:1 against the ring’s empty track | Settled 24 Dec: darkened to #36895A, 3.15:1 against the track and 4.3:1 against the card |
-| The sketch deletes with one sheet and “Keep it”. ADR 0019 asks two questions and makes “Archive instead” stand out | Settled 27 Dec: one question, with the name typed and “Archive instead” standing out (ADR 0025, in step S3b.12) |
+| The sketch deletes with one sheet and “Keep it”. ADR 0019 asks two questions and makes “Archive instead” stand out | Settled 27 Dec: one question, with the name typed and “Archive instead” standing out (ADR 0025, built in S3b.12) |
 | The sketch’s templates bring goals and use other groups. The built ones never set a goal | Keep the built ones |
 | The sketch’s welcome picks several templates at once. Today one opens the creator | Keep today’s way, and add the two missing buttons: “Create your own” and “Import a copy” |
 | The sketch uses `square-pen` for Log, `pencil` for Edit, a calendar for Timeline and `languages` for Language | Follow the icon list |

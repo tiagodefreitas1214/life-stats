@@ -45,7 +45,7 @@ test('an important metric comes first in its category, marked in words, after a 
 
   await card(page, last).getByLabel(`Options for ${last}`).click();
   await card(page, last).getByRole('button', { name: 'History', exact: true }).click();
-  await expect(dialog(page)).toContainText('Important: no → yes');
+  await expect(dialog(page)).toContainText(/Important.*it was no → and became yes/);
 });
 
 test('the sixth important metric gets a sentence next to the switch, and is saved all the same', async ({ page }) => {

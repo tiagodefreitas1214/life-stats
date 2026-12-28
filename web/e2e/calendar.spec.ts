@@ -105,7 +105,8 @@ test('over a dialog in a small window: Escape closes only the calendar, and the 
   await row(page, 'Water').getByLabel('Options for Water').first().click();
   await row(page, 'Water').getByRole('button', { name: 'Pause…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Pause Water' });
-  const until = dialog.getByLabel('Until (optional)');
+  const until = dialog.getByRole('textbox', { name: 'Until' });
+  const aWeek = await until.inputValue();
   const button = dialog.getByRole('button', { name: 'Open the calendar' }).last();
   await button.click();
   await page.waitForTimeout(350);
@@ -118,7 +119,8 @@ test('over a dialog in a small window: Escape closes only the calendar, and the 
   await page.keyboard.press('PageDown');
   await page.keyboard.press('Enter');
   await expect(calendar(page)).toHaveCount(0);
-  await expect(until).not.toHaveValue('');
+  await expect(until).not.toHaveValue(aWeek);
+  await expect(dialog.getByRole('button', { name: 'A week' })).toHaveAttribute('aria-pressed', 'false');
   // Typed and not a date: it says so, and nothing can be paused with it.
   await until.fill('soon');
   await until.press('Tab');

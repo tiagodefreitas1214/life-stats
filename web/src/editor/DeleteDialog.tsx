@@ -1,22 +1,26 @@
-// The two questions before deleting a metric or a category with something logged (step 5.9b, ADR 0019), in one
-// <dialog>. The first says what goes, in numbers, the day it is erased and where to restore it until then; it offers
-// the export, and "Archive instead" as the button that stands out (not for what is archived already). The second
-// asks for the name typed as shown: only then does Delete work. Neither alone deletes anything; the repository
-// refuses a delete without the name too. Once deleted, a message gives the erase day, with Undo (restore). The chains
-// it hides are named ("Journal after Coffee", step 5.12): they come back with a restore.
-import type { Piece } from './entries';
-import { useEffect, useId, useRef, useState } from 'react';
-import { t } from '../i18n';
-import { UiIcon } from '../icons/UiIcon';
-import type { DeleteSummary } from '../repository/types';
+// The question before deleting a metric or a category with something logged (ADR 0025), in one sheet: what goes, in
+// numbers, the day it is erased and where to restore it until then; "Archive instead", which stands out (not for what is
+// archived already); the export; and its name, typed as shown: only then does Delete work, by its button or by Enter.
+// The repository refuses a delete without the name too. Once deleted, a message gives the erase day, with Undo
+// (restore). The chains it hides are named ("Journal after Coffee", step 5.12): they come back with a restore.
+import { useId, useState, type ReactNode } from 'react';
 import { hasDataFiles } from '../backup/files';
-import { exportNow } from '../settings/YourData';
 import { DEFS } from '../data';
-import { changeCategoryNow, changeNow, eraseDay } from './lifecycle';
-import { closeEditor, getEditorState, type DeleteOpen } from './open';
-import { Words } from './History';
+import { t } from '../i18n';
+import type { UiIconName } from '../icons/interface';
+import { UiIcon } from '../icons/UiIcon';
+import { Button } from '../parts/Button';
+import { Field } from '../parts/Field';
+import { Sheet } from '../parts/Sheet';
+import { isNameTyped } from '../repository/lifecycle';
+import type { DeleteSummary } from '../repository/types';
+import { dayWords } from '../settings/held';
+import { exportNow } from '../settings/YourData';
 import { named } from '../shell/notice';
-import { useModal } from '../components/useModal';
+import type { Piece } from './entries';
+import { changeCategoryNow, changeNow, dayErased } from './lifecycle';
+import { closeEditor, type DeleteOpen } from './open';
+import { Words } from './Words';
 
 /** How many names to list before "…". */
 const NAMES_SHOWN = 4;
@@ -72,34 +76,19 @@ function chainWords(name: string, cue: string): Piece[] {
 export function DeleteDialog({ open }: { open: DeleteOpen }) {
   const { target, name, archived, summary, options } = open;
   const category = 'category' in target;
-  const [step, setStep] = useState<1 | 2>(1);
+  const form = useId();
   const [typed, setTyped] = useState('');
-  const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const field = useId();
-  const day = eraseDay();
-  const ok = typed.trim() === name.trim();
-
-  useModal(dialog, heading);
-
-  // Each question starts with its heading, so a screen reader hears it first.
-  useEffect(() => {
-    if (step === 1) heading.current?.focus();
-  }, [step]);
+  const [exported, setExported] = useState('');
+  const day = dayWords(dayErased());
+  const ok = isNameTyped(typed, name);
 
   const def = 'metric' in target ? DEFS?.metrics.find((d) => d.metric.id === target.metric) : undefined;
   const categoryId = 'category' in target ? target.category : '';
-  const act = async (action: 'archive' | 'delete') => {
-    setBusy(true);
+  const act = (action: 'archive' | 'delete') => {
     closeEditor();
     const typedName = action === 'delete' ? typed : undefined;
-    const done =
-      def !== undefined
-        ? await changeNow(def, action, { focus: true, ...options }, typedName)
-        : await changeCategoryNow(categoryId, action, { focus: true, ...options }, typedName);
-    if (!done) setBusy(false);
+    const how = { focus: true, ...options };
+    void (def ? changeNow(def, action, how, typedName) : changeCategoryNow(categoryId, action, how, typedName));
   };
 
   const names = summary.names.slice(0, NAMES_SHOWN).join(', ') + (summary.names.length > NAMES_SHOWN ? ', …' : '');
@@ -109,124 +98,79 @@ export function DeleteDialog({ open }: { open: DeleteOpen }) {
       : (DEFS?.metrics.filter((d) => d.metric.category_id === categoryId) ?? []).map((d) => d.metric.id),
   );
   return (
-    <dialog
-      ref={dialog}
-      className="editor deleting"
-      aria-labelledby="del-heading"
-      onCancel={(e) => {
-        e.preventDefault();
-        closeEditor();
-      }}
-      onClose={(e) => {
-        // As the creator's: the late close event of StrictMode's first close must not close it again.
-        if (!e.currentTarget.open && getEditorState().deleting) closeEditor();
-      }}
-    >
-      <div className="ed-top">
-        <div className="ed-where">
-          <span data-user-text>{name}</span>
-          <span className="hint">{t('deleting.step', { step })}</span>
-        </div>
-        <button className="iconbtn" type="button" aria-label={t('editor.close')} onClick={closeEditor}>
-          <UiIcon name="x" />
-        </button>
-      </div>
-      {step === 1 ? (
-        <div className="ed-body">
-          <h2 id="del-heading" tabIndex={-1} ref={heading}>
-            <Words pieces={named('deleting.title', name)} />
-          </h2>
-          <p>{t('deleting.goes', { day })}</p>
-          <ul className="del-list">
-            <li>
-              <Words pieces={named('deleting.item', name, { what: whatGoes(summary, category) })} />
-              {category && summary.names.length ? (
-                <div className="hint" data-user-text>
-                  {names}
-                </div>
-              ) : null}
-            </li>
-            <li>{t(category ? 'deleting.theirRows' : 'deleting.itsRows')}</li>
-            {summary.lists ? <li>{t('deleting.lists', { count: summary.lists })}</li> : null}
-            {summary.chains ? (
-              <li>
-                {t('deleting.chains', { count: summary.chains })}
-                {chains.length ? (
-                  <div className="hint">
-                    <Words pieces={chains} />
-                  </div>
-                ) : null}
-              </li>
-            ) : null}
-          </ul>
-          {category ? <p>{t('deleting.moveFirst')}</p> : null}
-          <p>{t('deleting.restoreUntil', { day })}</p>
+    <Sheet
+      title={<Words pieces={named(category ? 'deleting.titleCategory' : 'deleting.title', name)} />}
+      sub={t('deleting.restoreUntil', { day })}
+      onClose={closeEditor}
+      foot={
+        <>
+          {exported ? <p role="status">{exported}</p> : null}
           {hasDataFiles() ? (
-            <p className="del-export">
-              <button className="textbtn" type="button" onClick={() => void exportNow('json').then(setStatus)}>
-                {t('deleting.export')}
-              </button>
-            </p>
+            <Button className="at-start" icon="download" onClick={() => void exportNow('json').then(setExported)}>
+              {t('deleting.export')}
+            </Button>
           ) : null}
-          {archived ? null : (
-            <p className="hint">{t(category ? 'deleting.archiveCategoryHint' : 'deleting.archiveHint')}</p>
-          )}
-          <div className="del-actions">
-            {archived ? null : (
-              <button className="primary" type="button" disabled={busy} onClick={() => void act('archive')}>
-                {t('deleting.archiveInstead')}
-              </button>
-            )}
-            <button className="textbtn danger" type="button" onClick={() => setStep(2)}>
-              {t('deleting.continue')}
-            </button>
-            <button className="textbtn" type="button" onClick={closeEditor}>
-              {t('common.cancel')}
-            </button>
+          <Button kind="danger" type="submit" form={form} disabled={!ok}>
+            {t('common.delete')}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={form}
+        className="deleting"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ok) act('delete');
+        }}
+      >
+        <ul>
+          <Goes icon="chart-column" more={category && names ? <span data-user-text>{names}</span> : null}>
+            {whatGoes(summary, category)}
+          </Goes>
+          <Goes icon="crosshair">{t(category ? 'deleting.theirRows' : 'deleting.itsRows')}</Goes>
+          {summary.lists ? <Goes icon="list">{t('deleting.lists', { count: summary.lists })}</Goes> : null}
+          {summary.chains ? (
+            <Goes icon="corner-down-right" more={chains.length ? <Words pieces={chains} /> : null}>
+              {t('deleting.chains', { count: summary.chains })}
+            </Goes>
+          ) : null}
+          <Goes icon="calendar-days">{t('deleting.erased', { day })}</Goes>
+        </ul>
+        {category ? <p className="hint">{t('deleting.moveFirst')}</p> : null}
+        {archived ? null : (
+          <div className="instead">
+            <UiIcon name="archive" />
+            <div>
+              <b>{t('deleting.archiveInstead')}</b>
+              <span>{t(category ? 'deleting.archiveCategoryHint' : 'deleting.archiveHint')}</span>
+            </div>
+            <Button onClick={() => act('archive')}>{t('lifecycle.archive')}</Button>
           </div>
-          <p className="hint" role="status">
-            {status}
-          </p>
-        </div>
-      ) : (
-        <form
-          className="ed-body"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (ok && !busy) void act('delete');
-          }}
-        >
-          <h2 id="del-heading">
-            <Words pieces={named('deleting.titleForGood', name)} />
-          </h2>
-          <label className="ed-field" htmlFor={field}>
-            <span>{category ? t('deleting.typeCategory', { count: summary.metrics }) : t('deleting.typeMetric')}</span>
-          </label>
-          <input
-            id={field}
-            className="text"
-            type="text"
-            value={typed}
-            autoFocus
-            autoComplete="off"
-            spellCheck={false}
-            aria-describedby={field + '-when'}
-            onChange={(e) => setTyped(e.currentTarget.value)}
-          />
-          <p className="hint" id={field + '-when'}>
-            {t('deleting.erasedOn', { day })}
-          </p>
-          <div className="del-actions">
-            <button className="textbtn" type="button" onClick={() => setStep(1)}>
-              <UiIcon name="arrow-left" lead />
-              {t('deleting.back')}
-            </button>
-            <button className="primary danger" type="submit" disabled={!ok || busy}>
-              {t('common.delete')}
-            </button>
-          </div>
-        </form>
-      )}
-    </dialog>
+        )}
+        <Field
+          label={
+            <Words
+              pieces={named(category ? 'deleting.typeCategory' : 'deleting.type', name, { count: summary.metrics })}
+            />
+          }
+          value={typed}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => setTyped(e.currentTarget.value)}
+        />
+      </form>
+    </Sheet>
   );
 }
+
+/** One of the things that go, or what becomes of them. `more`: whose they are, under it. */
+const Goes = ({ icon, more, children }: { icon: UiIconName; more?: ReactNode; children: ReactNode }) => (
+  <li>
+    <UiIcon name={icon} />
+    <div>
+      {children}
+      {more ? <span className="hint">{more}</span> : null}
+    </div>
+  </li>
+);

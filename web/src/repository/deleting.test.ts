@@ -111,6 +111,17 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await subject.naming(mood)).not.toContain('erase_requests');
     });
 
+    test('and so does a metric: spaces in a row are one, as the page shows them, and capitals count', async () => {
+      const sleep = draftOf((await defs()).metrics.find((d) => d.metric.id === id('sleep'))!);
+      const metric = { ...sleep.metric, name: 'Night  sleep' };
+      await write(() => repo.editMetric(id('sleep'), { ...sleep, metric }, { from: TEST_START }));
+      for (const typed of [undefined, '', 'Night', 'night sleep', 'Nightsleep', 'Sleep'])
+        expect(await refused(() => repo.deleteMetric(id('sleep'), typed)), typed).toEqual(['issue.deleteName']);
+      expect(await deleted()).toEqual([]);
+      await write(() => repo.deleteMetric(id('sleep'), ' Night sleep '));
+      expect(await deleted()).toEqual([id('sleep')]);
+    });
+
     test('a category deleted with its 4 metrics brings back those 4 on day 6, every value and History, and not one deleted before', async () => {
       await write(() => repo.deleteMetric(id('read'))); // deleted on its own first
       const before = await repo.getLog();

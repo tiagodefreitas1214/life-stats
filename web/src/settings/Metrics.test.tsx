@@ -13,7 +13,7 @@ import type { MemoryRepository } from '../repository/memory';
 import { fakeToday } from '../testing/clock';
 import { memoryRepository, seedStore } from '../testing/fixtures';
 import { categoryId, metricId } from '../testing/local';
-import { nextFrame, offered, pick } from '../testing/menus';
+import { focused, nextFrame, offered, pick } from '../testing/menus';
 import { answering } from '../testing/questions';
 import { ArchivedMetrics } from './Archived';
 import { DeletedMetrics } from './DeletedMetrics';
@@ -97,8 +97,7 @@ test('Move down and Move up put a metric in another place in its category, say i
   await pick('Options for Sleep', 'Move down');
   expect(body()).toEqual(['Gym', 'Sleep', 'Coffee', 'Screen time']);
   expect(said()).toBe('Sleep: 2 of 4');
-  await nextFrame();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Options for Sleep' }));
+  await focused('Options for Sleep');
   await pick('Options for Coffee', 'Move up');
   expect(body()).toEqual(['Gym', 'Coffee', 'Sleep', 'Screen time']);
   expect(await repo.getHistory(metricId('sleep'))).toEqual([]);
@@ -235,8 +234,7 @@ test('New category: a name and a colour, before "Other", and the focus on it; th
   const work = DEFS!.categories.find((c) => c.name === 'Work')!;
   expect(work.color).toBe('gold');
   expect(head(work.id).parentElement!.textContent).toContain('No metrics in it.');
-  await nextFrame();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Options for the category Work' }));
+  await focused('Options for the category Work');
 
   await pick('Options for the category Work', CHANGE);
   fireEvent.change(nameBox(CHANGE), { target: { value: 'Job' } });
@@ -306,8 +304,7 @@ test('an empty category is deleted at once; the message’s Undo brings it back 
   await act(async () => fireEvent.click(undo));
   expect(categoryNames()).toEqual(['Body', 'Work', 'Mood', 'Other']);
   expect(message()).toBe('The category Work is back.');
-  await nextFrame();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Options for the category Work' }));
+  await focused('Options for the category Work');
 });
 
 test('a category archived with its metrics is listed with them; Use again brings back exactly those', async () => {
@@ -347,13 +344,11 @@ test('a metric archived or deleted from its row: its category and its other metr
   expect(within(screenOf('archived')!).getByText('Gym')).toBeTruthy();
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Undo: Gym as it was' })));
   expect(listed('body')).toEqual(['Sleep', 'Gym', 'Coffee', 'Screen time']);
-  // Delete with something logged: the two questions, then it goes; nothing else does.
+  // Delete with something logged: its name typed, then it goes; nothing else does.
   await pick('Options for Coffee', 'Delete…');
   const question = within(screen.getByRole('dialog', { name: 'Delete Coffee?' }));
-  await act(async () => fireEvent.click(question.getByRole('button', { name: 'Continue to delete…' })));
-  const forGood = within(screen.getByRole('dialog', { name: 'Delete Coffee for good?' }));
-  fireEvent.change(forGood.getByRole('textbox'), { target: { value: 'Coffee' } });
-  await act(async () => fireEvent.click(forGood.getByRole('button', { name: 'Delete' })));
+  fireEvent.change(question.getByRole('textbox'), { target: { value: 'Coffee' } });
+  await act(async () => fireEvent.click(question.getByRole('button', { name: 'Delete' })));
   expect(listed('body')).toEqual(['Sleep', 'Gym', 'Screen time']);
   expect((await repo.getDefinitions()).categories).toEqual(categories);
   expect(await live()).toEqual(before.filter(([name]) => name !== 'Coffee'));

@@ -40,7 +40,7 @@ import { countOf, isFinished } from './folds';
 import { MetricRow } from './MetricRow';
 import { cardOf, howAnswered, isAnswered, isTapped, opensInRow, pendingTaps, shownOf, type Card } from './model';
 import { keptLine, rowLine } from './line';
-import { Words } from '../editor/History';
+import { Words } from '../editor/Words';
 import { named } from '../shell/notice';
 import { ALL_LISTS } from '../repository/rules';
 import { chooseList, filterGroups, stillToAnswer, type LogGroup } from './lists';

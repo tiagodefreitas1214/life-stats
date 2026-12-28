@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// The two questions before a delete (step 5.9b): the first says what goes, in numbers, with the export and "Archive
-// instead"; the second asks for the name typed as shown. Neither alone deletes anything. With nothing logged, the
-// delete is done at once, with Undo. The chains a delete hides are named.
+// The question before a delete (ADR 0025): what goes, in numbers, the day it is erased, "Archive instead", the export, and
+// the name typed as shown, without which nothing is deleted. With nothing logged, the delete is done at once, with
+// Undo. The chains a delete hides are named.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { DEFS, setDefinitions } from '../data';
@@ -43,46 +43,73 @@ afterEach(() => {
 const dialog = () => within(screen.getByRole('dialog'));
 const press = (name: string) => act(async () => fireEvent.click(dialog().getByRole('button', { name })));
 const isDeleted = (key: string) => DEFS!.deleted.some((d) => d.def.metric.id === metricId(key));
+const del = () => dialog().getByRole<HTMLButtonElement>('button', { name: 'Delete' });
+const box = () => dialog().getByRole('textbox');
+const type = (text: string) => fireEvent.change(box(), { target: { value: text } });
+/** What Enter in the box does. */
+const enter = () => act(async () => fireEvent.submit(box()));
+const goes = () => [...document.querySelectorAll('.deleting li')].map((li) => li.textContent);
 
-test('the first question says what goes; Cancel, Back and Escape delete nothing', async () => {
+test('it says what goes, until when it can be restored and where; Escape and ✕ delete nothing', async () => {
   await act(() => askDelete({ metric: metricId('sleep') }));
   expect(screen.getByRole('dialog', { name: 'Delete Sleep?' })).toBeTruthy();
-  expect(dialog().getByText('This goes, and is erased for good on 15 Dec:')).toBeTruthy();
-  expect(document.querySelector('.del-list li')!.textContent).toBe('Sleep: 2 values on 2 days');
-  expect(dialog().getByText('Until 15 Dec you can restore it in Settings → Deleted.')).toBeTruthy();
-  expect(dialog().getByRole('button', { name: 'Export everything first' })).toBeTruthy();
-  const archive = dialog().getByRole('button', { name: 'Archive instead' });
-  expect(archive.className).toContain('primary');
-
-  // The first question alone deletes nothing: Cancel closes it.
-  await press('Cancel');
+  expect(document.activeElement!.textContent).toBe('Delete Sleep?');
+  expect(dialog().getByText('You can restore it until 15 December')).toBeTruthy();
+  expect(goes()).toEqual([
+    '2 values on 2 days',
+    'Its goals and its History',
+    'On 15 December it is erased for good. Until then it is in Settings → Deleted.',
+  ]);
+  expect(dialog().getByRole('button', { name: 'Export first' })).toBeTruthy();
+  expect(del().disabled).toBe(true);
+  type('Sleep');
+  expect(del().disabled).toBe(false);
+  fireEvent.keyDown(box(), { key: 'Escape' });
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(isDeleted('sleep')).toBe(false);
 
-  // The second alone neither: Delete waits for the name typed as shown; Back goes back.
   await act(() => askDelete({ metric: metricId('sleep') }));
-  await press('Continue to delete…');
-  expect(screen.getByRole('dialog', { name: 'Delete Sleep for good?' })).toBeTruthy();
-  const name = dialog().getByRole('textbox', { name: 'Type the metric’s name to delete it.' });
-  expect(document.activeElement).toBe(name);
-  const del = dialog().getByRole('button', { name: 'Delete' }) as HTMLButtonElement;
-  expect(del.disabled).toBe(true);
-  fireEvent.change(name, { target: { value: 'sleep' } });
-  expect(del.disabled).toBe(true);
-  fireEvent.submit(name);
-  expect(isDeleted('sleep')).toBe(false);
-  await press('Back');
-  expect(screen.getByRole('dialog', { name: 'Delete Sleep?' })).toBeTruthy();
-  fireEvent(screen.getByRole('dialog'), new Event('cancel')); // Escape
+  expect(del().disabled).toBe(true); // what was typed before is gone
+  await press('Close');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(isDeleted('sleep')).toBe(false);
   expect((await repo.getDefinitions()).deleted).toEqual([]);
 });
 
-test('both questions answered, it is deleted, and the message gives the erase day, with Undo', async () => {
+test('neither the button nor Enter deletes until the name is there as shown', async () => {
   await act(() => askDelete({ metric: metricId('sleep') }));
-  await press('Continue to delete…');
-  fireEvent.change(dialog().getByRole('textbox'), { target: { value: ' Sleep ' } });
+  expect(dialog().getByRole('textbox', { name: 'Type “Sleep” to delete it' })).toBe(box());
+  for (const text of ['', ' ', 'sleep', 'SLEEP', 'Slee', 'S leep', 'Sleep.', 'Sueño']) {
+    type(text);
+    expect(del().disabled, text).toBe(true);
+    await enter();
+    expect(screen.queryByRole('dialog'), text).toBeTruthy();
+  }
+  expect(isDeleted('sleep')).toBe(false);
+  type('Sleep');
+  await enter();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(isDeleted('sleep')).toBe(true);
+});
+
+test('a name with two spaces in a row or a loose accent is typed as it is seen', async () => {
+  const draft = draftOf(DEFS!.metrics.find((d) => d.metric.id === metricId('sleep'))!);
+  await repo.editMetric(
+    metricId('sleep'),
+    { ...draft, metric: { ...draft.metric, name: 'Cafe\u0301  frío' } },
+    { from: '2026-12-08' },
+  );
+  setDefinitions(await repo.getDefinitions());
+  await act(() => askDelete({ metric: metricId('sleep') }));
+  type('Cafe frío');
+  expect(del().disabled).toBe(true);
+  type('Café frío');
+  await press('Delete');
+  expect(isDeleted('sleep')).toBe(true);
+});
+
+test('its name typed, it is deleted, and the message gives the erase day, with Undo', async () => {
+  await act(() => askDelete({ metric: metricId('sleep') }));
+  type(' Sleep ');
   await press('Delete');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(isDeleted('sleep')).toBe(true);
@@ -97,24 +124,24 @@ test('both questions answered, it is deleted, and the message gives the erase da
 
 test('Archive instead archives, and deletes nothing; it is not offered for what is archived already', async () => {
   await act(() => askDelete({ metric: metricId('sleep') }));
-  await press('Archive instead');
+  await press('Archive');
   expect(DEFS!.metrics.find((d) => d.metric.id === metricId('sleep'))?.metric.state).toBe('archived');
   expect(isDeleted('sleep')).toBe(false);
   await act(() => askDelete({ metric: metricId('sleep') }));
-  expect(dialog().queryByRole('button', { name: 'Archive instead' })).toBeNull();
+  expect(dialog().queryByRole('button', { name: 'Archive' })).toBeNull();
+  expect(dialog().queryByText('Archive instead?')).toBeNull();
 });
 
-test('a category: its metrics named, what goes with them, and its own name typed', async () => {
+test('a category: its metrics named, what goes with them, and its own name typed, not one of theirs', async () => {
   await act(() => askDelete({ category: categoryId('mood') }));
-  expect(screen.getByRole('dialog', { name: 'Delete Mood?' })).toBeTruthy();
-  expect(document.querySelector('.del-list li')!.textContent).toBe(
-    'Mood: 4 metrics, 2 values on 2 daysHappiness, Energy, Anger, Reading',
-  );
-  expect(dialog().getByText('Happiness, Energy, Anger, Reading')).toBeTruthy();
+  expect(screen.getByRole('dialog', { name: 'Delete the category Mood?' })).toBeTruthy();
+  expect(goes()[0]).toBe('4 metrics, 2 values on 2 daysHappiness, Energy, Anger, Reading');
+  expect(dialog().getByText('Happiness, Energy, Anger, Reading').closest('[data-user-text]')).toBeTruthy();
   expect(dialog().getByText('To keep a metric, move it to another category first.')).toBeTruthy();
-  await press('Continue to delete…');
-  const name = dialog().getByRole('textbox', { name: 'Type the category’s name to delete it and its 4 metrics.' });
-  fireEvent.change(name, { target: { value: 'Mood' } });
+  expect(dialog().getByRole('textbox', { name: 'Type “Mood” to delete it with its 4 metrics' })).toBeTruthy();
+  type('Happiness');
+  expect(del().disabled).toBe(true);
+  type('Mood');
   await press('Delete');
   expect(DEFS!.categories.map((c) => c.id)).not.toContain(categoryId('mood'));
   expect(DEFS!.deletedCategories[0]?.metrics).toHaveLength(4);
@@ -148,7 +175,7 @@ test('what goes, in words: each count only when there is some', () => {
   expect(whatGoes(s({ taps: 1, days: 1 }), false)).toBe('1 +1 tap on 1 day');
 });
 
-test('the first question names the chains it hides (step 5.12), each name the user’s own', async () => {
+test('it names the chains it hides (step 5.12), each name the user’s own', async () => {
   await repo.editMetric(
     metricId('gym'),
     { ...draftOf(DEFS!.metrics.find((d) => d.metric.id === metricId('gym'))!), after: metricId('sleep') },
@@ -156,7 +183,7 @@ test('the first question names the chains it hides (step 5.12), each name the us
   );
   setDefinitions(await repo.getDefinitions());
   await act(() => askDelete({ metric: metricId('sleep') }));
-  const item = [...document.querySelectorAll('.del-list li')].find((li) => li.textContent!.startsWith('1 chain'))!;
+  const item = [...document.querySelectorAll('.deleting li')].find((li) => li.textContent!.startsWith('1 chain'))!;
   expect(item.textContent).toBe('1 chain with another metric, hidden until it is restored:Gym after Sleep');
   expect([...item.querySelectorAll('[data-user-text]')].map((n) => n.textContent)).toEqual(['Gym', 'Sleep']);
 });

@@ -200,8 +200,8 @@ value you logged.
   how many required metrics the list hides that are still to answer, with "Show all" (no line when none are). With a list open, "Delete the whole day"
   still deletes every metric's values that day, and its question says how many are not on screen. Deleting a list
   never touches a metric: it happens at once, with Undo. A metric deleted and then restored is back in its lists.
-- **History,** in each row's menu and in Settings → Metrics and categories: every change, newest first, each field before and
-  after.
+- **History,** in each row's menu and in Settings → Metrics and categories: every change, newest first, with its icon, its
+  day and hour, and each field before and after.
   - **Undo** first says what it will do, with the same counts as an edit, and names what stays because a later
     change set it again.
   - An undo is a change of its own, so it can be undone too.
@@ -215,8 +215,8 @@ value you logged.
   - **A category** is archived with its metrics, and Use again brings back exactly those, not one archived on its own
     before. One of its metrics used again alone brings the category back with only that one.
 - **Pause,** in each Log row's menu ("Pause…"), in each category's menu on the Log (press its name), and "Pause everything…" under the
-  Log's rows and in Settings → Paused: from today or a past day, until a day you choose (it may be a later one) or
-  until you resume it. A paused row is greyed, says "Paused until 5 Jan" (or "Paused"), and has **Resume** while
+  Log's rows and in Settings → Paused: from today or a past day, for today only, a week, a
+  month, until you resume it, or between two dates (the last may be a day to come). It says which day it comes back. A paused row is greyed, says "Paused until 5 Jan" (or "Paused"), and has **Resume** while
   the pause covers today; it can still be answered. A paused day is never asked for later, and
   goals and streaks neither add nor break on it. A value you log on one stays, and counts in averages, totals and
   charts, and toward its week or month, which then counts only if met. For a "none at all" goal, a slip logged on a
@@ -228,14 +228,13 @@ value you logged.
   never moves the page or opens anything by itself, and doesn't show when Journal is answered, skipped, paused or
   archived. A metric can't come after itself, and a circle is refused with the metrics on it named. Deleting either
   hides the chain until it is restored; erasing either removes it.
-- **Delete,** in the same places, for a metric or a category, asks twice when
-  anything was logged:
-  1. What goes, counted ("Mood: 5 metrics, 640 values on 134 days", the names, the goals and History), the day it is
-     erased for good (7 days later), and where to restore it until then. It offers the export of everything first,
-     and "Archive instead" (not for something already archived).
-  2. The name, typed as it is shown. Delete stays off until it matches.
+- **Delete,** in the same places, for a metric or a category, asks once when
+  anything was logged. The question says what goes, counted ("5 metrics, 640 values on 134 days", the names, the goals and
+  History), the day it is erased for good (7 days later), and until when it can be restored. It offers "Archive
+  instead" (not for something already archived) and the export of everything. Delete stays off until the name is typed as it is
+  shown (extra spaces don't matter).
 
-  Neither question alone deletes anything. A metric with nothing ever logged, or a category whose metrics have
+  A metric with nothing ever logged, or a category whose metrics have
   nothing logged, goes at once, with Undo in the message. Either way it waits its 7 days in Settings →
   Deleted, with the day it is erased for good and **Restore**, which brings back every value, tap, goal and History
   entry. A category comes back with exactly the metrics deleted with it; one of them restored on its own comes back

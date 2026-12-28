@@ -10,7 +10,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
 import { GoalRing, ringSign, SmallDrawing } from '../components/Ring';
 import { metricVars } from '../data';
-import { Words } from '../editor/History';
+import { Words } from '../editor/Words';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { isImportant } from '../metrics/defs';
