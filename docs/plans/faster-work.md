@@ -23,7 +23,7 @@ second, so the steps after them wait less for GitHub.
 - [x] **E.2** The map and the guides (#356)
 - [x] **E.3** The documents (#357)
 - [x] **E.5** The styles by screen (#358)
-- [ ] **E.6** Measure again (#359)
+- [x] **E.6** Measure again (#359)
 
 ## Before and after
 
@@ -33,23 +33,39 @@ In bytes, as git stores the files.
 
 | When | Before (a1b0660) | After |
 | --- | --- | --- |
-| At the start: `CLAUDE.md` | 52,721 | |
-| Before changing a screen: that, `design.md` (146,879) and `redesign.md` (155,455) | 355,055 | |
+| At the start: `CLAUDE.md` | 52,721 | 9,498 |
+| Before changing a screen: that, `design.md` (146,879) and `redesign.md` (155,455) | 355,055 | 65,303 to 132,483, by screen (below) |
+
+After, it is `CLAUDE.md` (9,498), the guide of `web/src` (7,626), the folder's own guide, `design.md` (43,356) and the screen's files in
+`docs/specs/design/`:
+
+| Screen | Bytes | Of what it was |
+| --- | --- | --- |
+| Timeline | 65,303 | 18% |
+| Settings | 67,132 | 19% |
+| The frame and the welcome screen | 69,516 | 20% |
+| How your metrics move together | 76,897 | 22% |
+| Making and editing a metric | 77,289, and the section of `metric-creator.md` its guide names | 22% |
+| The Log, with the ring | 101,049 | 28% |
+| Stats, all of it | 132,483 | 37% |
 
 ### What a PR waits for, on GitHub
 
-The median of the last 20 runs that finished, passed or failed (27 and 28 December 2026), and the shortest and longest.
+The median of the last 20 runs that finished, passed or failed (27 and 28 December 2026), and the shortest and longest. After: the
+9 runs since the split (29 December 2026). `e2e` goes from its first machine's start to its final job's end.
 
 | Job | Before | After |
 | --- | --- | --- |
-| `e2e` | 23 min 9 s (20:42 to 26:14) | |
-| `desktop (windows)` | 3 min 15 s (2:32 to 3:53) | |
-| `node` | 2 min 52 s (2:10 to 3:41) | |
-| `personal-data` | 6 s (4 to 8) | |
-| The whole run | 23 min 21 s (20:50 to 26:27) | |
+| `e2e` | 23 min 9 s (20:42 to 26:14) | 6 min 5 s (5:20 to 8:11, and once 19:49) |
+| `desktop (windows)` | 3 min 15 s (2:32 to 3:53) | 2 min 58 s (2:30 to 3:27) |
+| `node` | 2 min 52 s (2:10 to 3:41) | 2 min 58 s (2:17 to 3:41) |
+| `personal-data` | 6 s (4 to 8) | 5 s (5 to 7) |
+| The whole run | 23 min 21 s (20:50 to 26:27) | 6 min 11 s (5:26 to 8:17, and once 19:54) |
 
-Only `e2e` makes a PR wait. Of its time, about 40 s get the machine ready and the rest is the 276 tests, one after
-another.
+Before, only `e2e` made a PR wait: about 40 s got the machine ready and the rest was the 276 tests, one after another.
+
+**The run of 19 min 49 s** was one machine of eight: Ubuntu's mirror gave it the fonts and libraries of Chromium at 21 kB a second, for 17
+minutes. Another took 4 min 40 s for the same in another run, where the rest took under 40 s. No test failed: the next push to `main` stopped that run, and its own passed.
 
 ### On this PC
 
@@ -57,14 +73,21 @@ Windows 11, Intel i5-12450H (8 cores, 12 threads), plugged in. The fixed loop of
 these runs and 175 to 195 ms right after a heavy one, so the processor slows down as it warms up: a difference under a
 quarter says nothing.
 
-| Check | Before | After |
-| --- | --- | --- |
-| Types (`tsc`) | 9 s | |
-| Lint (ESLint) | 18 s | |
-| Formatting (Prettier) | 15 s | |
-| Unit tests (Vitest), 2,617 in 179 files | 3 min 23 s, one test out of time (below) | |
-| End-to-end tests (Playwright), 276 | 36 min 17 s, all passed | |
-| Build (Vite) | 4 s | |
+| Check | Before | After | The old code again, right beside the new |
+| --- | --- | --- | --- |
+| Types (`tsc`) | 9 s | 15 s | 16 s |
+| Lint (ESLint) | 18 s | 21 s | 23 s |
+| Formatting (Prettier) | 15 s | 14 s | 14 s |
+| Unit tests (Vitest): 2,617 in 179 files, now 2,642 in 183 | 3 min 23 s, one test out of time (below) | 3 min 4 s, all passed | 3 min 1 s, all passed |
+| End-to-end tests (Playwright), 276 | 36 min 17 s, all passed | 41 min 43 s at reduced speed, all passed | |
+| Rust tests, 18 | | 23 s with compiling, all passed | |
+| Build (Vite) | 4 s | 3 s | 3 s |
+| **Before a push, a change of one component** | `npm run check`, all of the above but the end-to-end and Rust tests: about 4 min | `npm run check:quick`: 41 s | |
+| **Before a push, a change of a document** | the same | `npm run check:quick`: 25 s | |
+
+After was measured on 29 December, with the loop at 106 ms at the start and 150 to 173 ms after it. The code is the same, so the
+time of each tool is too: what changed is how much of it a change needs. The end-to-end tests ran while Windows held the
+processor at 2 GHz (the loop at 380 ms before them and 204 ms after).
 
 **One test ran out of time here:** "every goal the creator can make" in `web/src/metrics/total.test.ts` has 60 s, and
 takes longer while every core of this PC is busy with another file. It passes alone and on GitHub. It was so before this
@@ -84,6 +107,22 @@ another script, which differs in that icon alone).
 eb5538f9486db2560d141988cb7fc41dbe28e543059cb5930527763f1752bfa9  sqlite3-opfs-async-proxy-DZfWh9lZ.js
 5032c4cf16c7d6bed14d28867ef92037b5a5ca495028453cf858e90512beea90  worker-BRnQjfxu.js
 ```
+
+## Left for later
+
+Nothing here waits for a decision of this phase. Each would be a step of its own, with the user's OK.
+
+- **`metric-creator.md`, 72,310 bytes,** is the longest document left. It says how the creator works, by the step that built each
+  thing, so dividing it means reading all of it. Until then the guide of `editor/` names the section for each thing.
+- **`design.md`, 43,356 bytes,** is read before every screen. Its part about icons, 7,860, is mostly for whoever adds one.
+- **A slow machine on GitHub.** Each part of the end-to-end tests downloads Chromium's fonts and libraries from Ubuntu's mirror. Twice
+  in 72 machines it was slow. Starting that download again after a minute, or keeping a copy on GitHub, would help; neither could
+  be tried here, because the slowness can't be provoked.
+- **Tests that run out of time on this PC** when it is slow and every core is busy: `total.test.ts`, `ring.goals.test.ts`,
+  `PairDetail.test.tsx` and `imports.test.ts`. They pass alone and on GitHub. Giving them more time would be enough.
+- **The longest end-to-end test,** every view and dialog in Spanish at 1280 px in the 8 looks, takes 2 to 3 minutes and can't be
+  divided between machines. With each look as a test of its own, more machines would help again.
+- **The smallest text** is 12 px in `design.md`, and 11 px in twelve places of the app: a choice for the user ("Still open", there).
 
 ## What moved in E.2
 
