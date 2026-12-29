@@ -113,6 +113,12 @@ async function failEachStatement(part: number, parts: number) {
   const dishes = yearGoalDraftOf({ ...yearGoal('checklist', { last_day: null }, [['Paella', null]]), tag: 'food' });
   const goal = await repo.createYearGoal(dishes);
   const [made] = await repo.getYearGoalHistory(goal.goal.id);
+  const sum = yearGoalDraftOf({
+    ...yearGoal('sum', { target: 12, first_day: '2026-01-01', last_day: null }),
+    tag: null,
+  });
+  const books = await repo.createYearGoal(sum);
+  const { entry } = await repo.addGoalEntry(books.goal.id, { day: '2026-01-02', amount: 1 });
   const later8 = new Date(Date.now() + 8 * 86_400_000);
   const saves: [string, () => Promise<unknown>][] = [
     ['createMetric', () => repo.createMetric({ ...draft('read'), metric: { ...draft('read').metric, name: 'Walk' } })],
@@ -164,6 +170,10 @@ async function failEachStatement(part: number, parts: number) {
         }),
     ],
     ['undoYearGoalChange, its making: deleted, its erase asked for', () => repo.undoYearGoalChange(made!.id)],
+    ['addGoalEntry', () => repo.addGoalEntry(books.goal.id, { day: '2026-01-03', amount: 1 })],
+    ['editGoalEntry', () => repo.editGoalEntry(entry, { day: '2026-01-04', amount: 2 })],
+    ['deleteGoalEntry', () => repo.deleteGoalEntry(entry)],
+    ['restoreGoalEntry', () => repo.restoreGoalEntry(entry)],
     ['skip', () => repo.skip('2026-01-08', [id('sleep'), id('gym')])],
     ['unskip', () => repo.unskip('2026-01-04', id('sleep'))],
     ['setArchived', () => repo.setArchived(id('read'), true)],

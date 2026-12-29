@@ -1857,7 +1857,9 @@
     "yearGoalNoMoreItems": "Todos los puntos están marcados y la meta está alcanzada, así que no se pueden añadir más.",
     "yearGoalUndoState": "Abandonar una meta, retomarla, eliminarla o restaurarla se deshace con lo contrario.",
     "yearGoalUndoLater": "Un cambio posterior volvió a cambiar lo mismo: deshaz ese primero.",
-    "yearGoalUndoWritten": "Ya hay algo escrito en esta meta, así que crearla no se puede deshacer. Abandónala y después podrás eliminarla."
+    "yearGoalUndoWritten": "Ya hay algo escrito en esta meta, así que crearla no se puede deshacer. Abandónala y después podrás eliminarla.",
+    "yearGoalAbandoned": "Esta meta está abandonada: retómala para escribir en ella.",
+    "yearGoalFuture": "Ese día aún no ha llegado."
   },
   "effect": {
     "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",

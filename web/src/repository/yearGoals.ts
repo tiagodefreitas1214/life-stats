@@ -64,6 +64,16 @@ export function refuseGoal(id: string, field: string, code: string, reason: stri
   throw new YearGoalRefused([{ field, code, reason, table: 'year_goals', id, ...(values ? { values } : {}) }]);
 }
 
+/** Refuses when there is any problem, with one at each field, the first: a day too late can leave many entries outside. */
+export function refuseFirst(issues: readonly Issue[]) {
+  const seen = new Set<string>();
+  const first = issues.filter((i) => {
+    const at = [i.table, i.id, i.field].join(' ');
+    return !seen.has(at) && seen.add(at);
+  });
+  if (first.length) throw new YearGoalRefused(first);
+}
+
 export type GoalWrite = WriteTo<
   'year_goals' | 'goal_entries' | 'goal_items' | 'goal_changes' | 'tags' | 'events' | 'event_tags' | 'erase_requests'
 >;
@@ -255,13 +265,7 @@ export function checkChange(def: YearGoalDef, next: YearGoalDef, today: Day, und
     ...changeIssues(def, next, today, undoing),
     ...validateYearGoal(next).map((i) => aboutWritten(i, next)),
   ];
-  // One problem at each field, the first: a day too late can leave many entries outside.
-  const seen = new Set<string>();
-  const first = issues.filter((i) => {
-    const at = [i.table, i.id, i.field].join(' ');
-    return !seen.has(at) && seen.add(at);
-  });
-  if (first.length) throw new YearGoalRefused(first);
+  refuseFirst(issues);
 }
 
 /**

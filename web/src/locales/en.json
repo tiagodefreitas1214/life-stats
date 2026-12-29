@@ -1857,7 +1857,9 @@
     "yearGoalNoMoreItems": "Every item is ticked and the goal is reached, so no more can be added.",
     "yearGoalUndoState": "Abandoning a goal, taking it up, deleting it or restoring it is undone by its opposite.",
     "yearGoalUndoLater": "A later change wrote the same again: undo that one first.",
-    "yearGoalUndoWritten": "Something is already written in this goal, so making it can’t be undone. Abandon it, and then you can delete it."
+    "yearGoalUndoWritten": "Something is already written in this goal, so making it can’t be undone. Abandon it, and then you can delete it.",
+    "yearGoalAbandoned": "This goal is abandoned: take it up again to write in it.",
+    "yearGoalFuture": "This day is still to come."
   },
   "effect": {
     "name": "The new name shows everywhere, past days too.",
