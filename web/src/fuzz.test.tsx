@@ -349,6 +349,8 @@ const events: TimelineEvent[] = Array.from({ length: 14 }, (_, i) => ({
   title: r.pick(['Moved', '', '=HYPERLINK("x")', 'A title of some length that goes on and on for a while']),
   text: chance(0.5) ? 'Line one\nline two' : '',
   tags: chance(0.6) ? [r.pick(['milestone', TAGS[1]!.id, 'a-tag-that-is-gone'])] : [],
+  kind: r.pick(['note', 'goal_reached'] as const),
+  goal: null,
 }));
 
 // ------------------------------------------------------------ drawing

@@ -9,6 +9,8 @@ const ev = (id: string, day: string, title: string, tags: string[] = [], text = 
   title,
   text,
   tags,
+  kind: 'note',
+  goal: null,
 });
 const EVENTS = [
   ev('1', '2025-11-20', 'Moved to Lisbon', ['change']),

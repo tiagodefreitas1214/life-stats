@@ -132,8 +132,25 @@ test('the timeline: one event a line, its tags by name, its words escaped', () =
   const names: Record<string, string> = { health: 'Health', work: '+Work' };
   const text = timelineCsv(
     [
-      { id: 'a', day: '2026-12-01', title: '=cmd', text: 'Line one\nline two', tags: ['health', 'work'] },
-      { id: 'b', day: '2026-12-02', title: 'Trip', text: '', tags: [], createdAt: '2026-12-02T09:00:00' },
+      {
+        id: 'a',
+        day: '2026-12-01',
+        title: '=cmd',
+        text: 'Line one\nline two',
+        tags: ['health', 'work'],
+        kind: 'note',
+        goal: null,
+      },
+      {
+        id: 'b',
+        day: '2026-12-02',
+        title: 'Trip',
+        text: '',
+        tags: [],
+        kind: 'note',
+        goal: null,
+        createdAt: '2026-12-02T09:00:00',
+      },
     ],
     (key) => names[key] ?? key,
   );

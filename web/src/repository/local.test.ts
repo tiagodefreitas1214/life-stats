@@ -2,7 +2,7 @@
 // data model's rows (ADR 0013, 0015) — each save in one transaction, +1 taps never lost, levels by id, settings by
 // scope, nothing erased but what an erase the user asked for removes once due — and the definitions it reads back
 // from them, deleted versions and goals included.
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { SqlDriver, Statement } from '../db/driver';
 import { memoryDriver } from '../db/memory';
 
@@ -15,6 +15,7 @@ import { insert, TABLE_NAMES, TABLES, update } from '../model/schema';
 import { SETTING_SCOPES } from '../model/settings';
 import { SETTING_OPTIONS } from '../settings/options';
 import { readDay } from '../metrics/reading';
+import { fakeToday } from '../testing/clock';
 import { TEST_DEFS, TEST_METRICS, TEST_START } from '../testing/definitions';
 import { categoryId, localRepository, metricId, type LocalTest } from '../testing/local';
 import { NOW } from '../testing/model';
@@ -119,6 +120,12 @@ async function failEachStatement(part: number, parts: number) {
   });
   const books = await repo.createYearGoal(sum);
   const { entry } = await repo.addGoalEntry(books.goal.id, { day: '2026-01-02', amount: 1 });
+  // An average whose last day is over: its event is written as a day begins.
+  fakeToday('2026-11-30');
+  const course = yearGoal('average', { target: 8, direction: 'up', first_day: '2026-01-01', last_day: '2026-11-30' });
+  const { goal: ended } = await repo.createYearGoal(yearGoalDraftOf({ ...course, tag: 'study' }));
+  await repo.addGoalEntry(ended.id, { day: '2026-11-01', amount: 9 });
+  vi.useRealTimers();
   const later8 = new Date(Date.now() + 8 * 86_400_000);
   const saves: [string, () => Promise<unknown>][] = [
     ['createMetric', () => repo.createMetric({ ...draft('read'), metric: { ...draft('read').metric, name: 'Walk' } })],
@@ -174,6 +181,13 @@ async function failEachStatement(part: number, parts: number) {
     ['editGoalEntry', () => repo.editGoalEntry(entry, { day: '2026-01-04', amount: 2 })],
     ['deleteGoalEntry', () => repo.deleteGoalEntry(entry)],
     ['restoreGoalEntry', () => repo.restoreGoalEntry(entry)],
+    [
+      'addGoalEntry, reached: with its event',
+      () => repo.addGoalEntry(books.goal.id, { day: '2026-01-05', amount: 20 }),
+    ],
+    ['deleteEvent of a goal, its switch too', async () => repo.deleteEvent(derivedId('goal_reached', books.goal.id))],
+    ['restoreEvent of a goal, its switch too', () => repo.restoreEvent(derivedId('goal_reached', books.goal.id))],
+    ['settleYearGoals', () => repo.settleYearGoals()],
     ['skip', () => repo.skip('2026-01-08', [id('sleep'), id('gym')])],
     ['unskip', () => repo.unskip('2026-01-04', id('sleep'))],
     ['setArchived', () => repo.setArchived(id('read'), true)],

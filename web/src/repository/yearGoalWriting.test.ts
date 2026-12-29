@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { seeded } from '../demo/random';
 import type { YearGoalDef } from '../goals/defs';
-import { standingOf } from '../goals/groups';
+import { reachedOn, standingOf } from '../goals/groups';
 import { readYearGoal } from '../goals/reading';
 import { validateYearGoal } from '../goals/validate';
 import { addDays } from '../metrics/calendar';
@@ -14,7 +14,8 @@ import { REPOSITORIES, type Subject } from '../testing/repositories';
 import { goalWorld, randomYearGoal, written, yearGoal } from '../testing/yearGoals';
 import type { MetricRefused } from './edit';
 import type { Repository, YearGoal, YearGoalFields, YearGoalStep } from './types';
-import { goalIn, YearGoalRefused, yearGoalDraftOf } from './yearGoals';
+import { planSettle } from './yearGoalEvents';
+import { goalIn, YearGoalRefused, yearGoalDraftOf, type YearGoalWorld } from './yearGoals';
 import { planStep } from './yearGoalWriting';
 
 /** The codes and fields a refusal says. */
@@ -105,7 +106,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
           entry: { day: '2027-01-05', amount: -49_500 },
         }),
       ).toMatchObject({ reached: 'stops', after: { group: 'active', now: 500 } });
-      await repo.addGoalEntry(save.goal.id, { day: '2027-01-05', amount: -49_500 });
+      await repo.addGoalEntry(save.goal.id, { day: '2027-01-05', amount: -49_500 }, 'remove');
       expect(at(await now(), '2027-01-07')).toEqual(['active', null, 500]);
       fakeToday('2027-06-30');
       await repo.addGoalEntry(save.goal.id, { day: '2027-03-01', amount: 4600 });
@@ -156,7 +157,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
       ]);
       const moved = await repo.tickGoalItem(ramen.id, { day: '2027-01-05', note: 'At home' }); // the day or the note, later
       expect(at(moved, '2027-01-07')).toEqual(['reached', '2027-01-05', 2]);
-      const back = await repo.untickGoalItem(paella.id);
+      const back = await repo.untickGoalItem(paella.id, 'keep');
       expect([back.items[0]!.done_on, back.items[0]!.note]).toEqual([null, '']);
       expect(at(back, '2027-01-07')).toEqual(['active', null, 1]);
       expect(await refusal(repo.tickGoalItem('nothing', { day: '2027-01-05' }))).toBe('no such item');
@@ -170,7 +171,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(at(done, '2027-01-07')).toEqual(['reached', '2027-01-03', null]);
       const again = await repo.finishYearGoal(id, { day: '2027-01-04', words: '  ' });
       expect([again.goal.done_on, again.goal.done_words]).toEqual(['2027-01-04', null]);
-      const back = await repo.unfinishYearGoal(id);
+      const back = await repo.unfinishYearGoal(id, 'remove');
       expect([back.goal.done_on, at(back, '2027-01-07')[0]]).toEqual([null, 'active']);
       expect(await refusal(repo.finishYearGoal(id, { day: '2027-01-08' }))).toEqual([['done_on', 'yearGoalFuture']]);
       expect(await refusal(repo.finishYearGoal(id, { day: '2027-01-04', words: 'x'.repeat(121) }))).toEqual([
@@ -315,7 +316,7 @@ describe('the planners alone', () => {
     expect(codes(reached, { do: 'addEntry', entry: { day: TODAY, amount: 1 } })).toBeNull();
   });
 
-  test('2,000 made-up goals: a step leaves a goal the validator accepts, and its opposite leaves it as it read', () => {
+  test('2,000 made-up goals: a step leaves a goal the validator accepts, with its event if it is reached, and its opposite leaves it as it read', () => {
     const { next: random } = seeded(515);
     const seen: Record<string, number> = {};
     for (let n = 0; n < 2000; n++) {
@@ -327,7 +328,8 @@ describe('the planners alone', () => {
         (a, b) => (b !== null && b > a ? b : a),
         goal.first_day,
       );
-      const w = goalWorld([def], today);
+      const start = goalWorld([def], today);
+      const w = written(start, planSettle(start).writes);
       const all = steps(def);
       const step = structuredClone(all[Math.floor(random() * all.length)]!);
       const day = addDays(goal.first_day, Math.floor(random() * 120));
@@ -335,7 +337,7 @@ describe('the planners alone', () => {
       if ('done' in step) step.done.day = day;
       let plan;
       try {
-        plan = planStep(goal.id, step, w);
+        plan = planStep(goal.id, step, w, 'remove');
       } catch (e) {
         if (!(e instanceof YearGoalRefused)) throw e;
         continue;
@@ -346,11 +348,15 @@ describe('the planners alone', () => {
       const what = JSON.stringify({ n, today, step, def });
       expect(validateYearGoal(next), what).toEqual([]);
       expect(readYearGoal(next, today), what).toEqual(readYearGoal(plan.next, today));
+      expect(eventShown(after), what).toBe(eventDue(next, today));
       const opposite = undoing(def, step, next);
       // One reached on a device and abandoned on another is abandoned once it isn't reached: then it is taken up first.
       if (!opposite || standingOf(next, today).group === 'abandoned') continue;
-      const back = goalIn(written(after, planStep(goal.id, opposite, after).writes), goal.id);
+      const undone = written(after, planStep(goal.id, opposite, after, 'remove').writes);
+      const back = goalIn(undone, goal.id);
       expect(readYearGoal(back, today), what).toEqual(readYearGoal(def, today));
+      expect(eventShown(undone), what).toBe(eventDue(back, today));
+      expect(planSettle(undone).goals, what).toEqual([]);
     }
     expect(Object.keys(seen).sort()).toEqual([
       'addEntry',
@@ -363,6 +369,10 @@ describe('the planners alone', () => {
     ]);
   });
 });
+
+/** The day of the goal's event on the Timeline, or null; and the day it should have. */
+const eventShown = (w: YearGoalWorld) => w.events.find((e) => e.deleted_at === null)?.day ?? null;
+const eventDue = (def: YearGoalDef, today: string) => (def.goal.on_timeline ? reachedOn(def, today) : null);
 
 /** The step that takes another back, as the page's Undo sends it; null when the goal can't take it (a day still to come). */
 function undoing(def: YearGoalDef, step: YearGoalStep, next: YearGoalDef): YearGoalStep | null {

@@ -39,6 +39,8 @@ export function timelineOf(w: EventWorld): TimelineEvent[] {
       title: e.title,
       text: e.text,
       tags: inOrder(tagged.get(e.id) ?? []).map(tagKey),
+      kind: e.kind,
+      goal: e.goal_id,
       createdAt: localStamp(new Date(e.created_at)),
       updatedAt: localStamp(new Date(e.updated_at)),
     }));

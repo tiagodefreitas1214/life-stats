@@ -10,7 +10,9 @@ import { checkModel } from '../model/check';
 import { OtherSchema, openDatabase, readInfo } from '../model/database';
 import { SCHEMA_VERSION } from '../model/schema';
 import { fakeToday } from '../testing/clock';
+import { yearGoal } from '../testing/yearGoals';
 import { demoIn, openLocal, startAgain, startDemo, StartRefused, startOwn } from './start';
+import { yearGoalDraftOf } from './yearGoals';
 
 const NOON = new Date(2026, 11, 15, 12);
 
@@ -255,6 +257,20 @@ test('"Start from zero" is refused on any database this version can read, which 
     await expect(startAgain(db, {}, NOON)).rejects.toBeInstanceOf(StartRefused);
     expect(await everything(db)).toEqual(before);
   }
+});
+
+test('opened after the last day of a goal that ended reached, the database has its event, on that day', async () => {
+  const db = await memoryDriver();
+  fakeToday('2026-12-31');
+  const repo = await openLocal(db);
+  const course = yearGoal('average', { target: 8, direction: 'up', first_day: '2026-01-01', last_day: '2026-12-31' });
+  const { goal } = await repo.createYearGoal(yearGoalDraftOf({ ...course, tag: null }));
+  await repo.addGoalEntry(goal.id, { day: '2026-12-01', amount: 9 });
+  fakeToday('2027-01-01', 2); // the night of the 31st: its day isn't over
+  expect(await (await openLocal(db)).listEvents()).toEqual([]);
+  fakeToday('2027-01-01', 9);
+  expect(await (await openLocal(db)).listEvents()).toMatchObject([{ day: '2026-12-31', goal: goal.id }]);
+  expect(await checkModel(db)).toEqual([]);
 });
 
 test('opened once an erase is due, the database carries it out before anything reads it; not before', async () => {

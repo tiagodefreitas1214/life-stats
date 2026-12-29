@@ -30,5 +30,5 @@ export function statsDays(): LoggedDay[] {
 export const statsLog = (log = statsDays()): Seed => ({
   defs: { ...TEST_DEFS, eventMarkersOn: ['mood'] },
   log,
-  events: [{ id: '1', day: '2026-11-20', title: 'Moved house', text: '', tags: [] }],
+  events: [{ id: '1', day: '2026-11-20', title: 'Moved house', text: '', tags: [], kind: 'note', goal: null }],
 });

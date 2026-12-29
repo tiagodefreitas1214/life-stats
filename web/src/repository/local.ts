@@ -50,15 +50,7 @@ import {
   planNewCategory,
   type CategoryDraft,
 } from './categories';
-import {
-  eventOf,
-  planCreateEvent,
-  planDeleteEvent,
-  planEditEvent,
-  planRestoreEvent,
-  timelineOf,
-  type EventWorld,
-} from './events';
+import { eventOf, planCreateEvent, planEditEvent, timelineOf, type EventWorld } from './events';
 import { historyOf } from './history';
 import {
   checkMetricCategory,
@@ -105,6 +97,7 @@ import type {
   DeletedCategory,
   DeletedMetric,
   EditChoices,
+  EventChoice,
   EventDraft,
   GoalDone,
   GoalEntryDraft,
@@ -124,8 +117,8 @@ import type {
 import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
 import { statementOf, type AnyWrite } from './writes';
 import { yearGoalHistoryOf } from './yearGoalHistory';
-import { goalIn, planCreateYearGoal, planEditYearGoal, yearGoalOf, yearGoalsOf, type YearGoalWorld } from './yearGoals';
-import { planUndoYearGoal } from './yearGoalUndo';
+import { goalIn, planCreateYearGoal, yearGoalOf, yearGoalsOf, type YearGoalWorld } from './yearGoals';
+import { planDeleteAnyEvent, planRestoreAnyEvent, planSettle } from './yearGoalEvents';
 import { effectOfStep, goalOf, planSee, planStep } from './yearGoalWriting';
 
 export interface LocalOptions {
@@ -430,11 +423,11 @@ export class LocalRepository implements Repository {
   }
 
   async deleteEvent(id: string) {
-    await this.write(planDeleteEvent(id, await this.timeline(), this.stamp()));
+    await this.write(planDeleteAnyEvent(id, await this.goalWorld()));
   }
 
   async restoreEvent(id: string) {
-    await this.write(planRestoreEvent(id, await this.timeline(), this.stamp()));
+    await this.write(planRestoreAnyEvent(id, await this.goalWorld()));
     return this.event(id);
   }
 
@@ -497,8 +490,7 @@ export class LocalRepository implements Repository {
   }
 
   async editYearGoal(id: string, draft: YearGoalDraft) {
-    await this.write(planEditYearGoal(id, draft, await this.goalWorld()).writes);
-    return this.yearGoal(id);
+    return this.goalStep({ do: 'edit', draft }, id);
   }
 
   async getYearGoalHistory(id: string) {
@@ -508,45 +500,45 @@ export class LocalRepository implements Repository {
   }
 
   /** A step of a goal, in one transaction: `goalId`, or the one its entry or item belongs to. */
-  private async goalStep(step: YearGoalStep, goalId?: string) {
+  private async goalStep(step: YearGoalStep, goalId?: string, event?: EventChoice) {
     const w = await this.goalWorld();
-    const { writes, next } = planStep(goalId ?? goalOf(w, step), step, w);
+    const { writes, next } = planStep(goalId ?? goalOf(w, step), step, w, event);
     await this.write(writes);
     return this.yearGoal(next.goal.id);
   }
 
-  async addGoalEntry(goalId: string, entry: GoalEntryDraft) {
-    const { writes, next } = planStep(goalId, { do: 'addEntry', entry }, await this.goalWorld());
+  async addGoalEntry(goalId: string, entry: GoalEntryDraft, event?: EventChoice) {
+    const { writes, next } = planStep(goalId, { do: 'addEntry', entry }, await this.goalWorld(), event);
     await this.write(writes);
     return { goal: await this.yearGoal(goalId), entry: next.entries.at(-1)!.id };
   }
 
-  editGoalEntry(id: string, entry: GoalEntryDraft) {
-    return this.goalStep({ do: 'editEntry', id, entry });
+  editGoalEntry(id: string, entry: GoalEntryDraft, event?: EventChoice) {
+    return this.goalStep({ do: 'editEntry', id, entry }, undefined, event);
   }
 
-  deleteGoalEntry(id: string) {
-    return this.goalStep({ do: 'deleteEntry', id });
+  deleteGoalEntry(id: string, event?: EventChoice) {
+    return this.goalStep({ do: 'deleteEntry', id }, undefined, event);
   }
 
-  restoreGoalEntry(id: string) {
-    return this.goalStep({ do: 'restoreEntry', id });
+  restoreGoalEntry(id: string, event?: EventChoice) {
+    return this.goalStep({ do: 'restoreEntry', id }, undefined, event);
   }
 
   tickGoalItem(item: string, done: GoalTick) {
     return this.goalStep({ do: 'tick', item, done });
   }
 
-  untickGoalItem(item: string) {
-    return this.goalStep({ do: 'untick', item });
+  untickGoalItem(item: string, event?: EventChoice) {
+    return this.goalStep({ do: 'untick', item }, undefined, event);
   }
 
   finishYearGoal(goalId: string, done: GoalDone) {
     return this.goalStep({ do: 'finish', done }, goalId);
   }
 
-  unfinishYearGoal(goalId: string) {
-    return this.goalStep({ do: 'unfinish' }, goalId);
+  unfinishYearGoal(goalId: string, event?: EventChoice) {
+    return this.goalStep({ do: 'unfinish' }, goalId, event);
   }
 
   async seeYearGoal(goalId: string) {
@@ -558,8 +550,15 @@ export class LocalRepository implements Repository {
     return effectOfStep(goalId, step, await this.goalWorld());
   }
 
-  async undoYearGoalChange(changeId: string) {
-    const { writes, next } = planUndoYearGoal(changeId, await this.goalWorld());
+  async settleYearGoals() {
+    const { writes, goals } = planSettle(await this.goalWorld());
+    await this.write(writes);
+    return goals;
+  }
+
+  async undoYearGoalChange(change: string) {
+    const w = await this.goalWorld();
+    const { writes, next } = planStep(goalOf(w, { do: 'undo', change }), { do: 'undo', change }, w);
     await this.write(writes);
     return next.goal.deleted_at === null ? this.yearGoal(next.goal.id) : null;
   }

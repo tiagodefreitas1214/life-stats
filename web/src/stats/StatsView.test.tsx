@@ -4,6 +4,7 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { loggedAtAll, putLogDay, setSkipped } from '../data';
+import type { TimelineEvent } from '../repository/types';
 import { setFillOpen, useFillOpen } from '../missing/panel';
 import { registerNav } from '../nav';
 import { fakeToday } from '../testing/clock';
@@ -183,7 +184,15 @@ test('typed: what isn’t a day stays there, a "From" after the "To" empties it,
 });
 
 test('from an event of the Timeline to today, or to another event; all of them behind "More"', () => {
-  const event = (day: string, title: string, text = '') => ({ id: day + title, day, title, text, tags: [] });
+  const event = (day: string, title: string, text = ''): TimelineEvent => ({
+    id: day + title,
+    day,
+    title,
+    text,
+    tags: [],
+    kind: 'note',
+    goal: null,
+  });
   seedStore({
     ...statsLog(),
     events: [
