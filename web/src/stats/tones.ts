@@ -19,7 +19,7 @@ export function toneOf(value: number, most: number, step: Step | null): number {
   return TONE.strong + (1 - TONE.strong) * share(value - step.line, most - step.line);
 }
 
-/** A tone as the page paints it: between the three of the palette (style.css). */
+/** A tone as the page paints it: between the three of the palette (styles/tokens.css). */
 export function toneColor(tone: number): string {
   const up = tone >= TONE.middle;
   const [from, to] = up ? ['middle', 'high'] : ['low', 'middle'];

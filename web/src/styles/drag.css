@@ -1,0 +1,124 @@
+/* Dragging into order (step 5.9d). The handle takes the touch, with no scrolling from it, and never selects text. The row
+   held stands out and follows the pointer (useDragOrder.ts), over the ones it passes, and a line shows where it would
+   land: over a row, or at the end of a group. It ends in a dot on each side, out of the row held, which covers the rest. */
+.draghandle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: 44px;
+  margin-inline: -8px -4px;
+  border-radius: var(--radius-field);
+  color: var(--quiet);
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.draghandle:hover {
+  color: var(--text);
+}
+.draghandle:active {
+  cursor: grabbing;
+}
+.draghandle:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: -2px;
+}
+[data-drag-row],
+[data-drag-group] {
+  position: relative;
+}
+[data-drag-row]:is(.is-dragging, .is-settling) {
+  z-index: 2;
+}
+[data-drag-row]:is(.is-dragging, .is-settling)::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0 -10px;
+  border: 1px solid var(--main);
+  border-radius: 14px;
+  background: var(--main-soft);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+[data-drag-row]:is(.is-dragging, .is-settling) > * {
+  position: relative;
+}
+[data-drag-row='category']:is(.is-dragging, .is-settling)::before {
+  inset: 0;
+  border-radius: inherit;
+}
+[data-drag-row].drop-before::after,
+[data-drag-row].drop-after::after,
+[data-drag-group].drop-end::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -5px -18px auto;
+  height: 9px;
+  background:
+    radial-gradient(circle at 4.5px 50%, var(--main) 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 4.5px) 50%, var(--main) 4px, transparent 4.5px),
+    linear-gradient(var(--main), var(--main)) center / calc(100% - 8px) 3px no-repeat;
+  pointer-events: none;
+}
+[data-drag-row='category'].drop-before::after {
+  inset: -12px -10px auto;
+}
+[data-drag-row].drop-after::after,
+[data-drag-group].drop-end::after {
+  top: auto;
+  bottom: -5px;
+}
+[data-drag-group].drop-end::after {
+  inset-inline: 0;
+  bottom: 0;
+}
+[data-drag-row='category'].drop-after::after {
+  inset-inline: -10px;
+  bottom: -12px;
+}
+
+/* A list's metrics, in its sheet: a tick, the icon and the name, and a handle on the chosen ones. */
+.listed {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.listed ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.listed li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.listed li + li {
+  border-top: var(--row-line);
+}
+.listed .tickline {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  padding-block: 4px;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.listed .draghandle {
+  margin-inline: 0 -8px;
+}
+.tickline > .icon {
+  flex: none;
+  width: calc(18px * var(--text-scale));
+  height: calc(18px * var(--text-scale));
+  color: var(--cat, var(--quiet));
+}

@@ -1,6 +1,6 @@
 // The rules the project keeps outside the page's own code: the desktop app's config, one version everywhere, the
 // pinned tools and their ADRs, the workflows and the icon. The old server's tests held them until step 4.4a; they
-// outlive the server, so they live here, in the suite CI always runs. The files are read through Vite (?raw, ?inline), as the page's tests read style.css.
+// outlive the server, so they live here, in the suite CI always runs. The files are read through Vite (?raw, ?inline), as the page's tests read the styles.
 import { expect, test } from 'vitest';
 import changelog from '../../CHANGELOG.md?raw';
 import desktopLockText from '../../desktop/package-lock.json?raw';

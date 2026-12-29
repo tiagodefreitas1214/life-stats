@@ -1,0 +1,283 @@
+/* ---------------------------------------------------------------- font: Inter, self-hosted, SIL OFL (see fonts/).
+   It comes from this computer in milliseconds, so the text waits for it (block) instead of flashing a fallback. */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+}
+
+/* ---------------------------------------------------------------- mode: what is the same in every palette */
+/* WCAG AA, checked in all 8 looks by e2e/colors.spec.ts: 4.5:1 for text where it is used, 3:1 for icons, category
+   colours, goal signs and outlines. --main is text only on a card, never over the page's glow or on --control.
+   A goal's word is always --text or --quiet; only its sign and its ring take the goal's colour. */
+:root,
+[data-mode='light'] {
+  /* the default palette, blue & violet: the main colour, the second, what is written on the main one, the ideal */
+  --main: #0b6bd3;
+  --second: #7a3fe0;
+  --on-main: #ffffff;
+  --ideal: #7a3fe0;
+  /* one hue, stronger with more (stats/tones.ts): the ends of the scale and its middle, each 3:1 where it is drawn */
+  --tone-low: #4f8ed6;
+  --tone-middle: #0b63c4;
+  --tone-high: #042f5e;
+  /* the two charts of an amount on a card, "So far" and "Each day": never the same background */
+  --box-sum: #f3f3f6;
+  --box-each: #ffffff;
+  --box-edge: #dcdce3;
+
+  --page: #f3f3f6;
+  --card: #ffffff;
+  --card-face: linear-gradient(180deg, #ffffff, #fcfcfe);
+  --edge: #e4e4ea;
+  --control: #ededf2;
+  --track: #dcdce3;
+  --outline: #83838d;
+  --text: #17171a;
+  --quiet: #5b5b64;
+  --notice: #7a4a00;
+  --notice-face: #fbf0dc;
+  --weekend: rgba(23, 23, 26, 0.03);
+
+  /* the goal states, each always with its sign and its word */
+  --going: #36895a;
+  --behind: #a86400;
+  --far: #c9372c;
+  --met: #1a7a45;
+  --missed: #6e6e78;
+  /* the same states as a whole cell with its words on it: strong, never a tint; and the lines over an incomplete one */
+  --ideal-solid: var(--ideal);
+  --met-solid: var(--met);
+  --behind-solid: var(--behind);
+  --far-solid: var(--far);
+  --missed-solid: var(--missed);
+  --on-solid: #ffffff;
+  --on-ideal: #ffffff;
+  --hatch: rgba(0, 0, 0, 0.2);
+  --hatch-quiet: rgba(23, 23, 40, 0.09);
+
+  /* the 8 colours a metric or a category can have (colors.ts): icons and dots, never text; the first five are also a
+     category's colour by its place */
+  --color-blue: #2b6cd9;
+  --color-orange: #c2540a;
+  --color-green: #55800f;
+  --color-violet: #7a4bd6;
+  --color-pink: #c0368a;
+  --color-teal: #0b7f8c;
+  --color-red: #cf3f5e;
+  --color-gold: #87700a;
+
+  /* the main button and the chosen option; a soft tint of the main colour; the glow at the top of the page */
+  --lit: linear-gradient(180deg, var(--main), color-mix(in srgb, var(--main) 86%, #000000));
+  --main-soft: color-mix(in srgb, var(--main) 10%, var(--card));
+  /* the box sunk under an open row of the Log, the outline of the number typed in it, and the answer chosen there; the
+     label of a chart */
+  --sunk: #e3e3ea;
+  --open-outline: color-mix(in srgb, var(--text) 15%, var(--outline));
+  --chosen: color-mix(in srgb, var(--main) 22%, var(--card));
+  --raised: #ffffff;
+  /* Done and the main button of a dialog, with no light of their own; "+1": the day's total, and what a press adds */
+  --press: var(--main);
+  --pill: #d2e5fe;
+  --pill-add: #8ebdfd;
+  /* the bar's handle, light in the dark too */
+  --knob: #ffffff;
+  --glow: 13%;
+  --well: inset 0 1px 2px rgba(23, 23, 40, 0.08);
+  --shadow:
+    0 1px 2px rgba(20, 20, 40, 0.06), 0 12px 30px -16px color-mix(in srgb, var(--main) 34%, transparent),
+    0 6px 18px -8px rgba(20, 20, 40, 0.1);
+  --shadow-raised:
+    0 2px 5px rgba(20, 20, 40, 0.08), 0 26px 46px -18px color-mix(in srgb, var(--main) 48%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--main) 34%, transparent);
+  color-scheme: light;
+}
+[data-mode='dark'] {
+  --main: #4db2ff;
+  --second: #a88bff;
+  --on-main: #141416;
+  --ideal: #a88bff;
+  --tone-low: #3f7ba6;
+  --tone-middle: #4db2ff;
+  --tone-high: #c9e9ff;
+  --box-sum: #101014;
+  --box-each: #26262d;
+  --box-edge: #3a3a44;
+
+  --page: #0b0b0e;
+  --card: #1a1a1f;
+  --card-face: linear-gradient(180deg, #212127, #18181c);
+  --edge: #2e2e35;
+  --control: #2a2a31;
+  --track: #383840;
+  --outline: #777781;
+  --text: #f4f4f6;
+  --quiet: #a6a6af;
+  --notice: #ffd08a;
+  --notice-face: #2b2417;
+  --weekend: rgba(255, 255, 255, 0.028);
+
+  --going: #7fd6a0;
+  --behind: #ffb547;
+  --far: #ff6b6b;
+  --met: #2fbf71;
+  --missed: #a3a3ab;
+  --ideal-solid: color-mix(in srgb, var(--ideal) 60%, var(--card));
+  --met-solid: color-mix(in srgb, var(--met) 56%, var(--card));
+  --behind-solid: color-mix(in srgb, var(--behind) 50%, var(--card));
+  --far-solid: color-mix(in srgb, var(--far) 62%, var(--card));
+  --missed-solid: color-mix(in srgb, var(--missed) 58%, var(--card));
+  --hatch: rgba(0, 0, 0, 0.28);
+  --hatch-quiet: rgba(0, 0, 0, 0.3);
+
+  --color-blue: #74a9ff;
+  --color-orange: #ff9b63;
+  --color-green: #a6cf5c;
+  --color-violet: #b69cff;
+  --color-pink: #ff8cc6;
+  --color-teal: #4fcbd6;
+  --color-red: #ff8a9a;
+  --color-gold: #dcc94f;
+
+  --lit: linear-gradient(180deg, color-mix(in srgb, var(--main) 84%, #ffffff), var(--main));
+  --main-soft: color-mix(in srgb, var(--main) 18%, var(--card));
+  --sunk: #101014;
+  --open-outline: color-mix(in srgb, var(--text) 25%, var(--outline));
+  --chosen: color-mix(in srgb, var(--main) 26%, var(--card));
+  --raised: #33333c;
+  --press: #2692dd;
+  --pill: #0f304a;
+  --pill-add: #08659f;
+  --knob: #ffffff;
+  --glow: 20%;
+  --well: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 34px -14px rgba(0, 0, 0, 0.75);
+  --shadow-raised:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 5px rgba(0, 0, 0, 0.5), 0 24px 46px -14px rgba(0, 0, 0, 0.85),
+    0 0 0 1px color-mix(in srgb, var(--main) 38%, transparent);
+  color-scheme: dark;
+}
+:root,
+[data-mode] {
+  --lit-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 14px -5px color-mix(in srgb, var(--main) 62%, transparent);
+  --press-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.6);
+  /* the line between two rows of any list; how deep the box of an open one is; and what stands out of it */
+  --row-line: 1.5px solid color-mix(in srgb, var(--outline) 52%, var(--card));
+  --sunk-shadow:
+    inset 0 6px 14px rgba(10, 10, 30, 0.36), inset 0 1px 3px rgba(10, 10, 30, 0.4),
+    inset 0 0 0 1px color-mix(in srgb, var(--outline) 42%, transparent), 0 1px 0 rgba(255, 255, 255, 0.12);
+  --stands:
+    inset 0 0 0 1px color-mix(in srgb, var(--outline) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 6px 14px -2px rgba(10, 10, 30, 0.42);
+  --stands-chosen: inset 0 0 0 2px var(--main), 0 6px 14px -2px rgba(10, 10, 30, 0.42);
+  --pill-add-shadow: 0 2px 6px -1px rgba(10, 10, 30, 0.38);
+  /* the second of two metrics compared: its line, and its words, which need a shade that reads as text */
+  --compared: var(--text);
+  --compared-words: var(--compared);
+  --cat-1: var(--color-blue);
+  --cat-2: var(--color-orange);
+  --cat-3: var(--color-green);
+  --cat-4: var(--color-violet);
+  --cat-5: var(--color-pink);
+}
+
+/* ---------------------------------------------------------------- palettes: two colours, and the goal colours beside them */
+/* Blue & violet is the default above. Coral's red is a crimson, so its main button never looks like an alarm; Green &
+   amber's ideal is black or white, because amber already means "behind"; Ink & mint's ideal is a bluer mint than its
+   second colour, so it is never taken for "goal met". */
+[data-palette='coral-indigo'][data-mode='light'] {
+  --main: #c23f22;
+  --second: #4a4fd0;
+  --ideal: #4a4fd0;
+  --far: #9b1040;
+  --pill: #ffd9d0;
+  --pill-add: #fe9d87;
+  --tone-low: #d56f55;
+  --tone-middle: #c23f22;
+  --tone-high: #6a1d0c;
+}
+[data-palette='coral-indigo'][data-mode='dark'] {
+  --main: #ff8a66;
+  --second: #969bff;
+  --ideal: #969bff;
+  --far: #ff5c93;
+  --press: #dc6b47;
+  --pill: #472217;
+  --pill-add: #984329;
+  --tone-low: #a8614c;
+  --tone-middle: #ff8a66;
+  --tone-high: #ffd9cc;
+}
+[data-palette='green-amber'][data-mode='light'] {
+  --main: #14532d;
+  --second: #a86400;
+  --ideal: #17171a;
+  --compared: #d4602a;
+  --compared-words: #b84d1e;
+  --pill: #c6efd0;
+  --pill-add: #77d293;
+  --tone-low: #5b9672;
+  --tone-middle: #1f6b3c;
+  --tone-high: #0a331b;
+}
+[data-palette='green-amber'][data-mode='dark'] {
+  --main: #b7f0cf;
+  --second: #ffbe55;
+  --ideal: #f4f4f6;
+  --ideal-solid: var(--ideal);
+  --on-ideal: #17171a;
+  --compared: #ff8a5c;
+  --press: #97cfaf;
+  --pill: #0b3723;
+  --pill-add: #017349;
+  --tone-low: #5b8a70;
+  --tone-middle: #a4e0bd;
+  --tone-high: #e6fff1;
+}
+[data-palette='ink-mint'][data-mode='light'] {
+  --main: #1c1c1c;
+  --second: #00806a;
+  --ideal: #007f86;
+  --compared: #00806a;
+  --compared-words: #007b66;
+  --chosen: color-mix(in srgb, var(--main) 18%, var(--card)); /* black: a little less of it, or amber fades on it */
+  --pill: #baf1e1;
+  --pill-add: #4ed4b6;
+  --tone-low: #8c8c92;
+  --tone-middle: #4a4a50;
+  --tone-high: #17171a;
+}
+[data-palette='ink-mint'][data-mode='dark'] {
+  --main: #f1f1f1;
+  --second: #38ddb9;
+  --ideal: #2fd6d6;
+  --ideal-solid: color-mix(in srgb, var(--ideal) 50%, var(--card));
+  --compared: #1fc7a2;
+  --press: #d0d0d0;
+  --pill: #02372c;
+  --pill-add: #05715c;
+  --tone-low: #77777f;
+  --tone-middle: #c4c4cc;
+  --tone-high: #ffffff;
+}
+
+/* ---------------------------------------------------------------- shape, type and reading size */
+:root {
+  --radius: 24px; /* a card */
+  --radius-sheet: 28px;
+  --radius-field: 16px;
+  --radius-small: 8px; /* a cell or a small mark inside a card */
+  --round: 999px; /* buttons and chips */
+  --font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --text-scale: 1;
+}
+:root[data-text-size='small'] {
+  --text-scale: 0.9;
+}
+:root[data-text-size='large'] {
+  --text-scale: 1.15;
+}

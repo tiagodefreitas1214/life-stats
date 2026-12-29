@@ -1,5 +1,5 @@
 // The colours of metrics and categories (step 5.8b): one place for the set (colors.ts), one shade per mode in
-// style.css, the five category colours as the first five, words for each in both languages, and a metric's colour
+// styles/tokens.css, the five category colours as the first five, words for each in both languages, and a metric's colour
 // worked out as its own, else its category's, else its category's place. Their contrast in every look is checked in
 // the real browser (e2e/colors.spec.ts).
 import { describe, expect, test } from 'vitest';
@@ -7,12 +7,9 @@ import { COLORS, colorLabel, colorVar, isColor } from './colors';
 import { catOf, catVars, categoryColor, colorOf, metricVars } from './data';
 import en from './locales/en.json';
 import es from './locales/es.json';
-import raw from './style.css?raw';
 import { defOf, seedStore } from './testing/fixtures';
 import { categoryId } from './testing/local';
-
-// Checked out with Windows line endings on Windows, Unix ones elsewhere.
-const css = raw.replace(/\r\n/g, '\n');
+import { styleCss as css } from './testing/styles';
 
 /** The declarations of the rule with exactly this selector list. */
 function rule(selector: string): string {

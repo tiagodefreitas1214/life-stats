@@ -22,7 +22,7 @@ second, so the steps after them wait less for GitHub.
 - [x] **E.4** The checks, on GitHub and on the PC (#355)
 - [x] **E.2** The map and the guides (#356)
 - [x] **E.3** The documents (#357)
-- [ ] **E.5** The styles by screen (#358)
+- [x] **E.5** The styles by screen (#358)
 - [ ] **E.6** Measure again (#359)
 
 ## Before and after

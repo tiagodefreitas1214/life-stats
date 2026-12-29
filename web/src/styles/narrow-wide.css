@@ -1,0 +1,19 @@
+/* ---------------------------------------------------------------- responsive */
+@media (min-width: 780px) {
+  /* The range stays reachable while you scroll through the charts. */
+  .rangebar {
+    position: sticky;
+    top: calc(var(--bar-top) + 8px);
+    z-index: 6;
+  }
+  #chart-panel,
+  #corr-panel,
+  #corr-pair {
+    scroll-margin-top: 142px;
+  }
+}
+@media (max-width: 520px) {
+  .panel {
+    padding: 14px 12px;
+  }
+}

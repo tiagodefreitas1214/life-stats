@@ -14,7 +14,7 @@ import {
 import { UiIcon } from '../icons/UiIcon';
 import { drawMoving, WIDEN_MS } from '../motion';
 
-/** How long the turn takes (style.css, .sc-turn), and a little more: only then is the side that left taken away. */
+/** How long the turn takes (styles/stats-cards.css, .sc-turn), and a little more: only then is the side that left taken away. */
 const TURN_MS = 600;
 /** What a side has to press besides itself. */
 const CONTROLS = 'button:not(.sc-press), summary, label, input';

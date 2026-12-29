@@ -1,0 +1,871 @@
+/* ---------------------------------------------------------------- the creator (editor/) */
+/* One modal dialog, of one size whatever step it is on; the whole window when it is narrow. */
+.creator {
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  height: min(840px, calc(100dvh - 32px));
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sheet);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+.creator[open] {
+  display: flex;
+  flex-direction: column;
+}
+.creator::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.cr-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px 22px 8px;
+}
+.cr-title {
+  overflow: hidden;
+  font-size: calc(20px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-head > nav {
+  grid-column: 1 / -1;
+}
+/* A bar for each step, full up to the one on screen, with its word under it: both are the button. */
+.cr-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(max-content, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cr-steps button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font: inherit;
+  font-size: calc(13.5px * var(--text-scale));
+  text-align: left;
+  cursor: pointer;
+}
+.cr-steps button::before {
+  content: '';
+  width: 100%;
+  height: 5px;
+  border-radius: var(--round);
+  background: var(--track);
+}
+/* Still quiet, and no fainter: a step to come is read too. */
+.cr-steps button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.cr-steps [data-done] button::before {
+  background: var(--main);
+}
+.cr-steps button[aria-current='step'] {
+  color: var(--text);
+  font-weight: 600;
+}
+.creator .cr-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 22px 22px;
+  border-top: 1px solid var(--edge);
+  background: var(--page);
+}
+.cr-body > h2 {
+  font-size: calc(19px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cr-group > h3 {
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+  font-weight: 600;
+}
+.cr-body p {
+  margin: 0;
+}
+.cr-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  min-height: 72px;
+  padding: 13px 22px max(13px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--edge);
+}
+.cr-foot .btn {
+  max-width: 100%;
+  padding-inline: 20px;
+  overflow-wrap: anywhere;
+}
+.cr-foot .btn-main {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+.cr-foot .ed-problem {
+  flex-basis: 100%;
+}
+/* What is chosen or pressed in the creator: white cards on the page's colour. */
+.cr-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cr-cards,
+.cr-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cr-card,
+.cr-answer {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--card-face);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    filter 0.12s var(--ease),
+    scale 0.12s var(--ease);
+}
+.cr-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 60px;
+  padding: 10px 13px;
+}
+[data-mode='dark'] :is(.cr-card, .cr-answer):hover {
+  filter: brightness(1.12);
+}
+[data-mode='light'] :is(.cr-card, .cr-answer):hover {
+  filter: brightness(0.98);
+}
+:is(.cr-card, .cr-answer):active {
+  scale: 0.97;
+}
+.cr-card .icon {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  color: var(--cat);
+}
+.cr-card-words {
+  min-width: 0;
+}
+.cr-card b,
+.cr-answer b {
+  display: block;
+  font-weight: 600;
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.3;
+}
+.cr-card b + span,
+.cr-answer b + span {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.35;
+}
+/* The boxes to type in, and the lists beside them: the look of the field part. */
+.cr-body input.text {
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-field);
+  background: var(--card);
+}
+.cr-body input.text:focus {
+  outline: none;
+  border-color: var(--main);
+  box-shadow: inset 0 0 0 1px var(--main);
+}
+.cr-body input.text[aria-invalid='true'] {
+  border-color: var(--far);
+  box-shadow: inset 0 0 0 1px var(--far);
+}
+.cr-body .pick select {
+  min-height: 46px;
+  border-radius: var(--radius-field);
+}
+/* The step Name: one field, with the search's sign in it. */
+.cr-searchbox {
+  position: relative;
+}
+.cr-searchbox .ui-icon {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  translate: 0 -50%;
+  color: var(--quiet);
+  pointer-events: none;
+}
+.cr-body .cr-searchbox input.text {
+  width: 100%;
+  min-height: 50px;
+  padding-left: 44px;
+}
+/* The step Answer: four cards, each a radio button drawn whole. */
+.cr-answer {
+  position: relative;
+  padding: 14px 16px;
+}
+.cr-answer input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.cr-answer:has(:checked) {
+  background: var(--main-soft);
+  box-shadow: inset 0 0 0 2px var(--main);
+  border-color: transparent;
+}
+.cr-answer:has(:checked) b + span {
+  color: var(--text);
+}
+.cr-answer:has(:focus-visible) {
+  outline: 2px solid var(--main);
+  outline-offset: 3px;
+}
+.cr-drawing {
+  display: block;
+  width: 76px;
+  height: 36px;
+  margin-bottom: 8px;
+  overflow: visible;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cr-drawing .full {
+  fill: var(--main);
+}
+.cr-drawing .on {
+  stroke: var(--on-main);
+}
+.cr-drawing .soft {
+  fill: var(--track);
+}
+.cr-drawing .ink {
+  stroke: var(--text);
+}
+.cr-drawing text {
+  fill: var(--text);
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  text-anchor: middle;
+}
+.cr-drawing :is(.track, .line) {
+  stroke: var(--track);
+  stroke-width: 5;
+}
+.cr-drawing .line {
+  stroke: var(--main);
+}
+.cr-drawing .ring {
+  stroke: var(--main);
+}
+/* A card of what is asked; the one of a card chosen above it has its outline. */
+.surface.cr-details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 24px;
+}
+.surface.cr-details.is-chosen {
+  border-color: var(--main);
+}
+.cr-details h3 {
+  color: var(--text);
+  font-size: calc(14px * var(--text-scale));
+}
+.cr-details > h3 {
+  font-size: calc(16px * var(--text-scale));
+}
+/* Here the page's colour is flat, so the main colour reads on it as on a card. */
+.creator .btn-text {
+  color: var(--main);
+}
+.cr-details > .btn-text {
+  align-self: flex-start;
+}
+.cr-details .ed-field {
+  align-items: stretch;
+}
+.cr-details .ed-field .segment {
+  align-self: flex-start;
+}
+.cr-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.cr-pair.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* One of the two is a list: one under the other where its longest word wouldn't fit whole. */
+.cr-pair:has(.pick) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(172px * var(--text-scale))), 1fr));
+}
+.cr-pair :is(input.text, input.text.ed-num, .pick, .pick select) {
+  width: 100%;
+  min-width: 0;
+}
+.cr-limits {
+  align-self: flex-start;
+  margin: -4px 0 -4px -16px;
+}
+.cr-limits .ui-icon {
+  transition: rotate 0.2s var(--ease);
+}
+.cr-limits[aria-expanded='true'] .ui-icon {
+  rotate: 180deg;
+}
+.cr-limits-body:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* The step Goal: the same cards with the drawing beside the words, one under the other where a name wouldn't fit whole;
+   the last one fills its line. */
+.cr-goals {
+  --name-room: calc(66px + 84px * var(--text-scale));
+  grid-template-columns: repeat(auto-fit, minmax(max(50% - 5px, min(100%, var(--name-room))), 1fr));
+}
+.cr-goals .cr-answer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 10px 16px;
+}
+.cr-goals .cr-answer:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.cr-goal-drawing {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke-width: 5;
+}
+.cr-goal-drawing .track {
+  stroke: var(--track);
+}
+.cr-goal-drawing .line {
+  stroke: var(--main);
+}
+.cr-goal-drawing .full {
+  fill: var(--main);
+}
+/* A line of its sentence: the words, their boxes and lists, on as many lines as they need. */
+.cr-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.cr-line > :is(span, label) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-line input.text.ed-num {
+  width: 5em;
+  font-weight: 600;
+  text-align: center;
+}
+.cr-line .pick {
+  flex: 0 1 auto; /* in a sentence a list is as wide as its words, on a phone too, and no name fades */
+}
+.cr-line .pick select {
+  padding-right: calc(34px + 18px * var(--text-scale));
+}
+.cr-together {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.cr-line + .hint {
+  margin-top: -8px;
+}
+.cr-details .cr-counting .segment {
+  align-self: stretch;
+}
+.cr-counting .segment label > span {
+  padding-inline: 6px;
+}
+.cr-weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.cr-ideal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.cr-ideal .cr-line + .hint {
+  margin-top: 0;
+}
+.cr-ideal .ui-icon {
+  color: var(--ideal);
+}
+.cr-ideal label {
+  font-weight: 600;
+}
+/* A question of the goal's, in a card of its own, and what is said about a goal from a file. */
+.surface:is(.cr-question, .cr-unsaid) {
+  padding: 16px 18px;
+}
+.cr-question {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cr-question-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* On a phone the cards are only their names, and the sentence is tighter, so the whole goal is in view. */
+@media (max-width: 640px) {
+  .cr-goals .cr-answer {
+    gap: 10px;
+    min-height: 54px;
+    padding: 8px 12px;
+  }
+  .cr-goals .cr-answer b + span,
+  .cr-counting .ed-label {
+    display: none;
+  }
+  .cr-goals .cr-goal-drawing {
+    width: 32px;
+    height: 32px;
+  }
+  .cr-line {
+    gap: 8px;
+  }
+  .cr-line input.text.ed-num {
+    width: 4.3em;
+    padding-inline: 8px;
+  }
+  .cr-line .pick select {
+    padding-right: calc(24px + 18px * var(--text-scale));
+  }
+  .cr-line .pick > select + svg {
+    width: calc(24px + 18px * var(--text-scale));
+    padding: 0 12px;
+  }
+}
+/* The step Save. Its heading says only that the row under it is the metric. */
+.cr-body h2.is-quiet {
+  margin-bottom: -8px;
+  color: var(--quiet);
+  font-weight: 600;
+  font-size: calc(14px * var(--text-scale));
+}
+.cr-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cr-preview > .hint {
+  margin: 0;
+  padding-inline: 4px;
+}
+.cr-blank {
+  gap: 10px;
+}
+.cr-blank p {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale));
+}
+/* A switch in a card: its words, with their line under them, and the switch at the end. */
+.cr-details .ed-switch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 14px;
+}
+.cr-details .ed-switch-line {
+  display: contents;
+}
+.cr-details .ed-switch-line .switch {
+  grid-area: 1 / 2 / span 2;
+}
+.cr-details .ed-switch-line label {
+  grid-column: 1;
+  padding-block: 0 2px;
+}
+.cr-details .ed-switch > :not(.ed-switch-line) {
+  grid-column: 1;
+}
+/* The icons: a tile each, eight in view and an arrow, or a search over all of them. */
+.cr-details fieldset.ed-field > legend {
+  margin-bottom: 8px;
+}
+.cr-icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cr-icon-row input[type='search'] {
+  flex: 1;
+  min-width: 0;
+}
+.cr-icon,
+.cr-icon-row .cr-icon-all {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--control);
+  cursor: pointer;
+}
+.cr-icon input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.cr-icon .icon {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  color: var(--text);
+}
+.cr-icon:has(:checked) {
+  background: var(--main-soft);
+  box-shadow: inset 0 0 0 2px var(--main);
+}
+.cr-icon:has(:focus-visible) {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+.cr-icon.is-none {
+  width: auto;
+  padding-inline: 12px;
+  font-weight: 600;
+  font-size: calc(13px * var(--text-scale));
+}
+.cr-icon-all .ui-icon {
+  transition: rotate 0.2s var(--ease);
+}
+.cr-icon-all[aria-expanded='true'] .ui-icon {
+  rotate: 180deg;
+}
+.cr-icon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 268px;
+  margin: 0 -4px;
+  padding: 4px;
+  overflow-y: auto;
+}
+/* A category made with the metric: its name and colour, apart from the metric's own. */
+.cr-details .ed-newcat {
+  margin-top: 0;
+  padding: 14px;
+  border-radius: 16px;
+}
+.cr-before :is(ul, h4) {
+  margin: 0;
+  padding: 0;
+}
+.cr-before ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+.cr-before li {
+  overflow-wrap: anywhere;
+}
+.cr-before li .btn-text {
+  display: flex;
+  margin: 2px 0 -6px -16px;
+}
+.cr-before h3 .ui-icon {
+  color: var(--main);
+}
+.cr-judged {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cr-judged h4 {
+  font-weight: 600;
+  font-size: calc(14px * var(--text-scale));
+}
+.cr-judged ul {
+  gap: 4px;
+  font-size: calc(14px * var(--text-scale));
+}
+.cr-blocker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  color: var(--far);
+}
+/* A line of the card that edits: what changes, struck through and then as it will be, or what is wrong in it. */
+.card-change {
+  color: var(--text);
+}
+.card-change s {
+  color: var(--quiet);
+}
+.card-change strong {
+  font-weight: 600;
+}
+/* How the goal will look on the Log, on a made-up day, and the metric being edited: its ring and its line. */
+.cr-look {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 20px;
+  background: var(--main-soft);
+}
+.cr-look > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-look b {
+  display: block;
+  font-weight: 600;
+  font-size: calc(15px * var(--text-scale));
+}
+.cr-look b + span {
+  font-size: calc(14px * var(--text-scale));
+}
+.cr-range {
+  font-weight: 500;
+}
+.cr-asked {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .creator {
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .cr-head {
+    padding: 10px 16px 6px;
+  }
+  .creator .cr-body {
+    padding: 16px 14px 20px;
+  }
+  .cr-foot {
+    padding-inline: 16px;
+  }
+}
+.ed-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.ed-foot {
+  border-top: 1px solid var(--edge);
+}
+.ed-body {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ed-body h2:focus:not(:focus-visible) {
+  outline: none;
+}
+.ed-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ed-field.grow {
+  flex: 1 1 240px;
+  align-items: stretch;
+}
+.ed-field > label,
+.ed-field > legend,
+.ed-label {
+  padding: 0;
+  font-weight: 600;
+  font-size: calc(14px * var(--text-scale));
+}
+.ed-field input.text:not(.ed-num) {
+  min-width: min(260px, 100%);
+}
+input.text.ed-num {
+  width: 7em;
+}
+/* The outline of the field part, and its fill: the card's, also inside a grey box. */
+.ed-body :is(input.text, input[type='search'], input[type='date'], textarea) {
+  border-color: var(--outline);
+  background: var(--card);
+}
+.ed-body input[aria-invalid='true'] {
+  border-color: var(--far);
+}
+.ed-problem {
+  color: var(--far);
+  font-size: calc(13px * var(--text-scale));
+}
+.ed-switch-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ed-switch-line label {
+  padding-block: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Screen 4's colours: native radio buttons shown as swatches, as the icons are. */
+.ed-colors {
+  align-self: stretch;
+}
+.ed-colorgrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ed-color {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-field);
+  background: var(--control);
+  cursor: pointer;
+}
+.ed-color i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+.ed-color input[type='radio'],
+.ed-body .ed-color input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ed-color:has(input:checked) {
+  border-color: var(--main);
+  box-shadow: inset 0 0 0 1px var(--main);
+}
+.ed-color:has(input:focus-visible) {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+.ed-levels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-self: stretch;
+}
+/* A level's name and its buttons, and its description under the name. */
+.ed-levelrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
+}
+.ed-levelrow input.text {
+  width: 100%;
+  min-width: 0;
+}
+.ed-levelrow input.text + input.text {
+  grid-row: 2;
+}
+/* Editing: what the edit will do, under the field that causes it. */
+.ed-note {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.ed-levels li.retired input.text {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+.hist-label {
+  font-weight: 600;
+}
+.hist-theirs {
+  overflow-wrap: anywhere;
+}
+/* A new category's name and colour, on screen 4. */
+.ed-newcat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-field);
+  background: var(--card);
+}

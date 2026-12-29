@@ -1,0 +1,109 @@
+/* ---------------------------------------------------------------- the welcome screen and the demo line (shell/) */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.welcome-words {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.welcome-words :is(h1, h2, p) {
+  margin: 0;
+  text-wrap: pretty;
+}
+.welcome h1 {
+  font-size: calc(28px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
+}
+.welcome-look h2 {
+  font-size: calc(17px * var(--text-scale));
+  font-weight: 600;
+}
+.welcome-words p {
+  color: var(--quiet);
+}
+.welcome-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.welcome-group h2 {
+  margin: 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+}
+/* Two cards beside each other on a phone, four or five on a laptop; one, where the text is too large for two. */
+.welcome-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(136px * var(--text-scale))), 1fr));
+  gap: 12px;
+}
+.welcome-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.welcome-card .icon {
+  width: calc(22px * var(--text-scale));
+  height: calc(22px * var(--text-scale));
+  color: var(--quiet);
+}
+.welcome-card:is(:hover, :focus-visible) {
+  border-color: var(--main);
+}
+.welcome-card:is(:hover, :focus-visible) .icon {
+  color: var(--main);
+}
+.welcome-card:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.welcome-ways {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.welcome-ways .btn-main {
+  align-self: stretch;
+  margin-bottom: 4px;
+}
+.welcome-ways .filepick {
+  align-self: center;
+}
+/* Four palettes, two by two. */
+.welcome-look .choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.welcome-look {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--edge);
+}
+.demoline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 8px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--card-face);
+  box-shadow: var(--shadow);
+}

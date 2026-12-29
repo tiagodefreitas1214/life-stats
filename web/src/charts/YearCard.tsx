@@ -14,7 +14,7 @@ import { useRoom, type Room } from './useRoom';
 const PLACE = 46;
 const PART = 20.5 / 46;
 const STROKE = 1.5;
-/** Under each row its months' letters, and between two rows a gap, in pixels: as in style.css (.yearcard). */
+/** Under each row its months' letters, and between two rows a gap, in pixels: as in styles/stats-cards.css (.yearcard). */
 const LETTERS = { above: 3, high: 12.1 };
 const GAP = { laptop: 8, phone: 5 };
 

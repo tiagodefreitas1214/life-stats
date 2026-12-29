@@ -1,8 +1,8 @@
 // The colours a metric or a category can have (step 5.8b): the one place for the set. Each is stored as its token
-// name ("blue"), never as a hex value, so every look draws its own shade: style.css defines `--color-<name>` once per
+// name ("blue"), never as a hex value, so every look draws its own shade: styles/tokens.css defines `--color-<name>` once per
 // mode, soft, each 3:1 or more against every look's page, cards and boxes (e2e/colors.spec.ts), since they draw
 // icons, edges and chart lines, never text. Colour is never the only sign of anything: a name always sits beside it.
-// The set is the Redesign's; it changes here and in style.css only.
+// The set is the Redesign's; it changes here and in styles/tokens.css only.
 import { t } from './i18n';
 
 /** The colours offered, in the order screen 4 shows them. The first five are the categories' colours by place. */

@@ -164,7 +164,7 @@ const GroupHead = ({ children }: { children: string }) => (
 /** What a cell writes: "6 of 13", and on a phone "6/13". */
 const writtenIn = ({ text, short }: MonthCell, phone: boolean) => (phone && short) || text;
 
-/** How many characters the longest number of a row has: how much room it takes beside its sign (style.css). */
+/** How many characters the longest number of a row has: how much room it takes beside its sign (styles/stats-months.css). */
 const lettersOf = ({ cells }: MonthRow, phone: boolean) =>
   Math.max(0, ...cells.map((c) => (c ? writtenIn(c, phone).length : 0)));
 

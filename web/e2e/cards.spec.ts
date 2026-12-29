@@ -37,7 +37,7 @@ for (const width of [1280, 390]) {
     await openView(page, 'stats&range=month');
     await expect(page.locator('.statcard').first()).toBeVisible();
     await expect(page.locator('.sc-back')).toHaveCount(0); // nothing is drawn behind them until then
-    // A card has a guessed height until it is seen (`content-visibility` in style.css): each is seen once, first.
+    // A card has a guessed height until it is seen (`content-visibility` in styles/stats-cards.css): each is seen once, first.
     for (const card of await page.locator('.statcard').all()) await card.scrollIntoViewIfNeeded();
     const before = await places(page);
     for (const press of await page.locator('.sc-front .sc-press').all()) await press.click();

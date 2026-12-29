@@ -67,7 +67,7 @@ export interface AmountPlan {
   totals: TotalUnder[];
 }
 
-/** The box round each of two charts, its edge too (style.css). */
+/** The box round each of two charts, its edge too (styles/chart.css). */
 export const INSET = 15;
 /** The widest a capsule gets, however few there are. */
 const WIDEST = 46;

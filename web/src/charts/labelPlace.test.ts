@@ -37,7 +37,7 @@ test('a card has it inside, clear of the day in both of its charts', () => {
   const { next } = seeded(5);
   for (let i = 0; i < 2000; i++) {
     const card = { width: 150 + next() * 250, height: 280 + next() * 200 };
-    // As wide as its words, up to the card (style.css).
+    // As wide as its words, up to the card (styles/stats-cards.css).
     const label = { width: Math.min(90 + next() * 60, card.width - 12), height: 50 + next() * 60 };
     const x = 14 + next() * (card.width - 40);
     const low = mark(x, card.height - 90 + next() * 40, 4 + next() * 18, 10 + next() * 30);

@@ -62,8 +62,9 @@ export function testsToRun({ changed, related, readers, all }) {
   return { tests: [...new Set([...reached, ...readers])].sort(), reached: new Set(reached).size, tooMany };
 }
 
-/** Whether a test reads files as text: a change of what it reads is in no import the test follows. */
-export const readsText = (source) => /\?raw|\?inline|import\.meta\.glob/.test(source);
+/** Whether a test reads files as text, itself or through testing/styles.ts: a change of what it reads is in no import the
+    test follows. */
+export const readsText = (source) => /\?raw|\?inline|import\.meta\.glob|testing\/styles'/.test(source);
 
 const seconds = (from) => ((performance.now() - from) / 1000).toFixed(0) + ' s';
 
