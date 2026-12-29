@@ -19,7 +19,7 @@ One issue, one branch and one PR each, in this order (milestone "Faster work (be
 second, so the steps after them wait less for GitHub.
 
 - [x] **E.1** Measure (#354)
-- [ ] **E.4** The checks, on GitHub and on the PC (#355)
+- [x] **E.4** The checks, on GitHub and on the PC (#355)
 - [ ] **E.2** The map and the guides (#356)
 - [ ] **E.3** The documents (#357)
 - [ ] **E.5** The styles by screen (#358)
@@ -72,8 +72,10 @@ phase.
 
 ## The built app, for rule 3
 
-The SHA-256 of what `npm run build` made from `main` at a1b0660 on this PC. On GitHub the scripts get other names, so
-only builds of the same computer can be compared.
+The SHA-256 of what `npm run build` made from `main` at a1b0660 on this PC. Only builds in the same folder can
+be compared: the icons go into the script as text, with the line endings they have on the disk. Windows writes CRLF and
+GitHub LF, and in this folder one icon, `arrow-left-right.svg`, has LF (a new copy of the repository on this PC gives
+another script, which differs in that icon alone).
 
 ```
 2dc790444a1a687e86cdaab0b7ebf8df3acfe0bdf4a42b8eb3a315015f99cd52  index-H-wNQli2.js
