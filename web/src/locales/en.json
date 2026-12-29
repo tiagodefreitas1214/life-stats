@@ -1100,12 +1100,43 @@
     "showAll": "Show all"
   },
   "tags": {
-    "milestone": "Milestone",
-    "change": "Life change",
     "health": "Health",
+    "sport": "Sport",
+    "body": "Body",
+    "food": "Food",
+    "rest": "Rest",
+    "wellbeing": "Well-being",
+    "skills": "Skills",
+    "languages": "Languages",
+    "reading": "Reading",
+    "spirituality": "Spirituality",
+    "work": "Work",
+    "study": "Study",
+    "money": "Money",
+    "projects": "Projects",
+    "paperwork": "Paperwork",
+    "family": "Family",
+    "love": "Love",
+    "friends": "Friends",
+    "social": "Social life",
+    "pets": "Pets",
     "travel": "Travel",
-    "work": "Work & study",
-    "social": "Social"
+    "entertainment": "Entertainment",
+    "music": "Music",
+    "art": "Art",
+    "nature": "Nature",
+    "change": "Life change",
+    "home": "Home",
+    "celebration": "Celebration",
+    "milestone": "Milestone"
+  },
+  "tagGroups": {
+    "body": "Body and health",
+    "mind": "Mind",
+    "work": "Work and money",
+    "people": "People",
+    "leisure": "Free time",
+    "life": "Life"
   },
   "calendar": {
     "today": "Today",
@@ -1811,7 +1842,9 @@
     "yearGoalEmpty": "Write something, or leave it empty.",
     "yearGoalItems": "A checklist has {{min}} to {{max}} items.",
     "yearGoalAsked": "Ask for 1 item at least, and never for more than there are.",
-    "yearGoalZero": "Write a number other than 0."
+    "yearGoalZero": "Write a number other than 0.",
+    "tagName": "A tag needs a name.",
+    "tagSameName": "Another tag is already called “{{name}}”."
   },
   "effect": {
     "name": "The new name shows everywhere, past days too.",

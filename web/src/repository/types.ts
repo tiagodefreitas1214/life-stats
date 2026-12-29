@@ -4,6 +4,7 @@ import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import type { CategoryDraft, NewCategory } from './categories';
 import type { ListDef, ListDraft } from './lists';
+import type { TagDraft } from './tags';
 import type {
   CategoryRow,
   Day,
@@ -21,6 +22,7 @@ import type {
 export interface Definitions {
   /** The live categories in their order, archived ones too (`archived_at`), "Other" among them where it was put. */
   categories: CategoryRow[];
+  /** The live tags that have a row: the user's own, and the built-in ones used at least once (model/tags.ts). */
   tags: TagRow[];
   /** Every live metric, active and archived (its `metric.state`), in their order, each with every row it ever had. */
   metrics: MetricDef[];
@@ -99,6 +101,7 @@ export interface TimelineEvent {
   day: string;
   title: string;
   text: string;
+  /** Its tags in their order: a built-in one's key, or the id of one of the user's own (`tagKey`). */
   tags: string[];
   createdAt?: string;
   updatedAt?: string;
@@ -362,6 +365,17 @@ export interface Repository {
   /** Its row stays, marked deleted, and `restoreEvent` brings it back as it was; one that isn't deleted stays as it is. */
   deleteEvent(id: string): Promise<void>;
   restoreEvent(id: string): Promise<TimelineEvent>;
+
+  /**
+   * Tags of the user's own, for events and year goals. A tag needs a name no other has, accents and capitals aside, in
+   * either language of a built-in one (TagRefused); the built-in ones can't be changed.
+   */
+  createTag(draft: TagDraft): Promise<TagRow>;
+  editTag(id: string, draft: TagDraft): Promise<TagRow>;
+  /** Takes it off its events and goals, and deletes none of them. */
+  deleteTag(id: string): Promise<void>;
+  /** The Undo of a delete: back on every event and goal that had it. Refused once another tag has its name. */
+  restoreTag(id: string): Promise<TagRow>;
 
   /** Values and whole days skipped on purpose, by day, the whole day first, then metric. */
   listSkipped(): Promise<Skip[]>;

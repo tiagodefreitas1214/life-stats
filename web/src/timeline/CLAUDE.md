@@ -9,8 +9,9 @@ be saved, found and grouped are in `events.ts`.
   another section is open or the window changes size, and what is typed in it is known to `unsaved.ts`, so leaving asks first.
 - **All that can be done with an event is in its "⋯"** (`EventCard.tsx`). A delete is done at once with Undo (`change.ts`): the row
   is marked, and Undo takes the mark back.
-- **The built-in tags** (`model/tags.ts`) are always offered, translated by their key. A log holds a row for one only once an event
-  uses it.
+- **Tags** (`tags.tsx`, on `model/tags.ts`): an event names a built-in one by its key, shown in the page's language and in the colour of
+  its group, and one of the user's own by its id. A log holds a row for a built-in one only once an event uses it. The form offers
+  `offeredTags()`; the row above, `tagsInUse()`. A tag that is no longer there is never drawn.
 - **The numbers of a month are Stats' own** (`month.ts`): its range, its figures and its change. A month still running is compared
   with the same days of the month before. Never work one out here.
 - **Three metrics are in view**, which open into all of them, archived ones too. Each month is worked out as it comes near.

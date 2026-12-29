@@ -374,10 +374,10 @@ for (const [name, makeRepository] of REPOSITORIES) {
 
     test('an event is saved trimmed, with each tag once, and listed by day', async () => {
       const later = await repo.createEvent(
-        draft({ day: day(9), title: '  New job ', tags: ['change', 'work', 'change'] }),
+        draft({ day: day(9), title: '  New job ', tags: ['work', 'change', 'work'] }),
       );
       const earlier = await repo.createEvent(draft({ day: day(2), title: '', text: 'A long walk' }));
-      expect(later).toMatchObject({ day: day(9), title: 'New job', text: '', tags: ['change', 'work'] });
+      expect(later).toMatchObject({ day: day(9), title: 'New job', text: '', tags: ['work', 'change'] });
       expect(typeof later.id).toBe('string');
       expect((await repo.listEvents()).map((e) => e.id)).toEqual([earlier.id, later.id]);
     });
@@ -390,8 +390,8 @@ for (const [name, makeRepository] of REPOSITORIES) {
 
     test('an event can be changed and deleted', async () => {
       const ev = await repo.createEvent(draft());
-      const changed = await repo.updateEvent(ev.id, draft({ day: day(1), title: 'Moved house', tags: ['milestone'] }));
-      expect(changed).toMatchObject({ id: ev.id, day: day(1), title: 'Moved house', tags: ['milestone'] });
+      const changed = await repo.updateEvent(ev.id, draft({ day: day(1), title: 'Moved house', tags: ['home'] }));
+      expect(changed).toMatchObject({ id: ev.id, day: day(1), title: 'Moved house', tags: ['home'] });
       expect(await repo.listEvents()).toEqual([changed]);
       await repo.deleteEvent(ev.id);
       expect(await repo.listEvents()).toEqual([]);
@@ -399,7 +399,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
 
     test('a deleted event comes back as it was, in its place among those of its day; restored twice, once', async () => {
       const before = await repo.createEvent(draft({ title: 'First' }));
-      const ev = await repo.createEvent(draft({ title: 'Second', text: 'Its words', tags: ['work', 'health'] }));
+      const ev = await repo.createEvent(draft({ title: 'Second', text: 'Its words', tags: ['health', 'work'] }));
       const after = await repo.createEvent(draft({ title: 'Third' }));
       await repo.deleteEvent(ev.id);
       await expect(repo.deleteEvent(ev.id)).rejects.toThrow('no such event');

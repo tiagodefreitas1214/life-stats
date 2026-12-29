@@ -3,6 +3,7 @@
 // (`icons.<name>.label`, `.words`), so a search finds "moon" by "sleep" or by "sueño", whatever the page's language.
 // A metric stores the icon's name; a name this version doesn't have (one from a later version) shows no icon.
 import { tIn, type Language } from '../i18n';
+import { searchable } from '../text';
 
 /** The icons offered, in the order screen 4 shows them, by theme. Each is a file in lucide/. */
 export const ICONS = [
@@ -124,15 +125,6 @@ export const isIcon = (name: string | null | undefined): name is IconName =>
 
 /** An icon's name in the page's language: "Moon". */
 export const iconLabel = (name: IconName, lng?: Language): string => tIn(lng, 'icons.' + name + '.label');
-
-/** Text as a search compares it: lower case, no accents, single spaces. */
-export const searchable = (s: string): string =>
-  s
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
 
 let WORDS: Map<IconName, string> | null = null;
 /** Each icon's name and words in both languages, as a search compares them. */

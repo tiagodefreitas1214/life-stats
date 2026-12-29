@@ -67,7 +67,10 @@ const CATEGORIES = [
   make.category({ key: 'mood', name: 'Mood', position: 1 }),
   make.category({ name: 'A category name of some length 🌱', position: 2 }),
 ];
-const TAGS = [make.tag({ key: 'milestone' }), make.tag({ name: 'Health', position: 1 })];
+const TAGS = [
+  make.tag({ key: 'milestone', name: 'Milestone' }),
+  make.tag({ name: 'Doctor 🩺', color: 'a-colour-from-a-later-version', position: 1 }),
+];
 const NAMES = [
   'Sleep',
   'Água 💧',

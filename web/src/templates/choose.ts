@@ -1,7 +1,7 @@
 // Screen 1's templates (step 5.13a), with no DOM: which ones match what was typed, in either language, case and
 // accents aside ("gym" and "gimnasio" both find Exercise); the metric of the user's made from one, offered back
 // instead of a second; and the category a template's group goes in.
-import { searchable } from '../icons/icons';
+import { searchable } from '../text';
 import type { MetricDef } from '../metrics/defs';
 import { newId } from '../model/ids';
 import type { CategoryRow } from '../model/types';

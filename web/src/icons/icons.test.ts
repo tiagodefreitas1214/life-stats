@@ -1,21 +1,12 @@
 // The icons copied from Lucide (ADR 0017): the notices its licence asks for, kept in the repository and shipped in
 // the built page; files with nothing but shapes; a name and search words for each in both languages; and the search.
 import { describe, expect, test } from 'vitest';
+import { searchable } from '../text';
 import en from '../locales/en.json';
 import es from '../locales/es.json';
 import notices from '../../public/third-party-notices.txt?raw';
 import licence from './lucide/LICENSE?raw';
-import {
-  ICONS,
-  iconFile,
-  iconFiles,
-  iconShapes,
-  LIKELY_ICONS,
-  likelyIcons,
-  searchIcons,
-  searchable,
-  shapesOf,
-} from './icons';
+import { ICONS, iconFile, iconFiles, iconShapes, LIKELY_ICONS, likelyIcons, searchIcons, shapesOf } from './icons';
 import { UI_ICONS, uiIconFile } from './interface';
 
 const ISC = 'Copyright (c) 2026 Lucide Icons and Contributors';

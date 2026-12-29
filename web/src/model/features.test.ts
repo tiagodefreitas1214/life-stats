@@ -283,7 +283,7 @@ describe('Year goals', () => {
   });
 
   test('tags are shared by the timeline and year goals: an event has several, a goal one or none', async () => {
-    const travel = m.rows.tag({ name: 'Travel' });
+    const travel = m.rows.tag({ name: 'Trips by train' });
     const goal = m.rows.yearGoal('once', 'See the sea', '2026-01-01', { tag_id: travel.id });
     const event = m.rows.event('2026-04-10', { title: 'Madrid' });
     await m.write(

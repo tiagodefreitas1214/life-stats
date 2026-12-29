@@ -1,80 +1,79 @@
-// Event tags: their names and colours from the definitions, each a dot with its word, and the chips that pick them.
+// The tags of events (model/tags.ts): their names and colours, each a dot with its word, and the chips that pick them. A
+// built-in one shows its name in the page's language; one of the user's own, the name they wrote.
 import { DEFS } from '../data';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
+import { colorVar, isColor } from '../colors';
+import { BUILT_IN_TAGS, builtInColor, OFFERED_TAGS } from '../model/tags';
 import { Chip } from '../parts/choices';
-import { BUILT_IN_TAGS } from '../model/tags';
-import { tagKey } from '../repository/rules';
+import type { TimelineEvent } from '../repository/types';
 
-/** The built-in tags' English names, by key. The page can't tell whether someone wrote a name themselves, so a tag is
- * translated while its name is still this one. */
-const DEFAULT_TAGS: Record<string, string> = Object.fromEntries(BUILT_IN_TAGS);
+const isBuiltIn = (key: string) => BUILT_IN_TAGS.includes(key);
+/** The user's own tags, in their order: an event names each by its id. */
+const ownTags = () => (DEFS?.tags ?? []).filter((x) => x.key === null);
+const ownTag = (key: string) => ownTags().find((x) => x.id === key);
 
-/**
- * The tags to choose from, by the key an event stores: the built-in ones in their order, which a log holds only once an
- * event has used them, then the user's own.
- */
-function tagList(): { key: string; label: string }[] {
-  const held = (DEFS?.tags ?? []).map((x) => ({ key: tagKey(x), label: x.name || tagKey(x) }));
-  const builtIn = BUILT_IN_TAGS.map(([key, label]) => held.find((x) => x.key === key) ?? { key, label });
-  return [...builtIn, ...held.filter((x) => !(x.key in DEFAULT_TAGS))];
+/** Every tag there is, in the order events have them: the built-in ones, then the user's own. */
+const allTags = (): string[] => [...BUILT_IN_TAGS, ...ownTags().map((x) => x.id)];
+
+/** The tags to choose from for an event: the built-in ones that are offered, then the user's own. */
+export const offeredTags = (): string[] => [...OFFERED_TAGS, ...ownTags().map((x) => x.id)];
+
+/** The tags that at least one of `events` has: the only ones worth a filter. */
+export function tagsInUse(events: readonly TimelineEvent[]): string[] {
+  const used = new Set(events.flatMap((e) => e.tags));
+  return allTags().filter((key) => used.has(key));
 }
 
-/** A tag's name, or undefined when the tag is no longer there. */
-const ownLabel = (key: string): string | undefined => tagList().find((x) => x.key === key)?.label;
+/** A tag's name; one that is no longer there has none. */
+export const tagLabel = (key: string): string => (isBuiltIn(key) ? t('tags.' + key) : (ownTag(key)?.name ?? ''));
 
-/** Whether a tag still has its default name, which is shown translated, rather than words someone wrote. */
-const isDefaultTag = (key: string): boolean => {
-  const label = ownLabel(key);
-  return label !== undefined && DEFAULT_TAGS[key] === label;
-};
+/** A group of tags' name ("body": "Body and health"). */
+export const tagGroupLabel = (group: string): string => t('tagGroups.' + group);
 
-/** A tag's name (a default one in the page's language); a tag no longer there shows its key. */
-export const tagLabel = (key: string): string => (isDefaultTag(key) ? t('tags.' + key) : (ownLabel(key) ?? key));
-
-/** data-user-text marks the names someone wrote, which are never translated. */
-const userText = (key: string) => (isDefaultTag(key) ? undefined : true);
-
-/** Tags take the category colours in turn; a tag no longer there is grey. */
+/** A tag's colour: a built-in one's is its group's; one of the user's own with none is grey. */
 function tagVars(key: string) {
-  const i = tagList().findIndex((x) => x.key === key);
-  return { '--tag': i < 0 ? 'var(--quiet)' : `var(--cat-${(i % 5) + 1})` };
+  const color = isBuiltIn(key) ? builtInColor(key) : ownTag(key)?.color;
+  return { '--tag': isColor(color) ? colorVar(color) : 'var(--quiet)' };
 }
 
-/** A tag's dot, then its name. */
+/** A tag's dot, then its name; data-user-text marks the names someone wrote, which are never translated. */
 const TagName = ({ tag, dot = true }: { tag: string; dot?: boolean }) => (
   <>
     {dot ? <span className="tag-dot" style={tagVars(tag)} /> : null}
-    <span data-user-text={userText(tag)}>{tagLabel(tag)}</span>
+    <span data-user-text={isBuiltIn(tag) ? undefined : true}>{tagLabel(tag)}</span>
   </>
 );
 
-/** An event's tags, in words: nothing to press. */
-export const TagWords = ({ tags }: { tags: readonly string[] }) => (
-  <ul className="tags">
-    {tags.map((k) => (
-      <li key={k}>
-        <TagName tag={k} />
-      </li>
-    ))}
-  </ul>
-);
+/** An event's tags, in words: nothing to press. One that is no longer there isn't drawn. */
+export function TagWords({ tags }: { tags: readonly string[] }) {
+  const there = tags.filter(tagLabel);
+  return there.length ? (
+    <ul className="tags">
+      {there.map((k) => (
+        <li key={k}>
+          <TagName tag={k} />
+        </li>
+      ))}
+    </ul>
+  ) : null;
+}
 
 interface TagPickerProps {
   /** The id of what is asked, over the tags. */
   labelledBy?: string;
   label?: string;
+  /** The tags to choose from. One that is chosen is always there to take off. */
+  tags: readonly string[];
   selected: readonly string[];
   onChange: (tags: string[]) => void;
   /** A first one, "All", for none of them. */
   all?: boolean;
 }
 
-/** The tags to choose from, several at once: the live ones, then those chosen that are no longer there (an old event
- * keeps its tags). */
-export function TagPicker({ labelledBy, label, selected, onChange, all = false }: TagPickerProps) {
-  const known = tagList().map((t) => t.key);
-  const keys = known.concat(selected.filter((k) => !known.includes(k)));
+/** The tags to choose from, several at once. */
+export function TagPicker({ labelledBy, label, tags, selected, onChange, all = false }: TagPickerProps) {
+  const keys = [...tags, ...selected.filter((k) => !tags.includes(k))].filter(tagLabel);
   return (
     <div className="tagpick" role="group" aria-labelledby={labelledBy} aria-label={label}>
       {all ? (

@@ -45,7 +45,7 @@ async function everyKindOfRow(): Promise<TestModel> {
   const restless = r.level(sleep.id, 2, 'Restless');
   const list = r.list({ name: 'Morning' });
   const relapse = r.event('2026-05-02', { kind: 'relapse', title: 'Slipped', metric_id: smoking.id });
-  const tag = r.tag({ name: 'Health' });
+  const tag = r.tag({ name: 'Doctor, dentist' });
   const goalSum = r.yearGoal('sum', 'Read 30 books', '2026-01-01', {
     last_day: '2026-12-31',
     target: 30,

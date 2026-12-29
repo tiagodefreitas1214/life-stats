@@ -2,7 +2,7 @@
 
 The life events by month, and each month in numbers.
 
-- **Above:** “Timeline”, a button that opens the search, and “New event”. Then one row of tags, “All” first, several at once. On a phone it scrolls sideways and is cut at the edge, so it shows that there is more. The number of events is beside each month, and beside the search while something is filtered.
+- **Above:** “Timeline”, a button that opens the search, and “New event”. Then one row with the tags that some event has, “All” first, several at once. On a phone it scrolls sideways and is cut at the edge, so it shows that there is more. The number of events is beside each month, and beside the search while something is filtered.
 - **An event:** its day, title, text, and its tags as dots with words. “⋯” has Edit, See that month in Stats, and Delete. It is there with a finger too, as nothing else opens it.
 - **New event and Edit are the same form:** a panel at the side on a laptop, a sheet on a phone. Closing it with something typed asks first.
 - **Deleting an event** is done at once, with Undo in the message.
@@ -23,8 +23,13 @@ The life events by month, and each month in numbers.
 - **The headings of the years are gone:** each month's title says its year.
 - **On a phone the count while filtering has a line of its own, kept for it,** so the events don't move when it shows.
 - **An event saved while the search or the tags hide it** says so in the message, with “Show all”.
-- **The six tags are in every log.** Until now only the demo had them: a log of your own had none to choose, and no way to
-  make one. They are always offered, and each gets its row the first time an event uses it. The schema is the same.
+- **The form offers the 28 built-in tags and the user's own,** in the colour of their group
+  ([year-goals.md](../year-goals.md#tags)), as one row after another until the way to choose them is drawn. Each built-in one gets
+  its row the first time an event uses it. Milestone, one of the six of before, isn't offered: an event that has it keeps it, in the
+  colour of Life, and it can be taken off and put back while its form is open.
+- **The row above has only the tags in use,** and isn't there while no event has one. One that is chosen stays until it is let go,
+  even if the last event that had it goes.
+- **A tag of the user's own with no colour is grey.** There is no screen to make, change or delete one yet.
 - **The search is closed at first.** Closing it clears it, so nothing is hidden by a search out of view.
 - **An old event with only text shows its text,** and its menu is called by its day.
 

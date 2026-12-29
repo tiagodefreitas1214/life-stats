@@ -217,7 +217,16 @@ export function makeRows(profileId: string, now: T.Instant) {
       };
       return row.kind === 'goal_reached' && row.goal_id ? { ...row, id: derivedId('goal_reached', row.goal_id) } : row;
     },
-    tag: (p: Parts<T.TagRow> = {}): T.TagRow => ({ ...base(), key: null, name: '', color: null, position: 0, ...p }),
+    /** A tag of the user's own, or with a `key` a built-in one, whose id comes from it. */
+    tag: (p: Parts<T.TagRow> = {}): T.TagRow => ({
+      ...base(),
+      ...(p.key ? { id: derivedId('tag', profileId, p.key) } : {}),
+      key: null,
+      name: '',
+      color: null,
+      position: 0,
+      ...p,
+    }),
     eventTag: (eventId: string, tagId: string): T.EventTagRow => ({
       ...base(),
       id: derivedId('event_tag', eventId, tagId),

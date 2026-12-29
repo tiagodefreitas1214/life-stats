@@ -31,7 +31,7 @@ function samples(): { [K in TableName]: Rows[K] } {
   const version = r.version(metric.id, '2026-01-01');
   const goal = r.yearGoal('sum', 'Read 30 books', '2026-01-01', { target: 30 });
   const event = r.event('2026-03-01');
-  const tag = r.tag({ name: 'Health' });
+  const tag = r.tag({ name: 'Climbing' });
   const list = r.list({ name: 'Morning' });
   return {
     categories: r.category({ name: 'Body' }),

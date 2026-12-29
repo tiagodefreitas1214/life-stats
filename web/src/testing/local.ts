@@ -9,6 +9,7 @@ import { openDatabase } from '../model/database';
 import { derivedId } from '../model/ids';
 import { makeRows, type RowMaker } from '../model/rows';
 import { insert, OTHER_KEY, update } from '../model/schema';
+import { BUILT_IN_TAGS, builtInNames } from '../model/tags';
 import type { TableName } from '../model/types';
 import { LocalRepository } from '../repository/local';
 import type { DefinitionRows } from '../repository/memory';
@@ -24,6 +25,9 @@ export const versionId = (key: string) => derivedId('test_version', key);
 export const levelId = (key: string, name: string) => derivedId('test_level', key, name);
 /** The id of a test category, by its key. */
 export const categoryId = (key: string) => derivedId('test_category', key);
+
+/** The id of a test tag of the user's own, by its key. */
+export const tagId = (key: string) => derivedId('test_tag', key);
 
 /**
  * The rows that describe `defs`' categories ("Other" last, as every database has it), tags, metrics and settings.
@@ -51,7 +55,13 @@ export function definitionRows(defs: TestDefs, rows: RowMaker): DefinitionRows {
     out.categories.push(row);
   });
   out.categories.push(rows.otherCategory({ position: defs.categories?.length ?? 0 }));
-  (defs.tags ?? []).forEach(([key, name], position) => out.tags.push(rows.tag({ key, name, position })));
+  (defs.tags ?? []).forEach((tag, i) =>
+    out.tags.push(
+      typeof tag === 'string'
+        ? rows.tag({ key: tag, name: builtInNames(tag)[0], position: BUILT_IN_TAGS.indexOf(tag) })
+        : rows.tag({ id: tagId(tag[0]), name: tag[1], position: BUILT_IN_TAGS.length + i }),
+    ),
+  );
   defs.metrics.forEach((m, position) => {
     const metric = rows.metric({
       id: metricId(m.key),

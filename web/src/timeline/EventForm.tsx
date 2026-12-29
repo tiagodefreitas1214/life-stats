@@ -15,7 +15,7 @@ import { Sheet, SheetHead } from '../parts/Sheet';
 import type { EventDraft, TimelineEvent } from '../repository/types';
 import { messageOf } from './change';
 import { isChanged, problemsOf } from './events';
-import { TagPicker } from './tags';
+import { offeredTags, TagPicker } from './tags';
 import { setEventUnsaved } from './unsaved';
 
 /** What the page asks of the form that is open. */
@@ -121,7 +121,13 @@ export function EventForm({ ref, event, visible, onClose, onSaved }: EventFormPr
           <span className="field-label" id={id + '-tags'}>
             {t('timeline.tags')}
           </span>
-          <TagPicker labelledBy={id + '-tags'} selected={draft.tags} onChange={(tags) => change({ tags })} />
+          <TagPicker
+            labelledBy={id + '-tags'}
+            // One the event came with that isn't offered any more can be taken off, and put back while the form is open.
+            tags={[...offeredTags(), ...first.tags.filter((k) => !offeredTags().includes(k))]}
+            selected={draft.tags}
+            onChange={(tags) => change({ tags })}
+          />
         </div>
         <div className="field">
           <label htmlFor={id + '-text'}>{t('timeline.what')}</label>
