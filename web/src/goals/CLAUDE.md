@@ -4,11 +4,24 @@ A year goal is something to reach by a day the user chooses, apart from the metr
 `docs/specs/year-goals.md`, and why the data is as it is in ADR 0026. A metric's own goals are in `metrics/`, and nothing here
 reads a metric.
 
+| What it says                                                                  | Where                                                           |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Everything of a goal on a day, and what a change would do to it before saving | `reading.ts` (`readYearGoal`, `effectOf`)                       |
+| Its group, the day it was reached, and the order of each group                | `groups.ts`                                                     |
+| How far it is, and what each month added                                      | `progress.ts`                                                   |
+| Whether it is going well                                                      | `pace.ts`, on the parts of `term.ts`                            |
+| When it asks to be checked, and which goals wait                              | `reminders.ts`                                                  |
+| The sums, values and ticks under all of them                                  | `done.ts`                                                       |
+| The app's three numbers                                                       | `numbers.ts`, each with its line in `docs/specs/app-numbers.md` |
+
 ## What must stay true
 
 - **Pure:** no DOM, no store, no I/O, and no clock: "today" always comes in, under the user's day start.
 - **What a goal is, is worked out from its rows and never stored:** progress, reached and since when, the pace. Only `done_on` and
   `abandoned_on` are stored, because only the user knows them.
+- **Numbers are added and compared as whole numbers** of the goal's smallest unit (`toUnits`), and shares by multiplying across, with
+  BigInt (`pace.ts`): no result is ever decided by a rounding. Never compare a share worked out by dividing.
+- **Only what is live and within the term counts,** and nothing throws: two devices can together leave an entry outside it.
 - **No name, unit or number of an example is in the code.** And no goal is ever called failed.
 - **`validate.ts` is the one check** of a goal with its entries and items, for the page, `checkModel`, the import and later sync. A new
   problem needs its code and both words (`issue.*`). It has no "today": what may still change is the repository's to say.
@@ -18,3 +31,5 @@ reads a metric.
 
 - `testing/yearGoals.ts` says a goal in a line (`yearGoal`), and makes them up by the thousand from a seed (`randomYearGoal`): all of
   them are goals the validator accepts.
+- `plain.test.ts` works out the group, the day and the pace a second time, in the plainest way, and compares. A change of a rule is
+  written there too, never copied from the code.

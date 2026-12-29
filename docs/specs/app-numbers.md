@@ -44,6 +44,9 @@ word.** The steps between brackets are of the Redesign ([`docs/archive/redesign.
 | 8 | The icons in view in the creator, before all of them are opened (S3b.9a) |
 | 3 | The metrics of a month in numbers, before it is opened (S3b.10) |
 | 1 to 100 | The items of a year goal's checklist (Y1.1) |
+| 3 months | A year goal's term up to this long is judged by weeks, and a longer one by months (Y1.2) |
+| 7 days | How long after a part of its term ends a year goal is judged by it (Y1.2) |
+| Twice the pace | “Far behind” in a year goal: what is left needs this from now on (Y1.2) |
 | 7 days, and the same day of the next month | “A week” and “A month” of a pause: the day it comes back. Its last day is the one before (S3b.12) |
 
 The 45 and 200 days of the cards also choose how an amount starts in the main chart over two picked dates, and up to
