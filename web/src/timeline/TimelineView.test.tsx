@@ -35,9 +35,9 @@ const DEFS: TestDefs = {
 };
 const DOCTOR = tagId('doctor');
 const EVENTS: TimelineEvent[] = [
-  { id: '1', day: '2025-11-20', title: 'Moved to Lisbon', text: '', tags: [] },
-  { id: '2', day: '2026-11-02', title: 'Flu', text: 'A week in bed.', tags: [DOCTOR] },
-  { id: '3', day: '2026-11-15', title: '', text: 'Ran my first 10 km.', tags: ['milestone'] },
+  { id: '1', day: '2025-11-20', title: 'Moved to Lisbon', text: '', tags: [], kind: 'note', goal: null },
+  { id: '2', day: '2026-11-02', title: 'Flu', text: 'A week in bed.', tags: [DOCTOR], kind: 'note', goal: null },
+  { id: '3', day: '2026-11-15', title: '', text: 'Ran my first 10 km.', tags: ['milestone'], kind: 'note', goal: null },
 ];
 
 let repo: MemoryRepository;
@@ -460,7 +460,7 @@ test('the month still running says which days it is read against, in the table',
   seedStore({
     defs: DEFS,
     log: [logged('2026-11-03', { sleep: 8 }), logged('2026-11-20', { sleep: 2 }), logged('2026-12-02', { sleep: 9 })],
-    events: [{ id: '9', day: '2026-12-01', title: 'New job', text: '', tags: [] }],
+    events: [{ id: '9', day: '2026-12-01', title: 'New job', text: '', tags: [], kind: 'note', goal: null }],
     repository: repo,
   });
   render(<TimelineView open />);

@@ -51,11 +51,17 @@ plan one kind of change as rows to write (`writes.ts`), with no I/O, and say how
 - **Tags** (`tags.ts`): only the user's own can be made, changed or deleted. An event names a tag by `tagKey`, and one that isn't there
   is refused. **Deleting one hides its row alone**: the links stay, read as none, and an edit of the event leaves them, so its
   Undo brings it back everywhere. The Undo is refused when another tag took the name.
-- **Year goals** (`yearGoals.ts`, `yearGoalHistory.ts`, `yearGoalUndo.ts`, `yearGoalWriting.ts`): `editYearGoal` sends the whole goal, its items included. The
+- **Year goals** (`yearGoals.ts`, `yearGoalHistory.ts`, `yearGoalUndo.ts`, `yearGoalWriting.ts`):
+  `editYearGoal` sends the whole goal, its items included. The
   plan builds the goal as it will be, checks it whole (`goals/validate.ts`, then what may still change, `changeIssues`) and writes the
   rows that differ. No change of a goal makes it reached or takes it back: only what is written in it does, or its end. A goal has no
   versions, and **what is written in it is not in its History**. All that can be done with one is a `YearGoalStep`, planned by `planStep`: a new
   one goes there, so `yearGoalEffect` can say what it would do before it is saved.
+- **The event of a reached goal** (`yearGoalEvents.ts`) is written by `planStep`, in the step's own transaction, with an id that comes
+  from the goal's. A step that takes a goal back while its event is shown is refused unless it says 'keep' or 'remove'.
+  `deleteEvent` of one turns the goal's switch off, and `restoreEvent` on.
+- **A new day** (`newDay.ts`), as the database opens and with the page open: `eraseDue` first, then `settleYearGoals`, for the goals
+  reached because their term ended or two devices came together (`twoDevices.test.ts`). A deleted goal makes no event.
 - **A cue** ("After Coffee: Journal") is never the metric itself and never a circle; an end archived or deleted only hides it.
 - **`logList`**, the Log's open list, is a device setting: 'all' or a live list, checked here.
 

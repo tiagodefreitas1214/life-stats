@@ -1859,7 +1859,8 @@
     "yearGoalUndoLater": "A later change wrote the same again: undo that one first.",
     "yearGoalUndoWritten": "Something is already written in this goal, so making it can’t be undone. Abandon it, and then you can delete it.",
     "yearGoalAbandoned": "This goal is abandoned: take it up again to write in it.",
-    "yearGoalFuture": "This day is still to come."
+    "yearGoalFuture": "This day is still to come.",
+    "yearGoalEvent": "The goal stops being reached: say whether its event stays on the timeline."
   },
   "effect": {
     "name": "The new name shows everywhere, past days too.",

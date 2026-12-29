@@ -13,13 +13,13 @@ The phase is called "Year goals", but a goal lasts what the user says, from days
 
 ## The five kinds
 
-| Kind | Example | What the user writes | Reached when |
-| --- | --- | --- | --- |
-| **Sum** | 12 books, €5,000, 300 km | What was added: +1, +150, or −200 | The sum gets to the number |
-| **Value** | Weight 82 → 75 kg; 5 km under 24:30 | The value of today | It counts one of two ways, chosen when the goal is made: **at the end** (the default), the last value written is at the number, or past it, when the term ends; or **at some point**, any value got there |
-| **Average** | Finish the course with 8, or with 1.3 where lower is better | Each result | The average meets the number when the term ends |
-| **Checklist** | These 5 dishes, or 5 of these 8 | Ticks an item | Every item is ticked, or as many as the user asked for |
-| **Done or not** | Run a marathon | "I did it", and the day | The user says so. The app never judges it |
+| Kind            | Example                                                     | What the user writes              | Reached when                                                                                                                                                                                              |
+| --------------- | ----------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sum**         | 12 books, €5,000, 300 km                                    | What was added: +1, +150, or −200 | The sum gets to the number                                                                                                                                                                                |
+| **Value**       | Weight 82 → 75 kg; 5 km under 24:30                         | The value of today                | It counts one of two ways, chosen when the goal is made: **at the end** (the default), the last value written is at the number, or past it, when the term ends; or **at some point**, any value got there |
+| **Average**     | Finish the course with 8, or with 1.3 where lower is better | Each result                       | The average meets the number when the term ends                                                                                                                                                           |
+| **Checklist**   | These 5 dishes, or 5 of these 8                             | Ticks an item                     | Every item is ticked, or as many as the user asked for                                                                                                                                                    |
+| **Done or not** | Run a marathon                                              | "I did it", and the day           | The user says so. The app never judges it                                                                                                                                                                 |
 
 - "Visit 5 new countries" can be a sum, where any country is a +1, or a checklist of five written down. The user picks.
 - There are no goals to stay under a limit or inside a range. A metric with a yearly goal does that better.
@@ -56,13 +56,13 @@ The phase is called "Year goals", but a goal lasts what the user says, from days
 
 ## Progress
 
-| Kind | Progress |
-| --- | --- |
-| Sum | sum ÷ number. It can go past 100%: 8 of 6 is 133% |
-| Value | (start − now) ÷ (start − number), with the last value, or the best one if it counts at some point. From 0 to 100% |
-| Average | None: the average so far beside the number |
-| Checklist | ticked ÷ asked for |
-| Done or not | None |
+| Kind        | Progress                                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| Sum         | sum ÷ number. It can go past 100%: 8 of 6 is 133%                                                                 |
+| Value       | (start − now) ÷ (start − number), with the last value, or the best one if it counts at some point. From 0 to 100% |
+| Average     | None: the average so far beside the number                                                                        |
+| Checklist   | ticked ÷ asked for                                                                                                |
+| Done or not | None                                                                                                              |
 
 A value goes from its start, not from zero: from 85 to 75 kg, 80 kg is 50%. No progress goes below 0%.
 
@@ -110,25 +110,25 @@ The number is divided evenly over the term, and a goal is judged only by the par
   all).
 - Otherwise it is **going well.**
 
-| Kind | How it is judged |
-| --- | --- |
-| Sum, checklist | As above |
-| Value at the end | Its share against the share of the parts judged **on the day the value was written**, which the card will say. Before the first value nothing is judged |
-| Value at some point | Not judged |
-| Average | Going well when the average of now meets the number, otherwise behind. Never far behind. With no entry, nothing |
-| Done or not | Not judged |
+| Kind                | How it is judged                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sum, checklist      | As above                                                                                                                                                |
+| Value at the end    | Its share against the share of the parts judged **on the day the value was written**, which the card will say. Before the first value nothing is judged |
+| Value at some point | Not judged                                                                                                                                              |
+| Average             | Going well when the average of now meets the number, otherwise behind. Never far behind. With no entry, nothing                                         |
+| Done or not         | Not judged                                                                                                                                              |
 
 Nothing is judged before the first day, without a last day, or once the goal isn't active.
 
 These answers were worked out apart from the app. They are tests:
 
-| Goal | Answer |
-| --- | --- |
-| 6 books in 2027, none read | Going well until 7 March, behind from 8 March, far behind from 8 July |
-| 12 books in 2027 | Asks for 1 from 8 February, 6 from 8 July and 11 from 8 December |
-| 1 June to 31 August 2027 | Weeks |
-| 31 January to 30 May 2027 | 4 months, which begin on 31 January, 28 February, 31 March and 30 April |
-| 6 books in 2027, 4 read, given until 31 March 2028 | Asks for 4 from 8 January and 5 from 8 February |
+| Goal                                               | Answer                                                                  |
+| -------------------------------------------------- | ----------------------------------------------------------------------- |
+| 6 books in 2027, none read                         | Going well until 7 March, behind from 8 March, far behind from 8 July   |
+| 12 books in 2027                                   | Asks for 1 from 8 February, 6 from 8 July and 11 from 8 December        |
+| 1 June to 31 August 2027                           | Weeks                                                                   |
+| 31 January to 30 May 2027                          | 4 months, which begin on 31 January, 28 February, 31 March and 30 April |
+| 6 books in 2027, 4 read, given until 31 March 2028 | Asks for 4 from 8 January and 5 from 8 February                         |
 
 ## Reminders
 
@@ -187,6 +187,9 @@ These answers were worked out apart from the app. They are tests:
 - **One for each goal, whatever happens:** its id comes from the goal's.
 - It is written in the same transaction as what made the goal reached. A goal that is reached because a day ended, or because two devices
   came together, gets it when the database opens or a day begins, just after `eraseDue`.
+- **Two devices that come together can take a goal back too,** with nobody to ask: its event stays, and the user can delete it.
+- Taken off when the goal stopped being reached, it comes back when it is reached again: with the user's own words if they had changed them,
+  otherwise with the ones of now.
 - **A deleted goal makes and changes no event.** Restored, it is brought up to date in the same transaction.
 - **When a change would take a goal back under its number,** the one that saves must know before saving, to ask whether the event stays.
 - Deleting the event never touches what was done. It turns the goal's switch off, so the event doesn't come back; Undo brings both back.
@@ -198,14 +201,14 @@ These answers were worked out apart from the app. They are tests:
 - **One list for events and goals.** An event can have several; a goal has one or none, and many goals can share one.
 - **28 are built in,** in six groups, each with its colour:
 
-| Group | Colour | Tags |
-| --- | --- | --- |
-| Body and health | green | Health, Sport, Body, Food, Rest |
-| Mind | violet | Well-being, Skills, Languages, Reading, Spirituality |
-| Work and money | blue | Work, Study, Money, Projects, Paperwork |
-| People | pink | Family, Love, Friends, Social life, Pets |
-| Free time | orange | Travel, Entertainment, Music, Art, Nature |
-| Life | teal | Life change, Home, Celebration |
+| Group           | Colour | Tags                                                 |
+| --------------- | ------ | ---------------------------------------------------- |
+| Body and health | green  | Health, Sport, Body, Food, Rest                      |
+| Mind            | violet | Well-being, Skills, Languages, Reading, Spirituality |
+| Work and money  | blue   | Work, Study, Money, Projects, Paperwork              |
+| People          | pink   | Family, Love, Friends, Social life, Pets             |
+| Free time       | orange | Travel, Entertainment, Music, Art, Nature            |
+| Life            | teal   | Life change, Home, Celebration                       |
 
 - In Spanish: Cuerpo y salud (Salud, Deporte, Cuerpo, Comida, Descanso); Mente (Bienestar, Habilidades, Idiomas, Lectura, Espiritualidad);
   Trabajo y dinero (Trabajo, Estudios, Dinero, Proyectos, Trámites); Personas (Familia, Pareja, Amigos, Vida social, Mascotas); Tiempo libre
@@ -220,16 +223,16 @@ These answers were worked out apart from the app. They are tests:
 
 ## What can go wrong, and its test
 
-| Risk | How it is avoided |
-| --- | --- |
-| A double press of +1 counts twice and can't be seen | Each press is an entry of its own, with Undo |
-| A weight goal shows 88% because it counts from zero | From its start, in its direction. A test for each kind |
-| A race fails because a slower result came later | At some point, the best counts |
-| The event is made twice, or stays without asking | One id for each goal, the switch, the question. Two devices, and back and forth |
-| Two devices each add offline, the number is reached and nobody marks it | It is worked out from the entries |
-| Deleting a tag deletes goals or events | It only comes off them |
-| A book finished on 31 December at 23:30, or at 2:00 that night, lands in the wrong year | Its day decides, with the start of the day. Tests around that night |
-| Changing the number flips the result | It stays past what is done, and a reached goal's can't change |
-| A database that holds only goals counts as empty, and an import replaces it | The first goal marks it as the user's, as a metric or an event does |
-| After months away a goal shows every reminder it missed | Only the latest. Leap years, and terms of one to three days |
-| A file brings a goal with no number, or an entry outside its term | One validator, for the page, the import and later sync |
+| Risk                                                                                    | How it is avoided                                                               |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| A double press of +1 counts twice and can't be seen                                     | Each press is an entry of its own, with Undo                                    |
+| A weight goal shows 88% because it counts from zero                                     | From its start, in its direction. A test for each kind                          |
+| A race fails because a slower result came later                                         | At some point, the best counts                                                  |
+| The event is made twice, or stays without asking                                        | One id for each goal, the switch, the question. Two devices, and back and forth |
+| Two devices each add offline, the number is reached and nobody marks it                 | It is worked out from the entries                                               |
+| Deleting a tag deletes goals or events                                                  | It only comes off them                                                          |
+| A book finished on 31 December at 23:30, or at 2:00 that night, lands in the wrong year | Its day decides, with the start of the day. Tests around that night             |
+| Changing the number flips the result                                                    | It stays past what is done, and a reached goal's can't change                   |
+| A database that holds only goals counts as empty, and an import replaces it             | The first goal marks it as the user's, as a metric or an event does             |
+| After months away a goal shows every reminder it missed                                 | Only the latest. Leap years, and terms of one to three days                     |
+| A file brings a goal with no number, or an entry outside its term                       | One validator, for the page, the import and later sync                          |

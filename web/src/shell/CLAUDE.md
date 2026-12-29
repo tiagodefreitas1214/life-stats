@@ -34,6 +34,8 @@
   place. What can be undone isn't asked about first.
 - The app asks its own questions (`parts/ask.ts`), never `window.confirm`. While one is open nothing behind it changes (`isAsking`),
   and what comes by itself, as a new day, waits (`onceAnswered`).
+- **A new day with the page open** (`followTheDay` in `App.tsx`) also does what opening the database does: `beginDay` erases what is due
+  and writes the events of the goals that ended reached.
 
 ## Movement (`motion.ts`, `press.ts`)
 

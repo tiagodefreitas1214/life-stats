@@ -5,37 +5,53 @@
 // - What was done has the day it was done, in the goal's term and never after today.
 // - Nothing is written in an abandoned goal. One that is reached or out of time still takes what was done in its term.
 // - What is written is not in the goal's History: a deleted entry stays marked, and is restored.
+// - Every step passes through `planStep`, the one place that also writes the goal's event (yearGoalEvents.ts).
 import type { YearGoalDef } from '../goals/defs';
 import { standingOf } from '../goals/groups';
-import { effectOf, type Effect } from '../goals/reading';
+import { effectOf } from '../goals/reading';
 import { waitingFor } from '../goals/reminders';
 import { validateYearGoal } from '../goals/validate';
 import type { Issue } from '../metrics/validate';
 import { makeRows } from '../model/rows';
 import type { Day, GoalEntryRow, GoalItemRow, TableName } from '../model/types';
-import type { GoalDone, GoalEntryDraft, YearGoalStep } from './types';
+import type { EventChoice, GoalDone, GoalEntryDraft, YearGoalEffect, YearGoalStep } from './types';
+import { asksAboutEvent, eventWrites } from './yearGoalEvents';
 import { rowsChanged } from './yearGoalHistory';
 import { planUndoYearGoal } from './yearGoalUndo';
 import { goalIn, planEditYearGoal, refuseFirst, refuseGoal, type YearGoalPlan, type YearGoalWorld } from './yearGoals';
 
-/** The goal of the entry or the item a step names, deleted ones too. */
+/** The goal of the entry, the item or the change a step names, deleted ones too. */
 export function goalOf(w: YearGoalWorld, step: YearGoalStep): string {
-  const row =
-    'item' in step ? w.items.find((i) => i.id === step.item) : w.entries.find((e) => 'id' in step && e.id === step.id);
-  if (!row) throw new Error('item' in step ? 'no such item' : 'no such entry');
+  const [what, rows, id] =
+    'item' in step
+      ? ['item', w.items, step.item]
+      : 'change' in step
+        ? ['change', w.changes, step.change]
+        : ['entry', w.entries, 'id' in step ? step.id : ''];
+  const row = rows.find((r) => r.id === id);
+  if (!row) throw new Error('no such ' + what);
   return row.goal_id;
 }
 
-/** What a step of a goal writes, checked. */
-export function planStep(goalId: string, step: YearGoalStep, w: YearGoalWorld): YearGoalPlan {
+/**
+ * All a step of a goal writes, checked, its event on the Timeline included. `choice` says whether that one stays when the step
+ * takes the goal back under its number; without it, such a step is refused.
+ */
+export function planStep(goalId: string, step: YearGoalStep, w: YearGoalWorld, choice?: EventChoice): YearGoalPlan {
+  const { writes, next } = goalAfter(goalId, step, w);
+  const made = writes.flatMap((x) => (x.table === 'tags' && 'insert' in x ? [x.insert] : []));
+  return { writes: [...writes, ...eventWrites(goalIn(w, goalId), next, w, choice, made)], next };
+}
+
+/** The goal after a step, and what it writes of the goal itself. */
+function goalAfter(goalId: string, step: YearGoalStep, w: YearGoalWorld): YearGoalPlan {
   const def = goalIn(w, goalId);
   switch (step.do) {
     case 'edit':
       return planEditYearGoal(goalId, step.draft, w);
-    case 'undo': {
-      if (!w.changes.some((c) => c.id === step.change && c.goal_id === goalId)) throw new Error('no such change');
+    case 'undo':
+      if (goalOf(w, step) !== goalId) throw new Error('no such change');
       return planUndoYearGoal(step.change, w);
-    }
     case 'addEntry': {
       const { day, amount, note } = cleanEntry(step.entry);
       const entry = makeRows(w.profileId, w.now).goalEntry(goalId, day, amount, { note });
@@ -112,6 +128,8 @@ function write(def: YearGoalDef, next: YearGoalDef, w: YearGoalWorld, { table, i
   return { writes: rowsChanged(def, next, w.now).writes, next };
 }
 
-/** What a step would do to a goal: how it is before and after. */
-export const effectOfStep = (goalId: string, step: YearGoalStep, w: YearGoalWorld): Effect =>
-  effectOf(goalIn(w, goalId), planStep(goalId, step, w).next, w.today);
+/** What a step would do to a goal: how it is before and after, and whether it has to ask about its event. */
+export function effectOfStep(goalId: string, step: YearGoalStep, w: YearGoalWorld): YearGoalEffect {
+  const [def, { next }] = [goalIn(w, goalId), goalAfter(goalId, step, w)];
+  return { ...effectOf(def, next, w.today), asksEvent: asksAboutEvent(def, next, w) };
+}

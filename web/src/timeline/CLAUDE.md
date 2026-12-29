@@ -15,5 +15,7 @@ be saved, found and grouped are in `events.ts`.
 - **The numbers of a month are Stats' own** (`month.ts`): its range, its figures and its change. A month still running is compared
   with the same days of the month before. Never work one out here.
 - **Three metrics are in view**, which open into all of them, archived ones too. Each month is worked out as it comes near.
+- **An event may be a year goal's** (`kind` 'goal_reached', `goal` its id): the app writes it, and then it is like any other. Deleting it
+  turns its goal's switch off, so it doesn't come back, and Undo brings both back: the Repository does it, never the page.
 - An event keeps its text when the metric it names is erased, and loses only the link.
 - Which charts show the events is `marksEvents` in `data.ts`.

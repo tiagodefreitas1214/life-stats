@@ -156,7 +156,7 @@ test('a new day reads everything again, up to it', () => {
 });
 
 test('events and skipped values are replaced whole', () => {
-  setEvents([{ id: '1', day: '2026-11-02', title: 'Moved', text: '', tags: [] }]);
+  setEvents([{ id: '1', day: '2026-11-02', title: 'Moved', text: '', tags: [], kind: 'note', goal: null }]);
   expect(events.map((e) => e.id)).toEqual(['1']);
   setSkipped([{ day: '2026-11-02', metric: metricId('sleep') }]);
   expect(readingOn(defOf('sleep'), '2026-11-02').kind).toBe('skipped');

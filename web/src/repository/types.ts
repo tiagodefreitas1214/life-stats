@@ -10,6 +10,7 @@ import type { TagDraft } from './tags';
 import type {
   CategoryRow,
   Day,
+  EventKind,
   Instant,
   MetricChangeRow,
   MetricGoalRow,
@@ -106,6 +107,10 @@ export interface TimelineEvent {
   text: string;
   /** Its tags in their order: a built-in one's key, or the id of one of the user's own (`tagKey`). */
   tags: string[];
+  /** 'note', one the user wrote; 'goal_reached', the one of a year goal, which the page says in its language. */
+  kind: EventKind;
+  /** The year goal it is of; null for any other event, and once that goal is erased. */
+  goal: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -380,6 +385,15 @@ export type YearGoalStep =
   | { do: 'edit'; draft: YearGoalDraft }
   | { do: 'undo'; change: string };
 
+/** Whether the event of a goal that stops being reached stays on the Timeline: the user's to say, before saving. */
+export type EventChoice = 'keep' | 'remove';
+
+/** What a step would do to a goal. */
+export interface YearGoalEffect extends Effect {
+  /** It stops being reached and its event is on the Timeline: saving it needs an `EventChoice`. */
+  asksEvent: boolean;
+}
+
 export type YearGoalChangeKind =
   'create' | 'edit' | 'undo' | 'more_time' | 'abandon' | 'take_up' | 'delete' | 'restore';
 
@@ -453,7 +467,10 @@ export interface Repository {
   listEvents(): Promise<TimelineEvent[]>;
   createEvent(draft: EventDraft): Promise<TimelineEvent>;
   updateEvent(id: string, draft: EventDraft): Promise<TimelineEvent>;
-  /** Its row stays, marked deleted, and `restoreEvent` brings it back as it was; one that isn't deleted stays as it is. */
+  /**
+   * Its row stays, marked deleted, and `restoreEvent` brings it back as it was; one that isn't deleted stays as it is. A year
+   * goal's turns the goal's switch off, so it doesn't come back by itself, and restoring it turns it on.
+   */
   deleteEvent(id: string): Promise<void>;
   restoreEvent(id: string): Promise<TimelineEvent>;
 
@@ -482,23 +499,30 @@ export interface Repository {
   undoYearGoalChange(changeId: string): Promise<YearGoal | null>;
 
   // Writing in a goal. What was done has its own day, in the goal's term and not after today; an abandoned goal takes none.
+  // The event of a goal that is reached is written with what made it reached. What takes one back under its number needs
+  // `event`, whether the event stays, and is refused without it (`yearGoalEffect` says before saving: `asksEvent`).
 
   /** Something done: added, a value, a result. Answers with the entry's id too, for its Undo (`deleteGoalEntry`). */
-  addGoalEntry(goalId: string, entry: GoalEntryDraft): Promise<{ goal: YearGoal; entry: string }>;
-  editGoalEntry(entryId: string, entry: GoalEntryDraft): Promise<YearGoal>;
-  deleteGoalEntry(entryId: string): Promise<YearGoal>;
+  addGoalEntry(goalId: string, entry: GoalEntryDraft, event?: EventChoice): Promise<{ goal: YearGoal; entry: string }>;
+  editGoalEntry(entryId: string, entry: GoalEntryDraft, event?: EventChoice): Promise<YearGoal>;
+  deleteGoalEntry(entryId: string, event?: EventChoice): Promise<YearGoal>;
   /** The Undo of a delete, as long as its day is still in the term. */
-  restoreGoalEntry(entryId: string): Promise<YearGoal>;
+  restoreGoalEntry(entryId: string, event?: EventChoice): Promise<YearGoal>;
   /** An item ticked on the day it was done, with an optional note; on one already ticked, another day or note. */
   tickGoalItem(itemId: string, done: GoalTick): Promise<YearGoal>;
-  untickGoalItem(itemId: string): Promise<YearGoal>;
+  untickGoalItem(itemId: string, event?: EventChoice): Promise<YearGoal>;
   /** "I did it", for a goal done or not; said again, it changes the day or the words. */
   finishYearGoal(goalId: string, done: GoalDone): Promise<YearGoal>;
-  unfinishYearGoal(goalId: string): Promise<YearGoal>;
+  unfinishYearGoal(goalId: string, event?: EventChoice): Promise<YearGoal>;
   /** The goal was opened: it stops waiting to be checked. Nothing is written when it wasn't waiting. */
   seeYearGoal(goalId: string): Promise<YearGoal>;
   /** What a step would do to a goal, without saving it: how it is before and after. Refused as saving it would be. */
-  yearGoalEffect(goalId: string, step: YearGoalStep): Promise<Effect>;
+  yearGoalEffect(goalId: string, step: YearGoalStep): Promise<YearGoalEffect>;
+  /**
+   * Brings every goal's event up to date: one reached because its last day is over gets it then. Called as the database opens
+   * and as a day begins, after `eraseDue` (newDay.ts). Answers with the goals whose event it changed.
+   */
+  settleYearGoals(): Promise<string[]>;
 
   /** Values and whole days skipped on purpose, by day, the whole day first, then metric. */
   listSkipped(): Promise<Skip[]>;

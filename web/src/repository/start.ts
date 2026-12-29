@@ -21,6 +21,7 @@ import type { DatabaseInfoRow, Origin } from '../model/types';
 import { settingRow } from '../model/settings';
 import { SETTING_OPTIONS } from '../settings/options';
 import { LocalRepository } from './local';
+import { beginDay } from './newDay';
 import type { Settings } from './types';
 
 const MAX_DEMO_DAYS = 3650;
@@ -74,7 +75,7 @@ export async function openLocal(
   }
   // The user's database of another version is refused here, before anything is read or written (OtherSchema).
   const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS, originIfNew: 'new' });
-  await repo.eraseDue(now); // what has waited long enough goes, before anything reads it
+  await beginDay(repo, now);
   return repo;
 }
 

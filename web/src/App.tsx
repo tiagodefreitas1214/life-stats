@@ -43,6 +43,7 @@ import { ask } from './parts/ask';
 import { isAsking, onceAnswered, stayedUnder } from './parts/over';
 import { Questions } from './parts/QuestionSheet';
 import { keepPresses } from './press';
+import { beginDay } from './repository/newDay';
 import type { Repository } from './repository/types';
 import { closeScreen, settingsHashParts, startSettings } from './settings/screens';
 import { SettingsView } from './settings/SettingsView';
@@ -163,7 +164,7 @@ export function App({ repo }: { repo: Repository }) {
       });
       keepPresses();
       keepUnsavedWork(() => openNow.current);
-      followTheDay();
+      followTheDay(repo);
       followTheHistory(() => openNow.current, showView, saveHash);
       loadDay(today());
       // A section pressed while the data loaded wins over the address, which takes it now, as it couldn't before.
@@ -269,14 +270,25 @@ function followTheHistory(openView: () => View, showView: ShowView, saveHash: ()
   });
 }
 
+/**
+ * What a new day changes in the data (newDay.ts), and the page read again where it did. The log isn't: an answer may be on its
+ * way to it, and the values of an erased metric have nothing left that shows them.
+ */
+async function beginDayHere(repo: Repository) {
+  const { erased, settled } = await beginDay(repo);
+  if (erased.length) setDefinitions(await repo.getDefinitions());
+  if (erased.length || settled.length) setEvents(await repo.listEvents());
+}
+
 /** If the page stays open past midnight (well, past 4 am), move on to the new day: once an open question is answered. */
-function followTheDay() {
+function followTheDay(repo: Repository) {
   let lastToday = today();
   const follow = () => {
     const now = today();
     if (now === lastToday) return;
     newDayStarted(lastToday, now);
     lastToday = now;
+    void beginDayHere(repo);
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') onceAnswered(follow);
