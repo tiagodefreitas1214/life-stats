@@ -1,11 +1,12 @@
-// One metric's row on the Log (design.md, "Answering on the Log"): how its goal is going, or its last days, in the place
-// at its start; its name, which opens its menu, and before its end the "⋯" that opens it too; under it how its goal
-// goes in words, on one line or on as many as they need; and at its end the button that answers it. What the button opens is a sunken box across the row, under all
-// that, which stays where it was (KeepTop.tsx), one row at a time. Under it, only where there is something to do
-// besides: Resume on a paused day, Ask again on a skipped one, and "Next: Journal" once it is answered. It never says
-// that it wasn't answered. While it is open, its name closes it (its "⋯" still opens the menu), and so do Esc and the
-// button at its end, storing nothing; Enter and Ctrl+S are its Done. It draws what it is given, so the Log (from the
-// store and the session) and the creator's preview (from a definition not saved yet) show the same row.
+// One metric's row on the Log (design/log.md, "Answering on the Log"): how its goal is going, or its last days, in the
+// place at its start; its name, which opens its menu, and before its end the "⋯" that opens it too; under it how its
+// goal goes in words, on one line or on as many as they need; and at its end the button that answers it. What the
+// button opens is a sunken box across the row, under all that, which stays where it was (KeepTop.tsx), one row at a
+// time. Under it, only where there is something to do besides: Resume on a paused day, Ask again on a skipped one, and
+// "Next: Journal" once it is answered. It never says that it wasn't answered. While it is open, its name closes it (its
+// "⋯" still opens the menu), and so do Esc and the button at its end, storing nothing; Enter and Ctrl+S are its Done.
+// It draws what it is given, so the Log (from the store and the session) and the creator's preview (from a definition
+// not saved yet) show the same row.
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
 import { GoalRing, ringSign, SmallDrawing } from '../components/Ring';

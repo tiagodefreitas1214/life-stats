@@ -1,6 +1,6 @@
-// Two dates for Stats, on one calendar (design.md, "Two dates in Stats"): pressed on it, typed in their boxes, or from an
-// event of the Timeline. Stats stays as it is until "See 16 days"; closed in any other way, nothing has changed. What each
-// press and each date gives is in twoDates.ts.
+// Two dates for Stats, on one calendar (design/stats.md, "Two dates in Stats"): pressed on it, typed in their boxes, or
+// from an event of the Timeline. Stats stays as it is until "See 16 days"; closed in any other way, nothing has
+// changed. What each press and each date gives is in twoDates.ts.
 import { useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Steady } from '../components/Steady';
 import { useTwoMonths } from '../components/useWide';

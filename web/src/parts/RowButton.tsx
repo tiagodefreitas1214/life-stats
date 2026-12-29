@@ -1,8 +1,8 @@
 // The button at the end of a metric's row on the Log: one part for every metric, soft grey with its plus in the main
 // colour. Its words come from how the metric is answered (rowAsk). Once there is an answer it shows it, with a pen; a
 // default or a kept last value shows in quiet text, alone; and while the row is open it only closes it. A metric
-// counted with +1 has one pill with two numbers (design.md): the day's total, which opens the row to correct it, and a
-// raised piece with what one press adds.
+// counted with +1 has one pill with two numbers (design/log.md): the day's total, which opens the row to correct it,
+// and a raised piece with what one press adds.
 import type { ComponentProps } from 'react';
 import { Steady } from '../components/Steady';
 import { t } from '../i18n';

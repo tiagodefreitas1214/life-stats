@@ -4,6 +4,8 @@
 `folds.ts`, `first.ts`, `lists.ts`, `next.ts`, `quick.ts`, `streak.ts`, `skipping.ts`, `messages.ts`, `goalBar.ts`).
 `missing/` is part of the Log: one line that opens on the days to fill in.
 
+**How it looks and behaves:** `docs/specs/design.md` and `docs/specs/design/log.md`, `docs/specs/design/ring.md`.
+
 ## Saving with "Done"
 
 - **One press writes at once:** a tick, a word, a level, a value's button, "+1". **What is moved, typed or picked in an open

@@ -12,7 +12,7 @@ hold in every step.
 1. **Plan round, nothing written yet.** Read the root `CLAUDE.md`, the index of decisions (`docs/adr/README.md`) and
    only the ADRs the phase touches, `docs/dev-setup.md`, the phase's file in `docs/plans/` and its issues
    (`gh issue list --milestone "<phase>" --state all`); skip steps whose issue is closed. For each screen the phase
-   changes, read `docs/specs/design.md` and that screen's guide. Give one plan for the whole phase: the steps in order,
+   changes, read `docs/specs/design.md`, its file in `docs/specs/design/` and its guide. Give one plan for the whole phase: the steps in order,
    each with the files it changes, its tests and what you will run; then what only the user can do (an admin prompt, a
    window, a command on their own data, a decision). Ask every question at once, then wait for the OK.
 2. **Run** every step without pausing between them:

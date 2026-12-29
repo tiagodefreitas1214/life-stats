@@ -1,7 +1,8 @@
 // What an amount adds up to over a range, and the days of a yes or no by week or month, with no DOM
-// (docs/specs/design.md, "Amounts that add up"): a capsule for each day, week or month, and for a month or a year "So
-// far", the total growing. Each has the goal's line only where its scale is the goal's own, and the line never says
-// something else than the app: what is asked comes from metrics/total.ts, and where the two differ there is no line.
+// (docs/specs/design/charts.md, "Amounts that add up"): a capsule for each day, week or month, and for a month or a
+// year "So far", the total growing. Each has the goal's line only where its scale is the goal's own, and the line never
+// says something else than the app: what is asked comes from metrics/total.ts, and where the two differ there is no
+// line.
 import { readingOn, today } from '../data';
 import { firstDay, goalOn, pausedOn, sameMeasurement, versionOn } from '../metrics/defs';
 import { goalKind, goalValue, isDue, judgedOver } from '../metrics/goals';
@@ -73,8 +74,8 @@ const EPSILON = 1e-9;
 const OVER_A_WEEK = 8;
 
 /**
- * How an amount starts over a range (design.md's table): by day for a week or a month, by week for 3 and 6 months, by
- * month for a year and all time. Two dates follow their length, and so does a log in its first weeks.
+ * How an amount starts over a range (design/charts.md's table): by day for a week or a month, by week for 3 and 6
+ * months, by month for a year and all time. Two dates follow their length, and so does a log in its first weeks.
  */
 export function amountGran({ range, from, to }: RangeShown): Gran {
   if (range === 'week' || range === 'month') return 'day';

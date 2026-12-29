@@ -1,4 +1,4 @@
-// The goal ring (docs/specs/design.md, "The ring: how a goal is going"): how the goal in force on a day is going, as a
+// The goal ring (docs/specs/design/ring.md): how the goal in force on a day is going, as a
 // fill, a second ring for the ideal, a state and the numbers its words need, with no DOM. It is a hint, never a result:
 // it reads the judgements of goals.ts and slips.ts, and no streak, record or result reads it. What it adds to them is
 // the pace, while a period runs: going well, behind or far behind, compared with the goal divided evenly over its days.

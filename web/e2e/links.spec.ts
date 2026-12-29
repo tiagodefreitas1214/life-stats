@@ -1,6 +1,6 @@
-// How your metrics move together, on the demo (docs/specs/design.md): the links in short sentences, any two metrics from
-// their lists, the pair kept in the address, its three drawings read by mouse, keyboard and finger, both opened in the main
-// chart, and on a phone the pair brought into view.
+// How your metrics move together, on the demo (docs/specs/design/stats-patterns.md): the links in short sentences, any
+// two metrics from their lists, the pair kept in the address, its three drawings read by mouse, keyboard and finger,
+// both opened in the main chart, and on a phone the pair brought into view.
 import type { Page } from '@playwright/test';
 import { expect, finger, mainChart, openView, test, useSettings } from './fixtures';
 

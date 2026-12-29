@@ -1,6 +1,6 @@
-// Where each capsule of an amount goes, with no DOM (docs/specs/design.md, "Amounts that add up"): from zero, as tall as
-// it is worth, the goal's line of dots across them and the soft band of "stay between". The cards and the main chart
-// draw the same plan, each in its own size.
+// Where each capsule of an amount goes, with no DOM (docs/specs/design/charts.md, "Amounts that add up"): from zero, as
+// tall as it is worth, the goal's line of dots across them and the soft band of "stay between". The cards and the main
+// chart draw the same plan, each in its own size.
 import type { GoalLine } from '../stats';
 import type { Capsule, SoFar } from '../stats/amounts';
 

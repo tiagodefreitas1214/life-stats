@@ -1,5 +1,5 @@
-// A large answer that says all there is to say in one press (design.md, "An open row"): a sign, its word and what it
-// means. Levels and the two words of a yes or no are answered with them; the one chosen has the main colour's edge.
+// A large answer that says all there is to say in one press (design/log.md, "An open row"): a sign, its word and what
+// it means. Levels and the two words of a yes or no are answered with them; the one chosen has the main colour's edge.
 import type { ReactNode } from 'react';
 import { glassPath } from '../components/glass';
 import { Icon } from '../icons/Icon';

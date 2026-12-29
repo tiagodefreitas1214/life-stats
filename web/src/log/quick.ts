@@ -1,5 +1,6 @@
-// The quick values of an amount being typed (design.md, "Answering on the Log"): the user's own, the ones logged most
-// often lately, so a usual answer is one press. A new metric has none, and neither has one always answered alike. No DOM.
+// The quick values of an amount being typed (design/log.md, "Answering on the Log"): the user's own, the ones logged
+// most often lately, so a usual answer is one press. A new metric has none, and neither has one always answered alike.
+// No DOM.
 import { sameMeasurement, versionOn, type MetricDef } from '../metrics/defs';
 import type { Reading } from '../metrics/reading';
 import type { Day } from '../model/types';

@@ -108,7 +108,7 @@ const plainLists = (page: Page, scope: string) =>
 
 /**
  * The main buttons that shine: in a dialog they have the main colour, a quieter one in dark, with no light of it around
- * them (design.md, "An open row"), which is every shadow but a black one.
+ * them (design/log.md, "An open row"), which is every shadow but a black one.
  */
 export const shining = (page: Page) =>
   page.evaluate(() =>

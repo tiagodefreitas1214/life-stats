@@ -1,3 +1,5 @@
+> **Archived on 29 December 2026** (step E.3), as it was. Nothing in it is open. Its links and paths are those of then.
+
 # What the Python server did, and where each part went
 
 Step 4.4a of Phase 4, written before `lifestats.py` and its tests are deleted in 4.4c (the last commit with them is

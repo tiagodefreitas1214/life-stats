@@ -1,5 +1,5 @@
-// The links worth reading first (docs/specs/design.md, "How your metrics move together"): of all the metrics or of one,
-// split by direction, each a short sentence with how strong it is. A press explains it.
+// The links worth reading first (docs/specs/design/stats-patterns.md, "How your metrics move together"): of all the
+// metrics or of one, split by direction, each a short sentence with how strong it is. A press explains it.
 import { CatDot } from '../components/CatDot';
 import { Named } from '../components/Named';
 import { metricVars } from '../data';

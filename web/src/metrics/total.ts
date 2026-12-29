@@ -1,8 +1,9 @@
-// A calendar month, or anything as long, judged by its total (ADR 0022; docs/specs/design.md, "A period that is over,
-// in Stats"), with no DOM: what the range reached against what its goal asks over the whole weeks, months or days that
-// fit in it, however it was spread. Two dates picked by hand add up every day in them, and their goal is worked out for
-// that many days (ADR 0024; design.md, "Two picked dates"). It is Stats' own view. It reads the judgements of goals.ts
-// and changes none of them: each day and each week is still judged alone, and streaks and records read only that.
+// A calendar month, or anything as long, judged by its total (ADR 0022; docs/specs/design/judging.md, "A period that is
+// over, in Stats"), with no DOM: what the range reached against what its goal asks over the whole weeks, months or days
+// that fit in it, however it was spread. Two dates picked by hand add up every day in them, and their goal is worked
+// out for that many days (ADR 0024; design/judging.md, "Two picked dates"). It is Stats' own view. It reads the
+// judgements of goals.ts and changes none of them: each day and each week is still judged alone, and streaks and
+// records read only that.
 //
 // Two rules keep it fair to whoever meets every period of the goal: a range whose periods were all met is met,
 // whatever the sum says, and one with no finished period missed is never below its goal, only not judged yet.

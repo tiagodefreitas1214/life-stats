@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-25
 - **Extends** [0015](0015-goals-defaults-and-schema-version-2.md): how a goal's own period is judged doesn't change.
-- The design is "A period that is over, in Stats" in [`docs/specs/design.md`](../specs/design.md).
+- The design is "A period that is over, in Stats" in
+  [`docs/specs/design/judging.md`](../specs/design/judging.md).
 
 ## Context
 

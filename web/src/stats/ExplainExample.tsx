@@ -1,6 +1,6 @@
-// The small made-up example of each kind of drawing (docs/specs/design.md, "How to read a chart"), with the page's own
-// colours, so it is right in every look. It shows only what its sentences name. A screen reader has the sentences: all of
-// it is hidden from it. The numbers are these, written here: never the user's.
+// The small made-up example of each kind of drawing (docs/specs/design/stats.md, "How to read a chart"), with the
+// page's own colours, so it is right in every look. It shows only what its sentences name. A screen reader has the
+// sentences: all of it is hidden from it. The numbers are these, written here: never the user's.
 import type { CSSProperties, ReactNode } from 'react';
 import { Dot } from '../charts/DayCalendar';
 import { Water } from '../charts/Water';

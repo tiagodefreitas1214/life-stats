@@ -3,6 +3,8 @@
 `TimelineView.tsx` has the events by month, newest first, the search behind its button and one row of tags. The rules of what may
 be saved, found and grouped are in `events.ts`.
 
+**How it looks and behaves:** `docs/specs/design.md` and `docs/specs/design/timeline.md`.
+
 - **There is one form, new or edit** (`EventForm.tsx`): a panel beside the events from 1000 px wide, else a sheet. It is kept while
   another section is open or the window changes size, and what is typed in it is known to `unsaved.ts`, so leaving asks first.
 - **All that can be done with an event is in its "⋯"** (`EventCard.tsx`). A delete is done at once with Undo (`change.ts`): the row

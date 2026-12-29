@@ -1,7 +1,7 @@
 // The day open on the Log tab: what was answered and is still being written, and the row that is open with what it holds
-// and nobody has kept yet (design.md, "Saving with Done"). No DOM: LogView draws this, and the shell saves it before
-// switching tabs or leaving (App.tsx). What needs the page (asking a question, animating a change of day, the messages
-// with "Recover" and Undo) comes through setDayUi.
+// and nobody has kept yet (design/log.md, "Saving with Done"). No DOM: LogView draws this, and the shell saves it
+// before switching tabs or leaving (App.tsx). What needs the page (asking a question, animating a change of day, the
+// messages with "Recover" and Undo) comes through setDayUi.
 //
 // Two things, never mixed:
 // - The writes: an answer given with one press, a row's Done, a +1, a Clear. Each is written at once, in the order they

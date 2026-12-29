@@ -1,3 +1,6 @@
+> **Archived on 29 December 2026** (step E.3), as it was. The user has checked all of it since. The rules that still hold are in `docs/specs/`, and what waits for 0.7.0
+> in `docs/plans/before-0.7.0.md`. Its links and paths are those of then.
+
 # Redesign
 
 **Status:** session 1 of 3 is built and checked by hand (24 and 25 December 2026). Session 2 is built (25 and

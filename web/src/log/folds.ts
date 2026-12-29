@@ -1,6 +1,6 @@
-// When a category of today's Log folds by itself (design.md, "What folds a category"), with no DOM: once nothing in it
-// is left to answer. A metric waits for an answer when it is required, or optional with nothing to show without one; an
-// optional yes or no, or a +1 that starts at 0, never holds its category open.
+// When a category of today's Log folds by itself (design/log.md, "What folds a category"), with no DOM: once nothing in
+// it is left to answer. A metric waits for an answer when it is required, or optional with nothing to show without one;
+// an optional yes or no, or a +1 that starts at 0, never holds its category open.
 import type { MetricVersionRow } from '../model/types';
 import { isAnswered, shownOf, type Card, type Draft } from './model';
 

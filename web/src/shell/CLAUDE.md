@@ -1,5 +1,7 @@
 # shell/, App.tsx, main.tsx, nav.ts, motion.ts and press.ts: the frame
 
+**How it looks and behaves:** `docs/specs/design.md` ("Navigation and layout", "Movement") and `docs/specs/design/welcome.md`.
+
 ## Starting
 
 - **`main.tsx` is the only module that does something when it is imported:** it opens the database, puts the saved settings on the

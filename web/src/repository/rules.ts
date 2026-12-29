@@ -1,5 +1,5 @@
 // What a repository accepts, with the messages the page shows, in one place for the fake and LocalRepository (the
-// old server's rules, ported in step 4.2: docs/plans/server-checklist.md). contract.test.ts holds both to them. A
+// old server's rules, ported in step 4.2: docs/archive/server-checklist.md). contract.test.ts holds both to them. A
 // metric is named by its name in a message: its id is a UUID the user never sees. A value's own checks are in
 // save.ts, against the version it is stored under.
 import { versionOn, type MetricDef } from '../metrics/defs';

@@ -1,7 +1,7 @@
-// An amount on its Stats card (docs/specs/design.md, "Amounts that add up"): a capsule for each day, week or month, and
-// over a month or a year "So far", the total growing, each in a box of its own so the two are never mistaken for one.
-// The words are the page's own text round the pictures, so they keep their size however narrow the card is. Beside a
-// taller card the pictures grow into the room there is.
+// An amount on its Stats card (docs/specs/design/charts.md, "Amounts that add up"): a capsule for each day, week or
+// month, and over a month or a year "So far", the total growing, each in a box of its own so the two are never mistaken
+// for one. The words are the page's own text round the pictures, so they keep their size however narrow the card is.
+// Beside a taller card the pictures grow into the room there is.
 import { memo, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n';
 import type { AxisWord } from '../stats/amountWords';

@@ -1,5 +1,5 @@
 // How a rating or an amount is answered on the Log: the automatic way by the number of values, the ways its maker can
-// choose from, and a stored choice that doesn't fit the version it is drawn with (design.md, "In the creator").
+// choose from, and a stored choice that doesn't fit the version it is drawn with (design/log.md, "The bar").
 import { describe, expect, test } from 'vitest';
 import { makeRows } from '../model/rows';
 import type { LogControl, MetricVersionRow } from '../model/types';

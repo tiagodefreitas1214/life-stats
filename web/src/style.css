@@ -6583,7 +6583,7 @@ input.text.ed-num {
   height: calc(18px * var(--text-scale));
   color: var(--cat, var(--quiet));
 }
-/* The main button of a dialog has no light of its own, and in dark a quieter colour (design.md, "An open row"). */
+/* The main button of a dialog has no light of its own, and in dark a quieter colour (design/log.md, "An open row"). */
 :is(dialog, .sheet) .btn-main {
   background: var(--press);
   box-shadow: var(--press-shadow);

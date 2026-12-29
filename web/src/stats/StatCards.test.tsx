@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The cards of Stats: each one's front follows the range, a press turns it to the records and it stays turned, "All"
 // widens it with every record and one year of them, "Chart it" sends it to the main chart, and the archived ones and the
-// Logging card come last (docs/specs/design.md, "The card that turns").
+// Logging card come last (docs/specs/design/stats-cards.md, "The card that turns").
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { dataStartDay, DEFS, putMetric, setLog } from '../data';

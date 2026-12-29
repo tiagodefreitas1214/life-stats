@@ -1,7 +1,8 @@
-// A year of a yes or no, or of the days fully logged, on its card (docs/specs/design.md, "A year"): twelve circles, one
-// a month, with its number of days inside, filled by its share of the days that count. "None at all" says its slips, in
-// amber, and is empty without one. A month to come, and one with nothing logged, is a faint empty circle with no number.
-// Beside a taller card they are three rows of four in place of two of six, whenever that makes them larger.
+// A year of a yes or no, or of the days fully logged, on its card (docs/specs/design/charts.md, "A year"): twelve
+// circles, one a month, with its number of days inside, filled by its share of the days that count. "None at all" says
+// its slips, in amber, and is empty without one. A month to come, and one with nothing logged, is a faint empty circle
+// with no number. Beside a taller card they are three rows of four in place of two of six, whenever that makes them
+// larger.
 import { useState, type CSSProperties } from 'react';
 import { glassPath } from '../components/glass';
 import type { PlacedDot } from '../stats/dots';

@@ -1,5 +1,5 @@
-// How strong a mark of Stats is drawn, with no DOM (docs/specs/design.md, "One colour, stronger with more"): one hue
-// from pale to strong, 0 to 1. With a goal or a limit there is a clear step at it, so nobody has to look twice.
+// How strong a mark of Stats is drawn, with no DOM (docs/specs/design/charts.md, "One colour, stronger with more"): one
+// hue from pale to strong, 0 to 1. With a goal or a limit there is a clear step at it, so nobody has to look twice.
 
 /** The app's own numbers: where the pale part ends, where the strong part starts, and where the middle tone is. */
 export const TONE = { pale: 0.2, strong: 0.62, middle: 0.55 } as const;

@@ -4,6 +4,8 @@
 and the sheets and questions. How a metric works is in `docs/specs/metric-creator.md`: read there the section of what you
 change ("Goals", "When nothing is logged", "Changing a metric", "Checks before saving"), not all of it.
 
+**How it looks and behaves:** `docs/specs/design.md` and `docs/specs/design/creator.md`.
+
 ## One form
 
 - **The creator and the card that edits share the form and its screens** (`form.ts`, `useMetricForm.ts`, `made.ts`), so a field

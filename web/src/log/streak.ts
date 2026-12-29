@@ -1,4 +1,4 @@
-// The streak at the top of the Log (design.md, "The streak"): the days on which something was logged that same day
+// The streak at the top of the Log (design/log.md, "The streak"): the days on which something was logged that same day
 // (ADR 0021), however little. Filling in the past counts for no day. A day with every metric paused, a trip or an
 // illness, neither adds nor breaks. Today never breaks it: it can still be logged. No DOM.
 import { addDays, periodOf } from '../metrics/calendar';

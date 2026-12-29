@@ -1,4 +1,4 @@
-// An open row keeps its top where it was (design.md, "An open row"). Its ring, its name and its button stand in the
+// An open row keeps its top where it was (design/log.md, "An open row"). Its ring, its name and its button stand in the
 // middle of a line as tall as the tallest of them, and as the row opens "Close" takes another room, so the words can need
 // one more line of text and everything in it would move. Where they stood is read just before the row changes.
 import { Component, type RefObject } from 'react';

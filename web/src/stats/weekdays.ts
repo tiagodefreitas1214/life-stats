@@ -1,7 +1,7 @@
-// By weekday (docs/specs/design.md), with no DOM: on each day of the week, how often a metric's "it" happened and its
-// usual amount, how much a weekday differs from any other day, and how sure that is. What "it" is depends on the
-// metric, one rule for its seven days, worked out over the whole range, and the sentence says it. None of this judges a
-// goal: it counts the days logged, by today's rule.
+// By weekday (docs/specs/design/stats-patterns.md), with no DOM: on each day of the week, how often a metric's "it"
+// happened and its usual amount, how much a weekday differs from any other day, and how sure that is. What "it" is
+// depends on the metric, one rule for its seven days, worked out over the whole range, and the sentence says it. None
+// of this judges a goal: it counts the days logged, by today's rule.
 import { groupedDefs, isArchived, today, type CategoryWithSlot } from '../data';
 import { t } from '../i18n';
 import { goalOn, noneLevelOn, versionOn, type MetricDef } from '../metrics/defs';
@@ -31,7 +31,7 @@ export const WEEKDAY = {
   listed: 5,
 } as const;
 
-/** What counts as "it" on a day (design.md, "By weekday"). */
+/** What counts as "it" on a day (design/stats-patterns.md, "By weekday"). */
 export type Counts = 'goal' | 'yes' | 'without' | 'level' | 'average' | 'some';
 
 /** The days of one weekday, or of all of them. */

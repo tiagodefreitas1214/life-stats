@@ -1,6 +1,6 @@
-// Three drawings of one pair (docs/specs/design.md, "How your metrics move together"): the average of each group of
-// days, a dot for each day, or both metrics over time, each on its own scale. One sentence says how to read the one that
-// is shown. What they draw is worked out in groups.ts and charts/pairPlan.ts.
+// Three drawings of one pair (docs/specs/design/stats-patterns.md, "How your metrics move together"): the average of
+// each group of days, a dot for each day, or both metrics over time, each on its own scale. One sentence says how to
+// read the one that is shown. What they draw is worked out in groups.ts and charts/pairPlan.ts.
 import { useMemo, type ReactNode } from 'react';
 import { LineChart } from '../charts/LineChart';
 import type { LineInput, PlanInput } from '../charts/linePlan';

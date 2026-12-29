@@ -1,7 +1,7 @@
-// The main chart of what adds up, planned with no DOM (docs/specs/design.md, "Amounts that add up"): the capsules on an
-// axis from zero, and for a month or a year "So far" over them, on the same days; the goal's line and the ideal's, with
-// their words at the right end; under the capsules, their days and what each week comes to. AmountChart.tsx draws it at
-// its real pixel width, so its text is never scaled.
+// The main chart of what adds up, planned with no DOM (docs/specs/design/charts.md, "Amounts that add up"): the
+// capsules on an axis from zero, and for a month or a year "So far" over them, on the same days; the goal's line and
+// the ideal's, with their words at the right end; under the capsules, their days and what each week comes to.
+// AmountChart.tsx draws it at its real pixel width, so its text is never scaled.
 import type { AxisWord } from '../stats/amountWords';
 import type { Amounts, Capsule, SoFar } from '../stats/amounts';
 import type { Stretch } from '../stats/calendar';

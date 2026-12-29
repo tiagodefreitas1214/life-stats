@@ -1,6 +1,7 @@
-// A card with two sides (docs/specs/design.md, "The card that turns"): its front, and behind it the records, drawn only
-// when they are asked for. A press anywhere turns it, and it stays turned until the next one, so several can be read at
-// once; Esc turns it back. A new press redirects a turn that is still going: the movement is one transition.
+// A card with two sides (docs/specs/design/stats-cards.md, "The card that turns"): its front, and behind it the
+// records, drawn only when they are asked for. A press anywhere turns it, and it stays turned until the next one, so
+// several can be read at once; Esc turns it back. A new press redirects a turn that is still going: the movement is one
+// transition.
 import {
   useEffect,
   useRef,

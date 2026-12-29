@@ -1,7 +1,7 @@
-// The drawing of a pair, planned with no DOM (docs/specs/design.md, "How your metrics move together"): the second metric
-// up the height, over the first one's answers as columns, or along its numbers as a line of a few groups with the middle
-// half of their days as a band; or one dot for each day, packed side by side, so no day hides another. PairChart.tsx
-// turns the plan into SVG.
+// The drawing of a pair, planned with no DOM (docs/specs/design/stats-patterns.md, "How your metrics move together"):
+// the second metric up the height, over the first one's answers as columns, or along its numbers as a line of a few
+// groups with the middle half of their days as a band; or one dot for each day, packed side by side, so no day hides
+// another. PairChart.tsx turns the plan into SVG.
 import { answerAt, FEW, type Group } from '../correlations/groups';
 import { widthOf } from './linePlan';
 import { niceStep, scaleOf, smooth, ticksOf, type Point } from './scale';

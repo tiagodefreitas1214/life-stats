@@ -21,7 +21,7 @@ second, so the steps after them wait less for GitHub.
 - [x] **E.1** Measure (#354)
 - [x] **E.4** The checks, on GitHub and on the PC (#355)
 - [x] **E.2** The map and the guides (#356)
-- [ ] **E.3** The documents (#357)
+- [x] **E.3** The documents (#357)
 - [ ] **E.5** The styles by screen (#358)
 - [ ] **E.6** Measure again (#359)
 
@@ -144,3 +144,58 @@ New in E.2, and not in the old file: which spec to run for what (guide of `web/e
 `.claude/settings.json`. Tried on made-up folders on 29 Dec 2026, its rules stop Read, Edit, Write, Grep, Glob, and the file commands of both
 shells (`cat`, `head`, `ls`, `>`, `Get-Content`, `Set-Content`…), in capitals or not. They don't stop `node -e` opening the file itself, nor
 `grep -r` from the root. A rule for `web/dist` also stopped `sha256sum` and `Get-FileHash` there, so there is none.
+
+## What moved in E.3
+
+The old files are `git show a1b0660:docs/specs/design.md` and `git show a1b0660:docs/plans/redesign.md`. The paragraphs were moved as they were,
+by line, and not written again. Where a later decision changed an earlier one, the later one stays, checked in the code when in doubt.
+
+| In the old `design.md` | Now |
+| --- | --- |
+| How to work, the look, what a ring says, every number belongs to the user, menus, the calendar, the app's own questions, the parts, movement, icons | `docs/specs/design.md` |
+| How a ring is worked out: each kind of goal, days, limits, the first period | `design/ring.md` |
+| A period that is over, two picked dates | `design/judging.md` |
+| Answering on the Log, an open row, "Done", "+1", yes or no, the streak, the bar, from the ring to Stats, metrics without a goal | `design/log.md` |
+| The first days of a new user | `design/welcome.md` |
+| The main chart, the range, two dates, the "i" | `design/stats.md` |
+| Amounts, the goal on the chart, one colour, yes or no, levels, a year, reading with the mouse | `design/charts.md` |
+| The cards follow the range, the card that turns | `design/stats-cards.md` |
+| Months at a glance, By weekday, How your metrics move together | `design/stats-patterns.md` |
+| Timeline; Settings | `design/timeline.md`; `design/settings.md` |
+| The creator, the card that edits, History, deleting and pausing | `design/creator.md` |
+| The app before the Redesign, what was deleted and moved, what the code needed, the conflicts between sources, how the design got here, the sources, the answered questions | `docs/archive/design-history.md` |
+| The questions still open | "Still open" at the end of `design/log.md`, `stats-cards.md` and `timeline.md`; "Still to try" in `design.md` |
+
+| In the old `redesign.md` | Now |
+| --- | --- |
+| All of it, word for word | `docs/archive/redesign.md`: the steps, the safety lists, the risks, the lists to check by hand, the speed before and after |
+| "Decided on the way", 65 blocks: what still rules a screen | The file of that screen in `docs/specs/design/`, mostly under "Its finer points" |
+| "Decided on the way": what is only about the code | Not copied: it stands in the comment of its module or in its folder's guide |
+| "The app's own numbers", 'Where "So far" has no line' | `docs/specs/app-numbers.md` |
+| "To look at again before 0.7.0" | `docs/plans/before-0.7.0.md`, with what else waits for that version (ADR 0009, 0012, 0014, 0015) |
+
+`cleanup.md` and `server-checklist.md` went from `docs/plans/` to `docs/archive/` as they were: nothing in them was open. 77 files of the page had comments
+that named a section of `design.md`; each names the file it is in now, and `web/src/docs.test.ts` holds every link and every named section.
+
+**Rules that a later one had replaced.** A reader who had written none of it found these pairs still side by side. In each, the app
+the user checked follows the later one, so the earlier one went from the new files (it is in the archive):
+
+| Said before | What the app does, and the files say now |
+| --- | --- |
+| Everything is saved without a "Save" button | One press on a tick, a word, a level or "+1" is stored at once; what is moved or typed waits for "Done" |
+| Nothing ever opens over a menu or a dialog | The calendar and a question may |
+| Grey means that the period is over, red that you can still do something | So on the Log. In Stats a range that is over can be amber or red |
+| A passed limit stays "In progress" while its period runs | Only an average does: a total or a number of days is missed at once |
+| 3, 6 and 12 months and All start with the metric | 12 months became the calendar year, which starts in January, as All does inside one |
+| The average is of 7 days, 4 weeks or 3 months | 7 days by day; by week or month, each one's own |
+| A choice of Week, Month, Year or All; the date picks one | Seven ranges; the date opens From and To |
+| A phone's card has "So far" if both read well | A phone's card has the capsules alone |
+| A "no" is a small dot in every range | On the card of a week it is a grey ring |
+| The second colour marks the ideal alone | Also a pair that moves the opposite way |
+| Lines between rows of 1 px; a bar of 16 px in a touch area of 44; "7:45" outside the rows | 1.5 px; 14 px in 48; "7 h 45" everywhere but on an axis and in the box typed in |
+
+**One was left for the user, and nothing was changed:** `design.md` says that the smallest text is 12 px, and the app has 11 or 11.5 px in
+twelve places. It is under "What later phases bring", as still open.
+
+**What left without a new place, and why:** the sentences that said "not copied here" of a picture; the rules that a later step had already changed
+(they are in the archive); and headings with nothing under them. Nothing that still holds.

@@ -1,6 +1,6 @@
-// Reading a card with the mouse (docs/specs/design.md, "Reading a chart with the mouse"): what a card's drawing says of
-// the day, week or month under the pointer. A finger has it on the main chart, where the keys and a screen reader read
-// too: a tap on a card turns it. The whole card is one button, so it is the card that hears the mouse.
+// Reading a card with the mouse (docs/specs/design/charts.md, "Reading a chart with the mouse"): what a card's drawing
+// says of the day, week or month under the pointer. A finger has it on the main chart, where the keys and a screen
+// reader read too: a tap on a card turns it. The whole card is one button, so it is the card that hears the mouse.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GoalHow } from '../stats/GoalHow';
 import type { CardWords } from '../stats/label';

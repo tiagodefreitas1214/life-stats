@@ -1,7 +1,7 @@
-// Reading a chart, one place at a time (docs/specs/design.md, "Reading a day"): the mouse, a finger or the arrow keys
-// choose a place, and a label beside it says what it is. The place never jumps: it is always the nearest one, and the
-// label never covers its mark nor leaves the card. A press holds it still, so the button in the label can be reached;
-// another press on the chart moves it, and Escape or a press outside lets it go.
+// Reading a chart, one place at a time (docs/specs/design/stats.md, "Reading a day"): the mouse, a finger or the arrow
+// keys choose a place, and a label beside it says what it is. The place never jumps: it is always the nearest one, and
+// the label never covers its mark nor leaves the card. A press holds it still, so the button in the label can be
+// reached; another press on the chart moves it, and Escape or a press outside lets it go.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { placeLabel, type Spot } from './labelPlace';
 

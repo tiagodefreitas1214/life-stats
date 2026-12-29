@@ -1,5 +1,5 @@
-// The shape of a circle filled from its floor, like a glass (design.md, "Levels"): the path of what is inside, with no
-// DOM. The outline is its own circle, drawn by whoever uses it.
+// The shape of a circle filled from its floor, like a glass (design/charts.md, "Levels"): the path of what is inside,
+// with no DOM. The outline is its own circle, drawn by whoever uses it.
 
 const two = (n: number) => String(Math.round(n * 100) / 100);
 

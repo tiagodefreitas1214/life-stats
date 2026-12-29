@@ -1,5 +1,5 @@
-// Where the Log was when a ring opened Stats (design.md, "From the ring to Stats"): kept in the browser's own history
-// entry, so Back returns there, also after a reload. No DOM: App.tsx writes it and comes back to it.
+// Where the Log was when a ring opened Stats (design/log.md, "From the ring to Stats"): kept in the browser's own
+// history entry, so Back returns there, also after a reload. No DOM: App.tsx writes it and comes back to it.
 import type { Day } from '../model/types';
 
 export interface LogPlace {

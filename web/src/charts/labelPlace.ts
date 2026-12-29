@@ -1,5 +1,5 @@
-// Where the label of a card or of the main chart goes, with no DOM (docs/specs/design.md, "Reading a chart with the
-// mouse"): beside what is pointed at, never over it, and never out of the card.
+// Where the label of a card or of the main chart goes, with no DOM (docs/specs/design/charts.md, "Reading a chart with
+// the mouse"): beside what is pointed at, never over it, and never out of the card.
 export interface Spot {
   left: number;
   top: number;

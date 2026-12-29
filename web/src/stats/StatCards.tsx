@@ -1,5 +1,5 @@
-// Every metric in the range as a card, by category, the archived ones last (docs/specs/design.md, "The card that
-// turns"): its ring or its icon, its figure, the change against the period before, how its goal went and a small
+// Every metric in the range as a card, by category, the archived ones last (docs/specs/design/stats-cards.md, "The card
+// that turns"): its ring or its icon, its figure, the change against the period before, how its goal went and a small
 // drawing; behind it, its records. Then the Logging card: the days fully logged.
 import type { ReactNode } from 'react';
 import { Sparkline, type SparkWords } from '../charts/Sparkline';

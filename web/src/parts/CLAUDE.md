@@ -3,6 +3,8 @@
 One version of each part, with its styles in `parts.css`, loaded after the page's own. A screen never makes a button, a field, a
 menu, a sheet or a calendar of its own: it uses the part, or the part gets the new state.
 
+**How they look and behave:** `docs/specs/design.md`, "Parts and movement".
+
 ## Changing or adding a part
 
 - **A new part or state goes on the developers' page too** (`parts/page/`, at `/parts.html` under `npm run dev`;

@@ -1,5 +1,5 @@
-// From a ring on the Log to its metric in Stats, and back (design.md, "From the ring to Stats"), in a real browser: its
-// history, the place on the page and the focus.
+// From a ring on the Log to its metric in Stats, and back (design/log.md, "From the ring to Stats"), in a real browser:
+// its history, the place on the page and the focus.
 import type { Page } from '@playwright/test';
 import {
   choose,

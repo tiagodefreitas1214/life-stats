@@ -1,5 +1,5 @@
-// The last two parts of Stats, By weekday and How your metrics move together (docs/specs/design.md). They need many
-// days, so they keep a range of their own, whatever range is picked above: 3 months, 6 months or all.
+// The last two parts of Stats, By weekday and How your metrics move together (docs/specs/design/stats-patterns.md).
+// They need many days, so they keep a range of their own, whatever range is picked above: 3 months, 6 months or all.
 import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { CorrelationsPanel } from '../correlations/CorrelationsPanel';

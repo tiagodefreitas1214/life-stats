@@ -3,6 +3,8 @@
 No chart library. Each drawing is planned with no DOM (`linePlan.ts`, `amountPlan.ts`, `pairPlan.ts`, `capsulePlan.ts`, `columnPlan.ts`)
 from what `stats/` or `correlations/` worked out, and a component turns the plan into SVG.
 
+**How it looks and behaves:** `docs/specs/design.md` and `docs/specs/design/charts.md`, `docs/specs/design/stats.md`.
+
 - **Nothing here judges or adds up.** What a mark is worth, and how its goal went, comes in the plan's data.
 - **A card and the main chart draw amounts and levels from the same plan**, each in its own size. Change the plan and both follow.
 - **A chart is drawn at its real size** (`useSize.ts`), so its text is never scaled.
