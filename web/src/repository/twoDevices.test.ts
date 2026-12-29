@@ -76,6 +76,7 @@ const add =
   (day: string, amount: number): Work =>
   (repo, { goal }) =>
     repo.addGoalEntry(goal.id, { day, amount });
+const abandon: Work = (repo, { goal }) => repo.setYearGoalAbandoned(goal.id, true);
 const books = (target: number) => (repo: Repository) => make(repo, 'sum', { name: 'Read', target });
 const started = (target: number) => async (repo: Repository) =>
   (await repo.addGoalEntry((await books(target)(repo)).goal.id, { day: '2027-02-01', amount: 1 })).goal;
@@ -167,6 +168,46 @@ const CASES: Case[] = [
     events: ['2027-05-01'],
   },
   {
+    what: 'finished on one and abandoned on the other: it is reached',
+    goal: (repo) => make(repo, 'once', { name: 'Run a marathon' }),
+    one: (repo, { goal }) => repo.finishYearGoal(goal.id, { day: '2027-06-01', words: 'I ran a marathon' }),
+    other: abandon,
+    is: ['reached', '2027-06-01'],
+    events: ['2027-06-01'],
+  },
+  {
+    what: 'a sum reached on one and abandoned on the other: it is reached',
+    goal: started(3),
+    one: add('2027-05-01', 2),
+    other: abandon,
+    is: ['reached', '2027-05-01'],
+    events: ['2027-05-01'],
+  },
+  {
+    what: 'an average written in on one and abandoned on the other: it isn’t judged at its end',
+    goal: course,
+    one: add('2027-06-01', 9),
+    other: abandon,
+    on: '2027-07-05',
+    is: ['abandoned', TODAY],
+    events: [],
+  },
+  {
+    what: 'given more time on one, and what it lacked written late on the other',
+    goal: (repo) => make(repo, 'sum', { target: 2, last_day: TODAY }),
+    one: async (repo, { goal }) => {
+      fakeToday('2027-06-20');
+      await repo.giveMoreTime(goal.id, '2027-12-31');
+    },
+    other: async (repo, { goal }) => {
+      fakeToday('2027-06-21');
+      await repo.addGoalEntry(goal.id, { day: '2027-06-10', amount: 2 });
+    },
+    on: '2027-06-22',
+    is: ['reached', '2027-06-10'],
+    events: ['2027-06-10'],
+  },
+  {
     what: 'an average whose term ends before they meet: judged with the entries of both',
     goal: course,
     one: add('2027-06-01', 7),
@@ -229,4 +270,30 @@ describe('two devices', () => {
         expect(await checkModel(met)).toEqual([]);
       }
     });
+
+  test('deleted on one while the other wrote in it: its event is left as it is, until the goal is restored', async () => {
+    const { repo, db } = await localRepository();
+    const goal = (await repo.addGoalEntry((await books(2)(repo)).goal.id, { day: '2027-05-01', amount: 2 })).goal;
+    const base = await rowsOf(db);
+    const after = async (hour: number, work: (repo: Repository) => Promise<unknown>) => {
+      fakeToday(TODAY, hour);
+      const device = await databaseOf(base);
+      await work(await openLocal(device));
+      return rowsOf(device);
+    };
+    const devices = [
+      await after(13, (r) => r.deleteYearGoal(goal.goal.id)),
+      await after(14, (r) => r.addGoalEntry(goal.goal.id, { day: '2027-04-01', amount: 2 })),
+    ];
+    // The one that deleted it knows nothing of the entry: its own event is still on 1 May.
+    const only = together(base, devices);
+    only.set('events', together(base, [devices[0]!]).get('events')!);
+    const met = await databaseOf(only);
+    const opened = await openLocal(met);
+    const days = async () => (await opened.listEvents()).map((e) => e.day);
+    expect(await days()).toEqual(['2027-05-01']);
+    await opened.restoreYearGoal(goal.goal.id);
+    expect(await days()).toEqual(['2027-04-01']);
+    expect(await checkModel(met)).toEqual([]);
+  });
 });

@@ -171,9 +171,11 @@ These answers were worked out apart from the app. They are tests:
 - **More time,** out of time: a new last day, from today on. What was done stays, and the pace is worked out from the first day to the new
   last one.
 - **Do it again,** out of time or reached: a new goal with the same definition, a new term and nothing done. The old one doesn't change.
-  A value starts from the last one written, if that is short of the number; if not, the user gives a start and a number.
+  A value starts from the last one written, if that is short of the number; if not, the user gives a start and a number. With nothing
+  written, it starts where it did. The number can be another one. A checklist's items are copied, not ticked. With no last day, it has
+  no reminders.
 - **Abandon,** active or out of time; and **take it up again.** Taken up when its last day is already over, it is judged at that moment:
-  it is reached, on its last day, or it is out of time. The page can know which before saving.
+  it is reached, on its last day, or it is out of time. The page can know which before saving. The reminders it missed don't wait.
 - **Delete,** only abandoned or reached. One question, without typing the name, because abandoning already was a step before. It can be
   restored for 7 days, and then it is erased for good with its entries, items and History (`erase.ts`, as a metric). Its event on the
   Timeline stays, and loses the link. Goals are never archived.
