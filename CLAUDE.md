@@ -39,7 +39,8 @@ Until then the goal is the best final product, not keeping today's app working.
   version numbers in the plan are milestones.
 - **Choose the design that will still be right in a month** over a temporary bridge. If a step needs a
   temporary bridge, it needs the user's OK first.
-- **Speed:** run locally only the suites the change touches (CI runs everything); merge with
+- **Speed:** before a push run `npm run check:quick`, and when a step changes a screen also that screen's
+  end-to-end test (`npm run e2e -- e2e/<screen>.spec.ts`); CI runs everything. Merge with
   `gh pr merge --auto --squash --delete-branch` and start the next step from `main` once it merged.
 - What does not change: protected `main`, one step = one issue = one PR, green CI, tests, ADRs, English, and the
   hard rules above.
@@ -50,6 +51,8 @@ Until then the goal is the best final product, not keeping today's app working.
 cd web; npm ci                     # once per clone and after package-lock.json changes: the page's pinned tools
 npm run dev                        # the page with live reload on :5173, on its own database in the browser (the demo)
 npm run build                      # web/dist/, the built page
+npm run check:quick                # before each push: types, and lint, formatting and the tests of what differs from
+                                   # origin/main (test/check-quick.mjs); only failures and totals are printed
 npm run check                      # types, lint, formatting, unit tests (Vitest) and build, as in CI
 npm run e2e                        # build, then end-to-end tests (Playwright) on `vite preview` (port 8790), each on
                                    # a new database filled with the demo (fixtures.ts opens ?demo-days=150 first;
