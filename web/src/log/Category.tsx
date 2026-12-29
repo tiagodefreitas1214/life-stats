@@ -70,6 +70,7 @@ export function Category({ cat, count: { done, total }, folded, onFold, children
           className="catfold"
           aria-expanded={!folded}
           aria-label={total ? t('log.answered', { name: cat.label, done, total }) : cat.label}
+          data-user-text={(!total && cat.own) || undefined}
           title={t(folded ? 'log.unfold' : 'log.fold')}
           onClick={() => onFold(!folded)}
         >
