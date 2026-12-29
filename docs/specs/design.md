@@ -127,7 +127,7 @@ Each category keeps its colour, as today, in shades drawn again for the new look
 
 - **They were measured:** 3.9:1 or more on the page, the card and the control in light, and 6:1 or more in dark. The rule asks for 3:1.
 - **They don’t change with the palette,** so a category is always the same colour. They were checked beside the four palettes.
-- **The names stay,** so nothing stored changes: only the shades in `style.css`.
+- **The names stay,** so nothing stored changes: only the shades in `styles/tokens.css`.
 - **A metric with a colour of its own** shows it in the same place, its icon.
 - **Colour is never the only sign:** the name is always beside it.
 

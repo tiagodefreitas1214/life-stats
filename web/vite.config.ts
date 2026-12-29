@@ -30,8 +30,8 @@ export default defineConfig({
     testTimeout: 60_000,
     // After each test, the real clock again and a component test's drawing taken away.
     setupFiles: ['src/testing/setup.ts'],
-    // Vitest empties style sheets it isn't told to process; style.test.ts reads the text (?raw) of these.
-    css: { include: [/(style|parts)\.css/] },
+    // Vitest empties style sheets it isn't told to process; testing/styles.ts reads the text (?raw) of these.
+    css: { include: [/(style|parts)\.css/, /src\/styles\//] },
     include: ['src/**/*.test.{ts,tsx}'],
     // Each test file loads its own modules, so nothing one file leaves behind reaches the next, however the files are
     // spread over workers. Sharing them is faster, and made dozens of tests fail together with one or two workers.

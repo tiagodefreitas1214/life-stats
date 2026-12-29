@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 
-/** Quick at first, soft at the end, as `--ease` in style.css. */
+/** Quick at first, soft at the end, as `--ease` in styles/tokens.css. */
 const EASE = 'cubic-bezier(0.22, 0.8, 0.3, 1)';
 /** A section, a day, a screen, a step, a row. */
 export const SLIDE_MS = 220;

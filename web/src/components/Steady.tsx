@@ -1,5 +1,5 @@
 // A number that changes while the user presses or drags, in a box that keeps one width (step 5.14): the widest texts
-// it can show are drawn unseen in the same grid cell, in its own font (`.steady` in style.css), so nothing beside it
+// it can show are drawn unseen in the same grid cell, in its own font (`.steady` in styles/log-rows.css), so nothing beside it
 // moves as it changes. Only the number shown is in the page's text and reaches a screen reader: the widest texts are
 // CSS-generated and hidden.
 import type { HTMLAttributes, ReactNode } from 'react';

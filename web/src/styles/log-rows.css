@@ -1,0 +1,779 @@
+/* ---------------------------------------------------------------- log: one card per category, one row per metric */
+.surface.rows,
+.surface.cat {
+  padding: 4px 16px;
+}
+#metrics {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+}
+.cats-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+/* Its line: the name, which opens the menu; the count beside it; and the rest of the line, up to the chevron, folds it.
+   Folded, the whole line opens it, but for the "⋯" of its menu. */
+.surface.cat {
+  gap: 0;
+  scroll-margin: calc(var(--bar-top) + 8px) 0 calc(var(--bar-bottom) + 12px);
+}
+.surface.cat .cathead {
+  position: relative;
+  gap: 0;
+  min-height: 48px;
+}
+.surface.cat h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: calc(16px * var(--text-scale));
+  overflow-wrap: anywhere;
+}
+.surface.cat .cathead > .namebtn {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 48px;
+}
+.surface.cat .cathead > .namebtn:is(:hover, [aria-expanded='true']) h2 {
+  text-decoration: underline;
+  text-decoration-color: var(--outline);
+  text-underline-offset: 3px;
+}
+.surface.cat .cathead + .rows {
+  border-top: var(--row-line);
+}
+.catfold {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  align-self: stretch;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--quiet);
+  text-align: left;
+  cursor: pointer;
+}
+.catfold:focus-visible {
+  outline-offset: -3px;
+}
+/* A pressed button shrinks, and one that shrinks would hold what covers its line: the press would end outside it. */
+.cathead .catfold:active {
+  scale: none;
+}
+.is-folded .catfold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.catfold > .ui-icon {
+  width: calc(20px * var(--text-scale));
+  height: calc(20px * var(--text-scale));
+  margin-left: auto;
+}
+.catcount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(14px * var(--text-scale));
+}
+.catcount.is-done {
+  color: var(--met);
+  font-weight: 600;
+}
+.newmetric {
+  align-self: stretch;
+}
+.logfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+@media (max-width: 640px) {
+  .logfoot .savestate {
+    flex: 1 0 100%;
+  }
+  .logfoot .spacer {
+    display: none;
+  }
+  .logfoot {
+    justify-content: space-between;
+  }
+  .logfoot .btn {
+    padding-inline: 0;
+  }
+}
+/* A save that failed stays in view, over the rows, at the bottom of the window. */
+.savefail {
+  position: sticky;
+  bottom: calc(12px + var(--bar-bottom));
+  z-index: 15;
+}
+.savefail .message {
+  box-shadow: var(--shadow-raised);
+}
+/* The place, the name with its line, and what answers it; what opens takes a line of its own, across the row. */
+.metric {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(60%);
+  grid-template-areas: 'place words answer' '. help help' 'panel panel panel' '. more more';
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 0;
+  /* An opened row stays clear of the bar, wherever that is. */
+  scroll-margin: calc(var(--bar-top) + 8px) 0 calc(var(--bar-bottom) + 12px);
+}
+.rows > * + * {
+  border-top: var(--row-line);
+}
+.metric .place {
+  grid-area: place;
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round);
+  background: none;
+  color: inherit;
+}
+/* Pressed, it opens the metric in Stats: a soft glow of its category's colour around it says it can be. */
+.metric button.place {
+  cursor: pointer;
+}
+.metric button.place:is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--cat) 14%, transparent);
+}
+.metric .words {
+  position: relative;
+  grid-area: words;
+  min-width: 0;
+}
+/* What answers a row, and what is under it, is above what the name can be pressed on: it is always pressed itself. */
+.metric > :not(.words) {
+  position: relative;
+  z-index: 1;
+}
+.metric .answer {
+  grid-area: answer;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+/* What opens is a box sunk into the category's card, under a top that stays as it was. It reaches out a little to the
+   sides, and what is pressed in it stands out of it. */
+.metric-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 10px -6px 2px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--sunk);
+  box-shadow: var(--sunk-shadow);
+}
+.metric-panel p {
+  margin: 0;
+}
+.metric .question {
+  min-width: 0;
+  margin: 2px 0 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  line-height: calc(20px * var(--text-scale));
+  overflow-wrap: anywhere;
+}
+/* What ends an open number: Done, as wide as there is room, and beside it, once something is stored, Clear, outlined. */
+.row-ends {
+  display: flex;
+  gap: 10px;
+}
+.row-ends .row-done {
+  flex: 1;
+}
+.metric .btn.clear {
+  min-height: 48px;
+  padding-inline: 18px;
+  box-shadow: inset 0 0 0 1px var(--outline);
+  color: var(--text);
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+}
+/* How a yes or no is answered, once, under the first one. */
+.metric-help {
+  grid-area: help;
+  margin: 6px 0 0;
+  text-wrap: pretty;
+}
+.metric-more {
+  grid-area: more;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.metric-more .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* The name opens the menu. What can be pressed is taller than the word: the name with its line, however tall they are,
+   and the row's own space above and below. The menu opens under them. */
+.namebtn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 500;
+  line-height: 1.34;
+}
+button.namebtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.namebtn .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.namebtn .importantmark {
+  margin-left: 0;
+}
+.words button.namebtn::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+button.namebtn:is(:hover, [aria-expanded='true']) .name {
+  text-decoration: underline;
+  text-decoration-color: var(--outline);
+  text-underline-offset: 3px;
+}
+button.namebtn:focus-visible {
+  border-radius: var(--radius-small);
+}
+/* The "⋯" that opens the same menu, for the mouse: it shows while its row or its category's line is pointed at, has the
+   focus or has its menu open, and always on an open row, whose name closes it. Its place is kept, so nothing moves as it
+   shows. A finger has the name. What can be pressed is 44 px wide, and what is drawn a little less. */
+.dots {
+  display: none;
+}
+.dots .menu-dots {
+  background: none;
+  color: var(--main);
+}
+.dots .menu-dots .ui-icon {
+  position: relative;
+}
+.dots .menu-dots::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: var(--round);
+  background: var(--main-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dots {
+    display: flex;
+    opacity: 0;
+    transition: opacity 0.12s var(--ease);
+  }
+  :is(.metric, .cathead):is(:hover, :focus-within, .is-open) > .dots,
+  .dots:has([aria-expanded='true']) {
+    opacity: 1;
+  }
+  .metric.has-menu {
+    grid-template-columns: auto minmax(0, 1fr) auto fit-content(60%);
+    grid-template-areas: 'place words dots answer' '. help help help' 'panel panel panel panel' '. more more more';
+  }
+  .metric > .dots {
+    grid-area: dots;
+    margin-inline: -4px;
+  }
+  /* In a window as narrow as a phone a row has no room to keep for it, and a place of its own on an open one would wrap
+     its name as it opens: it shows over the end of the words, while the top of the row is pointed at. */
+  @media (max-width: 640px) {
+    .metric.has-menu {
+      grid-template-columns: auto minmax(0, 1fr) fit-content(50%);
+      grid-template-areas: 'place words answer' '. help help' 'panel panel panel' '. more more';
+    }
+    .metric > .dots {
+      grid-area: words;
+      justify-self: end;
+      z-index: 1;
+      margin-inline: -9px;
+    }
+    .metric.is-open:not(:has(> :is(.place, .words, .dots, .answer):hover))
+      > .dots:not(:focus-within, :has(.menu-items)) {
+      opacity: 0;
+    }
+    .metric > .dots .menu-dots::before {
+      background: linear-gradient(var(--main-soft), var(--main-soft)), var(--card);
+    }
+  }
+  .cathead > .dots {
+    position: absolute;
+    right: 28px;
+    z-index: 1;
+  }
+  .catfold > .catcount {
+    margin-right: 44px;
+  }
+  .catfold:not(:has(.catcount)) {
+    min-width: 88px;
+  }
+}
+/* Whole, on as many lines as it needs; the state's word is never split. */
+.metric .line {
+  margin: 2px 0 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  line-height: calc(18px * var(--text-scale));
+  overflow-wrap: anywhere;
+}
+/* An open row's top, where it was while closed (KeepTop.tsx). */
+.metric[data-kept] {
+  & > .place {
+    align-self: start;
+    margin-top: var(--place-top);
+  }
+  & > .words {
+    align-self: start;
+    margin-top: var(--words-top);
+  }
+  & > .answer {
+    align-self: start;
+    margin-top: var(--answer-top);
+  }
+}
+/* Its numbers change under a finger while a number is open, and the box under them may not move: on a phone, where they
+   often need a second line, that room is kept. */
+@media (max-width: 640px) {
+  .metric.is-open:is([data-how='bar'], [data-how='typed'], [data-how='tap']) .line {
+    min-height: calc(36px * var(--text-scale));
+  }
+}
+.line-main .ui-icon {
+  width: calc(14px * var(--text-scale));
+  height: calc(14px * var(--text-scale));
+  vertical-align: -0.2em;
+}
+.line-state {
+  white-space: nowrap;
+}
+.line .line-state .ui-icon {
+  margin-right: 1px;
+  color: inherit;
+}
+
+/* What answers a row. The buttons of a few choices share a line and wrap where there is no room. */
+.picks,
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.answer .picks {
+  justify-content: flex-end;
+}
+.picks .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.btn-round {
+  padding-inline: 6px;
+}
+.btn-soft[aria-pressed='true'] {
+  background: var(--lit);
+  box-shadow: var(--lit-shadow);
+  color: var(--on-main);
+}
+/* What is pressed inside an open row stands out of its box, in light and in dark. */
+.metric-panel :is(.btn-soft, .btn-icon) {
+  background: var(--card);
+  box-shadow: var(--stands);
+}
+.metric-panel .btn-soft[aria-pressed='true'] {
+  background: var(--chosen);
+  box-shadow: var(--stands-chosen);
+  color: var(--text);
+}
+/* What a day with nothing logged shows: a default, or the last value. */
+.btn.is-default {
+  color: var(--quiet);
+  font-weight: 500;
+}
+/* A level no longer offered that this day was logged with; a rating logged on another range. */
+.btn.retired {
+  text-decoration: line-through;
+}
+.offscale {
+  align-self: center;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  text-decoration: underline dotted;
+}
+/* The usual values in equal parts, and a button for each value of a short rating. */
+.metric-panel :is(.quick, .picks:not(.tiles)) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(64px * var(--text-scale)), 1fr));
+  gap: 8px;
+}
+/* Four of them where three fit would leave one alone. */
+@media (max-width: 420px) {
+  [data-text-size='large'] .metric-panel .quick:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.metric-panel :is(.quick, .picks:not(.tiles)) .btn {
+  padding-inline: 4px;
+  border-radius: 14px;
+}
+/* The number of an open row, large. It is typed in place, in figures of one width, and ends where its unit starts, so
+   its digits grow away from it and nothing moves. `--room`: the letters of the widest it can be, which make it smaller
+   only where they wouldn't fit. */
+.bar-number,
+.figure {
+  container-type: inline-size;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+:is(.bar-number, .figure) input {
+  --size: min(var(--most), 78cqw / (var(--room) * 0.62));
+  flex: 0 0 auto;
+  width: calc(var(--room) * 0.62em + 14px);
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  text-align: right;
+}
+.bar-number input {
+  --most: calc(42px * var(--text-scale));
+  height: calc(48px * var(--text-scale));
+}
+/* With no unit beside it, in the middle. */
+.bar-number:not(.has-unit) input {
+  text-align: center;
+}
+/* Nothing to say yet: a dash in the middle. */
+.bar-number input.is-open-ended:placeholder-shown {
+  text-align: center;
+}
+.btn.row-done {
+  min-height: 48px;
+  font-size: calc(16px * var(--text-scale));
+}
+/* What a number asks, over it. */
+:is([data-how='bar'], [data-how='typed'], [data-how='tap']) .question {
+  text-align: center;
+}
+.bar-number .unit {
+  min-width: calc(56px * var(--text-scale));
+}
+.metric .bar-number .unit {
+  font-size: calc(18px * var(--text-scale));
+}
+.figure {
+  flex: 1;
+  align-items: center;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--open-outline);
+}
+[data-mode='dark'] .figure {
+  background: var(--page);
+}
+.figure input {
+  --most: calc(38px * var(--text-scale));
+  height: calc(64px * var(--text-scale));
+}
+.figure:not(.has-unit) input {
+  flex: 1;
+  text-align: center;
+}
+.figure.has-unit input {
+  --size: min(var(--most), 58cqw / (var(--room) * 0.62));
+}
+.metric .unit {
+  min-width: 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  overflow-wrap: anywhere;
+}
+.metric .figure .unit {
+  padding-right: 8px;
+  font-size: calc(16px * var(--text-scale));
+}
+:is(.figure, .bar-number) input::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+.bar-number input:hover {
+  background: color-mix(in srgb, var(--main) 8%, transparent);
+}
+:is(.figure:has(input:focus-visible), .bar-number input:focus-visible) {
+  outline: 2px solid var(--main);
+  outline-offset: 0;
+}
+.figure input:focus-visible {
+  outline: none; /* the whole field has it, the unit inside */
+}
+/* − and + at the ends, as large as a finger needs without looking. */
+.typed-row,
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bar-row {
+  align-items: flex-start;
+}
+:is(.typed-row, .bar-row) > .btn-icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+/* What − and + change the total of a +1 by, between them. */
+.typed-row > .by {
+  flex: 1;
+  min-width: 0;
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.bar-row .slide {
+  flex: 1;
+}
+/* How full the goal of a typed amount is: a slim bar in its state's colour. The row's own line says it in words. */
+.goes-bar {
+  position: relative;
+  flex: none;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--track);
+  /* Carved in, as the line of a bar is: the sunken box is almost the colour of what isn't filled yet. */
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28);
+}
+.goes-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--at) * 100%);
+  min-width: 10px;
+  border-radius: var(--round);
+  background: var(--state);
+}
+/* "Stay between": the zone in the middle third, as the ring's needle has it, and where the value is along it. */
+.goes-bar[data-zone] {
+  background: linear-gradient(
+    to right,
+    var(--track) calc(100% / 3),
+    color-mix(in srgb, var(--state) 45%, var(--track)) 0 calc(200% / 3),
+    var(--track) 0
+  );
+}
+.goes-bar[data-zone] i {
+  left: calc(var(--at) * (100% - 10px));
+  width: 10px;
+  background: var(--text);
+}
+
+/* On a phone the two words of a yes or no have a line of their own, so the name keeps its room. */
+@media (max-width: 640px) {
+  .metric[data-how='words']:has(> .answer > .picks) {
+    grid-template-areas: 'place words words' '. answer answer' 'more more more';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .metric[data-how='words'] > .answer:has(> .picks) {
+    justify-content: flex-start;
+    margin-top: 8px;
+  }
+  .metric[data-how='words'] > .answer > .picks {
+    justify-content: flex-start;
+  }
+  .surface.rows,
+  .surface.cat {
+    padding-inline: 12px;
+  }
+  /* The answer takes half of the row at most, so the longest one leaves the name room to be read. */
+  .metric {
+    grid-template-columns: auto minmax(0, 1fr) fit-content(50%);
+    column-gap: 10px;
+  }
+  .metric .btn-row {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+}
+/* A paused row (step 5.11a): its icon goes quiet and its words with it, never faded, so they stay readable. */
+.metric.is-paused {
+  --cat: var(--quiet);
+}
+.metric.is-paused .namebtn {
+  color: var(--quiet);
+}
+
+/* A number that changes while the user presses or drags keeps one width (components/Steady.tsx): the widest texts it
+   can show are drawn unseen in the same cell, in the same font, so the box is as wide as the widest of them and
+   nothing beside it moves. Each use says where the number sits in its box. */
+.steady {
+  display: inline-grid;
+  white-space: nowrap;
+}
+.steady > span,
+.steady::before,
+.steady::after {
+  grid-area: 1 / 1;
+}
+.steady::before {
+  content: attr(data-widest);
+  visibility: hidden;
+}
+.steady::after {
+  content: attr(data-widest2);
+  visibility: hidden;
+}
+.btn .steady {
+  justify-items: end;
+}
+
+/* categories */
+.cats {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.cat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-margin-top: 64px;
+}
+.cathead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cathead h2 {
+  font-size: calc(17px * var(--text-scale));
+  font-weight: 600;
+  line-height: normal;
+}
+.catdot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--round);
+  background: var(--cat);
+}
+/* A metric's icon (icons/Icon.tsx): a line drawing in the metric's colour (--cat, set on its card or row), else the
+   text's, the size of the text beside it. */
+.icon {
+  color: var(--cat, currentColor);
+  display: inline-block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.35em;
+  vertical-align: -0.2em;
+}
+/* One of the interface's icons (icons/UiIcon.tsx): in the text's colour and a little larger than it. */
+.ui-icon {
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.28em;
+}
+.ui-icon.lead {
+  margin-right: 0.35em;
+}
+/* The line that opens a section: the chevron points up while it is open. */
+.fold {
+  list-style: none;
+}
+.fold::-webkit-details-marker {
+  display: none;
+}
+.fold .ui-icon {
+  margin-left: 0.25em;
+  color: var(--quiet);
+  transition: rotate 0.2s var(--ease);
+}
+details[open] > .fold .ui-icon {
+  rotate: 180deg;
+}
+/* Read by screen readers and not shown: the name of a picture that has no words beside it. */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+/* A status: its colour is only a tint, and its sign and word are written on it. */
+.s-good,
+.s-ok,
+.s-low,
+.s-far,
+.s-missed {
+  background: color-mix(in srgb, var(--state) 18%, var(--card));
+  color: var(--text);
+}
+.s-good {
+  --state: var(--ideal);
+}
+.s-ok {
+  --state: var(--met);
+}
+.s-low {
+  --state: var(--behind);
+}
+.s-far {
+  --state: var(--far);
+}
+.s-missed {
+  --state: var(--missed);
+}
+.s-neutral {
+  background: var(--control);
+  color: var(--text);
+}
+.s-empty {
+  background: var(--track);
+  color: var(--quiet);
+}

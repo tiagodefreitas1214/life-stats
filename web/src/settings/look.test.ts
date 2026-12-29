@@ -42,7 +42,7 @@ test('index.html puts the copy back before the first frame, and works out the mo
 test('with no copy, or a broken one, index.html starts in the default look', () => {
   localStorage.setItem(LOOK_KEY, '{not json');
   runIndexScript(true);
-  expect(html.getAttribute('data-palette')).toBeNull(); // style.css has the first palette's colours without one
+  expect(html.getAttribute('data-palette')).toBeNull(); // styles/tokens.css has the first palette's colours without one
   expect(html.getAttribute('data-mode')).toBe('dark'); // "System", and the system is dark
 });
 

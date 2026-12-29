@@ -1,0 +1,213 @@
+/* what the marks mean */
+.legend {
+  --dot: calc(16px * var(--text-scale));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--quiet);
+  font-size: calc(12.5px * var(--text-scale));
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* What the line of an average is, and what is behind it: before the rest, and larger. */
+.legend [data-lead] {
+  color: var(--text);
+  font-size: calc(15px * var(--text-scale));
+}
+.legend [data-lead='first'] {
+  font-weight: 600;
+}
+.legend [data-lead] .swatch {
+  width: 28px;
+}
+.legend [data-lead] .swatch.is-line {
+  height: 4px;
+}
+.swatch {
+  flex: none;
+  width: 18px;
+  height: 10px;
+}
+.swatch.is-line {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--main);
+}
+.swatch[data-tone='ideal'] {
+  background: var(--ideal);
+}
+.swatch[data-tone='compared'] {
+  background: var(--compared);
+}
+.swatch[data-tone='low'] {
+  background: var(--tone-low);
+}
+.swatch.is-shape {
+  height: 14px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--main) 46%, transparent);
+}
+.swatch.is-spread {
+  height: 14px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--main) 22%, transparent);
+}
+.swatch.is-kept {
+  height: 0;
+  border-top: 3px dotted var(--main);
+}
+.swatch.is-month {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--met);
+}
+.swatch.is-change {
+  width: 0;
+  height: 13px;
+  border-left: 1.5px dashed var(--quiet);
+}
+/* Two capsules, the palest and the strongest of a side of the goal. */
+.swatch.is-tones {
+  display: inline-flex;
+  gap: 3px;
+  width: auto;
+  height: 16px;
+}
+.swatch.is-tones i {
+  width: 8px;
+  border-radius: 4px;
+}
+/* A part of a column of levels, in its tone, with the outline of all of them. */
+.swatch.is-level {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--glass);
+  border-radius: 4px;
+}
+.swatch.is-zero {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--outline);
+}
+.swatch.is-band {
+  height: 14px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tone-low) 32%, transparent);
+}
+
+/* A card whose drawing failed (CardBoundary): it says so in its place, and the rest of the page goes on. */
+.cardfail {
+  padding: 12px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius-field);
+}
+.empty {
+  padding: 40px 12px;
+  text-align: center;
+  color: var(--quiet);
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius-field);
+}
+.tableview summary,
+.allpairs summary {
+  cursor: pointer;
+  font-size: calc(13.5px * var(--text-scale));
+  font-weight: 600;
+  color: var(--quiet);
+  width: fit-content;
+}
+.tableview details[open] summary,
+.allpairs[open] summary {
+  margin-bottom: 10px;
+}
+table.charttable {
+  border-collapse: collapse;
+  font-size: calc(13.5px * var(--text-scale));
+}
+table.charttable :is(th, td) {
+  padding: 4px 18px 4px 0;
+  border-bottom: 1px solid var(--edge);
+  text-align: left;
+  white-space: nowrap;
+}
+table.charttable th {
+  color: var(--quiet);
+  font-weight: 500;
+}
+table.charttable thead th {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* a table of small numbers: by weekday, and a month of the Timeline */
+table.months {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: calc(13px * var(--text-scale));
+}
+table.months th {
+  font-weight: 500;
+  color: var(--quiet);
+  padding: 2px 8px 2px 2px;
+  white-space: nowrap;
+  text-align: left;
+}
+table.months thead th {
+  text-align: center;
+  font-size: calc(12px * var(--text-scale));
+  font-weight: 400;
+  line-height: normal;
+  padding: 2px;
+}
+table.months tbody th[scope='row'] {
+  color: var(--text);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
+}
+table.months tbody th .unit {
+  display: block;
+  font-size: calc(11px * var(--text-scale));
+  color: var(--quiet);
+}
+table.months tr.catrow th {
+  padding-top: 12px;
+  color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+  line-height: normal;
+}
+table.months tr.catrow th .catdot {
+  margin-right: 7px;
+}
+.panelhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.scroll {
+  overflow-x: auto;
+}
+
+td.yes {
+  color: var(--text);
+  font-weight: 600;
+}
+td.none {
+  color: var(--quiet);
+}

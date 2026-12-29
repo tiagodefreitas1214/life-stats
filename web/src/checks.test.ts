@@ -79,6 +79,7 @@ describe('check:quick', () => {
     expect(readsText("import css from './style.css?raw';")).toBe(true);
     expect(readsText("import icon from '../public/icon.ico?inline';")).toBe(true);
     expect(readsText("import.meta.glob('./**/*.ts')")).toBe(true);
+    expect(readsText("import { styleCss } from './testing/styles';")).toBe(true);
     expect(readsText("import { t } from './i18n';")).toBe(false);
   });
 });

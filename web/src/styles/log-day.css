@@ -1,0 +1,173 @@
+/* ---------------------------------------------------------------- log: the day, and what goes above the rows */
+.logview {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+/* The first days, with one or two metrics: one column in the middle of a laptop. */
+.logview.is-few {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.dayhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dayhead-words {
+  min-width: 0;
+}
+.dayhead h2 {
+  font-size: calc(28px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
+  outline-offset: 4px;
+}
+/* A date on its own starts as a sentence does, in a language that writes its days in small letters too. */
+.dayhead time,
+.fill-day h3 {
+  display: inline-block;
+}
+:is(.dayhead h2, .dayhead time, .fill-day h3)::first-letter {
+  text-transform: uppercase;
+}
+.dayhead .hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+.dayhead .hint .btn {
+  margin-block: -8px;
+  padding-inline: 0;
+}
+.dayhead-go {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+/* The streak, and beside it, on a laptop, the week's goals by state. */
+.log-top {
+  display: flex;
+  gap: 16px;
+}
+.log-top > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.log-top h2 {
+  font-size: calc(17px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.streak-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.streak-head .hint {
+  text-wrap: pretty;
+}
+.streak-head .ui-icon {
+  width: calc(26px * var(--text-scale));
+  height: calc(26px * var(--text-scale));
+  color: var(--quiet);
+}
+.streak-head .is-lit {
+  color: var(--main);
+}
+.streak-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.streak-week li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--quiet);
+  font-size: calc(12px * var(--text-scale));
+}
+.streak-week [aria-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+.streak-dot {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(30px * var(--text-scale));
+  height: calc(30px * var(--text-scale));
+  max-width: 100%;
+  border: 1.5px solid var(--track);
+  border-radius: var(--round);
+}
+.streak-dot .ui-icon {
+  width: calc(16px * var(--text-scale));
+  height: calc(16px * var(--text-scale));
+}
+[data-day='logged'] .streak-dot {
+  border: 0;
+  background: var(--lit);
+  color: var(--on-main);
+}
+[aria-current][data-day='none'] .streak-dot {
+  border-color: var(--outline);
+}
+[data-day='away'] .streak-dot {
+  border: 0;
+}
+.weekcard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.weekcard ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.weekcard li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(14px * var(--text-scale));
+}
+.state-mark {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(26px * var(--text-scale));
+  height: calc(26px * var(--text-scale));
+  border: 3px solid var(--state);
+  border-radius: var(--round);
+  color: var(--state);
+}
+.state-mark .ui-icon {
+  width: calc(13px * var(--text-scale));
+  height: calc(13px * var(--text-scale));
+}
+.listchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.listhides {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin: 0;
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+}

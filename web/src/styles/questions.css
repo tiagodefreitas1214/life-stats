@@ -1,0 +1,69 @@
+/* The main button of a dialog has no light of its own, and in dark a quieter colour (design/log.md, "An open row"). */
+:is(dialog, .sheet) .btn-main {
+  background: var(--press);
+  box-shadow: var(--press-shadow);
+}
+
+/* The screen for data of another version: what happens, a copy to save first in a box of its own, and two buttons of the
+   same size. */
+.surface.otherversion {
+  width: min(540px, 100%);
+  margin: 24px auto;
+  padding: 0;
+  border-radius: var(--radius-sheet);
+}
+.asking .ed-foot .hint {
+  flex: 1 1 100%;
+  text-align: center;
+}
+.asking :is(h2, p) {
+  margin: 0;
+}
+.asking h2 {
+  font-size: calc(21px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.copybox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-field);
+  background: var(--page);
+}
+.copybox p {
+  flex: 1 1 200px;
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.45;
+}
+.copybox .copysaid {
+  flex: 1 1 100%;
+  color: var(--text);
+}
+.copysaid:empty {
+  display: none;
+}
+.asking .btn-soft {
+  background: var(--control);
+  box-shadow: inset 0 0 0 1.5px var(--outline);
+}
+.asking .btn-danger {
+  background: var(--far);
+  box-shadow: none;
+  color: var(--on-main);
+}
+.asking .ed-foot {
+  border-top: 0;
+  padding: 4px 18px 18px;
+}
+.asking .ed-foot .btn {
+  flex: 1 1 140px;
+  padding-inline: 10px;
+  min-height: 50px;
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+}

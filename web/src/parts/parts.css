@@ -35,7 +35,7 @@
   box-shadow: var(--lit-shadow);
   color: var(--on-main);
 }
-/* "Done": the main colour without its light, and quieter in dark. A dialog's main button has the same (style.css). */
+/* "Done": the main colour without its light, and quieter in dark. A dialog's main button has the same (styles/questions.css). */
 .btn-calm {
   background: var(--press);
   box-shadow: var(--press-shadow);

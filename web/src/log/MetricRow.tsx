@@ -251,7 +251,7 @@ function Place({ line, def, onStats }: { line: RowLine; def: Card['def']; onStat
 
 /**
  * The line under the name, whole: where there is less room it goes on below, and the state's word is never split. While
- * the row is open it keeps the room of a second line (style.css), so nothing moves as its numbers change. `instead` is
+ * the row is open it keeps the room of a second line (styles/log-rows.css), so nothing moves as its numbers change. `instead` is
  * what a paused or a skipped day says, or a value logged another way, in place of the numbers.
  */
 function Line({ line, instead, from }: { line: RowLine; instead?: string | null; from?: string | null }) {

@@ -7,16 +7,16 @@ one too. One folder per view, its rules (no DOM) in files next to its components
 
 Read it before changing something in the folder. The folders without one of their own have a notice that names it.
 
-| Working in                                                                      | Read               |
-| ------------------------------------------------------------------------------- | ------------------ |
-| `backup`, `db`, `demo`                                                          | `model/CLAUDE.md`  |
-| `components`, `icons`                                                           | `parts/CLAUDE.md`  |
-| `missing`                                                                       | `log/CLAUDE.md`    |
-| `records`                                                                       | `stats/CLAUDE.md`  |
-| `templates`                                                                     | `editor/CLAUDE.md` |
-| `App.tsx`, `main.tsx`, `nav.ts`, `motion.ts`, `press.ts`                        | `shell/CLAUDE.md`  |
-| `stats.ts`                                                                      | `stats/CLAUDE.md`  |
-| `locales`, `testing`, `data.ts`, `style.css`, `colors.ts`, `i18n.ts`, `util.ts` | this file          |
+| Working in                                                                                | Read               |
+| ----------------------------------------------------------------------------------------- | ------------------ |
+| `backup`, `db`, `demo`                                                                    | `model/CLAUDE.md`  |
+| `components`, `icons`                                                                     | `parts/CLAUDE.md`  |
+| `missing`                                                                                 | `log/CLAUDE.md`    |
+| `records`                                                                                 | `stats/CLAUDE.md`  |
+| `templates`                                                                               | `editor/CLAUDE.md` |
+| `App.tsx`, `main.tsx`, `nav.ts`, `motion.ts`, `press.ts`                                  | `shell/CLAUDE.md`  |
+| `stats.ts`                                                                                | `stats/CLAUDE.md`  |
+| `locales`, `testing`, `data.ts`, `style.css`, `styles`, `colors.ts`, `i18n.ts`, `util.ts` | this file          |
 
 ## The data
 
@@ -56,6 +56,9 @@ Read it before changing something in the folder. The folders without one of thei
 
 ## Colour and size
 
+- **The styles are in `styles/`, a file for each screen or part of one.** `style.css` is only their list, in the order they
+  apply: of two rules as strong as each other, the later file wins. A new file goes in that list, or `testing/styles.ts`
+  fails. The parts have their own, `parts/parts.css`, which comes after them all.
 - **Every colour is a token**, named by its role in `docs/specs/design.md` (`--main`, `--ideal`, `--card`, `--quiet`…).
   The mode and the palette (ADR 0020) are token sets picked by attributes on `<html>`, or on any element.
 - **Every font size is `calc(Npx * var(--text-scale))`**, `textPx()` in TypeScript.
@@ -78,7 +81,7 @@ Read it before changing something in the folder. The folders without one of thei
 
 ## Adding a setting value
 
-`settings/options.ts`, its words in both locales (`settings.<key>.<value>`), and for a palette its block in the styles and
+`settings/options.ts`, its words in both locales (`settings.<key>.<value>`), and for a palette its block in `styles/tokens.css` and
 the short name a phone shows (`settings.palette.<value>Short`). A new setting also needs its scope in `model/settings.ts`.
 
 ## Tests

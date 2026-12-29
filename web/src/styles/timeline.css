@@ -1,0 +1,327 @@
+/* ---------------------------------------------------------------- timeline */
+.timeline,
+.ev-main,
+.ev-month {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ev-main {
+  gap: 16px;
+}
+/* The form beside the events, always in view while they are read; only a laptop has it here (EventForm.tsx). */
+.timeline.has-form:has(> .ev-panel) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  align-items: start;
+  gap: 24px;
+}
+.surface.ev-panel {
+  position: sticky;
+  top: calc(var(--bar-top) + 16px);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--bar-top) - 32px);
+  padding: 0;
+  border-radius: var(--radius-sheet);
+  background: var(--card);
+  box-shadow: var(--shadow-raised);
+}
+.ev-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ev-form .field textarea {
+  min-height: 110px;
+}
+.ev-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* How many events the search and the tags let through is beside the search; on a phone, under the title, in a place kept
+   for it: the tags never move from under the finger. */
+.ev-words {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-width: 0;
+}
+.ev-words h2 {
+  margin: 0;
+  font-size: calc(28px * var(--text-scale));
+  line-height: 1.2;
+}
+.ev-words > span {
+  font-size: calc(13px * var(--text-scale));
+  color: var(--quiet);
+}
+.ev-search input {
+  background: var(--card);
+}
+/* The button that opened the search closes it: one ✕ is enough. */
+.ev-search input::-webkit-search-cancel-button {
+  display: none;
+}
+/* Tags: a dot and the name, in words on an event, as chips to choose. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.tags li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tag-dot {
+  flex: none;
+  width: calc(9px * var(--text-scale));
+  height: calc(9px * var(--text-scale));
+  border-radius: 50%;
+  background: var(--tag);
+}
+.tagpick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.tagpick .chip-btn .ui-icon {
+  width: calc(16px * var(--text-scale));
+  height: calc(16px * var(--text-scale));
+}
+.ev-month {
+  position: relative;
+  gap: 14px;
+  padding-left: 26px;
+}
+.ev-monthhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.ev-monthhead h3 {
+  margin: 0;
+  font-size: calc(17px * var(--text-scale));
+}
+/* Each event has its dot on a line that goes down to the next one. */
+.surface.event {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(44px * var(--text-scale)) minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  padding: 14px 8px 16px 14px;
+}
+.event::before,
+.event::after {
+  content: '';
+  position: absolute;
+  left: -26px;
+  top: 24px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--main);
+}
+.event::after {
+  left: -21px;
+  top: 41px;
+  bottom: 0;
+  width: 2px;
+  height: auto;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--outline) 40%, var(--page));
+}
+.ev-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ev-date b {
+  font-size: calc(22px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ev-date span {
+  font-size: calc(13px * var(--text-scale));
+  color: var(--quiet);
+}
+.ev-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.ev-title {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  text-wrap: pretty;
+}
+.ev-text {
+  max-width: 72ch;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: calc(14.5px * var(--text-scale));
+}
+.event > .menu {
+  margin-top: -6px;
+}
+.event .menu-dots:not(:hover, [aria-expanded='true']) {
+  background: none;
+}
+/* The month in numbers: one button with three of them, which opens the table of all under it. */
+.ev-numbers {
+  min-height: calc(58px * var(--text-scale));
+}
+.ev-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: start;
+  gap: 4px 14px;
+  width: 100%;
+  min-height: calc(58px * var(--text-scale));
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--control);
+  color: var(--text);
+  text-align: left;
+}
+p.ev-strip {
+  display: flex;
+  align-items: center;
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+}
+.ev-strip > .ui-icon {
+  grid-column: 4;
+  grid-row: 1;
+  align-self: center;
+  color: var(--quiet);
+  transition: rotate 0.2s var(--ease);
+}
+.ev-strip[aria-expanded='true'] > .ui-icon {
+  rotate: 180deg;
+}
+.ev-figure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.ev-figure > * {
+  overflow-wrap: anywhere;
+}
+.ev-figure > :last-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
+.ev-figure b {
+  color: var(--text);
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+}
+.ev-change {
+  white-space: nowrap;
+}
+.ev-numbers .surface {
+  margin-top: 10px;
+  padding: 8px 16px 14px;
+}
+@media (max-width: 640px) {
+  .ev-words {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: calc(52px * var(--text-scale));
+  }
+  /* A sign alone, and the tags on one line that scrolls: the one cut at the edge says there are more. */
+  .ev-new {
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .ev-new span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ev-main > .tagpick {
+    flex-wrap: nowrap;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+  }
+}
+.monthsum {
+  width: 100%;
+}
+table.monthsum thead th {
+  text-align: right;
+}
+/* it never slides sideways, so its names need no plate of their own */
+table.monthsum tbody th[scope='row'] {
+  position: static;
+  background: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.monthsum td {
+  padding: 4px 2px 4px 10px;
+  font-size: calc(12.5px * var(--text-scale));
+  font-weight: 400;
+  line-height: normal;
+  text-align: right;
+}
+.monthsum td .unit {
+  display: block;
+  font-size: calc(11px * var(--text-scale));
+  color: var(--quiet);
+}
+
+/* A link among words, which acts on the page it is on. */
+.linkbtn {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--main);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+.notice {
+  border-radius: var(--radius-field);
+  padding: 10px 14px;
+  font-size: calc(14px * var(--text-scale));
+}
+.notice.error {
+  background: color-mix(in srgb, var(--far) 14%, var(--card));
+  color: var(--text);
+}

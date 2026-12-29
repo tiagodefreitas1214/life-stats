@@ -1,0 +1,46 @@
+/* "Archived" or "Deleted" beside a metric's name. */
+.statemark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+  color: var(--quiet);
+  font-size: calc(11px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+/* An important metric's mark (step 5.10): the pin and the word, outlined in the accent, so it reads apart from
+   "Archived"; on a card it sits beside the name, and goes under it when the name is long. */
+.importantmark {
+  border-color: var(--main);
+  color: var(--text);
+}
+/* The message after an action done at once, with its Undo: at the bottom, over the page, never over a dialog. */
+.noticebar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + var(--bar-bottom));
+  z-index: 30;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.noticebar-box {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow);
+  font-size: calc(14px * var(--text-scale));
+}
+.noticebar-box .grow {
+  flex: 1;
+}

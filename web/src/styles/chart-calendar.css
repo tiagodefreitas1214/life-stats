@@ -1,0 +1,288 @@
+/* the calendar of things done on days: one with a week per row, or a small month beside another */
+.daycal {
+  --dot: calc(26px * var(--text-scale));
+  display: flex;
+  flex-direction: column;
+  font-size: calc(12px * var(--text-scale));
+}
+.daycal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(112px, 1.4fr);
+  align-items: end;
+}
+.daycal-head {
+  padding-bottom: 4px;
+  color: var(--quiet);
+  text-align: center;
+}
+:is(.daycal, .monthgrid) .is-short {
+  display: none;
+}
+.daycal-tally {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: var(--dot);
+  padding-bottom: 5px;
+  text-align: right;
+}
+.daycal-head .daycal-tally {
+  min-height: 0;
+  padding: 0;
+}
+.tally-words {
+  display: flex;
+  flex-direction: column;
+  min-width: calc(76px * var(--text-scale));
+  color: var(--quiet);
+  line-height: 1.3;
+}
+.tally-words b {
+  color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+}
+.daycell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px 0;
+  border-radius: var(--radius-small);
+}
+.daycell .date {
+  color: var(--quiet);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.daycell[data-outside] > *,
+.daycell[data-off] > * {
+  opacity: 0.45;
+}
+.daycell[data-on] {
+  background: var(--control);
+}
+/* Yes days in a row: a band from the middle of the day before to the middle of this one, under both dots. */
+.daycell[data-joined]::before {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  right: 50%;
+  width: 100%;
+  height: var(--dot);
+  background: var(--main);
+  opacity: 0.2;
+}
+.daycell .diamond {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 12px * var(--text-scale));
+}
+.monthblock-row .diamond {
+  top: 0;
+  left: calc(50% + var(--dot) / 2 - 3px);
+}
+.dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  color: var(--quiet);
+}
+.dot .ink {
+  width: calc(100% * max(var(--share), 0.26));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--lit);
+}
+.dot[data-dot='tiny'] .ink {
+  width: 5px;
+  background: var(--outline);
+}
+.dot[data-dot='notAsked'] .ink {
+  width: 8px;
+  height: 1.5px;
+  aspect-ratio: auto;
+  border-radius: 1px;
+  background: var(--outline);
+}
+/* A level, and a day under "none at all", is a glass: its ring says it was answered, so an empty one is never a day with
+   nothing logged, and what is in it stands on its floor (components/glass.ts, metrics/levels.ts). */
+.dot:is([data-dot='level'], [data-dot='clean'], [data-dot='slip']) {
+  --glass: var(--main);
+}
+.dot[data-dot='slip'] {
+  --glass: var(--behind);
+}
+.dot:is([data-dot='level'], [data-dot='clean'], [data-dot='slip']) .ink {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1.5px solid var(--glass);
+  /* Its empty part is the card's own colour: the band behind it must never look like something in it. */
+  background: linear-gradient(to top, var(--glass) calc(100% * var(--share)), var(--card) 0) border-box;
+}
+.dot .ui-icon {
+  width: calc(var(--dot) * 0.62);
+  height: calc(var(--dot) * 0.62);
+}
+.diamond {
+  z-index: 2;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1.5px var(--card);
+  rotate: 45deg;
+}
+.monthgrid {
+  --dot: calc(16px * var(--text-scale));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 20px 28px;
+  font-size: calc(11px * var(--text-scale));
+}
+.monthblock {
+  min-width: 0;
+  max-width: 380px;
+}
+.monthblock-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.monthblock-head b {
+  color: var(--text);
+  font-weight: 600;
+}
+.monthblock-head b::first-letter {
+  text-transform: uppercase;
+}
+.monthblock-head .sign {
+  margin-left: 6px;
+}
+.monthblock-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.monthblock-row.is-head {
+  padding-bottom: 2px;
+  color: var(--quiet);
+  text-align: center;
+}
+.monthblock-row .daycell {
+  min-height: calc(var(--dot) + 6px);
+  padding: 3px 0;
+}
+.monthblock-row .daycell[data-joined]::before {
+  bottom: 3px;
+}
+/* The twelve of a year, four beside each other. A month's name opens it, from its number up and as high as a finger. */
+.monthgrid[data-year] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.monthgrid[data-year] .monthblock {
+  position: relative;
+}
+.monthblock[data-empty] b {
+  color: var(--quiet);
+  font-weight: 500;
+}
+.monthblock-open {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+}
+.monthblock-open:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--main);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+/* Shrinking under a press, it would be what its own room is measured from, and the click would fall on a day. */
+.monthblock-open:active:not(:disabled) {
+  scale: none;
+}
+.monthblock-open::after {
+  content: '';
+  position: absolute;
+  inset: -16px -10px -8px;
+}
+.monthblock-head > span {
+  font-variant-numeric: tabular-nums;
+}
+.monthgrid-hint {
+  display: none;
+  margin: 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+@container chart (max-width: 560px) {
+  .daycal {
+    --dot: calc(24px * var(--text-scale));
+  }
+  .daycal-row {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) calc(44px * var(--text-scale));
+  }
+  .daycal .is-full {
+    display: none;
+  }
+  .daycal .is-short {
+    display: inline;
+  }
+  .daycal-tally {
+    gap: 3px;
+  }
+  .tally-words {
+    min-width: 0;
+  }
+  .monthgrid {
+    --dot: calc(13px * var(--text-scale));
+    grid-template-columns: repeat(auto-fit, minmax(calc(132px * var(--text-scale)), 1fr));
+    gap: 18px;
+  }
+  /* Three a row, and a day too small for a finger: all of the month opens it. */
+  .monthgrid[data-year] {
+    --dot: min(calc(12px * var(--text-scale)), calc((100cqw - 32px) / 21 - 2px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  .monthgrid[data-year] .is-full,
+  .monthgrid[data-year] .sign {
+    display: none;
+  }
+  .monthgrid[data-year] .is-short {
+    display: inline;
+  }
+  .monthgrid[data-year] .daycell {
+    min-height: calc(var(--dot) + 3px);
+    padding: 1.5px 0;
+  }
+  .monthgrid[data-year] .daycell[data-joined]::before {
+    bottom: 1.5px;
+  }
+  .monthblock-open {
+    position: static;
+  }
+  .monthblock-open::after {
+    z-index: 2; /* over its dots: they are too small for a finger */
+    inset: -7px -8px;
+  }
+  .monthgrid-hint {
+    display: block;
+  }
+}

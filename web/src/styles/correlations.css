@@ -1,0 +1,303 @@
+/* stats: how your metrics move together (correlations/) */
+.lk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.lk-head h2 {
+  flex: 1 1 240px;
+}
+.lk-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 36px;
+}
+.lk-list {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.lk-pair {
+  flex: 999 1 460px;
+  min-width: 0;
+}
+.lk-only,
+.lk-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.lk-only {
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+}
+.lk-only .pick,
+.lk-picks .pick {
+  flex: 1 1 150px;
+}
+.lk-only select,
+.lk-picks select {
+  width: 100%;
+}
+.lk-picks .btn {
+  flex: none;
+}
+.lk-group {
+  margin-top: 18px;
+}
+.lk-group h3 {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+}
+.lk-group > .hint {
+  margin: 0 0 4px;
+}
+.lk-group ul {
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+.lk-group + .hint {
+  margin-top: 14px;
+}
+.item-row .hint {
+  display: block;
+}
+/* Four marks, as many full as the link is strong. */
+.item-row > .lk-strength {
+  flex: none;
+  width: calc(78px * var(--text-scale));
+  color: var(--quiet);
+  font-size: calc(12.5px * var(--text-scale));
+  text-align: right;
+}
+.lk-strength > span {
+  display: flex;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-bottom: 4px;
+}
+.lk-strength i {
+  width: 14px;
+  height: 6px;
+  border-radius: var(--round);
+  background: var(--track);
+}
+.lk-strength i[data-full] {
+  background: var(--main);
+}
+[data-way='opposite'] .lk-strength i[data-full] {
+  background: var(--text);
+}
+
+/* stats: the pair that was chosen (correlations/PairDetail.tsx) */
+.corrdetail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: 18px;
+  container: pair / inline-size;
+}
+.corrdetail > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.pr-say {
+  margin: 0;
+  font-size: calc(24px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* The days in two halves, and between them the difference: the half with more of the first metric has the light. */
+.pr-halves {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pr-half {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--control);
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pr-half[data-half='more'] {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--main) var(--half-top), var(--card)),
+    color-mix(in srgb, var(--main) var(--half-end), var(--card))
+  );
+}
+.corrdetail {
+  --half-top: 20%;
+  --half-end: 10%;
+}
+[data-mode='dark'] .corrdetail {
+  --half-top: 34%;
+  --half-end: 20%;
+}
+.pr-which {
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+}
+.pr-half strong {
+  display: block;
+  font-size: calc(30px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.pr-gap {
+  flex: 0 1 calc(112px * var(--text-scale));
+  min-width: calc(96px * var(--text-scale));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 4px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.4;
+}
+.pr-gap strong {
+  color: var(--text);
+  font-size: calc(18px * var(--text-scale));
+  font-weight: 600;
+}
+/* On a phone the two halves are side by side, and the difference is a line under them. */
+@container pair (max-width: 480px) {
+  .pr-gap {
+    flex: 1 1 100%;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding: 0 4px;
+  }
+}
+.pr-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+.pr-views .hint {
+  flex: 1 1 240px;
+  margin: 0;
+}
+.pr-chart {
+  align-self: stretch;
+}
+.pr-axis {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.pr-axis .ui-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.pr-axis[data-way='across'] {
+  justify-content: center;
+  padding: 6px 0 0;
+}
+.pr-axis[data-way='across'] .ui-icon {
+  transform: rotate(90deg);
+}
+.pr-dots {
+  fill: none;
+  stroke: var(--main);
+  stroke-linecap: round;
+  stroke-opacity: 0.72;
+}
+.is-pair .is-few {
+  opacity: 0.45;
+}
+.is-pair .guide-words.pr-over {
+  font-weight: 600;
+}
+.pr-outline {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.pr-under {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding-top: 6px;
+  color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.35;
+  text-align: center;
+}
+.pr-under > div {
+  padding: 0 4px;
+}
+.pr-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.pr-key b {
+  color: var(--text);
+  font-weight: 600;
+}
+.pr-sure {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--control);
+  color: var(--quiet);
+  font-size: calc(13.5px * var(--text-scale));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pr-sure p {
+  margin: 0;
+}
+.pr-sure b,
+.pr-sure summary {
+  color: var(--text);
+  font-weight: 600;
+}
+.pr-check {
+  display: flex;
+  gap: 8px;
+}
+.pr-check .ui-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.pr-sure ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}

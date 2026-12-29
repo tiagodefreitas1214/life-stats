@@ -81,7 +81,7 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
   all([v('text')], ['ideal', 'met', 'behind'].map((s) => mix(v(s), 18, v('card'))), TEXT); // prettier-ignore
   all([v('text')], colors.map((c) => tint(v('color-' + c), 44, v('card'))), TEXT); // prettier-ignore
   all([v('text')], ['main', 'second'].map((c) => tint(v(c), 42, v('card'))), TEXT); // prettier-ignore
-  // The number in a month's circle of a year (.yearcard in style.css), over what fills it.
+  // The number in a month's circle of a year (.yearcard in styles/stats-cards.css), over what fills it.
   all([v('text')], ['main', 'behind'].map((c) => mix(v(c), 34, v('card'))), TEXT); // prettier-ignore
 
   // Graphics: a category's icon and dot, a goal's sign and its ring on the empty track, the main colour as an icon or
@@ -110,7 +110,7 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
     all([face], [v('card')], GRAPHIC);
   }
   all([v('notice')], [v('card')], TEXT);
-  // A pair of metrics: the words on the half with more of the first (.pr-half in style.css), where it is strongest and
+  // A pair of metrics: the words on the half with more of the first (.pr-half in styles/correlations.css), where it is strongest and
   // where it ends, and the dot of each day.
   all(
     [v('text')],

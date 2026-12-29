@@ -79,7 +79,7 @@ export const dateSpan = (from: string, to: string, o?: Intl.DateTimeFormatOption
     .formatRange(toMs(from), toMs(to))
     .replace(/[\u2009\u202f]/g, ' ');
 };
-/** A font size of `px` at the normal text size, scaled by the text size setting (--text-scale in style.css). */
+/** A font size of `px` at the normal text size, scaled by the text size setting (--text-scale in styles/tokens.css). */
 export const textPx = (px: number): string => `calc(${px}px * var(--text-scale))`;
 /** The calendar day, on this device's clock, of an instant stored in UTC (a change's or a deletion's time). */
 export const localDayOf = (iso: string): string => dayOf(new Date(iso), 0);

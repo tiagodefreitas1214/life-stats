@@ -375,11 +375,11 @@ value you logged.
   ([ADR 0012](docs/adr/0012-where-the-database-lives.md)), in the data model of
   [ADR 0013](docs/adr/0013-data-model-version-1.md), schema version 4 since
   [ADR 0021](docs/adr/0021-schema-version-4.md) (version 3 in [ADR 0018](docs/adr/0018-schema-version-3.md), version 2 in
-  [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md)), through `src/repository/`. In it: `index.html`, `src/style.css` (every colour and font is a
-  token; the four palettes, light and dark, are token sets chosen by attributes on `<html>`, ADR 0020), the
+  [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md)), through `src/repository/`. In it: `index.html`, `src/style.css` (the list of the files in
+  `src/styles/`; every colour and font is a token; the four palettes, light and dark, are token sets chosen by attributes on `<html>`, ADR 0020), the
   modules in `src/`, with the calculations (`stats.ts`, `correlations/maths.ts`, `records/calc.ts`, typed) kept free
   of the DOM, and the font and icons in `public/`. A new setting value goes in `web/src/settings/options.ts`,
-  and a palette also needs its block in `style.css`; the tests check that they agree. Every word the page shows comes from `web/src/locales/en.json` and `es.json` through `t()` in
+  and a palette also needs its block in `styles/tokens.css`; the tests check that they agree. Every word the page shows comes from `web/src/locales/en.json` and `es.json` through `t()` in
   `web/src/i18n.ts` ([i18next](https://www.i18next.com)); a test checks that both files have the same keys and that
   every key is used. The logo is `web/public/icon.svg`; `tools\draw-icon.ps1` draws `web/public/icon.ico` and the app's
   `icon.ico` from the same numbers.

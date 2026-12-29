@@ -1,12 +1,8 @@
-// Every font size follows the text size setting (Small 90 %, Normal, Large 115 %): in style.css, parts.css and the charts'
+// Every font size follows the text size setting (Small 90 %, Normal, Large 115 %): in the styles (style.css, parts.css) and the charts'
 // SVG text, a size is calc(Npx * var(--text-scale)) (textPx in util.ts), never a bare px size that would stay put.
 import { expect, test } from 'vitest';
 import { SETTING_OPTIONS } from './settings/options';
-import parts from './parts/parts.css?raw';
-import base from './style.css?raw';
-
-/** Every style of the app, in the order index.html loads them. */
-const css = base + parts;
+import { appCss as css, partsCss as parts } from './testing/styles';
 
 const SCALED = /calc\(\s*[0-9.]+px\s*\*\s*var\(--text-scale\)\s*\)/g;
 const BARE_PX = /(^|[^\w.-])[0-9.]+px/;
@@ -52,7 +48,7 @@ const sources = import.meta.glob(['./**/*.ts', './**/*.tsx', '!./**/*.test.ts', 
   eager: true,
 }) as Record<string, string>;
 
-test('every value of a look setting has its rules in style.css', () => {
+test('every value of a look setting has its rules in the styles', () => {
   // A new value needs its entry in settings/options.ts and its block here; the first value of each is the default,
   // which the mode provides. Prettier writes attribute selectors with single quotes.
   const values = (key: string) => SETTING_OPTIONS[key]?.slice(1) ?? [];

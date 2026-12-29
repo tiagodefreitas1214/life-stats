@@ -1,6 +1,6 @@
 // Settings: how the app looks and reads, and which language it speaks.
 // Each setting is one entry in ALL_SETTINGS: the repository accepts these values (repository/rules.ts) and look.ts puts the
-// saved ones on <html>; a palette also needs its colours in style.css, and every setting its scope in model/settings.ts
+// saved ones on <html>; a palette also needs its colours in styles/tokens.css, and every setting its scope in model/settings.ts
 // (style.test.ts and the settings tests check both). The words are in the locales: its name `settings.<key>.label`, each
 // choice's name `settings.<key>.<value>`, and for a palette the line under it `settings.<key>.<value>Note`.
 import { t } from '../i18n';

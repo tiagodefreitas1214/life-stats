@@ -1,0 +1,773 @@
+/* ---------------------------------------------------------------- stats */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: calc(var(--radius-field) + 4px);
+  background: var(--control);
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-field);
+  padding: 4px 12px;
+  font-size: calc(13.5px * var(--text-scale));
+  font-weight: 600;
+  color: var(--quiet);
+}
+.seg button:hover:not(:disabled):not([aria-pressed='true'], [aria-checked='true']) {
+  color: var(--text);
+}
+.seg button[aria-pressed='true'],
+.seg button[aria-checked='true'] {
+  background: var(--lit);
+  color: var(--on-main);
+  box-shadow: var(--lit-shadow);
+}
+/* In place of a part with too few days: one line, as quiet as a hint. */
+.needsmore {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  text-wrap: pretty;
+}
+.panel {
+  background: var(--card-face);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow);
+}
+.sectionhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: -8px;
+}
+#chart-panel,
+#corr-panel,
+#corr-pair {
+  scroll-margin-top: 16px;
+}
+.stack.tight {
+  gap: 8px;
+}
+.stack.tight:empty {
+  display: none;
+}
+
+/* stats: every metric in the range as a card with two sides (stats/TurnCard.tsx). Both share one place, so the card is
+   as tall as the taller one, and the front keeps room for the few records behind it. */
+.statgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(230px * var(--text-scale))), 1fr));
+  grid-auto-flow: dense;
+  gap: 20px;
+}
+@media (min-width: 1000px) {
+  .statgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .statgrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(144px * var(--text-scale))), 1fr));
+    gap: 12px;
+  }
+}
+/* A card out of view is not laid out nor painted, so two hundred of them open as fast as twenty: until it is seen, its
+   height is a guess, and then the one it had. Its shadow falls outside it. */
+.statcard {
+  display: grid;
+  min-width: 0;
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-height: auto calc(300px * var(--text-scale));
+  overflow-clip-margin: 60px;
+}
+/* Only a card that turns is in 3D: the rest stay flat. */
+.statcard[data-moving] {
+  z-index: 1;
+  perspective: 1400px;
+  content-visibility: visible;
+}
+.sc-turn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  transition: transform 0.55s var(--ease);
+}
+.statcard[data-moving] .sc-turn {
+  transform-style: preserve-3d;
+}
+.statcard[data-turned] .sc-turn {
+  transform: rotateY(180deg);
+}
+.sc-face {
+  position: relative;
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: calc(286px * var(--text-scale));
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--card-face);
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.15s;
+  overflow-wrap: anywhere;
+}
+.statcard[data-moving] .sc-face {
+  backface-visibility: hidden;
+}
+.sc-back {
+  transform: rotateY(180deg);
+}
+@media (hover: hover) {
+  .statcard:hover .sc-face {
+    box-shadow: var(--shadow-raised);
+  }
+}
+/* What is pressed is the whole side, under its other buttons; the words on it stay words for a screen reader. */
+.sc-press {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--quiet);
+}
+.sc-press:active:not(:disabled) {
+  scale: none;
+}
+.sc-press .ui-icon {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+.sc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(44px * var(--text-scale));
+  margin-bottom: 4px;
+}
+.sc-head > .ring {
+  margin-left: -2px;
+}
+.sc-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sc-value strong {
+  font-size: calc(23px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.sc-value span,
+.sc-quiet {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.sc-quiet,
+.sc-how {
+  text-wrap: pretty;
+}
+.sc-change {
+  color: var(--text);
+}
+.sc-how {
+  font-size: calc(13px * var(--text-scale));
+}
+.sc-how b {
+  font-weight: 600;
+}
+/* Beside a taller card, the drawing grows into the room there is: nothing has an empty band over it. */
+.sc-trend {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 10px;
+  pointer-events: none; /* the whole card is one button, its drawing too */
+}
+.sc-title {
+  display: flex;
+  gap: 8px;
+  margin: 0 28px 4px 0;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sc-title > .ui-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--quiet);
+}
+/* The front has the whole name: small, the back shows two lines of a long one. */
+.statcard:not([data-open]) .sc-title > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.sc-records {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+.statcard[data-open] .sc-records {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(140px * var(--text-scale))), 1fr));
+  gap: 16px;
+  margin-block: 8px;
+}
+.sc-records dt,
+.sc-records dd span {
+  color: var(--quiet);
+  font-size: calc(12.5px * var(--text-scale));
+  line-height: 1.35;
+}
+.sc-records dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.sc-records dd b {
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .sc-face {
+    min-height: calc(302px * var(--text-scale));
+    padding: 14px;
+  }
+  .statcard:not([data-open]) .sc-actions .btn {
+    padding-inline: 8px;
+  }
+  .statcard:not([data-open]) .sc-records {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sc-none {
+  margin: 8px 0;
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+  text-wrap: pretty;
+}
+.sc-notes {
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.sc-notes p {
+  margin: 4px 0;
+  max-width: 72ch;
+}
+.sc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.sc-actions .btn {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+}
+/* Above the press of the whole side. */
+.sc-back :is(.btn, .segment, details) {
+  position: relative;
+}
+/* "All 9": the card takes the row, or two places of three, and the others close up round it. */
+.statcard[data-open] {
+  grid-column: 1 / -1;
+}
+@media (min-width: 1000px) {
+  .statcard[data-open] {
+    grid-column: span 2;
+  }
+}
+.statcard[data-open] :is(.sc-records, .sc-notes, .segment) {
+  animation: appear 0.3s var(--ease);
+}
+.statcard[data-open] .btn {
+  flex: 0 1 auto;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.sc-trend > * {
+  flex: 1 0 auto;
+}
+/* the small drawing of what is averaged: only a shape, in the palette's main colour */
+.sparkline {
+  display: flex;
+  flex-direction: column;
+}
+.spark {
+  position: relative;
+  flex: 1 1 40px;
+}
+.spark[data-year] {
+  flex-basis: 96px;
+}
+@media (max-width: 640px) {
+  .spark[data-year] {
+    flex-basis: 64px;
+  }
+}
+/* Over a year: the letter of each month, and its average. */
+.spark-months {
+  container-type: inline-size;
+  margin-top: 8px;
+  color: var(--quiet);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1.1;
+}
+.spark-months > div {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+.spark-months > [data-averages] {
+  margin-top: 5px;
+}
+/* Twelve like "7.4", or like "72.4" and "3:45", with a little room between them; without it, none. */
+@container (max-width: 22em) {
+  .spark-months > [data-averages] {
+    display: none;
+  }
+}
+@container (max-width: 29em) {
+  .spark-months > [data-averages='long'] {
+    display: none;
+  }
+}
+.spark-months > div > * {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+.spark-months b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* A picture never makes its place higher: it is drawn as high as the place turns out to be. */
+.spark > svg,
+.dc-plot > svg,
+.am-plot > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+:is(.dc-plot, .am-plot)::before {
+  content: '';
+  display: block;
+  padding-top: calc(var(--least) * 100%);
+}
+.spark-spread {
+  fill: var(--main);
+  opacity: 0.18;
+}
+.spark-line {
+  fill: none;
+  stroke: var(--main);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.spark-line.is-dot {
+  stroke-width: 5;
+}
+.spark-top {
+  stop-color: var(--main);
+  stop-opacity: 0.28;
+}
+.spark-foot {
+  stop-color: var(--main);
+  stop-opacity: 0;
+}
+/* the place under the mouse: a ring round a dot */
+.spark-at {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 11;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.spark-at.is-inside {
+  stroke: var(--card);
+  stroke-width: 6;
+}
+/* the dots of a yes or no: the picture grows with the card, its words keep their size and stand on its columns and rows */
+.dotcard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  max-width: 420px;
+  color: var(--quiet);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1;
+}
+@media (max-width: 640px) {
+  .dotcard {
+    column-gap: 4px;
+  }
+}
+.dc-plot {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+}
+.dotcard[data-layout='calendar'] {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.dotcard[data-layout='calendar'] .dc-plot {
+  grid-row: 2;
+}
+.dotcard [data-dot] {
+  fill: var(--main);
+}
+.dotcard :is([data-dot='tiny'], [data-dot='coming']) {
+  fill: var(--outline);
+}
+.dotcard :is([data-dot='no'], [data-dot='today'], [data-dot='level'], [data-dot='clean'], [data-dot='slip']) {
+  fill: none;
+  stroke: var(--outline);
+}
+.dotcard [data-dot='coming'] {
+  fill: var(--track);
+}
+/* Still to answer: in dashes, so it is never taken for an empty day. */
+.dotcard [data-dot='today'] {
+  stroke: var(--text);
+  stroke-dasharray: 3 3;
+}
+.dotcard :is([data-dot='level'], [data-dot='clean']) {
+  stroke: var(--main);
+}
+.dotcard [data-dot='slip'] {
+  stroke: var(--behind);
+}
+.dotcard [data-dot='slipped'] {
+  fill: var(--behind);
+}
+.dc-down {
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  align-items: center;
+  /* The dots stand in the middle of what they can't fill, and their words go with them. */
+  padding-block: var(--left);
+}
+.dotcard > .dc-across {
+  translate: 0 calc(-1 * var(--left));
+}
+.dotcard[data-layout='calendar'] > .dc-across {
+  translate: 0 var(--left);
+}
+.dc-across {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  height: 1em;
+}
+.dotcard[data-layout='calendar'] .dc-across {
+  grid-row: 1;
+}
+/* A month's name is wider than its week: it stands over it from the middle. */
+.dc-across > span {
+  grid-row: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+/* A row can be lower than its word, which stands on its middle all the same. */
+.dc-down span {
+  display: flex;
+  align-items: center;
+  height: 0;
+}
+
+/* a year of a yes or no: twelve circles in two rows, or three on a phone, each with its number and its month's letter.
+   Its place is as high as those need, and beside a taller card three rows may make them larger (YearCard.tsx). */
+.yearcard {
+  --rows: 2;
+  --gap: 8px;
+  display: grid;
+  max-width: 420px;
+}
+/* Its own place, so the label over it is still placed in the card. */
+.yc-place {
+  position: relative;
+}
+.yc-place::before {
+  content: '';
+  display: block;
+  box-sizing: content-box;
+  height: calc(var(--rows) * (3px + 1.1 * 11px * var(--text-scale)) + (var(--rows) - 1) * var(--gap));
+  padding-top: 33.334%;
+}
+.yc-rows {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+.yc-row {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  justify-items: center;
+  row-gap: 3px;
+}
+.yc-row > svg {
+  grid-area: 1 / 1 / 2 / -1;
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.yc-row > b {
+  grid-row: 1;
+  align-self: center;
+  z-index: 1;
+  font-size: calc(12.5px * var(--text-scale));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.yc-row > span {
+  grid-row: 2;
+  color: var(--quiet);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1.1;
+}
+@media (max-width: 640px) {
+  .yearcard {
+    --rows: 3;
+    --gap: 5px;
+  }
+  .yc-place::before {
+    padding-top: 75%;
+  }
+  .yc-row > b {
+    font-size: calc(11px * var(--text-scale));
+  }
+}
+.yearcard [data-dot] {
+  fill: none;
+  stroke: var(--main);
+}
+.yearcard [data-dot='slip'] {
+  stroke: var(--behind);
+}
+/* to come, or with nothing logged: there, and never a zero */
+.yearcard [data-dot='faint'] {
+  stroke: var(--track);
+}
+/* What is in it is quiet, so its number reads in every palette. */
+.yearcard :is([data-dot='filled'], [data-dot='slipped']) {
+  fill: color-mix(in srgb, var(--main) 34%, transparent);
+  stroke: none;
+}
+.yearcard [data-dot='slipped'] {
+  fill: color-mix(in srgb, var(--behind) 34%, transparent);
+}
+
+/* an amount: capsules from zero, and "So far" over them, each chart in a box of its own */
+.amounts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+}
+.am-chart {
+  min-width: 0;
+}
+.amounts > .am-chart {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.am-chart:not([data-chart='alone']) {
+  padding: 8px 12px;
+  border: 1px solid var(--box-edge);
+  border-radius: var(--radius-field);
+  background: var(--box-each);
+}
+.am-chart[data-chart='sum'] {
+  background: var(--box-sum);
+}
+.am-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+  margin-bottom: 8px;
+  color: var(--quiet);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.35;
+}
+.am-head b {
+  color: var(--text);
+  font-weight: 600;
+}
+.am-side {
+  color: var(--text);
+}
+.am-plot {
+  position: relative;
+  flex: 1 0 auto;
+}
+/* Room for the words over the tallest capsule, or over a line at the top. */
+.am-plot:is([data-over], [data-words]) {
+  margin-top: calc(18px * var(--text-scale));
+}
+.am-zero {
+  fill: var(--outline);
+}
+/* The columns of levels: each part over the whole colour, which stays round it as its outline (columnPlan.ts). */
+.am-columns,
+.swatch.is-level {
+  --glass: var(--main);
+}
+:is(.am-columns, .swatch.is-level)[data-slips] {
+  --glass: var(--behind);
+}
+.am-whole {
+  fill: var(--glass);
+}
+.am-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 5;
+  vector-effect: non-scaling-stroke;
+}
+.am-band {
+  fill: var(--tone-low);
+  opacity: 0.22;
+}
+.am-pointed {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+.am-over,
+.am-goal {
+  position: absolute;
+  color: var(--text);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.am-over {
+  padding-bottom: 5px;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+.am-goal {
+  left: 0;
+  padding-bottom: 5px;
+}
+.amounts .dc-across {
+  margin-top: 7px;
+  color: var(--quiet);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1;
+}
+.dc-across > [data-end='start'] {
+  justify-content: flex-start;
+}
+.dc-across > [data-end='end'] {
+  justify-content: flex-end;
+}
+.am-top {
+  stop-color: var(--tone-low);
+  stop-opacity: 0.6;
+}
+.am-foot {
+  stop-color: var(--second);
+  stop-opacity: 0.05;
+}
+.am-grow {
+  fill: none;
+  stroke: var(--tone-middle);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.am-grow[data-part='pale'] {
+  stroke: var(--tone-low);
+}
+.am-grow[data-part='strong'] {
+  stroke: var(--tone-high);
+  stroke-width: 3;
+}
+.am-past {
+  fill: var(--tone-high);
+  opacity: 0.5;
+}
+.am-dot {
+  fill: var(--box-sum);
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+/* what the mouse is on, in words: beside it, and inside the card (charts/CardLabel.tsx) */
+.card-label {
+  position: absolute;
+  z-index: 3;
+  width: max-content;
+  max-width: min(calc(176px * var(--text-scale)), calc(100% - 12px));
+  padding: 8px 11px;
+  border: 1px solid var(--box-edge);
+  border-radius: var(--radius-field);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--text);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.4;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  pointer-events: none;
+}
+.months-panel .card-label {
+  max-width: min(calc(230px * var(--text-scale)), calc(100% - 12px));
+}
+.card-label .read-value {
+  font-size: calc(15px * var(--text-scale));
+}

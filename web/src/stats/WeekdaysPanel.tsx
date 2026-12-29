@@ -205,7 +205,7 @@ function Bars(p: { r: WeekdayRow; show: Show; day: number | null; onDay: (i: num
   );
 }
 
-/** Stronger the higher it is; the bright one is the page's main colour (style.css). */
+/** Stronger the higher it is; the bright one is the page's main colour (styles/stats-weekdays.css). */
 const BarDrawn = ({ bar, bright }: { bar: Bar; bright: boolean }) => {
   const height = { '--at': bar.from, '--share': bar.to - bar.from } as CSSProperties;
   const background = bright ? undefined : toneColor(BARS * bar.to);

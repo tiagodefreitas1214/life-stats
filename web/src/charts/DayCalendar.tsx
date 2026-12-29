@@ -1,6 +1,6 @@
 // The main chart of a yes or no and of levels, by day (stats/calendar.ts plans it): one calendar with a week per row, a
 // small month beside another, or the twelve of a year, where a month's name opens it and, on a phone, all of it does. It
-// is laid out by the browser, so its words grow with the text size and it fits any width; style.css has the sizes of
+// is laid out by the browser, so its words grow with the text size and it fits any width; styles/chart-calendar.css has the sizes of
 // the dots.
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { StatusSign } from '../components/StatusMark';
