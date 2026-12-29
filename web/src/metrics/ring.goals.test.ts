@@ -2,7 +2,7 @@
 // all of them; then over random goals and days, where a finished period's ring is its judgement and each part of a daily
 // ring is its day's. The days, the patterns and the skips rotate through the thousands of goals, so each goal meets
 // some and each of them meets every kind of goal. The design's own examples are in ring.test.ts.
-import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { seeded } from '../demo/random';
 import type { Day } from '../model/types';
 import { fakeToday } from '../testing/clock';
@@ -15,6 +15,9 @@ import { goalKind, judgedOver, judgeGoal, meets, type Judged } from './goals';
 import { readDays, type DayLog, type LoggedValue } from './reading';
 import { isLimit, ringOf, type Ring } from './ring';
 import { judgeSlips } from './slips';
+
+// Thousands of goals on every kind of day: seconds alone, and past a minute when every core is busy with another file.
+vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });
 
 type Log = ReadonlyMap<Day, DayLog>;
 

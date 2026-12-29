@@ -1,4 +1,4 @@
-// The demo: made-up days for trying the app and for testing it, as rows of schema version 4 (ADR 0015, 0021). The same seed
+// The demo: made-up days for trying the app and for testing it, as rows of schema version 5 (ADR 0015, 0026). The same seed
 // and days always give the same values. Like the page, it stores only what was logged: a day left at its default (a
 // No, no coffee, no anger) has no row, because a default is worked out when a day is read. Its database says origin = 'demo' (database_info), written in the same
 // transaction as its rows, so no later code can mistake it for the user's data. Nothing of the user's is ever read.

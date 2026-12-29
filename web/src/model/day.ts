@@ -34,6 +34,13 @@ function zoneClock(instant: Date, timeZone: string) {
   return [part('year'), part('month'), part('day'), part('hour')] as const;
 }
 
+/** A day written as it is stored, and one the calendar has: not 30 February. */
+export function isRealDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const at = Date.parse(`${day}T00:00:00Z`);
+  return !Number.isNaN(at) && new Date(at).toISOString().slice(0, 10) === day;
+}
+
 /** The day before or after `day`, counted on the calendar ('2026-03-01', -1 → '2026-02-28'). */
 export function addDays(day: string, n: number): string {
   const date = new Date(`${day}T00:00:00Z`);

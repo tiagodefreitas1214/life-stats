@@ -2,10 +2,11 @@
 
 ## model/
 
-- **The data model is schema version 4** (`schema.sql`, `types.ts`; ADR 0013, 0015, 0018, 0021). Until 0.7.0 it may change freely, with no
+- **The data model is schema version 5** (`schema.sql`, `types.ts`; ADR 0013, 0015, 0018, 0021, 0026). Until 0.7.0 it may change freely, with no
   migration. A change of it is a new version and an ADR.
 - **SQL enforces almost nothing:** PowerSync's client rules (ADR 0012) leave no foreign keys, CHECKs or unique indexes. A new rule goes in
-  `checkModel` (`check.ts`), which the import and the tests run, and one of a metric's definition in `metrics/validate.ts`.
+  `checkModel` (`check.ts`), which the import and the tests run; one of a metric's definition in `metrics/validate.ts`, and one of a year
+  goal in `goals/validate.ts`. How long a text and how big a number can be is in `limits.ts`.
 - **A new table or column needs:** `schema.sql`, `types.ts`, and its scope, links and closed values in `schema.ts` (the erase finds its
   tables from the links).
 - **"Other" is a row** (key 'other', with a derived id, one live per profile). Every new database gets it, and a metric in it keeps

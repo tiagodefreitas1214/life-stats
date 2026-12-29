@@ -1,4 +1,4 @@
-// Schema version 4 (ADR 0015, 0021): it runs on the app's SQLite, matches its TypeScript types column for column, gives
+// Schema version 5 (ADR 0015, 0021, 0026): it runs on the app's SQLite, matches its TypeScript types column for column, gives
 // every table the columns its rows need, keeps PowerSync's client rules (ADR 0012), and every link it relies on is
 // declared and points at a table that exists.
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -29,7 +29,7 @@ function samples(): { [K in TableName]: Rows[K] } {
   const r = m.rows;
   const metric = r.metric({ name: 'Sleep' });
   const version = r.version(metric.id, '2026-01-01');
-  const goal = r.yearGoal(2026, 'reach', 'Read 30 books');
+  const goal = r.yearGoal('sum', 'Read 30 books', '2026-01-01', { target: 30 });
   const event = r.event('2026-03-01');
   const tag = r.tag({ name: 'Health' });
   const list = r.list({ name: 'Morning' });
@@ -56,7 +56,7 @@ function samples(): { [K in TableName]: Rows[K] } {
     year_goals: goal,
     goal_entries: r.goalEntry(goal.id, '2026-03-01', 2),
     goal_items: r.goalItem(goal.id, 'Spain', 0),
-    goal_tags: r.goalTag(goal.id, tag.id),
+    goal_changes: r.goalChange(goal.id, m.info.device_id, 'create'),
     user_settings: r.userSetting('language', 'en'),
     erase_requests: r.eraseRequest('metric', metric.id),
     device_settings: r.deviceSetting('textSize', 'normal'),
@@ -64,14 +64,14 @@ function samples(): { [K in TableName]: Rows[K] } {
   };
 }
 
-test('schema.sql makes exactly the declared tables, at version 4', async () => {
+test('schema.sql makes exactly the declared tables, at version 5', async () => {
   const tables = await m.db.query<{ name: string }>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
   );
   expect(tables.map((t) => t.name)).toEqual([...TABLE_NAMES].sort());
   expect(schemaStatements().filter((s) => s.sql.startsWith('CREATE TABLE'))).toHaveLength(TABLE_NAMES.length);
   expect(m.info.schema_version).toBe(SCHEMA_VERSION);
-  expect(SCHEMA_VERSION).toBe(4);
+  expect(SCHEMA_VERSION).toBe(5);
 });
 
 test('each table has the columns of its TypeScript row type, no more and no fewer', () => {

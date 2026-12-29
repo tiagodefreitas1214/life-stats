@@ -25,7 +25,7 @@ beforeEach(async () => {
 const problems = async () => (await checkModel(m.db)).map((p) => `${p.table}: ${p.problem}`);
 
 test('a clean model has no problems', async () => {
-  const goal = m.rows.yearGoal(2026, 'checklist', 'Visit three countries');
+  const goal = m.rows.yearGoal('checklist', 'Visit three countries', '2026-01-01');
   await m.write(
     ['metric_values', m.rows.value(metric.id, '2026-03-01', version.id, 7.5)],
     ['year_goals', goal],
@@ -33,6 +33,30 @@ test('a clean model has no problems', async () => {
     ['user_settings', m.rows.userSetting('language', 'en')],
   );
   expect(await problems()).toEqual([]);
+});
+
+test('a year goal is held to its validator, with its entries and items; a deleted one is not', async () => {
+  const goal = m.rows.yearGoal('sum', 'Read 12 books', '2026-01-01', { last_day: '2026-12-31' });
+  await m.write(['year_goals', goal], ['goal_entries', m.rows.goalEntry(goal.id, '2027-01-01', 1)]);
+  expect(await problems()).toEqual([
+    'year_goals: target: it needs the number to reach',
+    "goal_entries: day: 2027-01-01 is outside the goal's term",
+  ]);
+  await m.run({ sql: 'UPDATE year_goals SET deleted_at = ?', params: [NOW] });
+  expect(await problems()).toEqual([]);
+});
+
+test('only the event of a goal reached remembers the day the app gave it, and a switch is on or off', async () => {
+  const goal = m.rows.yearGoal('once', 'Run a marathon', '2026-01-01', { on_timeline: 2 as never });
+  await m.write(
+    ['year_goals', goal],
+    ['events', m.rows.event('2026-03-01', { title: 'A note', goal_day: '2026-03-01' })],
+    ['events', m.rows.event('2026-03-01', { kind: 'goal_reached', goal_id: goal.id, goal_day: '2026-03-01' })],
+  );
+  expect(await problems()).toEqual([
+    'year_goals: on_timeline is 1 or 0',
+    "events: goal_day is set on an event that isn't a goal's",
+  ]);
 });
 
 test('a link to a row that does not exist', async () => {

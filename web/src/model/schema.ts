@@ -1,4 +1,4 @@
-// Schema version 4 (ADR 0021, extending 0018, 0015 and 0013) as code: its SQL, and what SQL doesn't enforce under
+// Schema version 5 (ADR 0026, extending 0021, 0018, 0015 and 0013) as code: its SQL, and what SQL doesn't enforce under
 // PowerSync's client rules (ADR 0012), declared so checkModel (check.ts) and the tests can: each table's scope, every
 // link, every closed set of values, and every id derived from its row's parts.
 import type { Statement } from '../db/driver';
@@ -15,7 +15,7 @@ import type { Rows, TableName } from './types';
  * Until 0.7.0 the schema changes freely with no migration: an older demo database is rebuilt, and an older one of
  * the user's is refused (repository/start.ts).
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** schema.sql as statements, one per CREATE (a driver runs one statement at a time). */
 export function schemaStatements(): Statement[] {
@@ -51,7 +51,7 @@ export const TABLES: Record<TableName, { scope: 'synced' | 'local'; deletable: b
   year_goals: { scope: 'synced', deletable: true },
   goal_entries: { scope: 'synced', deletable: true },
   goal_items: { scope: 'synced', deletable: true },
-  goal_tags: { scope: 'synced', deletable: true },
+  goal_changes: { scope: 'synced', deletable: false },
   user_settings: { scope: 'synced', deletable: true },
   erase_requests: { scope: 'synced', deletable: false },
   device_settings: { scope: 'local', deletable: false },
@@ -113,15 +113,16 @@ export const LINKS: Link[] = [
   link('events', 'goal_id', 'year_goals', true),
   link('event_tags', 'event_id', 'events'),
   link('event_tags', 'tag_id', 'tags'),
+  link('year_goals', 'tag_id', 'tags', true),
   link('goal_entries', 'goal_id', 'year_goals'),
   link('goal_items', 'goal_id', 'year_goals'),
-  link('goal_tags', 'goal_id', 'year_goals'),
-  link('goal_tags', 'tag_id', 'tags'),
+  link('goal_changes', 'goal_id', 'year_goals'),
 ];
 
 /** `*_id` columns that are not links: they name a device or a profile, not a row. */
 export const NOT_LINKS = [
   'metric_changes.device_id',
+  'goal_changes.device_id',
   'erase_requests.target_id',
   'database_info.profile_id',
   'database_info.device_id',
@@ -147,10 +148,11 @@ export const ALLOWED: { table: TableName; column: string; values: readonly (stri
   { table: 'day_marks', column: 'mark', values: ['done', 'skipped'] },
   { table: 'metric_costs', column: 'period', values: ['day', 'week', 'month'] },
   { table: 'events', column: 'kind', values: ['note', 'relapse', 'milestone', 'goal_reached', 'metric_change'] },
-  { table: 'year_goals', column: 'kind', values: ['reach', 'checklist', 'once', 'limit'] },
-  { table: 'year_goals', column: 'state', values: ['open', 'reached', 'not_reached', 'dropped'] },
+  { table: 'year_goals', column: 'kind', values: ['sum', 'value', 'average', 'checklist', 'once'] },
   { table: 'year_goals', column: 'direction', values: ['up', 'down', null] },
-  { table: 'year_goals', column: 'measure', values: ['sum', 'latest', 'best', null] },
+  { table: 'year_goals', column: 'counts', values: ['end', 'any', null] },
+  { table: 'year_goals', column: 'time_format', values: ['ms', 'hm', null] },
+  { table: 'year_goals', column: 'reminders', values: ['none', 'half', 'thirds', 'quarters'] },
   { table: 'erase_requests', column: 'target', values: ['metric', 'category', 'year_goal', 'event', 'everything'] },
   { table: 'database_info', column: 'origin', values: ['new', 'demo', 'user'] },
 ];
@@ -169,7 +171,6 @@ export const DERIVED: { [K in TableName]?: (row: Rows[K]) => string | null } = {
   logged_days: (r) => derivedId('logged_day', r.user_id, r.day),
   events: (r) => (r.kind === 'goal_reached' && r.goal_id ? derivedId('goal_reached', r.goal_id) : null),
   event_tags: (r) => derivedId('event_tag', r.event_id, r.tag_id),
-  goal_tags: (r) => derivedId('goal_tag', r.goal_id, r.tag_id),
   user_settings: (r) => derivedId('user_setting', r.user_id, r.key),
   device_settings: (r) => derivedId('device_setting', r.key),
 };

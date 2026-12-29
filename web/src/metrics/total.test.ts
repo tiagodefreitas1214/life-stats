@@ -244,7 +244,7 @@ describe('however it was spread', () => {
         }
       }
     }
-  }, 60_000);
+  }, 240_000);
 });
 
 describe('days that ask for nothing', () => {
@@ -478,7 +478,7 @@ test('whoever meets every period never sees amber or red: random days, on every 
       }
     }
   }
-}, 60_000);
+}, 240_000);
 
 describe('every goal the creator can make', () => {
   beforeEach(() => seedStore());
@@ -529,7 +529,7 @@ describe('every goal the creator can make', () => {
       }
     }
     expect(judged).toBeGreaterThan(1000);
-  }, 60_000);
+  }, 240_000);
 });
 
 describe('two picked dates', () => {

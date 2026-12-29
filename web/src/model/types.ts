@@ -1,4 +1,4 @@
-// The rows of schema.sql (schema version 4, ADR 0021), one type per table, column for column: every column is
+// The rows of schema.sql (schema version 5, ADR 0026), one type per table, column for column: every column is
 // present, a nullable one as `| null`. schema.test.ts checks the two agree.
 
 /** 'YYYY-MM-DD', the user's local day under their day start (day.ts). */
@@ -225,6 +225,8 @@ export interface EventRow extends Deletable {
   text: string;
   metric_id: string | null;
   goal_id: string | null;
+  /** For 'goal_reached': the day the app last gave it. While `day` is the same, the event follows its goal. */
+  goal_day: Day | null;
 }
 
 export interface TagRow extends Deletable {
@@ -239,42 +241,69 @@ export interface EventTagRow extends Deletable {
   tag_id: string;
 }
 
-export type YearGoalKind = 'reach' | 'checklist' | 'once' | 'limit';
-export type YearGoalState = 'open' | 'reached' | 'not_reached' | 'dropped';
+/** What a year goal asks for: a sum, a value, an average, a checklist, or something done once. */
+export type YearGoalKind = 'sum' | 'value' | 'average' | 'checklist' | 'once';
+/** How often a goal asks to be checked: never, halfway, or at each third or quarter of its term. */
+export type YearGoalReminders = 'none' | 'half' | 'thirds' | 'quarters';
+/** A time as a whole number of its smallest unit: 'ms' minutes and seconds, in seconds; 'hm' hours and minutes, in
+ *  minutes. (A metric's 'hm' is a number of hours.) */
+export type YearGoalTime = 'ms' | 'hm';
 
 export interface YearGoalRow extends Deletable {
-  year: number;
   kind: YearGoalKind;
-  title: string;
-  note: string;
-  position: number;
+  name: string;
+  why: string;
+  tag_id: string | null;
+  icon: string | null;
+  color: string | null;
+  first_day: Day;
+  /** Null: until it is reached. */
+  last_day: Day | null;
+  /** The number to reach; for a checklist how many items, and null every one. */
   target: number | null;
-  unit: string | null;
+  /** Which way is good, for a value and an average. */
   direction: 'up' | 'down' | null;
-  measure: 'sum' | 'latest' | 'best' | null;
+  /** When a value counts: the last one at the end of the term, or any of them. */
+  counts: 'end' | 'any' | null;
   start_value: number | null;
-  state: YearGoalState;
-  closed_on: Day | null;
-  archived_at: Instant | null;
+  unit: string | null;
+  decimals: number | null;
+  time_format: YearGoalTime | null;
+  reminders: YearGoalReminders;
+  /** The day the reminders are spread from, once the last day changed; null: the first day. */
+  reminders_from: Day | null;
+  /** The day it was last checked; it starts as the day it was made. */
+  checked_on: Day;
+  /** Reaching it makes its event on the timeline. */
+  on_timeline: Flag;
+  /** "I did it": the day, and the words the user wrote then. */
+  done_on: Day | null;
+  done_words: string | null;
+  abandoned_on: Day | null;
 }
 
 export interface GoalEntryRow extends Deletable {
   goal_id: string;
   day: Day;
-  amount: number | null;
+  amount: number;
   note: string;
 }
 
 export interface GoalItemRow extends Deletable {
   goal_id: string;
-  title: string;
+  name: string;
   position: number;
   done_on: Day | null;
+  note: string;
 }
 
-export interface GoalTagRow extends Deletable {
+/** One entry of a goal's History: what was done, and what it changed as JSON. */
+export interface GoalChangeRow extends Synced {
   goal_id: string;
-  tag_id: string;
+  device_id: string;
+  field: string;
+  before: string | null;
+  after: string | null;
 }
 
 export interface UserSettingRow extends Deletable {
@@ -341,7 +370,7 @@ export interface Rows {
   year_goals: YearGoalRow;
   goal_entries: GoalEntryRow;
   goal_items: GoalItemRow;
-  goal_tags: GoalTagRow;
+  goal_changes: GoalChangeRow;
   user_settings: UserSettingRow;
   erase_requests: EraseRequestRow;
   device_settings: DeviceSettingRow;

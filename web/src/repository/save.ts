@@ -16,6 +16,7 @@
 // - "Clear" deletes what the day holds for a metric at one instant, which says which rows its Undo brings back.
 import { sameMeasurement, versionOn, type MetricDef } from '../metrics/defs';
 import { readDay } from '../metrics/reading';
+import { MAX_AMOUNT } from '../model/limits';
 import type { RowMaker } from '../model/rows';
 import type { Day, Instant, LoggedDayRow, MetricIncrementRow, MetricValueRow, MetricVersionRow } from '../model/types';
 import type { Answer } from './types';
@@ -255,7 +256,7 @@ export function checkAnswer(
     return { number: value, levelId: null };
   }
   const lo = v.min ?? 0;
-  const hi = v.max ?? 1e9;
+  const hi = v.max ?? MAX_AMOUNT;
   if (value < lo || value > hi) throw new Error(`${name} must be between ${lo} and ${hi}`);
   if (v.decimals === 0 && !Number.isInteger(value)) throw new Error(`${name} must be a whole number`);
   if (v.type === 'scale' && v.step) {

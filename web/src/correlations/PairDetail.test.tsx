@@ -19,6 +19,9 @@ import { PairDetail } from './PairDetail';
 import { columnsOf, pairFacts, type Pair } from './pairs';
 import { linesOf, type View } from './PairViews';
 
+// Every pair of metrics is drawn twice: seconds alone, and past a minute when every core is busy with another file.
+vi.setConfig({ testTimeout: 240_000 });
+
 const FROM = '2026-11-02';
 const TO = '2026-12-31'; // sixty days
 const DAYS = listDays(FROM, TO);
