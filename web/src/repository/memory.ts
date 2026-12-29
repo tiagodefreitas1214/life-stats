@@ -15,12 +15,16 @@ import type {
   EraseRequestRow,
   EventRow,
   EventTagRow,
+  GoalChangeRow,
+  GoalEntryRow,
+  GoalItemRow,
   MetricChangeRow,
   LoggedDayRow,
   MetricIncrementRow,
   MetricValueRow,
   Origin,
   TableName,
+  YearGoalRow,
 } from '../model/types';
 import {
   categoryColumnOf,
@@ -32,7 +36,7 @@ import {
 } from './categories';
 import { definitionsOf, metricToSave } from './definitions';
 import { draftOf, planCreate, planDrop, planEdit, planMove, type Plan, type PlanContext } from './edit';
-import { CATEGORY_LINKS, isDue } from './erase';
+import { isDue, whatGoes } from './erase';
 import {
   eventOf,
   planCreateEvent,
@@ -96,9 +100,13 @@ import type {
   Repository,
   Settings,
   Skip,
+  YearGoalDraft,
 } from './types';
 import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
 import type { AnyWrite } from './writes';
+import { yearGoalHistoryOf } from './yearGoalHistory';
+import { goalIn, planCreateYearGoal, planEditYearGoal, yearGoalOf, yearGoalsOf, type YearGoalWorld } from './yearGoals';
+import { planUndoYearGoal } from './yearGoalUndo';
 
 /** The rows that describe the metrics: what definitionsOf reads. */
 export type DefinitionRows = Omit<Parameters<typeof definitionsOf>[0], 'eraseRequests'>;
@@ -123,6 +131,11 @@ export interface MemoryData {
   changes?: MetricChangeRow[];
   events?: EventRow[];
   eventTags?: EventTagRow[];
+  /** The year goals with what is written in them, and their history. */
+  yearGoals?: YearGoalRow[];
+  goalEntries?: GoalEntryRow[];
+  goalItems?: GoalItemRow[];
+  goalChanges?: GoalChangeRow[];
   skipped?: Skip[];
   /** Whose data it is; the user's by default. */
   origin?: Origin;
@@ -140,6 +153,10 @@ export class MemoryRepository implements Repository {
   private readonly sameDay: LoggedDayRow[];
   private readonly events: EventRow[];
   private readonly eventTags: EventTagRow[];
+  private readonly yearGoals: YearGoalRow[];
+  private readonly goalEntries: GoalEntryRow[];
+  private readonly goalItems: GoalItemRow[];
+  private readonly goalChanges: GoalChangeRow[];
   private skipped: Skip[];
   private readonly eraseRequests: EraseRequestRow[] = [];
   private last = 0;
@@ -158,6 +175,10 @@ export class MemoryRepository implements Repository {
     this.changes = structuredClone(data.changes ?? []);
     this.events = structuredClone(data.events ?? []);
     this.eventTags = structuredClone(data.eventTags ?? []);
+    this.yearGoals = structuredClone(data.yearGoals ?? []);
+    this.goalEntries = structuredClone(data.goalEntries ?? []);
+    this.goalItems = structuredClone(data.goalItems ?? []);
+    this.goalChanges = structuredClone(data.goalChanges ?? []);
     this.skipped = structuredClone(data.skipped ?? []);
   }
 
@@ -165,7 +186,7 @@ export class MemoryRepository implements Repository {
     return this.origin;
   }
 
-  /** The first metric, event or tag of a 'new' database makes it the user's (step 5.13b). */
+  /** The first metric, event, tag or year goal of a 'new' database makes it the user's (step 5.13b). */
   private markUser() {
     if (this.origin === 'new') this.origin = 'user';
   }
@@ -371,6 +392,57 @@ export class MemoryRepository implements Repository {
   private tag(id: string) {
     return structuredClone(this.definitions.tags.find((t) => t.id === id)!);
   }
+
+  // ------------------------------------------------------------------ year goals
+
+  /** What a goal's plan reads. */
+  private goalWorld(): YearGoalWorld {
+    return {
+      ...this.timeline(),
+      goals: this.yearGoals,
+      entries: this.goalEntries,
+      items: this.goalItems,
+      changes: this.goalChanges,
+      requests: this.eraseRequests,
+      today: this.today(),
+      now: this.stamp(),
+      profileId: this.profileId,
+      deviceId: this.deviceId,
+    };
+  }
+
+  async getYearGoals() {
+    return yearGoalsOf(this.goalWorld());
+  }
+
+  async createYearGoal(draft: YearGoalDraft) {
+    const { writes, next } = planCreateYearGoal(draft, this.goalWorld());
+    this.apply(writes);
+    this.markUser();
+    return this.yearGoal(next.goal.id);
+  }
+
+  async editYearGoal(id: string, draft: YearGoalDraft) {
+    this.apply(planEditYearGoal(id, draft, this.goalWorld()).writes);
+    return this.yearGoal(id);
+  }
+
+  async getYearGoalHistory(id: string) {
+    goalIn(this.goalWorld(), id);
+    return yearGoalHistoryOf(this.goalChanges, id);
+  }
+
+  async undoYearGoalChange(changeId: string) {
+    const { writes, next } = planUndoYearGoal(changeId, this.goalWorld());
+    this.apply(writes);
+    return next.goal.deleted_at === null ? this.yearGoal(next.goal.id) : null;
+  }
+
+  private yearGoal(id: string) {
+    return yearGoalOf(this.goalWorld(), id);
+  }
+
+  // ------------------------------------------------------------------ skipped values
 
   async listSkipped() {
     return structuredClone(this.skipped);
@@ -612,61 +684,25 @@ export class MemoryRepository implements Repository {
     const erased: string[] = [];
     for (const r of this.eraseRequests.filter((x) => isDue(x, now))) {
       const id = r.target_id ?? '';
-      if (r.target === 'category') {
-        if (this.eraseCategory(id, stamp)) {
-          if (!erased.includes(id)) erased.push(id);
-          Object.assign(r, { done_at: stamp, updated_at: stamp });
-        } else Object.assign(r, { cancelled_at: stamp, updated_at: stamp }); // brought back since
-        continue;
-      }
-      if (this.definitions.metrics.some((m) => m.id === id && m.deleted_at === null)) {
+      const { table, gone, cleared } = whatGoes(r.target);
+      const held = (t: TableName) => (this.tables()[t] ?? []) as unknown as Record<string, unknown>[];
+      if (held(table).some((x) => x.id === id && x.deleted_at === null)) {
         Object.assign(r, { cancelled_at: stamp, updated_at: stamp }); // brought back since
         continue;
       }
       if (!erased.includes(id)) {
         erased.push(id);
-        const d = this.definitions;
-        const keep = <T extends { metric_id: string }>(list: T[]) => {
-          const left = list.filter((x) => x.metric_id !== id);
-          list.splice(0, list.length, ...left);
-        };
-        for (const list of [
-          d.versions,
-          d.goals,
-          d.levels,
-          d.pauses,
-          d.listMetrics,
-          this.changes,
-          this.values,
-          this.increments,
-        ])
-          keep(list as { metric_id: string }[]);
-        // A chain names a metric at either end: erased with either.
-        d.chains.splice(0, d.chains.length, ...d.chains.filter((c) => c.metric_id !== id && c.after_metric_id !== id));
-        d.metrics.splice(0, d.metrics.length, ...d.metrics.filter((m) => m.id !== id));
+        for (const { table: t, column } of [...gone, { table, column: 'id' }]) {
+          const list = held(t);
+          list.splice(0, list.length, ...list.filter((x) => x[column] !== id));
+        }
+        for (const { table: t, column } of cleared)
+          for (const x of held(t)) if (x[column] === id) Object.assign(x, { [column]: null, updated_at: stamp });
         this.skipped = this.skipped.filter((x) => x.metric !== id);
       }
       Object.assign(r, { done_at: stamp, updated_at: stamp });
     }
     return erased;
-  }
-
-  /**
-   * A category's erase: nothing when it is live again (false); else every link to it is cleared (a metric that named
-   * it comes back in "Other") and its row goes.
-   */
-  private eraseCategory(id: string, stamp: string): boolean {
-    const d = this.definitions;
-    if (d.categories.some((c) => c.id === id && c.deleted_at === null)) return false;
-    const held: Partial<Record<TableName, Record<string, unknown>[]>> = {
-      metrics: d.metrics as unknown as Record<string, unknown>[],
-    };
-    for (const l of CATEGORY_LINKS) {
-      for (const row of held[l.table] ?? [])
-        if (row[l.column] === id) Object.assign(row, { [l.column]: null, updated_at: stamp });
-    }
-    d.categories.splice(0, d.categories.length, ...d.categories.filter((c) => c.id !== id));
-    return true;
   }
 
   /** What the lifecycle planners read: every metric, category and erase request, and which metrics were ever logged. */
@@ -763,6 +799,10 @@ export class MemoryRepository implements Repository {
       logged_days: this.sameDay,
       events: this.events,
       event_tags: this.eventTags,
+      year_goals: this.yearGoals,
+      goal_entries: this.goalEntries,
+      goal_items: this.goalItems,
+      goal_changes: this.goalChanges,
       erase_requests: this.eraseRequests,
     };
   }

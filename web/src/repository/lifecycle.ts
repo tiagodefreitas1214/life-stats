@@ -14,11 +14,11 @@
 import type { MetricDef } from '../metrics/defs';
 import { limitIssue, type Issue } from '../metrics/validate';
 import { newId } from '../model/ids';
-import { makeRows, type RowMaker } from '../model/rows';
-import type { CategoryRow, EraseRequestRow, EraseTarget, Instant, MetricRow } from '../model/types';
+import { makeRows } from '../model/rows';
+import type { CategoryRow, EraseRequestRow, Instant, MetricRow } from '../model/types';
 import { CategoryRefused, isOtherRow, type CategoryWrite } from './categories';
 import { finish, MetricRefused, type Plan, type PlanContext } from './edit';
-import { isWaiting } from './erase';
+import { askErase, cancelErase } from './erase';
 import { RowSet, type RowWrite } from './rowset';
 import type { DeleteSummary, FieldChange } from './types';
 import { groupText, namesOf, TEMPLATE_LANGUAGES } from '../templates/names';
@@ -121,19 +121,6 @@ function checkLimit(ctx: PlanContext, plans: readonly Plan[]) {
 
 const writesOf = (plans: readonly Plan[]): LifeWrite[] => plans.flatMap((p) => p.writes);
 
-/** An erase request for the target, unless one already waits. */
-function requesting(w: World, rows: RowMaker, target: EraseTarget, id: string): LifeWrite[] {
-  if (w.requests.some((r) => r.target === target && r.target_id === id && isWaiting(r))) return [];
-  return [{ table: 'erase_requests', insert: rows.eraseRequest(target, id) }];
-}
-
-/** Every erase request of the target still waiting, cancelled. */
-function cancelling(w: World, target: EraseTarget, id: string, now: Instant): LifeWrite[] {
-  return w.requests
-    .filter((r) => r.target === target && r.target_id === id && isWaiting(r))
-    .map((r) => ({ table: 'erase_requests', id: r.id, set: { cancelled_at: now, updated_at: now } }));
-}
-
 /**
  * A metric back in use in an archived category brings the category back, with only that metric: the others archived
  * with it stay archived, each on its own.
@@ -176,7 +163,7 @@ export function planDeleteMetric(w: World, id: string, typedName?: string): Life
     refuseMetric(id, 'delete', 'issue.deleteName', 'something is logged for it: type its name as shown to delete it');
   const rows = makeRows(w.ctx.profileId, w.ctx.now);
   // Deleted on its own: no longer one of those archived with its category.
-  return [...step(def, 'delete', w.ctx, { archived_with: null }).writes, ...requesting(w, rows, 'metric', id)];
+  return [...step(def, 'delete', w.ctx, { archived_with: null }).writes, ...askErase(w.requests, rows, 'metric', id)];
 }
 
 /**
@@ -195,7 +182,7 @@ export function planRestoreMetric(w: World, id: string): LifeWrite[] {
   const plan = step(def, 'restore', w.ctx, { deleted_with: null, category_id: home }, extra);
   checkLimit(w.ctx, [plan]);
   const wakes = m.state === 'active' ? waking(w, home, id, w.ctx.now) : [];
-  return [...plan.writes, ...wakes, ...cancelling(w, 'metric', id, w.ctx.now)];
+  return [...plan.writes, ...wakes, ...cancelErase(w.requests, 'metric', id, w.ctx.now)];
 }
 
 // ------------------------------------------------------------------ a category
@@ -243,10 +230,10 @@ export function planDeleteCategory(w: World, id: string, typedName?: string): Li
   const now = w.ctx.now;
   return [
     { table: 'categories', id, set: { deleted_at: now, updated_at: now } },
-    ...requesting(w, rows, 'category', id),
+    ...askErase(w.requests, rows, 'category', id),
     ...held.flatMap((d) => [
       ...step(d, 'delete', w.ctx, { deleted_with: id }, [withField(null, id)]).writes,
-      ...requesting(w, rows, 'metric', d.metric.id),
+      ...askErase(w.requests, rows, 'metric', d.metric.id),
     ]),
   ];
 }
@@ -281,9 +268,9 @@ export function planRestoreCategory(w: World, id: string): LifeWrite[] {
   checkLimit(w.ctx, plans);
   return [
     { table: 'categories', id, set: { deleted_at: null, updated_at: now } },
-    ...cancelling(w, 'category', id, now),
+    ...cancelErase(w.requests, 'category', id, now),
     ...writesOf(plans),
-    ...plans.flatMap((p) => cancelling(w, 'metric', p.next.metric.id, now)),
+    ...plans.flatMap((p) => cancelErase(w.requests, 'metric', p.next.metric.id, now)),
   ];
 }
 

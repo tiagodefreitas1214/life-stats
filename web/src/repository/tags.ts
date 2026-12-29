@@ -7,7 +7,7 @@
 import { tokenName, type Issue } from '../metrics/validate';
 import { MAX_TAG_NAME } from '../model/limits';
 import type { RowMaker } from '../model/rows';
-import { BUILT_IN_TAGS, takenNames, whoHas } from '../model/tags';
+import { BUILT_IN_TAGS, builtInNames, OFFERED_TAGS, tagKey, takenNames, whoHas } from '../model/tags';
 import type { EventTagRow, Instant, TagRow } from '../model/types';
 import { MetricRefused } from './edit';
 import type { WriteTo } from './writes';
@@ -92,4 +92,22 @@ function ownTag(w: TagWorld, id: string): TagRow {
   if (!row) throw new Error('no such tag');
   if (row.key !== null) throw new Error("a built-in tag can't be changed");
   return row;
+}
+
+/**
+ * The tag `key` names, and its row to write when it is a built-in one not used before. Its id comes from its key, so two
+ * devices make the same row. `has`, the ids of the tags its event already has: it keeps them, offered still or not.
+ */
+export function tagNamed(
+  key: string,
+  tags: readonly TagRow[],
+  has: ReadonlySet<string>,
+  rows: RowMaker,
+): { row: TagRow; writes: TagWrite[] } {
+  const row = tags.find((t) => tagKey(t) === key);
+  if (row && (has.has(row.id) || (row.deleted_at === null && (row.key === null || OFFERED_TAGS.includes(row.key)))))
+    return { row, writes: [] };
+  if (row || !OFFERED_TAGS.includes(key)) throw new Error('no such tag: ' + key);
+  const made = rows.tag({ key, name: builtInNames(key)[0] ?? key, position: BUILT_IN_TAGS.indexOf(key) });
+  return { row: made, writes: [{ table: 'tags', insert: made }] };
 }

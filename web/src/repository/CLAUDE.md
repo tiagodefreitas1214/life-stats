@@ -7,8 +7,9 @@ plan one kind of change as rows to write (`writes.ts`), with no I/O, and say how
 ## What must stay true
 
 - **Both repositories carry out the same plans**, so they can't drift apart: `save.ts` for a day's answers, `edit.ts` and
-  `undo.ts` for a metric, `lifecycle.ts`, `pauses.ts`, `categories.ts`, `lists.ts`, `events.ts`, `tags.ts`. A new method goes in both, on one plan,
-  and in `contract.test.ts` or `editing.test.ts`, which both pass on `testing/repositories.ts`. `combinations.test.ts` then
+  `undo.ts` for a metric, `lifecycle.ts`, `pauses.ts`, `categories.ts`, `lists.ts`, `events.ts`, `tags.ts`, `yearGoals.ts`. A new
+  method goes in both, on one plan, in a test that both pass on `testing/repositories.ts`, and in `failEachStatement` of
+  `local.test.ts`. `combinations.test.ts` then
   runs the steps together, and 120 of them in a seeded random order.
 - **Each save is one transaction**, its History entry included. Nothing is removed for good but by `eraseDue`.
 - **A logged value never changes** when a metric does. It keeps its version, its level and its number (ADR 0015).
@@ -44,18 +45,22 @@ plan one kind of change as rows to write (`writes.ts`), with no I/O, and say how
 - **A delete of something logged needs the name typed as shown** (ADR 0019, 0025), compared by `isNameTyped`, which the page
   uses too, in either language of a template's name. The erase is asked for in the same transaction, and a restore
   cancels it.
-- **An erase, 7 days later, finds its tables from the model's links** (`erase.ts`), so a new table that names a metric needs
-  its link declared in `model/schema.ts`. Events stay and lose the link.
+- **An erase, 7 days later, finds its tables from the model's links** (`whatGoes` in `erase.ts`), so a new table that names a metric
+  or a year goal needs its link declared in `model/schema.ts`. Events stay and lose the link.
 - **Pausing:** a metric already paused then, or not paused today on a resume, is left as it is and named in the answer.
 - **Tags** (`tags.ts`): only the user's own can be made, changed or deleted. An event names a tag by `tagKey`, and one that isn't there
   is refused. **Deleting one hides its row alone**: the links stay, read as none, and an edit of the event leaves them, so its
   Undo brings it back everywhere. The Undo is refused when another tag took the name.
+- **Year goals** (`yearGoals.ts`, `yearGoalHistory.ts`, `yearGoalUndo.ts`): `editYearGoal` sends the whole goal, its items included. The
+  plan builds the goal as it will be, checks it whole (`goals/validate.ts`, then what may still change, `changeIssues`) and writes the
+  rows that differ. No change of a goal makes it reached or takes it back: only what is written in it does, or its end. A goal has no
+  versions, and **what is written in it is not in its History**.
 - **A cue** ("After Coffee: Journal") is never the metric itself and never a circle; an end archived or deleted only hides it.
 - **`logList`**, the Log's open list, is a device setting: 'all' or a live list, checked here.
 
 ## Starting (`start.ts`, below the Repository, on the driver)
 
-- An empty database is 'new' (the welcome screen). The first metric, event or tag saved marks it 'user', in the same
+- An empty database is 'new' (the welcome screen). The first metric, event, tag or year goal saved marks it 'user', in the same
   transaction. The demo is made only when the address asks: `?demo-days=150`, and `&demo-metrics=200` for the speed tests.
 - **An older schema's demo or new database is made again. A user's is refused and never changed:** there are no migrations
   before 0.7.0 (ADR 0015).

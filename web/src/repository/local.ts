@@ -25,8 +25,6 @@ import type {
   MetricChangeRow,
   MetricChainRow,
   MetricRow,
-  EventRow,
-  EventTagRow,
   Instant,
   ListMetricRow,
   ListRow,
@@ -43,7 +41,7 @@ import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import { metricToSave, readDefinitions, readMetric } from './definitions';
 import { draftOf, planCreate, planDrop, planEdit, planMove, type Plan, type PlanContext } from './edit';
-import { CATEGORY_LINKS, ERASABLE, ERASED, isDue, UNLINKED } from './erase';
+import { ERASABLE, isDue, whatGoes } from './erase';
 import {
   categoryColumnOf,
   planCreateCategory,
@@ -116,9 +114,14 @@ import type {
   Settings,
   Skip,
   TimelineEvent,
+  YearGoal,
+  YearGoalDraft,
 } from './types';
 import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
 import { statementOf, type AnyWrite } from './writes';
+import { yearGoalHistoryOf } from './yearGoalHistory';
+import { goalIn, planCreateYearGoal, planEditYearGoal, yearGoalOf, yearGoalsOf, type YearGoalWorld } from './yearGoals';
+import { planUndoYearGoal } from './yearGoalUndo';
 
 export interface LocalOptions {
   /** The values each setting accepts, its default first (settings/options.ts). */
@@ -147,7 +150,7 @@ export class LocalRepository implements Repository {
   }
 
   /**
-   * The first metric, event or tag of a 'new' database makes it the user's (step 5.13b), in the same transaction: from
+   * The first metric, event, tag or year goal of a 'new' database makes it the user's (step 5.13b), in the same transaction: from
    * then on nothing may replace it without asking.
    */
   private markedUser(now: Instant): Statement[] {
@@ -393,14 +396,14 @@ export class LocalRepository implements Repository {
 
   // ------------------------------------------------------------------ events and tags
 
+  /** Every row of a table, deleted ones too. */
+  private async all<K extends TableName>(table: K): Promise<Rows[K][]> {
+    return (await this.db.query(`SELECT * FROM ${table}`)) as unknown as Rows[K][];
+  }
+
   /** What an event's or a tag's plan reads: every event, tag and link. */
   private async timeline(): Promise<EventWorld> {
-    const all = async <T>(table: string) => (await this.db.query(`SELECT * FROM ${table}`)) as unknown as T[];
-    const [events, tags, links] = await Promise.all([
-      all<EventRow>('events'),
-      all<TagRow>('tags'),
-      all<EventTagRow>('event_tags'),
-    ]);
+    const [events, tags, links] = await Promise.all([this.all('events'), this.all('tags'), this.all('event_tags')]);
     return { events, tags, links };
   }
 
@@ -458,6 +461,55 @@ export class LocalRepository implements Repository {
   private async tag(id: string): Promise<TagRow> {
     const [row] = await this.db.query('SELECT * FROM tags WHERE id = ?', [id]);
     return row as unknown as TagRow;
+  }
+
+  // ------------------------------------------------------------------ year goals
+
+  /** What a goal's plan reads: every goal with all that is written in it, and the Timeline. */
+  private async goalWorld(): Promise<YearGoalWorld> {
+    const [timeline, goals, entries, items, changes, requests, today] = await Promise.all([
+      this.timeline(),
+      this.all('year_goals'),
+      this.all('goal_entries'),
+      this.all('goal_items'),
+      this.all('goal_changes'),
+      this.requests(),
+      this.today(),
+    ]);
+    const { profile_id: profileId, device_id: deviceId } = this.info;
+    return { ...timeline, goals, entries, items, changes, requests, today, now: this.stamp(), profileId, deviceId };
+  }
+
+  async getYearGoals() {
+    return yearGoalsOf(await this.goalWorld());
+  }
+
+  async createYearGoal(draft: YearGoalDraft) {
+    const w = await this.goalWorld();
+    const plan = planCreateYearGoal(draft, w);
+    await this.write(plan.writes, this.markedUser(w.now));
+    return this.yearGoal(plan.next.goal.id);
+  }
+
+  async editYearGoal(id: string, draft: YearGoalDraft) {
+    await this.write(planEditYearGoal(id, draft, await this.goalWorld()).writes);
+    return this.yearGoal(id);
+  }
+
+  async getYearGoalHistory(id: string) {
+    const w = await this.goalWorld();
+    goalIn(w, id);
+    return yearGoalHistoryOf(w.changes, id);
+  }
+
+  async undoYearGoalChange(changeId: string) {
+    const { writes, next } = planUndoYearGoal(changeId, await this.goalWorld());
+    await this.write(writes);
+    return next.goal.deleted_at === null ? this.yearGoal(next.goal.id) : null;
+  }
+
+  private async yearGoal(id: string): Promise<YearGoal> {
+    return yearGoalOf(await this.goalWorld(), id);
   }
 
   // ------------------------------------------------------------------ skipped values
@@ -747,23 +799,16 @@ export class LocalRepository implements Repository {
   // ------------------------------------------------------------------ erase (step 5.6b)
 
   async eraseDue(now = new Date()): Promise<string[]> {
-    const due = (await this.requests(null)).filter((r) => isDue(r, now));
+    const due = (await this.requests()).filter((r) => isDue(r, now));
     if (!due.length) return [];
     const stamp = this.stamp();
     const statements: Statement[] = [];
     const erased: string[] = [];
     for (const r of due) {
       const id = r.target_id ?? '';
-      if (r.target === 'category') {
-        const erasing = await this.erasingCategory(r, id, stamp);
-        statements.push(...erasing.statements);
-        if (erasing.erased && !erased.includes(id)) erased.push(id);
-        continue;
-      }
-      const [metric] = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics WHERE id = ?', [
-        id,
-      ]);
-      if (metric?.deleted_at === null) {
+      const { table, gone, cleared } = whatGoes(r.target);
+      const [row] = await this.db.query(`SELECT deleted_at FROM ${table} WHERE id = ?`, [id]);
+      if (row?.deleted_at === null) {
         // Brought back since (on another device, once synced): the request is cancelled, nothing goes.
         statements.push(update('erase_requests', r.id, { cancelled_at: stamp, updated_at: stamp }));
         continue;
@@ -771,15 +816,12 @@ export class LocalRepository implements Repository {
       if (!erased.includes(id)) {
         erased.push(id);
         statements.push(
-          ...ERASED.map((l) => ({ sql: `DELETE FROM ${l.table} WHERE ${l.column} = ?`, params: [id] })),
-          ...UNLINKED.map((c) => {
-            const [table, column] = c.split('.') as [string, string];
-            return {
-              sql: `UPDATE ${table} SET ${column} = NULL, updated_at = ? WHERE ${column} = ?`,
-              params: [stamp, id],
-            };
-          }),
-          { sql: 'DELETE FROM metrics WHERE id = ?', params: [id] },
+          ...gone.map((l) => ({ sql: `DELETE FROM ${l.table} WHERE ${l.column} = ?`, params: [id] })),
+          ...cleared.map((l) => ({
+            sql: `UPDATE ${l.table} SET ${l.column} = NULL, updated_at = ? WHERE ${l.column} = ?`,
+            params: [stamp, id],
+          })),
+          { sql: `DELETE FROM ${table} WHERE id = ?`, params: [id] },
         );
       }
       statements.push(update('erase_requests', r.id, { done_at: stamp, updated_at: stamp }));
@@ -788,46 +830,12 @@ export class LocalRepository implements Repository {
     return erased;
   }
 
-  /**
-   * A due category erase: cancelled when the category is live again; else the request is marked done, every link to
-   * the category is cleared (a metric that named it comes back in "Other") and its row goes.
-   */
-  private async erasingCategory(
-    r: EraseRequestRow,
-    id: string,
-    stamp: Instant,
-  ): Promise<{ statements: Statement[]; erased: boolean }> {
-    const [row] = await this.db.query<CategoryRow & Record<string, string>>('SELECT * FROM categories WHERE id = ?', [
-      id,
-    ]);
-    if (row?.deleted_at === null) {
-      return {
-        statements: [update('erase_requests', r.id, { cancelled_at: stamp, updated_at: stamp })],
-        erased: false,
-      };
-    }
-    return {
-      erased: true,
-      statements: [
-        update('erase_requests', r.id, { done_at: stamp, updated_at: stamp }),
-        ...CATEGORY_LINKS.map((l) => ({
-          sql: `UPDATE ${l.table} SET ${l.column} = NULL, updated_at = ? WHERE ${l.column} = ?`,
-          params: [stamp, id],
-        })),
-        { sql: 'DELETE FROM categories WHERE id = ?', params: [id] },
-      ],
-    };
-  }
-
-  /** A metric's erase requests, every one ever made (null: every request this version carries out). */
-  private async requests(id: string | null): Promise<EraseRequestRow[]> {
-    const rows = await this.db.query<EraseRequestRow & Record<string, string>>(
-      id === null
-        ? `SELECT * FROM erase_requests WHERE target IN (${ERASABLE.map(() => '?').join(', ')})`
-        : "SELECT * FROM erase_requests WHERE target = 'metric' AND target_id = ?",
-      id === null ? [...ERASABLE] : [id],
+  /** Every erase request this version carries out, waiting or not. */
+  private async requests(): Promise<EraseRequestRow[]> {
+    return this.db.query<EraseRequestRow & Record<string, string>>(
+      `SELECT * FROM erase_requests WHERE target IN (${ERASABLE.map(() => '?').join(', ')})`,
+      ERASABLE,
     );
-    return rows;
   }
 
   /** What the lifecycle planners read: every metric, category and erase request, and which metrics were ever logged. */
@@ -839,7 +847,7 @@ export class LocalRepository implements Repository {
     return {
       defs: [...defs.metrics, ...defs.deleted.map((d) => d.def)],
       categories: await this.categories(),
-      requests: await this.requests(null),
+      requests: await this.requests(),
       logged: new Set(logged.map((r) => r.metric_id)),
       ctx: await this.context(null),
     };

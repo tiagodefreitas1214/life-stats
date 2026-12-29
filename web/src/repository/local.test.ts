@@ -9,7 +9,7 @@ import { memoryDriver } from '../db/memory';
 import { fillDemo } from '../demo';
 import { checkModel } from '../model/check';
 import { readInfo } from '../model/database';
-import { derivedId } from '../model/ids';
+import { derivedId, newId } from '../model/ids';
 import { makeRows } from '../model/rows';
 import { insert, TABLE_NAMES, TABLES, update } from '../model/schema';
 import { SETTING_SCOPES } from '../model/settings';
@@ -19,9 +19,11 @@ import { TEST_DEFS, TEST_METRICS, TEST_START } from '../testing/definitions';
 import { categoryId, localRepository, metricId, type LocalTest } from '../testing/local';
 import { NOW } from '../testing/model';
 import { OLD_KEYS, oldSettingRows } from '../testing/oldSettings';
+import { yearGoal } from '../testing/yearGoals';
 import { draftOf } from './edit';
 import { LocalRepository } from './local';
 import type { Answer } from './types';
+import { yearGoalDraftOf } from './yearGoals';
 
 let open: SqlDriver[] = [];
 
@@ -108,6 +110,9 @@ async function failEachStatement(part: number, parts: number) {
   await repo.deleteMetric(id('energy'), 'Energy');
   const morning = await repo.createList({ name: 'Morning', metrics: [id('sleep')] });
   const chess = await repo.createTag({ name: 'Chess', color: null });
+  const dishes = yearGoalDraftOf({ ...yearGoal('checklist', { last_day: null }, [['Paella', null]]), tag: 'food' });
+  const goal = await repo.createYearGoal(dishes);
+  const [made] = await repo.getYearGoalHistory(goal.goal.id);
   const later8 = new Date(Date.now() + 8 * 86_400_000);
   const saves: [string, () => Promise<unknown>][] = [
     ['createMetric', () => repo.createMetric({ ...draft('read'), metric: { ...draft('read').metric, name: 'Walk' } })],
@@ -145,6 +150,20 @@ async function failEachStatement(part: number, parts: number) {
     ['editTag', () => repo.editTag(chess.id, { name: 'Checkers', color: 'red' })],
     ['deleteTag', () => repo.deleteTag(chess.id)],
     ['restoreTag', () => repo.restoreTag(chess.id)],
+    [
+      'createYearGoal, with a tag not used before',
+      () => repo.createYearGoal({ ...dishes, tag: 'home', items: [{ id: newId(), name: 'Ramen' }] }),
+    ],
+    [
+      'editYearGoal, its name and its items',
+      () =>
+        repo.editYearGoal(goal.goal.id, {
+          ...dishes,
+          goal: { ...dishes.goal, name: 'Dishes' },
+          items: [{ id: newId(), name: 'Curry' }, ...dishes.items],
+        }),
+    ],
+    ['undoYearGoalChange, its making: deleted, its erase asked for', () => repo.undoYearGoalChange(made!.id)],
     ['skip', () => repo.skip('2026-01-08', [id('sleep'), id('gym')])],
     ['unskip', () => repo.unskip('2026-01-04', id('sleep'))],
     ['setArchived', () => repo.setArchived(id('read'), true)],

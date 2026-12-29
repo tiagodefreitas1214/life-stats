@@ -1844,7 +1844,20 @@
     "yearGoalAsked": "Ask for 1 item at least, and never for more than there are.",
     "yearGoalZero": "Write a number other than 0.",
     "tagName": "A tag needs a name.",
-    "tagSameName": "Another tag is already called “{{name}}”."
+    "tagSameName": "Another tag is already called “{{name}}”.",
+    "yearGoalFixed": "This can’t change once the goal is made.",
+    "yearGoalReached": "A goal already reached keeps its number and its days. To go for more, do it again.",
+    "yearGoalLastPast": "Choose today or a later day.",
+    "yearGoalAlready": "This is already done: choose a number still to reach.",
+    "yearGoalJudged": "The term is over, so the number can’t change. Give the goal more time first.",
+    "yearGoalWritten": "Something you wrote would be left outside the goal’s term.",
+    "yearGoalDecimalsUsed": "Something you wrote needs more decimals.",
+    "yearGoalItemTicked": "“{{name}}” is ticked: untick it before taking it out.",
+    "yearGoalLastItem": "This is the last item left to tick: without it, the goal would be reached.",
+    "yearGoalNoMoreItems": "Every item is ticked and the goal is reached, so no more can be added.",
+    "yearGoalUndoState": "Abandoning a goal, taking it up, deleting it or restoring it is undone by its opposite.",
+    "yearGoalUndoLater": "A later change wrote the same again: undo that one first.",
+    "yearGoalUndoWritten": "Something is already written in this goal, so making it can’t be undone. Abandon it, and then you can delete it."
   },
   "effect": {
     "name": "The new name shows everywhere, past days too.",

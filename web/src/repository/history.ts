@@ -72,9 +72,11 @@ export function inHistoryOrder(rows: readonly MetricChangeRow[]): ParsedChange[]
 /**
  * Which change undoes each one, while it stands. An undo takes back the change it names; if that was an undo, the
  * change it had taken back stands again, and if that was an undo too, the one before is taken back again by it: down
- * the chain, to any length.
+ * the chain, to any length. A year goal's History uses it too (yearGoalHistory.ts).
  */
-export function undoneBy(changes: readonly ParsedChange[]): Map<string, string | null> {
+export function undoneBy(
+  changes: readonly { row: { id: string }; kind: string; after: { undoes: string | null } }[],
+): Map<string, string | null> {
   const out = new Map<string, string | null>();
   const undoes = new Map(changes.map((c) => [c.row.id, c.kind === 'undo' ? c.after.undoes : null]));
   for (const c of changes) {

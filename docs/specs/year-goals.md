@@ -141,7 +141,8 @@ These answers were worked out apart from the app. They are tests:
   goal waits for a reminder.
 - **When the last day is over,** a goal that wasn't reached before it waits once more, to say how it ended. That is every goal with a
   last day, also with no reminders and done or not: it is no reminder, but how it ended. An abandoned one doesn't.
-- When the last day changes, the reminders are spread again over the time that is left, from that day on.
+- When the last day changes, the reminders are spread again over the time that is left, from that day on. A reminder already over
+  when the user chooses it, or changes the days, doesn't wait.
 - The Log will show them as a line each. In this session there is only the function that answers which goals are waiting, and why.
 
 ## What can change, and what can't
@@ -162,7 +163,8 @@ These answers were worked out apart from the app. They are tests:
   that would break a rule of today is refused, and says why. Entries aren't in the History. More time, abandoning, taking up, deleting
   and restoring are in it. Making a goal offers Undo, which deletes it, and is refused once something was written in it.
 - **"Not before today" is for a last day the user picks.** The Undo of a change of it brings back the one there was, even a day already
-  past, when nothing was written after it.
+  past, when nothing was written after it. What is judged at the end is then judged at that moment. The Undo of a change of the number
+  brings back the one there was, unless that makes the goal reached.
 
 ## What can be done with a goal
 
