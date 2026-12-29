@@ -13,11 +13,9 @@
 import type { SqlDriver, Statement } from '../db/driver';
 import { openDatabase } from '../model/database';
 import { derivedId } from '../model/ids';
-import { inOrder } from '../model/positions';
 import { makeRows, type RowMaker } from '../model/rows';
 import { insert, update } from '../model/schema';
 import { settingRow } from '../model/settings';
-import { BUILT_IN_TAGS } from '../model/tags';
 import type {
   CategoryRow,
   DatabaseInfoRow,
@@ -53,10 +51,17 @@ import {
   planMoveCategory,
   planNewCategory,
   type CategoryDraft,
-  type CategoryWrite,
 } from './categories';
+import {
+  eventOf,
+  planCreateEvent,
+  planDeleteEvent,
+  planEditEvent,
+  planRestoreEvent,
+  timelineOf,
+  type EventWorld,
+} from './events';
 import { historyOf } from './history';
-import type { RowWrite } from './rowset';
 import {
   checkMetricCategory,
   EMPTY_SUMMARY,
@@ -79,11 +84,9 @@ import {
   checkSkip,
   checkSkipDays,
   inUseOn,
-  cleanEvent,
   localStamp,
   LOG_LIST,
   logListOf,
-  tagKey,
   userToday,
 } from './rules';
 import {
@@ -94,19 +97,9 @@ import {
   planMoveList,
   type ListDraft,
   type ListWorld,
-  type ListWrite,
 } from './lists';
-import {
-  planAnswer,
-  planSameDay,
-  planTap,
-  planClear,
-  planUndoClear,
-  tidy,
-  type Held,
-  type RowChange,
-  type SameDayChange,
-} from './save';
+import { planAnswer, planSameDay, planTap, planClear, planUndoClear, tidy, type Held, type RowChange } from './save';
+import { planCreateTag, planDeleteTag, planEditTag, planRestoreTag, type TagDraft } from './tags';
 import type {
   Answer,
   Cleared,
@@ -125,6 +118,7 @@ import type {
   TimelineEvent,
 } from './types';
 import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
+import { statementOf, type AnyWrite } from './writes';
 
 export interface LocalOptions {
   /** The values each setting accepts, its default first (settings/options.ts). */
@@ -153,8 +147,8 @@ export class LocalRepository implements Repository {
   }
 
   /**
-   * The first metric or event of a 'new' database makes it the user's (step 5.13b), in the same transaction as the
-   * metric or the event: from then on nothing may replace it without asking.
+   * The first metric, event or tag of a 'new' database makes it the user's (step 5.13b), in the same transaction: from
+   * then on nothing may replace it without asking.
    */
   private markedUser(now: Instant): Statement[] {
     return [
@@ -397,84 +391,73 @@ export class LocalRepository implements Repository {
     await this.writeDay(day, changes, now);
   }
 
-  // ------------------------------------------------------------------ events
+  // ------------------------------------------------------------------ events and tags
+
+  /** What an event's or a tag's plan reads: every event, tag and link. */
+  private async timeline(): Promise<EventWorld> {
+    const all = async <T>(table: string) => (await this.db.query(`SELECT * FROM ${table}`)) as unknown as T[];
+    const [events, tags, links] = await Promise.all([
+      all<EventRow>('events'),
+      all<TagRow>('tags'),
+      all<EventTagRow>('event_tags'),
+    ]);
+    return { events, tags, links };
+  }
 
   async listEvents(): Promise<TimelineEvent[]> {
-    const events = await this.db.query<EventRow & Record<string, string>>(
-      'SELECT * FROM events WHERE deleted_at IS NULL ORDER BY day, created_at, id',
-    );
-    const tags = await this.db.query<{
-      event_id: string;
-      id: string;
-      key: string | null;
-      name: string;
-      position: number;
-    }>(
-      `SELECT et.event_id, t.id, t.key, t.name, t.position FROM event_tags et JOIN tags t ON t.id = et.tag_id
-       WHERE et.deleted_at IS NULL AND t.deleted_at IS NULL`,
-    );
-    const byEvent = new Map<string, typeof tags>();
-    for (const t of tags) byEvent.set(t.event_id, [...(byEvent.get(t.event_id) ?? []), t]);
-    return events.map((e) => ({
-      id: e.id,
-      day: e.day,
-      title: e.title,
-      text: e.text,
-      tags: inOrder(byEvent.get(e.id) ?? []).map((t) => tagKey(t as unknown as TagRow)),
-      createdAt: localStamp(new Date(e.created_at)),
-      updatedAt: localStamp(new Date(e.updated_at)),
-    }));
+    return timelineOf(await this.timeline());
   }
 
   async createEvent(draft: EventDraft) {
-    const clean = cleanEvent(draft);
     const now = this.stamp();
-    const rows = this.rows(now);
-    const event = rows.event(clean.day, { title: clean.title, text: clean.text });
-    const { statements, tagIds } = await this.tagsNamed(rows, clean.tags);
-    statements.push(insert('events', event));
-    for (const tagId of tagIds) statements.push(insert('event_tags', rows.eventTag(event.id, tagId)));
-    await this.db.batch([...statements, ...this.markedUser(now)]);
-    return this.event(event.id);
+    const { id, writes } = planCreateEvent(draft, await this.timeline(), this.rows(now), now);
+    await this.write(writes, this.markedUser(now));
+    return this.event(id);
   }
 
   async updateEvent(id: string, draft: EventDraft) {
-    await this.event(id);
-    const clean = cleanEvent(draft);
     const now = this.stamp();
-    const rows = this.rows(now);
-    const { statements, tagIds } = await this.tagsNamed(rows, clean.tags);
-    statements.push(update('events', id, { day: clean.day, title: clean.title, text: clean.text, updated_at: now }));
-    const links = await this.db.query<EventTagRow & Record<string, string>>(
-      'SELECT * FROM event_tags WHERE event_id = ?',
-      [id],
-    );
-    const wanted = new Set(tagIds);
-    for (const link of links) {
-      if (link.deleted_at === null && !wanted.has(link.tag_id)) {
-        statements.push(update('event_tags', link.id, { deleted_at: now, updated_at: now }));
-      }
-    }
-    for (const tagId of tagIds) {
-      const link = links.find((l) => l.tag_id === tagId);
-      if (!link) statements.push(insert('event_tags', rows.eventTag(id, tagId)));
-      else if (link.deleted_at !== null)
-        statements.push(update('event_tags', link.id, { deleted_at: null, updated_at: now }));
-    }
-    await this.db.batch(statements);
+    await this.write(planEditEvent(id, draft, await this.timeline(), this.rows(now), now));
     return this.event(id);
   }
 
   async deleteEvent(id: string) {
-    await this.event(id);
-    const now = this.stamp();
-    await this.db.batch([update('events', id, { deleted_at: now, updated_at: now })]);
+    await this.write(planDeleteEvent(id, await this.timeline(), this.stamp()));
   }
 
   async restoreEvent(id: string) {
-    const deleted = await this.db.query('SELECT id FROM events WHERE id = ? AND deleted_at IS NOT NULL', [id]);
-    if (deleted.length) await this.db.batch([update('events', id, { deleted_at: null, updated_at: this.stamp() })]);
+    await this.write(planRestoreEvent(id, await this.timeline(), this.stamp()));
     return this.event(id);
+  }
+
+  private async event(id: string): Promise<TimelineEvent> {
+    return eventOf(await this.timeline(), id);
+  }
+
+  async createTag(draft: TagDraft) {
+    const now = this.stamp();
+    const { row, writes } = planCreateTag(draft, await this.timeline(), this.rows(now));
+    await this.write(writes, this.markedUser(now));
+    return this.tag(row.id);
+  }
+
+  async editTag(id: string, draft: TagDraft) {
+    await this.write(planEditTag(id, draft, await this.timeline(), this.stamp()));
+    return this.tag(id);
+  }
+
+  async deleteTag(id: string) {
+    await this.write(planDeleteTag(id, await this.timeline(), this.stamp()));
+  }
+
+  async restoreTag(id: string) {
+    await this.write(planRestoreTag(id, await this.timeline(), this.stamp()));
+    return this.tag(id);
+  }
+
+  private async tag(id: string): Promise<TagRow> {
+    const [row] = await this.db.query('SELECT * FROM tags WHERE id = ?', [id]);
+    return row as unknown as TagRow;
   }
 
   // ------------------------------------------------------------------ skipped values
@@ -544,7 +527,7 @@ export class LocalRepository implements Repository {
     const made = await this.newCategory(draft, ctx.now);
     const plan = planCreate(draft, ctx);
     await this.checkCategory(plan, draft);
-    await this.db.batch([...made, ...plan.writes.map(writeOf), ...this.markedUser(ctx.now)]);
+    await this.db.batch([...made, ...plan.writes.map(statementOf), ...this.markedUser(ctx.now)]);
     return this.metric(plan.next.metric.id);
   }
 
@@ -560,19 +543,19 @@ export class LocalRepository implements Repository {
 
   async createCategory(draft: CategoryDraft) {
     const { row, writes } = planCreateCategory(draft, await this.categories(), this.rows(this.stamp()));
-    await this.db.batch(writes.map(writeOf));
+    await this.db.batch(writes.map(statementOf));
     return this.category(row.id);
   }
 
   async editCategory(id: string, draft: CategoryDraft) {
     const writes = planEditCategory(await this.category(id, true), draft, await this.categories(), this.stamp());
-    if (writes.length) await this.db.batch(writes.map(writeOf));
+    await this.write(writes);
     return this.category(id);
   }
 
   async moveCategory(id: string, before: string | null) {
     const writes = planMoveCategory(await this.categories(), id, before, this.stamp());
-    if (writes.length) await this.db.batch(writes.map(writeOf));
+    await this.write(writes);
   }
 
   async setCategoryArchived(id: string, archived: boolean) {
@@ -608,7 +591,7 @@ export class LocalRepository implements Repository {
 
   /** A pause plan's rows, in one batch: one transaction. */
   private async carryOutPause({ writes, result }: PausePlan): Promise<PauseResult> {
-    if (writes.length) await this.db.batch(writes.map(writeOf));
+    await this.write(writes);
     return result;
   }
 
@@ -616,25 +599,25 @@ export class LocalRepository implements Repository {
 
   async createList(draft: ListDraft) {
     const { row, writes } = planCreateList(draft, await this.listWorld(), this.rows(this.stamp()));
-    await this.db.batch(writes.map(writeOf));
+    await this.db.batch(writes.map(statementOf));
     return this.listDef(row.id);
   }
 
   async editList(id: string, draft: ListDraft) {
     const now = this.stamp();
     const writes = planEditList(id, draft, await this.listWorld(), this.rows(now), now);
-    if (writes.length) await this.db.batch(writes.map(writeOf));
+    await this.write(writes);
     return this.listDef(id);
   }
 
   async moveList(id: string, before: string | null) {
     const writes = planMoveList(await this.listWorld(), id, before, this.stamp());
-    if (writes.length) await this.db.batch(writes.map(writeOf));
+    await this.write(writes);
   }
 
   async setListDeleted(id: string, deleted: boolean) {
     const writes = planListDeleted(await this.listWorld(), id, deleted, this.stamp());
-    if (writes.length) await this.db.batch(writes.map(writeOf));
+    await this.write(writes);
   }
 
   /** What a list's plan reads: every list, place and metric, deleted ones too. */
@@ -679,20 +662,20 @@ export class LocalRepository implements Repository {
 
   /** The statements of the category a metric's draft makes on screen 4, if any. */
   private async newCategory(draft: MetricDraft, now: Instant): Promise<Statement[]> {
-    return planNewCategory(draft, await this.categories(), this.rows(now)).map(writeOf);
+    return planNewCategory(draft, await this.categories(), this.rows(now)).map(statementOf);
   }
 
   async moveMetric(id: string, before: string | null, toCategory?: string | null) {
     if (toCategory === undefined) {
       const metrics = await this.db.query<MetricRow & Record<string, string>>('SELECT * FROM metrics');
       const writes = planMove(metrics, id, before, this.stamp());
-      if (writes.length) await this.db.batch(writes.map(writeOf));
+      await this.write(writes);
       return;
     }
     const def = await this.metric(id);
     const plan = planDrop(def, before, categoryColumnOf(await this.categories(), toCategory), await this.context(id));
     await this.checkCategory(plan, draftOf(def));
-    if (plan.writes.length) await this.db.batch(plan.writes.map(writeOf));
+    if (plan.writes.length) await this.db.batch(plan.writes.map(statementOf));
   }
 
   async getHistory(id: string) {
@@ -864,7 +847,7 @@ export class LocalRepository implements Repository {
 
   /** A lifecycle plan's rows, in one batch: one transaction. */
   private async carryOutLife(writes: readonly LifeWrite[]) {
-    if (writes.length) await this.db.batch(writes.map(writeOf));
+    await this.write(writes);
   }
 
   /** A deleted metric as the definitions list it, with when its erase is due. */
@@ -915,7 +898,7 @@ export class LocalRepository implements Repository {
 
   /** A plan's rows written in one batch, so one transaction (with `first` before them); then the metric as stored. */
   private async carryOut(id: string, plan: Plan, deleted = false, more: Statement[] = [], first: Statement[] = []) {
-    if (plan.writes.length) await this.db.batch([...first, ...plan.writes.map(writeOf), ...more]);
+    if (plan.writes.length) await this.db.batch([...first, ...plan.writes.map(statementOf), ...more]);
     return this.metric(id, deleted);
   }
 
@@ -938,52 +921,8 @@ export class LocalRepository implements Repository {
     return found ? update(table, row.id, changes) : insert(table, row);
   }
 
-  /**
-   * The tags named, as an event carries them: a built-in tag by its key, the user's own by its name. One no row has yet
-   * gets its row here: a built-in tag in its place, with an id from its key, so two devices make the same one; any
-   * other as a tag of the user's own, at the end of the list.
-   */
-  private async tagsNamed(rows: RowMaker, names: string[]) {
-    const tags = await this.db.query<TagRow & Record<string, string>>('SELECT * FROM tags WHERE deleted_at IS NULL');
-    let last = Math.max(BUILT_IN_TAGS.length - 1, ...tags.map((t) => t.position));
-    const statements: Statement[] = [];
-    const tagIds: string[] = [];
-    for (const name of names) {
-      let tag: TagRow | undefined =
-        tags.find((t) => t.key === name) ?? tags.find((t) => t.key === null && t.name === name);
-      if (!tag) {
-        const place = BUILT_IN_TAGS.findIndex(([key]) => key === name);
-        const builtIn = BUILT_IN_TAGS[place];
-        tag = builtIn
-          ? rows.tag({
-              id: derivedId('tag', this.info.profile_id, name),
-              key: name,
-              name: builtIn[1],
-              position: place,
-            })
-          : rows.tag({ name, position: ++last });
-        tags.push(tag as TagRow & Record<string, string>);
-        statements.push(insert('tags', tag));
-      }
-      tagIds.push(tag.id);
-    }
-    return { statements, tagIds };
+  /** A plan's rows written in one batch, so one transaction, with `more` after them; nothing when it plans none. */
+  private async write(writes: readonly AnyWrite[], more: Statement[] = []) {
+    if (writes.length) await this.db.batch([...writes.map(statementOf), ...more]);
   }
-
-  /** A live event, or "no such event". */
-  private async event(id: string): Promise<TimelineEvent> {
-    const event = (await this.listEvents()).find((e) => e.id === id);
-    if (!event) throw new Error('no such event');
-    return event;
-  }
-}
-
-/** One planned row of a metric's, a category's or a lifecycle change as SQL. */
-function writeOf(w: RowWrite | CategoryWrite | ListWrite): Statement {
-  return 'insert' in w ? insert(w.table, w.insert as never) : update(w.table, w.id, w.set as never);
-}
-
-/** One planned change of save.ts as SQL. */
-function statementOf(c: RowChange | SameDayChange): Statement {
-  return 'insert' in c ? insert(c.table, c.insert as never) : update(c.table, c.id, c.set as never);
 }

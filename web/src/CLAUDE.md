@@ -7,16 +7,16 @@ one too. One folder per view, its rules (no DOM) in files next to its components
 
 Read it before changing something in the folder. The folders without one of their own have a notice that names it.
 
-| Working in                                                                                | Read               |
-| ----------------------------------------------------------------------------------------- | ------------------ |
-| `backup`, `db`, `demo`                                                                    | `model/CLAUDE.md`  |
-| `components`, `icons`                                                                     | `parts/CLAUDE.md`  |
-| `missing`                                                                                 | `log/CLAUDE.md`    |
-| `records`                                                                                 | `stats/CLAUDE.md`  |
-| `templates`                                                                               | `editor/CLAUDE.md` |
-| `App.tsx`, `main.tsx`, `nav.ts`, `motion.ts`, `press.ts`                                  | `shell/CLAUDE.md`  |
-| `stats.ts`                                                                                | `stats/CLAUDE.md`  |
-| `locales`, `testing`, `data.ts`, `style.css`, `styles`, `colors.ts`, `i18n.ts`, `util.ts` | this file          |
+| Working in                                                                                           | Read               |
+| ---------------------------------------------------------------------------------------------------- | ------------------ |
+| `backup`, `db`, `demo`                                                                               | `model/CLAUDE.md`  |
+| `components`, `icons`                                                                                | `parts/CLAUDE.md`  |
+| `missing`                                                                                            | `log/CLAUDE.md`    |
+| `records`                                                                                            | `stats/CLAUDE.md`  |
+| `templates`                                                                                          | `editor/CLAUDE.md` |
+| `App.tsx`, `main.tsx`, `nav.ts`, `motion.ts`, `press.ts`                                             | `shell/CLAUDE.md`  |
+| `stats.ts`                                                                                           | `stats/CLAUDE.md`  |
+| `locales`, `testing`, `data.ts`, `style.css`, `styles`, `colors.ts`, `i18n.ts`, `text.ts`, `util.ts` | this file          |
 
 ## The data
 
@@ -72,7 +72,7 @@ Read it before changing something in the folder. The folders without one of thei
 
 - **Every word the page shows goes through `t()`**, `aria-label`, `title` and `placeholder` included, with plurals by
   `count`, in both `locales/en.json` and `locales/es.json`.
-- **Names the user wrote are never translated** and carry `data-user-text`. A default event tag, "Other" and a template's
+- **Names the user wrote are never translated** and carry `data-user-text`. A built-in tag, "Other" and a template's
   group with no name of the user's are translated by their key and don't carry it. A metric's name, description and
   levels that follow their template show in the page's language, and are drawn like any metric's name.
 - The words of the "i" (`explain.*`) are the same, word for word, as in `docs/specs/design/session-3/explanations.md`: change

@@ -9,8 +9,7 @@ import { createStatements, newInfo } from '../model/database';
 import { addDays } from '../model/day';
 import { newId } from '../model/ids';
 import { makeRows } from '../model/rows';
-import { insert, update } from '../model/schema';
-import { BUILT_IN_TAGS } from '../model/tags';
+import { BUILT_IN_TAGS, builtInNames } from '../model/tags';
 import type {
   DatabaseInfoRow,
   Day,
@@ -26,6 +25,7 @@ import { answerWith, draftOf, METRIC_COLUMNS, planCreate, planEdit, type PlanCon
 import { ENDING } from '../repository/goals';
 import type { RowWrite } from '../repository/rowset';
 import type { GoalDraft, LevelDraft, MetricFields } from '../repository/types';
+import { statementOf } from '../repository/writes';
 import { dayValues } from './days';
 import { CATEGORIES, EVENTS, MARKED_CATEGORIES, METRICS, type DemoCategory, type DemoMetric } from './metrics';
 import { seeded } from './random';
@@ -93,13 +93,14 @@ export function demoRows({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: 
     out.push({ table: 'categories', insert: row });
   });
   out.push({ table: 'categories', insert: setUp.otherCategory({ position: CATEGORIES.length }) });
+  // Only the tags its events use have a row, as in anyone's log.
   const tagIds = new Map<string, string>();
-  BUILT_IN_TAGS.forEach(([key, name], position) => {
-    // A built-in tag keeps its English name too, so today's page knows it as a default tag and translates it.
-    const row = setUp.tag({ key, name, position });
+  const used = new Set(EVENTS.flatMap(([ago, , , tags]) => (ago > days ? [] : tags)));
+  for (const key of BUILT_IN_TAGS.filter((k) => used.has(k))) {
+    const row = setUp.tag({ key, name: builtInNames(key)[0] ?? key, position: BUILT_IN_TAGS.indexOf(key) });
     tagIds.set(key, row.id);
     out.push({ table: 'tags', insert: row });
-  });
+  }
 
   // Each metric is created on the first day, and some change halfway (DemoMetric.change): written that evening, through
   // the planner the metric editor uses, so their history holds both.
@@ -218,11 +219,6 @@ function goalDraft(goal: Partial<MetricGoalRow>, type: MetricVersionRow['type'],
     target_level: named ? levelOf(g.target) : null,
     ideal_level: named && g.days_count === null ? levelOf(g.ideal) : null,
   };
-}
-
-/** One planned row as SQL. */
-function statementOf(w: DemoWrite): Statement {
-  return 'insert' in w ? insert(w.table, w.insert as never) : update(w.table, w.id, w.set as never);
 }
 
 /**

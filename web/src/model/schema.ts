@@ -170,6 +170,7 @@ export const DERIVED: { [K in TableName]?: (row: Rows[K]) => string | null } = {
   day_marks: (r) => (r.metric_id ? derivedId('mark', r.metric_id, r.day) : derivedId('day_mark', r.user_id, r.day)),
   logged_days: (r) => derivedId('logged_day', r.user_id, r.day),
   events: (r) => (r.kind === 'goal_reached' && r.goal_id ? derivedId('goal_reached', r.goal_id) : null),
+  tags: (r) => (r.key ? derivedId('tag', r.user_id, r.key) : null),
   event_tags: (r) => derivedId('event_tag', r.event_id, r.tag_id),
   user_settings: (r) => derivedId('user_setting', r.user_id, r.key),
   device_settings: (r) => derivedId('device_setting', r.key),

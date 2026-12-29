@@ -5,6 +5,7 @@ import { memoryDriver } from '../db/memory';
 import { firstDay } from '../metrics/defs';
 import { checkModel } from '../model/check';
 import { readInfo } from '../model/database';
+import { BUILT_IN_TAGS } from '../model/tags';
 import { LocalRepository } from '../repository/local';
 import { SETTING_OPTIONS } from '../settings/options';
 import { fakeToday } from '../testing/clock';
@@ -81,7 +82,9 @@ test('its metrics, categories, tags and events, as the page reads them', async (
   expect(defs.settings.eventMarkersOn).toEqual([defs.categories[3]?.id]);
   expect(defs.settings).not.toHaveProperty('dayStartsAtHour'); // 4:00 for everyone, unless stored (ADR 0021)
   expect(defs.settings).not.toHaveProperty('startDate'); // the first day is each metric's own (ADR 0015)
-  expect(defs.tags.map((t) => t.key)).toEqual(['milestone', 'change', 'health', 'travel', 'work', 'social']);
+  // Only the tags its events use have a row.
+  const used = BUILT_IN_TAGS.filter((key) => EVENTS.some(([, , , tags]) => tags.includes(key)));
+  expect(defs.tags.map((t) => t.key)).toEqual(used);
   const events = await repo.listEvents();
   expect(events.map((e) => [e.title, e.tags])).toEqual(
     EVENTS.map(([, title, , tags]) => [title, tags.slice().sort((a, b) => order(a) - order(b))]),
@@ -100,8 +103,7 @@ test('most days were logged that same day, some filled in later, and Water’s m
   expect(looks.filter(([, control]) => control !== null)).toEqual([['Water', 'bar']]);
 });
 
-const TAG_ORDER = ['milestone', 'change', 'health', 'travel', 'work', 'social'];
-const order = (tag: string) => TAG_ORDER.indexOf(tag);
+const order = (tag: string) => BUILT_IN_TAGS.indexOf(tag);
 
 test('coffee is a +1 metric: each cup its own row, the day’s total their sum', async () => {
   const { db, defs, days } = await demo();

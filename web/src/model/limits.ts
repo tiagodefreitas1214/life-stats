@@ -7,3 +7,5 @@ export const MAX_TITLE = 120;
 export const MAX_TEXT = 5000;
 /** The highest amount that can be written where nothing says a lower one. */
 export const MAX_AMOUNT = 1e9;
+/** A tag's name. */
+export const MAX_TAG_NAME = 40;

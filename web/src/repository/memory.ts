@@ -13,6 +13,8 @@ import type {
   CategoryRow,
   Day,
   EraseRequestRow,
+  EventRow,
+  EventTagRow,
   MetricChangeRow,
   LoggedDayRow,
   MetricIncrementRow,
@@ -27,11 +29,19 @@ import {
   planMoveCategory,
   planNewCategory,
   type CategoryDraft,
-  type CategoryWrite,
 } from './categories';
 import { definitionsOf, metricToSave } from './definitions';
 import { draftOf, planCreate, planDrop, planEdit, planMove, type Plan, type PlanContext } from './edit';
 import { CATEGORY_LINKS, isDue } from './erase';
+import {
+  eventOf,
+  planCreateEvent,
+  planDeleteEvent,
+  planEditEvent,
+  planRestoreEvent,
+  timelineOf,
+  type EventWorld,
+} from './events';
 import { historyOf } from './history';
 import {
   listDefsOf,
@@ -41,9 +51,7 @@ import {
   planMoveList,
   type ListDraft,
   type ListWorld,
-  type ListWrite,
 } from './lists';
-import type { RowWrite } from './rowset';
 import {
   checkMetricCategory,
   EMPTY_SUMMARY,
@@ -54,7 +62,6 @@ import {
   planDeleteMetric,
   planRestoreCategory,
   planRestoreMetric,
-  type LifeWrite,
   type World,
 } from './lifecycle';
 import { planUndo } from './undo';
@@ -67,13 +74,13 @@ import {
   checkSkip,
   checkSkipDays,
   inUseOn,
-  cleanEvent,
   localStamp,
   LOG_LIST,
   logListOf,
   userToday,
 } from './rules';
 import { planAnswer, planClear, planSameDay, planTap, planUndoClear, tidy, type Held, type RowChange } from './save';
+import { planCreateTag, planDeleteTag, planEditTag, planRestoreTag, type TagDraft } from './tags';
 import type {
   Answer,
   Cleared,
@@ -89,9 +96,9 @@ import type {
   Repository,
   Settings,
   Skip,
-  TimelineEvent,
 } from './types';
 import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
+import type { AnyWrite } from './writes';
 
 /** The rows that describe the metrics: what definitionsOf reads. */
 export type DefinitionRows = Omit<Parameters<typeof definitionsOf>[0], 'eraseRequests'>;
@@ -114,7 +121,8 @@ export interface MemoryData {
   /** The days on which something was logged that same day, and the metrics' history. */
   sameDay?: LoggedDayRow[];
   changes?: MetricChangeRow[];
-  events?: TimelineEvent[];
+  events?: EventRow[];
+  eventTags?: EventTagRow[];
   skipped?: Skip[];
   /** Whose data it is; the user's by default. */
   origin?: Origin;
@@ -130,9 +138,8 @@ export class MemoryRepository implements Repository {
   private readonly values: MetricValueRow[];
   private readonly increments: MetricIncrementRow[];
   private readonly sameDay: LoggedDayRow[];
-  private events: TimelineEvent[];
-  /** The deleted ones, by id: each stays in its place, for when it is restored. */
-  private deletedEvents = new Set<string>();
+  private readonly events: EventRow[];
+  private readonly eventTags: EventTagRow[];
   private skipped: Skip[];
   private readonly eraseRequests: EraseRequestRow[] = [];
   private last = 0;
@@ -150,6 +157,7 @@ export class MemoryRepository implements Repository {
     this.sameDay = structuredClone(data.sameDay ?? []);
     this.changes = structuredClone(data.changes ?? []);
     this.events = structuredClone(data.events ?? []);
+    this.eventTags = structuredClone(data.eventTags ?? []);
     this.skipped = structuredClone(data.skipped ?? []);
   }
 
@@ -157,7 +165,7 @@ export class MemoryRepository implements Repository {
     return this.origin;
   }
 
-  /** The first metric or event of a 'new' database makes it the user's (step 5.13b). */
+  /** The first metric, event or tag of a 'new' database makes it the user's (step 5.13b). */
   private markUser() {
     if (this.origin === 'new') this.origin = 'user';
   }
@@ -266,21 +274,12 @@ export class MemoryRepository implements Repository {
     };
   }
 
-  /** Planned day rows written to the lists, in order, and with them the day's own row in `logged_days`. */
+  /** Planned day rows written, in order, and with them the day's own row in `logged_days`. */
   private applyDay(day: string, changes: readonly RowChange[], now: string) {
     const live = [...this.values, ...this.increments].filter((r) => r.day === day && r.deleted_at === null);
     const row = this.sameDay.find((r) => r.day === day) ?? null;
     const known = { day, today: this.today(), row, live: live.map((r) => r.id) };
-    const lists: Record<string, { id: string }[]> = {
-      metric_values: this.values,
-      metric_increments: this.increments,
-      logged_days: this.sameDay,
-    };
-    for (const c of [...changes, ...planSameDay(known, changes, makeRows(this.profileId, now), now)]) {
-      const list = lists[c.table]!;
-      if ('insert' in c) list.push(c.insert);
-      else Object.assign(list.find((r) => r.id === c.id) ?? {}, c.set);
-    }
+    this.apply([...changes, ...planSameDay(known, changes, makeRows(this.profileId, now), now)]);
   }
 
   /** Today as the user counts days. */
@@ -313,36 +312,64 @@ export class MemoryRepository implements Repository {
     this.applyDay(day, changes, now);
   }
 
+  // ------------------------------------------------------------------ events and tags
+
+  /** What an event's or a tag's plan reads. */
+  private timeline(): EventWorld {
+    return { events: this.events, tags: this.definitions.tags, links: this.eventTags };
+  }
+
   async listEvents() {
-    return structuredClone(this.events.filter((e) => !this.deletedEvents.has(e.id)));
+    return timelineOf(this.timeline());
   }
 
   async createEvent(draft: EventDraft) {
-    const clean = cleanEvent(draft);
-    const stamp = localStamp();
-    const event: TimelineEvent = { id: newId(), ...clean, createdAt: stamp, updatedAt: stamp };
-    this.events = sortEvents([...this.events, event]);
+    const now = this.stamp();
+    const { id, writes } = planCreateEvent(draft, this.timeline(), makeRows(this.profileId, now), now);
+    this.apply(writes);
     this.markUser();
-    return structuredClone(event);
+    return eventOf(this.timeline(), id);
   }
 
   async updateEvent(id: string, draft: EventDraft) {
-    const old = this.findEvent(id);
-    const event: TimelineEvent = { ...old, ...cleanEvent(draft), updatedAt: localStamp() };
-    this.events = sortEvents(this.events.map((e) => (e.id === id ? event : e)));
-    return structuredClone(event);
+    const now = this.stamp();
+    this.apply(planEditEvent(id, draft, this.timeline(), makeRows(this.profileId, now), now));
+    return eventOf(this.timeline(), id);
   }
 
   async deleteEvent(id: string) {
-    this.findEvent(id);
-    this.deletedEvents.add(id);
+    this.apply(planDeleteEvent(id, this.timeline(), this.stamp()));
   }
 
   async restoreEvent(id: string) {
-    const again = this.deletedEvents.delete(id);
-    const event = this.findEvent(id);
-    if (again) event.updatedAt = localStamp();
-    return structuredClone(event);
+    this.apply(planRestoreEvent(id, this.timeline(), this.stamp()));
+    return eventOf(this.timeline(), id);
+  }
+
+  async createTag(draft: TagDraft) {
+    const { row, writes } = planCreateTag(draft, this.timeline(), makeRows(this.profileId, this.stamp()));
+    this.apply(writes);
+    this.markUser();
+    return this.tag(row.id);
+  }
+
+  async editTag(id: string, draft: TagDraft) {
+    this.apply(planEditTag(id, draft, this.timeline(), this.stamp()));
+    return this.tag(id);
+  }
+
+  async deleteTag(id: string) {
+    this.apply(planDeleteTag(id, this.timeline(), this.stamp()));
+  }
+
+  async restoreTag(id: string) {
+    this.apply(planRestoreTag(id, this.timeline(), this.stamp()));
+    return this.tag(id);
+  }
+
+  /** A tag's row, a copy. */
+  private tag(id: string) {
+    return structuredClone(this.definitions.tags.find((t) => t.id === id)!);
   }
 
   async listSkipped() {
@@ -385,7 +412,7 @@ export class MemoryRepository implements Repository {
     const made = planNewCategory(draft, this.definitions.categories, makeRows(this.profileId, ctx.now));
     const plan = planCreate(draft, ctx);
     this.checkCategory(plan, draft);
-    this.applyCategories(made);
+    this.apply(made);
     const def = await this.carryOut(plan.next.metric.id, plan);
     this.markUser();
     return def;
@@ -396,7 +423,7 @@ export class MemoryRepository implements Repository {
     const made = planNewCategory(draft, this.definitions.categories, makeRows(this.profileId, ctx.now));
     const plan = planEdit(this.metric(id), draft, choices, ctx);
     this.checkCategory(plan, draft);
-    if (plan.writes.length) this.applyCategories(made);
+    if (plan.writes.length) this.apply(made);
     return this.carryOut(id, plan);
   }
 
@@ -408,33 +435,33 @@ export class MemoryRepository implements Repository {
       this.definitions.categories,
       makeRows(this.profileId, this.stamp()),
     );
-    this.applyCategories(writes);
+    this.apply(writes);
     return this.category(row.id);
   }
 
   async editCategory(id: string, draft: CategoryDraft) {
-    this.applyCategories(planEditCategory(this.category(id, true), draft, this.definitions.categories, this.stamp()));
+    this.apply(planEditCategory(this.category(id, true), draft, this.definitions.categories, this.stamp()));
     return this.category(id);
   }
 
   async moveCategory(id: string, before: string | null) {
-    this.applyCategories(planMoveCategory(this.definitions.categories, id, before, this.stamp()));
+    this.apply(planMoveCategory(this.definitions.categories, id, before, this.stamp()));
   }
 
   async setCategoryArchived(id: string, archived: boolean) {
-    this.applyLife(planArchiveCategory(this.world(), id, archived));
+    this.apply(planArchiveCategory(this.world(), id, archived));
     return this.category(id);
   }
 
   async deleteCategory(id: string, typedName?: string): Promise<DeletedCategory> {
-    this.applyLife(planDeleteCategory(this.world(), id, typedName));
+    this.apply(planDeleteCategory(this.world(), id, typedName));
     const found = (await this.getDefinitions()).deletedCategories.find((c) => c.category.id === id);
     if (!found) throw new Error('no such deleted category');
     return found;
   }
 
   async restoreCategory(id: string) {
-    this.applyLife(planRestoreCategory(this.world(), id));
+    this.apply(planRestoreCategory(this.world(), id));
     return this.category(id);
   }
 
@@ -450,15 +477,6 @@ export class MemoryRepository implements Repository {
     const found = this.definitions.categories.find((c) => c.id === id && (deleted || c.deleted_at === null));
     if (!found) throw new Error('no such category');
     return structuredClone(found);
-  }
-
-  /** A category plan's rows written: new rows added, changed ones changed in place. */
-  private applyCategories(writes: readonly CategoryWrite[]) {
-    for (const w of structuredClone(writes)) {
-      const list: { id: string }[] = w.table === 'categories' ? this.definitions.categories : this.eraseRequests;
-      if ('insert' in w) list.push(w.insert);
-      else Object.assign(list.find((r) => r.id === w.id) ?? {}, w.set);
-    }
   }
 
   async moveMetric(id: string, before: string | null, toCategory?: string | null) {
@@ -492,7 +510,7 @@ export class MemoryRepository implements Repository {
   }
 
   async setArchived(id: string, archived: boolean) {
-    this.applyLife(planArchive(this.world(), id, archived));
+    this.apply(planArchive(this.world(), id, archived));
     return this.metric(id);
   }
 
@@ -524,12 +542,12 @@ export class MemoryRepository implements Repository {
   }
 
   async deleteMetric(id: string, typedName?: string): Promise<DeletedMetric> {
-    this.applyLife(planDeleteMetric(this.world(), id, typedName));
+    this.apply(planDeleteMetric(this.world(), id, typedName));
     return this.deletedOf(id);
   }
 
   async restoreMetric(id: string) {
-    this.applyLife(planRestoreMetric(this.world(), id));
+    this.apply(planRestoreMetric(this.world(), id));
     return this.metric(id);
   }
 
@@ -557,22 +575,22 @@ export class MemoryRepository implements Repository {
 
   async createList(draft: ListDraft) {
     const { row, writes } = planCreateList(draft, this.listWorld(), makeRows(this.profileId, this.stamp()));
-    this.applyLists(writes);
+    this.apply(writes);
     return this.listDef(row.id);
   }
 
   async editList(id: string, draft: ListDraft) {
     const now = this.stamp();
-    this.applyLists(planEditList(id, draft, this.listWorld(), makeRows(this.profileId, now), now));
+    this.apply(planEditList(id, draft, this.listWorld(), makeRows(this.profileId, now), now));
     return this.listDef(id);
   }
 
   async moveList(id: string, before: string | null) {
-    this.applyLists(planMoveList(this.listWorld(), id, before, this.stamp()));
+    this.apply(planMoveList(this.listWorld(), id, before, this.stamp()));
   }
 
   async setListDeleted(id: string, deleted: boolean) {
-    this.applyLists(planListDeleted(this.listWorld(), id, deleted, this.stamp()));
+    this.apply(planListDeleted(this.listWorld(), id, deleted, this.stamp()));
   }
 
   /** What a list's plan reads (copies). */
@@ -585,15 +603,6 @@ export class MemoryRepository implements Repository {
     const found = listDefsOf(this.listWorld()).find((l) => l.list.id === id);
     if (!found) throw new Error('no such list');
     return found;
-  }
-
-  /** A list plan's rows written: new rows added, changed ones changed in place. */
-  private applyLists(writes: readonly ListWrite[]) {
-    for (const w of structuredClone(writes)) {
-      const list: { id: string }[] = w.table === 'lists' ? this.definitions.lists : this.definitions.listMetrics;
-      if ('insert' in w) list.push(w.insert);
-      else Object.assign(list.find((r) => r.id === w.id) ?? {}, w.set);
-    }
   }
 
   // ------------------------------------------------------------------ erase (step 5.6b)
@@ -672,13 +681,6 @@ export class MemoryRepository implements Repository {
     };
   }
 
-  /** A lifecycle plan's rows written, each to its table. */
-  private applyLife(writes: readonly LifeWrite[]) {
-    const isCategory = (w: LifeWrite): w is CategoryWrite => w.table === 'categories' || w.table === 'erase_requests';
-    this.apply(writes.filter((w): w is RowWrite => !isCategory(w)));
-    this.applyCategories(writes.filter(isCategory));
-  }
-
   private deletedOf(id: string): DeletedMetric {
     const found = definitionsOf({
       ...structuredClone(this.definitions),
@@ -723,29 +725,27 @@ export class MemoryRepository implements Repository {
     return this.metric(id, deleted);
   }
 
-  /** A plan's rows written: new rows added, changed ones changed in place. */
-  private apply(writes: readonly RowWrite[]) {
-    const d = this.definitions;
-    const tables: Record<RowWrite['table'], { id: string }[]> = {
-      metrics: d.metrics,
-      metric_versions: d.versions,
-      metric_goals: d.goals,
-      metric_levels: d.levels,
-      metric_pauses: d.pauses,
-      metric_chains: d.chains,
-      metric_changes: this.changes,
-    };
+  /** A plan's rows written, whichever plan it is: new rows added, changed ones changed in place. */
+  private apply(writes: readonly AnyWrite[]) {
+    const tables = this.tables();
     for (const w of structuredClone(writes)) {
       const list = tables[w.table];
-      if ('insert' in w) list.push(w.insert);
+      if (!list) throw new Error('the fake holds no table ' + w.table);
+      if ('insert' in w) list.push(w.insert as { id: string });
       else Object.assign(list.find((r) => r.id === w.id) ?? {}, w.set);
     }
   }
 
-  /** Every row it holds, by table, for checkRows: the metrics' rows and what was logged. */
+  /** Every row it holds, by table, for checkRows. */
   rows(): Map<TableName, Row[]> {
+    const held = this.tables();
+    return new Map(TABLE_NAMES.map((t) => [t, structuredClone((held[t] ?? []) as unknown as Row[])]));
+  }
+
+  /** The lists it holds, by the table they stand for. */
+  private tables(): Partial<Record<TableName, { id: string }[]>> {
     const d = this.definitions;
-    const held: Partial<Record<TableName, readonly object[]>> = {
+    return {
       categories: d.categories,
       tags: d.tags,
       metrics: d.metrics,
@@ -761,9 +761,10 @@ export class MemoryRepository implements Repository {
       metric_values: this.values,
       metric_increments: this.increments,
       logged_days: this.sameDay,
+      events: this.events,
+      event_tags: this.eventTags,
       erase_requests: this.eraseRequests,
     };
-    return new Map(TABLE_NAMES.map((t) => [t, structuredClone((held[t] ?? []) as Row[])]));
   }
 
   /** The time of a write, in UTC: always later than the one before. */
@@ -772,15 +773,4 @@ export class MemoryRepository implements Repository {
     this.last = t;
     return new Date(t).toISOString();
   }
-
-  private findEvent(id: string): TimelineEvent {
-    const event = this.events.find((e) => e.id === id && !this.deletedEvents.has(id));
-    if (!event) throw new Error('no such event');
-    return event;
-  }
-}
-
-/** By day; a stable sort keeps events of one day in the order they were added. */
-function sortEvents(list: TimelineEvent[]): TimelineEvent[] {
-  return list.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
 }

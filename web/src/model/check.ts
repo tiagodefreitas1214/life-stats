@@ -7,7 +7,10 @@ import { isUuid } from './ids';
 import { ALLOWED, DERIVED, LINKS, OTHER_KEY, TABLES, TABLE_NAMES } from './schema';
 import { limitIssue, MAX_NAME, tokenName, validateMetric, type Issue } from '../metrics/validate';
 import { validateYearGoal } from '../goals/validate';
+import { MAX_TAG_NAME } from './limits';
+import { BUILT_IN_TAGS, takenNames, whoHas } from './tags';
 import type {
+  EventTagRow,
   GoalEntryRow,
   GoalItemRow,
   MetricGoalRow,
@@ -18,6 +21,7 @@ import type {
   MetricVersionRow,
   Rows,
   TableName,
+  TagRow,
   YearGoalRow,
 } from './types';
 
@@ -119,6 +123,7 @@ export function checkRows(rows: ReadonlyMap<TableName, readonly Row[]>): Problem
   checkYearGoals(rows, problems, add);
   checkCategories(rows, add);
   checkLists(rows, add);
+  checkTags(rows, add);
   checkMetricRows(rows, add);
 
   const versioned = new Set(live('metric_versions').map((v) => v.metric_id));
@@ -173,6 +178,29 @@ function checkLists(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add) {
     if (!name) add('lists', l, 'a list has no name');
     if (name.length > MAX_NAME) add('lists', l, `its name is longer than ${MAX_NAME} characters`);
     if (l.color !== null && !tokenName(String(l.color))) add('lists', l, `its colour can't be ${String(l.color)}`);
+  }
+}
+
+/**
+ * A tag with a key is one of the built-in ones, never deleted. One of the user's own has a name no other has, in either
+ * language of a built-in one, and a colour only by name (repository/tags.ts).
+ */
+function checkTags(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add) {
+  const tags = rows.get('tags')! as unknown as TagRow[];
+  const taken = takenNames(tags, rows.get('event_tags')! as unknown as EventTagRow[]);
+  for (const tag of tags) {
+    const row = tag as unknown as Row;
+    const name = tag.name.trim();
+    if (tag.key !== null) {
+      if (!BUILT_IN_TAGS.includes(tag.key)) add('tags', row, `no built-in tag has the key "${tag.key}"`);
+      if (tag.deleted_at) add('tags', row, 'a built-in tag is never deleted');
+      continue;
+    }
+    if (!name) add('tags', row, 'a tag of your own has no name');
+    if (name.length > MAX_TAG_NAME) add('tags', row, `its name is longer than ${MAX_TAG_NAME} characters`);
+    if (tag.color !== null && !tokenName(tag.color)) add('tags', row, `its colour can't be ${tag.color}`);
+    const twin = tag.deleted_at || !name ? undefined : whoHas(name, taken, tag.id);
+    if (twin) add('tags', row, `another tag is called "${twin.name}"`);
   }
 }
 

@@ -19,8 +19,8 @@ export interface TestDefs {
   start?: Day;
   /** [key, name], in order. */
   categories?: [string, string][];
-  /** Tags as [key, name], in order: an event names a tag by its key. */
-  tags?: [string, string][];
+  /** The tags with a row, in order: a built-in one by its key, or one of the user's own as [key, name] (tagId(key)). */
+  tags?: (string | [key: string, name: string])[];
   metrics: TestMetricSpec[];
   dayStartsAtHour?: number;
   /** Category keys whose charts mark timeline events. */

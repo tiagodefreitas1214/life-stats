@@ -13,7 +13,7 @@ only thing that looks different is the tags of the Timeline.
 
 - [x] **Y1.1** The model (#366)
 - [x] **Y1.2** The calculations (#367)
-- [ ] **Y1.3** The tags (#368)
+- [x] **Y1.3** The tags (#368)
 - [ ] **Y1.4** Making and changing a goal (#369)
 - [ ] **Y1.5** Writing in a goal, and its event (#370)
 - [ ] **Y1.6** The end of a goal (#371)

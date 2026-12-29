@@ -137,9 +137,41 @@ test('a chain that goes round in a circle', async () => {
 });
 
 test('ids and user ids that are not UUIDs', async () => {
-  await m.write(['tags', { ...m.rows.tag({ name: 'Health' }), id: 'tag-1', user_id: 'me' }]);
+  await m.write(['tags', { ...m.rows.tag({ name: 'Climbing' }), id: 'tag-1', user_id: 'me' }]);
   expect(await problems()).toEqual(
     expect.arrayContaining(['tags: its id is not a UUID', 'tags: its user_id is not a UUID']),
+  );
+});
+
+test('tags: a built-in one is known and there, one of the user’s own has a name and no twin', async () => {
+  const { tag } = m.rows;
+  await m.write(
+    ['tags', tag({ key: 'health', name: 'Health' })],
+    ['tags', tag({ name: 'Climbing', color: 'gold' })],
+    ['tags', tag({ name: 'climbing', deleted_at: NOW })],
+  );
+  expect(await problems()).toEqual([]);
+  await m.write(
+    ['tags', tag({ key: 'no-such-key', name: 'x' })],
+    ['tags', tag({ key: 'sport', name: 'Sport', deleted_at: NOW })],
+    ['tags', { ...tag({ key: 'food', name: 'Food' }), id: tag().id }],
+    ['tags', tag({ name: ' ' })],
+    ['tags', tag({ name: 'x'.repeat(41), color: '#fff' })],
+    ['tags', tag({ name: 'CLIMBING' })],
+    ['tags', tag({ name: 'Salud' })],
+  );
+  expect((await problems()).sort()).toEqual(
+    [
+      'tags: no built-in tag has the key "no-such-key"',
+      'tags: a built-in tag is never deleted',
+      'tags: its id is not derived from its parts',
+      'tags: a tag of your own has no name',
+      'tags: its name is longer than 40 characters',
+      "tags: its colour can't be #fff",
+      'tags: another tag is called "CLIMBING"',
+      'tags: another tag is called "Climbing"',
+      'tags: another tag is called "Salud"',
+    ].sort(),
   );
 });
 

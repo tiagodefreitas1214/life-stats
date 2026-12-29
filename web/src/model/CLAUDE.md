@@ -9,6 +9,8 @@
   goal in `goals/validate.ts`. How long a text and how big a number can be is in `limits.ts`.
 - **A new table or column needs:** `schema.sql`, `types.ts`, and its scope, links and closed values in `schema.ts` (the erase finds its
   tables from the links).
+- **The built-in tags are in `tags.ts`**, with their groups, colours and names in both languages; their rows have ids that come from
+  their keys. Every name a user's tag can't have is worked out there, for the planner and for `checkRows`.
 - **"Other" is a row** (key 'other', with a derived id, one live per profile). Every new database gets it, and a metric in it keeps
   `category_id` null.
 - **A day is the user's local date**, chosen when the value is logged and never worked out from a time (`day.ts`; it starts at 4:00,

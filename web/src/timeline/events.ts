@@ -1,7 +1,7 @@
 // The timeline's rules, with no DOM: what may be saved, which events the search and tags show, and how they group by
 // month.
 import { t } from '../i18n';
-import { searchable } from '../icons/icons';
+import { searchable } from '../text';
 import { dateProblem } from '../parts/readDate';
 import type { EventDraft, TimelineEvent } from '../repository/types';
 import { monthOf } from '../util';

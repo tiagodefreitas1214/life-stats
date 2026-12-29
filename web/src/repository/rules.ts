@@ -5,11 +5,10 @@
 import { versionOn, type MetricDef } from '../metrics/defs';
 import { DAY_START, dayOf } from '../model/day';
 import { MAX_TEXT, MAX_TITLE } from '../model/limits';
-import type { CategoryRow, Day, TagRow } from '../model/types';
+import type { CategoryRow, Day } from '../model/types';
 import type { Answer, EventDraft, Settings, Skip } from './types';
 
 const MAX_TAGS = 12;
-const MAX_TAG_CHARS = 40;
 
 /** A day the way it is stored: 'YYYY-MM-DD'. */
 export function isDayText(s: string): boolean {
@@ -63,10 +62,8 @@ export function checkAnswers(raw: Record<string, Answer>) {
 
 /** A category's key as the page names it: its built-in key, or else its id. */
 export const categoryKey = (c: CategoryRow) => c.key ?? c.id;
-/** A tag's key as events carry it: its built-in key, or else its name. */
-export const tagKey = (t: TagRow) => t.key ?? t.name;
 
-/** An event: a real date that isn't in the future, a title or a description, up to 12 short tags, each once. */
+/** An event: a real date that isn't in the future, a title or a description, up to 12 tags, each once (events.ts knows which there are). */
 export function cleanEvent(draft: EventDraft): EventDraft {
   const { day, title = '', text = '', tags = [] } = draft;
   checkDay(day);
@@ -78,10 +75,8 @@ export function cleanEvent(draft: EventDraft): EventDraft {
   if (!t && !x) throw new Error('write a title or a description first');
   if (t.length > MAX_TITLE) throw new Error(`a title can be at most ${MAX_TITLE} characters`);
   if (x.length > MAX_TEXT) throw new Error(`a description can be at most ${MAX_TEXT} characters`);
-  const short = (k: unknown) => typeof k === 'string' && k.length > 0 && k.length <= MAX_TAG_CHARS;
-  if (!Array.isArray(tags) || tags.length > MAX_TAGS || !tags.every(short)) {
-    throw new Error(`tags must be a list of up to ${MAX_TAGS} short names`);
-  }
+  if (!Array.isArray(tags) || tags.length > MAX_TAGS || !tags.every((k) => typeof k === 'string'))
+    throw new Error(`an event has a list of up to ${MAX_TAGS} tags`);
   return { day, title: t, text: x, tags: [...new Set(tags)] };
 }
 

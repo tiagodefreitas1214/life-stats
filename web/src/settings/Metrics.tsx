@@ -10,7 +10,7 @@ import { categoryChoices, metricChoices, type Moves } from '../editor/choices';
 import { openCategory, openCreator } from '../editor/open';
 import { goalLine } from '../editor/preview';
 import { t } from '../i18n';
-import { searchable } from '../icons/icons';
+import { searchable } from '../text';
 import { Icon } from '../icons/Icon';
 import { UiIcon } from '../icons/UiIcon';
 import type { MetricDef } from '../metrics/defs';

@@ -14,6 +14,7 @@ import { fakeToday } from '../testing/clock';
 import { typeDate } from '../testing/dates';
 import type { TestDefs } from '../testing/definitions';
 import { logged, memoryRepository, seedStore } from '../testing/fixtures';
+import { tagId } from '../testing/local';
 import { answering } from '../testing/questions';
 import { TimelineView } from './TimelineView';
 import { eventUnsaved } from './unsaved';
@@ -21,10 +22,7 @@ import { eventUnsaved } from './unsaved';
 const DEFS: TestDefs = {
   start: '2026-01-01',
   categories: [['body', 'Body']],
-  tags: [
-    ['milestone', 'Milestone'], // the default name, shown in the page's language
-    ['health', 'Doctor visits'], // a name someone wrote
-  ],
+  tags: ['milestone', ['doctor', 'Doctor visits']], // a built-in one no longer offered, and one of the user's own
   metrics: [
     {
       key: 'sleep',
@@ -35,9 +33,10 @@ const DEFS: TestDefs = {
     { key: 'coffee', metric: { name: 'Coffee', summary: 'total' }, version: { type: 'number', unit: 'cups' } },
   ],
 };
+const DOCTOR = tagId('doctor');
 const EVENTS: TimelineEvent[] = [
-  { id: '1', day: '2025-11-20', title: 'Moved to Lisbon', text: '', tags: ['retired-tag'] },
-  { id: '2', day: '2026-11-02', title: 'Flu', text: 'A week in bed.', tags: ['health'] },
+  { id: '1', day: '2025-11-20', title: 'Moved to Lisbon', text: '', tags: [] },
+  { id: '2', day: '2026-11-02', title: 'Flu', text: 'A week in bed.', tags: [DOCTOR] },
   { id: '3', day: '2026-11-15', title: '', text: 'Ran my first 10 km.', tags: ['milestone'] },
 ];
 
@@ -125,21 +124,21 @@ test('a new event: today, checked at its boxes, saved, and shown with the focus 
 
   typeDate(box('When'), 'yesterday');
   const tags = screen.getByRole('group', { name: 'Tags' });
-  press('Milestone', tags);
-  expect(within(tags).getByRole('button', { name: 'Milestone' }).getAttribute('aria-pressed')).toBe('true');
+  press('Music', tags);
+  expect(within(tags).getByRole('button', { name: 'Music' }).getAttribute('aria-pressed')).toBe('true');
   fireEvent.change(box('How it affected you'), { target: { value: 'Lessons on Thursdays.' } });
   press('Add');
   await waitFor(() => expect(form()).toBeNull());
 
   const card = cardOf('Started the cello');
   expect(within(card).getByText('Lessons on Thursdays.')).toBeTruthy();
-  expect(within(card).getByText('Milestone')).toBeTruthy();
+  expect(within(card).getByText('Music')).toBeTruthy();
   expect(screen.getByRole('region', { name: 'December 2026' })).toBeTruthy();
   await waitFor(() => expect(card.contains(document.activeElement)).toBe(true));
   expect((await repo.listEvents()).at(-1)).toMatchObject({
     day: '2026-12-06',
     title: 'Started the cello',
-    tags: ['milestone'],
+    tags: ['music'],
   });
 });
 
@@ -195,8 +194,7 @@ test('with no events yet: one line and the button that opens the form; the first
   fireEvent.change(box('What happened'), { target: { value: 'New flat' } });
   press('Add');
   await waitFor(() => expect(cards()).toHaveLength(1));
-  for (const now of ['Search events', 'New event', 'All'])
-    expect(screen.getByRole('button', { name: now })).toBeTruthy();
+  for (const now of ['Search events', 'New event']) expect(screen.getByRole('button', { name: now })).toBeTruthy();
 });
 
 test('an event is changed in the same form, and moves to its new day', async () => {
@@ -220,32 +218,69 @@ test('an event is changed in the same form, and moves to its new day', async () 
   expect((await repo.listEvents()).find((e) => e.id === '2')).toMatchObject({
     day: '2026-11-20',
     title: 'Flu, then a cold',
-    tags: ['health'],
+    tags: [DOCTOR],
   });
 });
 
-test('a log that never used a tag offers the built-in ones all the same, in the form and above', () => {
-  seedStore({ defs: { ...DEFS, tags: [] }, events: EVENTS, repository: repo });
+const words = (group: HTMLElement) =>
+  within(group)
+    .getAllByRole('button')
+    .map((b) => b.textContent);
+const filter = () => screen.queryByRole('group', { name: 'Show events with these tags' });
+
+test('the form offers the 28 built-in tags and the user’s own; the filter, only those an event has', async () => {
   render(<TimelineView open />);
-  const names = ['Milestone', 'Life change', 'Health', 'Travel', 'Work & study', 'Social'];
-  const row = screen.getByRole('group', { name: 'Show events with these tags' });
-  const words = (group: HTMLElement) =>
-    within(group)
-      .getAllByRole('button')
-      .map((b) => b.textContent);
-  expect(words(row)).toEqual(['All', ...names]);
+  expect(words(filter()!)).toEqual(['All', 'Milestone', 'Doctor visits']);
   press('New event');
-  expect(words(screen.getByRole('group', { name: 'Tags' }))).toEqual(names);
+  const offered = words(screen.getByRole('group', { name: 'Tags' }));
+  expect(offered).toHaveLength(29);
+  expect([offered.slice(0, 5), offered.at(-1)]).toEqual([['Health', 'Sport', 'Body', 'Food', 'Rest'], 'Doctor visits']);
+  expect(offered).not.toContain('Milestone');
+  // A tag given to an event is in the filter from then on, in the tags' order.
+  press('Nature', screen.getByRole('group', { name: 'Tags' }));
+  fireEvent.change(box('What happened'), { target: { value: 'Mushroom season' } });
+  press('Add');
+  await waitFor(() => expect(form()).toBeNull());
+  expect(words(filter()!)).toEqual(['All', 'Nature', 'Milestone', 'Doctor visits']);
 });
 
-test('a tag no longer there stays on its event, in words and in the form', () => {
+test('with no tag on any event there is no filter; the last one going while it is chosen leaves the way out', async () => {
+  act(() => setEvents([EVENTS[0]!, { ...EVENTS[1]!, tags: ['health'] }]));
   render(<TimelineView open />);
-  expect(within(cardOf('Moved to Lisbon')).getByText('retired-tag')).toBeTruthy();
-  const row = screen.getByRole('group', { name: 'Show events with these tags' });
-  expect(within(row).queryByText('retired-tag')).toBeNull();
-  choose('Moved to Lisbon', 'Edit');
-  const tag = within(screen.getByRole('group', { name: 'Tags' })).getByRole('button', { name: 'retired-tag' });
-  expect(tag.getAttribute('aria-pressed')).toBe('true');
+  press('Health', filter()!);
+  expect(titles()).toEqual(['Flu']);
+  act(() => setEvents([EVENTS[0]!]));
+  expect(screen.getByText('No events match the search or the tags.')).toBeTruthy();
+  press('All', filter()!);
+  expect(titles()).toEqual(['Moved to Lisbon']);
+  expect(filter()).toBeNull();
+});
+
+test('Milestone stays on an event that has it: taken off and put back in its form, and kept when saved', async () => {
+  render(<TimelineView open />);
+  choose('Ran my first 10 km.', 'Edit');
+  const tags = screen.getByRole('group', { name: 'Tags' });
+  const on = () => within(tags).getByRole('button', { name: 'Milestone' }).getAttribute('aria-pressed');
+  expect(on()).toBe('true');
+  press('Milestone', tags);
+  expect(on()).toBe('false');
+  press('Milestone', tags);
+  press('Sport', tags);
+  press('Save');
+  await waitFor(() => expect(form()).toBeNull());
+  expect((await repo.listEvents()).find((e) => e.id === '3')!.tags).toEqual(['sport', 'milestone']);
+});
+
+test('each tag in the colour of its group, and one of the user’s own in its own', () => {
+  act(() => setEvents([{ ...EVENTS[1]!, tags: ['health', 'work', 'milestone', DOCTOR, 'a-tag-that-is-gone'] }]));
+  render(<TimelineView open />);
+  const dots = [...cardOf('Flu').querySelectorAll<HTMLElement>('.tag-dot')];
+  expect(dots.map((d) => [d.parentElement!.textContent, d.style.getPropertyValue('--tag')])).toEqual([
+    ['Health', 'var(--color-green)'],
+    ['Work', 'var(--color-blue)'],
+    ['Milestone', 'var(--color-teal)'],
+    ['Doctor visits', 'var(--quiet)'], // none given
+  ]);
 });
 
 test('with something typed every way out asks first; with nothing changed none does', async () => {
@@ -349,7 +384,7 @@ test('Delete is done at once, and Undo brings the event back as it was; a failur
   expect(getNotice()?.focus).toBe(true);
   await act(() => getNotice()!.undo!.run());
   expect(titles()).toEqual(['Ran my first 10 km.', 'Flu', 'Moved to Lisbon']);
-  expect(events.find((e) => e.id === '2')).toMatchObject({ text: 'A week in bed.', tags: ['health'] });
+  expect(events.find((e) => e.id === '2')).toMatchObject({ text: 'A week in bed.', tags: [DOCTOR] });
   expect(said()).toBe('Flu is back.');
 
   // One with no title is called by its day, in the page's words.
@@ -441,7 +476,7 @@ test('what the user wrote is marked as theirs (titles, texts, tags, metric names
   render(<TimelineView open />);
   fireEvent.click(screen.getByRole('button', { name: /^The month in numbers/ }));
   const marked = new Set([...document.querySelectorAll('[data-user-text]')].map((e) => e.textContent));
-  for (const text of ['Flu', 'A week in bed.', 'Ran my first 10 km.', 'Doctor visits', 'retired-tag', 'Sleep']) {
+  for (const text of ['Flu', 'A week in bed.', 'Ran my first 10 km.', 'Doctor visits', 'Sleep']) {
     expect(marked).toContain(text);
   }
   expect(marked).not.toContain('Milestone'); // a default tag name is the page's, translated with it

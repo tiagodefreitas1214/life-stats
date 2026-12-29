@@ -5,6 +5,7 @@
 import { afterEach, expect, test } from 'vitest';
 import type { SqlDriver, Statement } from '../db/driver';
 import { memoryDriver } from '../db/memory';
+
 import { fillDemo } from '../demo';
 import { checkModel } from '../model/check';
 import { readInfo } from '../model/database';
@@ -106,6 +107,7 @@ async function failEachStatement(part: number, parts: number) {
   const anger = draft('anger');
   await repo.deleteMetric(id('energy'), 'Energy');
   const morning = await repo.createList({ name: 'Morning', metrics: [id('sleep')] });
+  const chess = await repo.createTag({ name: 'Chess', color: null });
   const later8 = new Date(Date.now() + 8 * 86_400_000);
   const saves: [string, () => Promise<unknown>][] = [
     ['createMetric', () => repo.createMetric({ ...draft('read'), metric: { ...draft('read').metric, name: 'Walk' } })],
@@ -138,6 +140,11 @@ async function failEachStatement(part: number, parts: number) {
     ['createEvent', () => repo.createEvent({ day: '2026-01-06', title: 'Trip', text: '', tags: ['travel', 'change'] })],
     ['updateEvent', () => repo.updateEvent(moved.id, { day: '2026-01-07', title: 'Moved', text: '', tags: ['work'] })],
     ['deleteEvent', () => repo.deleteEvent(moved.id)],
+    ['restoreEvent', () => repo.restoreEvent(moved.id)],
+    ['createTag', () => repo.createTag({ name: 'Climbing', color: 'gold' })],
+    ['editTag', () => repo.editTag(chess.id, { name: 'Checkers', color: 'red' })],
+    ['deleteTag', () => repo.deleteTag(chess.id)],
+    ['restoreTag', () => repo.restoreTag(chess.id)],
     ['skip', () => repo.skip('2026-01-08', [id('sleep'), id('gym')])],
     ['unskip', () => repo.unskip('2026-01-04', id('sleep'))],
     ['setArchived', () => repo.setArchived(id('read'), true)],
@@ -356,7 +363,8 @@ test('a database that holds every setting of the old looks, and weeks from Sunda
 test('every row it writes carries the profile id', async () => {
   const { repo, db, info, id, answers } = await withInfo();
   await repo.saveValues('2026-01-02', await answers({ sleep: 7, anger: 'Low' }));
-  await repo.createEvent({ day: '2026-01-03', title: 'Moved', text: '', tags: ['change', 'New tag'] });
+  const tag = await repo.createTag({ name: 'New tag', color: null });
+  await repo.createEvent({ day: '2026-01-03', title: 'Moved', text: '', tags: ['change', tag.id] });
   await repo.skip('2026-01-04', [id('gym')]);
   await repo.saveSettings({ language: SETTING_OPTIONS.language?.[1] ?? 'es' });
   for (const table of TABLE_NAMES.filter((t) => TABLES[t].scope === 'synced')) {
@@ -368,16 +376,25 @@ test('every row it writes carries the profile id', async () => {
   }
 });
 
-test('an event carries a built-in tag by its key and the user’s own by name; a new name becomes a tag', async () => {
+test('an event that has Milestone, a tag no longer offered, keeps it, loses it, and its name is taken meanwhile', async () => {
   const db = await memoryDriver();
-  await fillDemo(db, { today: '2026-12-15', days: 10 });
   open.push(db);
   const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
-  const event = await repo.createEvent({ day: '2026-12-14', title: 'Climbed', text: '', tags: ['Climbing', 'health'] });
-  expect(event.tags).toEqual(['health', 'Climbing']); // in the order of the tag list, the new one last
-  const tags = (await repo.getDefinitions()).tags;
-  expect(tags.at(-1)).toMatchObject({ key: null, name: 'Climbing' });
-  expect(tags.find((t) => t.key === 'health')).toMatchObject({ name: 'Health' });
+  const said = { day: '2026-01-03', title: 'Moved', text: '' };
+  const event = await repo.createEvent({ ...said, tags: ['health'] });
+  // As an event of before has it.
+  const rows = makeRows((await readInfo(db))!.profile_id, NOW);
+  const milestone = rows.tag({ key: 'milestone', name: 'Milestone', position: 28 });
+  await db.batch([insert('tags', milestone), insert('event_tags', rows.eventTag(event.id, milestone.id))]);
+  const [old] = await repo.listEvents();
+  expect(old!.tags).toEqual(['health', 'milestone']);
+  await expect(repo.createTag({ name: 'Hito', color: null })).rejects.toThrow('another tag is called "Hito"');
+  const kept = await repo.updateEvent(event.id, { ...said, title: 'Moved house', tags: ['milestone', 'home'] });
+  expect(kept.tags).toEqual(['home', 'milestone']);
+  await expect(repo.createEvent({ ...said, tags: ['milestone'] })).rejects.toThrow('no such tag');
+  expect((await repo.updateEvent(event.id, { ...said, tags: [] })).tags).toEqual([]);
+  expect((await repo.createTag({ name: 'Hito', color: null })).name).toBe('Hito');
+  expect(await checkModel(db)).toEqual([]);
 });
 
 test('in a log with no tags yet, a built-in one gets its row the first time an event uses it, and only once', async () => {
@@ -386,15 +403,14 @@ test('in a log with no tags yet, a built-in one gets its row the first time an e
   const repo = await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS });
   expect((await repo.getDefinitions()).tags).toEqual([]);
   const at = (tags: string[]) => repo.createEvent({ day: '2026-01-03', title: 'Moved', text: '', tags });
-  expect((await at(['work', 'Climbing', 'change'])).tags).toEqual(['change', 'work', 'Climbing']); // in the tags' order
-  await at(['change', 'Climbing']);
+  expect((await at(['change', 'work'])).tags).toEqual(['work', 'change']); // in the tags' order
+  await at(['change']);
   const { tags } = await repo.getDefinitions();
   expect(tags.map((t) => [t.key, t.name])).toEqual([
+    ['work', 'Work'],
     ['change', 'Life change'],
-    ['work', 'Work & study'],
-    [null, 'Climbing'],
   ]);
-  expect(tags[0]!.id).toBe(derivedId('tag', tags[0]!.user_id, 'change')); // another device makes the same one
+  expect(tags[1]!.id).toBe(derivedId('tag', tags[1]!.user_id, 'change')); // another device makes the same one
 });
 
 test('an empty database is made as the user’s; the demo’s stays the demo’s', async () => {

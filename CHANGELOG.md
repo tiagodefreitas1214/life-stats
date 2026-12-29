@@ -74,6 +74,9 @@ Every notable change to Life Stats, newest first. The format follows
   at the end says how many lines change.
 - The Timeline starts with your events. Its form opens beside them, or as a sheet on a phone, each month shows three
   numbers that open into all of them, and a deleted event has an Undo.
+- An event has 28 tags to choose from, in six groups with their colours, in place of six. Work and study are now two, and
+  Milestone isn't offered any more, though an event that has it keeps it. The row of tags above the events shows only those
+  in use.
 - Settings has a short first page, and each long list has a screen of its own, with its own address.
 - History says what each change was in its title, and Undo says first what it will do, in the same sheet.
 - Deleting asks one question, with the name typed, in place of two. A pause has four lengths, or two dates, and says the

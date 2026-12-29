@@ -1100,12 +1100,43 @@
     "showAll": "Mostrar todo"
   },
   "tags": {
-    "milestone": "Hito",
-    "change": "Cambio vital",
     "health": "Salud",
+    "sport": "Deporte",
+    "body": "Cuerpo",
+    "food": "Comida",
+    "rest": "Descanso",
+    "wellbeing": "Bienestar",
+    "skills": "Habilidades",
+    "languages": "Idiomas",
+    "reading": "Lectura",
+    "spirituality": "Espiritualidad",
+    "work": "Trabajo",
+    "study": "Estudios",
+    "money": "Dinero",
+    "projects": "Proyectos",
+    "paperwork": "Trámites",
+    "family": "Familia",
+    "love": "Pareja",
+    "friends": "Amigos",
+    "social": "Vida social",
+    "pets": "Mascotas",
     "travel": "Viajes",
-    "work": "Trabajo y estudios",
-    "social": "Vida social"
+    "entertainment": "Entretenimiento",
+    "music": "Música",
+    "art": "Arte",
+    "nature": "Naturaleza",
+    "change": "Cambio vital",
+    "home": "Hogar",
+    "celebration": "Celebración",
+    "milestone": "Hito"
+  },
+  "tagGroups": {
+    "body": "Cuerpo y salud",
+    "mind": "Mente",
+    "work": "Trabajo y dinero",
+    "people": "Personas",
+    "leisure": "Tiempo libre",
+    "life": "Vida"
   },
   "calendar": {
     "today": "Hoy",
@@ -1811,7 +1842,9 @@
     "yearGoalEmpty": "Escribe algo, o déjalo vacío.",
     "yearGoalItems": "Una lista tiene de {{min}} a {{max}} puntos.",
     "yearGoalAsked": "Pide al menos 1 punto, y nunca más de los que hay.",
-    "yearGoalZero": "Escribe un número distinto de 0."
+    "yearGoalZero": "Escribe un número distinto de 0.",
+    "tagName": "Una etiqueta necesita un nombre.",
+    "tagSameName": "Ya hay otra etiqueta llamada «{{name}}»."
   },
   "effect": {
     "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",

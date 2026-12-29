@@ -55,7 +55,7 @@ export function EventCard({ ev, onEdit, onStats, onDelete }: { ev: TimelineEvent
             {ev.text}
           </p>
         ) : null}
-        {ev.tags.length ? <TagWords tags={ev.tags} /> : null}
+        <TagWords tags={ev.tags} />
       </div>
       <Menu
         label={t('timeline.options', { name })}

@@ -18,7 +18,7 @@ import { EventCard, showEvent, type EventActs } from './EventCard';
 import { EventForm, type EventFormHandle } from './EventForm';
 import { countText, groupByMonth, shownEvents } from './events';
 import { MonthNumbers } from './MonthNumbers';
-import { TagPicker } from './tags';
+import { TagPicker, tagsInUse } from './tags';
 
 /** The form that is open: of an event, or of a new one. Counted, so each one starts anew. */
 interface Open {
@@ -38,6 +38,7 @@ export function TimelineView({ open }: { open: boolean }) {
   if (!DEFS) return null;
   const shown = shownEvents(events, query, tags);
   const filtered = shown.length < events.length;
+  const used = tagsInUse(events);
 
   /** Opens the form, once the one that is open may close; the same one again only takes the focus. */
   const openForm = async (event: TimelineEvent | null) => {
@@ -134,7 +135,9 @@ export function TimelineView({ open }: { open: boolean }) {
             />
           </div>
         ) : null}
-        {events.length ? <TagPicker label={t('timeline.filter')} selected={tags} onChange={setTags} all /> : null}
+        {used.length || tags.length ? (
+          <TagPicker label={t('timeline.filter')} tags={used} selected={tags} onChange={setTags} all />
+        ) : null}
         {!events.length ? (
           <Empty
             icon="milestone"

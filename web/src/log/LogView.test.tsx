@@ -1185,11 +1185,13 @@ test('the day skipped whole: every category folds with no count, not "0 of 0"; o
   expect([isFolded('body'), isFolded('mood')]).toEqual([true, true]);
   expect(document.querySelector('.catcount')).toBeNull();
   expect(foldButton('body').getAttribute('aria-label')).toBe('Body');
+  expect(foldButton('body').hasAttribute('data-user-text')).toBe(true); // the user's own word, whatever the language
   fireEvent.click(foldButton('body'));
   // A card answered on the skipped day counts again, alone.
   typeIn('Sleep', '7');
   finish('Sleep');
   expect(countOf('body')).toBe('1 of 1');
+  expect(foldButton('body').hasAttribute('data-user-text')).toBe(false); // the page's words around it
 });
 
 test('with a list open, "Skip the whole day" says it is the whole day, and skips every metric', async () => {

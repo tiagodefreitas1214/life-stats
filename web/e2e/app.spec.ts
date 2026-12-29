@@ -66,7 +66,7 @@ test('a new timeline event is added and kept', async ({ page }) => {
   await page.getByRole('button', { name: 'New event' }).click();
   const form = page.getByRole('dialog', { name: 'New event' });
   await form.getByRole('textbox', { name: 'What happened' }).fill(title);
-  await form.getByRole('group', { name: 'Tags' }).getByRole('button', { name: 'Milestone' }).click();
+  await form.getByRole('group', { name: 'Tags' }).getByRole('button', { name: 'Music' }).click();
   await form.getByRole('textbox', { name: 'How it affected you' }).fill('Lessons on Thursdays.');
   await form.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(form).toHaveCount(0);

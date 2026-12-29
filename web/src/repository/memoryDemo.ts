@@ -3,12 +3,10 @@
 // tests as the one on SQLite, because the Windows app's security rules allow no SQLite in the page's own memory.
 import { demoRows, type DemoWrite } from '../demo';
 import { DAY_START, dayOf } from '../model/day';
-import { inOrder } from '../model/positions';
 import { TABLE_NAMES } from '../model/schema';
 import type { Rows, TableName } from '../model/types';
 import { SETTING_OPTIONS } from '../settings/options';
 import { MemoryRepository } from './memory';
-import { localStamp, tagKey } from './rules';
 import type { Settings } from './types';
 
 type Tables = { [K in TableName]: Rows[K][] };
@@ -52,18 +50,7 @@ export function memoryDemo(settings: Settings, now = new Date()): MemoryReposito
     increments: tables.metric_increments,
     sameDay: tables.logged_days,
     changes: tables.metric_changes,
-    events: tables.events
-      .map((e) => ({
-        id: e.id,
-        day: e.day,
-        title: e.title,
-        text: e.text,
-        tags: inOrder(tables.tags)
-          .filter((tag) => tables.event_tags.some((x) => x.event_id === e.id && x.tag_id === tag.id))
-          .map(tagKey),
-        createdAt: localStamp(new Date(e.created_at)),
-        updatedAt: localStamp(new Date(e.updated_at)),
-      }))
-      .sort((a, b) => (a.day < b.day ? -1 : 1)),
+    events: tables.events,
+    eventTags: tables.event_tags,
   });
 }

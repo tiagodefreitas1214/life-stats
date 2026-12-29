@@ -12,7 +12,8 @@ import {
 } from '../data';
 import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
-import type { Day } from '../model/types';
+import { tagKey } from '../model/tags';
+import type { Day, EventRow, EventTagRow } from '../model/types';
 import { definitionsOf } from '../repository/definitions';
 import { MemoryRepository, type DefinitionRows } from '../repository/memory';
 import type { LoggedDay, Repository, Skip, TimelineEvent } from '../repository/types';
@@ -47,19 +48,32 @@ export function testRows(defs: TestDefs = TEST_DEFS, define?: (rows: EditableRow
 /** The version row of a test metric, in rows a `define` is given. */
 export const versionOf = (rows: EditableRows, key: string) => rows.versions.find((v) => v.id === versionId(key))!;
 
+/** Events as rows, each with its links to the tags that `rows` has a row for. */
+function eventRows(events: readonly TimelineEvent[], { tags }: DefinitionRows) {
+  const out = { events: [] as EventRow[], eventTags: [] as EventTagRow[] };
+  const make = makeRows(TEST_PROFILE, NOW);
+  for (const { id, day, title, text, tags: keys } of events) {
+    out.events.push(make.event(day, { id, title, text }));
+    for (const tag of tags.filter((t) => keys.includes(tagKey(t)))) out.eventTags.push(make.eventTag(id, tag.id));
+  }
+  return out;
+}
+
 /** A new fake repository on `defs`, every setting at its default, with `events` already saved. */
 export const memoryRepository = (
   defs: TestDefs = TEST_DEFS,
   events: TimelineEvent[] = [],
   define?: (rows: EditableRows) => void,
-) =>
-  new MemoryRepository({
-    definitions: testRows(defs, define),
+) => {
+  const definitions = testRows(defs, define);
+  return new MemoryRepository({
+    definitions,
     settings: DEFAULT_SETTINGS,
     settingOptions: SETTING_OPTIONS,
     profileId: TEST_PROFILE,
-    events,
+    ...eventRows(events, definitions),
   });
+};
 
 /**
  * A day as the repository gives it, for test metrics named by key: a number (a yes/no's 1 or 0) as the typed value,
