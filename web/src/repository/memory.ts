@@ -96,6 +96,7 @@ import type {
   Repository,
   Settings,
   Skip,
+  YearGoalAgain,
   YearGoalDraft,
   YearGoalStep,
 } from './types';
@@ -103,6 +104,7 @@ import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
 import type { AnyWrite } from './writes';
 import { yearGoalHistoryOf } from './yearGoalHistory';
 import { goalIn, planCreateYearGoal, yearGoalOf, yearGoalsOf, type YearGoalWorld } from './yearGoals';
+import { planRepeatYearGoal } from './yearGoalEnds';
 import { planDeleteAnyEvent, planRestoreAnyEvent, planSettle } from './yearGoalEvents';
 import { effectOfStep, goalOf, planSee, planStep } from './yearGoalWriting';
 
@@ -469,6 +471,29 @@ export class MemoryRepository implements Repository {
 
   async unfinishYearGoal(goalId: string, event?: EventChoice) {
     return this.goalStep({ do: 'unfinish' }, goalId, event);
+  }
+
+  async giveMoreTime(goalId: string, last_day: Day) {
+    return this.goalStep({ do: 'moreTime', last_day }, goalId);
+  }
+
+  async repeatYearGoal(goalId: string, again: YearGoalAgain) {
+    const { writes, next } = planRepeatYearGoal(goalId, again, this.goalWorld());
+    this.apply(writes);
+    return this.yearGoal(next.goal.id);
+  }
+
+  async setYearGoalAbandoned(goalId: string, abandoned: boolean) {
+    return this.goalStep({ do: abandoned ? 'abandon' : 'takeUp' }, goalId);
+  }
+
+  async deleteYearGoal(goalId: string) {
+    this.apply(planStep(goalId, { do: 'delete' }, this.goalWorld()).writes);
+    return yearGoalsOf(this.goalWorld()).deleted.find((d) => d.goal.goal.id === goalId)!;
+  }
+
+  async restoreYearGoal(goalId: string) {
+    return this.goalStep({ do: 'restore' }, goalId);
   }
 
   async seeYearGoal(goalId: string) {

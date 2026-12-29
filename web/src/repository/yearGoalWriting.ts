@@ -3,6 +3,7 @@
 // ask what one would do before saving it (`planStep`, then goals/reading.ts). No I/O.
 //
 // - What was done has the day it was done, in the goal's term and never after today.
+// - What ends a goal, or brings it back, is a step too (yearGoalEnds.ts), as an edit and an Undo are.
 // - Nothing is written in an abandoned goal. One that is reached or out of time still takes what was done in its term.
 // - What is written is not in the goal's History: a deleted entry stays marked, and is restored.
 // - Every step passes through `planStep`, the one place that also writes the goal's event (yearGoalEvents.ts).
@@ -17,6 +18,7 @@ import type { Day, GoalEntryRow, GoalItemRow, TableName } from '../model/types';
 import type { EventChoice, GoalDone, GoalEntryDraft, YearGoalEffect, YearGoalStep } from './types';
 import { asksAboutEvent, eventWrites } from './yearGoalEvents';
 import { rowsChanged } from './yearGoalHistory';
+import { planAbandon, planDeleteYearGoal, planMoreTime, planRestoreYearGoal, planTakeUp } from './yearGoalEnds';
 import { planUndoYearGoal } from './yearGoalUndo';
 import { goalIn, planEditYearGoal, refuseFirst, refuseGoal, type YearGoalPlan, type YearGoalWorld } from './yearGoals';
 
@@ -39,19 +41,34 @@ export function goalOf(w: YearGoalWorld, step: YearGoalStep): string {
  */
 export function planStep(goalId: string, step: YearGoalStep, w: YearGoalWorld, choice?: EventChoice): YearGoalPlan {
   const { writes, next } = goalAfter(goalId, step, w);
+  const was = goalIn(w, goalId, true);
   const made = writes.flatMap((x) => (x.table === 'tags' && 'insert' in x ? [x.insert] : []));
-  return { writes: [...writes, ...eventWrites(goalIn(w, goalId), next, w, choice, made)], next };
+  return {
+    writes: [...writes, ...eventWrites(was.goal.deleted_at === null ? was : null, next, w, choice, made)],
+    next,
+  };
 }
 
 /** The goal after a step, and what it writes of the goal itself. */
 function goalAfter(goalId: string, step: YearGoalStep, w: YearGoalWorld): YearGoalPlan {
-  const def = goalIn(w, goalId);
+  // Only these two know a deleted goal: one is already so, and the other brings it back.
+  const def = goalIn(w, goalId, step.do === 'delete' || step.do === 'restore');
   switch (step.do) {
     case 'edit':
       return planEditYearGoal(goalId, step.draft, w);
     case 'undo':
       if (goalOf(w, step) !== goalId) throw new Error('no such change');
       return planUndoYearGoal(step.change, w);
+    case 'moreTime':
+      return planMoreTime(goalId, step.last_day, w);
+    case 'abandon':
+      return planAbandon(goalId, w);
+    case 'takeUp':
+      return planTakeUp(goalId, w);
+    case 'delete':
+      return planDeleteYearGoal(goalId, w);
+    case 'restore':
+      return planRestoreYearGoal(goalId, w);
     case 'addEntry': {
       const { day, amount, note } = cleanEntry(step.entry);
       const entry = makeRows(w.profileId, w.now).goalEntry(goalId, day, amount, { note });
@@ -130,6 +147,6 @@ function write(def: YearGoalDef, next: YearGoalDef, w: YearGoalWorld, { table, i
 
 /** What a step would do to a goal: how it is before and after, and whether it has to ask about its event. */
 export function effectOfStep(goalId: string, step: YearGoalStep, w: YearGoalWorld): YearGoalEffect {
-  const [def, { next }] = [goalIn(w, goalId), goalAfter(goalId, step, w)];
+  const [def, { next }] = [goalIn(w, goalId, true), goalAfter(goalId, step, w)];
   return { ...effectOf(def, next, w.today), asksEvent: asksAboutEvent(def, next, w) };
 }

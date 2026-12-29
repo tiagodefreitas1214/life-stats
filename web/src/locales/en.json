@@ -1860,7 +1860,12 @@
     "yearGoalUndoWritten": "Something is already written in this goal, so making it can’t be undone. Abandon it, and then you can delete it.",
     "yearGoalAbandoned": "This goal is abandoned: take it up again to write in it.",
     "yearGoalFuture": "This day is still to come.",
-    "yearGoalEvent": "The goal stops being reached: say whether its event stays on the timeline."
+    "yearGoalEvent": "The goal stops being reached: say whether its event stays on the timeline.",
+    "yearGoalMoreTime": "Only a goal that is out of time takes more time.",
+    "yearGoalAbandonReached": "This goal is already reached, so it can’t be abandoned.",
+    "yearGoalDelete": "Only an abandoned or a reached goal can be deleted. Abandon it first.",
+    "yearGoalRepeat": "Only a goal that is out of time or reached can be done again.",
+    "yearGoalStartAgain": "You are already at this number: say where it starts from, or choose another number."
   },
   "effect": {
     "name": "The new name shows everywhere, past days too.",

@@ -125,6 +125,12 @@ async function failEachStatement(part: number, parts: number) {
   const course = yearGoal('average', { target: 8, direction: 'up', first_day: '2026-01-01', last_day: '2026-11-30' });
   const { goal: ended } = await repo.createYearGoal(yearGoalDraftOf({ ...course, tag: 'study' }));
   await repo.addGoalEntry(ended.id, { day: '2026-11-01', amount: 9 });
+  const late = await repo.createYearGoal(
+    yearGoalDraftOf({
+      ...yearGoal('sum', { target: 12, first_day: '2026-01-01', last_day: '2026-11-30' }),
+      tag: 'reading',
+    }),
+  );
   vi.useRealTimers();
   const later8 = new Date(Date.now() + 8 * 86_400_000);
   const saves: [string, () => Promise<unknown>][] = [
@@ -188,6 +194,12 @@ async function failEachStatement(part: number, parts: number) {
     ['deleteEvent of a goal, its switch too', async () => repo.deleteEvent(derivedId('goal_reached', books.goal.id))],
     ['restoreEvent of a goal, its switch too', () => repo.restoreEvent(derivedId('goal_reached', books.goal.id))],
     ['settleYearGoals', () => repo.settleYearGoals()],
+    ['setYearGoalAbandoned', () => repo.setYearGoalAbandoned(late.goal.id, true)],
+    ['setYearGoalAbandoned, taken up', () => repo.setYearGoalAbandoned(late.goal.id, false)],
+    ['repeatYearGoal', () => repo.repeatYearGoal(late.goal.id, { first_day: '2026-12-01', last_day: null })],
+    ['giveMoreTime', () => repo.giveMoreTime(late.goal.id, '2999-12-31')],
+    ['deleteYearGoal, its erase asked for', () => repo.deleteYearGoal(ended.id)],
+    ['restoreYearGoal, its erase cancelled', () => repo.restoreYearGoal(ended.id)],
     ['skip', () => repo.skip('2026-01-08', [id('sleep'), id('gym')])],
     ['unskip', () => repo.unskip('2026-01-04', id('sleep'))],
     ['setArchived', () => repo.setArchived(id('read'), true)],

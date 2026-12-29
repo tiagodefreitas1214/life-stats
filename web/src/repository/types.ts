@@ -351,7 +351,14 @@ export interface YearGoals {
   /** Every live goal, the first made first. goals/groups.ts puts them in their groups and in order. */
   goals: YearGoal[];
   /** The deleted ones, the latest first, until they are restored or erased. */
-  deleted: { goal: YearGoal; deletedAt: Instant; eraseDueAt: Instant | null }[];
+  deleted: DeletedYearGoal[];
+}
+
+export interface DeletedYearGoal {
+  goal: YearGoal;
+  deletedAt: Instant;
+  /** When it is erased for good. */
+  eraseDueAt: Instant | null;
 }
 
 /** What was done for a goal, on the day it was done: what was added, a value or a result. */
@@ -373,6 +380,16 @@ export interface GoalDone {
   words?: string | null;
 }
 
+/** The term of a goal done again, and what the user changes of it. */
+export interface YearGoalAgain {
+  first_day: Day;
+  last_day: Day | null;
+  /** The number to reach; the same one when left out. */
+  target?: number | null;
+  /** Where a value starts; the last one written when left out, which is refused if that is already past the number. */
+  start_value?: number | null;
+}
+
 /** Something to do with a year goal: what `yearGoalEffect` works out before it is saved. */
 export type YearGoalStep =
   | { do: 'addEntry'; entry: GoalEntryDraft }
@@ -383,6 +400,8 @@ export type YearGoalStep =
   | { do: 'finish'; done: GoalDone }
   | { do: 'unfinish' }
   | { do: 'edit'; draft: YearGoalDraft }
+  | { do: 'moreTime'; last_day: Day }
+  | { do: 'abandon' | 'takeUp' | 'delete' | 'restore' }
   | { do: 'undo'; change: string };
 
 /** Whether the event of a goal that stops being reached stays on the Timeline: the user's to say, before saving. */
@@ -516,6 +535,16 @@ export interface Repository {
   unfinishYearGoal(goalId: string, event?: EventChoice): Promise<YearGoal>;
   /** The goal was opened: it stops waiting to be checked. Nothing is written when it wasn't waiting. */
   seeYearGoal(goalId: string): Promise<YearGoal>;
+  /** A goal that is out of time gets a new last day, from today on. What was done stays. */
+  giveMoreTime(goalId: string, lastDay: Day): Promise<YearGoal>;
+  /** Do again a goal that is out of time or reached: another one like it, with nothing done. The old one doesn't change. */
+  repeatYearGoal(goalId: string, again: YearGoalAgain): Promise<YearGoal>;
+  /** Abandon a goal that isn't reached, or take it up again: then it is judged as it is today. */
+  setYearGoalAbandoned(goalId: string, abandoned: boolean): Promise<YearGoal>;
+  /** Delete a goal, only an abandoned or a reached one, and ask for its erase in ERASE_WAIT_DAYS. Its event stays. */
+  deleteYearGoal(goalId: string): Promise<DeletedYearGoal>;
+  /** Restore a deleted goal with all that was in it, cancel its erase, and bring its event up to date. */
+  restoreYearGoal(goalId: string): Promise<YearGoal>;
   /** What a step would do to a goal, without saving it: how it is before and after. Refused as saving it would be. */
   yearGoalEffect(goalId: string, step: YearGoalStep): Promise<YearGoalEffect>;
   /**

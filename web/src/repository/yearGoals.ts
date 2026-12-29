@@ -223,13 +223,16 @@ export function planEditYearGoal(id: string, draft: YearGoalDraft, w: YearGoalWo
   const said = clean(draft);
   const { tag_id, made } = tagAs(def.goal, said.tag, w, rows);
   const goal: YearGoalRow = { ...def.goal, ...pick(said.goal), tag_id };
-  if (goal.last_day !== def.goal.last_day)
-    goal.reminders_from = goal.last_day !== null && goal.last_day >= w.today ? w.today : null;
+  if (goal.last_day !== def.goal.last_day) goal.reminders_from = spreadFrom(goal, w.today);
   checkedAsChanged(def.goal, goal, w.today);
   const next: YearGoalDef = { ...def, goal, items: itemsAs(def, said, w, rows) };
   checkChange(def, next, w.today);
   return recorded(def, next, 'edit', w, { made });
 }
+
+/** From when a goal's reminders are spread once its last day is another one: today, while that day isn't past. */
+export const spreadFrom = ({ last_day }: YearGoalRow, today: Day): Day | null =>
+  last_day !== null && last_day >= today ? today : null;
 
 /** A goal whose days or reminders changed was looked at then: a reminder already over as they were chosen doesn't wait. */
 export function checkedAsChanged(was: YearGoalRow, goal: YearGoalRow, today: Day) {

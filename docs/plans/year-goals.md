@@ -16,7 +16,7 @@ only thing that looks different is the tags of the Timeline.
 - [x] **Y1.3** The tags (#368)
 - [x] **Y1.4** Making and changing a goal (#369)
 - [x] **Y1.5** Writing in a goal, and its event (#370), in two PRs: what is written first, then the event
-- [ ] **Y1.6** The end of a goal (#371)
+- [x] **Y1.6** The end of a goal (#371)
 - [ ] **Y1.7** The demo, and all of it together (#372)
 
 ## Session 2: how they look

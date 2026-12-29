@@ -1860,7 +1860,12 @@
     "yearGoalUndoWritten": "Ya hay algo escrito en esta meta, así que crearla no se puede deshacer. Abandónala y después podrás eliminarla.",
     "yearGoalAbandoned": "Esta meta está abandonada: retómala para escribir en ella.",
     "yearGoalFuture": "Ese día aún no ha llegado.",
-    "yearGoalEvent": "La meta deja de estar alcanzada: di si su evento se queda en la cronología."
+    "yearGoalEvent": "La meta deja de estar alcanzada: di si su evento se queda en la cronología.",
+    "yearGoalMoreTime": "Solo una meta fuera de plazo admite más tiempo.",
+    "yearGoalAbandonReached": "Esta meta ya está alcanzada, así que no se puede abandonar.",
+    "yearGoalDelete": "Solo se puede eliminar una meta abandonada o alcanzada. Abandónala antes.",
+    "yearGoalRepeat": "Solo se puede hacer otra vez una meta fuera de plazo o alcanzada.",
+    "yearGoalStartAgain": "Ya has llegado a este número: di de dónde parte, o elige otro número."
   },
   "effect": {
     "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",
