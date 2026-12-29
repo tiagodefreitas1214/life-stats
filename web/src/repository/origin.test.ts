@@ -1,5 +1,5 @@
 // A database's origin (step 5.13b), run on the fake and on LocalRepository: a new one ('new', the welcome screen)
-// becomes the user's with the first metric or event created, in the same transaction, and only then; a refused create
+// becomes the user's with the first metric, event or year goal created, in the same transaction, and only then; a refused create
 // leaves it new; settings don't count; the demo stays the demo whatever is added to it. checkRows / checkModel are
 // clean after every write. The suite is in this test file, not in a helper module: see contract.test.ts.
 import { describe, expect, test } from 'vitest';
@@ -11,9 +11,11 @@ import { memoryDriver } from '../db/memory';
 import { SETTING_OPTIONS } from '../settings/options';
 import { DEFAULT_SETTINGS, TEST_PROFILE, testRows } from '../testing/fixtures';
 import { localRepository } from '../testing/local';
+import { yearGoal } from '../testing/yearGoals';
 import { answerWith, MetricRefused } from './edit';
 import { MemoryRepository } from './memory';
 import type { MetricDraft, Repository } from './types';
+import { yearGoalDraftOf } from './yearGoals';
 
 interface Started {
   repo: Repository;
@@ -87,6 +89,16 @@ for (const [name, start] of STARTS) {
     test('the first event makes it the user’s too', async () => {
       const { repo, problems } = await start('new');
       await repo.createEvent({ day: '2026-12-01', title: 'Moved', text: '', tags: [] });
+      expect(await repo.getOrigin()).toBe('user');
+      expect(await problems()).toEqual([]);
+    });
+
+    test('and so does the first year goal: a log of goals alone is no empty one, for the import to replace', async () => {
+      const { repo, problems } = await start('new');
+      const goal = { ...yearGoalDraftOf({ ...yearGoal('sum', { target: 12, last_day: null }), tag: null }) };
+      await expect(repo.createYearGoal({ ...goal, goal: { ...goal.goal, name: '' } })).rejects.toThrow('name');
+      expect(await repo.getOrigin()).toBe('new');
+      await repo.createYearGoal(goal);
       expect(await repo.getOrigin()).toBe('user');
       expect(await problems()).toEqual([]);
     });

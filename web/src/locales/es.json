@@ -1844,7 +1844,20 @@
     "yearGoalAsked": "Pide al menos 1 punto, y nunca más de los que hay.",
     "yearGoalZero": "Escribe un número distinto de 0.",
     "tagName": "Una etiqueta necesita un nombre.",
-    "tagSameName": "Ya hay otra etiqueta llamada «{{name}}»."
+    "tagSameName": "Ya hay otra etiqueta llamada «{{name}}».",
+    "yearGoalFixed": "Esto no se puede cambiar una vez creada la meta.",
+    "yearGoalReached": "Una meta ya alcanzada conserva su número y sus días. Si quieres más, hazla otra vez.",
+    "yearGoalLastPast": "Elige hoy o un día posterior.",
+    "yearGoalAlready": "Esto ya está hecho: elige un número al que aún no hayas llegado.",
+    "yearGoalJudged": "El plazo ya acabó, así que el número no puede cambiar. Dale antes más tiempo a la meta.",
+    "yearGoalWritten": "Algo que escribiste quedaría fuera del plazo de la meta.",
+    "yearGoalDecimalsUsed": "Algo que escribiste necesita más decimales.",
+    "yearGoalItemTicked": "«{{name}}» está marcado: desmárcalo antes de quitarlo.",
+    "yearGoalLastItem": "Es el último punto sin marcar: sin él, la meta quedaría alcanzada.",
+    "yearGoalNoMoreItems": "Todos los puntos están marcados y la meta está alcanzada, así que no se pueden añadir más.",
+    "yearGoalUndoState": "Abandonar una meta, retomarla, eliminarla o restaurarla se deshace con lo contrario.",
+    "yearGoalUndoLater": "Un cambio posterior volvió a cambiar lo mismo: deshaz ese primero.",
+    "yearGoalUndoWritten": "Ya hay algo escrito en esta meta, así que crearla no se puede deshacer. Abandónala y después podrás eliminarla."
   },
   "effect": {
     "name": "El nuevo nombre se ve en todas partes, también en los días pasados.",

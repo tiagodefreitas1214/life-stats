@@ -13,8 +13,8 @@ export const toUnits = (def: YearGoalDef, n: number): number => Math.round(n * 1
 export const fromUnits = (def: YearGoalDef, units: number): number =>
   Number((units / 10 ** (def.goal.decimals ?? 0)).toFixed(def.goal.decimals ?? 0));
 
-/** By day, and on one day by when each was written. */
-const inOrder = (a: GoalEntryRow, b: GoalEntryRow) =>
+/** By the day each was done, and on one day by when it was written. */
+export const byWhenDone = (a: GoalEntryRow, b: GoalEntryRow) =>
   a.day !== b.day
     ? a.day < b.day
       ? -1
@@ -32,7 +32,7 @@ export const entriesOf = (def: YearGoalDef): GoalEntryRow[] =>
   isNumberKind(def.goal.kind)
     ? live(def.entries)
         .filter((e) => inTerm(def.goal, e.day))
-        .sort(inOrder)
+        .sort(byWhenDone)
     : [];
 
 /** The ticked items that count, by the day each was done. */

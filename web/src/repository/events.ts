@@ -5,10 +5,10 @@
 // - A link to a deleted tag reads as none and is left alone, so restoring the tag brings it back.
 import { inOrder } from '../model/positions';
 import type { RowMaker } from '../model/rows';
-import { BUILT_IN_TAGS, builtInNames, OFFERED_TAGS, tagKey } from '../model/tags';
+import { tagKey } from '../model/tags';
 import type { EventRow, Instant, TagRow } from '../model/types';
 import { cleanEvent, localStamp } from './rules';
-import type { TagWorld } from './tags';
+import { tagNamed, type TagWorld } from './tags';
 import type { EventDraft, TimelineEvent } from './types';
 import type { WriteTo } from './writes';
 
@@ -110,22 +110,4 @@ function tagWrites(eventId: string, keys: readonly string[], w: EventWorld, rows
       writes.push({ table: 'event_tags', id: link.id, set: { deleted_at: now, updated_at: now } });
   }
   return writes;
-}
-
-/**
- * The tag `key` names, and its row to write when it is a built-in one not used before. Its id comes from its key, so two
- * devices make the same row. `has`, the ids of the tags its event already has: it keeps them, offered still or not.
- */
-export function tagNamed(
-  key: string,
-  tags: readonly TagRow[],
-  has: ReadonlySet<string>,
-  rows: RowMaker,
-): { row: TagRow; writes: WriteTo<'tags'>[] } {
-  const row = tags.find((t) => tagKey(t) === key);
-  if (row && (has.has(row.id) || (live(row) && (row.key === null || OFFERED_TAGS.includes(row.key)))))
-    return { row, writes: [] };
-  if (row || !OFFERED_TAGS.includes(key)) throw new Error('no such tag: ' + key);
-  const made = rows.tag({ key, name: builtInNames(key)[0] ?? key, position: BUILT_IN_TAGS.indexOf(key) });
-  return { row: made, writes: [{ table: 'tags', insert: made }] };
 }

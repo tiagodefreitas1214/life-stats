@@ -31,5 +31,7 @@ reads a metric.
 
 - `testing/yearGoals.ts` says a goal in a line (`yearGoal`), and makes them up by the thousand from a seed (`randomYearGoal`): all of
   them are goals the validator accepts.
+- What may change in a goal is the repository's (`repository/yearGoals.ts`), and so are its tests: `repository/yearGoalChanges.test.ts`
+  runs the planners alone, on `goalWorld`.
 - `plain.test.ts` works out the group, the day and the pace a second time, in the plainest way, and compares. A change of a rule is
   written there too, never copied from the code.

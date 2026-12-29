@@ -2,6 +2,7 @@
 // (ADR 0012, 0013, 0015); MemoryRepository is the fake for tests, and contract.test.ts holds the tests both pass.
 import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
+import type { YearGoalDef } from '../goals/defs';
 import type { CategoryDraft, NewCategory } from './categories';
 import type { ListDef, ListDraft } from './lists';
 import type { TagDraft } from './tags';
@@ -16,6 +17,7 @@ import type {
   MetricVersionRow,
   Origin,
   TagRow,
+  YearGoalRow,
 } from '../model/types';
 
 /** What describes the metrics, read at once. */
@@ -304,6 +306,63 @@ export interface EditContext {
   hasValues: boolean;
 }
 
+/** What the user sets of a year goal. Its kind, which way is good, when a value counts and its time never change. */
+export type YearGoalFields = Pick<
+  YearGoalRow,
+  | 'kind'
+  | 'direction'
+  | 'counts'
+  | 'time_format'
+  | 'name'
+  | 'why'
+  | 'icon'
+  | 'color'
+  | 'first_day'
+  | 'last_day'
+  | 'target'
+  | 'start_value'
+  | 'unit'
+  | 'decimals'
+  | 'reminders'
+  | 'on_timeline'
+>;
+
+/** A year goal as it should be: the page sends the whole of it, and the planner works out the rows that change. */
+export interface YearGoalDraft {
+  goal: YearGoalFields;
+  /** Its tag, named as an event names one: a built-in one's key, or the id of one of the user's own. */
+  tag: string | null;
+  /** A checklist's items, in their order; a new one carries an id the page made (newId). None for the other kinds. */
+  items: { id: string; name: string }[];
+}
+
+/** A year goal as the page has it: its live rows, the entries by when each was done. What it says is in goals/reading.ts. */
+export interface YearGoal extends YearGoalDef {
+  tag: string | null;
+}
+
+export interface YearGoals {
+  /** Every live goal, the first made first. goals/groups.ts puts them in their groups and in order. */
+  goals: YearGoal[];
+  /** The deleted ones, the latest first, until they are restored or erased. */
+  deleted: { goal: YearGoal; deletedAt: Instant; eraseDueAt: Instant | null }[];
+}
+
+export type YearGoalChangeKind =
+  'create' | 'edit' | 'undo' | 'more_time' | 'abandon' | 'take_up' | 'delete' | 'restore';
+
+/** One entry of a year goal's History. The field 'tag' holds tags as an event names them; 'items', a list of names. */
+export interface YearGoalChange {
+  id: string;
+  at: Instant;
+  kind: YearGoalChangeKind;
+  fields: FieldChange[];
+  /** The change an undo took back. */
+  undoes: string | null;
+  /** The undo that took this one back, while it stands. */
+  undoneBy: string | null;
+}
+
 export interface Repository {
   getDefinitions(): Promise<Definitions>;
   /**
@@ -376,6 +435,19 @@ export interface Repository {
   deleteTag(id: string): Promise<void>;
   /** The Undo of a delete: back on every event and goal that had it. Refused once another tag has its name. */
   restoreTag(id: string): Promise<TagRow>;
+
+  // Year goals (docs/specs/year-goals.md). Each change is one transaction, with its entry in the goal's own History, and one
+  // that breaks a rule is refused with every problem at its field (YearGoalRefused).
+
+  getYearGoals(): Promise<YearGoals>;
+  /** A new goal with its items. The first one of a 'new' database makes it the user's. */
+  createYearGoal(draft: YearGoalDraft): Promise<YearGoal>;
+  /** A goal as the draft says, items included: only what changed is written, and nothing when nothing did. */
+  editYearGoal(id: string, draft: YearGoalDraft): Promise<YearGoal>;
+  /** A goal's History, newest first. What is written in it isn't there. */
+  getYearGoalHistory(id: string): Promise<YearGoalChange[]>;
+  /** Take a change back, as a change of its own; null when it was making the goal, which deletes it. */
+  undoYearGoalChange(changeId: string): Promise<YearGoal | null>;
 
   /** Values and whole days skipped on purpose, by day, the whole day first, then metric. */
   listSkipped(): Promise<Skip[]>;

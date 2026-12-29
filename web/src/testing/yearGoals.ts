@@ -5,12 +5,57 @@ import { addDays, daysFrom } from '../metrics/calendar';
 import type { YearGoalDef } from '../goals/defs';
 import type { Day, Flag, GoalEntryRow, GoalItemRow, YearGoalKind, YearGoalRow } from '../model/types';
 import { makeRows, type RowMaker } from '../model/rows';
+import type { YearGoalWorld } from '../repository/yearGoals';
+import type { AnyWrite } from '../repository/writes';
 
 const PROFILE = '3c1f5a52-6c1e-4d0f-9a53-0d6a4c1f7b10';
 /** Rows made one after another, a second apart, so what was written first is known. */
 export function goalRows(from = '2026-12-01T08:00:00.000Z'): () => RowMaker {
   let at = Date.parse(from);
   return () => makeRows(PROFILE, new Date((at += 1000)).toISOString());
+}
+
+/** What a goal's plan reads, with only these goals in it: for the planners alone, with no repository. */
+export function goalWorld(defs: readonly YearGoalDef[], today: Day, now = '2027-01-01T08:00:00.000Z'): YearGoalWorld {
+  return {
+    goals: defs.map((d) => d.goal),
+    entries: defs.flatMap((d) => d.entries),
+    items: defs.flatMap((d) => d.items),
+    changes: [],
+    requests: [],
+    events: [],
+    tags: [],
+    links: [],
+    today,
+    now,
+    profileId: PROFILE,
+    deviceId: '9f0c7f53-6df0-4c8c-9b52-6d3c8d9d7a11',
+  };
+}
+
+const HELD = {
+  year_goals: 'goals',
+  goal_entries: 'entries',
+  goal_items: 'items',
+  goal_changes: 'changes',
+  erase_requests: 'requests',
+  events: 'events',
+  tags: 'tags',
+  event_tags: 'links',
+} as const;
+/** That world with a plan's rows written in it, a second later. */
+export function written(w: YearGoalWorld, writes: readonly AnyWrite[]): YearGoalWorld {
+  const next = structuredClone(w) as unknown as Record<string, { id: string }[]>;
+  for (const write of writes) {
+    const list = next[HELD[write.table as keyof typeof HELD]]!;
+    if ('insert' in write) list.push(structuredClone(write.insert) as { id: string });
+    else
+      Object.assign(
+        list.find((r) => r.id === write.id)!,
+        write.set,
+      );
+  }
+  return { ...(next as unknown as YearGoalWorld), now: new Date(Date.parse(w.now) + 1000).toISOString() };
 }
 
 /** A goal in a line: its kind, its columns, and what was written in it, in that order ([day, amount], or [item, day]). */
