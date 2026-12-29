@@ -51,10 +51,11 @@ plan one kind of change as rows to write (`writes.ts`), with no I/O, and say how
 - **Tags** (`tags.ts`): only the user's own can be made, changed or deleted. An event names a tag by `tagKey`, and one that isn't there
   is refused. **Deleting one hides its row alone**: the links stay, read as none, and an edit of the event leaves them, so its
   Undo brings it back everywhere. The Undo is refused when another tag took the name.
-- **Year goals** (`yearGoals.ts`, `yearGoalHistory.ts`, `yearGoalUndo.ts`): `editYearGoal` sends the whole goal, its items included. The
+- **Year goals** (`yearGoals.ts`, `yearGoalHistory.ts`, `yearGoalUndo.ts`, `yearGoalWriting.ts`): `editYearGoal` sends the whole goal, its items included. The
   plan builds the goal as it will be, checks it whole (`goals/validate.ts`, then what may still change, `changeIssues`) and writes the
   rows that differ. No change of a goal makes it reached or takes it back: only what is written in it does, or its end. A goal has no
-  versions, and **what is written in it is not in its History**.
+  versions, and **what is written in it is not in its History**. All that can be done with one is a `YearGoalStep`, planned by `planStep`: a new
+  one goes there, so `yearGoalEffect` can say what it would do before it is saved.
 - **A cue** ("After Coffee: Journal") is never the metric itself and never a circle; an end archived or deleted only hides it.
 - **`logList`**, the Log's open list, is a device setting: 'all' or a live list, checked here.
 

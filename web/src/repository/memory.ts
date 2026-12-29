@@ -93,6 +93,9 @@ import type {
   DeletedMetric,
   EditChoices,
   EventDraft,
+  GoalDone,
+  GoalEntryDraft,
+  GoalTick,
   LoggedDay,
   MetricDraft,
   PauseResult,
@@ -101,12 +104,14 @@ import type {
   Settings,
   Skip,
   YearGoalDraft,
+  YearGoalStep,
 } from './types';
 import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
 import type { AnyWrite } from './writes';
 import { yearGoalHistoryOf } from './yearGoalHistory';
 import { goalIn, planCreateYearGoal, planEditYearGoal, yearGoalOf, yearGoalsOf, type YearGoalWorld } from './yearGoals';
 import { planUndoYearGoal } from './yearGoalUndo';
+import { effectOfStep, goalOf, planSee, planStep } from './yearGoalWriting';
 
 /** The rows that describe the metrics: what definitionsOf reads. */
 export type DefinitionRows = Omit<Parameters<typeof definitionsOf>[0], 'eraseRequests'>;
@@ -430,6 +435,57 @@ export class MemoryRepository implements Repository {
   async getYearGoalHistory(id: string) {
     goalIn(this.goalWorld(), id);
     return yearGoalHistoryOf(this.goalChanges, id);
+  }
+
+  /** A step of a goal: `goalId`, or the one its entry or item belongs to. */
+  private goalStep(step: YearGoalStep, goalId?: string) {
+    const w = this.goalWorld();
+    const { writes, next } = planStep(goalId ?? goalOf(w, step), step, w);
+    this.apply(writes);
+    return this.yearGoal(next.goal.id);
+  }
+
+  async addGoalEntry(goalId: string, entry: GoalEntryDraft) {
+    const { writes, next } = planStep(goalId, { do: 'addEntry', entry }, this.goalWorld());
+    this.apply(writes);
+    return { goal: this.yearGoal(goalId), entry: next.entries.at(-1)!.id };
+  }
+
+  async editGoalEntry(id: string, entry: GoalEntryDraft) {
+    return this.goalStep({ do: 'editEntry', id, entry });
+  }
+
+  async deleteGoalEntry(id: string) {
+    return this.goalStep({ do: 'deleteEntry', id });
+  }
+
+  async restoreGoalEntry(id: string) {
+    return this.goalStep({ do: 'restoreEntry', id });
+  }
+
+  async tickGoalItem(item: string, done: GoalTick) {
+    return this.goalStep({ do: 'tick', item, done });
+  }
+
+  async untickGoalItem(item: string) {
+    return this.goalStep({ do: 'untick', item });
+  }
+
+  async finishYearGoal(goalId: string, done: GoalDone) {
+    return this.goalStep({ do: 'finish', done }, goalId);
+  }
+
+  async unfinishYearGoal(goalId: string) {
+    return this.goalStep({ do: 'unfinish' }, goalId);
+  }
+
+  async seeYearGoal(goalId: string) {
+    this.apply(planSee(goalId, this.goalWorld()).writes);
+    return this.yearGoal(goalId);
+  }
+
+  async yearGoalEffect(goalId: string, step: YearGoalStep) {
+    return effectOfStep(goalId, step, this.goalWorld());
   }
 
   async undoYearGoalChange(changeId: string) {

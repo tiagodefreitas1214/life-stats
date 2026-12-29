@@ -3,6 +3,7 @@
 import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import type { YearGoalDef } from '../goals/defs';
+import type { Effect } from '../goals/reading';
 import type { CategoryDraft, NewCategory } from './categories';
 import type { ListDef, ListDraft } from './lists';
 import type { TagDraft } from './tags';
@@ -348,6 +349,37 @@ export interface YearGoals {
   deleted: { goal: YearGoal; deletedAt: Instant; eraseDueAt: Instant | null }[];
 }
 
+/** What was done for a goal, on the day it was done: what was added, a value or a result. */
+export interface GoalEntryDraft {
+  day: Day;
+  amount: number;
+  note?: string;
+}
+
+/** An item ticked, on the day it was done. */
+export interface GoalTick {
+  day: Day;
+  note?: string;
+}
+
+/** "I did it", on a day; the words, if any, are what its event on the Timeline says. */
+export interface GoalDone {
+  day: Day;
+  words?: string | null;
+}
+
+/** Something to do with a year goal: what `yearGoalEffect` works out before it is saved. */
+export type YearGoalStep =
+  | { do: 'addEntry'; entry: GoalEntryDraft }
+  | { do: 'editEntry'; id: string; entry: GoalEntryDraft }
+  | { do: 'deleteEntry' | 'restoreEntry'; id: string }
+  | { do: 'tick'; item: string; done: GoalTick }
+  | { do: 'untick'; item: string }
+  | { do: 'finish'; done: GoalDone }
+  | { do: 'unfinish' }
+  | { do: 'edit'; draft: YearGoalDraft }
+  | { do: 'undo'; change: string };
+
 export type YearGoalChangeKind =
   'create' | 'edit' | 'undo' | 'more_time' | 'abandon' | 'take_up' | 'delete' | 'restore';
 
@@ -448,6 +480,25 @@ export interface Repository {
   getYearGoalHistory(id: string): Promise<YearGoalChange[]>;
   /** Take a change back, as a change of its own; null when it was making the goal, which deletes it. */
   undoYearGoalChange(changeId: string): Promise<YearGoal | null>;
+
+  // Writing in a goal. What was done has its own day, in the goal's term and not after today; an abandoned goal takes none.
+
+  /** Something done: added, a value, a result. Answers with the entry's id too, for its Undo (`deleteGoalEntry`). */
+  addGoalEntry(goalId: string, entry: GoalEntryDraft): Promise<{ goal: YearGoal; entry: string }>;
+  editGoalEntry(entryId: string, entry: GoalEntryDraft): Promise<YearGoal>;
+  deleteGoalEntry(entryId: string): Promise<YearGoal>;
+  /** The Undo of a delete, as long as its day is still in the term. */
+  restoreGoalEntry(entryId: string): Promise<YearGoal>;
+  /** An item ticked on the day it was done, with an optional note; on one already ticked, another day or note. */
+  tickGoalItem(itemId: string, done: GoalTick): Promise<YearGoal>;
+  untickGoalItem(itemId: string): Promise<YearGoal>;
+  /** "I did it", for a goal done or not; said again, it changes the day or the words. */
+  finishYearGoal(goalId: string, done: GoalDone): Promise<YearGoal>;
+  unfinishYearGoal(goalId: string): Promise<YearGoal>;
+  /** The goal was opened: it stops waiting to be checked. Nothing is written when it wasn't waiting. */
+  seeYearGoal(goalId: string): Promise<YearGoal>;
+  /** What a step would do to a goal, without saving it: how it is before and after. Refused as saving it would be. */
+  yearGoalEffect(goalId: string, step: YearGoalStep): Promise<Effect>;
 
   /** Values and whole days skipped on purpose, by day, the whole day first, then metric. */
   listSkipped(): Promise<Skip[]>;
