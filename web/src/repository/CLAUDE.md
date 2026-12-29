@@ -1,0 +1,60 @@
+# repository/: the only way to the data
+
+The interface is `types.ts`. Two classes keep it, `LocalRepository` (`local.ts`, the data model's rows on a driver of
+`db/`) and `MemoryRepository` (`memory.ts`, the fake of the tests and the demo in memory). The files beside them each
+plan one kind of change as rows to write, with no I/O, and say how in their first comment.
+
+## What must stay true
+
+- **Both repositories carry out the same plans**, so they can't drift apart: `save.ts` for a day's answers, `edit.ts` and
+  `undo.ts` for a metric, `lifecycle.ts`, `pauses.ts`, `categories.ts`, `lists.ts`. A new method goes in both, on one plan,
+  and in `contract.test.ts` or `editing.test.ts`, which both pass on `testing/repositories.ts`. `combinations.test.ts` then
+  runs the steps together, and 120 of them in a seeded random order.
+- **Each save is one transaction**, its History entry included. Nothing is removed for good but by `eraseDue`.
+- **A logged value never changes** when a metric does. It keeps its version, its level and its number (ADR 0015).
+- **What may be saved is decided here**, in `rules.ts` and `metrics/validate.ts`, with a value's own checks in
+  `save.ts`, never in the page alone. The editor runs
+  the same planner before saving (`getEditContext`), so the two can't disagree.
+- **"Today" is the user's** (`userToday`): it follows the day-start hour, 4:00 unless `dayStartsAtHour` is stored, as the
+  page's `today()` does.
+
+## Traps
+
+- **`getDefinitions` has everything a metric ever had**, replaced versions too, since an old value may still point to one.
+  The deleted metrics are apart (`deleted`), and so are the deleted categories with the metrics that went with them
+  (`deletedCategories`). **`getLog` includes deleted metrics' values.**
+- **`saveValues(day, answers)` changes only the metrics named.** A +1 metric's lower total that is what is left without its
+  newest taps takes those back, and the others keep their times.
+- **`clearValue` and `undoClear`** take back all that a day holds for a metric, and put back exactly those rows.
+- **`deleteDay`** deletes the values of the metrics the Log shows, not every row of the day.
+- **`logged_days` counts for the user's today only** (`planSameDay` in `save.ts`, in the same save): what is filled in for
+  a past day never adds one (ADR 0021).
+- **A skip of the whole day is one mark** (`Skip.metric` null), apart from each metric's own.
+- **`editMetric` sends the whole metric** as it should be, a `MetricDraft`. A `newCategory` in it is made in the same
+  transaction. A goal counts from the edit's day or since the start (`goalFrom`).
+- **A template's words stop being followed** once its name, description or a level is changed to the user's own, whatever
+  the draft's flags say (`ownWords`).
+- **What makes a version and what doesn't:** presentation changes in place; the rest starts a version from a day and
+  reaches the later ones field by field, except the fields each of them owns (`versions.ts`).
+- **`moveMetric` into another category** (`toCategory`) is a History entry; moving within one, categories and lists are not
+  history.
+- **Archiving or deleting a category takes its metrics**, marked `archived_with` or `deleted_with`, and bringing it back
+  returns exactly those. A metric unarchived alone wakes its category; one restored alone from a deleted category lands in
+  "Other". "Other" itself is never archived or deleted.
+- **A delete of something logged needs the name typed as shown** (ADR 0019, 0025), compared by `isNameTyped`, which the page
+  uses too, in either language of a template's name. The erase is asked for in the same transaction, and a restore
+  cancels it.
+- **An erase, 7 days later, finds its tables from the model's links** (`erase.ts`), so a new table that names a metric needs
+  its link declared in `model/schema.ts`. Events stay and lose the link.
+- **Pausing:** a metric already paused then, or not paused today on a resume, is left as it is and named in the answer.
+- **A cue** ("After Coffee: Journal") is never the metric itself and never a circle; an end archived or deleted only hides it.
+- **`logList`**, the Log's open list, is a device setting: 'all' or a live list, checked here.
+
+## Starting (`start.ts`, below the Repository, on the driver)
+
+- An empty database is 'new' (the welcome screen). The first metric or event saved marks it 'user', in the same
+  transaction. The demo is made only when the address asks: `?demo-days=150`, and `&demo-metrics=200` for the speed tests.
+- **An older schema's demo or new database is made again. A user's is refused and never changed:** there are no migrations
+  before 0.7.0 (ADR 0015).
+- A demo, and never another origin, is filled again when the address asks for another size. `startDemo` works only on 'new',
+  and `startOwn` only on the demo; each is one transaction that keeps the look and the language.

@@ -1,0 +1,16 @@
+# timeline/: life events and the months in numbers
+
+`TimelineView.tsx` has the events by month, newest first, the search behind its button and one row of tags. The rules of what may
+be saved, found and grouped are in `events.ts`.
+
+- **There is one form, new or edit** (`EventForm.tsx`): a panel beside the events from 1000 px wide, else a sheet. It is kept while
+  another section is open or the window changes size, and what is typed in it is known to `unsaved.ts`, so leaving asks first.
+- **All that can be done with an event is in its "⋯"** (`EventCard.tsx`). A delete is done at once with Undo (`change.ts`): the row
+  is marked, and Undo takes the mark back.
+- **The built-in tags** (`model/tags.ts`) are always offered, translated by their key. A log holds a row for one only once an event
+  uses it.
+- **The numbers of a month are Stats' own** (`month.ts`): its range, its figures and its change. A month still running is compared
+  with the same days of the month before. Never work one out here.
+- **Three metrics are in view**, which open into all of them, archived ones too. Each month is worked out as it comes near.
+- An event keeps its text when the metric it names is erased, and loses only the link.
+- Which charts show the events is `marksEvents` in `data.ts`.

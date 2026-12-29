@@ -20,7 +20,7 @@ second, so the steps after them wait less for GitHub.
 
 - [x] **E.1** Measure (#354)
 - [x] **E.4** The checks, on GitHub and on the PC (#355)
-- [ ] **E.2** The map and the guides (#356)
+- [x] **E.2** The map and the guides (#356)
 - [ ] **E.3** The documents (#357)
 - [ ] **E.5** The styles by screen (#358)
 - [ ] **E.6** Measure again (#359)
@@ -84,3 +84,63 @@ another script, which differs in that icon alone).
 eb5538f9486db2560d141988cb7fc41dbe28e543059cb5930527763f1752bfa9  sqlite3-opfs-async-proxy-DZfWh9lZ.js
 5032c4cf16c7d6bed14d28867ef92037b5a5ca495028453cf858e90512beea90  worker-BRnQjfxu.js
 ```
+
+## What moved in E.2
+
+The old file is `git show a1b0660:CLAUDE.md`. "Guide" is the `CLAUDE.md` of that folder. **"Its own comment"** means that the
+fact stood in the first comment of the module it is about too, so the copy went and the original stays.
+
+| In the old `CLAUDE.md` | Now |
+| --- | --- |
+| What the app is, and what is where | Root: the first lines, and "Where each kind of fact goes" |
+| "The Redesign is built, and waits for the user's check by hand" | Gone: the user has checked it |
+| Read `design.md` and `redesign.md` before changing a screen | Root, under the map: `design.md` and the screen's guide. `redesign.md` is E.3's |
+| Hard rules | Root, word for word |
+| Rebuild mode | Root. Gone: that `visual:base` and `visual:compare` are retired, since nothing by those names is left |
+| Commands | Root. `--data <folder>`: guide of `desktop`. What each suite covers and its ports: `docs/dev-setup.md`, and the comments of both Playwright configs |
+| The user's log, `data/`, and what opens neither | Root, "The user's log" |
+| The Python server is gone | Root, "Where it's going" |
+| `desktop/`: the commands, the folders, debug builds, the installer, the version, `release.yml` | Guide of `desktop` |
+| `web/`: strict TypeScript, Prettier | Guide of `web/src` |
+| `style.css`, `colors.ts`: tokens, palettes, text sizes, the 8 colours, the contrast | Guide of `web/src`, "Colour and size" |
+| The frame: `main.tsx`, `App.tsx`, `shell/`, `nav.ts` | Guide of `shell`. What each file draws: its own comment |
+| `motion.ts`, `press.ts` | Guide of `shell`, "Movement" |
+| The data: what the `Repository` promises, method by method | Guide of `repository`: what surprises. The rest: the comments of `types.ts` and of the planners |
+| `start.ts`, the origin, `startDemo`, `startOwn` | Guide of `repository`, "Starting" |
+| `contract.test.ts`, `editing.test.ts`, `combinations.test.ts` | Guide of `repository` |
+| SQLite in a worker, the lock, the native file | Guide of `model`, "db/" |
+| `data.ts`: the store, what a change drops, `everLogged`, `loggedAtAll`, `sameDayLogs`, `groupedDefs`, `activeGroups`, `marksEvents` | Guide of `web/src`, "The data"; `marksEvents`: guide of `timeline` |
+| `backup/` | Guide of `model`, "backup/" |
+| `demo/` | Guide of `model`, "demo/" |
+| `stats.ts` | Guide of `stats` |
+| `metrics/` | Guide of `metrics`. What each file works out: its own comment |
+| `lastDays.ts` | Its own comment |
+| `log/`: Done, the queue, the open row, the cards, the lists, "Next", skips, pauses, Stats and back | Guide of `log`. What each component draws: its own comment |
+| `editor/`: the form, the goal, a blank day, what an edit says, menus, History, deleting | Guide of `editor`. What each screen shows: its own comment |
+| `settings/` | Guide of `settings` |
+| `stats/`: ranges, one number in one place, what isn't drawn until it is needed, the "i" | Guide of `stats`. What each part draws: its own comment |
+| `correlations/` | Guide of `correlations` |
+| `records/` | Guide of `stats`, "records/" |
+| `timeline/` | Guide of `timeline` |
+| `missing/` | Guide of `log`, "The days to fill in" |
+| `charts/` | Guide of `charts` |
+| `components/`: `CardBoundary`, `Steady`, `useModal`, dragging | `CardBoundary`: guides of `web/src`, "Every screen", and of `shell`, "Errors". The rest: guide of `parts` |
+| What every screen keeps to: the parts, Undo or a question, the bar's room, what is typed and not saved | Guide of `web/src`, "Every screen" |
+| The tools of `web/` pinned to one version, each in ADR 0010 | Root, "Working" |
+| `templates/` | Guide of `editor`, "templates/" |
+| `icons/` | Guide of `parts`, "icons/" |
+| `model/`, `db/` | Guide of `model` |
+| `parts/` and the developers' page | Guide of `parts` |
+| Words: `t()`, `data-user-text`, what a template's words do | Guide of `web/src`, "Words" |
+| Adding a setting value | Guide of `web/src` |
+| `tools/` | Root, in the map |
+| Tests: the page's, their set-up, `fuzz.test.tsx` | Guide of `web/src`, "Tests"; `testing/metric.ts`, `goals.ts` and `extremes.ts`: guide of `metrics` too |
+| Tests: end to end | Guide of `web/e2e` |
+| Where it's going | Root |
+| Working a whole phase | The skill `work-a-phase`. It asks for the index of the ADRs and those the phase touches, not all of `docs/adr/` |
+| Conventions | Root, "Working" |
+
+New in E.2, and not in the old file: which spec to run for what (guide of `web/e2e`), where each kind of fact goes (root), and
+`.claude/settings.json`. Tried on made-up folders on 29 Dec 2026, its rules stop Read, Edit, Write, Grep, Glob, and the file commands of both
+shells (`cat`, `head`, `ls`, `>`, `Get-Content`, `Set-Content`…), in capitals or not. They don't stop `node -e` opening the file itself, nor
+`grep -r` from the root. A rule for `web/dist` also stopped `sha256sum` and `Get-FileHash` there, so there is none.
