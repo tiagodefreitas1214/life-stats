@@ -1,5 +1,5 @@
 // At the top of today's Log: the streak of days with something logged, with the days of this week, and, on a laptop,
-// how the goals are going, counted by state. They never warn and never blame (design.md, "The streak").
+// how the goals are going, counted by state. They never warn and never blame (design/log.md, "The streak").
 import { useEffect, useMemo, useRef } from 'react';
 import { RING_SIGNS } from '../components/Ring';
 import { activeGroups, sameDayLogs, today } from '../data';

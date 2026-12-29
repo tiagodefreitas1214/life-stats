@@ -1,7 +1,7 @@
-// A number beside its goal, with no DOM (docs/specs/design.md, "A period that is over, in Stats"): rounded, 2.03 cups
-// read as "2" under a limit of 2, with the sign of a limit that was passed. Where rounding makes a number read as the
-// other result, it is written with the decimals that tell them apart. A time has no decimals: it goes to the minute on
-// its own side of the goal.
+// A number beside its goal, with no DOM (docs/specs/design/judging.md, "A period that is over, in Stats"): rounded,
+// 2.03 cups read as "2" under a limit of 2, with the sign of a limit that was passed. Where rounding makes a number
+// read as the other result, it is written with the decimals that tell them apart. A time has no decimals: it goes to
+// the minute on its own side of the goal.
 import { fmt, fmt1, fmtTo, isHM, numShort, numText, type Spelling } from '../util';
 
 /** What a number is read against: from `low` to `high`, either of them open, and whether it is said to be met. */

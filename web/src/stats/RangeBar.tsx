@@ -1,6 +1,6 @@
-// What Stats is on, above everything it rules (docs/specs/design.md, "Stats, part by part"): the range by name, the
-// arrows to the one before or after, the dates it covers, which open the calendar for any other two (DatesWindow.tsx),
-// and how the main chart groups its days.
+// What Stats is on, above everything it rules (docs/specs/design/stats.md, "Stats, part by part"): the range by name,
+// the arrows to the one before or after, the dates it covers, which open the calendar for any other two
+// (DatesWindow.tsx), and how the main chart groups its days.
 import { useRef, useState } from 'react';
 import { today } from '../data';
 import { t } from '../i18n';

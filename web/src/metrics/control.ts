@@ -1,4 +1,4 @@
-// How a rating or a typed amount is answered on the Log (design.md, "In the creator"; ADR 0021): a bar, a number
+// How a rating or a typed amount is answered on the Log (design/log.md, "The bar"; ADR 0021): a bar, a number
 // typed or moved by − and +, or a button per value. The maker's choice is stored with the metric (`log_control`) and
 // only changes how the question looks; none stored, or one that doesn't fit the version it is drawn with, means the
 // automatic one. Every other answer (yes or no, levels, +1) has one way only.

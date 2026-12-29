@@ -63,8 +63,8 @@ export function cardOf(def: MetricDef, day: Day, given?: Reading): Card | null {
 export const isTapped = (card: Card): boolean => card.version.type === 'number' && card.version.input === 'increment';
 
 /**
- * How a row is answered (design.md, "Answering on the Log"). One tap: 'tick' for a yes that needs no no, 'tap' for a
- * metric counted with +1. Opened in the row: a yes and a no in words, a bar, a number to type, a button per value, or
+ * How a row is answered (design/log.md, "Answering on the Log"). One tap: 'tick' for a yes that needs no no, 'tap' for
+ * a metric counted with +1. Opened in the row: a yes and a no in words, a bar, a number to type, a button per value, or
  * a level.
  */
 export type HowAnswered = 'tick' | 'tap' | 'words' | 'bar' | 'typed' | 'values' | 'levels';

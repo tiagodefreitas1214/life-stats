@@ -5,7 +5,8 @@
 - **Supersedes** one point of [0019](0019-deleting-asks-for-the-erase.md): "deleted only after two questions".
   Everything else in 0019 stands: the erase 7 days later, what is deleted at once, categories, restoring, and the
   repository's refusal of a delete without the name.
-- The design is "History, deleting and pausing" in [`docs/specs/design.md`](../specs/design.md).
+- The design is "History, deleting and pausing" in
+  [`docs/specs/design/creator.md`](../specs/design/creator.md).
 
 ## Context
 

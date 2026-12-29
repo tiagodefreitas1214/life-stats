@@ -1,6 +1,7 @@
-// What adds up, in the main chart of Stats (docs/specs/design.md, "Amounts"): "So far" over its capsules, one day read
-// in both at once by mouse, by finger and with the keyboard, each week's total under its days, the table, and what has
-// to hold however long the range and however narrow the window: no capsule under 3 px, and no label over its own mark.
+// What adds up, in the main chart of Stats (docs/specs/design/charts.md, "Amounts that add up"): "So far" over its
+// capsules, one day read in both at once by mouse, by finger and with the keyboard, each week's total under its days,
+// the table, and what has to hold however long the range and however narrow the window: no capsule under 3 px, and no
+// label over its own mark.
 import type { Page } from '@playwright/test';
 import { expect, groupBy, mainChart, openView, range, selectedTab, test } from './fixtures';
 

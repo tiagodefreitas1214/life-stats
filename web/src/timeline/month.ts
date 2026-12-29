@@ -9,7 +9,7 @@ import { deltaOf, type Delta } from '../stats/cards';
 import { monthRange, previousRange, shownRange, type Previous } from '../stats/range';
 import { dateSpan, firstOfMonth, lastOfMonth, listDays, monthOf, monthShort } from '../util';
 
-/** How many metrics a month shows before it is opened (design.md, "Timeline"). */
+/** How many metrics a month shows before it is opened (design/timeline.md). */
 export const IN_VIEW = 3;
 
 type Days = readonly [Day, Day];

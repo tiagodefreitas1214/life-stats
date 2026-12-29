@@ -95,8 +95,8 @@ before a merge. Every suite and the tools on this PC: `docs/dev-setup.md`.
 | `desktop` | The Windows app, Tauri 2 | `desktop/CLAUDE.md` |
 | `tools` | `draw-icon.ps1`, and one-off scripts for the user's own data: run with Node (ADR 0014), dry run first, backup before writing | here |
 
-**Before changing a screen** read `docs/specs/design.md` (its text wins over its pictures) and that screen's guide. What was
-decided while it was built is in `docs/plans/redesign.md`, "Decided on the way".
+**Before changing a screen** read `docs/specs/design.md`, the file of that screen in `docs/specs/design/` (its table says which; the text wins
+over the pictures) and its guide.
 
 ## Where each kind of fact goes
 
@@ -108,10 +108,12 @@ characters, and each guide to 8,000.
 | What the app does for the user, the config, how the numbers work | `README.md` |
 | The tools on this PC and every suite | `docs/dev-setup.md` |
 | A decision and why | `docs/adr/`, its index in `docs/adr/README.md` |
-| How a screen looks and behaves | `docs/specs/design.md`; the creator's steps in `docs/specs/metric-creator.md` |
+| How a screen looks and behaves | its file in `docs/specs/design/`; what every screen shares, `docs/specs/design.md`; how the creator works, `docs/specs/metric-creator.md` |
+| A number the app chooses for everyone | `docs/specs/app-numbers.md` |
 | A rule, a trap or a reason of a folder's code | that folder's `CLAUDE.md` |
 | What one file does | its first comment, never a guide |
-| What is being built, and what is still open | the phase's file in `docs/plans/` |
+| What is being built, and what is still open | the phase's file in `docs/plans/`; what waits for 0.7.0, `docs/plans/before-0.7.0.md` |
+| A finished plan, and how things were | `docs/archive/`: nothing to read before new work |
 | What changed for the user | `CHANGELOG.md` |
 
 ## Where it's going

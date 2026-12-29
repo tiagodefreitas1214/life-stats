@@ -1,6 +1,6 @@
-// From a metric's ring on the Log to that metric in Stats (design.md, "From the ring to Stats"). It never logs a value: an
-// open row closes with nothing stored, and says so. What was answered and isn't written yet is written first, and while
-// it can't be, the Log stays open and says so, with Retry.
+// From a metric's ring on the Log to that metric in Stats (design/log.md, "From the ring to Stats"). It never logs a
+// value: an open row closes with nothing stored, and says so. What was answered and isn't written yet is written first,
+// and while it can't be, the Log stays open and says so, with Retry.
 import { today } from '../data';
 import type { MetricDef } from '../metrics/defs';
 import { showView } from '../nav';

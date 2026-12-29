@@ -4,6 +4,10 @@ Every view reads a metric through here (ADR 0015): its definition and what is in
 says (`reading.ts`), how its goal did (`goals.ts`, `slips.ts`, `streaks.ts`, `total.ts`) and the ring (`ring.ts`). The
 rules of each are in its first comment, and the spec behind them is `docs/specs/metric-creator.md`.
 
+What the ring says and how it is worked out: `docs/specs/design/ring.md`. A range judged in Stats: `docs/specs/design/judging.md`. **A number
+that the app chooses for everyone** has one named place in the code and its line in `docs/specs/app-numbers.md`; a new one needs the
+user's word.
+
 ## What must stay true
 
 - **Pure:** no DOM, no store, no I/O. A definition and its days come in, and numbers and states go out.

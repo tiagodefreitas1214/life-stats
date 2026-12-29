@@ -1,6 +1,7 @@
-// Where each part of a column of levels goes, with no DOM (docs/specs/design.md, "Levels"): as high as its days, one part
-// over another with a little room between, each with a thin outline in the whole colour, so the palest is seen too. Every
-// part of a level is in one path, whatever the number of columns. The cards and the main chart draw the same plan.
+// Where each part of a column of levels goes, with no DOM (docs/specs/design/charts.md, "Levels"): as high as its days,
+// one part over another with a little room between, each with a thin outline in the whole colour, so the palest is seen
+// too. Every part of a level is in one path, whatever the number of columns. The cards and the main chart draw the same
+// plan.
 import type { Amounts, Capsule } from '../stats/amounts';
 import { capsulePlan, round, type Box, type CapsulePlan } from './capsulePlan';
 

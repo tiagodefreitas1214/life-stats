@@ -1,6 +1,6 @@
-// By weekday (docs/specs/design.md): one sentence, seven bars with a line for any day, and beside them the clearest
-// habits of all the metrics or, with a bar pressed, that day. weekdays.ts says what is in each. "Compare every metric"
-// opens the grid of all of them.
+// By weekday (docs/specs/design/stats-patterns.md): one sentence, seven bars with a line for any day, and beside them
+// the clearest habits of all the metrics or, with a bar pressed, that day. weekdays.ts says what is in each. "Compare
+// every metric" opens the grid of all of them.
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { LabelBeside } from '../charts/CardLabel';
 import { ArchivedMark } from '../components/ArchivedMark';

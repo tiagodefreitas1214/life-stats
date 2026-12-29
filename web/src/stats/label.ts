@@ -1,6 +1,6 @@
-// What the label of a card says when the mouse is on its drawing, with no DOM (docs/specs/design.md, "Reading a chart
-// with the mouse"): which day, week or month it is, its value, its dates, and how the goal went. Worked out only for
-// the place that is pointed at.
+// What the label of a card says when the mouse is on its drawing, with no DOM (docs/specs/design/charts.md, "Reading a
+// chart with the mouse"): which day, week or month it is, its value, its dates, and how the goal went. Worked out only
+// for the place that is pointed at.
 import type { Piece } from '../editor/entries';
 import { t } from '../i18n';
 import { goalOn } from '../metrics/defs';

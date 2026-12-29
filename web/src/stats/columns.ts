@@ -1,7 +1,7 @@
-// Levels by week, month or year, with no DOM (docs/specs/design.md, "Levels"): a column as high as its days, in one part
-// for each level, the strongest on top. Where the first level is "nothing" its days are left out; elsewhere it is
-// something that happened, an empty part at the bottom. It is all read at the range's end, once for the whole drawing, so
-// a tone is the same level in every column.
+// Levels by week, month or year, with no DOM (docs/specs/design/charts.md, "Levels"): a column as high as its days, in
+// one part for each level, the strongest on top. Where the first level is "nothing" its days are left out; elsewhere it
+// is something that happened, an empty part at the bottom. It is all read at the range's end, once for the whole
+// drawing, so a tone is the same level in every column.
 import { goalOn, levelsOn, noneLevelOn } from '../metrics/defs';
 import { isFirstNothing, partTone } from '../metrics/levels';
 import type { Day } from '../model/types';

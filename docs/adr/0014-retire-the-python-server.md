@@ -16,7 +16,7 @@ By step 4.4c nothing uses the server any more:
 - the page reads and writes its own database (4.3);
 - the desktop app no longer starts it (4.4b);
 - every feature of the server is marked ported, rebuilt in a named step, or dropped on purpose
-  (`docs/plans/server-checklist.md`);
+  (`docs/archive/server-checklist.md`);
 - the rules its tests held that outlive it run in Vitest (4.4a).
 
 Keeping Python would mean two implementations of every rule, and a language and a toolchain that nothing ships.

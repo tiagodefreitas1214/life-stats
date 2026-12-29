@@ -1,8 +1,8 @@
-// The dots of a Stats card (docs/specs/design.md, "Yes or no in each range"), with no DOM: the same dots whatever the
-// range, for a yes or no, for levels and for the days fully logged. A dot a day up to six months: seven in a line for a
-// week, a calendar for a month, weeks across and days down beyond. Then twelve circles for a year, one a month, filled
-// by its share of the days; and a dot a month, in rows by year, for all time over several years, larger and stronger
-// with more days.
+// The dots of a Stats card (docs/specs/design/charts.md, "Yes or no in each range"), with no DOM: the same dots
+// whatever the range, for a yes or no, for levels and for the days fully logged. A dot a day up to six months: seven in
+// a line for a week, a calendar for a month, weeks across and days down beyond. Then twelve circles for a year, one a
+// month, filled by its share of the days; and a dot a month, in rows by year, for all time over several years, larger
+// and stronger with more days.
 import { isArchived, judgedOf, today } from '../data';
 import { addDays, daysFrom, weekdayOf } from '../metrics/calendar';
 import { goalOn } from '../metrics/defs';

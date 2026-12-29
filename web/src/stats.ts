@@ -370,8 +370,8 @@ export interface Reached {
 }
 
 /**
- * A goal over a range, as the cards, the months and the Timeline say it (ADR 0022; design.md, "A period that is over, in
- * Stats").
+ * A goal over a range, as the cards, the months and the Timeline say it (ADR 0022; design/judging.md, "A period that is
+ * over, in Stats").
  */
 export interface GoalSummary {
   /** The goal in force on the range's last day (or today), and the version its numbers are in. */

@@ -1,7 +1,7 @@
-// A month or longer judged by its total (ADR 0022; design.md, "A period that is over, in Stats"): the design's numbers,
-// every length of month from each weekday, and the rules that must always hold, on every goal the creator can make. Then
-// two picked dates (ADR 0024; "Two picked dates"): what each goal asks of that many days, and the same rules.
-// How a card says it, and which ranges it is for, are in stats.total.test.ts.
+// A month or longer judged by its total (ADR 0022; design/judging.md, "A period that is over, in Stats"): the design's
+// numbers, every length of month from each weekday, and the rules that must always hold, on every goal the creator can
+// make. Then two picked dates (ADR 0024; "Two picked dates"): what each goal asks of that many days, and the same
+// rules. How a card says it, and which ranges it is for, are in stats.total.test.ts.
 import { beforeEach, describe, expect, test } from 'vitest';
 import { seeded } from '../demo/random';
 import type { Day, MetricVersionRow } from '../model/types';

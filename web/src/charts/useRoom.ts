@@ -1,5 +1,6 @@
-// The room a drawing has in its card, in real pixels: beside a taller card it grows into it (docs/specs/design.md, "Yes
-// or no in each range"). The place itself is as high as its CSS lets it be, and nothing drawn in it can make it taller.
+// The room a drawing has in its card, in real pixels: beside a taller card it grows into it
+// (docs/specs/design/charts.md, "Yes or no in each range"). The place itself is as high as its CSS lets it be, and
+// nothing drawn in it can make it taller.
 import { useCallback, useState } from 'react';
 import { flushSync } from 'react-dom';
 

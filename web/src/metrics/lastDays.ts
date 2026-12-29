@@ -1,4 +1,4 @@
-// The last seven days of a metric without a goal, for its small drawing in the ring's place (docs/specs/design.md,
+// The last seven days of a metric without a goal, for its small drawing in the ring's place (docs/specs/design/log.md,
 // "Metrics without a goal"), with no DOM: a curve for what rises and falls, seven dots for what each day adds or answers.
 // The days are the ones up to the open day, and only those since the metric began: a day with nothing logged has no
 // mark, except where nothing logged says something (a No, a 0, the first level). How high a day stands is measured

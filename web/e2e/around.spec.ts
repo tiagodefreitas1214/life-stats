@@ -1,6 +1,6 @@
-// What goes around the rows of the Log (design.md, "The Log"), on the demo in a real browser: the streak and its rule, a
-// category that folds, one column or two, the calendar with the keyboard, and nothing sideways at 360 px. The days to
-// fill in are in skip.spec.ts, the lists in lists.spec.ts.
+// What goes around the rows of the Log (design/log.md, "Around the rows"), on the demo in a real browser: the streak
+// and its rule, a category that folds, one column or two, the calendar with the keyboard, and nothing sideways at 360
+// px. The days to fill in are in skip.spec.ts, the lists in lists.spec.ts.
 import type { Page } from '@playwright/test';
 import { choose, daysAgo, expect, openRow, openView, pickDay, row, test } from './fixtures';
 

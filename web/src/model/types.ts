@@ -86,7 +86,7 @@ export type MetricInput = 'value' | 'increment';
 /** What an optional day with nothing logged shows: the default, blank, or the last value logged. */
 export type WhenBlank = 'default' | 'blank' | 'last';
 
-/** How a rating or a typed amount is answered on the Log (design.md, "In the creator"). */
+/** How a rating or a typed amount is answered on the Log (design/log.md, "The bar"). */
 export type LogControl = 'bar' | 'number' | 'buttons';
 
 export interface MetricVersionRow extends Deletable {

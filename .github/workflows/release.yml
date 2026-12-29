@@ -6,7 +6,7 @@ name: Release
 # PAUSED during the rebuild (Phase 4, step 4.4a): no release until the first usable version (0.7.0). It runs only
 # when started by hand, so neither a pull request nor a tag (such as v0-python) starts it, and a run by hand only
 # builds. The app's end-to-end and install tests went with the old server (steps 4.4b, 4.4c): a named step before
-# 0.7.0 brings tests of the new app back here, with the triggers.
+# 0.7.0 brings tests of the new app back here, with the triggers (docs/plans/before-0.7.0.md).
 
 on:
   workflow_dispatch:

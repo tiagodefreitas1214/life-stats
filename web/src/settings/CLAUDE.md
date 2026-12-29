@@ -3,6 +3,8 @@
 A short first page (`SettingsView.tsx`): how the app looks and reads, then a line for each screen, which says what it holds
 (`held.ts`). A new long list gets a screen of its own (`screens.ts`), never a longer first page.
 
+**How it looks and behaves:** `docs/specs/design.md` and `docs/specs/design/settings.md`.
+
 - **The open screen is in the address** (`#settings&screen=metrics`). A line that opens one adds a step to the browser's history,
   and Back returns to the line it left. It stays as it was when the section changes. On a phone Archived and Deleted are one.
 - **A setting is chosen through `choose.ts`**, here and on the welcome screen, so both show the same one. How to add a value is in

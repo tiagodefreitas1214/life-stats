@@ -4,8 +4,8 @@
 - **Date:** 2026-12-24
 - **Extends** [0018](0018-schema-version-3.md), [0015](0015-goals-defaults-and-schema-version-2.md) and
   [0013](0013-data-model-version-1.md), and changes only the parts listed below.
-- The screens it serves are in [`docs/specs/design.md`](../specs/design.md): "In the creator", "The bar" and "The
-  streak".
+- The screens it serves are in [`docs/specs/design/log.md`](../specs/design/log.md): "The bar" (with
+  "In the creator") and "The streak".
 
 ## Context
 

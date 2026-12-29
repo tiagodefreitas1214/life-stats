@@ -1,9 +1,10 @@
-// How a metric is answered on its row of the Log (design.md, "Answering on the Log"), as measured on the open day. RowEnd
-// is what the row ends in: one tap (a tick, +1), two words, or a button that opens the row, and closes it; RowPanel is
-// what opens, in a sunken box across the row: a large number over its bar, a number to type between − and +, the total of
-// a +1, or a button for each value, or a tile for each level and each of two words. Each shows what `shown` holds and says what was pressed through its
-// `RowActs`: what is moved, stepped or typed is only shown until Done; one press on a value, a level or a word is an
-// answer. What becomes of either is for whoever draws the row (the session on the Log, a trial in the creator).
+// How a metric is answered on its row of the Log (design/log.md, "Answering on the Log"), as measured on the open day.
+// RowEnd is what the row ends in: one tap (a tick, +1), two words, or a button that opens the row, and closes it;
+// RowPanel is what opens, in a sunken box across the row: a large number over its bar, a number to type between − and
+// +, the total of a +1, or a button for each value, or a tile for each level and each of two words. Each shows what
+// `shown` holds and says what was pressed through its `RowActs`: what is moved, stepped or typed is only shown until
+// Done; one press on a value, a level or a word is an answer. What becomes of either is for whoever draws the row (the
+// session on the Log, a trial in the creator).
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { goalOn } from '../metrics/defs';
@@ -39,7 +40,7 @@ import {
   type Shown,
 } from './model';
 
-/** What a row can be told (design.md, "Saving with Done"). */
+/** What a row can be told (design/log.md, "Saving with Done"). */
 export interface RowActs {
   open: () => void;
   /** Close it without storing what it holds. */

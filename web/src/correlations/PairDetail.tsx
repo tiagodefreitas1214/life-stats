@@ -1,6 +1,7 @@
-// The pair that was chosen (docs/specs/design.md, "How your metrics move together"): what its days say in one sentence,
-// how the app knows (the days in two groups, side by side), three drawings of it, how sure it is, and the way to both in
-// the main chart. With too few days, or a metric that never changed, it says that, over the days there are.
+// The pair that was chosen (docs/specs/design/stats-patterns.md, "How your metrics move together"): what its days say
+// in one sentence, how the app knows (the days in two groups, side by side), three drawings of it, how sure it is, and
+// the way to both in the main chart. With too few days, or a metric that never changed, it says that, over the days
+// there are.
 import { useMemo } from 'react';
 import { CardBoundary } from '../components/CardBoundary';
 import { Named } from '../components/Named';

@@ -3,6 +3,8 @@
 A part inside Stats, over a range of its own, All at first (`stats/Patterns.tsx`). The numbers are in `maths.ts`, the pairs
 in `pairs.ts`, the words of a link in `words.ts` and those of the chosen pair in `pairWords.ts`.
 
+**How it looks and behaves:** `docs/specs/design.md` and `docs/specs/design/stats-patterns.md`.
+
 - **A day with nothing logged at all is left out** (`loggedAtAll`): a day without the app says nothing about how two metrics move
   together, and its defaults would link them by themselves.
 - **What a link means is never stated as a fact** (`meanings.ts`), and how sure it is always goes with it.

@@ -1,6 +1,7 @@
-// The pause's sheet (design.md, "History, deleting and pausing"): how long, with one press, or its first and last day, both
-// inside it; under them the day it comes back, and what is logged meanwhile. When a metric in it has a "None at all"
-// goal, that a slip logged on a paused day still counts. Pause does it at once; the message that says so offers Undo.
+// The pause's sheet (design/creator.md, "History, deleting and pausing"): how long, with one press, or its first and
+// last day, both inside it; under them the day it comes back, and what is logged meanwhile. When a metric in it has a
+// "None at all" goal, that a slip logged on a paused day still counts. Pause does it at once; the message that says so
+// offers Undo.
 import { useId, useState } from 'react';
 import { today } from '../data';
 import { t } from '../i18n';

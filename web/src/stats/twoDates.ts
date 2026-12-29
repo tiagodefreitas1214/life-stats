@@ -1,7 +1,7 @@
-// Two dates for Stats, as they are picked (design.md, "Two dates in Stats"), with no DOM: what a press on a day, a date
-// typed and an event of the Timeline give. The first gives "From" and the second "To"; a "To" is never before its
-// "From", and the two are never swapped: what no longer fits is emptied. Stats changes only once both are there and the
-// user asks for it.
+// Two dates for Stats, as they are picked (design/stats.md, "Two dates in Stats"), with no DOM: what a press on a day,
+// a date typed and an event of the Timeline give. The first gives "From" and the second "To"; a "To" is never before
+// its "From", and the two are never swapped: what no longer fits is emptied. Stats changes only once both are there and
+// the user asks for it.
 import type { Day } from '../model/types';
 import { isDay, readDate, type ReadOptions } from '../parts/readDate';
 import { daysInclusive } from '../util';

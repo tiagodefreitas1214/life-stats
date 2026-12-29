@@ -2,11 +2,13 @@
 
 Design of step 5.1, 22 Dec 2026. Anyone can create a metric in four short screens, change it at any time, and never lose a value they logged.
 
+How a screen looks is in [`design.md`](design.md) and its files: where this one says something else about it, they win.
+
 ## The creator
 
 **Where it opens:** "New metric" on the Log and in Settings → Metrics and categories, which lists every metric, and "New metric here" in a category's menu, with that category filled in. "Edit" and "History" are in each metric's menu, wherever it opens. Editing is a card of its own ("The card that edits", below). "Back" never loses what was typed, and closing with something typed asks first.
 
-Since 27 December 2026 (session 3b of the Redesign) the four screens are the steps **Name, Answer, Goal and Save** of one frame, drawn in [`design.md`](design.md) under "The creator, and the card that edits". Where this file says "screen 4" about a new metric, it is the step Save; about editing, it is the card.
+Since 27 December 2026 (session 3b of the Redesign) the four screens are the steps **Name, Answer, Goal and Save** of one frame, drawn in [`design/creator.md`](design/creator.md) under "The creator, and the card that edits". Where this file says "screen 4" about a new metric, it is the step Save; about editing, it is the card.
 
 | Screen | What it asks | What the app does |
 |---|---|---|
@@ -657,7 +659,7 @@ Agreed on 22 Dec 2026. Where they differ from what is above, they win.
   History goes with the metric.
 
 **Several +1 taps a day** (step 5.7; in session 3a of the Redesign the box and Undo +1 became the total of one pill, saved
-with "Done": see "+1 is one pill with two numbers" in [`design.md`](design.md))
+with "Done": see "+1 is one pill with two numbers" in [`design/log.md`](design/log.md))
 
 - A +1 card shows the day's total in a box and a "+1" button in its own step, in place of − and +. Each tap is one
   `plus_one` row of that step, under the version in force that day (`tap`), so taps add up and none overwrites
@@ -930,4 +932,4 @@ was built.
   user answers. The box between − and + (fixed width) and "This week" (its card's height measured the same) moved
   nothing. Choosing between buttons, slider and number is the Redesign's (step R.4b).
 - **Rows** (24 Dec 2026, step R.4c). The Log draws a row where this file says a card, with the same rules for what is
-  stored, counted and refused. How each row looks and is answered is in `design.md`, "The Log".
+  stored, counted and refused. How each row looks and is answered is in [`design/log.md`](design/log.md).

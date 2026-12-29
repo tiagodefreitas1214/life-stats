@@ -1,3 +1,5 @@
+> **Archived on 29 December 2026** (step E.3), as it was. Nothing in it is open. Its links and paths are those of then.
+
 # Cleanup before Phase 4
 
 **Status:** stopped on 2026-12-18 after C.9, when the project moved to rebuild mode (see CLAUDE.md). Done: C.P,

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Closing an open row of the Log without "Done", as the user meets it (design.md, "Saving with Done"): every way of
+// Closing an open row of the Log without "Done", as the user meets it (design/log.md, "Saving with Done"): every way of
 // closing it with and without a change, what is stored and what the message at the foot says; a press outside, which
 // still does its own thing, once; "Recover" from another day, from another section, after midnight, for a metric
 // archived or measured another way since, hidden by a list or in a folded category; and Clear with its Undo.

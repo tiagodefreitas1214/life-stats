@@ -1,5 +1,5 @@
-// The Log's first state (design.md, "The first days of a new user"), with no DOM: while there are only one or two
-// metrics, what it says in place of its rows when it has none, and which row explains how a yes or no works.
+// The Log's first state (design/welcome.md, "The first days of a new user"), with no DOM: while there are only one or
+// two metrics, what it says in place of its rows when it has none, and which row explains how a yes or no works.
 import { activeGroups, archivedCategories, DEFS, everLogged, isArchived, today } from '../data';
 import type { MetricDef } from '../metrics/defs';
 import type { Day } from '../model/types';

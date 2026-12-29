@@ -1,6 +1,7 @@
-// A metric's History (design.md, "History, deleting and pausing"): a sheet with every entry, newest first, each with its
-// icon, its date, and what it changed, before and after. Undo first says on the same sheet what the undo will do, from the
-// repository's own planner, or why it can't; confirmed, it is written as a new entry, and the list is read again.
+// A metric's History (design/creator.md, "History, deleting and pausing"): a sheet with every entry, newest first, each
+// with its icon, its date, and what it changed, before and after. Undo first says on the same sheet what the undo will
+// do, from the repository's own planner, or why it can't; confirmed, it is written as a new entry, and the list is read
+// again.
 import { useEffect, useRef, useState } from 'react';
 import { metricLog, putMetric, repository, today as todayOf } from '../data';
 import { t } from '../i18n';

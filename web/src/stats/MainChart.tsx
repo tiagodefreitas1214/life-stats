@@ -1,6 +1,6 @@
-// The main chart of Stats (docs/specs/design.md, "The main chart"): the metric and the one beside it, the number it is
-// about, the drawing (a line, capsules for what adds up, or a calendar of dots for a yes or no by day), what its marks
-// mean, and the same numbers as a table. What it draws comes planned from series.ts, amounts.ts, calendar.ts and
+// The main chart of Stats (docs/specs/design/stats.md, "The main chart"): the metric and the one beside it, the number
+// it is about, the drawing (a line, capsules for what adds up, or a calendar of dots for a yes or no by day), what its
+// marks mean, and the same numbers as a table. What it draws comes planned from series.ts, amounts.ts, calendar.ts and
 // draw.ts; its words from read.ts.
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { AmountChart } from '../charts/AmountChart';

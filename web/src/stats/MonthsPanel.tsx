@@ -1,7 +1,7 @@
-// Months at a glance (docs/specs/design.md): one calendar year, a cell for each month of each metric, whatever range is
-// picked above. months.ts says what is in each cell. A row is worked out and drawn when it is about to be seen: with
-// 200 metrics a year is 2,400 cells. Its label under the mouse, or on a cell reached with the keyboard, is the same as
-// on the cards; a screen reader has all of it in the cell's own name.
+// Months at a glance (docs/specs/design/stats-patterns.md): one calendar year, a cell for each month of each metric,
+// whatever range is picked above. months.ts says what is in each cell. A row is worked out and drawn when it is about
+// to be seen: with 200 metrics a year is 2,400 cells. Its label under the mouse, or on a cell reached with the
+// keyboard, is the same as on the cards; a screen reader has all of it in the cell's own name.
 import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { LabelBeside } from '../charts/CardLabel';
 import { Water } from '../charts/Water';

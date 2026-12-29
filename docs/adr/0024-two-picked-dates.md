@@ -4,7 +4,7 @@
 - **Date:** 2026-12-27
 - **Extends** [0022](0022-a-month-judged-by-its-total.md): how a calendar month, or a range with a name, is judged
   doesn't change.
-- The design is "Two picked dates" in [`docs/specs/design.md`](../specs/design.md).
+- The design is "Two picked dates" in [`docs/specs/design/judging.md`](../specs/design/judging.md).
 
 ## Context
 

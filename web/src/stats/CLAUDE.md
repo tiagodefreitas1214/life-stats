@@ -3,6 +3,9 @@
 `StatsView.tsx` has the range, the main chart, the cards with their records behind, Months at a glance, and the last two
 parts (`Patterns.tsx`: By weekday, and `correlations/`). The rules have no DOM; `charts/` draws what they plan.
 
+**How it looks and behaves:** `docs/specs/design.md` and `docs/specs/design/stats.md`, `docs/specs/design/charts.md`, `docs/specs/design/stats-cards.md`, `docs/specs/design/stats-patterns.md`, `docs/specs/design/judging.md` (whether a goal
+was met).
+
 ## One number, one place
 
 - **The card, the main chart and the Timeline's months always say the same number.** `headline.ts` has it for a card and the

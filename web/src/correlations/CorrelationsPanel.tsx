@@ -1,7 +1,7 @@
-// How your metrics move together (docs/specs/design.md): the same day or the next; on one side the links worth reading
-// first, of all the metrics or of one (Findings.tsx), on the other any two metrics, chosen from their lists, and what
-// their days say (PairDetail.tsx); and folded, the grid of all pairs (Matrix.tsx). The rules are in pairs.ts, maths.ts
-// and words.ts; the picked pair and the lag are in selection.ts.
+// How your metrics move together (docs/specs/design/stats-patterns.md): the same day or the next; on one side the links
+// worth reading first, of all the metrics or of one (Findings.tsx), on the other any two metrics, chosen from their
+// lists, and what their days say (PairDetail.tsx); and folded, the grid of all pairs (Matrix.tsx). The rules are in
+// pairs.ts, maths.ts and words.ts; the picked pair and the lag are in selection.ts.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { groupedDefs } from '../data';
 import { Named } from '../components/Named';

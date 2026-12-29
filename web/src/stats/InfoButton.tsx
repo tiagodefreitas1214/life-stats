@@ -1,7 +1,8 @@
-// The "i" at the top right of the four parts of Stats that draw something (docs/specs/design.md, "How to read a chart"):
-// it says how to read what is drawn there now, with a small made-up example and a few sentences, and for two metrics how
-// they are compared (explain.ts says which). On a laptop it is a panel over the part, inside the window; on a phone the
-// sheet. It closes with its ✕, Escape, a press outside or its own button, and the focus comes back to that button.
+// The "i" at the top right of the four parts of Stats that draw something (docs/specs/design/stats.md, "How to read a
+// chart"): it says how to read what is drawn there now, with a small made-up example and a few sentences, and for two
+// metrics how they are compared (explain.ts says which). On a laptop it is a panel over the part, inside the window; on
+// a phone the sheet. It closes with its ✕, Escape, a press outside or its own button, and the focus comes back to that
+// button.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { usePhone } from '../components/useWide';
 import { t } from '../i18n';

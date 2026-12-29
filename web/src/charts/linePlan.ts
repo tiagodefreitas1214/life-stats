@@ -1,8 +1,8 @@
-// The main chart's line, planned with no DOM (docs/specs/design.md, "The main chart"): a soft shape for each day, and
-// over it a curve that is pale below the goal, full once it is met, and in the ideal's colour above the ideal; the goal
-// as a line of dots and the ideal as one of long dashes, both stepping where they changed; "stay between" as a band; the
-// months of a goal by month; the Timeline's events. Two metrics are two curves, each on its own scale, and no goal.
-// LineChart.tsx turns the plan into SVG. Colours are names here, tokens there.
+// The main chart's line, planned with no DOM (docs/specs/design/stats.md, "The main chart"): a soft shape for each day,
+// and over it a curve that is pale below the goal, full once it is met, and in the ideal's colour above the ideal; the
+// goal as a line of dots and the ideal as one of long dashes, both stepping where they changed; "stay between" as a
+// band; the months of a goal by month; the Timeline's events. Two metrics are two curves, each on its own scale, and no
+// goal. LineChart.tsx turns the plan into SVG. Colours are names here, tokens there.
 import type { GoalLine } from '../stats';
 import { scaleOf, smooth, ticksOf, type Point, type Scale } from './scale';
 

@@ -1,4 +1,4 @@
-// The days to fill in, on the Log (design.md, "Every screen in the new look"; it was the Missing data page): one quiet
+// The days to fill in, on the Log (design/log.md, "Days to fill in"; it was the Missing data page): one quiet
 // line that says how many there are, and opens on two parts, as days.ts tells them apart: the days with a required
 // answer missing, each to fill in or skip, and the days with nothing logged at all, in runs, skipped whole with
 // "Nothing to add". At its end, what was skipped on purpose, to ask for it again. With nothing to fill in it isn't

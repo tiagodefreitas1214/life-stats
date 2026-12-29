@@ -1,6 +1,6 @@
-// Months at a glance, with no DOM (docs/specs/design.md, "Months at a glance"): the twelve months of one calendar year,
-// whatever range is picked above. A metric with a goal says how each month went, in the state its card has for that
-// month; one without fills each cell like water, as high as its days were in the metric's own range.
+// Months at a glance, with no DOM (docs/specs/design/stats-patterns.md, "Months at a glance"): the twelve months of one
+// calendar year, whatever range is picked above. A metric with a goal says how each month went, in the state its card
+// has for that month; one without fills each cell like water, as high as its days were in the metric's own range.
 import { dataStartDay, groupedDefs, readingsIn, today } from '../data';
 import { t } from '../i18n';
 import { goalOn, versionOn, type MetricDef } from '../metrics/defs';

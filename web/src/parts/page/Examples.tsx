@@ -1,5 +1,5 @@
-// What the "i" of Stats says of each kind of drawing (design.md, "How to read a chart"), with its small example: every
-// one of them, and the ones that change with the goal, as their panel shows them.
+// What the "i" of Stats says of each kind of drawing (design/stats.md, "How to read a chart"), with its small example:
+// every one of them, and the ones that change with the goal, as their panel shows them.
 import { COMPARED, explainMonths, TWO, WEEKDAYS_EXPLAINED, type Explained } from '../../stats/explain';
 import { Explanation } from '../../stats/InfoButton';
 import { GRID } from '../../correlations/explain';

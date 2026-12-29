@@ -1,7 +1,7 @@
-// The ring of a card in Stats, with no DOM (docs/specs/design.md, "The cards follow the range"): the Log's own ring
-// while the range lies inside one period of the goal; anything longer is what was reached against what was asked, in the
-// colour of its result. It reads what goalSummary says of the range and judges nothing: a ring is closed exactly when
-// the card says that the goal was met.
+// The ring of a card in Stats, with no DOM (docs/specs/design/stats-cards.md, "The cards follow the range"): the Log's
+// own ring while the range lies inside one period of the goal; anything longer is what was reached against what was
+// asked, in the colour of its result. It reads what goalSummary says of the range and judges nothing: a ring is closed
+// exactly when the card says that the goal was met.
 import { judgedOf, readingsOf, today } from '../data';
 import { leftOf, ringOf, shareOf, type Ring, type RingDrawing, type RingState } from '../metrics/ring';
 import type { Day } from '../model/types';

@@ -1,7 +1,7 @@
-// The cards of Stats in the real page (design.md, "The card that turns"): a press anywhere on one turns it to its
-// records and it stays turned, by mouse and with the keyboard alone, and nothing around it moves; "All" widens it with
-// every record and a year of them, "Chart it" sends it to the main chart, and Esc brings its front back. Then the
-// longest name a metric may have, on the narrowest phone.
+// The cards of Stats in the real page (design/stats-cards.md, "The card that turns"): a press anywhere on one turns it
+// to its records and it stays turned, by mouse and with the keyboard alone, and nothing around it moves; "All" widens
+// it with every record and a year of them, "Chart it" sends it to the main chart, and Esc brings its front back. Then
+// the longest name a metric may have, on the narrowest phone.
 import type { Locator, Page } from '@playwright/test';
 import { allRecords, expect, finger, mainChart, openView, range, statCard, test, turnCard } from './fixtures';
 

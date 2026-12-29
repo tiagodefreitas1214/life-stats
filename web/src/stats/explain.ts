@@ -1,8 +1,8 @@
-// What the "i" of a part of Stats explains (docs/specs/design.md, "How to read a chart"), with no DOM: the kind of each
-// drawing on screen, and the sentences that are true of it. Nothing is said of what isn't drawn: no line of a goal where
-// the goal has none, no gap in a line that never breaks. It reads which drawing it is, never the days in it. The words
-// are in the locales (explain.*), the same as in docs/specs/design/session-3/explanations.md; the made-up examples are
-// in ExplainExample.tsx, and what a pair of metrics says in correlations/explain.ts.
+// What the "i" of a part of Stats explains (docs/specs/design/stats.md, "How to read a chart"), with no DOM: the kind
+// of each drawing on screen, and the sentences that are true of it. Nothing is said of what isn't drawn: no line of a
+// goal where the goal has none, no gap in a line that never breaks. It reads which drawing it is, never the days in it.
+// The words are in the locales (explain.*), the same as in docs/specs/design/session-3/explanations.md; the made-up
+// examples are in ExplainExample.tsx, and what a pair of metrics says in correlations/explain.ts.
 import { t } from '../i18n';
 import { goalOn } from '../metrics/defs';
 import type { Day } from '../model/types';
