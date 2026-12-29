@@ -1,4 +1,4 @@
-// `npm run check:quick`: what a change needs before its commit, in a fraction of `npm run check`. It looks at all that
+// `npm run check:quick`: what a change needs before a push, in a fraction of `npm run check`. It looks at all that
 // differs from origin/main (the branch's commits, what isn't committed, and new files git doesn't follow yet) and runs
 // the types of the whole page, lint and formatting of the changed files, the tests the change reaches, and always the
 // few tests that read files as text, which no import leads to. It prints only what failed, and the totals.
