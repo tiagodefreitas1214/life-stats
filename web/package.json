@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "check:quick": "node test/check-quick.mjs",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
     "e2e": "vite build && playwright test",
     "perf": "vite build && playwright test -c playwright.perf.config.ts"

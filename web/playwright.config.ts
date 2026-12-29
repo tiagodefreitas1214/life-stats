@@ -43,7 +43,9 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!env?.env.CI,
   retries: 0,
-  reporter: env?.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // On GitHub they run in parts, each on a machine of its own: the last reporter writes what this part ran, for the job
+  // that adds them all up (.github/workflows/ci.yml).
+  reporter: env?.env.CI ? [['list'], ['html', { open: 'never' }], ['./test/e2e-parts.mjs']] : 'list',
   timeout: 30_000,
   expect: { timeout: 5_000 },
   use: {
