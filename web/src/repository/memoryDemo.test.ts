@@ -28,8 +28,12 @@ async function read(repo: Repository) {
   const histories = await Promise.all(
     defs.metrics.map(async (d) => (await repo.getHistory(d.metric.id)).map((h) => [d.metric.name, h.kind])),
   );
+  const { goals } = await repo.getYearGoals();
+  for (const { goal } of goals) names.set(goal.id, goal.name);
   return {
     defs: said(defs),
+    goals: said(goals),
+    goalHistories: said(await Promise.all(goals.map((g) => repo.getYearGoalHistory(g.goal.id)))),
     log: said(await repo.getLog()),
     sameDay: await repo.getSameDayLogs(),
     events: said(await repo.listEvents()),

@@ -6,10 +6,14 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import type { SqlDriver, Statement } from '../db/driver';
 import { memoryDriver } from '../db/memory';
 import { fillDemo } from '../demo';
+import { seeded } from '../demo/random';
+import { addedByMonth } from '../goals/progress';
+import { readYearGoal } from '../goals/reading';
 import { checkModel } from '../model/check';
 import { openDatabase, readInfo } from '../model/database';
 import { derivedId, newId } from '../model/ids';
-import { COLUMNS, TABLE_NAMES } from '../model/schema';
+import { makeRows } from '../model/rows';
+import { COLUMNS, insert, TABLE_NAMES } from '../model/schema';
 import { draftOfForm, formOfTemplate } from '../editor/form';
 import { draftOf } from '../repository/edit';
 import { LocalRepository } from '../repository/local';
@@ -18,6 +22,7 @@ import { onlyMetrics } from '../testing/definitions';
 import { localRepository } from '../testing/local';
 import { NOW, testModel, type TestModel } from '../testing/model';
 import { OLD_KEYS, oldSettingRows } from '../testing/oldSettings';
+import { randomYearGoal } from '../testing/yearGoals';
 import { groupCategory } from '../templates/choose';
 import { asShown, templateText } from '../templates/names';
 import { templateOf } from '../templates/templates';
@@ -227,6 +232,39 @@ describe('an export imported into an empty database exports as the same file', (
     expect(asShown(back, 'es').metric.name).toBe('Sitting');
     expect(asShown(back, 'es').metric.hint).toBe(templateText('es', 'meditation', 'hint'));
     expect(await checkModel(copy)).toEqual([]);
+  });
+
+  test('400 made-up goals: each is read and drawn as numbers, and comes back the same', async () => {
+    const m = await testModel();
+    const { next: random } = seeded(77);
+    let at = Date.parse(NOW);
+    const defs = Array.from({ length: 400 }, () =>
+      randomYearGoal(random, () => makeRows(m.info.profile_id, new Date((at += 1000)).toISOString())),
+    );
+    await m.db.batch(
+      defs.flatMap((d) => [
+        insert('year_goals', d.goal),
+        ...d.entries.map((e) => insert('goal_entries', e)),
+        ...d.items.map((i) => insert('goal_items', i)),
+      ]),
+    );
+    expect(await checkModel(m.db)).toEqual([]);
+    const { first, second, copy } = await roundTrip(m.db);
+    expect(timeless(second)).toBe(timeless(first));
+    expect(await checkModel(copy)).toEqual([]);
+
+    const goalsIn = async (db: SqlDriver) =>
+      (await (await LocalRepository.open(db, { settingOptions: SETTING_OPTIONS })).getYearGoals()).goals;
+    const [before, after] = [await goalsIn(m.db), await goalsIn(copy)];
+    expect(before).toHaveLength(defs.length);
+    expect(after).toEqual(before);
+    for (const goal of after)
+      for (const today of ['2026-01-01', '2027-07-01', '2029-02-28', '2040-01-01']) {
+        const read = readYearGoal(goal, today);
+        const numbers = [read.now, read.asked, read.share, read.pace?.asked, read.pace?.judged, read.pace?.parts];
+        expect(numbers.filter((n) => n != null && !Number.isFinite(n))).toEqual([]);
+        expect(addedByMonth(goal, today).every((x) => Number.isFinite(x.added))).toBe(true);
+      }
   });
 
   test('every kind of row: deleted ones, versions, levels, +1 corrections, every kind of year goal', async () => {

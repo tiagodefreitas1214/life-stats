@@ -2,8 +2,12 @@
 // so the charts, records and correlations have something to show. `ago` is how many days before today it is, so the
 // events in metrics.ts leave a trace. A level is its place in the metric's levels (from the lowest score), and null
 // is "not logged that day".
+import type { Day, Instant } from '../model/types';
 import type { DemoKey } from './metrics';
 import type { Random } from './random';
+
+/** When the demo's rows of `day` were written: that evening (UTC, as every stored time). */
+export const evening = (day: Day): Instant => day + 'T20:30:00.000Z';
 
 export type DemoValues = Record<DemoKey, number | boolean | null>;
 

@@ -8,17 +8,14 @@ import type { Rows, TableName } from '../model/types';
 import { SETTING_OPTIONS } from '../settings/options';
 import { MemoryRepository } from './memory';
 import type { Settings } from './types';
+import { applyTo } from './writes';
 
 type Tables = { [K in TableName]: Rows[K][] };
 
 /** The rows each table ends up with once every write is done, in order. */
 function tablesOf(writes: readonly DemoWrite[]): Tables {
   const tables = Object.fromEntries(TABLE_NAMES.map((name) => [name, []])) as unknown as Tables;
-  for (const w of writes) {
-    const rows = tables[w.table] as { id: string }[];
-    if ('insert' in w) rows.push({ ...w.insert });
-    else Object.assign(rows.find((r) => r.id === w.id) ?? {}, w.set);
-  }
+  applyTo(tables, writes);
   return tables;
 }
 
@@ -52,5 +49,9 @@ export function memoryDemo(settings: Settings, now = new Date()): MemoryReposito
     changes: tables.metric_changes,
     events: tables.events,
     eventTags: tables.event_tags,
+    yearGoals: tables.year_goals,
+    goalEntries: tables.goal_entries,
+    goalItems: tables.goal_items,
+    goalChanges: tables.goal_changes,
   });
 }

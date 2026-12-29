@@ -25,8 +25,10 @@ import { answerWith, draftOf, METRIC_COLUMNS, planCreate, planEdit, type PlanCon
 import { ENDING } from '../repository/goals';
 import type { RowWrite } from '../repository/rowset';
 import type { GoalDraft, LevelDraft, MetricFields } from '../repository/types';
+import type { GoalWrite } from '../repository/yearGoals';
 import { statementOf } from '../repository/writes';
-import { dayValues } from './days';
+import { dayValues, evening } from './days';
+import { goalWrites } from './goals';
 import { CATEGORIES, EVENTS, MARKED_CATEGORIES, METRICS, type DemoCategory, type DemoMetric } from './metrics';
 import { seeded } from './random';
 
@@ -61,9 +63,6 @@ function demoMetrics(count: number | undefined): DemoMetric[] {
 
 export const DEMO_DAYS = 150;
 
-/** When the demo's rows of `day` were written: that evening (UTC, as every stored time). */
-const evening = (day: Day): Instant => day + 'T20:30:00.000Z';
-
 /** Every statement that makes the demo's database, from its tables to its last day, to run in one transaction. */
 export const demoStatements = (options: DemoOptions): Statement[] => demoDatabase(options).statements;
 
@@ -74,7 +73,7 @@ export function demoDatabase(options: DemoOptions): { info: DatabaseInfoRow; sta
 }
 
 /** One of the demo's rows, as the planners write them: a new row whole, or some columns of one already there. */
-export type DemoWrite = { [K in TableName]: { table: K; insert: Rows[K] } }[TableName] | RowWrite;
+export type DemoWrite = { [K in TableName]: { table: K; insert: Rows[K] } }[TableName] | RowWrite | GoalWrite;
 
 /** The demo as rows, in the order they are written: what the database above holds, and the demo in memory too. */
 export function demoRows({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: DemoOptions): {
@@ -93,7 +92,7 @@ export function demoRows({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: 
     out.push({ table: 'categories', insert: row });
   });
   out.push({ table: 'categories', insert: setUp.otherCategory({ position: CATEGORIES.length }) });
-  // Only the tags its events use have a row, as in anyone's log.
+  // Only the tags in use have a row, as in anyone's log: its events' here, and the rest of its goals' with them.
   const tagIds = new Map<string, string>();
   const used = new Set(EVENTS.flatMap(([ago, , , tags]) => (ago > days ? [] : tags)));
   for (const key of BUILT_IN_TAGS.filter((k) => used.has(k))) {
@@ -201,6 +200,8 @@ export function demoRows({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: 
     out.push({ table: 'events', insert: event });
     for (const tag of tags) out.push({ table: 'event_tags', insert: rows.eventTag(event.id, tagIds.get(tag) ?? '') });
   }
+  const tags = out.flatMap((w) => (w.table === 'tags' && 'insert' in w ? [w.insert] : []));
+  out.push(...goalWrites(today, days, info, tags));
   return { info, writes: out };
 }
 
