@@ -45,20 +45,43 @@ async function everyKindOfRow(): Promise<TestModel> {
   const restless = r.level(sleep.id, 2, 'Restless');
   const list = r.list({ name: 'Morning' });
   const relapse = r.event('2026-05-02', { kind: 'relapse', title: 'Slipped', metric_id: smoking.id });
-  const goalReach = r.yearGoal(2026, 'reach', 'Read 30 books', { target: 30, unit: 'books', measure: 'sum' });
-  const goalList = r.yearGoal(2026, 'checklist', 'Visit', { position: 1 });
-  const goalOnce = r.yearGoal(2026, 'once', 'Run a marathon', {
-    position: 2,
-    state: 'reached',
-    closed_on: '2026-10-04',
-  });
-  const goalLimit = r.yearGoal(2026, 'limit', 'At most 5 takeaways', { position: 3, target: 5, direction: 'down' });
-  const goalDropped = r.yearGoal(2026, 'reach', 'Dropped', { position: 4, state: 'dropped', deleted_at: DELETED });
   const tag = r.tag({ name: 'Health' });
+  const goalSum = r.yearGoal('sum', 'Read 30 books', '2026-01-01', {
+    last_day: '2026-12-31',
+    target: 30,
+    unit: 'books',
+    why: 'Fewer screens\nbefore bed',
+    tag_id: tag.id,
+    icon: 'book',
+    color: 'teal',
+    reminders: 'quarters',
+    reminders_from: '2026-03-01',
+  });
+  const goalValue = r.yearGoal('value', '5 km under 24:30', '2026-02-28', {
+    target: 1470,
+    direction: 'down',
+    counts: 'any',
+    start_value: 1620,
+    time_format: 'ms',
+    on_timeline: 0,
+  });
+  const goalAverage = r.yearGoal('average', 'Finish with 1.3', '2025-09-01', {
+    last_day: '2028-06-30',
+    target: 1.3,
+    direction: 'down',
+    decimals: 1,
+    abandoned_on: '2026-04-01',
+  });
+  const goalList = r.yearGoal('checklist', 'Visit', '2026-01-01', { target: 1 });
+  const goalOnce = r.yearGoal('once', 'Run a marathon', '2026-01-01', {
+    done_on: '2026-10-04',
+    done_words: 'I ran a marathon',
+  });
+  const goalDeleted = r.yearGoal('sum', 'Deleted', '2026-01-01', { abandoned_on: '2026-02-01', deleted_at: DELETED });
   const travel = r.tag({ key: 'travel', position: 1 });
   const note = r.event('2026-03-01', { title: '=SUM(A1)', text: 'Line one\nline "two", three' });
   const deletedNote = r.event('2026-03-02', { title: 'Gone', deleted_at: DELETED });
-  const reached = r.event('2026-10-04', { kind: 'goal_reached', goal_id: goalOnce.id });
+  const reached = r.event('2026-10-04', { kind: 'goal_reached', goal_id: goalOnce.id, goal_day: '2026-10-04' });
   await m.write(
     ['categories', body],
     ['categories', r.category({ name: 'Old', position: 1, deleted_at: DELETED })],
@@ -119,17 +142,20 @@ async function everyKindOfRow(): Promise<TestModel> {
     ['tags', travel],
     ['event_tags', r.eventTag(note.id, tag.id)],
     ['event_tags', r.eventTag(note.id, travel.id)],
-    ['year_goals', goalReach],
-    ['year_goals', goalList],
-    ['year_goals', goalOnce],
-    ['year_goals', goalLimit],
-    ['year_goals', goalDropped],
-    ['goal_entries', r.goalEntry(goalReach.id, '2026-02-01', 3)],
-    ['goal_entries', r.goalEntry(goalReach.id, '2026-03-01', 2, { note: 'Ñandú, ünïcödé 📚' })],
-    ['goal_entries', r.goalEntry(goalLimit.id, '2026-02-14', 1, { deleted_at: DELETED })],
-    ['goal_items', r.goalItem(goalList.id, 'Spain', 0)],
+    ...[goalSum, goalValue, goalAverage, goalList, goalOnce, goalDeleted].map(
+      (g) => ['year_goals', g] as ['year_goals', typeof g],
+    ),
+    ['goal_entries', r.goalEntry(goalSum.id, '2026-02-01', 3)],
+    ['goal_entries', r.goalEntry(goalSum.id, '2026-03-01', -2, { note: 'Ñandú, ünïcödé 📚' })],
+    ['goal_entries', r.goalEntry(goalSum.id, '2026-02-14', 1, { deleted_at: DELETED })],
+    ['goal_entries', r.goalEntry(goalValue.id, '2026-05-03', 1500)],
+    ['goal_entries', r.goalEntry(goalAverage.id, '2026-02-10', 1.7)],
+    ['goal_items', r.goalItem(goalList.id, 'Spain', 0, { done_on: '2026-04-10', note: 'Two weeks' })],
     ['goal_items', r.goalItem(goalList.id, 'Japan', 0.5)],
-    ['goal_tags', r.goalTag(goalReach.id, tag.id)],
+    [
+      'goal_changes',
+      r.goalChange(goalSum.id, m.info.device_id, 'edit', { before: '{"target":20}', after: '{"target":30}' }),
+    ],
     ['user_settings', r.userSetting('language', 'es')],
     ['user_settings', r.userSetting('dayStartsAtHour', 4)],
     ['device_settings', r.deviceSetting('textSize', 'large')],
@@ -216,7 +242,7 @@ describe('an export imported into an empty database exports as the same file', (
       );
     }
     const info = (await readInfo(copy))!;
-    expect(info).toMatchObject({ origin: 'user', profile_id: m.info.profile_id, schema_version: 4 });
+    expect(info).toMatchObject({ origin: 'user', profile_id: m.info.profile_id, schema_version: 5 });
     expect(info.device_id, 'the device id stays with the device').not.toBe(m.info.device_id);
   });
 });
@@ -237,7 +263,7 @@ describe('the file', () => {
     const backup = await exportBackup(m.db, new Date(NOW));
     const text = backupJson(backup);
     expect(JSON.parse(text)).toEqual(backup);
-    expect(backup).toMatchObject({ format: 'life-stats', schema_version: 4, origin: 'user', exported_at: NOW });
+    expect(backup).toMatchObject({ format: 'life-stats', schema_version: 5, origin: 'user', exported_at: NOW });
     expect(backup.profile_id).toBe(m.info.profile_id);
     expect(Object.keys(backup.tables)).toEqual(EXPORTED);
     expect(Object.keys(backup.tables)).not.toContain('database_info');
@@ -346,7 +372,7 @@ describe('a file the import refuses before writing anything', () => {
   });
 
   test.each([
-    ['another schema version', (d) => (d.schema_version = 1), 'schema version 1, and this app reads version 4'],
+    ['another schema version', (d) => (d.schema_version = 1), 'schema version 1, and this app reads version 5'],
     ['no origin', (d) => delete d.origin, 'demo or a log'],
     ['a profile id that is not a UUID', (d) => (d.profile_id = 'me'), 'profile id'],
     ['no tables', (d) => Reflect.deleteProperty(d, 'tables'), 'no tables'],
@@ -362,6 +388,16 @@ describe('a file the import refuses before writing anything', () => {
       'an entry whose year goal is not there',
       (d) => (firstRow(d, 'goal_entries').goal_id = newId()),
       "one row breaks the data model's rules, the first in goal_entries: goal_id names a year_goals row that doesn't exist",
+    ],
+    [
+      'a year goal with no number to reach',
+      (d) => (firstRow(d, 'year_goals').target = null),
+      'the first in year_goals: target: it needs the number to reach',
+    ],
+    [
+      'an entry outside the term of its goal',
+      (d) => (firstRow(d, 'goal_entries').day = '2031-01-01'),
+      "the first in goal_entries: day: 2031-01-01 is outside the goal's term",
     ],
     ['a kind of event the model has not', (d) => (firstRow(d, 'events').kind = 'party'), "kind can't be party"],
     [

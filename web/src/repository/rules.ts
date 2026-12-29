@@ -4,11 +4,10 @@
 // save.ts, against the version it is stored under.
 import { versionOn, type MetricDef } from '../metrics/defs';
 import { DAY_START, dayOf } from '../model/day';
+import { MAX_TEXT, MAX_TITLE } from '../model/limits';
 import type { CategoryRow, Day, TagRow } from '../model/types';
 import type { Answer, EventDraft, Settings, Skip } from './types';
 
-const MAX_TITLE_CHARS = 120;
-const MAX_EVENT_CHARS = 5000;
 const MAX_TAGS = 12;
 const MAX_TAG_CHARS = 40;
 
@@ -77,8 +76,8 @@ export function cleanEvent(draft: EventDraft): EventDraft {
   const t = title.trim();
   const x = text.trim();
   if (!t && !x) throw new Error('write a title or a description first');
-  if (t.length > MAX_TITLE_CHARS) throw new Error(`a title can be at most ${MAX_TITLE_CHARS} characters`);
-  if (x.length > MAX_EVENT_CHARS) throw new Error(`a description can be at most ${MAX_EVENT_CHARS} characters`);
+  if (t.length > MAX_TITLE) throw new Error(`a title can be at most ${MAX_TITLE} characters`);
+  if (x.length > MAX_TEXT) throw new Error(`a description can be at most ${MAX_TEXT} characters`);
   const short = (k: unknown) => typeof k === 'string' && k.length > 0 && k.length <= MAX_TAG_CHARS;
   if (!Array.isArray(tags) || tags.length > MAX_TAGS || !tags.every(short)) {
     throw new Error(`tags must be a list of up to ${MAX_TAGS} short names`);

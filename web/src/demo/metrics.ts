@@ -1,5 +1,5 @@
 // What the demo tracks: its groups, metrics and tags, and the life events its days follow. Written as the model's rows
-// (schema version 4, ADR 0015, 0021), so the demo needs no config file. Between them its metrics show every kind of goal,
+// (schema version 5, ADR 0015, 0026), so the demo needs no config file. Between them its metrics show every kind of goal,
 // every "which days" rule and every rule for a day with nothing logged; coffee is a +1 metric, each cup its own row.
 // Halfway through its days Energy's range goes from 0–5 to 0–10 and Water's goal goes up.
 import type { ColorName } from '../colors';

@@ -5,6 +5,7 @@ import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode
 import { useWide } from '../components/useWide';
 import { repository, today } from '../data';
 import { t } from '../i18n';
+import { MAX_TEXT, MAX_TITLE } from '../model/limits';
 import { UiIcon } from '../icons/UiIcon';
 import { ask, discardTyped } from '../parts/ask';
 import { Button } from '../parts/Button';
@@ -33,9 +34,6 @@ interface EventFormProps {
   onClose: () => void;
   onSaved: (ev: TimelineEvent) => void;
 }
-
-const MAX_TITLE = 120;
-const MAX_TEXT = 5000;
 
 export function EventForm({ ref, event, visible, onClose, onSaved }: EventFormProps) {
   const wide = useWide();

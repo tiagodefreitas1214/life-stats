@@ -43,6 +43,7 @@ word.** The steps between brackets are of the Redesign ([`docs/archive/redesign.
 | 3 | The events in view in “From an event”, before “More” (S3b.5) |
 | 8 | The icons in view in the creator, before all of them are opened (S3b.9a) |
 | 3 | The metrics of a month in numbers, before it is opened (S3b.10) |
+| 1 to 100 | The items of a year goal's checklist (Y1.1) |
 | 7 days, and the same day of the next month | “A week” and “A month” of a pause: the day it comes back. Its last day is the one before (S3b.12) |
 
 The 45 and 200 days of the cards also choose how an amount starts in the main chart over two picked dates, and up to

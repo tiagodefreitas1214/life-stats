@@ -373,8 +373,8 @@ value you logged.
 - `web/` is the page, built by [Vite](https://vite.dev) into `web/dist/`
   ([ADR 0010](docs/adr/0010-frontend-toolchain.md)). It keeps its data in its own SQLite database
   ([ADR 0012](docs/adr/0012-where-the-database-lives.md)), in the data model of
-  [ADR 0013](docs/adr/0013-data-model-version-1.md), schema version 4 since
-  [ADR 0021](docs/adr/0021-schema-version-4.md) (version 3 in [ADR 0018](docs/adr/0018-schema-version-3.md), version 2 in
+  [ADR 0013](docs/adr/0013-data-model-version-1.md), schema version 5 since
+  [ADR 0026](docs/adr/0026-year-goals-and-schema-version-5.md) (version 4 in [ADR 0021](docs/adr/0021-schema-version-4.md), version 3 in [ADR 0018](docs/adr/0018-schema-version-3.md), version 2 in
   [ADR 0015](docs/adr/0015-goals-defaults-and-schema-version-2.md)), through `src/repository/`. In it: `index.html`, `src/style.css` (the list of the files in
   `src/styles/`; every colour and font is a token; the four palettes, light and dark, are token sets chosen by attributes on `<html>`, ADR 0020), the
   modules in `src/`, with the calculations (`stats.ts`, `correlations/maths.ts`, `records/calc.ts`, typed) kept free

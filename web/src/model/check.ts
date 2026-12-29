@@ -6,7 +6,10 @@ import type { Row, SqlDriver } from '../db/driver';
 import { isUuid } from './ids';
 import { ALLOWED, DERIVED, LINKS, OTHER_KEY, TABLES, TABLE_NAMES } from './schema';
 import { limitIssue, MAX_NAME, tokenName, validateMetric, type Issue } from '../metrics/validate';
+import { validateYearGoal } from '../goals/validate';
 import type {
+  GoalEntryRow,
+  GoalItemRow,
   MetricGoalRow,
   MetricLevelRow,
   MetricChainRow,
@@ -15,6 +18,7 @@ import type {
   MetricVersionRow,
   Rows,
   TableName,
+  YearGoalRow,
 } from './types';
 
 export interface Problem {
@@ -39,7 +43,6 @@ const ONE_PER: { table: TableName; columns: string[] }[] = [
   { table: 'list_metrics', columns: ['list_id', 'metric_id'] },
   { table: 'metric_chains', columns: ['metric_id'] },
   { table: 'event_tags', columns: ['event_id', 'tag_id'] },
-  { table: 'goal_tags', columns: ['goal_id', 'tag_id'] },
   { table: 'user_settings', columns: ['user_id', 'key'] },
   { table: 'device_settings', columns: ['key'] },
 ];
@@ -113,6 +116,7 @@ export function checkRows(rows: ReadonlyMap<TableName, readonly Row[]>): Problem
 
   checkValues(rows, byId, add);
   checkMetrics(rows, problems);
+  checkYearGoals(rows, problems, add);
   checkCategories(rows, add);
   checkLists(rows, add);
   checkMetricRows(rows, add);
@@ -206,12 +210,18 @@ function checkMetricRows(rows: ReadonlyMap<TableName, readonly Row[]>, add: Add)
   }
 }
 
-/** Rows of one table grouped by their metric. */
-function byMetric<T>(rows: readonly Row[]): Map<string, T[]> {
+/** Rows of one table grouped by what one of their columns names. */
+function grouped<T>(rows: readonly Row[], column: string): Map<string, T[]> {
   const out = new Map<string, T[]>();
-  for (const r of rows) out.set(String(r.metric_id), [...(out.get(String(r.metric_id)) ?? []), r as T]);
+  for (const r of rows) {
+    const list = out.get(String(r[column]));
+    if (list) list.push(r as T);
+    else out.set(String(r[column]), [r as T]);
+  }
   return out;
 }
+/** Rows of one table grouped by their metric. */
+const byMetric = <T>(rows: readonly Row[]) => grouped<T>(rows, 'metric_id');
 
 /**
  * Values (ADR 0015): a live value holds a level and no number when its version is a levels one, and a number and no
@@ -263,4 +273,24 @@ function checkMetrics(rows: ReadonlyMap<TableName, readonly Row[]>, problems: Pr
   const limit = limitIssue(metrics);
   if (limit) issues.push(limit);
   for (const i of issues) problems.push({ table: i.table, id: i.id, problem: `${i.field}: ${i.reason}` });
+}
+
+/**
+ * Each live year goal with its entries and items, by its one validator (goals/validate.ts). Only the event of a goal
+ * reached remembers the day the app gave it.
+ */
+function checkYearGoals(rows: ReadonlyMap<TableName, readonly Row[]>, problems: Problem[], add: Add) {
+  const entries = grouped<GoalEntryRow>(rows.get('goal_entries')!, 'goal_id');
+  const items = grouped<GoalItemRow>(rows.get('goal_items')!, 'goal_id');
+  for (const goal of rows.get('year_goals')! as unknown as YearGoalRow[]) {
+    if (goal.deleted_at) continue;
+    const def = { goal, entries: entries.get(goal.id) ?? [], items: items.get(goal.id) ?? [] };
+    for (const i of validateYearGoal(def))
+      problems.push({ table: i.table, id: i.id, problem: `${i.field}: ${i.reason}` });
+    if (goal.on_timeline !== 0 && goal.on_timeline !== 1)
+      problems.push({ table: 'year_goals', id: goal.id, problem: 'on_timeline is 1 or 0' });
+  }
+  for (const e of rows.get('events')!)
+    if (e.goal_day !== null && e.kind !== 'goal_reached')
+      add('events', e, "goal_day is set on an event that isn't a goal's");
 }

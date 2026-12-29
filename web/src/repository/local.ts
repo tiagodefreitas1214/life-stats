@@ -1,4 +1,4 @@
-// The Repository on the page's own SQLite database (ADR 0012), in the data model of schema version 4 (ADR 0013,
+// The Repository on the page's own SQLite database (ADR 0012), in the data model of schema version 5 (ADR 0013,
 // 0015, 0018, 0021).
 // It never knows which driver it has. Its rules are the fake's (rules.ts), held to by contract.test.ts.
 //

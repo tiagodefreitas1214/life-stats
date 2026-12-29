@@ -82,6 +82,7 @@ before a merge. Every suite and the tools on this PC: `docs/dev-setup.md`.
 | `web/src/repository` | The only way to the data (ADR 0002) | `web/src/repository/CLAUDE.md` |
 | `web/src/model`, `db`, `backup`, `demo` | The rows, the drivers, export and import, the made-up log | `web/src/model/CLAUDE.md` |
 | `web/src/metrics` | What a metric means: readings, goals, streaks, the ring | `web/src/metrics/CLAUDE.md` |
+| `web/src/goals` | What a year goal means: progress, reached, the pace | `web/src/goals/CLAUDE.md` |
 | `web/src/log`, `missing` | The Log and the days to fill in | `web/src/log/CLAUDE.md` |
 | `web/src/editor`, `templates` | Making, editing, pausing and deleting a metric | `web/src/editor/CLAUDE.md` |
 | `web/src/stats`, `records` | Stats, its cards and their records | `web/src/stats/CLAUDE.md` |
@@ -108,7 +109,7 @@ characters, and each guide to 8,000.
 | What the app does for the user, the config, how the numbers work | `README.md` |
 | The tools on this PC and every suite | `docs/dev-setup.md` |
 | A decision and why | `docs/adr/`, its index in `docs/adr/README.md` |
-| How a screen looks and behaves | its file in `docs/specs/design/`; what every screen shares, `docs/specs/design.md`; how the creator works, `docs/specs/metric-creator.md` |
+| How a screen looks and behaves | its file in `docs/specs/design/`; what every screen shares, `docs/specs/design.md`; how the creator works, `docs/specs/metric-creator.md`; how the year goals work, `docs/specs/year-goals.md` |
 | A number the app chooses for everyone | `docs/specs/app-numbers.md` |
 | A rule, a trap or a reason of a folder's code | that folder's `CLAUDE.md` |
 | What one file does | its first comment, never a guide |

@@ -1,4 +1,4 @@
--- The Life Stats data model, schema version 4 (ADR 0021, which extends 0018, 0015, 0013 and 0011): the tables of every
+-- The Life Stats data model, schema version 5 (ADR 0026, which extends 0021, 0018, 0015, 0013 and 0011): the tables of every
 -- device's SQLite database (ADR 0012). Until 0.7.0 it may change freely: the demo is rebuilt, nothing is migrated.
 --
 -- PowerSync's client rules hold from day one (ADR 0012), so Phase 10 syncs these same tables:
@@ -346,7 +346,10 @@ CREATE TABLE events (
   text        TEXT NOT NULL DEFAULT '',
   metric_id   TEXT,                          -- for 'relapse', 'milestone', 'metric_change'
   goal_id     TEXT,                          -- for 'goal_reached': id = derivedId('goal_reached', goal_id), once;
-                                             -- it carries the goal's tags
+                                             -- it carries the goal's tag
+  goal_day    TEXT,                          -- for 'goal_reached': the day the app last gave it, the one the goal was
+                                             -- reached on. While `day` is the same, it follows the goal; else the
+                                             -- user moved it, and it stays
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
@@ -379,36 +382,51 @@ CREATE TABLE event_tags (
 );
 CREATE INDEX event_tags_event ON event_tags (event_id);
 
--- A goal for one year, January to December, with no other deadline. Not linked to metrics.
+-- Something to reach by a day the user chooses, or with no last day ("Year goals", ADR 0026). Not linked to metrics.
+-- How far it is, and whether and when it was reached, is worked out from its entries and items (web/src/goals/) and
+-- never stored; only what the user alone knows is: done_on and abandoned_on. A time is a whole number of its smallest
+-- unit: seconds for 'ms', minutes for 'hm'.
 CREATE TABLE year_goals (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
-  year        INTEGER NOT NULL,
-  kind        TEXT NOT NULL,                 -- 'reach' (a number), 'checklist', 'once' (done once) or 'limit' (stay under)
-  title       TEXT NOT NULL,
-  note        TEXT NOT NULL DEFAULT '',
-  position    REAL NOT NULL,
-  target      REAL,                          -- 'reach' and 'limit'
+  kind        TEXT NOT NULL,                 -- 'sum', 'value', 'average', 'checklist' or 'once' (done or not)
+  name        TEXT NOT NULL,
+  why         TEXT NOT NULL DEFAULT '',      -- why the user wants it
+  tag_id      TEXT,                          -- one tag, or none
+  icon        TEXT,                          -- an icon's name (web/src/icons/icons.ts)
+  color       TEXT,                          -- a colour's name (web/src/colors.ts)
+  first_day   TEXT NOT NULL,                 -- the term, both days included
+  last_day    TEXT,                          -- null: until it is reached
+  target      REAL,                          -- the number to reach; 'checklist': how many items, null: every one
+  direction   TEXT,                          -- 'value' and 'average': which way is good, 'up' or 'down'
+  counts      TEXT,                          -- 'value': 'end' (the last value, when the term ends) or 'any' (any value)
+  start_value REAL,                          -- 'value': where it starts from; optional with 'any'
   unit        TEXT,
-  direction   TEXT,                          -- 'reach': 'up' (read 30 books) or 'down' (weigh 70 kg)
-  measure     TEXT,                          -- how entries make progress: 'sum', 'latest' or 'best'
-  start_value REAL,                          -- where a 'reach' goal started (82 kg)
-  state       TEXT NOT NULL DEFAULT 'open',  -- 'open', 'reached', 'not_reached' or 'dropped'
-  closed_on   TEXT,                          -- day it was reached, missed or dropped
-  archived_at TEXT,
+  decimals    INTEGER,                       -- 'sum', 'value' and 'average': 0 to 3; a time has 0
+  time_format TEXT,                          -- 'ms' (24:30, in seconds), 'hm' (1:45, in minutes), or null: a number
+  reminders   TEXT NOT NULL DEFAULT 'none',  -- 'none', 'half', 'thirds' or 'quarters' of the term
+  reminders_from TEXT,                       -- day the reminders are spread from, when the last day changed; null: the
+                                             -- first day
+  checked_on  TEXT NOT NULL,                 -- day it was last checked (opened while it was waiting); starts as the
+                                             -- day it was made, so reminders from before it are never shown
+  on_timeline INTEGER NOT NULL DEFAULT 1,    -- 1: reaching it makes its event on the timeline
+  done_on     TEXT,                          -- 'once': the day of "I did it"
+  done_words  TEXT,                          -- 'once': what the user wrote then; its event's words
+  abandoned_on TEXT,                         -- day it was abandoned; null again when it is taken up
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
 );
-CREATE INDEX year_goals_year ON year_goals (year);
 
--- An update to a year goal, any time: an amount (a 'sum'), a reading ('latest', 'best'), or a note.
+-- What was done for a goal ('sum', 'value', 'average'), on the day it was done and not the day it was written: what
+-- was added, the value of that day, or a result. Each +1 is a row of its own with a random id, so two offline devices
+-- never lose one.
 CREATE TABLE goal_entries (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   goal_id     TEXT NOT NULL,
-  day         TEXT NOT NULL,
-  amount      REAL,
+  day         TEXT NOT NULL,                 -- within the goal's term
+  amount      REAL NOT NULL,
   note        TEXT NOT NULL DEFAULT '',
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
@@ -421,26 +439,30 @@ CREATE TABLE goal_items (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   goal_id     TEXT NOT NULL,
-  title       TEXT NOT NULL,
+  name        TEXT NOT NULL,
   position    REAL NOT NULL,
   done_on     TEXT,                          -- day; null: not done yet
+  note        TEXT NOT NULL DEFAULT '',
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
 );
 CREATE INDEX goal_items_goal ON goal_items (goal_id);
 
--- A tag on a year goal. id = derivedId('goal_tag', goal_id, tag_id).
-CREATE TABLE goal_tags (
+-- A goal's own History, as metric_changes is a metric's (ADR 0016), and simpler: a goal has no versions. What was done
+-- (entries, ticks, "I did it") is not in it.
+CREATE TABLE goal_changes (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   goal_id     TEXT NOT NULL,
-  tag_id      TEXT NOT NULL,
-  created_at  TEXT NOT NULL,
-  updated_at  TEXT NOT NULL,
-  deleted_at  TEXT
+  device_id   TEXT NOT NULL,                 -- database_info.device_id of the device that made it
+  field       TEXT NOT NULL,                 -- what was done: 'create', 'edit', 'undo', 'abandon', …
+  before      TEXT,                          -- JSON
+  after       TEXT,                          -- JSON
+  created_at  TEXT NOT NULL,                 -- when it was made
+  updated_at  TEXT NOT NULL
 );
-CREATE INDEX goal_tags_goal ON goal_tags (goal_id);
+CREATE INDEX goal_changes_goal ON goal_changes (goal_id);
 
 -- ── Settings, erasing, the database itself ────────────────────────────────────────────────────────────────────────
 

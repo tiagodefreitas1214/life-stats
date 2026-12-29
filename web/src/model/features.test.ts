@@ -229,101 +229,90 @@ describe('Phase 5: the metric lifecycle', () => {
 });
 
 describe('Year goals', () => {
-  test('each kind, with entries any time: a number to reach, a checklist, done once, a limit to stay under', async () => {
+  test('each kind, written in on the day it was done: a sum, a value, an average, a checklist, done once', async () => {
     const r = m.rows;
-    const books = r.yearGoal(2026, 'reach', 'Read 30 books', {
-      target: 30,
-      unit: 'books',
-      direction: 'up',
-      measure: 'sum',
-    });
-    const weight = r.yearGoal(2026, 'reach', 'Weigh 75 kg', {
+    const [first, last_day] = ['2026-01-01', '2026-12-31'];
+    const books = r.yearGoal('sum', 'Read 30 books', first, { last_day, target: 30, unit: 'books' });
+    const weight = r.yearGoal('value', 'Weigh 75 kg', first, {
+      last_day,
       target: 75,
       unit: 'kg',
       direction: 'down',
-      measure: 'latest',
+      counts: 'end',
       start_value: 82,
     });
-    const run = r.yearGoal(2026, 'reach', 'Run 10 km under 50 min', {
-      target: 50,
-      unit: 'min',
+    const run = r.yearGoal('value', 'Run 10 km under 50:00', first, {
+      target: 3000,
+      time_format: 'ms',
       direction: 'down',
-      measure: 'best',
+      counts: 'any',
     });
-    const trips = r.yearGoal(2026, 'checklist', 'Three countries');
-    const book = r.yearGoal(2026, 'once', 'Publish the book');
-    const spend = r.yearGoal(2026, 'limit', 'Under 300 € on clothes', { target: 300, unit: '€', measure: 'sum' });
+    const course = r.yearGoal('average', 'Finish the course with 8', first, { last_day, target: 8, direction: 'up' });
+    const trips = r.yearGoal('checklist', 'Three countries', first);
+    const book = r.yearGoal('once', 'Publish the book', first);
     await m.write(
-      ...[books, weight, run, trips, book, spend].map((g) => ['year_goals', g] as ['year_goals', typeof g]),
+      ...[books, weight, run, course, trips, book].map((g) => ['year_goals', g] as ['year_goals', typeof g]),
       ['goal_entries', r.goalEntry(books.id, '2026-02-01', 2)],
       ['goal_entries', r.goalEntry(books.id, '2026-03-01', 3)],
       ['goal_entries', r.goalEntry(weight.id, '2026-02-01', 80)],
       ['goal_entries', r.goalEntry(weight.id, '2026-03-01', 79)],
-      ['goal_entries', r.goalEntry(run.id, '2026-04-01', 52)],
-      ['goal_entries', r.goalEntry(run.id, '2026-05-01', 49)],
+      ['goal_entries', r.goalEntry(run.id, '2026-04-01', 3120)],
+      ['goal_entries', r.goalEntry(run.id, '2026-05-01', 2940)],
+      ['goal_entries', r.goalEntry(course.id, '2026-02-10', 7)],
       ['goal_items', r.goalItem(trips.id, 'Spain', 0, { done_on: '2026-04-10' })],
       ['goal_items', r.goalItem(trips.id, 'Japan', 1)],
-      ['goal_entries', r.goalEntry(book.id, '2026-09-01', null, { note: 'Sent to the printer' })],
-      ['goal_entries', r.goalEntry(spend.id, '2026-03-01', 120)],
     );
     await m.run({
-      sql: "UPDATE year_goals SET state = 'reached', closed_on = '2026-09-01' WHERE id = ?",
+      sql: "UPDATE year_goals SET done_on = '2026-09-01', done_words = 'My book is out' WHERE id = ?",
       params: [book.id],
     });
     const progress = await m.db.query(
-      `SELECT g.title, SUM(e.amount) AS total, MIN(e.amount) AS best FROM year_goals g
-       LEFT JOIN goal_entries e ON e.goal_id = g.id AND e.deleted_at IS NULL GROUP BY g.id ORDER BY g.title`,
+      `SELECT g.name, SUM(e.amount) AS total, MIN(e.amount) AS best FROM year_goals g
+       JOIN goal_entries e ON e.goal_id = g.id AND e.deleted_at IS NULL GROUP BY g.id ORDER BY g.name`,
     );
-    expect(progress).toEqual(
-      expect.arrayContaining([
-        { title: 'Read 30 books', total: 5, best: 2 },
-        { title: 'Run 10 km under 50 min', total: 101, best: 49 },
-        { title: 'Under 300 € on clothes', total: 120, best: 120 },
-      ]),
-    );
-    expect(await m.db.query('SELECT title, done_on FROM goal_items ORDER BY position')).toEqual([
-      { title: 'Spain', done_on: '2026-04-10' },
-      { title: 'Japan', done_on: null },
+    expect(progress).toEqual([
+      { name: 'Finish the course with 8', total: 7, best: 7 },
+      { name: 'Read 30 books', total: 5, best: 2 },
+      { name: 'Run 10 km under 50:00', total: 6060, best: 2940 },
+      { name: 'Weigh 75 kg', total: 159, best: 79 },
+    ]);
+    expect(await m.db.query('SELECT name, done_on FROM goal_items ORDER BY position')).toEqual([
+      { name: 'Spain', done_on: '2026-04-10' },
+      { name: 'Japan', done_on: null },
     ]);
   });
 
-  test('tags are shared by the timeline and year goals', async () => {
+  test('tags are shared by the timeline and year goals: an event has several, a goal one or none', async () => {
     const travel = m.rows.tag({ name: 'Travel' });
-    const goal = m.rows.yearGoal(2026, 'checklist', 'Three countries');
+    const goal = m.rows.yearGoal('once', 'See the sea', '2026-01-01', { tag_id: travel.id });
     const event = m.rows.event('2026-04-10', { title: 'Madrid' });
     await m.write(
       ['tags', travel],
       ['year_goals', goal],
       ['events', event],
       ['event_tags', m.rows.eventTag(event.id, travel.id)],
-      ['goal_tags', m.rows.goalTag(goal.id, travel.id)],
     );
     const tagged = await m.db.query(
-      `SELECT 'event' AS what FROM event_tags WHERE tag_id = ? UNION ALL SELECT 'goal' FROM goal_tags WHERE tag_id = ?`,
+      `SELECT 'event' AS what FROM event_tags WHERE tag_id = ? UNION ALL SELECT 'goal' FROM year_goals WHERE tag_id = ?`,
       [travel.id, travel.id],
     );
     expect(tagged).toEqual([{ what: 'event' }, { what: 'goal' }]);
   });
 
-  test("reaching a goal makes one timeline event with the goal's tags, even from two devices", async () => {
+  test("reaching a goal makes one timeline event with the goal's tag, even from two devices", async () => {
     const health = m.rows.tag({ key: 'health', position: 0 });
-    const goal = m.rows.yearGoal(2026, 'once', 'Run a marathon');
+    const goal = m.rows.yearGoal('once', 'Run a marathon', '2026-01-01', { tag_id: health.id });
     // Both devices mark it reached offline: the event and its tags have ids derived from the goal, so they meet.
     const reached = (rows: typeof m.rows) => {
-      const event = rows.event('2026-10-12', { kind: 'goal_reached', goal_id: goal.id, title: goal.title });
+      const day = '2026-10-12';
+      const event = rows.event(day, { kind: 'goal_reached', goal_id: goal.id, title: goal.name, goal_day: day });
       return { event, tag: rows.eventTag(event.id, health.id) };
     };
     const here = reached(m.rows);
     const there = reached(makeRows(m.info.profile_id, '2026-10-12T19:00:00.000Z'));
     expect(there.event.id).toBe(here.event.id);
     expect(there.tag.id).toBe(here.tag.id);
-    await m.write(
-      ['tags', health],
-      ['year_goals', goal],
-      ['goal_tags', m.rows.goalTag(goal.id, health.id)],
-      ['events', here.event],
-      ['event_tags', here.tag],
-    );
+    await m.write(['tags', health], ['year_goals', goal], ['events', here.event], ['event_tags', here.tag]);
     const events = await m.db.query(
       `SELECT e.kind, e.goal_id, t.key FROM events e JOIN event_tags et ON et.event_id = e.id JOIN tags t ON t.id = et.tag_id`,
     );
@@ -340,11 +329,20 @@ describe('Year goals', () => {
     }
   });
 
-  test('year goals are not linked to metrics, and run January to December', async () => {
+  test('a goal has a term of its own, is not linked to metrics, and stores no state: it is worked out', async () => {
     const goals = await m.db.query<{ name: string }>('PRAGMA table_info(year_goals)');
-    expect(goals.map((c) => c.name)).not.toContain('metric_id');
-    expect(goals.map((c) => c.name)).toContain('year');
-    expect(goals.map((c) => c.name)).not.toContain('deadline');
+    const names = goals.map((c) => c.name);
+    expect(names).toEqual(expect.arrayContaining(['first_day', 'last_day', 'done_on', 'abandoned_on']));
+    for (const gone of ['metric_id', 'year', 'state', 'archived_at', 'progress']) expect(names).not.toContain(gone);
+  });
+
+  test('a goal has a History of its own, with the device that made each change', async () => {
+    const goal = m.rows.yearGoal('once', 'Run a marathon', '2026-01-01');
+    const change = m.rows.goalChange(goal.id, m.info.device_id, 'edit', { before: '{}', after: '{}' });
+    await m.write(['year_goals', goal], ['goal_changes', change]);
+    expect(await m.db.query('SELECT goal_id, device_id, field FROM goal_changes')).toEqual([
+      { goal_id: goal.id, device_id: m.info.device_id, field: 'edit' },
+    ]);
   });
 });
 
@@ -379,7 +377,7 @@ describe('Phase 6: quitting', () => {
 
 describe('Sync, later', () => {
   test('every synced row carries the profile id, from the first write', async () => {
-    const goal = m.rows.yearGoal(2026, 'once', 'X');
+    const goal = m.rows.yearGoal('once', 'X', '2026-01-01');
     await m.write(['year_goals', goal], ['user_settings', m.rows.userSetting('language', 'es')]);
     for (const table of ['metrics', 'metric_versions', 'year_goals', 'user_settings']) {
       const users = await m.db.query<{ user_id: string }>(`SELECT DISTINCT user_id FROM ${table}`);
