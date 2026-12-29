@@ -38,3 +38,7 @@
 - **Between them its 23 metrics show every kind of goal, of "which days" and of a day with nothing logged.** Halfway, Energy's range goes
   from 0–5 to 0–10 and Water's goal goes up; Water is on a bar; a few days were filled in later (no `logged_days` row). The tests lean on
   this: a new kind of anything gets its metric here.
+- **Its 14 year goals** (`goals.ts`) do the same for every kind, group and pace, with one that waits to be checked, one with no last day,
+  one of three years and one that starts later. Their days are counted back from the demo's today, so `goals.test.ts` holds that on
+  any day it is made. They are written through the planners, day by day, with their History and the events of the reached ones. One
+  made before the demo's first day is left out.

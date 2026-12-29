@@ -101,7 +101,7 @@ import type {
   YearGoalStep,
 } from './types';
 import { planPause, planResume, planUndoPause, type PausePlan } from './pauses';
-import type { AnyWrite } from './writes';
+import { applyTo, type AnyWrite } from './writes';
 import { yearGoalHistoryOf } from './yearGoalHistory';
 import { goalIn, planCreateYearGoal, yearGoalOf, yearGoalsOf, type YearGoalWorld } from './yearGoals';
 import { planRepeatYearGoal } from './yearGoalEnds';
@@ -843,13 +843,7 @@ export class MemoryRepository implements Repository {
 
   /** A plan's rows written, whichever plan it is: new rows added, changed ones changed in place. */
   private apply(writes: readonly AnyWrite[]) {
-    const tables = this.tables();
-    for (const w of structuredClone(writes)) {
-      const list = tables[w.table];
-      if (!list) throw new Error('the fake holds no table ' + w.table);
-      if ('insert' in w) list.push(w.insert as { id: string });
-      else Object.assign(list.find((r) => r.id === w.id) ?? {}, w.set);
-    }
+    applyTo(this.tables(), writes);
   }
 
   /** Every row it holds, by table, for checkRows. */

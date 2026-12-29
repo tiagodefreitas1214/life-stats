@@ -10,6 +10,7 @@ import { LocalRepository } from '../repository/local';
 import { SETTING_OPTIONS } from '../settings/options';
 import { fakeToday } from '../testing/clock';
 import { demoStatements, fillDemo, type DemoOptions } from '.';
+import { GOALS } from './goals';
 import { EVENTS, METRICS, type DemoMetric } from './metrics';
 
 const TODAY = '2026-12-15';
@@ -82,10 +83,18 @@ test('its metrics, categories, tags and events, as the page reads them', async (
   expect(defs.settings.eventMarkersOn).toEqual([defs.categories[3]?.id]);
   expect(defs.settings).not.toHaveProperty('dayStartsAtHour'); // 4:00 for everyone, unless stored (ADR 0021)
   expect(defs.settings).not.toHaveProperty('startDate'); // the first day is each metric's own (ADR 0015)
-  // Only the tags its events use have a row.
-  const used = BUILT_IN_TAGS.filter((key) => EVENTS.some(([, , , tags]) => tags.includes(key)));
+  // Only the tags its events and its goals use have a row.
+  const used = BUILT_IN_TAGS.filter(
+    (key) => EVENTS.some(([, , , tags]) => tags.includes(key)) || GOALS.some((g) => g.tag === key),
+  );
   expect(defs.tags.map((t) => t.key)).toEqual(used);
-  const events = await repo.listEvents();
+  const all = await repo.listEvents();
+  const events = all.filter((e) => e.kind === 'note');
+  expect(all.filter((e) => e.goal).map((e) => [e.title, e.tags])).toEqual([
+    ['Finish the photography course with 7', ['art']],
+    ['Cook 5 new dishes', ['food']],
+    ['I ran my first half marathon', ['sport']],
+  ]);
   expect(events.map((e) => [e.title, e.tags])).toEqual(
     EVENTS.map(([, title, , tags]) => [title, tags.slice().sort((a, b) => order(a) - order(b))]),
   );

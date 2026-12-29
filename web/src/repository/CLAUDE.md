@@ -10,7 +10,8 @@ plan one kind of change as rows to write (`writes.ts`), with no I/O, and say how
   `undo.ts` for a metric, `lifecycle.ts`, `pauses.ts`, `categories.ts`, `lists.ts`, `events.ts`, `tags.ts`, `yearGoals.ts`. A new
   method goes in both, on one plan, in a test that both pass on `testing/repositories.ts`, and in `failEachStatement` of
   `local.test.ts`. `combinations.test.ts` then
-  runs the steps together, and 120 of them in a seeded random order.
+  runs the steps together, and 120 of them in a seeded random order; `yearGoalCombinations.test.ts` does it with the goals, on both
+  at once.
 - **Each save is one transaction**, its History entry included. Nothing is removed for good but by `eraseDue`.
 - **A logged value never changes** when a metric does. It keeps its version, its level and its number (ADR 0015).
 - **What may be saved is decided here**, in `rules.ts` and `metrics/validate.ts`, with a value's own checks in
