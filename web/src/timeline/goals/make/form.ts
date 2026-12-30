@@ -9,6 +9,7 @@ import { fittingIcon } from '../../../icons/icons';
 import type { Problems } from '../../../editor/fields';
 import type { Step } from '../../../editor/steps';
 import { issueText } from '../../../editor/say';
+import { lastValue } from '../../../goals/box';
 import { MAKING } from '../../../goals/numbers';
 import { MAX_DECIMALS, type Issue } from '../../../metrics/validate';
 import { newId } from '../../../model/ids';
@@ -132,6 +133,21 @@ export function formOf({ goal, items, tag }: YearGoal): GoalForm {
   };
 }
 
+/**
+ * The form of a goal to do again (repository/yearGoalEnds.ts, `draftAgain`): as it was, from today, with its last day still to
+ * choose if it had one, and a value from the last one written.
+ */
+export function formAgain(goal: YearGoal): GoalForm {
+  const form = formOf(goal);
+  const value = goal.goal.kind === 'value' ? lastValue(goal) : null;
+  return {
+    ...form,
+    first: null,
+    last: form.last === null ? null : '',
+    value: value === null ? form.value : { ...form.value, start: amountTyped(goal.goal, value) },
+  };
+}
+
 // ------------------------------------------------------------ changes that bring others
 
 const ideaName = (idea: IdeaKey) => t('goalMaker.idea.' + idea);
@@ -242,8 +258,8 @@ const STEP_OF: Record<string, Step> = {
 /** The step a field is on: how it is measured has all the rest. */
 export const stepOf = (field: string): Step => STEP_OF[field] ?? 2;
 
-/** `was`: the goal that is being changed; none for a new one. */
-export function madeOf(form: GoalForm, today: Day, was: YearGoal | null = null): MadeGoal {
+/** `was`: the goal that is being changed, or done `again`, which makes another one like it; none for a new one. */
+export function madeOf(form: GoalForm, today: Day, was: YearGoal | null = null, { again = false } = {}): MadeGoal {
   const problems = new Map<string, string[]>();
   const wrong = (field: string, text: string) => {
     if (!problems.has(field)) problems.set(field, [text]);
@@ -252,14 +268,15 @@ export function madeOf(form: GoalForm, today: Day, was: YearGoal | null = null):
   if (was) Object.assign(draft.goal, kept(was.goal));
   let goal: YearGoal | null = null;
   try {
-    const world = worldOf(today, was);
-    const { next } = was ? planEditYearGoal(was.goal.id, draft, world) : planCreateYearGoal(draft, world);
-    goal = { goal: next.goal, entries: was?.entries ?? [], items: live(next.items), tag: tagOf(form) };
+    const changed = again ? null : was;
+    const world = worldOf(today, changed);
+    const { next } = changed ? planEditYearGoal(changed.goal.id, draft, world) : planCreateYearGoal(draft, world);
+    goal = { goal: next.goal, entries: changed?.entries ?? [], items: live(next.items), tag: tagOf(form) };
   } catch (e) {
     if (!(e instanceof YearGoalRefused)) throw e;
     // A new number past where the goal starts is wrong itself, not the start nobody touched.
     const isTarget = (issue: Issue) =>
-      issue.code === 'issue.yearGoalStartPast' && draft.goal.start_value === was?.goal.start_value;
+      !again && issue.code === 'issue.yearGoalStartPast' && draft.goal.start_value === was?.goal.start_value;
     // What the form itself found says it better, and comes first.
     for (const issue of e.issues) wrong(isTarget(issue) ? 'target' : fieldOf(issue, form), issueText(issue));
   }
@@ -268,7 +285,7 @@ export function madeOf(form: GoalForm, today: Day, was: YearGoal | null = null):
 }
 
 /** A log with no other goal than `was`, for the planner that saves them to check one. */
-const worldOf = (today: Day, was: YearGoalDef | null): YearGoalWorld => ({
+export const worldOf = (today: Day, was: YearGoalDef | null): YearGoalWorld => ({
   goals: was ? [was.goal] : [],
   entries: was?.entries ?? [],
   items: was?.items ?? [],

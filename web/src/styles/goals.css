@@ -568,6 +568,19 @@ button.goal-grouphead:focus-visible {
   gap: 12px;
   padding: 16px 0;
 }
+/* Out of time, what most would do next goes under the words, on a line of its own. */
+.goal-rows .goal-row:has(> .goal-nexts) {
+  flex-wrap: wrap;
+}
+.goal-nexts {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: calc(44px * var(--text-scale) + 12px);
+}
 .goal-rows .goal-row + .goal-row {
   border-top: var(--row-line);
 }

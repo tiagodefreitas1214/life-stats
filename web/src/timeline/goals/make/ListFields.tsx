@@ -21,7 +21,6 @@ interface ListProps extends FieldsProps {
 
 export function ListFields({ form, change, problems, done, fixed = false, hint }: ListProps) {
   const { items, only } = form;
-  const count = items.filter((i) => i.name.trim()).length;
   /** The item that takes the focus once it is drawn: a new one, or the one next to what was taken out. */
   const next = useRef<string | null>(null);
   useEffect(() => {
@@ -115,25 +114,35 @@ export function ListFields({ form, change, problems, done, fixed = false, hint }
               { value: 'some', text: t('goalMaker.askedSome') },
             ]}
           />
-          {only === null ? null : (
-            <div className="ed-field">
-              <div className="cr-line">
-                <TextBox
-                  field="only"
-                  label={t('goalMaker.howMany')}
-                  value={only}
-                  onChange={(typed) => change({ only: typed })}
-                  problems={problems}
-                  number
-                />
-                <span>{t('goalMaker.ofItems', { count })}</span>
-              </div>
-              <FieldProblems field="only" problems={problems} />
-            </div>
-          )}
+          {only === null ? null : <HowMany {...{ form, change, problems }} />}
         </div>
       )}
       <p className="hint">{hint}</p>
     </>
+  );
+}
+
+/** Of a list that asks for only some of its items: how many. `isShown`: what it is, over it too. */
+export function HowMany({ form, change, problems, isShown }: FieldsProps & { isShown?: boolean }) {
+  return (
+    <div className="ed-field">
+      {isShown ? (
+        <label className="ed-label" htmlFor={inputId('only')}>
+          {t('goalMaker.asked')}
+        </label>
+      ) : null}
+      <div className="cr-line">
+        <TextBox
+          field="only"
+          label={isShown ? undefined : t('goalMaker.howMany')}
+          value={form.only ?? ''}
+          onChange={(typed) => change({ only: typed })}
+          problems={problems}
+          number
+        />
+        <span>{t('goalMaker.ofItems', { count: form.items.filter((i) => i.name.trim()).length })}</span>
+      </div>
+      <FieldProblems field="only" problems={problems} />
+    </div>
   );
 }

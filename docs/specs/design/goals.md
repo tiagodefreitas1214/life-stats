@@ -210,14 +210,17 @@ One sheet for events and goals, “The same ones for your events and your goals�
 - **Edit** is one card, as a metric's: Name, Number, Dates, Reminders, Tag, icon and colour, Why and Timeline, each with what it holds now, and each opening only that part. A checklist has its items in place of the number. A last line says how it is measured, and that it doesn't change.
   “Number” says the least it can be: “12 books · 7 so far, 8 at least”. One “Save” at the end. What is refused says why at its field.
   A reached goal keeps its number and its days: their lines don't open, and one line says so. In a number's part only its unit and decimals can still change. In its items, one that is done has a green check in the place of ✕. The name of the goal is read whole in the title, on two lines when it needs them.
-- **Nothing is only behind a “⋯”:** under the lines of the card, History and Abandon, or Delete for a reached goal, as buttons. A goal, open, has Edit beside its “⋯”; an abandoned one, Take it up again and Delete. Edit and History close the open goal first, and what is done at once leaves it open.
+- **Nothing is only behind a “⋯”:** a goal, open, has Edit beside it; out of time also Give it more time, and reached also Do it again; an abandoned one, Take it up again and Delete. Under the lines of the card that edits stands the rest of the menu, as buttons. Whatever opens closes the open goal first, and what is done at once leaves it open.
 - **After Save,** the goal comes into view with the focus on it, and every goal is shown again if the search or the tags would hide it. Closing the card with something changed asks first; so does going on to the History, Abandon or Delete.
 - **History** is a metric's sheet: each change with its day, before and after in words, and Undo, which says first what it will do, or why it can't be. What was written in the goal isn't there, and a line says so.
 - **Abandon** and **Take it up again** are done at once, with Undo and the focus on it. One taken up when its term is over says how it is now: “Its last day is over”, or “and it is reached”.
-- **Out of time,** each line says how far it got, without a party and without a reproach: “Got to 8 of 10 · ended on 30 June”, with “Give it more time” and “Do it again”. One of yes or no asks: “Ended on 30 June. Did you do it?”, with “Yes, I did” and “Give it more time”.
-- **More time** is a small sheet: the new last day, “One more month”, “3 more months”, “End of the year”, and what is kept: “you keep the 8”.
-- **Do it again** opens the Date step alone, with the number, and the start of a value when it needs one.
-- **Delete** asks one question, without typing the name, and says that it can be restored for 7 days and that its event stays. Deleted goals are in Settings, on the screen of the deleted ones, with Restore and the day they are erased.
+- **Out of time,** each line says how far it got, without a party and without a reproach: “Got to 8 of 10 · ended on 30 June”, with “Give it more time” and “Do it again”. One of yes or no asks: “Ended on 30 June. Did you do it?”, with “Yes, I did” and “Give it more time”. “Yes, I did” opens the goal with its box, to say the day and the words of its event.
+- **More time** is a small sheet: the new last day, “One more month”, “3 more months”, “End of the year”, and what is kept: “you keep the 8”. The months count from today, and it starts on one more; the end of the year is the next one's once this one's is nearer than a month.
+  What is counted one by one says only its number, a sum of anything else its unit too (“you keep 2,150 €”), and a value or an average “you keep what you wrote”. The message has Undo.
+- **Do it again** opens the Date step alone, with the number, and the start of a value when it needs one. A list of which only some are asked for has how many. The last day is still to choose, and a value starts from the last one written: past the number, a line asks for another number or another start.
+  It says that it is a new goal, and that the one before stays as it is. The unit is said and not asked.
+- **See it on the Timeline** goes to its event, which takes the focus, and shows every event if the search or the tags would hide it.
+- **Delete** asks one question, without typing the name, and says that it can be restored for 7 days and that its event stays. Deleted goals are in Settings, on the screen of the deleted ones, with Restore and the day they are erased, in a card of their own after the metrics.
 
 ![The menus, and more time](goals/menus.jpg)
 
@@ -256,6 +259,7 @@ Each has its line in [`app-numbers.md`](../app-numbers.md), with the user's word
 | 3                   | The reached goals in view                                                 |
 | 10                  | The entries in view in a goal, before “See all”                           |
 | 4                   | The tags offered in the creator                                           |
+| 1 and 3 months      | The new last days offered out of time, with the end of the year           |
 | 4, once 3 differ    | The usual amounts of a sum, from everything written in it                 |
 | 1, 0.1, 1 s, 1 min  | What − and + move in the box                                              |
 | 400 ms              | How long the celebration waits after the last “+1”                        |

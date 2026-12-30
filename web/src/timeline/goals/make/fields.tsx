@@ -1,6 +1,6 @@
 // The fields of a year goal's form, which making one and the card that edits it share: its tag, a number in its unit or as a
 // time, the unit, the decimals, why it is wanted, and whether it goes to the Timeline.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { events, yearGoals } from '../../../data';
 import { Field, FieldProblems, inputId, SwitchField, TextBox } from '../../../editor/fields';
 import { Fold } from '../../../editor/Fold';
@@ -50,7 +50,7 @@ export function TagField({ form, change, onAll }: Omit<FieldsProps, 'problems'> 
 
 /** A number of the goal's: in its unit, or a time. */
 export function NumberBox(
-  p: FieldsProps & { kind: NumberKind; field: 'target' | 'start'; label: string; placeholder?: string },
+  p: FieldsProps & { kind: NumberKind; field: 'target' | 'start'; label: ReactNode; placeholder?: string },
 ) {
   const { form, change, problems, kind, field, label, placeholder } = p;
   const f = form[kind];

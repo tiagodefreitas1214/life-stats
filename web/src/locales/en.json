@@ -1265,7 +1265,13 @@
     "rowNoted": "{{day}}, {{note}}, {{n}}, change it",
     "everything": "See all · {{count}}",
     "whatIsDone": "See what’s done · {{count}}",
-    "inTime": "{{n}} in {{time}}"
+    "inTime": "{{n}} in {{time}}",
+    "keeps": {
+      "the_one": "you keep what you have",
+      "the_other": "you keep the {{n}}",
+      "amount": "you keep {{n}}",
+      "wrote": "you keep what you wrote"
+    }
   },
   "goalMaker": {
     "new": "New goal",
@@ -1433,7 +1439,10 @@
       "history": "History",
       "abandon": "Abandon",
       "take_up": "Take it up again",
-      "delete": "Delete…"
+      "delete": "Delete…",
+      "more_time": "Give it more time",
+      "again": "Do it again",
+      "see_event": "See it on the Timeline"
     },
     "part": {
       "name": "Name",
@@ -1505,7 +1514,9 @@
       "eventBack": "Its event will be on your Timeline."
     },
     "unsaved": {
-      "abandon": "Discard and abandon it"
+      "abandon": "Discard and abandon it",
+      "again": "Discard and do it again",
+      "see_event": "Discard and see it"
     },
     "did": {
       "abandon": "You have abandoned {{name}}. Everything in it stays.",
@@ -1515,7 +1526,9 @@
         "active": "You have taken up {{name}} again.",
         "out_of_time": "You have taken up {{name}} again. Its last day is over.",
         "reached": "You have taken up {{name}} again, and it is reached."
-      }
+      },
+      "more_time": "{{name}} has until {{day}}.",
+      "out_of_time": "{{name}} is out of time again."
     },
     "delete": {
       "title": "Delete this goal?",
@@ -1525,7 +1538,14 @@
     },
     "colorOfTag": "The tag’s",
     "isOnTimeline": "It is on your Timeline",
-    "showOnTimeline": "Show it on the Timeline"
+    "showOnTimeline": "Show it on the Timeline",
+    "didIt": "Yes, I did",
+    "newLast": "New last day",
+    "moreMonths_one": "One more month",
+    "moreMonths_other": "{{count}} more months",
+    "endOfThisYear": "End of the year",
+    "againHint": "A new goal like this one, with nothing done. The one before stays as it is.",
+    "againPast": "It got to {{n}}: choose another number, or where it starts now."
   },
   "tags": {
     "health": "Health",
@@ -1729,7 +1749,9 @@
       "nothing": "Nothing logged"
     },
     "deleted": {
-      "none": "Nothing is deleted. What you delete stays here for a week, and can be restored."
+      "none": "Nothing is deleted. What you delete stays here for a week, and can be restored.",
+      "goals": "Year goals",
+      "goalsHelp": "A goal comes back with all it had."
     },
     "moved": "{{name}}: {{place}} of {{count}}"
   },

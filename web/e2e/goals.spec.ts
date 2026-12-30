@@ -1,7 +1,7 @@
 // The year goals, the second side of Timeline (docs/specs/design/goals.md): the switch and the address, how many columns
 // of cards there are at each width, the groups after them, the tags and the search, writing in a goal on its card, a goal,
 // open: its address, Back, what was written in it and its whole list; making one, from its name to its card; and changing one:
-// its menu, the card that edits it, its History, and its end.
+// its menu, the card that edits it, its History, and its end: more time, doing it again, its event, and Settings' Restore.
 import type { Locator, Page } from '@playwright/test';
 import {
   answer,
@@ -554,4 +554,47 @@ test('a goal is abandoned and brought back with the keyboard, and a deleted one 
   await expect(ran).toHaveCount(0);
   await message(page).getByRole('button', { name: /^Undo/ }).click();
   await expect(ran).toBeVisible();
+});
+
+test('out of time: more time from its line, with Undo, and done again as another goal', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+  const out = page.locator('.goal-group', { has: page.getByRole('heading', { name: 'Out of time' }) });
+  await out.getByRole('button', { name: 'Give it more time: Paint every room' }).click();
+  const d = creator(page);
+  await expect(d.getByText('you keep the 3')).toBeVisible();
+  await d.getByRole('button', { name: '3 more months' }).click();
+  await d.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(d).toHaveCount(0);
+  await expect(card(page, 'Paint every room')).toBeInViewport();
+  await message(page).getByRole('button', { name: /^Undo/ }).click();
+  await expect(card(page, 'Paint every room')).toHaveCount(0);
+
+  await out.getByRole('button', { name: 'Do it again: Paint every room' }).click();
+  await d.getByRole('button', { name: 'In 6 months' }).click();
+  await d.getByRole('button', { name: 'Make goal' }).click();
+  await expect(card(page, 'Paint every room').locator('.goal-number')).toHaveText('0 of 5');
+  await expect(card(page, 'Paint every room')).toBeFocused();
+  await expect(out.getByText('Paint every room')).toBeVisible();
+});
+
+test('a reached goal, open, goes to its event; deleted, it is restored in Settings', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+  const open = await openGoal(page, 'Cook 5 new dishes');
+  await open.getByRole('button', { name: 'Options for Cook 5 new dishes' }).click();
+  await page.locator('.menu-items').getByRole('button', { name: 'See it on the Timeline' }).click();
+  await expect(page).toHaveURL(/#timeline$/);
+  const event = page.locator('article.event', { hasText: 'Cook 5 new dishes' });
+  await expect(event).toBeInViewport();
+  await expect(event.getByRole('button', { name: /^Options for/ })).toBeFocused();
+
+  await side(page, 'Goals').check();
+  await pick(page, 'Options for Cook 5 new dishes', 'Delete…');
+  await answer(page, 'Delete');
+  await expect(message(page)).toContainText('Deleted Cook 5 new dishes');
+  await openView(page, 'settings&screen=deleted');
+  await expect(page.getByText(/^Erased for good on/)).toBeVisible();
+  await page.getByRole('button', { name: 'Restore Cook 5 new dishes' }).click();
+  await expect(page.getByText(/^Nothing is deleted/)).toBeVisible();
+  await openView(page, 'timeline&side=goals');
+  await expect(page.locator('.goal-row', { hasText: 'Cook 5 new dishes' })).toBeVisible();
 });

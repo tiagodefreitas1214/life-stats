@@ -13,7 +13,7 @@ import { Button } from '../../parts/Button';
 import type { YearGoal } from '../../repository/types';
 import { shortDate } from '../../util';
 import { goToGoal } from './desk';
-import { GoalMenu } from './edit/GoalMenu';
+import { GoalMenu, LineButtons } from './edit/GoalMenu';
 import { GoalIcon, GoalName } from './GoalCard';
 import { endSaid } from './say';
 import { cardId } from './showCard';
@@ -40,7 +40,7 @@ const Head = ({ group, count }: { group: Exclude<Group, 'active'>; count: ReactN
 );
 
 /** A goal in a line: its icon, its name, and how it ended. */
-function GoalLine({ goal, today, day }: { goal: YearGoal; today: Day; day?: string }) {
+function GoalLine({ goal, today, day, children }: { goal: YearGoal; today: Day; day?: string; children?: ReactNode }) {
   const { id, name, icon } = goal.goal;
   const said = endSaid(goal, goalReading(goal), today);
   return (
@@ -60,6 +60,7 @@ function GoalLine({ goal, today, day }: { goal: YearGoal; today: Day; day?: stri
         </div>
         {day ? <span className="hint goal-day">{day}</span> : null}
         <GoalMenu goal={goal} />
+        {children}
       </CardBoundary>
     </li>
   );
@@ -73,7 +74,11 @@ export function OutOfTime({ goals, today }: GroupProps) {
       </div>
       <ul className="goal-rows">
         {goals.map((goal) => (
-          <GoalLine key={goal.goal.id} goal={goal} today={today} />
+          <GoalLine key={goal.goal.id} goal={goal} today={today}>
+            <div className="goal-nexts">
+              <LineButtons goal={goal} />
+            </div>
+          </GoalLine>
         ))}
       </ul>
     </section>

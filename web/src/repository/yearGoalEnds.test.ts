@@ -238,6 +238,9 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await get(books)).toEqual(reached);
       const more = await repo.repeatYearGoal(id, { ...again, last_day: null, target: 24 });
       expect([more.goal.target, more.goal.last_day, more.goal.reminders]).toEqual([24, null, 'none']);
+      const finer = await repo.repeatYearGoal(id, { ...again, target: 12.5, decimals: 1, reminders: 'half' });
+      expect([finer.goal.target, finer.goal.decimals, finer.goal.reminders]).toEqual([12.5, 1, 'half']);
+      expect(await refusal(repo.repeatYearGoal(id, { ...again, target: 12.5 }))).toHaveLength(1);
       expect(await refusal(repo.repeatYearGoal(id, { ...again, last_day: '2027-06-01' }))).toEqual([
         ['last_day', 'yearGoalLastPast'],
         ['last_day', 'yearGoalEndsFirst'],

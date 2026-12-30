@@ -190,7 +190,7 @@
 .set-row + .set-row {
   border-top: var(--row-line);
 }
-.set-row > .icon {
+.set-row > :is(.icon, .ui-icon) {
   flex: none;
   width: 20px;
   height: 20px;

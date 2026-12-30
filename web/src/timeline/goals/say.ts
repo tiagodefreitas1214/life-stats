@@ -301,6 +301,17 @@ export function endSaid(def: YearGoalDef, reading: GoalReading, today: Day): str
   return [got, goalIs, when].filter(Boolean).join(' · ');
 }
 
+/** What a goal that is given more time keeps: "you keep the 8", "you keep 2,150 €"; null with nothing done. */
+export function keepsSaid(def: YearGoalDef, { now }: GoalReading): string | null {
+  const { goal } = def;
+  if (goal.kind === 'value' || goal.kind === 'average')
+    return entriesOf(def).length ? t('yearGoals.keeps.wrote') : null;
+  if (!now) return null;
+  // Counted one by one, it goes without its unit, which would ask for "the" to agree with it in Spanish.
+  if (goal.kind === 'checklist' || isPlusOne(goal)) return counted('yearGoals.keeps.the', now, { n: grouped(now, 0) });
+  return t('yearGoals.keeps.amount', { n: amountText(goal, now) });
+}
+
 // ------------------------------------------------------------ the heading of the active ones
 
 /**

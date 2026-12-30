@@ -59,6 +59,8 @@ in `web/src/repository/yearGoals.ts`. Here is only what the user sees and presse
 
 - **What each goal offers is `goals/acts.ts`**, and what it does, `edit/acts.ts`: a new one goes in both, and its words in
   `goalEdit.act`. Whatever a menu does waits first for what was pressed on the card to be written.
+- **More time and doing it again** (`edit/MoreTime.tsx`, `edit/GoalAgain.tsx`) ask the Repository's own planners before saving, as every form of a
+  goal does. Doing it again is `madeOf` with `again`, on `formAgain`.
 - **One dialog is open for a goal at a time** (`edit/open.ts`), and the open goal closes before it. `closeGoal()` ends once the browser went
   back, so wait for it before opening anything.
 - **The card that edits is the creator's form, filled in** (`formOf` of `make/form.ts`): an opened and untouched one must change nothing,

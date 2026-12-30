@@ -20,6 +20,7 @@ import type {
   MetricVersionRow,
   Origin,
   TagRow,
+  YearGoalReminders,
   YearGoalRow,
 } from '../model/types';
 
@@ -407,6 +408,10 @@ export interface YearGoalAgain {
   target?: number | null;
   /** Where a value starts; the last one written when left out, which is refused if that is already past the number. */
   start_value?: number | null;
+  /** More decimals, for a number that needs them; as many as it had when left out. */
+  decimals?: number | null;
+  /** When it asks to be checked; as often as before when left out, and never without a last day. */
+  reminders?: YearGoalReminders;
 }
 
 /** Something to do with a year goal: what `yearGoalEffect` works out before it is saved. */

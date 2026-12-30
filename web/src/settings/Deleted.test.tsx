@@ -1,17 +1,19 @@
 // @vitest-environment jsdom
 // Settings → Deleted (step 5.9b): each deleted metric with the day it is erased for good and Restore; a deleted
 // category with its metrics under it, each with its own Restore (back in "Other"), and the category's Restore, which
-// brings back exactly those. Each said in a message with Undo.
+// brings back exactly those. Each said in a message with Undo. A year goal too, on a card of the goals.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { DEFS, setDefinitions } from '../data';
+import { DEFS, deletedYearGoals, repository, setDefinitions, setYearGoals, yearGoals } from '../data';
 import type { MemoryRepository } from '../repository/memory';
 import { closeNotice } from '../shell/notice';
 import { NoticeBar } from '../shell/NoticeBar';
 import { fakeToday } from '../testing/clock';
 import { memoryRepository, seedStore } from '../testing/fixtures';
 import { categoryId, metricId } from '../testing/local';
-import { DeletedMetrics } from './DeletedMetrics';
+import { yearGoal } from '../testing/yearGoals';
+import { Deleted } from './Deleted';
+import { deletedText } from './held';
 
 let repo: MemoryRepository;
 
@@ -31,7 +33,7 @@ const notice = () => document.querySelector('.noticebar .grow')!.textContent;
 const draw = () =>
   render(
     <>
-      <DeletedMetrics />
+      <Deleted />
       <NoticeBar />
     </>,
   );
@@ -70,4 +72,26 @@ test('a deleted category lists its metrics; one restored alone comes back in "Ot
   expect(DEFS!.categories.map((c) => c.id)).toContain(categoryId('mood'));
   expect(DEFS!.deleted.map((d) => d.def.metric.id)).toEqual([metricId('coffee')]);
   expect(DEFS!.metrics.find((d) => d.metric.id === metricId('energy'))?.metric.category_id).toBe(categoryId('mood'));
+});
+
+test('a deleted year goal is on a card of the goals; Restore brings it back, and Undo deletes it again', async () => {
+  const run = yearGoal('sum', { name: 'Run', target: 300, first_day: '2026-01-01', last_day: '2026-12-31' }, [
+    ['2026-05-01', 340],
+  ]);
+  seedStore({ yearGoals: [run] });
+  await repository().deleteYearGoal(run.goal.id);
+  setYearGoals(await repository().getYearGoals());
+  expect(deletedText()).toMatch(/^1 goal, erased on \d+ December$/);
+  draw();
+  const goals = within(screen.getByRole('region', { name: 'Year goals' }));
+  expect(goals.getByText(/^Erased for good on \d+ December$/)).toBeTruthy();
+  await act(async () => fireEvent.click(goals.getByRole('button', { name: 'Restore Run' })));
+  expect(notice()).toBe('Run is back, with all it had.');
+  expect(yearGoals().map((g) => g.goal.name)).toEqual(['Run']);
+  expect(screen.getByText(/^Nothing is deleted/)).toBeTruthy();
+  expect(deletedText()).toBe('None');
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Undo: Run as it was' })));
+  expect(deletedYearGoals().map((d) => d.goal.goal.name)).toEqual(['Run']);
+  await act(async () => void (await new Promise((resolve) => requestAnimationFrame(resolve))));
+  expect(document.activeElement!.getAttribute('aria-label')).toBe('Restore Run');
 });

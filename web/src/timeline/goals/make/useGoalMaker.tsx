@@ -33,7 +33,8 @@ export function useGoalMaker({ query, tags, showAll }: Filter): GoalMaker {
   };
 }
 
-function sayMade({ goal: { id, name } }: YearGoal) {
+/** Says that a goal was made, or done again, with Undo. */
+export function sayMade({ goal: { id, name } }: YearGoal) {
   showNotice(named('goalMaker.made', name), {
     label: t('goalMaker.undoLabel', { name }),
     run: async () => {

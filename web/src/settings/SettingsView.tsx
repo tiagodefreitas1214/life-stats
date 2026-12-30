@@ -13,7 +13,7 @@ import { OpenRow, OpenRows } from '../parts/OpenRow';
 import { useStore } from '../useStore';
 import { ArchivedMetrics } from './Archived';
 import { chooseSetting } from './choose';
-import { DeletedMetrics } from './DeletedMetrics';
+import { Deleted } from './Deleted';
 import { archivedText, deletedText, goneText, listsText, metricsText, pausedText } from './held';
 import { ListsSetting, NewList } from './ListsSetting';
 import { Metrics } from './Metrics';
@@ -83,7 +83,7 @@ export function SettingsView({ open }: { open: boolean }) {
       {both || screen === 'deleted' ? (
         <section className="set-screen" aria-label={both ? t('settings.home.deleted') : undefined}>
           {both ? <h3 className="set-group">{t('settings.home.deleted')}</h3> : null}
-          <DeletedMetrics />
+          <Deleted />
         </section>
       ) : null}
       {screen === 'export' ? (
