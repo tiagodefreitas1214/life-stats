@@ -2,6 +2,7 @@
 // be used the same way. The ids are new each time, so both are compared by name.
 import { expect, test } from 'vitest';
 import { memoryDriver } from '../db/memory';
+import { inAlphabet } from '../goals/order';
 import { memoryDemo } from './memoryDemo';
 import { openLocal } from './start';
 import type { Repository } from './types';
@@ -32,7 +33,8 @@ async function read(repo: Repository) {
   for (const { goal } of goals) names.set(goal.id, goal.name);
   return {
     defs: said(defs),
-    goals: said(goals),
+    // A checklist's items in the order it is shown in: made together, they come by their ids, which are new each time.
+    goals: said(goals.map((g) => ({ ...g, items: inAlphabet(g.items, 'en') }))),
     goalHistories: said(await Promise.all(goals.map((g) => repo.getYearGoalHistory(g.goal.id)))),
     log: said(await repo.getLog()),
     sameDay: await repo.getSameDayLogs(),
