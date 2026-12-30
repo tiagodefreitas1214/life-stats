@@ -10,7 +10,18 @@ import { addDays } from '../../metrics/calendar';
 import type { YearGoalRow } from '../../model/types';
 import { randomYearGoal, yearGoal } from '../../testing/yearGoals';
 import { amountText } from './amounts';
-import { activeSaid, aheadSaid, endSaid, footSaid, numberSaid, percentSaid, signed, stateSaid, toGoSaid } from './say';
+import {
+  activeSaid,
+  aheadSaid,
+  endSaid,
+  footSaid,
+  numberSaid,
+  percentSaid,
+  signed,
+  stateSaid,
+  takesSaid,
+  toGoSaid,
+} from './say';
 
 afterEach(() => setLanguage('en'));
 
@@ -252,6 +263,28 @@ test('how it ended, with no party and no reproach', () => {
   setLanguage('es');
   expect(end(books(8), after)).toBe('Llegó a 8 de 12 books · acabó el 31 de diciembre de 2027');
   expect(end(yearGoal('once'), after)).toBe('Acabó el 31 de diciembre de 2027. ¿La lograste?');
+});
+
+test('a number has no zeros it wasn’t written with, whatever decimals its goal admits', () => {
+  expect(number(weight([], { decimals: 3 }))).toBe('82 kg | 7 kg to go');
+  expect(number(weight([['2027-07-10', 77.6]], { decimals: 3 }))).toBe('77.6 kg | 2.6 kg to go');
+  expect(number(course([8], { decimals: 2 }))).toMatch(/^8 \|/);
+  setLanguage('es');
+  expect(number(weight([['2027-07-10', 78]], { decimals: 3 }))).toBe('78 kg | faltan 3 kg');
+});
+
+test('what one being made will take, from its first day or today, and in all when it is less than one each month', () => {
+  expect(takesSaid(books(0), '2027-01-01')).toBe('1 a month');
+  expect(takesSaid(books(0), JULY)).toBe('3 a month');
+  expect(takesSaid(books(0, { first_day: '2027-12-01' }), JULY)).toBe('3 a week');
+  expect(takesSaid(sum(3, 0, { first_day: '2027-01-01', last_day: '2027-08-31' }), '2027-01-01')).toBe('3 in 8 months');
+  expect(takesSaid(euros(0), '2027-01-01')).toBe('417 € a month');
+  // Nothing to count, or no last day to share it over.
+  expect(takesSaid(books(0, { last_day: null }), JULY)).toBeNull();
+  expect(takesSaid(yearGoal('once'), JULY)).toBeNull();
+  expect(takesSaid(yearGoal('average', { target: 8, direction: 'up' }), JULY)).toBeNull();
+  setLanguage('es');
+  expect(takesSaid(books(0), '2027-01-01')).toBe('1 al mes');
 });
 
 test('the heading counts only what is judged, far behind as behind; on a phone, how many there are', () => {

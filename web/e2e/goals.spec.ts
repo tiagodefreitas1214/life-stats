@@ -1,6 +1,6 @@
 // The year goals, the second side of Timeline (docs/specs/design/goals.md): the switch and the address, how many columns
-// of cards there are at each width, the groups after them, the tags and the search, writing in a goal on its card, and a goal,
-// open: its address, Back, what was written in it and its whole list.
+// of cards there are at each width, the groups after them, the tags and the search, writing in a goal on its card, a goal,
+// open: its address, Back, what was written in it and its whole list; and making one, from its name to its card.
 import type { Locator, Page } from '@playwright/test';
 import { answer, daysAgo, expect, loaded, openTab, openView, pressDay, question, settled, test } from './fixtures';
 
@@ -346,4 +346,126 @@ test('the whole list: a second press on the same place is on the same item, and 
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
   await expect(sheet(page).getByRole('heading', { name: 'To go 4' })).not.toBeInViewport();
+});
+
+// ------------------------------------------------------------ making a goal
+
+const creator = (page: Page) => page.getByRole('dialog');
+const go = (page: Page) => creator(page).getByRole('button', { name: 'Next', exact: true }).click();
+const step = (page: Page, name: string) =>
+  expect(creator(page).getByRole('heading', { name, exact: true, level: 2 })).toBeVisible();
+async function newGoal(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: 'New goal' }).click();
+  await step(page, 'What do you want to achieve?');
+  return creator(page);
+}
+
+test('a goal is made in four steps, tried on its own card, and then it is on the page to be written in', async ({
+  page,
+}) => {
+  await openView(page, 'timeline&side=goals');
+  const d = await newGoal(page);
+  await expect(d.getByRole('textbox', { name: 'What do you want to achieve?' })).toBeFocused();
+  await page.keyboard.type('Swim 200 lengths');
+  // Every tag is a page of the same dialog, and one chosen there comes back with it.
+  await d.getByRole('button', { name: /^See all/ }).click();
+  await d.getByRole('button', { name: 'Entertainment' }).click();
+  await expect(d.getByRole('button', { name: 'Entertainment' })).toHaveAttribute('aria-pressed', 'true');
+  await go(page);
+
+  await step(page, 'How will you know you got there?');
+  await d.getByRole('radio', { name: /^Add up to a number/ }).check();
+  await d.getByRole('textbox', { name: 'Number' }).fill('2oo');
+  await go(page);
+  await expect(d.getByText('Write a number.')).toBeVisible();
+  await expect(d.getByRole('textbox', { name: 'Number' })).toBeFocused();
+  await d.getByRole('textbox', { name: 'Number' }).fill('200');
+  await d.getByRole('textbox', { name: 'Unit' }).fill('lengths');
+  await go(page);
+
+  await step(page, 'When does it end?');
+  await d.getByRole('button', { name: 'In 6 months' }).click();
+  await expect(d.getByText(/^To get there: \d+ lengths a month$/)).toBeVisible();
+  await d.getByRole('radio', { name: /^Thirds/ }).check();
+  await expect(d.getByRole('list', { name: 'The days it reminds you' }).getByRole('listitem')).toHaveCount(4);
+  await go(page);
+
+  await step(page, 'This is how it will look');
+  const example = d.locator('article.goal');
+  await expect(example.locator('.goal-number')).toHaveText('67 lengths of 200 lengths');
+  await example.getByRole('button', { name: 'Add: Swim 200 lengths' }).click();
+  await expect(example.getByRole('textbox', { name: 'Swim 200 lengths', exact: true })).toBeFocused();
+  await page.keyboard.type('10');
+  await expect(example.getByText('You will have 77 lengths')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(example.locator('.goal-number')).toHaveText('77 lengths of 200 lengths');
+  // Esc in its box closes only the box.
+  await example.getByRole('button', { name: 'Add: Swim 200 lengths' }).click();
+  await page.keyboard.press('Escape');
+  await expect(example.locator('.goal-box')).toHaveCount(0);
+  await expect(example).toBeVisible();
+  await d.getByRole('button', { name: 'Make goal' }).click();
+
+  await expect(d).toHaveCount(0);
+  const mine = card(page, 'Swim 200 lengths');
+  await expect(mine).toBeInViewport();
+  await expect(mine.locator('.goal-number')).toHaveText('0 lengths of 200 lengths');
+  await expect(message(page)).toContainText('Swim 200 lengths is one of your goals now.');
+  const box = await openBox(page, 'Swim 200 lengths');
+  await page.keyboard.type('20');
+  await done(box);
+  await expect(mine.locator('.goal-number')).toHaveText('20 lengths of 200 lengths');
+  await page.reload();
+  await loaded(page);
+  await expect(mine.locator('.goal-number')).toHaveText('20 lengths of 200 lengths');
+});
+
+test('on a phone, an idea and a list written with the keyboard; and Undo takes the goal out again', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await openView(page, 'timeline&side=goals');
+  const d = await newGoal(page);
+  await d.getByRole('button', { name: /^Visit places/ }).click();
+  await step(page, 'How will you know you got there?');
+  await d.getByRole('textbox', { name: 'Item 1' }).focus();
+  for (const place of ['Rome', 'Oslo', 'Fès']) {
+    await page.keyboard.type(place);
+    await page.keyboard.press('Enter');
+  }
+  await expect(d.getByRole('textbox', { name: 'Item 4' })).toBeFocused();
+  await go(page);
+  await d.getByRole('button', { name: 'Until I reach it' }).click();
+  await go(page);
+  // The example has the first of them done, and the others in alphabetical order.
+  await expect(d.locator('article.goal').getByRole('checkbox')).toHaveText(['Fès', 'Oslo']);
+  await d.getByRole('button', { name: 'Make goal' }).click();
+  await expect(card(page, 'Visit places').locator('.goal-number')).toHaveText('0 of 3');
+  await message(page).getByRole('button', { name: /^Undo/ }).click();
+  await expect(card(page, 'Visit places')).toHaveCount(0);
+  await expect(message(page)).toContainText('Visit places is not one of your goals any more.');
+});
+
+test('Back leaves the page of the tags, then asks before losing what was typed', async ({ page }) => {
+  // With a step of the page's own behind it: from the first one, Back leaves the page itself.
+  await openView(page, 'stats');
+  await page.goto('/#timeline&side=goals');
+  const d = await newGoal(page);
+  await page.goBack();
+  await expect(d).toHaveCount(0);
+
+  await newGoal(page);
+  await page.keyboard.type('Paint');
+  await d.getByRole('button', { name: /^See all/ }).click();
+  await expect(d.getByRole('searchbox')).toBeVisible();
+  await page.goBack();
+  await step(page, 'What do you want to achieve?');
+  await page.goBack();
+  await expect(question(page)).toBeVisible();
+  await answer(page, 'Keep editing');
+  await expect(d.getByRole('textbox', { name: 'What do you want to achieve?' })).toHaveValue('Paint');
+  await page.keyboard.press('Escape');
+  await answer(page, 'Discard');
+  await expect(d).toHaveCount(0);
+  await expect(page).toHaveURL(/#timeline&side=goals$/);
 });

@@ -45,6 +45,8 @@
 @import './styles/motion.css';
 /* the creator and the card that edits */
 @import './styles/creator.css';
+/* making a year goal, in the creator's frame */
+@import './styles/goal-maker.css';
 /* dragging into order, and the metrics of a list */
 @import './styles/drag.css';
 /* a dialog's main button; a question, and the screen for data of another version */

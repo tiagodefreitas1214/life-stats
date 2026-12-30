@@ -1264,7 +1264,167 @@
     "rowOf": "{{day}}, {{n}}, cambiarlo",
     "rowNoted": "{{day}}, {{note}}, {{n}}, cambiarlo",
     "everything": "Ver todo · {{count}}",
-    "whatIsDone": "Ver lo hecho · {{count}}"
+    "whatIsDone": "Ver lo hecho · {{count}}",
+    "inTime": "{{n}} en {{time}}"
+  },
+  "goalMaker": {
+    "new": "Nueva meta",
+    "newFirst": "Crear mi primera meta",
+    "step": {
+      "1": "Nombre",
+      "2": "Medida",
+      "3": "Fecha",
+      "4": "Guardar"
+    },
+    "title": {
+      "1": "¿Qué quieres conseguir?",
+      "2": "¿Cómo sabrás que llegaste?",
+      "3": "¿Cuándo termina?",
+      "4": "Así quedará"
+    },
+    "nameHolder": "Algo que quieras hacer",
+    "tag": "Etiqueta",
+    "allTags": "Ver las {{count}}",
+    "ideas": "O empieza con una idea",
+    "idea": {
+      "save": "Ahorrar",
+      "race": "Correr una carrera",
+      "places": "Conocer lugares",
+      "weight": "Llegar a un peso",
+      "language": "Aprender un idioma",
+      "mark": "Sacar buena nota"
+    },
+    "is": {
+      "sum": "Un número",
+      "value": "Un valor",
+      "average": "Una media",
+      "checklist": "Una lista",
+      "once": "Sí o no"
+    },
+    "nameFoot": "Todo se puede retocar, menos cómo se mide.",
+    "kind": {
+      "sum": "Sumar hasta un número",
+      "value": "Llegar a un valor",
+      "average": "Una media",
+      "checklist": "Una lista",
+      "once": "Sí o no"
+    },
+    "kindHint": {
+      "sum": "Libros, euros, kilómetros",
+      "value": "Un peso, una marca, un tiempo",
+      "average": "La nota de un curso",
+      "checklist": "Países, títulos, pasos",
+      "once": "Lo hice o no"
+    },
+    "number": "Número",
+    "unit": "Unidad",
+    "optional": "Opcional",
+    "sumHint": "Podrás sumar de uno en uno, varios a la vez o quitar.",
+    "now": "Ahora",
+    "wanted": "Quiero",
+    "counts": "Cuándo cuenta",
+    "count": {
+      "end": "Terminar con ese valor",
+      "any": "Alcanzarlo una vez"
+    },
+    "countHint": {
+      "end": "Cuenta lo que escribas al final",
+      "any": "Lograda en cuanto lo toques"
+    },
+    "valueHint": "Vale para subir o para bajar. También para tiempos, como 24:30.",
+    "which": "¿Hacia dónde es mejor?",
+    "way": {
+      "up": "Más",
+      "down": "Menos"
+    },
+    "averageWanted": "Media que quieres",
+    "better": {
+      "up": "Mejor cuanto más alta",
+      "down": "Mejor cuanto más baja"
+    },
+    "betterHint": {
+      "up": "Como un 9 sobre 10",
+      "down": "Como un 1,3 en Alemania"
+    },
+    "averageHint": "Se decide el último día, con todos los resultados.",
+    "item": "Punto {{n}}",
+    "itemOut": "Quitar {{name}}",
+    "addItem": "Añadir otro",
+    "asked": "Cuántos",
+    "askedAll": "Todos",
+    "askedSome": "Solo algunos",
+    "howMany": "Cuántos",
+    "ofItems_one": "de {{count}}",
+    "ofItems_other": "de {{count}}",
+    "listHint": "¿Te da igual cuáles? Elige «Sumar hasta un número». Se ordena sola, por orden alfabético.",
+    "once": "No hay nada que rellenar. El día que lo hagas, pulsas {{didIt}} y sale en tu Cronología.",
+    "onceHint": "Sin ritmo y sin recordatorios.",
+    "more": "Decimales y tiempo",
+    "moreUnit": "Unidad, decimales y tiempo",
+    "decimals": "Decimales",
+    "time": "¿Es un tiempo?",
+    "timeIs": {
+      "none": "No",
+      "ms": "Min y s",
+      "hm": "h y min"
+    },
+    "timeHint": {
+      "ms": "Se escribe como 24:30, o 1:02:30.",
+      "hm": "Se escribe como 3 h 45 min, o 3:45."
+    },
+    "fixed": "Esto no se cambia después. El número, la fecha y la etiqueta, sí.",
+    "inMonths": "En {{count}} meses",
+    "endOfYear": "Fin de {{year}}",
+    "startsToday": "Empieza hoy",
+    "starts": "Empieza el {{day}}",
+    "began": "Empezó el {{day}}",
+    "change": "Cambiar",
+    "changeFirst": "Cambiar el primer día",
+    "first": "Primer día",
+    "firstHint": "Hoy, un día por venir o uno que ya pasó.",
+    "remind": "¿Te la recordamos?",
+    "remindHint": "Saldrá en tu Registro: «Revisa tu meta».",
+    "reminders": {
+      "none": "No",
+      "half": "Mitad",
+      "thirds": "Tercios",
+      "quarters": "Cuartos"
+    },
+    "times_zero": "sin avisos",
+    "times_one": "{{count}} aviso",
+    "times_other": "{{count}} avisos",
+    "remindDays": "Los días que te avisa",
+    "remindOver": "Los que ya pasaron no avisan.",
+    "takes": "Para llegar: {{what}}",
+    "try": "Un ejemplo con {{n}}. Pulsa {{word}} para probar.",
+    "tryEmpty": "Así empieza. Pulsa {{word}} para probar.",
+    "tryItem": "Así empieza. Pulsa un punto para probar.",
+    "iconHint": "Lo elegimos por el nombre. Cámbialo si quieres.",
+    "why": "¿Por qué la quieres?",
+    "whyHolder": "Te gustará leerlo en {{month}}",
+    "whyHolderNoEnd": "Te gustará leerlo algún día",
+    "timeline": "Añadirla a la Cronología al lograrla",
+    "timelineHint": "Con ese día",
+    "timelineTag": "Con ese día y la etiqueta {{tag}}",
+    "before": "Antes de crearla",
+    "create": "Crear meta",
+    "made": "{{name}} ya está en tus metas.",
+    "undoLabel": "Deshacer: quitar {{name}}",
+    "unmade": "{{name}} ya no está en tus metas.",
+    "problem": {
+      "kind": "Elige una de las cinco.",
+      "time": "Escribe un tiempo, como 24:30.",
+      "howMany": "Escribe cuántos quieres.",
+      "first": "Elige el primer día.",
+      "last": "Elige el último día.",
+      "lastOrNone": "Elige un último día, o «Hasta que lo consiga».",
+      "items": "Escribe al menos un punto.",
+      "name": "Escribe qué quieres conseguir."
+    },
+    "tryItems_one": "Un ejemplo con {{count}} hecho. Pulsa otro para probar.",
+    "tryItems_other": "Un ejemplo con {{count}} hechos. Pulsa otro para probar.",
+    "results_one": "{{count}} resultado",
+    "results_other": "{{count}} resultados"
   },
   "tags": {
     "health": "Salud",

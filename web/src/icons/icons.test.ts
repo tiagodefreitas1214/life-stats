@@ -6,7 +6,17 @@ import en from '../locales/en.json';
 import es from '../locales/es.json';
 import notices from '../../public/third-party-notices.txt?raw';
 import licence from './lucide/LICENSE?raw';
-import { ICONS, iconFile, iconFiles, iconShapes, LIKELY_ICONS, likelyIcons, searchIcons, shapesOf } from './icons';
+import {
+  fittingIcon,
+  ICONS,
+  iconFile,
+  iconFiles,
+  iconShapes,
+  LIKELY_ICONS,
+  likelyIcons,
+  searchIcons,
+  shapesOf,
+} from './icons';
 import { UI_ICONS, uiIconFile } from './interface';
 
 const ISC = 'Copyright (c) 2026 Lucide Icons and Contributors';
@@ -119,6 +129,13 @@ describe('the eight icons before all of them', () => {
     for (const name of ['', 'Zzzz', 'de la', 'to the', '???', '12'])
       expect(likelyIcons(name, null), name).toEqual(start);
     expect(likelyIcons('Zzzz', 'a-later-icon')).toEqual(start);
+  });
+
+  test('the one that fits a name best is the first of those it says, or none', () => {
+    expect(fittingIcon('Read 12 books')).toBe('book-open');
+    expect(fittingIcon('Leer 12 libros')).toBe('book-open');
+    expect(fittingIcon('Zzzz')).toBeNull();
+    expect(fittingIcon('')).toBeNull();
   });
 
   test('always eight, each once, for any name and any icon chosen', () => {

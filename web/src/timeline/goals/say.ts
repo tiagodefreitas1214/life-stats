@@ -229,6 +229,20 @@ export function aheadSaid(def: YearGoalDef, reading: GoalReading, today: Day): s
   return long + ' ' + t('yearGoals.moreGets', { n: inSentence(goal, more) });
 }
 
+/**
+ * What a goal being made will take, from its first day or today: "1 a month", or with less than one each, "3 in 8 months".
+ * Null with nothing to count, or no last day.
+ */
+export function takesSaid(def: YearGoalDef, today: Day): string | null {
+  const { goal } = def;
+  const left = leftOf(def);
+  if (goal.last_day === null || !left) return null;
+  const each = eachPart(def, today);
+  if (each) return t('yearGoals.each.' + each.unit, { n: inSentence(goal, each.amount) });
+  const from = goal.first_day > today ? goal.first_day : today;
+  return t('yearGoals.inTime', { n: inSentence(goal, left), time: durationText(timeLeft(from, goal.last_day)) });
+}
+
 /** Until when, at the foot of a card; null once it ended, which its state says. */
 export function footSaid(def: YearGoalDef, reading: GoalReading, today: Day): string | null {
   const { goal } = def;

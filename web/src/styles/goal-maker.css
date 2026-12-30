@@ -1,0 +1,285 @@
+/* ---------------------------------------------------------------- making a year goal (timeline/goals/make/) */
+/* In the creator's own frame (creator.css): here is only what a goal has and a metric hasn't. */
+.mk-name input.text {
+  width: 100%;
+  min-height: 50px;
+}
+.mk-name .ed-problem {
+  margin-top: 6px;
+}
+.mk-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mk-tags > h3 {
+  font-size: calc(14px * var(--text-scale));
+}
+.creator .tagpick .chip-btn > span {
+  overflow-wrap: anywhere;
+}
+.creator .tagpick .mk-all,
+.creator .tagpick .mk-all + .ui-icon {
+  color: var(--main);
+}
+.mk-optional {
+  color: var(--quiet);
+  font-weight: 400;
+}
+/* Five ways to measure it: two on a line, and the last one, the simplest, whole in its own. */
+.mk-kinds .cr-answer {
+  display: flex;
+  flex-direction: column;
+}
+.mk-kinds .cr-answer:last-child {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding-block: 10px;
+}
+.mk-kinds .cr-answer:last-child b {
+  display: inline;
+  margin-right: 8px;
+}
+.mk-drawing {
+  flex: none;
+  width: 92px;
+  height: 28px;
+  margin-bottom: 10px;
+}
+.mk-kinds .cr-answer:last-child .mk-drawing {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+}
+.mk-drawing .on {
+  stroke-width: 2.6;
+}
+.mk-drawing :is(.track, .line) {
+  stroke-width: 8;
+}
+.mk-drawing .track.is-thin {
+  stroke-width: 4;
+}
+.mk-drawing .knob {
+  fill: var(--main);
+  stroke: var(--knob);
+  stroke-width: 3;
+}
+.mk-drawing .mark {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+.mk-drawing .empty {
+  stroke: var(--outline);
+  stroke-width: 1.6;
+}
+.cr-details .mk-number input.text {
+  width: 100%;
+  min-width: 0;
+}
+.mk-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.mk-note .ui-icon {
+  flex: none;
+  margin: 1px 0 0;
+}
+/* The items of a list, each with its ✕ beside it. */
+.mk-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-items li > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mk-item {
+  flex: 1;
+  min-width: 0;
+}
+.cr-details .mk-item input.text {
+  width: 100%;
+  min-width: 0;
+}
+.mk-items .btn-icon {
+  flex: none;
+}
+.cr-details > .mk-add {
+  margin: -6px 0 -6px -16px;
+}
+.mk-asked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.mk-asked input.text.ed-num {
+  width: 4.5em;
+}
+/* The last day, with the ones most goals have; and the first, in a line. */
+.mk-last {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mk-first {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mk-first > .ui-icon {
+  flex: none;
+  color: var(--quiet);
+}
+.mk-first > p {
+  flex: 1;
+  min-width: 0;
+}
+:is(.mk-first, .mk-takes) b {
+  color: var(--text);
+  font-weight: 600;
+}
+.mk-first .btn-text {
+  flex: none;
+  margin-right: -16px;
+}
+.mk-takes {
+  text-align: center;
+}
+/* Whether it asks to be checked: four tiles, and the days on a line. */
+.mk-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(25% - 6px, calc(74px * var(--text-scale))), 1fr));
+  gap: 8px;
+}
+.mk-tiles .cr-answer {
+  padding: 12px 6px;
+  border-radius: 18px;
+  box-shadow: none;
+  text-align: center;
+}
+.mk-tiles .cr-answer b {
+  font-size: calc(14px * var(--text-scale));
+}
+.mk-tiles .cr-answer b + span {
+  font-size: calc(12.5px * var(--text-scale));
+}
+.mk-tiles .cr-answer:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--main);
+}
+.mk-line {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-line::before {
+  content: '';
+  position: absolute;
+  inset: 5px 4px auto;
+  height: 6px;
+  border-radius: var(--round);
+  background: var(--track);
+}
+/* The ends have half the room of the rest, with their dot at the edge: so every dot is as far from the next. */
+.mk-line li {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 0 0.3em;
+  min-width: 0;
+  padding-top: 26px;
+  color: var(--quiet);
+  font-size: calc(13px * var(--text-scale));
+}
+.mk-line li::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  border-radius: var(--round);
+  background: var(--ideal);
+  box-shadow: 0 0 0 3px var(--card);
+}
+/* A day whole on its line, and its year on it or under it. */
+.mk-line li > span {
+  white-space: nowrap;
+}
+.mk-line .is-end {
+  flex-grow: 0.5;
+  color: var(--text);
+  font-weight: 600;
+}
+.mk-line .is-end::before {
+  background: var(--main);
+}
+.mk-line .is-over::before {
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 2px var(--outline),
+    0 0 0 3px var(--card);
+}
+.mk-line li:first-child {
+  justify-content: flex-start;
+}
+.mk-line li:first-child::before {
+  left: 0;
+}
+.mk-line li:last-child {
+  justify-content: flex-end;
+}
+.mk-line li:last-child::before {
+  left: auto;
+  right: 0;
+}
+/* Five days on a narrow line: the two ends lower, clear of the ones beside them and their years. */
+.mk-remind {
+  container-type: inline-size;
+}
+@container (max-width: 16em) {
+  .mk-line:has(li:nth-child(5)) .is-end {
+    padding-top: calc(26px + 2.8em);
+  }
+}
+/* The card to try has the room of one on the page. */
+.mk-try .goal {
+  scroll-margin: 16px;
+}
+.cr-icons + .hint {
+  margin-top: 8px;
+}
+.mk-why input.text {
+  text-overflow: ellipsis;
+}
+.mk-why {
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.surface.mk-timeline {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding-block: 14px;
+}
+.mk-timeline > .ui-icon {
+  flex: none;
+  color: var(--main);
+}
+.mk-timeline .ed-switch {
+  flex: 1;
+}

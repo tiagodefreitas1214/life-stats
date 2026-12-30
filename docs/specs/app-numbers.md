@@ -54,8 +54,9 @@ word.** The steps between brackets are of the Redesign ([`docs/archive/redesign.
 | 10 | The entries in view in a goal, before “See all” (Y2) |
 | 4 | The tags offered as a goal is made (Y2) |
 | 3 and 6 months, and the end of the year | The last days offered as a goal is made. The end of the next year once this one's is nearer than 3 months (Y2) |
+| 3 and 2 decimals | Those of a year goal's value and of its average while the user chooses none, so what is written later fits (Y2) |
 | 4 amounts, once 3 differ | The usual amounts of a sum, from everything written in it: a goal is written in too seldom for 30 days (Y2) |
-| 1; 0.1; 1 second or 1 minute | What − and + move as a goal is written in: a sum, also with decimals; a value or an average with decimals, and 1 without; a time. A sum whose number is below 1 moves by the least it can hold (Y2) |
+| 1; 0.1; 1 second or 1 minute | What − and + move as a goal is written in: a sum, also with decimals, and a value or an average while every number in use is whole (the start, the one wanted and all that was written); a value or an average once one of them has decimals; a time. A sum whose number is below 1 moves by the least it can hold (Y2) |
 | 400 ms | How long the celebration waits after the last “+1”, so that every press counts (Y2) |
 | 70 pieces, 1.9 seconds | The confetti (Y2) |
 | 7 days, and the same day of the next month | “A week” and “A month” of a pause: the day it comes back. Its last day is the one before (S3b.12) |

@@ -46,20 +46,35 @@ describe('− and +', () => {
     ['a sum with cents', 'sum', { target: 5000, decimals: 2 }, 1],
     ['a sum of less than one', 'sum', { target: 0.5, decimals: 2 }, 0.01],
     ['a value', 'value', valued, 1],
-    ['a value with a decimal', 'value', { ...valued, decimals: 1 }, 0.1],
-    ['a value with three', 'value', { ...valued, decimals: 3 }, 0.1],
-    ['an average with two', 'average', { target: 8, direction: 'up', decimals: 2 }, 0.1],
+    ['a value in whole numbers that admits decimals', 'value', { ...valued, decimals: 3 }, 1],
+    ['a value that starts from a decimal', 'value', { ...valued, start_value: 82.5, decimals: 3 }, 0.1],
+    ['a value that wants one', 'value', { ...valued, target: 74.75, decimals: 3 }, 0.1],
+    ['an average in whole numbers', 'average', { target: 8, direction: 'up', decimals: 2 }, 1],
+    ['an average that wants a decimal', 'average', { target: 8.25, direction: 'up', decimals: 2 }, 0.1],
     ['a time', 'value', { target: 1500, direction: 'down', counts: 'any', time_format: 'ms' }, 1],
   ])('%s', (_, kind, over, step) => {
-    expect(stepOf(yearGoal(kind, over).goal)).toBe(step);
+    expect(stepOf(yearGoal(kind, over))).toBe(step);
+  });
+
+  test('a value and an average go by 0.1 from the first decimal written in them, and by 1 again without it', () => {
+    const over = { ...valued, decimals: 3 };
+    const [whole, half] = [['2027-02-01', 80] as const, ['2027-03-01', 77.6] as const];
+    expect(stepOf(yearGoal('value', over, [whole]))).toBe(1);
+    const both = yearGoal('value', over, [whole, half]);
+    expect(stepOf(both)).toBe(0.1);
+    const [first, second] = both.entries;
+    expect(stepOf({ ...both, entries: [first!, { ...second!, deleted_at: '2027-03-02T00:00:00.000Z' }] })).toBe(1);
+    const marks = { target: 8, direction: 'up', decimals: 2 } as const;
+    expect(stepOf(yearGoal('average', marks, [['2027-02-01', 7]]))).toBe(1);
+    expect(stepOf(yearGoal('average', marks, [['2027-02-01', 7.25]]))).toBe(0.1);
   });
 
   test('they start where the goal is, and are never off by a rounding', () => {
     const weight = yearGoal('value', { ...valued, decimals: 1 }, [['2027-02-01', 77.6]]);
     expect(stepped(weight, null, -1)).toBe(77.5);
     expect(stepped(yearGoal('value', valued), null, -1)).toBe(81);
-    const marks = yearGoal('average', { target: 8, direction: 'up', decimals: 1 });
-    expect(stepped(marks, null, 1)).toBe(8.1);
+    const marks = yearGoal('average', { target: 8.5, direction: 'up', decimals: 1 });
+    expect(stepped(marks, null, 1)).toBe(8.6);
     expect(stepped(marks, 0.1, 1)).toBe(0.2);
     expect(stepped(marks, 0.2, 1)).toBe(0.3);
     expect(stepped(marks, 0, -1)).toBe(-0.1);

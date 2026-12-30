@@ -91,8 +91,9 @@ A goal is written in as a metric is on the Log: the same parts, shadows and move
 - **The box:** − and + round a large number that can be typed; the user's own usual amounts, up to four, once they wrote three different ones, from everything written in the goal; the day, today at first,
   and an optional note; “Done”; and, under it, what will happen: “You will have 2,350 €”, “The average will go from 8.2 to 8.06”, “2.1 kg to go”.
   That sentence comes from `yearGoalEffect`, never from the page.
-- **What − and + move:** a sum, 1, also with decimals, or the least it can hold when its number is below 1. A value and an average, 0.1 with decimals, whatever they are, and 1 without. A time, one second or one minute.
-  Anything finer is typed.
+- **What − and + move:** a sum, 1, also with decimals, or the least it can hold when its number is below 1. A time, one second or one minute. A value and an average look at the numbers in use, never at the decimals the goal
+  admits: 1 while the one it starts from, the one wanted and all that was written are whole, and 0.1 once any of them has decimals. So pull-ups go one by one with nothing to choose, and a weight with 77.6 goes by 0.1. Anything finer is typed.
+- **No number is shown with zeros it wasn't written with:** 82 is “82”, never “82.000”, whatever decimals the goal admits.
 - **What it starts from:** a value, the last one, in quiet text, and “Done” without touching it writes it again for today. A result and an amount, nothing: − and + go from the last
   result, or from 0. A time typed as one number is in its larger unit: 25 is 25:00.
 - **A sum with “Add” has two choices on top,** “Add” and “Take away”.
@@ -159,24 +160,33 @@ Timeline. The goal is in the address, so a reload comes back to it.
 
 ## Making a goal
 
-The metric creator's frame: the same size from step to step, its bar of steps, “Back” and “Next”, and it asks before closing with something typed. Four steps: Name, Measure, Date, Save.
+“New goal”, beside the search, opens it, and so does the button of a page with no goals (“Make my first goal”) or with no active ones. It is
+the metric creator's frame: the same size from step to step, its bar of steps, “Back” and “Next”, and it asks before closing with something typed. Four steps: Name, Measure, Date, Save.
 
 1. **Name.** “What do you want to achieve?”, the name, and one tag: four offered, the ones the user has most, then the first of the other groups, and “See all 28”, which opens the tags. Below, “Or start with an idea”: six, each with its kind,
    its icon and its tag, and **never a number or a unit of ours**. Save up (a sum, Money), Run a race (done or not, Sport), Visit places (a checklist, Travel), Reach a weight (a value, Body), Learn a language (done or not, Languages), Get
-   a good mark (an average, Study). An idea fills the form and goes on to the next step. The name stays the user's to change.
+   a good mark (an average, Study). An idea fills the form and goes on to the next step. The name stays the user's to change, and one they had already written is kept. A second press on the tag
+   leaves the goal with none.
 2. **Measure.** “How will you know you got there?”: five cards, each with its small drawing: Add up to a number, Reach a value, An average, A list, Yes or no. The chosen one's fields are under them. At the end, “This can't be changed later. The number, the date and the tag can.”
-   - A sum: the number and its unit. “More” has the decimals and the time.
+   - A sum: the number and its unit. “Decimals and time”, folded, has the rest. An average has its unit in there too.
+   - **What the user never chose, the app sets by itself.** A number typed as a time makes the goal one: “24:30” is minutes and seconds in a value or an average, and “100 h”, hours. The decimals are those that were typed; a value has
+     3 and an average 2 until others are chosen, since what is written later may need them.
    - A value: now, wanted and the unit; “End with that value” or “Reach it once”. Which way is good comes from the two numbers. With “Reach it once”, now is optional, and without it the app asks which way.
    - An average: the average wanted, and “Better when higher” or “Better when lower”.
    - A list: a field for each item, “Add another”, a ✕ on each, and Enter goes on to the next one. Pasting several lines makes an item of each. “All of them” or “Only some”, with how many. While it is written it keeps the order it was written in, and says
      that it will be in alphabetical order.
    - Yes or no: nothing to fill in, and one sentence.
+   - What is typed in one card is still there after looking at another, and a new one starts with nothing said to be wrong.
    - **The lines to choose one from** are the app's own `Options`, with their grey outline.
 3. **Date.** “When does it end?”: a day, with “In 3 months”, “In 6 months”, “End of 2027” and “Until I reach it”, which an average and a value at the end don't have. “Starts today”, with “Change”, also to a day that is over. “Shall we remind you?”: No, Half, Thirds, Quarters, with a line that shows the
-   days. Not there for yes or no, nor without a last day. At the end, what it takes: “To get there: 1 a month”.
-4. **Save.** “This is how it will look”: the real card, on made-up progress, which can be tried and stores nothing. Eight icons, the one that fits the name chosen (`likelyIcons`), and the rest behind the arrow. “Why do you want it?”, optional. The switch “Add it to the Timeline when I reach it”, on.
+   days, with their year when it isn't the first day's. Those already over are quiet, and it says that they won't remind. Not there for yes or no, nor without a last day. The months count from the first day,
+   or from today once that is over, and with less than 3 months of the year left, the end on offer is the next year's. At the end, what it takes: “To get there: 1 a month”.
+4. **Save.** “This is how it will look”: the real card, on made-up progress, which can be tried and stores nothing: a third of the way there with a third of its term gone, and under it what to press (“An example with 4 books. Press +1 to
+   try it.”). It has no “⋯”. Eight icons, and the rest behind the arrow. The chosen one fits the name (`likelyIcons`), or is the idea's, or fits the tag; with none of them there is no icon. “Why do you want it?”, optional. The switch “Add it to the Timeline when I reach it”, on.
 
-After it is made, the page goes to its card, and a message offers Undo.
+**What is missing or wrong is said at its field** once “Next” is pressed, with the focus on the first one. The last step says what is wrong in the others, with the way there.
+
+After it is made, the page goes to its card, and a message offers Undo, which is refused, saying why, once something was written in the goal. A search or a tag that would hide it is let go.
 
 ![The four steps](goals/creator.jpg)
 

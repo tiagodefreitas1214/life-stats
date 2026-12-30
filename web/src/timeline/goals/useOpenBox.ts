@@ -15,7 +15,7 @@ function keepUnderFinger(pressed: Element | undefined, close: () => void) {
   const before = pressed?.getBoundingClientRect().top;
   flushSync(close);
   if (pressed?.isConnected && before !== undefined)
-    (pressed.closest('.sheet-body') ?? window).scrollBy({
+    (pressed.closest('.sheet-body, .cr-body') ?? window).scrollBy({
       top: pressed.getBoundingClientRect().top - before,
       behavior: 'instant',
     });
