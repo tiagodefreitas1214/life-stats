@@ -89,6 +89,7 @@ import type {
   GoalDone,
   GoalEntryDraft,
   GoalTick,
+  GoalTotal,
   LoggedDay,
   MetricDraft,
   PauseResult,
@@ -96,6 +97,7 @@ import type {
   Repository,
   Settings,
   Skip,
+  TotalUndo,
   YearGoalAgain,
   YearGoalDraft,
   YearGoalStep,
@@ -106,7 +108,7 @@ import { yearGoalHistoryOf } from './yearGoalHistory';
 import { goalIn, planCreateYearGoal, yearGoalOf, yearGoalsOf, type YearGoalWorld } from './yearGoals';
 import { planRepeatYearGoal } from './yearGoalEnds';
 import { planDeleteAnyEvent, planRestoreAnyEvent, planSettle } from './yearGoalEvents';
-import { effectOfStep, goalOf, planSee, planStep } from './yearGoalWriting';
+import { effectOfStep, goalOf, planSee, planStep, totalUndo } from './yearGoalWriting';
 
 /** The rows that describe the metrics: what definitionsOf reads. */
 export type DefinitionRows = Omit<Parameters<typeof definitionsOf>[0], 'eraseRequests'>;
@@ -455,6 +457,18 @@ export class MemoryRepository implements Repository {
 
   async restoreGoalEntry(id: string, event?: EventChoice) {
     return this.goalStep({ do: 'restoreEntry', id }, undefined, event);
+  }
+
+  async setGoalTotal(goalId: string, total: GoalTotal, event?: EventChoice) {
+    const w = this.goalWorld();
+    const { writes, next } = planStep(goalId, { do: 'setTotal', total }, w, event);
+    const undo = totalUndo(goalIn(w, goalId), next); // before its rows change
+    this.apply(writes);
+    return { goal: this.yearGoal(goalId), undo };
+  }
+
+  async undoGoalTotal(undo: TotalUndo, event?: EventChoice) {
+    return this.goalStep({ do: 'undoTotal', undo }, undo.goalId, event);
   }
 
   async tickGoalItem(item: string, done: GoalTick) {

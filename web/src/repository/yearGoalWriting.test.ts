@@ -114,6 +114,84 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(at(goal, '2027-06-30')).toEqual(['reached', '2027-03-01', 4900]);
     });
 
+    test('a new total: more is one entry, and less takes back what was written last, with an Undo of exactly that', async () => {
+      const books = await make('sum', { target: 12 });
+      const id = books.goal.id;
+      const amounts = (goal: YearGoal) => goal.entries.map((e) => [e.day, e.amount, e.note]);
+      const add = (day: string, amount: number, note = '') => repo.addGoalEntry(id, { day, amount, note });
+      await add('2027-01-02', 2);
+      await add('2027-01-06', 1, 'Dune');
+      await add('2027-01-04', 3);
+
+      const more = await repo.setGoalTotal(id, { total: 9, day: '2027-01-05', note: ' Three at once ' });
+      expect(amounts(more.goal)).toEqual([
+        ['2027-01-02', 2, ''],
+        ['2027-01-04', 3, ''],
+        ['2027-01-05', 3, 'Three at once'],
+        ['2027-01-06', 1, 'Dune'],
+      ]);
+      expect(more.undo).toMatchObject({ goalId: id, gone: [], smaller: null });
+      const before = await repo.undoGoalTotal(more.undo!);
+      expect(before.entries).toHaveLength(3);
+
+      // The page is told which ones go before saving, and those are the ones that go.
+      const step: YearGoalStep = { do: 'setTotal', total: { total: 1, day: '2027-01-07' } };
+      const { takes, after } = await repo.yearGoalEffect(id, step);
+      expect(takes!.gone.map((e) => e.amount)).toEqual([3, 1]);
+      expect([takes!.smaller!.entry.amount, takes!.smaller!.amount, after.now]).toEqual([2, 1, 1]);
+      const less = await repo.setGoalTotal(id, step.total);
+      expect(takes!.smaller!.entry.amount).toBe(2); // what it said doesn't change with the save
+      expect(amounts(less.goal)).toEqual([['2027-01-02', 1, '']]);
+      expect(less.undo).toMatchObject({ added: null, gone: { length: 2 }, smaller: { from: 2, to: 1 } });
+      expect(amounts(await repo.undoGoalTotal(less.undo!))).toEqual(amounts(before));
+
+      // The same total writes nothing, and it isn't in the History.
+      expect(await repo.setGoalTotal(id, { total: 6, day: '2027-01-07' })).toEqual({ goal: await now(), undo: null });
+      expect((await repo.getYearGoalHistory(id)).map((c) => c.kind)).toEqual(['create']);
+    });
+
+    test('the Undo of a new total leaves alone what was changed since', async () => {
+      const books = await make('sum', { target: 12 });
+      const id = books.goal.id;
+      const add = async (amount: number) => (await repo.addGoalEntry(id, { day: '2027-01-02', amount })).entry;
+      const [first, second] = [await add(5), await add(2)];
+      const { undo } = await repo.setGoalTotal(id, { total: 4, day: '2027-01-07' });
+      await repo.editGoalEntry(first, { day: '2027-01-02', amount: 8 });
+      await repo.restoreGoalEntry(second);
+      await repo.editGoalEntry(second, { day: '2027-01-02', amount: 1 });
+      expect((await repo.undoGoalTotal(undo!)).entries.map((e) => e.amount)).toEqual([8, 1]);
+    });
+
+    test('a new total that reaches the goal, or takes it back, does what any step does with its event', async () => {
+      const books = await make('sum', { target: 3 });
+      const id = books.goal.id;
+      await repo.addGoalEntry(id, { day: '2027-01-02', amount: 1 });
+      const up = await repo.setGoalTotal(id, { total: 4, day: '2027-01-05' });
+      expect(at(up.goal, '2027-01-07')).toEqual(['reached', '2027-01-05', 4]);
+      expect((await repo.listEvents()).map((e) => e.day)).toEqual(['2027-01-05']);
+      const down = { total: 2, day: '2027-01-07' };
+      expect(await repo.yearGoalEffect(id, { do: 'setTotal', total: down })).toMatchObject({ asksEvent: true });
+      expect(await refusal(repo.setGoalTotal(id, down))).toEqual([['event', 'yearGoalEvent']]);
+      expect(await refusal(repo.undoGoalTotal(up.undo!))).toEqual([['event', 'yearGoalEvent']]);
+      expect((await now()).entries.map((e) => e.amount)).toEqual([1, 3]); // refused, nothing is written
+      expect(at(await repo.undoGoalTotal(up.undo!, 'remove'), '2027-01-07')).toEqual(['active', null, 1]);
+      expect(await repo.listEvents()).toEqual([]);
+    });
+
+    test('a total that can’t be is refused where it is written', async () => {
+      const { goal } = await make('sum', { target: 12, decimals: 1 });
+      await repo.addGoalEntry(goal.id, { day: '2027-01-02', amount: 1.5 });
+      const total = (n: number, day = '2027-01-07', id = goal.id) => refusal(repo.setGoalTotal(id, { total: n, day }));
+      expect(await total(-1)).toEqual([['total', 'yearGoalTotalBelow']]);
+      expect(await total(NaN)).toEqual([['total', 'yearGoalLimit']]);
+      expect(await total(1e12)).toEqual([['total', 'yearGoalLimit']]);
+      expect(await total(1.25)).toEqual([['total', 'yearGoalDecimals']]);
+      expect(await total(3, '2027-01-08')).toEqual([['day', 'yearGoalFuture']]);
+      expect(await total(3, '2026-12-31')).toEqual([['day', 'yearGoalOutside']]);
+      const weight = await make('value', { target: 75, direction: 'down', counts: 'any' });
+      expect(await total(80, '2027-01-07', weight.goal.id)).toEqual([['total', 'yearGoalNotForKind']]);
+    });
+
     test('of two values on one day, the one written last is the last', async () => {
       const weight = await make('value', {
         target: 75,

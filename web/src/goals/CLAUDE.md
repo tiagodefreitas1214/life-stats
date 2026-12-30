@@ -13,6 +13,7 @@ reads a metric.
 | When it asks to be checked, and which goals wait                              | `reminders.ts`                                                  |
 | The sums, values and ticks under all of them                                  | `done.ts`                                                       |
 | The order a checklist's items are shown in, the only one                      | `order.ts` (`inAlphabet`)                                       |
+| Which entries a lower total takes back                                        | `total.ts` (`takenBack`)                                        |
 | The app's three numbers                                                       | `numbers.ts`, each with its line in `docs/specs/app-numbers.md` |
 
 ## What must stay true

@@ -102,6 +102,7 @@ import type {
   GoalDone,
   GoalEntryDraft,
   GoalTick,
+  GoalTotal,
   LoggedDay,
   MetricDraft,
   PauseResult,
@@ -110,6 +111,7 @@ import type {
   Settings,
   Skip,
   TimelineEvent,
+  TotalUndo,
   YearGoal,
   YearGoalAgain,
   YearGoalDraft,
@@ -121,7 +123,7 @@ import { yearGoalHistoryOf } from './yearGoalHistory';
 import { goalIn, planCreateYearGoal, yearGoalOf, yearGoalsOf, type YearGoalWorld } from './yearGoals';
 import { planRepeatYearGoal } from './yearGoalEnds';
 import { planDeleteAnyEvent, planRestoreAnyEvent, planSettle } from './yearGoalEvents';
-import { effectOfStep, goalOf, planSee, planStep } from './yearGoalWriting';
+import { effectOfStep, goalOf, planSee, planStep, totalUndo } from './yearGoalWriting';
 
 export interface LocalOptions {
   /** The values each setting accepts, its default first (settings/options.ts). */
@@ -525,6 +527,17 @@ export class LocalRepository implements Repository {
 
   restoreGoalEntry(id: string, event?: EventChoice) {
     return this.goalStep({ do: 'restoreEntry', id }, undefined, event);
+  }
+
+  async setGoalTotal(goalId: string, total: GoalTotal, event?: EventChoice) {
+    const w = await this.goalWorld();
+    const { writes, next } = planStep(goalId, { do: 'setTotal', total }, w, event);
+    await this.write(writes);
+    return { goal: await this.yearGoal(goalId), undo: totalUndo(goalIn(w, goalId), next) };
+  }
+
+  undoGoalTotal(undo: TotalUndo, event?: EventChoice) {
+    return this.goalStep({ do: 'undoTotal', undo }, undo.goalId, event);
   }
 
   tickGoalItem(item: string, done: GoalTick) {

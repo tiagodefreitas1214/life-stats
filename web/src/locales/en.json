@@ -1843,6 +1843,7 @@
     "yearGoalItems": "A checklist has {{min}} to {{max}} items.",
     "yearGoalAsked": "Ask for 1 item at least, and never for more than there are.",
     "yearGoalZero": "Write a number other than 0.",
+    "yearGoalTotalBelow": "A total can’t be below 0.",
     "tagName": "A tag needs a name.",
     "tagSameName": "Another tag is already called “{{name}}”.",
     "yearGoalFixed": "This can’t change once the goal is made.",
