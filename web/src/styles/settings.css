@@ -448,7 +448,7 @@
   line-height: 1;
 }
 .sp-fig small {
-  font-size: calc(10.5px * var(--text-scale));
+  font-size: calc(12px * var(--text-scale));
   font-weight: 400;
   line-height: normal;
   color: var(--quiet);
@@ -456,7 +456,7 @@
 }
 .sp-btn {
   align-self: flex-start;
-  font-size: calc(10.5px * var(--text-scale));
+  font-size: calc(12px * var(--text-scale));
   font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--round);

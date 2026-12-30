@@ -28,11 +28,13 @@ export function inOrder(order: string[], sheets: Record<string, string>): string
   return order.map((file) => sheets[file]).join('\n');
 }
 
-/** What style.css brings in, whole. Checked out with Windows line endings on Windows, Unix ones elsewhere. */
-export const styleCss = inOrder(
-  importsOf(list),
-  Object.fromEntries(Object.entries(files).map(([path, css]) => [path.replace('../styles/', ''), css])),
-).replace(/\r\n/g, '\n');
+/** Each file of styles/ by its name. Checked out with Windows line endings on Windows, Unix ones elsewhere. */
+export const styleFiles: Record<string, string> = Object.fromEntries(
+  Object.entries(files).map(([path, css]) => [path.replace('../styles/', ''), css.replace(/\r\n/g, '\n')]),
+);
+
+/** What style.css brings in, whole. */
+export const styleCss = inOrder(importsOf(list), styleFiles);
 
 /** The styles of the parts (parts/parts.css). */
 export const partsCss = parts.replace(/\r\n/g, '\n');

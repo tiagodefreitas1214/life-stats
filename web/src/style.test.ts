@@ -2,7 +2,7 @@
 // SVG text, a size is calc(Npx * var(--text-scale)) (textPx in util.ts), never a bare px size that would stay put.
 import { expect, test } from 'vitest';
 import { SETTING_OPTIONS } from './settings/options';
-import { appCss as css, partsCss as parts } from './testing/styles';
+import { appCss as css, partsCss as parts, styleFiles } from './testing/styles';
 
 const SCALED = /calc\(\s*[0-9.]+px\s*\*\s*var\(--text-scale\)\s*\)/g;
 const BARE_PX = /(^|[^\w.-])[0-9.]+px/;
@@ -103,6 +103,36 @@ test('chart text and inline styles size their fonts with textPx, never a bare nu
     [...source.matchAll(/fontSize\s*[=:]\s*\{?\s*["']?[0-9.]+/g)].map((m) => file + ': ' + m[0]),
   );
   expect(bare).toEqual([]);
+});
+
+/** The cards and the charts of Stats, the only ones with text of 11 px (design.md, "Type"). */
+const SMALL_TEXT = ['stats-cards.css', 'chart-calendar.css', 'correlations-grid.css'];
+
+/**
+ * The font sizes of a style sheet under `least` px, and those that depend on what is around them, which can't be read. A
+ * number fitted to its place, `min(…)`, is read by the most it can be: it only goes lower to be seen whole.
+ */
+function tooSmall(sheet: string, least: number): string[] {
+  const sizes = [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1]!);
+  return sizes.filter((size) => {
+    const px = /^(?:min\()?calc\(([0-9.]+)px \*/.exec(size)?.[1];
+    return px === undefined ? !/^(inherit|var\(--[\w-]+\))$/.test(size) : Number(px) < least;
+  });
+}
+
+test('no text is under 12 px, but in the cards and charts of Stats, where 11 is the least', () => {
+  expect(tooSmall('a { font-size: calc(11.5px * var(--text-scale)); } b { font-size: 0.9em; }', 12)).toHaveLength(2);
+  const small = Object.entries({ ...styleFiles, 'parts.css': parts }).flatMap(([file, sheet]) =>
+    tooSmall(sheet, SMALL_TEXT.includes(file) ? 11 : 12).map((size) => `${file}: ${size}`),
+  );
+  expect(small).toEqual([]);
+  // What the charts write in their SVG, by the number they give textPx().
+  const drawn = Object.entries(sources).flatMap(([file, code]) =>
+    [...code.matchAll(/\b(?:textPx|size)\(([0-9.]+)\)/g)]
+      .filter((m) => Number(m[1]) < (/^\.\/(charts|stats)\//.test(file) ? 11 : 12))
+      .map((m) => `${file}: ${m[0]}`),
+  );
+  expect(drawn).toEqual([]);
 });
 
 /** The buttons and chips of before the Redesign (parts/ has the app's own since), and the old way of moving a page. */

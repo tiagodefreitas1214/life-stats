@@ -48,7 +48,7 @@
 }
 .months-year thead small {
   display: block;
-  font-size: calc(11.5px * var(--text-scale));
+  font-size: calc(12px * var(--text-scale));
   font-weight: 400;
   color: var(--quiet);
 }
@@ -91,7 +91,7 @@
 .months-year .unit {
   display: block;
   overflow-wrap: anywhere;
-  font-size: calc(11.5px * var(--text-scale));
+  font-size: calc(12px * var(--text-scale));
   color: var(--quiet);
 }
 /* Where the year is wider than the panel, the months go under the names, and fade at their edge. */

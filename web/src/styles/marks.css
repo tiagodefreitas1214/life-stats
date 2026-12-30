@@ -6,7 +6,7 @@
   border: 1px solid var(--edge);
   border-radius: var(--round);
   color: var(--quiet);
-  font-size: calc(11px * var(--text-scale));
+  font-size: calc(12px * var(--text-scale));
   font-weight: 600;
   line-height: 1.5;
   vertical-align: middle;

@@ -37,9 +37,4 @@ The life events by month, and each month in numbers.
 
 ## Its second side
 
-- **Timeline has two sides,** events and year goals, with a switch at the top. They belong together in the plan already: they share their tags, and a reached goal writes its event on the Timeline. Until the Year goals phase builds them, there is no switch.
-
-## Still open
-
-- What is the section with events and year goals called? The proposal: Timeline, with “Events” and “Goals” inside. Left for the Year
-  goals phase; until then the button says Timeline.
+**The year goals,** with a switch at the top: [`goals.md`](goals.md). The section keeps the name Timeline, with “Events” and “Goals” inside.
