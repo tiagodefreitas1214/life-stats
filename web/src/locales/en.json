@@ -1154,7 +1154,32 @@
     "going_one": "{{count}} going well",
     "going_other": "{{count}} going well",
     "behind_one": "{{count}} behind",
-    "behind_other": "{{count}} behind"
+    "behind_other": "{{count}} behind",
+    "notYetHint": "Mark it the day you do it",
+    "sides": "Events or goals",
+    "side": {
+      "events": "Events",
+      "goals": "Goals"
+    },
+    "group": {
+      "active": "Active",
+      "out_of_time": "Out of time",
+      "reached": "Reached",
+      "abandoned": "Abandoned"
+    },
+    "inAll": "{{count}} in all",
+    "seeAll": "See all {{count}}",
+    "seeFewer": "See fewer",
+    "all": "All",
+    "filter": "Show goals with these tags",
+    "searchOpen": "Search goals",
+    "search": "Search names, notes and items",
+    "countOf_one": "{{count}} goal of {{total}}",
+    "countOf_other": "{{count}} goals of {{total}}",
+    "noMatch": "No goal matches the search or the tags.",
+    "emptyTitle": "Where do you want to get to?",
+    "empty": "A book a month, a trip, a number. Whatever you decide, by the day you choose.",
+    "noActive": "You have no active goals right now."
   },
   "tags": {
     "health": "Health",

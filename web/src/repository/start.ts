@@ -26,11 +26,14 @@ import type { Settings } from './types';
 
 const MAX_DEMO_DAYS = 3650;
 const MAX_DEMO_METRICS = 200;
+const MAX_DEMO_GOALS = 200;
 
-/** What the address asks of the demo: how many days, and for the speed tests, how many metrics. */
+/** What the address asks of the demo: how many days, and for the speed tests, how many metrics and year goals. */
 export interface DemoAsk {
   days: number;
   metrics?: number;
+  /** Read only as a demo is made: one that is there is never made again for this alone. */
+  goals?: number;
 }
 
 const whole = (value: string | null, max: number): number | null => {
@@ -39,14 +42,16 @@ const whole = (value: string | null, max: number): number | null => {
 };
 
 /**
- * The demo the address asks for (`?demo-days=1825`, and `&demo-metrics=200` for the speed tests), or null when it asks
- * for none: then an empty database opens on the welcome screen. A number out of range is the usual one.
+ * The demo the address asks for (`?demo-days=1825`, and `&demo-metrics=200&demo-goals=200` for the speed tests), or null
+ * when it asks for none: then an empty database opens on the welcome screen. A number out of range is the usual one.
  */
 export function demoIn(search: string): DemoAsk | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo-days')) return null;
   const metrics = whole(params.get('demo-metrics'), MAX_DEMO_METRICS);
-  return { days: whole(params.get('demo-days'), MAX_DEMO_DAYS) ?? DEMO_DAYS, ...(metrics ? { metrics } : {}) };
+  const goals = whole(params.get('demo-goals'), MAX_DEMO_GOALS);
+  const days = whole(params.get('demo-days'), MAX_DEMO_DAYS) ?? DEMO_DAYS;
+  return { days, ...(metrics ? { metrics } : {}), ...(goals ? { goals } : {}) };
 }
 
 /** A database's start was refused: the welcome's demo on a database in use, or "Start my own" on one not the demo. */
@@ -63,7 +68,12 @@ export async function openLocal(
   now = new Date(),
 ): Promise<LocalRepository> {
   const info = await readInfo(db);
-  const options = { today: dayOf(now, DAY_START), days: demo?.days ?? DEMO_DAYS, metrics: demo?.metrics };
+  const options = {
+    today: dayOf(now, DAY_START),
+    days: demo?.days ?? DEMO_DAYS,
+    metrics: demo?.metrics,
+    goals: demo?.goals,
+  };
   if (!info && demo) await db.batch(demoStatements(options));
   else if (info && info.schema_version !== SCHEMA_VERSION && info.origin === 'demo')
     await db.batch([...(await dropping(db)), ...demoStatements(options)]);

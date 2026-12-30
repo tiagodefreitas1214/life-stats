@@ -11,6 +11,7 @@ import { entriesOf, valueOf } from '../../goals/done';
 import { averageShown, isPlusOne } from '../../goals/drawing';
 import type { GoalReading } from '../../goals/reading';
 import { stateOf, type GoalState } from '../../goals/state';
+import { daysFrom } from '../../metrics/calendar';
 import type { Day, YearGoalRow } from '../../model/types';
 import { capital, fmtDate, numberFormat, plural } from '../../util';
 
@@ -53,6 +54,9 @@ const sameYear = (day: Day, today: Day) => day.slice(0, 4) === today.slice(0, 4)
 /** "31 Dec", with its year when it isn't this one. */
 export const shortDay = (day: Day, today: Day): string =>
   fmtDate(day, { day: 'numeric', month: 'short', ...(sameYear(day, today) ? {} : { year: 'numeric' }) });
+/** The day a goal starts, still to come: its year is said when it is a year away or more. */
+const startDay = (day: Day, today: Day, month: 'long' | 'short'): string =>
+  fmtDate(day, { day: 'numeric', month, ...(daysFrom(today, day) < 365 ? {} : { year: 'numeric' }) });
 /** "10 July", with its year when it isn't this one. */
 export const fullDay = (day: Day, today: Day): string =>
   fmtDate(day, { day: 'numeric', month: 'long', ...(sameYear(day, today) ? {} : { year: 'numeric' }) });
@@ -154,7 +158,12 @@ export function stateSaid(def: YearGoalDef, reading: GoalReading, today: Day): S
   }
   const [icon, tone] = SIGNS[state.is];
   if (state.is === 'not_started')
-    return { icon, tone, word: null, more: t('yearGoals.state.not_started', { day: fullDay(state.day, today) }) };
+    return {
+      icon,
+      tone,
+      word: null,
+      more: t('yearGoals.state.not_started', { day: startDay(state.day, today, 'long') }),
+    };
   const word = t('yearGoals.state.' + state.is);
   if (state.is === 'just_started' || state.is === 'nothing_written') return { icon, tone, word: null, more: word };
   return { icon, tone, word, more: moreOf(def, state, reading, today) };
@@ -214,7 +223,7 @@ export function footSaid(def: YearGoalDef, reading: GoalReading, today: Day): st
     return last ? t('yearGoals.goOnUntil', { day: last }) : t('yearGoals.goOn');
   }
   if (!last) return t('yearGoals.untilReached');
-  if (today < goal.first_day) return t('yearGoals.span', { from: shortDay(goal.first_day, today), to: last });
+  if (today < goal.first_day) return t('yearGoals.span', { from: startDay(goal.first_day, today, 'short'), to: last });
   return t('yearGoals.until', { day: last });
 }
 

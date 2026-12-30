@@ -157,6 +157,35 @@ export const GOALS: DemoGoal[] = [
     ],
   },
   {
+    // Every item, active: more than a card has room for.
+    kind: 'checklist',
+    name: 'Cook a dish from 12 countries',
+    term: [136, -229],
+    tag: 'food',
+    fields: { icon: 'utensils', why: 'To get out of the same five dinners.' },
+    items: [
+      'Ethiopia',
+      'Georgia',
+      'Greece',
+      'India',
+      'Japan',
+      'Lebanon',
+      'Mexico',
+      'Morocco',
+      'Peru',
+      'Thailand',
+      'Turkey',
+      'Vietnam',
+    ],
+    ticks: [
+      [112, 'Greece'],
+      [88, 'India'],
+      [59, 'Mexico', 'With far too much lime'],
+      [31, 'Turkey'],
+      [9, 'Japan'],
+    ],
+  },
+  {
     // Every item, and out of time with two to go.
     kind: 'checklist',
     name: 'Paint every room',
@@ -179,6 +208,13 @@ export const GOALS: DemoGoal[] = [
     tag: 'sport',
     fields: { icon: 'trophy' },
     done: [25, 'I ran my first half marathon'],
+  },
+  {
+    // Done or not, and not yet; with no last day either.
+    kind: 'once',
+    name: 'See the northern lights',
+    term: [132, null],
+    tag: 'nature',
   },
   {
     // Abandoned.
@@ -239,6 +275,16 @@ function stepsOf(goal: DemoGoal, today: Day, items: readonly { id: string; name:
   return steps.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
+/** The demo's goals, or `count` of them: copies under numbered names ("Read 24 books 2"), for the speed tests. */
+function demoGoals(count: number | undefined): DemoGoal[] {
+  if (!count) return GOALS;
+  return Array.from({ length: count }, (_, i) => {
+    const goal = GOALS[i % GOALS.length]!;
+    const copy = Math.floor(i / GOALS.length) + 1;
+    return copy === 1 ? goal : { ...goal, name: `${goal.name} ${copy}` };
+  });
+}
+
 /** The day a goal was made, counted back from the demo's today. */
 export const madeOn = (goal: DemoGoal): number => goal.made ?? goal.term[0];
 
@@ -246,7 +292,13 @@ export const madeOn = (goal: DemoGoal): number => goal.made ?? goal.term[0];
  * Every row of the demo's goals, those made in its last `days`, in the order they are written: with their History, the tags
  * no event had used and the events of the reached ones.
  */
-export function goalWrites(today: Day, days: number, info: DatabaseInfoRow, tags: readonly TagRow[]): GoalWrite[] {
+export function goalWrites(
+  today: Day,
+  days: number,
+  info: DatabaseInfoRow,
+  tags: readonly TagRow[],
+  count?: number,
+): GoalWrite[] {
   const held = {
     year_goals: [] as YearGoalWorld['goals'][number][],
     goal_entries: [] as YearGoalWorld['entries'][number][],
@@ -278,7 +330,7 @@ export function goalWrites(today: Day, days: number, info: DatabaseInfoRow, tags
     deviceId,
   });
 
-  for (const goal of GOALS.filter((g) => madeOn(g) <= days)) {
+  for (const goal of demoGoals(count).filter((g) => madeOn(g) <= days)) {
     const [first, last] = goal.term.map((ago) => (ago === null ? null : addDays(today, -ago)));
     const made = addDays(today, -madeOn(goal));
     const row = makeRows(profileId, evening(made)).yearGoal(goal.kind, goal.name, first!, {

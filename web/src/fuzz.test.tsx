@@ -3,14 +3,15 @@
 // that don't (outside the limits, under another metric's version, a level that isn't there, a number that isn't one,
 // +1 taps of either), skips and events; then every view draws them: the Log on many days, Stats in every range with
 // every metric charted alone and compared, every card turned and the correlations with pairs opened, the
-// Timeline with every month's numbers open, and the days to fill in. Nothing may throw, no card's boundary may show and
+// Timeline with every month's numbers open, the year goals (made up by the hundred, testing/yearGoals.ts), and the days to
+// fill in. Nothing may throw, no card's boundary may show and
 // nothing may be logged as an error. The seed is fixed, so a failure comes back on every run: change SEED to look
 // at other definitions.
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { chooseLag, pickPair } from './correlations/selection';
 import { CardBoundary } from './components/CardBoundary';
-import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped } from './data';
+import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped, setYearGoals } from './data';
 import { effectsOf } from './editor/effects';
 import { draftOfForm, formOfDraft } from './editor/form';
 import { goalLook } from './editor/goalLook';
@@ -44,6 +45,8 @@ import { memoryRepository } from './testing/fixtures';
 import { TestMetric } from './testing/metric';
 import { templateOf, TEMPLATES } from './templates/templates';
 import { NOW } from './testing/model';
+import { goalRows, randomYearGoal } from './testing/yearGoals';
+import { startTimeline } from './timeline/side';
 import { TimelineView } from './timeline/TimelineView';
 
 const SEED = 503;
@@ -530,6 +533,32 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     expect(months.length).toBeGreaterThan(0);
     for (const month of months) fireEvent.click(month);
     expect(document.querySelectorAll('.monthsum')).toHaveLength(months.length);
+  });
+
+  // Goals of every kind and size, and three days to look at them from: before most begin, in the middle, and years later.
+  test('the year goals, on days before, during and after them', () => {
+    const next = goalRows('2026-01-01T08:00:00.000Z');
+    const goals = Array.from({ length: 240 }, () => {
+      const def = randomYearGoal(() => r.next(), next);
+      const { goal } = def;
+      goal.name = r.pick([...NAMES, 'x'.repeat(60)]);
+      goal.icon = r.pick([null, 'book-open', 'an-icon-from-a-later-version']);
+      goal.color = r.pick([null, 'teal', 'a-colour-from-a-later-version']);
+      return { ...def, tag: r.pick([null, 'reading', TAGS[1]!.id, 'a-tag-that-is-gone']) };
+    });
+    setYearGoals({ goals, deleted: [] });
+    startTimeline({ view: 'timeline', side: 'goals' });
+    let cards = 0;
+    for (const day of ['2026-05-15', '2027-07-17', '2031-01-01']) {
+      fakeToday(day);
+      render(<TimelineView open={true} />);
+      cards += document.querySelectorAll('.goal').length;
+      for (const button of document.querySelectorAll('.goal-more, button.goal-grouphead')) fireEvent.click(button);
+      expect(document.querySelectorAll('.goal, .goal-row')).toHaveLength(goals.length);
+      cleanup();
+    }
+    expect(cards).toBeGreaterThan(200);
+    startTimeline({ view: 'timeline' });
   });
 
   test('the creator’s preview of each metric (its card, its Stats line, its goal and how it will look), and Settings → Metrics', () => {

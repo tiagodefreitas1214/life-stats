@@ -1,5 +1,5 @@
-// The address keeps the open tab and, on Stats, the range and charted metrics ("#stats&range=3m&metric=sleep"), or the
-// open screen of Settings ("#settings&screen=metrics"). A reload or a bookmark comes back to the same place.
+// The address keeps the open tab and, on Stats, the range and charted metrics ("#stats&range=3m&metric=sleep"), the open
+// side of Timeline ("#timeline&side=goals"), or the open screen of Settings ("#settings&screen=metrics"). A reload or a bookmark comes back to the same place.
 import { isView, type View } from './views';
 
 export interface Place {

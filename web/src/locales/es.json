@@ -1154,7 +1154,32 @@
     "going_one": "{{count}} va bien",
     "going_other": "{{count}} van bien",
     "behind_one": "{{count}} atrasada",
-    "behind_other": "{{count}} atrasadas"
+    "behind_other": "{{count}} atrasadas",
+    "notYetHint": "Márcala el día que lo hagas",
+    "sides": "Eventos o metas",
+    "side": {
+      "events": "Eventos",
+      "goals": "Metas"
+    },
+    "group": {
+      "active": "Activas",
+      "out_of_time": "Fuera de plazo",
+      "reached": "Logradas",
+      "abandoned": "Abandonadas"
+    },
+    "inAll": "{{count}} en total",
+    "seeAll": "Ver las {{count}}",
+    "seeFewer": "Ver menos",
+    "all": "Todas",
+    "filter": "Mostrar metas con estas etiquetas",
+    "searchOpen": "Buscar metas",
+    "search": "Buscar en nombres, notas y puntos",
+    "countOf_one": "{{count}} meta de {{total}}",
+    "countOf_other": "{{count}} metas de {{total}}",
+    "noMatch": "Ninguna meta coincide con la búsqueda o las etiquetas.",
+    "emptyTitle": "¿Adónde quieres llegar?",
+    "empty": "Un libro al mes, un viaje, un número. Lo que tú decidas, con la fecha que tú pongas.",
+    "noActive": "Ahora mismo no tienes ninguna meta activa."
   },
   "tags": {
     "health": "Salud",

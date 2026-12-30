@@ -897,6 +897,19 @@ p.field-problem {
   height: calc(28px * var(--text-scale));
   color: var(--main);
 }
+/* One that asks something first: its sign in a circle, and what it asks larger. */
+.nothingyet.has-title > .ui-icon {
+  box-sizing: content-box;
+  padding: calc(16px * var(--text-scale));
+  border-radius: 50%;
+  background: var(--main-soft);
+}
+.nothingyet h3 {
+  font-size: calc(17px * var(--text-scale));
+}
+.nothingyet.has-title p {
+  color: var(--quiet);
+}
 .nothingyet p {
   max-width: 44ch;
   margin: 0;

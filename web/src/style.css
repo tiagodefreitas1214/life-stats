@@ -37,6 +37,8 @@
 @import './styles/correlations.css';
 /* the Timeline */
 @import './styles/timeline.css';
+/* its other side, the year goals */
+@import './styles/goals.css';
 /* Settings */
 @import './styles/settings.css';
 /* what moves, and nothing with "reduce motion" */

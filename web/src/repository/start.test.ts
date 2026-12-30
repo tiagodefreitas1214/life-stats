@@ -113,7 +113,8 @@ test('the address asks for the demo, and for a longer one or more metrics, withi
   for (const wrong of ['?demo-days=', '?demo-days=0', '?demo-days=2.5', '?demo-days=lots', '?demo-days=99999']) {
     expect(demoIn(wrong), wrong).toEqual({ days: 150 });
   }
-  expect(demoIn('?demo-days=30&demo-metrics=201')).toEqual({ days: 30 });
+  expect(demoIn('?demo-days=30&demo-metrics=201&demo-goals=201')).toEqual({ days: 30 });
+  expect(demoIn('?demo-days=30&demo-goals=200')).toEqual({ days: 30, goals: 200 });
 });
 
 test('a demo with more metrics repeats the demo’s under numbered names', async () => {

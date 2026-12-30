@@ -217,6 +217,10 @@ export async function walkViews(page: Page, stop: Stop) {
       await page.getByRole('button', { name: 'Search events' }).click();
       await page.locator('button.ev-strip').first().click();
       await stop("the search and a month's numbers", '#view-timeline');
+      await openView(page, 'timeline&side=goals');
+      await page.getByRole('button', { name: /^Abandoned/ }).click();
+      await page.getByRole('button', { name: 'Search goals' }).click();
+      await stop('the year goals', '#view-timeline');
     }
     if (view === 'settings') {
       for (const screen of SCREENS) {
