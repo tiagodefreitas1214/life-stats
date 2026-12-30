@@ -1,20 +1,29 @@
 // Answers the app's own questions in a test, as a person would, and keeps what each one said.
 import { vi } from 'vitest';
-import { answer, getQuestion, subscribeQuestion, type Asked, type Question } from '../parts/ask';
+import {
+  answer,
+  getQuestion,
+  subscribeQuestion,
+  type Asked,
+  type Question,
+  type Reply,
+  type TwoWays,
+} from '../parts/ask';
 
 /**
- * Answers every question from now on: yes, unless the test says otherwise (`mockReturnValue(false)`). What it was called
- * with is what was asked. The questions it answers are never drawn.
+ * Answers every question from now on: yes, unless the test says otherwise (`mockReturnValue(false)`, or 'second' for the
+ * second of two ways). What it was called with is what was asked. The questions it answers are never drawn.
  */
 export function answering() {
-  const asked = vi.fn<(question: Question) => boolean>(() => true);
+  const asked = vi.fn<(question: Question | TwoWays) => boolean | Reply>(() => true);
   stop();
   stop = subscribeQuestion(() => {
     const question = getQuestion();
     if (!question) return;
     const said: Partial<Asked> = { ...question };
     delete said.id;
-    answer(asked(said as Question));
+    const reply = asked(said as Question);
+    answer(typeof reply === 'boolean' ? (reply ? 'yes' : null) : reply);
   });
   return asked;
 }
@@ -25,5 +34,5 @@ let stop = () => {};
 export function stopAnswering() {
   stop();
   stop = () => {};
-  answer(false);
+  answer(null);
 }

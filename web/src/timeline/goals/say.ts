@@ -13,41 +13,19 @@ import type { GoalReading } from '../../goals/reading';
 import { stateOf, type GoalState } from '../../goals/state';
 import { daysFrom } from '../../metrics/calendar';
 import type { Day, YearGoalRow } from '../../model/types';
-import { capital, fmtDate, numberFormat, plural } from '../../util';
+import { capital, fmtDate, plural } from '../../util';
+import { amountText, grouped } from './amounts';
 
-// ------------------------------------------------------------ numbers and days
-
-/** A number with its thousands grouped always, as the pictures have it, and at most `digits` decimals. */
-const grouped = (n: number, digits: number): string =>
-  numberFormat('goal ' + digits, { maximumFractionDigits: digits, useGrouping: true }).format(n + 0); // -0 is 0
-
-/** A time: seconds as "24:30" or "1:02:30", minutes as "3 h 45 min". */
-function clockText(n: number, format: 'ms' | 'hm'): string {
-  const all = Math.abs(Math.round(n));
-  const two = (x: number) => String(x).padStart(2, '0');
-  const sign = n < 0 ? '-' : '';
-  const [high, low] = [Math.floor(all / 60), all % 60];
-  if (format === 'hm') return sign + (high ? `${grouped(high, 0)} h${low ? ` ${low} min` : ''}` : `${low} min`);
-  if (high < 60) return `${sign}${high}:${two(low)}`;
-  return `${sign}${Math.floor(high / 60)}:${two(high % 60)}:${two(low)}`;
-}
-
-type Spelt = Pick<YearGoalRow, 'time_format' | 'decimals' | 'unit'>;
-
-/** A number of a goal's, with its unit after it unless `bare`. */
-export function amountText(goal: Spelt, n: number, { bare = false, digits = goal.decimals ?? 0 } = {}): string {
-  if (goal.time_format) return clockText(n, goal.time_format);
-  return grouped(n, digits) + (goal.unit && !bare ? ' ' + goal.unit : '');
-}
+// ------------------------------------------------------------ numbers in a sentence, and days
 
 /**
- * The same in a sentence of the page's. What is counted one by one goes without its unit there: "1 a month", and never
- * "1 books a month".
+ * A number of the goal's in a sentence of the page's. What is counted one by one goes without its unit there: "1 a month",
+ * and never "1 books a month".
  */
-const inSentence = (goal: YearGoalRow, n: number): string => amountText(goal, n, { bare: isPlusOne(goal) });
+export const inSentence = (goal: YearGoalRow, n: number): string => amountText(goal, n, { bare: isPlusOne(goal) });
 
 /** A text with a number in it, singular only for exactly 1; `count` alone would ask Spanish for a third form at a million. */
-const counted = (key: string, n: number, words: Record<string, string>): string =>
+export const counted = (key: string, n: number, words: Record<string, string>): string =>
   t(key, { count: n === 1 ? 1 : 2, ...words });
 
 const sameYear = (day: Day, today: Day) => day.slice(0, 4) === today.slice(0, 4);

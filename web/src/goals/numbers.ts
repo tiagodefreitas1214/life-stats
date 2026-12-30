@@ -7,6 +7,16 @@ export const CARD = {
   plusOne: 100,
   /** The reached goals in view, before "See all". */
   reached: 3,
+  /** The items of a checklist still to do in view, before "See all". */
+  items: 5,
+};
+
+/** The box a goal is written in. */
+export const BOX = {
+  /** The usual amounts of a sum on offer, once this many different ones were written. */
+  usual: { count: 4, different: 3 },
+  /** What − and + move a value or an average by, in a goal with decimals; any other number moves by 1. */
+  step: 0.1,
 };
 
 export const PACE = {

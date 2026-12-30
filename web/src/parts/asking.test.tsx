@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-// The app's own questions as a person meets them: which button has the focus, every way out, a second question while one
-// is open, and what waits behind it: the browser's Back and what comes by itself, as a new day.
+// The app's own questions as a person meets them: which button has the focus, every way out, two ways to go on, a second
+// question while one is open, and what waits behind it: the browser's Back and what comes by itself, as a new day.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { ask, type Question } from './ask';
+import { ask, askWhich, type Question } from './ask';
 import { isAsking, onceAnswered, stayedUnder } from './over';
 import { Questions, QuestionSheet } from './QuestionSheet';
 import { Sheet } from './Sheet';
@@ -56,6 +56,25 @@ test.each([
   expect(result.answer).toBe(answer);
   expect(open()).toBeNull();
   expect(isAsking()).toBe(false);
+});
+
+test.each([
+  ['the first way, which has the focus', () => fireEvent.click(document.activeElement!), 0],
+  ['the second way', () => fireEvent.click(button('Remove it')), 1],
+  ['the cross', () => fireEvent.click(button('Close')), null],
+  ['Escape', () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }), null],
+])('of two ways to go on, %s is its own answer', async (_, press, answer) => {
+  const answered = vi.fn();
+  const question = {
+    title: 'Keep its event?',
+    text: 'It is on the Timeline.',
+    ways: ['Keep it', 'Remove it'],
+  } as const;
+  await act(async () => void askWhich(question).then(answered));
+  expect(document.activeElement).toBe(button('Keep it'));
+  await act(async () => void press());
+  expect(answered.mock.calls).toEqual([[answer]]);
+  expect(open()).toBeNull();
 });
 
 test('a press beside it does nothing, nor does the second press of a double one that opened it', async () => {

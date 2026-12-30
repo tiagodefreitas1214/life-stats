@@ -1,10 +1,10 @@
 // The app's own questions as they look (design.md, "The app's own questions"): a sheet with what will happen and two
 // buttons, the safe one with the focus. `Questions` draws the one that `ask` asks, over anything else that is open; the
 // page has it once. A question with more in it than words ("Start my own") is a `QuestionSheet` of its own.
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { Named } from '../components/Named';
 import { t } from '../i18n';
-import { answer, getQuestion, subscribeQuestion } from './ask';
+import { answer, getQuestion, subscribeQuestion, type Reply } from './ask';
 import { Button } from './Button';
 import { Sheet } from './Sheet';
 import { useOver } from './useOver';
@@ -53,22 +53,45 @@ export function QuestionSheet(props: QuestionProps) {
 export function Questions() {
   const asked = useSyncExternalStore(subscribeQuestion, getQuestion);
   if (!asked) return null;
+  const said = (
+    <p>
+      <Named text={asked.text} names={asked.names ?? []} />
+    </p>
+  );
+  // The second press of a double one that opened the question isn't an answer to it.
+  const press = (reply: Reply) => (e: MouseEvent) => e.detail < 2 && answer(reply);
+  if ('ways' in asked)
+    return (
+      <Sheet
+        key={asked.id}
+        title={asked.title}
+        question
+        onClose={() => answer(null)}
+        foot={
+          <>
+            <Button data-first onClick={press('yes')}>
+              {asked.ways[0]}
+            </Button>
+            <Button onClick={press('second')}>{asked.ways[1]}</Button>
+          </>
+        }
+      >
+        {said}
+      </Sheet>
+    );
   return (
     <Look
       key={asked.id}
       title={asked.title}
       safe={asked.safe}
-      onSafe={() => answer(false)}
+      onSafe={() => answer(null)}
       action={
-        // The second press of a double one that opened the question isn't an answer to it.
-        <Button kind="danger" onClick={(e) => e.detail < 2 && answer(true)}>
+        <Button kind="danger" onClick={press('yes')}>
           {asked.action}
         </Button>
       }
     >
-      <p>
-        <Named text={asked.text} names={asked.names ?? []} />
-      </p>
+      {said}
     </Look>
   );
 }

@@ -17,6 +17,8 @@ reads a metric.
 | The sums, values and ticks under all of them                                  | `done.ts`                                                       |
 | The order a checklist's items are shown in, the only one                      | `order.ts` (`inAlphabet`)                                       |
 | Which entries a lower total takes back                                        | `total.ts` (`takenBack`)                                        |
+| How a goal is written in: its button, its days, − and +, the usual amounts    | `box.ts`                                                        |
+| What a checklist shows on its card, and its two parts                         | `items.ts`                                                      |
 | The app's numbers for every goal                                              | `numbers.ts`, each with its line in `docs/specs/app-numbers.md` |
 
 ## What must stay true

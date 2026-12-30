@@ -58,7 +58,8 @@ plan one kind of change as rows to write (`writes.ts`), with no I/O, and say how
   rows that differ. No change of a goal makes it reached or takes it back: only what is written in it does, or its end. A goal has no
   versions, and **what is written in it is not in its History**. All that can be done with one is a `YearGoalStep`, planned by `planStep`: a new
   one goes there, so `yearGoalEffect` can say what it would do before it is saved. `setGoalTotal` answers with what its Undo needs, and
-  `effect.takes` says which entries a lower total takes back.
+  `effect.takes` says which entries a lower total takes back. A step that writes in a goal reads only that goal's rows (`WRITES_IN` in
+  `local.ts`), so one press costs the same with one goal or with 200.
 - **The end of a goal** (`yearGoalEnds.ts`): each step is for some groups only (`goals/groups.ts`) and is refused in the others; one
   already done writes nothing. All are in its History, and only more time is undone from there. `repeatYearGoal` makes another goal
   from `draftAgain`, which the page can use too, and leaves the old one alone.

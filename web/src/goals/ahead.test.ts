@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { seeded } from '../demo/random';
 import { addDays } from '../metrics/calendar';
 import { randomYearGoal, yearGoal } from '../testing/yearGoals';
-import { eachPart, leftOf, timeLeft } from './ahead';
+import { eachPart, leftFrom, leftOf, timeLeft } from './ahead';
 import { partsIn, partsOf } from './term';
 
 describe('what is left', () => {
@@ -15,6 +15,9 @@ describe('what is left', () => {
     expect(leftOf(yearGoal('value', weight, [['2027-02-01', 77.6]]))).toBe(2.6);
     expect(leftOf(yearGoal('value', weight))).toBe(7); // from where it starts, with nothing written
     expect(leftOf(yearGoal('value', { ...weight, direction: 'up', start_value: 70 }, [['2027-02-01', 76]]))).toBe(0);
+    // From a value that isn't written yet, as the box says it.
+    expect(leftFrom(yearGoal('value', weight, [['2027-02-01', 77.6]]), 77.1)).toBe(2.1);
+    expect(leftFrom(yearGoal('value', weight), 74)).toBe(0);
   });
 
   test('nothing to count in an average, in done or not, nor in a value with neither a start nor a number written', () => {

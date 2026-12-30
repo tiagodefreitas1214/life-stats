@@ -1,7 +1,7 @@
 // The Timeline and its two sides (side.ts): what was going on in your life, so the numbers can be read in context years
 // later, and the year goals (goals/). This is what they share: the title, the switch, the search behind its button and one
 // row of tags, each side with its own. The form of an event is kept while the other side or another section is open.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DEFS, events, yearGoals } from '../data';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
@@ -12,6 +12,7 @@ import { Choice } from '../parts/choices';
 import { useStore } from '../useStore';
 import { countText, shownEvents } from './events';
 import { EventsSide } from './EventsSide';
+import { pageGoals } from './goals/desk';
 import { GoalsSide } from './goals/GoalsSide';
 import { shownGoals } from './goals/shown';
 import { showSide, SIDES, useSide, type Side } from './side';
@@ -32,6 +33,12 @@ export function TimelineView({ open }: { open: boolean }) {
   // The goals are drawn from the first time they are looked at.
   const [seen, setSeen] = useState(false);
   if (open && side === 'goals' && DEFS && !seen) setSeen(true);
+  // Going elsewhere closes the box of a goal, and what was just reached goes to its group.
+  const away = !open || side !== 'goals';
+  useEffect(() => {
+    if (away) pageGoals.leave();
+  }, [away]);
+  const boxOf = useSyncExternalStore(pageGoals.subscribe, () => pageGoals.get().open?.goal);
   // Only its button takes the focus to the search: coming to a side where it was left open doesn't.
   const [asked, setAsked] = useState(false);
 
@@ -42,6 +49,9 @@ export function TimelineView({ open }: { open: boolean }) {
     events: shownEvents(events, filters.events.query, filters.events.tags),
     goals: shownGoals(goals, filters.goals.query, filters.goals.tags),
   };
+  // A box that opens on a goal the filter hides ("Recover") brings every goal back.
+  const hidden = boxOf !== undefined && !shown.goals.some((g) => g.goal.id === boxOf);
+  if (hidden && shown.goals.length < goals.length) filters.goals.showAll();
   const words =
     side === 'events'
       ? {

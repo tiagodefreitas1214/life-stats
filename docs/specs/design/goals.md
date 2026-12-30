@@ -86,19 +86,21 @@ A goal is written in as a metric is on the Log: the same parts, shadows and move
 
 - **A card is always closed.** Its button opens the box right under it, in the card, which slides in (300 ms); the button turns into “Close” with its
   chevron up. **One at a time in the whole page:** opening another one closes it. The button that was pressed stays where it was, and the cards beside
-  it keep their height.
+  it keep their height. A box with no room under it brings itself into view, and when a press outside closes one, what was pressed stays under the finger.
 - **What is typed or pressed only shows, until “Done” or Enter.** Closing it any other way stores nothing, and a message brings it back with “Recover”.
 - **The box:** − and + round a large number that can be typed; the user's own usual amounts, up to four, once they wrote three different ones, from everything written in the goal; the day, today at first,
   and an optional note; “Done”; and, under it, what will happen: “You will have 2,350 €”, “The average will go from 8.2 to 8.06”, “2.1 kg to go”.
   That sentence comes from `yearGoalEffect`, never from the page.
 - **What − and + move:** a sum, 1, also with decimals, or the least it can hold when its number is below 1. A value and an average, 0.1 with decimals, whatever they are, and 1 without. A time, one second or one minute.
   Anything finer is typed.
+- **What it starts from:** a value, the last one, in quiet text, and “Done” without touching it writes it again for today. A result and an amount, nothing: − and + go from the last
+  result, or from 0. A time typed as one number is in its larger unit: 25 is 25:00.
 - **A sum with “Add” has two choices on top,** “Add” and “Take away”.
 - **“+1” is one press,** stored at once, and twenty quick ones are twenty. A message says “8 of 12 books” with Undo, which takes the last press back.
 - **The total beside “+1” opens the box too,** on the total. Less takes back what was written last, and says which: “Norway, 14 Jun, goes”. More is written as one entry, and then the
   day and the note show. All of it is one save. What was written last is what was *typed* last, whatever its day. What was taken away is skipped, the last of them may be left smaller, and the total never goes below 0. Undo brings back exactly those.
 - **“I did it!”** opens the same place: the day, today at first; “This is how your Timeline will say it”, with the goal's name, to change; and the button. With the goal's switch off, only the day.
-- **When a change takes a goal back under its number** (`asksEvent`), the app asks before saving whether its event stays on the Timeline: “Keep it” or “Take it off”.
+- **When a change takes a goal back under its number** (`asksEvent`), the app asks before saving whether its event stays on the Timeline: “Keep it” or “Take it off”. Closing the question saves nothing, and the box stays as it was.
   The Undo in the message of what reached it doesn't ask: it leaves everything as it was, the event too.
 - **Out of time, what was done within the term can still be written,** from the goal, open. The day starts on the last one of the term, and “+1” is “Add” there.
 

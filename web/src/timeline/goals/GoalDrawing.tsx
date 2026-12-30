@@ -6,7 +6,7 @@ import { drawingOf } from '../../goals/drawing';
 import type { YearGoalDef } from '../../goals/defs';
 import type { GoalReading } from '../../goals/reading';
 import { t } from '../../i18n';
-import { amountText } from './say';
+import { amountText } from './amounts';
 
 const at = (share: number) => ({ '--at': share }) as CSSProperties;
 

@@ -1,7 +1,7 @@
 // The year goals, the second side of Timeline (docs/specs/design/goals.md): the switch and the address, how many columns
-// of cards there are at each width, the groups after them, and the tags and the search.
-import type { Page } from '@playwright/test';
-import { expect, loaded, openTab, openView, test } from './fixtures';
+// of cards there are at each width, the groups after them, the tags and the search, and writing in a goal on its card.
+import type { Locator, Page } from '@playwright/test';
+import { answer, daysAgo, expect, loaded, openTab, openView, pressDay, question, settled, test } from './fixtures';
 
 const side = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
 const card = (page: Page, name: string) =>
@@ -75,4 +75,167 @@ test('the groups after the cards, the tags and the search', async ({ page }) => 
   await page.keyboard.press('Escape');
   await expect(page.locator('article.goal')).toHaveCount(11);
   await expect(page.getByRole('button', { name: 'Search goals' })).toBeFocused();
+});
+
+// ------------------------------------------------------------ writing in a goal
+
+/** A goal's card with its box open, by the button at its foot. */
+async function openBox(page: Page, name: string): Promise<Locator> {
+  await card(page, name).locator('.goal-foot [aria-expanded="false"]').click();
+  const box = card(page, name).locator('.goal-box');
+  await expect(box).toBeVisible();
+  return box;
+}
+const message = (page: Page) => page.locator('.noticebar');
+const done = (box: Locator) => box.getByText('Done', { exact: true }).click();
+
+test('each kind of goal is written in with its own box, which says what will happen first', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+
+  // A sum: added, taken away, on another day, with a note.
+  const savings = card(page, 'Save €3,000');
+  let box = await openBox(page, 'Save €3,000');
+  await expect(box.getByRole('textbox', { name: 'Save €3,000', exact: true })).toBeFocused();
+  await page.keyboard.type('50');
+  await expect(box.getByText('You will have 800 €')).toBeVisible();
+  await box.getByRole('button', { name: 'Take away', exact: true }).click();
+  await expect(box.getByText('You will have 700 €')).toBeVisible();
+  await box.getByRole('button', { name: 'Today, when you did it' }).click();
+  await pressDay(page, daysAgo(2));
+  await box.getByRole('button', { name: 'Note', exact: true }).click();
+  await page.keyboard.type('A present');
+  await done(box);
+  await expect(savings.locator('.goal-number')).toHaveText('700 € of 3,000 €');
+  await expect(box).toHaveCount(0);
+  await expect(message(page)).toContainText('700 € of 3,000 €');
+  await message(page).getByRole('button', { name: /^Undo/ }).click();
+  await expect(savings.locator('.goal-number')).toHaveText('750 € of 3,000 €');
+
+  // A value starts from the last one; a time is typed as it is said.
+  box = await openBox(page, 'Weigh 75 kg');
+  await box.getByRole('button', { name: /^Decrease/ }).click();
+  await expect(box.getByRole('textbox', { name: 'Weigh 75 kg', exact: true })).toHaveValue('78');
+  await expect(box.getByText('3 kg to go')).toBeVisible();
+  await done(box);
+  await expect(card(page, 'Weigh 75 kg').locator('.goal-number')).toContainText('78 kg');
+  box = await openBox(page, '5 km under 25 minutes');
+  await page.keyboard.type('24:50');
+  await expect(box.getByText(/^With this you get to/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(box).toHaveCount(0);
+  await message(page)
+    .getByRole('button', { name: /^Recover/ })
+    .click();
+  await expect(box.getByRole('textbox', { name: '5 km under 25 minutes' })).toHaveValue('24:50');
+  await page.keyboard.press('Escape');
+
+  // An average, and a goal that is done or not.
+  box = await openBox(page, 'Finish the language course with 8');
+  await page.keyboard.type('9');
+  await expect(box.getByText(/^The average will go from .+ to /)).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(card(page, 'Finish the language course with 8').locator('.goal-number')).toContainText('5 results');
+  box = await openBox(page, 'See the northern lights');
+  await box.getByRole('textbox', { name: 'This is how your Timeline will say it' }).fill('We saw the northern lights');
+  await box.getByText('I did it!', { exact: true }).click();
+  await expect(card(page, 'See the northern lights').locator('.goal-number')).toHaveText('Done!');
+  await expect(message(page)).toContainText('See the northern lights, done today');
+  // It stays where it was until one goes elsewhere: then it is with the reached ones, and on the Timeline.
+  await side(page, 'Events').check();
+  await expect(page.locator('article.event').filter({ hasText: 'We saw the northern lights' })).toBeVisible();
+  await side(page, 'Goals').check();
+  await expect(card(page, 'See the northern lights')).toHaveCount(0);
+});
+
+test('twenty quick presses on “+1” are twenty, and nothing moves under the finger', async ({ page }) => {
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await openView(page, 'timeline&side=goals');
+    const trips = card(page, 'Visit 30 countries');
+    const plus = trips.getByRole('button', { name: 'Add 1: Visit 30 countries' });
+    await plus.scrollIntoViewIfNeeded();
+    const start = Number(await trips.locator('.goal-number b').textContent());
+    const place = () => plus.boundingBox();
+    const before = await place();
+    for (let i = 0; i < 6; i++) await plus.click();
+    await expect(trips.locator('.goal-number b')).toHaveText(String(start + 6));
+    expect(await place(), `at ${width}`).toEqual(before);
+  }
+  // As quick as a computer can: each press before the one before it is saved.
+  const books = card(page, 'Read 24 books');
+  await books.getByRole('button', { name: 'Add 1: Read 24 books' }).evaluate((plus: HTMLElement) => {
+    for (let i = 0; i < 20; i++) plus.click();
+  });
+  await expect(books.locator('.goal-number')).toContainText('31 of 24');
+  await expect(books.getByText('Reached')).toBeVisible();
+});
+
+test('a card that opens leaves its neighbours as they were, and closes with a press outside', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+  const others = page.locator('article.goal').filter({ hasNot: page.getByRole('heading', { name: 'Read 24 books' }) });
+  const heights = () => others.locator('.goal-face').evaluateAll((all) => all.map((c) => c.clientHeight));
+  // On the page, which scrolls when the box has no room under it.
+  const beside = () => others.first().evaluate((c) => Math.round(c.getBoundingClientRect().top + scrollY));
+  const before = [await heights(), await beside()];
+  await openBox(page, 'Read 24 books');
+  await settled(page);
+  expect([await heights(), await beside()]).toEqual(before);
+  // The number is already in it: closed with nothing changed, nothing is said.
+  await page.getByRole('heading', { name: 'Active' }).click();
+  await expect(page.locator('.goal-box')).toHaveCount(0);
+  await expect(message(page).locator('.noticebar-box')).toHaveCount(0);
+});
+
+test('one press ticks an item, a double one ticks no more, and Undo brings it back', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+  const dishes = card(page, 'Cook a dish from 12 countries');
+  await expect(dishes.locator('.goal-number')).toContainText('5 of 12');
+  const items = dishes.getByRole('checkbox');
+  await expect(items.first()).toHaveText('Ethiopia');
+  await items.first().dblclick();
+  await expect(dishes.locator('.goal-number')).toContainText('6 of 12');
+  await expect(items.first()).toHaveText('Georgia');
+  await expect(items.first()).toBeFocused();
+  await expect(message(page)).toContainText('Ethiopia, done today');
+  await message(page).getByRole('button', { name: /^Undo/ }).click();
+  await expect(items.first()).toHaveText('Ethiopia');
+  await expect(message(page)).toContainText('Ethiopia, still to do');
+});
+
+test('a goal taken back under its number asks what becomes of its event', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+  const books = card(page, 'Read 24 books');
+  const total = async (n: string) => {
+    const box = await openBox(page, 'Read 24 books');
+    await page.keyboard.type(n);
+    await expect(box.locator('.goal-will')).not.toBeEmpty();
+    await page.keyboard.press('Enter');
+  };
+  await total('24');
+  await expect(books.locator('.goal-number')).toContainText('24 of 24');
+  await total('23');
+  const box = books.locator('.goal-box');
+  // Closed without an answer, nothing is saved and the box stays as it was.
+  await expect(question(page)).toContainText('Read 24 books goes back under its number');
+  await page.keyboard.press('Escape');
+  await expect(question(page)).toHaveCount(0);
+  await expect(box.getByRole('textbox', { name: 'Read 24 books', exact: true })).toHaveValue('23');
+  await done(box);
+  await answer(page, 'Take it off');
+  await expect(books.locator('.goal-number')).toContainText('23 of 24');
+  await side(page, 'Events').check();
+  await expect(page.locator('article.event').filter({ hasText: 'Read 24 books' })).toHaveCount(0);
+});
+
+test('leaving the page with something typed in a goal asks first', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+  await openBox(page, 'Run 300 km');
+  await page.keyboard.type('12');
+  const asked: string[] = [];
+  page.on('dialog', (d) => {
+    asked.push(d.type());
+    void d.accept();
+  });
+  await page.reload();
+  expect(asked).toEqual(['beforeunload']);
 });

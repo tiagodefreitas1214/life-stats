@@ -4,7 +4,7 @@ import { seeded } from '../demo/random';
 import { randomYearGoal, yearGoal } from '../testing/yearGoals';
 import type { YearGoalDef } from './defs';
 import { fromUnits, sumUnits, toUnits } from './done';
-import { takenBack } from './total';
+import { lastAdded, takenBack } from './total';
 
 /** What goes, as amounts, and what the last one is left at. */
 const said = (def: YearGoalDef, total: number) => {
@@ -78,4 +78,10 @@ test('whatever is in a sum, it comes down to the total asked for, exactly', () =
     tried++;
   }
   expect(tried).toBeGreaterThan(100);
+});
+
+test('what was added last is what was written last, and never what was taken away', () => {
+  expect(lastAdded(yearGoal('sum', { target: 5 }))).toBeNull();
+  const def = yearGoal('sum', { target: 5 }, [['2027-05-01', 2], ['2027-02-01', 1], ['2027-06-01', -1]]); // prettier-ignore
+  expect(lastAdded(def)?.day).toBe('2027-02-01');
 });

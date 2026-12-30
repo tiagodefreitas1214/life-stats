@@ -9,7 +9,8 @@ import { setLanguage } from '../../i18n';
 import { addDays } from '../../metrics/calendar';
 import type { YearGoalRow } from '../../model/types';
 import { randomYearGoal, yearGoal } from '../../testing/yearGoals';
-import { activeSaid, amountText, endSaid, footSaid, numberSaid, stateSaid } from './say';
+import { amountText } from './amounts';
+import { activeSaid, endSaid, footSaid, numberSaid, stateSaid } from './say';
 
 afterEach(() => setLanguage('en'));
 

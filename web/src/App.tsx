@@ -56,6 +56,7 @@ import { placeIn, stateOf } from './shell/logPlace';
 import { Panel } from './shell/Panel';
 import { panelId, Tabs } from './shell/Tabs';
 import { TimelineView } from './timeline/TimelineView';
+import { pageGoals } from './timeline/goals/desk';
 import { eventUnsaved } from './timeline/unsaved';
 import { VIEWS, isView, type View } from './shell/views';
 import { startStatsPlace, statsHashParts } from './stats/place';
@@ -226,7 +227,7 @@ function partsOf(view: View): string[] {
 
 /**
  * Ctrl+S is the open row's Done, and tries again what couldn't be saved. Leaving asks first while something is still
- * being saved, or while an open row, the creator or an event holds something not saved.
+ * being saved, or while an open row, a goal's box, the creator or an event holds something not saved.
  */
 function keepUnsavedWork(openView: () => View) {
   document.addEventListener('keydown', (e) => {
@@ -239,7 +240,7 @@ function keepUnsavedWork(openView: () => View) {
   });
   window.addEventListener('beforeunload', (e) => {
     if (isDirty()) void flushSave();
-    if (isDirty() || isSaving() || isRowChanged() || editorUnsaved() || eventUnsaved()) {
+    if (isDirty() || isSaving() || isRowChanged() || editorUnsaved() || eventUnsaved() || pageGoals.isUnsaved()) {
       e.preventDefault();
       e.returnValue = ''; // what older browsers look for
     }
