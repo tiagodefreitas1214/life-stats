@@ -490,9 +490,8 @@ const byMade = (a: YearGoal, b: YearGoal) => {
   return x < y ? -1 : x > y ? 1 : 0;
 };
 
-/** All that a goal says today, worked out once. */
-export function goalReading(goal: YearGoal): GoalReading {
-  const day = today();
+/** All that a goal says today, worked out once; or on a made-up day, for one that is only tried. */
+export function goalReading(goal: YearGoal, day = today()): GoalReading {
   let kept = GOAL_SAYS.get(goal);
   if (kept?.day !== day) GOAL_SAYS.set(goal, (kept = { day, reading: readYearGoal(goal, day) }));
   return kept!.reading;

@@ -19,8 +19,8 @@ in `web/src/repository/yearGoals.ts`. Here is only what the user sees and presse
 ## Writing in a goal
 
 - **What is pressed goes through a session** (`session.ts`, as `log/session.ts` does it): the writes one at a time, in the order they were
-  pressed, and the one box that is open, which stores nothing until "Done". It has no DOM and no store: a `Desk` says where it writes. The
-  page's is in `desk.ts`, and `useSession()` gives the one around, so the creator can put a real card on one that stores nothing.
+  pressed, and the one box that is open, which stores nothing until "Done". It has no DOM and no store: a `Desk` says where it writes, and
+  on which day. The page's is in `desk.ts`, and `useSession()` gives the one around, so the creator can put a real card on one that stores nothing.
 - **What a write will do is asked of `yearGoalEffect`** before it is saved, also whether the event of the goal has to be asked about.
   Every write gives back what undoes it (`carryOut`); a new step goes there.
 - **A goal reached from its card stays a card** (`staying`) until `leave()`, when the user goes to the other side or to another section, or until

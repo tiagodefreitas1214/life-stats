@@ -1,5 +1,7 @@
 // The numbers the app chooses for every year goal, the same for everyone and with the user's word (29 and 30 December 2026).
 // Each has its line in docs/specs/app-numbers.md. Everything else in a goal is the user's.
+import { MAX_DECIMALS } from '../metrics/validate';
+
 export const CARD = {
   /** The most pieces a sum or a checklist is drawn in; past it, a bar. */
   pieces: 16,
@@ -20,6 +22,18 @@ export const BOX = {
   /** What − and + move a value or an average by, in a goal with decimals; any other number moves by 1. */
   step: 0.1,
 };
+
+/** What is offered as a goal is made. */
+export const MAKING = {
+  /** The tags in view, before "See all". */
+  tags: 4,
+  /** The last days: this many months on, and the end of the year. */
+  months: [3, 6],
+  /** The decimals of a value that says none: all that a number can have, so whatever is measured can be written. */
+  valueDecimals: MAX_DECIMALS,
+  /** Those of an average that says none: the ones it is written with (`averageRounded`). */
+  averageDecimals: 2,
+} as const;
 
 export const PACE = {
   /** A term of up to this many months is divided in weeks, and a longer one in months. */

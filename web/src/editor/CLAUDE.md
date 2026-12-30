@@ -10,6 +10,8 @@ change ("Goals", "When nothing is logged", "Changing a metric", "Checks before s
 
 - **The creator and the card that edits share the form and its screens** (`form.ts`, `useMetricForm.ts`, `made.ts`), so a field
   is changed once and shows in both.
+- **What has steps has one frame** (`CreatorFrame.tsx`, on `useSteps` of `steps.ts`): a metric's creator and a year goal's. What a step opens
+  to choose from is a page of the same dialog (`over`), never a dialog over it.
 - **The form keeps what it doesn't show.** A template's or the metric's own answer (`answerFrom`) goes into the draft as it
   was, while the answer keeps its kind. A new field that no screen shows has to survive this too.
 - **Each box remembers what was typed for each thing it can mean** (`Memory` in `goalForm.ts`): 8 h a week never becomes 8 h

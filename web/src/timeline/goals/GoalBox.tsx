@@ -3,10 +3,10 @@
 // has its day and the words of the Timeline, and an item of a list its day and its note. The box of something already written
 // is the same, with "Delete". What is typed or pressed only shows: the session keeps it, and stores it.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { goalReading } from '../../data';
 import type { Piece } from '../../editor/entries';
 import { Words } from '../../editor/Words';
 import { daysToWrite, lastValue, stepped, usualAmounts } from '../../goals/box';
+import { progressOf } from '../../goals/progress';
 import { t, useLanguage } from '../../i18n';
 import { UiIcon } from '../../icons/UiIcon';
 import { MAX_TEXT, MAX_TITLE } from '../../model/limits';
@@ -94,7 +94,7 @@ function NumberBox({ goal: def, open, box, today, onDone, under }: PartProps<Num
   );
   const hint = box.kind === 'amount' && on === null && goal.kind === 'value' ? lastValue(def) : null;
   // A lower total only takes back: there is nothing to say of when, or how.
-  const writes = box.kind === 'amount' || (n ?? 0) > (goalReading(def).now ?? 0);
+  const writes = box.kind === 'amount' || (n ?? 0) > (progressOf(def).now ?? 0);
   return (
     <>
       {box.kind === 'amount' && goal.kind === 'sum' ? (

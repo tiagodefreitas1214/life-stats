@@ -3,7 +3,7 @@
 import type { YearGoalRow } from '../model/types';
 import { meets, type YearGoalDef } from './defs';
 import { averageOf, entriesOf } from './done';
-import { CARD } from './numbers';
+import { CARD, MAKING } from './numbers';
 import { progressOf } from './progress';
 import type { GoalReading } from './reading';
 
@@ -82,7 +82,7 @@ export function averageShown(def: YearGoalDef): AverageShown | null {
  */
 export function averageRounded(goal: YearGoalRow, average: number): AverageShown {
   const { target, direction, decimals } = goal;
-  const digits = Math.max(2, decimals ?? 0);
+  const digits = Math.max(MAKING.averageDecimals, decimals ?? 0);
   const k = 10 ** digits;
   let n = Math.round(average * k) / k;
   if (target !== null && !meets(goal, average)) {

@@ -20,6 +20,8 @@ reads a metric.
 | Which entries a lower total takes back                                        | `total.ts` (`takenBack`)                                        |
 | How a goal is written in: its button, its days, − and +, the usual amounts    | `box.ts`                                                        |
 | What a checklist shows on its card, and its two parts                         | `items.ts`                                                      |
+| What is offered as one is made: the last days, the tags                       | `making.ts`                                                     |
+| A goal not saved yet with made-up progress, for its card to be tried          | `sample.ts` (`sampleOf`)                                        |
 | The app's numbers for every goal                                              | `numbers.ts`, each with its line in `docs/specs/app-numbers.md` |
 
 ## What must stay true
