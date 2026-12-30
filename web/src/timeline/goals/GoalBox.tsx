@@ -15,7 +15,7 @@ import { Button } from '../../parts/Button';
 import { Calendar } from '../../parts/Calendar';
 import { Field } from '../../parts/Field';
 import { Popup } from '../../parts/Popup';
-import type { YearGoal, YearGoalStep } from '../../repository/types';
+import type { YearGoal, YearGoalEffect, YearGoalStep } from '../../repository/types';
 import { capital } from '../../util';
 import { amountText, amountTyped, readAmount } from './amounts';
 import { effectSaid, lastSaid } from './boxSay';
@@ -261,15 +261,20 @@ function NoteOf({ name, note, onChange }: { name: string; note: string; onChange
 
 // ------------------------------------------------------------ what it will do
 
-const NOTHING: { words: Piece[][]; refused: string | null } = { words: [], refused: null };
+/** What the planner answered of a step, with the goal it was asked of. */
+interface Answer {
+  goal: YearGoal;
+  step: YearGoalStep;
+  effect: YearGoalEffect | { refused: string };
+}
 
 /**
  * What "Done" would do, asked of the repository's planner each time what is in the box changes: the last answer wins, and
  * until it comes the one before stays, so nothing blinks as a number is typed.
  */
-function useWhatItDoes(goal: YearGoal, box: Box, today: Day): typeof NOTHING {
+function useWhatItDoes(goal: YearGoal, box: Box, today: Day): { words: Piece[][]; refused: string | null } {
   const { effectOf } = useSession();
-  const [says, setSays] = useState(NOTHING);
+  const [answer, setAnswer] = useState<Answer | null>(null);
   // Neither the note nor the words change what happens: writing them asks nothing.
   const step = box.kind === 'done' ? null : stepIn(goal, { ...box, note: '' });
   const asked = step && JSON.stringify(step);
@@ -280,14 +285,18 @@ function useWhatItDoes(goal: YearGoal, box: Box, today: Day): typeof NOTHING {
       const step = asked === null ? null : (JSON.parse(asked) as YearGoalStep);
       const effect = step && (await effectOf(goal.goal.id, step));
       if (!wanted) return;
-      const last = isSame ? lastSaid(goal, today) : null;
-      if (!step || !effect) setSays(last ? { words: [last], refused: null } : NOTHING);
-      else if ('refused' in effect) setSays({ words: [], refused: effect.refused });
-      else setSays({ words: effectSaid(goal, step, effect, today), refused: null });
+      setAnswer(step && effect && { goal, step, effect });
     })();
     return () => {
       wanted = false;
     };
-  }, [goal, asked, isSame, today, effectOf]);
-  return says;
+  }, [goal, asked, effectOf]);
+  // In words only here, so they are in the page's language, whatever it was when it answered.
+  if (!answer) {
+    const last = isSame ? lastSaid(goal, today) : null;
+    return { words: last ? [last] : [], refused: null };
+  }
+  const { effect } = answer;
+  if ('refused' in effect) return { words: [], refused: effect.refused };
+  return { words: effectSaid(answer.goal, answer.step, effect, today), refused: null };
 }

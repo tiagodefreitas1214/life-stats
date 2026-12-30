@@ -200,6 +200,8 @@ async function openGoals(page: Page, stop: Stop) {
     }
     await stop('the goal ' + name, `[id="${await one.getAttribute('id')}"]`);
     await one.locator('.goal-foot [aria-expanded="true"]').click();
+    // What it held can be brought back: the message says so, and stays in the language it was said in.
+    if (name === 'Save €3,000') await page.locator('.noticebar').getByRole('button', { name: 'Close' }).click();
   }
 }
 
