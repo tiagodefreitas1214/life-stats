@@ -205,6 +205,33 @@ async function openGoals(page: Page, stop: Stop) {
   }
 }
 
+/** A goal of each kind, open: its months, its line, its dots or its list, and a box in its place. */
+async function goalsOpen(page: Page, stop: Stop) {
+  const sheet = page.locator('dialog.sheet[open]');
+  for (const [name, opens] of [
+    ['Read 24 books', 'a'],
+    ['Weigh 75 kg', '.goal-entry'],
+    ['Finish the language course with 8', null],
+    ['Cook a dish from 12 countries', '.goal-item [data-opens]'],
+    ['Run a half marathon', '.goal-entry'],
+  ] as const) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(sheet).toBeVisible();
+    await stop('open, ' + name, 'dialog[open]');
+    if (opens === 'a') {
+      await sheet.getByRole('button', { name: /^See all/ }).click();
+      await stop('all that was written in ' + name, 'dialog[open]');
+    } else if (opens) {
+      await sheet.locator(opens).first().click();
+      await expect(sheet.locator('.goal-box')).toBeVisible();
+      await stop('something written in ' + name, 'dialog[open]');
+      await page.keyboard.press('Escape');
+    }
+    await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+  }
+}
+
 /** The Log's days to fill in, its menus and its calendar. */
 async function aroundTheRows(page: Page, stop: Stop) {
   await page.locator('#fill-head').click();
@@ -247,6 +274,7 @@ export async function walkViews(page: Page, stop: Stop) {
       await page.getByRole('button', { name: 'Search goals' }).click();
       await stop('the year goals', '#view-timeline');
       await openGoals(page, stop);
+      await goalsOpen(page, stop);
     }
     if (view === 'settings') {
       for (const screen of SCREENS) {

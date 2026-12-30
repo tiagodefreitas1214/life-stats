@@ -3,8 +3,8 @@
 // that don't (outside the limits, under another metric's version, a level that isn't there, a number that isn't one,
 // +1 taps of either), skips and events; then every view draws them: the Log on many days, Stats in every range with
 // every metric charted alone and compared, every card turned and the correlations with pairs opened, the
-// Timeline with every month's numbers open, the year goals (made up by the hundred, testing/yearGoals.ts), and the days to
-// fill in. Nothing may throw, no card's boundary may show and
+// Timeline with every month's numbers open, the year goals and each one open (made up by the hundred, testing/yearGoals.ts), and
+// the days to fill in. Nothing may throw, no card's boundary may show and
 // nothing may be logged as an error. The seed is fixed, so a failure comes back on every run: change SEED to look
 // at other definitions.
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
@@ -46,6 +46,9 @@ import { TestMetric } from './testing/metric';
 import { templateOf, TEMPLATES } from './templates/templates';
 import { NOW } from './testing/model';
 import { goalRows, randomYearGoal } from './testing/yearGoals';
+import { closeNotice } from './shell/notice';
+import { pageGoals } from './timeline/goals/desk';
+import { startGoal } from './timeline/goals/open';
 import { startTimeline } from './timeline/side';
 import { TimelineView } from './timeline/TimelineView';
 
@@ -590,6 +593,48 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     expect(Object.keys(opened).sort()).toEqual(['average', 'once', 'sum', 'value']);
     expect(said, 'boxes that say what will happen').toBeGreaterThan(10);
     startTimeline({ view: 'timeline' });
+  });
+
+  // Every one of them drawn open, on a day of each part of its life; and in a few, what was written opened and changed.
+  test('each year goal, open, with its months, its line, its list and what was written', async () => {
+    const next = goalRows('2026-01-01T08:00:00.000Z');
+    const goals = Array.from({ length: 160 }, () => ({
+      ...randomYearGoal(() => r.next(), next),
+      tag: r.pick([null, 'reading', 'a-tag-that-is-gone']),
+    }));
+    setRepository(memoryRepository(undefined, [], undefined, goals));
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {}); // jsdom has none
+    Element.prototype.scrollBy ??= () => {};
+    startTimeline({ view: 'timeline' });
+    const drawn: Record<string, number> = {};
+    let rows = 0;
+    for (const [i, { goal }] of goals.entries()) {
+      fakeToday(r.pick([goal.first_day, goal.last_day ?? '2028-03-15', '2028-03-15', '2032-01-01']));
+      setYearGoals({ goals, deleted: [] });
+      startGoal({ view: 'timeline', goal: goal.id });
+      render(<TimelineView open={true} />);
+      const sheet = document.querySelector('dialog[open]')!;
+      expect(sheet.querySelector('.goal-number')!.textContent, goal.kind).not.toBe('');
+      for (const part of ['.goal-months', '.goal-way', '.goal-line', '.goal-entry', '.goal-check'])
+        if (sheet.querySelector(part)) drawn[part] = (drawn[part] ?? 0) + 1;
+      if (i % 4 === 0)
+        for (const selector of ['button.goal-entry', '.goal-item [data-opens]', '.goal-foot [aria-expanded]']) {
+          const opener = sheet.querySelector<HTMLElement>(selector);
+          if (!opener) continue;
+          await act(async () => fireEvent.click(opener));
+          rows++;
+          const box = sheet.querySelector('.goal-box')!;
+          for (const button of box.querySelectorAll('.typed-row button, .goal-note'))
+            await act(async () => fireEvent.click(button));
+          expect(box.isConnected, goal.kind).toBe(true);
+        }
+      cleanup();
+      pageGoals.leave();
+      closeNotice();
+    }
+    expect(Object.values(drawn).filter((n) => n > 5)).toHaveLength(5);
+    expect(rows).toBeGreaterThan(20);
+    startGoal({ view: 'timeline' });
   });
 
   test('the creator’s preview of each metric (its card, its Stats line, its goal and how it will look), and Settings → Metrics', () => {

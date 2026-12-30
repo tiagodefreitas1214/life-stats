@@ -12,7 +12,7 @@ import type { YearGoal } from '../../repository/types';
 import { fakeToday } from '../../testing/clock';
 import { seedStore } from '../../testing/fixtures';
 import { goalRows, yearGoal } from '../../testing/yearGoals';
-import { startTimeline, timelineHashParts } from '../side';
+import { startTimeline, sideHashParts } from '../side';
 import { TimelineView } from '../TimelineView';
 
 const next = goalRows();
@@ -82,16 +82,16 @@ test('the switch goes between the two sides, each with its own title for the sea
   startTimeline({ view: 'timeline' });
   render(<TimelineView open />);
   const side = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement;
-  expect([side('Events').checked, side('Goals').checked, timelineHashParts()]).toEqual([true, false, []]);
+  expect([side('Events').checked, side('Goals').checked, sideHashParts()]).toEqual([true, false, []]);
   expect(document.querySelector('.goal')).toBeNull(); // not drawn until they are looked at
   fireEvent.click(side('Goals'));
-  expect(timelineHashParts()).toEqual(['side=goals']);
+  expect(sideHashParts()).toEqual(['side=goals']);
   expect(save).toHaveBeenCalledTimes(1);
   expect(card('Read 12 books').closest('[hidden]')).toBeNull();
   expect(screen.getByRole('button', { name: 'Search goals' })).toBeTruthy();
   fireEvent.click(side('Events'));
   expect(card.bind(null, 'Read 12 books')).toThrow(); // hidden, so no role finds it
-  expect(timelineHashParts()).toEqual([]);
+  expect(sideHashParts()).toEqual([]);
   act(() => startTimeline({ view: 'timeline', side: 'something else' }));
   expect(side('Events').checked).toBe(true);
 });

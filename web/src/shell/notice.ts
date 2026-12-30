@@ -28,6 +28,19 @@ export function subscribeNotice(listener: () => void): () => void {
 }
 export const getNotice = (): Notice | null => notice;
 
+/** How many sheets have the message bar in them: over a sheet, the page's own is behind it, where nothing can be pressed. */
+let sheets = 0;
+export const isInSheet = (): boolean => sheets > 0;
+/** Said by the bar of a sheet while it is there; returns how to say that it is gone. */
+export function shownInSheet(): () => void {
+  sheets++;
+  update(notice);
+  return () => {
+    sheets--;
+    update(notice);
+  };
+}
+
 function update(next: Notice | null) {
   notice = next;
   for (const listener of listeners) listener();

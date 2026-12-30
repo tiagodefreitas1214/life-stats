@@ -9,6 +9,7 @@ import { eachPart, leftOf, timeLeft, type TimeLeft } from '../../goals/ahead';
 import { isJudgedAtTheEnd, type YearGoalDef } from '../../goals/defs';
 import { entriesOf, valueOf } from '../../goals/done';
 import { averageShown, isPlusOne } from '../../goals/drawing';
+import { percentOf } from '../../goals/progress';
 import type { GoalReading } from '../../goals/reading';
 import { stateOf, type GoalState } from '../../goals/state';
 import { daysFrom } from '../../metrics/calendar';
@@ -23,6 +24,10 @@ import { amountText, grouped } from './amounts';
  * and never "1 books a month".
  */
 export const inSentence = (goal: YearGoalRow, n: number): string => amountText(goal, n, { bare: isPlusOne(goal) });
+
+/** What was added to a goal, or taken away, with its sign: "+300 €", "−100 €", "0 €". */
+export const signed = (goal: YearGoalRow, n: number): string =>
+  (n > 0 ? '+' : n < 0 ? '\u2212' : '') + inSentence(goal, Math.abs(n));
 
 /** A text with a number in it, singular only for exactly 1; `count` alone would ask Spanish for a third form at a million. */
 export const counted = (key: string, n: number, words: Record<string, string>): string =>
@@ -98,6 +103,21 @@ export function numberSaid(def: YearGoalDef, reading: GoalReading, today: Day): 
       return { big: t(goal.done_on ? 'yearGoals.done' : 'yearGoals.notYet'), small: null };
   }
 }
+
+/** What follows it in the goal, open: "43%"; null where the state says it, and for a kind that has none. */
+export function percentSaid(def: YearGoalDef, reading: GoalReading, today: Day): string | null {
+  const percent = percentOf(def);
+  if (percent === null || today < def.goal.first_day || stateOf(def, reading, today).is === 'own_pace') return null;
+  return t('yearGoals.percent', { percent });
+}
+
+/** How many items are left: "7 to go", "2 of these 5 to go", or once there are enough, "3 more, if you like". */
+export const toGoSaid = (left: number, toGo: number): string =>
+  left === 0 && toGo > 0
+    ? t('yearGoals.items.more', { count: toGo })
+    : left === toGo
+      ? t('yearGoals.items.toGo', { count: left })
+      : t('yearGoals.items.some', { count: left, all: toGo });
 
 // ------------------------------------------------------------ how it is going
 
@@ -191,9 +211,28 @@ function leftIn(def: YearGoalDef, today: Day): string | null {
   });
 }
 
-/** Until when, at the foot of a card. */
+/**
+ * How long an active goal has, and what it takes to get there from now on: "5 and a half months to go. With 520 € a month
+ * you get there". Null for one with no last day, and where nothing is left to do.
+ */
+export function aheadSaid(def: YearGoalDef, reading: GoalReading, today: Day): string | null {
+  const { goal } = def;
+  if (reading.group !== 'active' || goal.last_day === null || today < goal.first_day) return null;
+  const left = timeLeft(today, goal.last_day);
+  const long = t('yearGoals.timeLeft', { count: Math.floor(left.n), time: durationText(left) });
+  // The state says already what it takes of one that is going well, and how much is left of one that is far behind.
+  const { is } = stateOf(def, reading, today);
+  const each = is === 'well' ? null : eachPart(def, today);
+  if (each) return long + ' ' + t('yearGoals.eachGets.' + each.unit, { n: inSentence(goal, each.amount) });
+  const more = goal.kind === 'sum' || goal.kind === 'checklist' ? leftOf(def) : null;
+  if (!more || is !== 'behind') return long;
+  return long + ' ' + t('yearGoals.moreGets', { n: inSentence(goal, more) });
+}
+
+/** Until when, at the foot of a card; null once it ended, which its state says. */
 export function footSaid(def: YearGoalDef, reading: GoalReading, today: Day): string | null {
   const { goal } = def;
+  if (reading.group === 'out_of_time' || reading.group === 'abandoned') return null;
   const last = goal.last_day && shortDay(goal.last_day, today);
   if (reading.group === 'reached') {
     // What is done once is done, and what its last day decided has nothing more to add.

@@ -6,6 +6,7 @@ import { StrictMode, useState } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { ask, askWhich, type Question } from './ask';
 import { isAsking, onceAnswered, stayedUnder } from './over';
+import { Popup } from './Popup';
 import { Questions, QuestionSheet } from './QuestionSheet';
 import { Sheet } from './Sheet';
 
@@ -167,6 +168,34 @@ test('over a sheet: Back answers the question, then closes the sheet; a sheet al
   await act(async () => void stayedUnder());
   expect(closed).toHaveBeenCalledTimes(1);
   expect(stayedUnder()).toBe(false);
+});
+
+test('a sheet that is a step of its own is left by Back; what stands over it, or its second page, closes first', async () => {
+  const [closed, wentBack, picked] = [vi.fn(), vi.fn(), vi.fn()];
+  const opener = { current: null };
+  const page = (second: boolean, calendar: boolean) => (
+    <Sheet title="Save up" onClose={closed} onBack={second ? wentBack : undefined} step>
+      {calendar ? (
+        <Popup opener={opener} label="Pick a day" onClose={picked}>
+          Days
+        </Popup>
+      ) : null}
+    </Sheet>
+  );
+  const { rerender } = render(page(false, false));
+  expect(stayedUnder()).toBe(false);
+  rerender(page(false, true));
+  await act(async () => expect(stayedUnder()).toBe(true));
+  expect([picked.mock.calls.length, closed.mock.calls.length]).toEqual([1, 0]);
+  rerender(page(true, false));
+  await act(async () => expect(stayedUnder()).toBe(true));
+  expect([wentBack.mock.calls.length, closed.mock.calls.length]).toEqual([1, 0]);
+  rerender(page(false, false));
+  const result = await asked();
+  await act(async () => expect(stayedUnder()).toBe(true));
+  expect(result.answer).toBe(false);
+  expect(stayedUnder()).toBe(false);
+  expect(closed).not.toHaveBeenCalled();
 });
 
 test('Escape empties a search first, and closes an open list, before it closes the sheet', () => {

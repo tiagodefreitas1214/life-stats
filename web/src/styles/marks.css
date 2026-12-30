@@ -18,7 +18,8 @@
   border-color: var(--main);
   color: var(--text);
 }
-/* The message after an action done at once, with its Undo: at the bottom, over the page, never over a dialog. */
+/* The message after an action done at once, with its Undo: at the bottom, over the page. A sheet that stays open
+   after a save has its own (parts.css, .sheet-message). */
 .noticebar {
   position: fixed;
   left: 50%;

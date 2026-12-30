@@ -1240,8 +1240,28 @@
       "some_other": "Faltan {{count}} de estos {{all}}",
       "more_one": "{{count}} más, si quieres",
       "more_other": "{{count}} más, si quieres",
-      "in": "Lo que falta en {{name}}"
-    }
+      "in": "Lo que falta en {{name}}",
+      "partToGo": "Faltan",
+      "partDone": "Hecho",
+      "change": "{{name}}: cambiar su día y su nota"
+    },
+    "percent": "{{percent}} %",
+    "timeLeft_one": "Queda {{time}}.",
+    "timeLeft_other": "Quedan {{time}}.",
+    "eachGets": {
+      "month": "Con {{n}} al mes llegas.",
+      "week": "Con {{n}} a la semana llegas."
+    },
+    "moreGets": "Con {{n}} más llegas.",
+    "byMonth": "Mes a mes",
+    "byYear": "Año a año",
+    "addedIn": "{{when}}: {{n}}",
+    "theWay": "Cómo ha ido",
+    "wrote": "Lo que has apuntado",
+    "rowOf": "{{day}}, {{n}}, cambiarlo",
+    "rowNoted": "{{day}}, {{note}}, {{n}}, cambiarlo",
+    "everything": "Ver todo · {{count}}",
+    "whatIsDone": "Ver lo hecho · {{count}}"
   },
   "tags": {
     "health": "Salud",

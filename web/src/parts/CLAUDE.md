@@ -26,7 +26,8 @@ menu, a sheet or a calendar of its own: it uses the part, or the part gets the n
   phone. It is in the page only while it is open, so a closed one takes no press. Its title says whose it is: the words of what it is
   for are marked `data-about`, and in them the name, `data-name`.
 - **A sheet, a question and the creator say they are open** (`over.ts`). The browser's Back is their Esc, and behind a question nothing
-  changes the day, the view or the row.
+  changes the day, the view or the row. A sheet that is a step of its own in the browser's history (`step`, a year goal) is left by Back as
+  a page is, and what stands over it still closes first.
 - **Every `<dialog>` opens and closes through `components/useModal.ts`**, which gives the focus back to what opened it; a row's menu
   makes its own button that.
 - A question is `ask.ts` (yes or no, or which of two ways to go on, `askWhich`), or a `QuestionSheet.tsx` of its own when it holds more than words. Never `window.confirm`.

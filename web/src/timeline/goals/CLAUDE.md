@@ -31,3 +31,13 @@ in `web/src/repository/yearGoals.ts`. Here is only what the user sees and presse
   round each card.
 - **An open card's focus, keys and press outside** are `useOpenBox.ts`.
 - **The second press of a double one never ticks the next item**, which has just taken its place (`GoalItems.tsx`).
+
+## A goal, open
+
+- **Which one is open is in `open.ts`** and in the address (`&goal=…`), as a step of its own in the browser's history: `goToGoal()` of
+  `desk.ts` opens one, `closeGoal()` closes it, and Back or a reload go through `startGoal()` in `App.tsx`. `OpenGoal.tsx` draws it,
+  whatever side is under it.
+- **A goal has one box**, on its card or in its sheet, never in both. A box may be of something already written (`on`: an entry, an item, or
+  the goal's own id for "I did it"), and then it has "Delete".
+- **What is written in a goal is changed only in its sheet.** So "Recover" of one of them opens the goal, on its second page if it is there.
+- **The two parts of a list are the ones there were as it opened** (`GoalList.tsx`): what is pressed never moves.

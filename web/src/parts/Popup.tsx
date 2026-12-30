@@ -2,10 +2,13 @@
 // whole inside the window; from the bottom edge on a phone. One place decides which. Escape closes it and gives the focus
 // back; a press outside, or the focus going elsewhere, closes it and does what it was for. It is out of the page at
 // once, so it never takes a press meant for what is under it. Where the focus starts, its content says with `data-first`.
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+// Over a sheet, the browser's Back closes only this, as its Escape does.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { usePhone } from '../components/useWide';
 import { beside } from './month';
+import { isSomethingOpen } from './over';
 import { Sheet } from './Sheet';
+import { useOver } from './useOver';
 
 export interface PopupProps {
   /** The button it opened from. */
@@ -31,6 +34,8 @@ export const TOP_LAYER = typeof HTMLElement !== 'undefined' && typeof HTMLElemen
 
 function Beside({ opener, label, onClose, children }: PopupProps) {
   const panel = useRef<HTMLDivElement>(null);
+  const [overSheet] = useState(isSomethingOpen);
+  useOver(onClose, { enabled: overSheet });
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;

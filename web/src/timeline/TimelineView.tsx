@@ -14,6 +14,8 @@ import { countText, shownEvents } from './events';
 import { EventsSide } from './EventsSide';
 import { pageGoals } from './goals/desk';
 import { GoalsSide } from './goals/GoalsSide';
+import { closeGoal, useOpened } from './goals/open';
+import { OpenGoal } from './goals/OpenGoal';
 import { shownGoals } from './goals/shown';
 import { showSide, SIDES, useSide, type Side } from './side';
 import { TagPicker, tagsUsed } from './tags';
@@ -38,6 +40,13 @@ export function TimelineView({ open }: { open: boolean }) {
   useEffect(() => {
     if (away) pageGoals.leave();
   }, [away]);
+  const opened = useOpened();
+  const goal = opened ? yearGoals().find((g) => g.goal.id === opened.id) : undefined;
+  // An address of a goal that isn't there any more is Timeline's.
+  const isGone = DEFS !== null && opened !== null && !goal;
+  useEffect(() => {
+    if (isGone) closeGoal();
+  }, [isGone]);
   const boxOf = useSyncExternalStore(pageGoals.subscribe, () => pageGoals.get().open?.goal);
   // Only its button takes the focus to the search: coming to a side where it was left open doesn't.
   const [asked, setAsked] = useState(false);
@@ -50,7 +59,7 @@ export function TimelineView({ open }: { open: boolean }) {
     goals: shownGoals(goals, filters.goals.query, filters.goals.tags),
   };
   // A box that opens on a goal the filter hides ("Recover") brings every goal back.
-  const hidden = boxOf !== undefined && !shown.goals.some((g) => g.goal.id === boxOf);
+  const hidden = boxOf !== undefined && boxOf !== opened?.id && !shown.goals.some((g) => g.goal.id === boxOf);
   if (hidden && shown.goals.length < goals.length) filters.goals.showAll();
   const words =
     side === 'events'
@@ -153,6 +162,7 @@ export function TimelineView({ open }: { open: boolean }) {
         </div>
       </div>
       {form.draw(open && side === 'events')}
+      {open && goal ? <OpenGoal key={goal.goal.id} goal={goal} atDone={opened!.atDone} /> : null}
     </div>
   );
 }

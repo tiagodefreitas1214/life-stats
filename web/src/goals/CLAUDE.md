@@ -9,6 +9,7 @@ reads a metric.
 | Everything of a goal on a day, and what a change would do to it before saving | `reading.ts` (`readYearGoal`, `effectOf`)                       |
 | Its group, the day it was reached, and the order of each group                | `groups.ts`                                                     |
 | How far it is, and what each month added                                      | `progress.ts`                                                   |
+| Month by month or year by year, and the way of a value, to draw               | `months.ts`                                                     |
 | Whether it is going well                                                      | `pace.ts`, on the parts of `term.ts`                            |
 | How it is going, as one state for the page to say                             | `state.ts` (`stateOf`)                                          |
 | What it takes from today: left, each month or week, how long                  | `ahead.ts`                                                      |

@@ -83,7 +83,8 @@ export function addedByMonth(def: YearGoalDef, today: Day): MonthAdded[] {
   const add = (day: Day, n: number) => units.set(day.slice(0, 7), (units.get(day.slice(0, 7)) ?? 0) + n);
   if (goal.kind === 'sum') for (const e of entriesOf(def)) add(e.day, toUnits(def, e.amount));
   else for (const i of tickedOf(def)) add(i.done_on!, 1);
-  const end = goal.last_day !== null && goal.last_day < today ? goal.last_day : today;
+  // Up to today, or to the day its term ended or it was abandoned.
+  const end = [goal.last_day, goal.abandoned_on, today].reduce<Day>((a, b) => (b !== null && b < a ? b : a), today);
   const out: MonthAdded[] = [];
   for (let first = goal.first_day.slice(0, 7) + '-01'; first <= end; first = addMonths(first, 1)) {
     const month = first.slice(0, 7);

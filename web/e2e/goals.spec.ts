@@ -1,5 +1,6 @@
 // The year goals, the second side of Timeline (docs/specs/design/goals.md): the switch and the address, how many columns
-// of cards there are at each width, the groups after them, the tags and the search, and writing in a goal on its card.
+// of cards there are at each width, the groups after them, the tags and the search, writing in a goal on its card, and a goal,
+// open: its address, Back, what was written in it and its whole list.
 import type { Locator, Page } from '@playwright/test';
 import { answer, daysAgo, expect, loaded, openTab, openView, pressDay, question, settled, test } from './fixtures';
 
@@ -241,4 +242,108 @@ test('leaving the page with something typed in a goal asks first', async ({ page
   });
   await page.reload();
   expect(asked).toEqual(['beforeunload']);
+});
+
+// ------------------------------------------------------------ a goal, open
+
+const sheet = (page: Page) => page.locator('dialog.sheet:not(.is-question, .is-bare)');
+async function openGoal(page: Page, name: string): Promise<Locator> {
+  await page.getByRole('button', { name, exact: true }).click();
+  await expect(sheet(page).getByRole('heading', { name, exact: true, level: 2 })).toBeVisible();
+  return sheet(page);
+}
+
+test('a press on a card opens its goal, which a reload comes back to; Back closes it, and with something over it only that', async ({
+  page,
+}) => {
+  await openView(page, 'timeline&side=goals');
+  // Anywhere on the card that isn't something else's: its name's button lies over the drawing too, so the press is by place.
+  await card(page, 'Save €3,000')
+    .locator('.goal-bar')
+    .click({ position: { x: 200, y: 5 }, force: true });
+  await expect(sheet(page).getByRole('heading', { name: 'Save €3,000' })).toBeVisible();
+  await expect(page).toHaveURL(/#timeline&side=goals&goal=[\w-]+$/);
+  await page.reload();
+  await loaded(page);
+  await expect(sheet(page).getByRole('heading', { name: 'Save €3,000' })).toBeVisible();
+  await sheet(page).getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/#timeline&side=goals$/);
+
+  await openGoal(page, 'Read 24 books');
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Read 24 books', exact: true })).toBeFocused();
+  await page.goForward();
+  await expect(sheet(page).getByRole('heading', { name: 'Read 24 books' })).toBeVisible();
+
+  // The calendar over its second page: one Back for each.
+  await sheet(page).getByRole('button', { name: 'See all · 11' }).click();
+  await sheet(page).locator('.goal-entry').first().click();
+  await sheet(page).locator('.goal-day-pick').click();
+  await expect(page.locator('.calendar')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('.calendar')).toHaveCount(0);
+  await expect(sheet(page).getByRole('heading', { name: 'What you wrote' })).toBeVisible();
+  await page.goBack();
+  await expect(sheet(page).getByRole('heading', { name: 'Read 24 books' })).toBeVisible();
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/#timeline&side=goals$/);
+});
+
+test('Back answers the question about the event, and leaves the goal open as it was', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+  const open = await openGoal(page, 'Cook 5 new dishes'); // reached, with six done
+  for (const name of [/^Curry/, /^Gnocchi/]) await open.getByRole('checkbox', { name }).click();
+  await expect(question(page)).toBeVisible();
+  await page.goBack();
+  await expect(question(page)).toHaveCount(0);
+  await expect(open.getByRole('checkbox', { name: /^Gnocchi/ })).toBeChecked();
+  await expect(open.getByRole('checkbox', { name: /^Curry/ })).not.toBeChecked();
+});
+
+test('what was written is changed and deleted in its place, and said in the sheet', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+  const open = await openGoal(page, 'Save €3,000');
+  const rows = open.locator('.goal-entry');
+  await rows.filter({ hasText: 'New glasses' }).click();
+  await expect(open.getByRole('textbox', { name: 'Save €3,000', exact: true })).toBeFocused();
+  await page.keyboard.type('100');
+  await expect(open.getByText('You will have 800 €')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(rows.filter({ hasText: 'New glasses' })).toContainText('−100 €');
+  await expect(open.locator('.goal-number')).toContainText('800 €');
+  await expect(rows.filter({ hasText: 'New glasses' })).toBeFocused();
+  await rows.filter({ hasText: 'New glasses' }).click();
+  await open.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(rows.filter({ hasText: 'New glasses' })).toHaveCount(0);
+  await expect(open.locator('.noticebar')).toContainText('900 € of 3,000 €');
+  await open.getByRole('button', { name: /^Undo/ }).click();
+  await expect(rows.filter({ hasText: 'New glasses' })).toBeVisible();
+});
+
+test('the whole list: a second press on the same place is on the same item, and “See what’s done” is already there', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await openView(page, 'timeline&side=goals');
+  const list = await openGoal(page, 'Cook a dish from 12 countries');
+  const georgia = list.getByRole('checkbox', { name: /^Georgia/ });
+  await georgia.scrollIntoViewIfNeeded();
+  const before = (await georgia.boundingBox())!;
+  await georgia.click();
+  await expect(georgia).toBeChecked();
+  await expect(list.getByRole('heading', { name: 'To go 6' })).toBeVisible();
+  expect(Math.abs((await georgia.boundingBox())!.y - before.y)).toBeLessThan(1);
+  for (const name of [/^Ethiopia/, /^Lebanon/]) {
+    await list.getByRole('checkbox', { name }).click();
+    await expect(list.getByRole('checkbox', { name })).toBeChecked();
+  }
+  await page.goBack();
+  await page.getByRole('button', { name: 'See what’s done · 8: Cook a dish from 12 countries' }).click();
+  const heading = sheet(page).getByRole('heading', { name: 'Done 8' });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(sheet(page).getByRole('heading', { name: 'To go 4' })).not.toBeInViewport();
 });

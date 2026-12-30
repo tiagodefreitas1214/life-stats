@@ -33,4 +33,4 @@ export function showSide(next: Side) {
 }
 
 /** Its part of the address: none for the events, which it opens on. */
-export const timelineHashParts = (): string[] => (side === 'goals' ? ['side=goals'] : []);
+export const sideHashParts = (): string[] => (side === 'goals' ? ['side=goals'] : []);

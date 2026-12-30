@@ -10,7 +10,7 @@ import { addDays } from '../../metrics/calendar';
 import type { YearGoalRow } from '../../model/types';
 import { randomYearGoal, yearGoal } from '../../testing/yearGoals';
 import { amountText } from './amounts';
-import { activeSaid, endSaid, footSaid, numberSaid, stateSaid } from './say';
+import { activeSaid, aheadSaid, endSaid, footSaid, numberSaid, percentSaid, signed, stateSaid, toGoSaid } from './say';
 
 afterEach(() => setLanguage('en'));
 
@@ -24,6 +24,8 @@ const state = (def: YearGoalDef, today = JULY) => {
   return said && [said.icon, [said.word, said.more].filter(Boolean).join(' · ')];
 };
 const foot = (def: YearGoalDef, today = JULY) => footSaid(def, readYearGoal(def, today), today);
+const ahead = (def: YearGoalDef, today = JULY) => aheadSaid(def, readYearGoal(def, today), today);
+const percent = (def: YearGoalDef, today = JULY) => percentSaid(def, readYearGoal(def, today), today);
 const end = (def: YearGoalDef, today = JULY) => endSaid(def, readYearGoal(def, today), today);
 
 const sum = (target: number, done: number, over: Partial<YearGoalRow> = {}, day = '2027-01-02') =>
@@ -165,6 +167,58 @@ describe('how it is going', () => {
   });
 });
 
+describe('the goal, open', () => {
+  test('how long there is, and what it takes from now on when its state doesn’t say it', () => {
+    expect(ahead(euros(2150))).toBe('5 and a half months to go. With 520 € a month you get there.');
+    expect(ahead(books(5))).toBe('5 and a half months to go. With 2 a month you get there.');
+    expect(ahead(books(7))).toBe('5 and a half months to go.'); // "Going well · 1 a month"
+    expect(ahead(books(5), '2027-10-10')).toBe('2 and a half months to go. With 3 a month you get there.');
+    expect(ahead(weight([['2027-07-10', 81]]))).toBe('5 and a half months to go.');
+    expect(ahead(course([7]))).toBe('5 and a half months to go.');
+    // Fewer than one a month: how many are left, unless the state says it.
+    expect(ahead(list(5, 0), '2027-05-20')).toBe('7 and a half months to go. With 5 more you get there.');
+    expect(ahead(books(5), '2027-12-31')).toBe('1 day to go.');
+  });
+
+  test('and nothing of one with no last day, before it starts, or that isn’t active', () => {
+    expect(ahead(books(7, { last_day: null }))).toBeNull();
+    expect(ahead(books(0), '2026-12-30')).toBeNull();
+    expect([ahead(books(14)), ahead(books(3), '2028-01-05'), ahead(books(3, { abandoned_on: '2027-03-04' }))]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  test('its percentage, once: never where the state has it, before it starts, or for a kind with none', () => {
+    expect([percent(euros(2150)), percent(books(14)), percent(weight([['2027-07-10', 77.6]]))]).toEqual(['43%', '116%', '62%']); // prettier-ignore
+    expect(percent(euros(2150, { last_day: null }))).toBeNull();
+    expect([percent(books(0), '2026-12-30'), percent(course([7])), percent(yearGoal('once'))]).toEqual([null, null, null]); // prettier-ignore
+  });
+
+  test('what was added or taken away, with its sign', () => {
+    const { goal } = euros(0);
+    expect([signed(goal, 300), signed(goal, -1000), signed(goal, 0)]).toEqual(['+300 €', '−1,000 €', '0 €']);
+    expect(signed(books(0).goal, 1)).toBe('+1');
+  });
+
+  test('how many items are left, or how many more there are', () => {
+    expect([toGoSaid(9, 9), toGoSaid(2, 5), toGoSaid(0, 3), toGoSaid(0, 0)]).toEqual([
+      '9 to go',
+      '2 of these 5 to go',
+      '3 more, if you like',
+      '0 to go',
+    ]);
+  });
+
+  test('in Spanish', () => {
+    setLanguage('es');
+    expect(ahead(euros(2150))).toBe('Quedan 5 meses y medio. Con 520 € al mes llegas.');
+    expect(ahead(books(5), '2027-12-31')).toBe('Queda 1 día.');
+    expect(percent(euros(2150))).toBe('43\u00a0%');
+  });
+});
+
 test('until when, at the foot', () => {
   expect(foot(books(7))).toBe('Until 31 Dec');
   expect(foot(books(7, { last_day: '2031-12-31' }))).toBe('Until 31 Dec 2031');
@@ -174,6 +228,8 @@ test('until when, at the foot', () => {
   expect(foot(yearGoal('once', { done_on: '2027-02-01' }))).toBeNull();
   expect(foot(books(0), '2027-01-01')).toBe('Until 31 Dec');
   expect(foot(books(0), '2026-12-30')).toBe('1 Jan to 31 Dec 2027');
+  // Its state says when it ended.
+  expect([foot(books(3), '2028-01-05'), foot(books(3, { abandoned_on: '2027-03-04' }))]).toEqual([null, null]);
   setLanguage('es');
   expect(foot(books(14))).toBe('Puedes seguir hasta el 31 dic');
   expect(foot(books(7, { last_day: null }))).toBe('Hasta que lo consiga');

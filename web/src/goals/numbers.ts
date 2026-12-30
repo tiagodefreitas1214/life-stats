@@ -9,6 +9,8 @@ export const CARD = {
   reached: 3,
   /** The items of a checklist still to do in view, before "See all". */
   items: 5,
+  /** What was written last in a goal in view, open, before "See all". */
+  entries: 10,
 };
 
 /** The box a goal is written in. */

@@ -107,12 +107,37 @@ for (const [name, makeRepository] of REPOSITORIES)
         const list = await make('checklist', {}, ['Dublin', 'Oslo']);
         const { id } = list.items.find((i) => i.name === 'Dublin')!;
         const item = () => of(list).items.find((i) => i.id === id)!;
-        await session.tickItem(list.goal.id, id, { day: '2027-07-10', note: 'With Ana' });
+        session.openBox(list.goal.id, id);
+        expect(open()!.box).toEqual({ kind: 'item', day: TODAY, note: '' });
+        type({ day: '2027-07-10', note: 'With Ana' });
+        await session.saveBox();
         expect(last().text).toBe('Dublin, done on 10 July');
-        await session.tickItem(list.goal.id, id, { day: '2027-07-12', note: '' });
-        expect([item().done_on, item().note]).toEqual(['2027-07-12', '']);
+        session.openBox(list.goal.id, id);
+        expect(open()!.box).toEqual({ kind: 'item', day: '2027-07-10', note: 'With Ana' });
+        type({ day: '2027-07-12', note: '' });
+        await session.saveBox();
+        expect([item().done_on, item().note, open()]).toEqual(['2027-07-12', '', null]);
         await last().button!.run();
         expect([item().done_on, item().note]).toEqual(['2027-07-10', 'With Ana']);
+      });
+
+      test('a second press on a done item leaves it to do, and Undo puts back its day and its note', async () => {
+        const list = await make('checklist', {}, ['Dublin', 'Oslo']);
+        const { id } = list.items.find((i) => i.name === 'Dublin')!;
+        const item = () => of(list).items.find((i) => i.id === id)!;
+        goals.set(list.goal.id, await repo.tickGoalItem(id, { day: '2027-07-10', note: 'With Ana' }));
+        await session.untickItem(list.goal.id, id);
+        expect([item().done_on, item().note, last().text]).toEqual([null, '', 'Dublin, still to do']);
+        await last().button!.run();
+        expect([item().done_on, item().note, last().text]).toEqual(['2027-07-10', 'With Ana', 'Dublin, done on 10 July']); // prettier-ignore
+      });
+
+      test('out of time, the box of an item starts on the last day of the term', async () => {
+        fakeToday('2027-07-05');
+        const list = await make('checklist', { last_day: '2027-07-10' }, ['Dublin', 'Oslo']);
+        fakeToday(TODAY);
+        session.openBox(list.goal.id, list.items[0]!.id);
+        expect(open()!.box).toEqual({ kind: 'item', day: '2027-07-10', note: '' });
       });
     });
 
@@ -223,6 +248,94 @@ for (const [name, makeRepository] of REPOSITORIES)
       });
     });
 
+    describe('what was already written', () => {
+      const saving = async () => {
+        const goal = await make('sum', { target: 5000, unit: '€' });
+        await repo.addGoalEntry(goal.goal.id, { day: '2027-06-01', amount: 300, note: 'June' });
+        const { goal: now } = await repo.addGoalEntry(goal.goal.id, { day: '2027-06-18', amount: -100, note: 'The bike' }); // prettier-ignore
+        goals.set(goal.goal.id, now);
+        return { goal, id: (note: string) => now.entries.find((e) => e.note === note)!.id };
+      };
+      const rows = (goal: YearGoal) =>
+        of(goal)
+          .entries.map((e) => `${e.day} ${e.amount} ${e.note}`)
+          .sort();
+
+      test('opens as it was written, changes with Done, and Undo puts it back', async () => {
+        const { goal, id } = await saving();
+        session.openBox(goal.goal.id, id('The bike'));
+        expect(open()).toMatchObject({ on: id('The bike'), box: { kind: 'amount', way: -1, n: 100, day: '2027-06-18', note: 'The bike' } }); // prettier-ignore
+        await session.saveBox(); // nothing in it is new
+        expect([open(), said]).toEqual([null, []]);
+        session.openBox(goal.goal.id, id('The bike'));
+        type({ n: 150, day: '2027-06-20', note: 'The bike, whole' });
+        await session.saveBox();
+        expect(rows(goal)).toEqual(['2027-06-01 300 June', '2027-06-20 -150 The bike, whole']);
+        expect([open(), last().text]).toEqual([null, '150 € of 5,000 €']);
+        await last().button!.run();
+        expect(rows(goal)).toEqual(['2027-06-01 300 June', '2027-06-18 -100 The bike']);
+      });
+
+      test('is deleted from its box, with Undo', async () => {
+        const { goal, id } = await saving();
+        session.openBox(goal.goal.id, id('June'));
+        await session.removeInBox();
+        expect([rows(goal), open(), last().text]).toEqual([['2027-06-18 -100 The bike'], null, '-100 € of 5,000 €']);
+        await last().button!.run();
+        expect(rows(goal)).toHaveLength(2);
+      });
+
+      test('what was typed in it isn’t lost: Recover opens the same one', async () => {
+        const { goal, id } = await saving();
+        session.openBox(goal.goal.id, id('June'));
+        session.closeBox();
+        expect(said).toEqual([]);
+        session.openBox(goal.goal.id, id('June'));
+        type({ n: 350 });
+        session.closeBox();
+        await last().button!.run();
+        expect(show).toHaveBeenCalledWith({ goal: goal.goal.id, on: id('June') });
+        expect(open()).toMatchObject({ on: id('June'), box: { n: 350, note: 'June' } });
+        // One that was deleted since has no box to go back to.
+        session.closeBox();
+        goals.set(goal.goal.id, await repo.deleteGoalEntry(id('June')));
+        await said.at(-1)!.button!.run();
+        expect([open(), last().text]).toEqual([null, '350 € can’t go back in A goal: the goal changed since']);
+      });
+
+      test('“I did it” can change its day and its words, or be taken back', async () => {
+        const goal = await make('once', { on_timeline: 0 });
+        session.openBox(goal.goal.id, goal.goal.id);
+        expect(open()).toBeNull(); // not said yet
+        session.openBox(goal.goal.id);
+        await session.saveBox();
+        session.openBox(goal.goal.id, goal.goal.id);
+        type({ day: '2027-07-10', words: 'At last' });
+        await session.saveBox();
+        expect([of(goal).goal.done_on, of(goal).goal.done_words]).toEqual(['2027-07-10', 'At last']);
+        await last().button!.run();
+        expect([of(goal).goal.done_on, of(goal).goal.done_words]).toEqual([TODAY, null]);
+        session.openBox(goal.goal.id, goal.goal.id);
+        await session.removeInBox();
+        expect([of(goal).goal.done_on, last().text]).toEqual([null, 'A goal, still to do']);
+        await last().button!.run();
+        expect(of(goal).goal.done_on).toBe(TODAY);
+      });
+    });
+
+    describe('opening a goal', () => {
+      test('is what checks it, once, and says nothing', async () => {
+        const goal = await make('sum', { target: 5, reminders: 'half' });
+        goals.set(goal.goal.id, { ...goal, goal: { ...goal.goal, checked_on: '2027-01-01' } });
+        const see = vi.spyOn(repo, 'seeYearGoal').mockResolvedValue({ ...goal, goal: { ...goal.goal, checked_on: TODAY } }); // prettier-ignore
+        session.see(goal.goal.id);
+        await vi.waitFor(() => expect(of(goal).goal.checked_on).toBe(TODAY));
+        session.see(goal.goal.id);
+        await settled();
+        expect([see.mock.calls.length, said]).toEqual([1, []]);
+      });
+    });
+
     describe('a goal that is reached', () => {
       const near = async () => {
         const goal = await make('sum', { target: 5, on_timeline: 1 });
@@ -280,6 +393,50 @@ for (const [name, makeRepository] of REPOSITORIES)
         // Undo leaves all as it was, with no question.
         await last().button!.run();
         expect([now(goal), eventsOf.has(goal.goal.id), getQuestion()]).toEqual([5, true, null]);
+      });
+
+      test.each([
+        ['an entry deleted', (goal: YearGoal) => [goal.entries[0]!.id, () => session.removeInBox()] as const],
+        [
+          'an entry made smaller',
+          (goal: YearGoal) =>
+            [
+              goal.entries[0]!.id,
+              () => {
+                type({ n: 1 });
+                return session.saveBox();
+              },
+            ] as const,
+        ],
+      ])('%s asks too', async (_, act) => {
+        const goal = await near();
+        session.plusOne(goal.goal.id);
+        await settled();
+        const [on, run] = act({ ...of(goal), entries: of(goal).entries.filter((e) => e.amount === 4) });
+        session.openBox(goal.goal.id, on);
+        const saving = run();
+        await asked();
+        answer('second');
+        await saving;
+        expect(goalReading(of(goal)).group).toBe('active');
+        expect([eventsOf.has(goal.goal.id), open()]).toEqual([false, null]);
+      });
+
+      test('an item unticked asks too, and “no” leaves it ticked', async () => {
+        const list = await make('checklist', { on_timeline: 1 }, ['Dublin']);
+        const { id } = list.items[0]!;
+        await session.tickItem(list.goal.id, id);
+        for (const [reply, left] of [
+          [null, 1],
+          ['yes', 0],
+        ] as const) {
+          const doing = session.untickItem(list.goal.id, id);
+          await asked();
+          answer(reply);
+          await doing;
+          expect(now(list)).toBe(left);
+        }
+        expect(eventsOf.has(list.goal.id)).toBe(true);
       });
 
       test('closing that question saves nothing, and the box is still open with what it held', async () => {

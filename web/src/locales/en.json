@@ -1240,8 +1240,28 @@
       "some_other": "{{count}} of these {{all}} to go",
       "more_one": "{{count}} more, if you like",
       "more_other": "{{count}} more, if you like",
-      "in": "What is left in {{name}}"
-    }
+      "in": "What is left in {{name}}",
+      "partToGo": "To go",
+      "partDone": "Done",
+      "change": "{{name}}: change its day and its note"
+    },
+    "percent": "{{percent}}%",
+    "timeLeft_one": "{{time}} to go.",
+    "timeLeft_other": "{{time}} to go.",
+    "eachGets": {
+      "month": "With {{n}} a month you get there.",
+      "week": "With {{n}} a week you get there."
+    },
+    "moreGets": "With {{n}} more you get there.",
+    "byMonth": "Month by month",
+    "byYear": "Year by year",
+    "addedIn": "{{when}}: {{n}}",
+    "theWay": "How it has gone",
+    "wrote": "What you wrote",
+    "rowOf": "{{day}}, {{n}}, change it",
+    "rowNoted": "{{day}}, {{note}}, {{n}}, change it",
+    "everything": "See all · {{count}}",
+    "whatIsDone": "See what’s done · {{count}}"
   },
   "tags": {
     "health": "Health",
