@@ -5,14 +5,15 @@
 // `shown` holds and says what was pressed through its `RowActs`: what is moved, stepped or typed is only shown until
 // Done; one press on a value, a level or a word is an answer. What becomes of either is for whoever draws the row (the
 // session on the Log, a trial in the creator).
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { t } from '../i18n';
 import { goalOn } from '../metrics/defs';
 import { levelFill } from '../metrics/levels';
 import type { Ring } from '../metrics/ring';
 import type { MetricVersionRow } from '../model/types';
+import { Done, Figure, LargeNumber, NumberInput, Quick, StepButton } from '../parts/Amount';
 import { Bar } from '../parts/Bar';
-import { Button, IconButton } from '../parts/Button';
+import { Button } from '../parts/Button';
 import { Tick } from '../parts/choices';
 import { RowButton, TapButtons } from '../parts/RowButton';
 import { Tile, Tiles } from '../parts/Tile';
@@ -187,53 +188,31 @@ function BarNumber(p: AnswerProps) {
   );
 }
 
-/** A number on its own line, and what it is in beside it. `room`: the letters of the widest it can be. */
-function LargeNumber({ room, unit, children }: { room: number; unit: string | null; children: ReactNode }) {
-  return (
-    <span className={'bar-number' + (unit ? ' has-unit' : '')} style={{ '--room': room } as CSSProperties}>
-      {children}
-      {unit ? (
-        <span className="unit" data-user-text>
-          {unit}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
 /**
- * A number to type. While it has the focus it keeps what was typed ("7,5", "3h45"); leaving it shows the value as it
- * would be stored ("7.5", "3 h 45"). A number past the limits is kept inside them, and a rating's moves onto its nearest
- * step. A default or a kept last value shows as its placeholder. Emptied, Done takes the answer back.
+ * A number to type. A number past the limits is kept inside them, and a rating's moves onto its nearest step. A default or a
+ * kept last value shows as its placeholder. Emptied, Done takes the answer back.
  */
 function NumberBox({
   card,
   shown,
   acts,
   text,
-  nothing = '',
+  nothing,
 }: AnswerProps & { text: (n: number) => string; /** Shown with no value and no default. */ nothing?: string }) {
   const v = card.version;
-  const [typed, setTyped] = useState<string | null>(null);
-  const hint = shown.hint?.value ?? null;
   return (
-    <input
-      className={hint === null && nothing ? 'is-open-ended' : undefined}
-      type="text"
-      inputMode={isHM(v) ? 'text' : 'decimal'}
-      autoComplete="off"
-      placeholder={hint === null ? nothing : text(hint)}
-      aria-label={card.def.metric.name}
-      data-user-text
-      value={typed ?? (shown.value === null ? '' : text(shown.value))}
-      onFocus={(e) => e.currentTarget.select()}
-      onChange={(e) => {
-        const raw = e.currentTarget.value;
-        setTyped(raw);
+    <NumberInput
+      label={card.def.metric.name}
+      value={shown.value}
+      hint={shown.hint?.value ?? null}
+      nothing={nothing}
+      write={text}
+      read={(raw) => {
         const n = parseNumber(raw, v);
-        acts.change(n === null ? null : { value: fitted(v, n) });
+        return n === null ? null : fitted(v, n);
       }}
-      onBlur={() => setTyped(null)}
+      onChange={(n) => acts.change(n === null ? null : { value: n })}
+      letters={isHM(v)}
     />
   );
 }
@@ -286,10 +265,8 @@ function Finish({ card, shown, how, clearable, acts }: AnswerProps) {
           {t('log.clear')}
         </Button>
       ) : null}
-      <Button
-        kind="calm"
-        className="row-done"
-        aria-label={
+      <Done
+        label={
           shown.value !== null
             ? t('row.doneWith', { answer: says(shown.value), metric })
             : kept !== null
@@ -297,9 +274,7 @@ function Finish({ card, shown, how, clearable, acts }: AnswerProps) {
               : t('row.doneNamed', { metric })
         }
         onClick={acts.done}
-      >
-        {t('row.finished')}
-      </Button>
+      />
     </div>
   );
 }
@@ -308,13 +283,12 @@ function Finish({ card, shown, how, clearable, acts }: AnswerProps) {
 function Step({ p, dir }: { p: AnswerProps; dir: 1 | -1 }) {
   const { card, shown, how, acts } = p;
   const v = card.version;
-  const name = card.def.metric.name;
   // An untouched bar moves from its middle, where its handle waits.
   const from = shown.value ?? shown.hint?.value ?? (how === 'bar' ? sliderStart(v) : null);
   return (
-    <IconButton
-      icon={dir < 0 ? 'minus' : 'plus'}
-      label={t(dir < 0 ? 'log.decrease' : 'log.increase', { name })}
+    <StepButton
+      dir={dir}
+      name={card.def.metric.name}
       onClick={() => acts.change({ value: fitted(v, stepBy(v, from, dir)) })}
     />
   );
@@ -361,17 +335,12 @@ function Typed(p: PanelProps) {
     <>
       <div className="typed-row">
         <Step p={p} dir={-1} />
-        <span className={'figure' + (unit ? ' has-unit' : '')} style={{ '--room': room } as CSSProperties}>
+        <Figure room={room} unit={unit}>
           <NumberBox {...p} text={(n) => (isHM(v) ? numShort(v, n) : inputNumber(n))} />
-          {unit ? (
-            <span className="unit" data-user-text>
-              {unit}
-            </span>
-          ) : null}
-        </span>
+        </Figure>
         <Step p={p} dir={1} />
       </div>
-      <Quick {...p} />
+      <Usual {...p} />
       {ring ? <Going ring={ring} /> : null}
       <Finish {...p} />
     </>
@@ -397,25 +366,20 @@ function Total(p: PanelProps) {
         <span className="by">{t('row.by', { step: isHM(v) ? numShort(v, step) : fmt(step, 3) })}</span>
         <Step p={p} dir={1} />
       </div>
-      <Quick {...p} />
+      <Usual {...p} />
       <Finish {...p} />
     </>
   );
 }
 
-/** The user's own usual values, each shown with one press and stored with Done. */
-function Quick({ card, shown, quick, acts }: PanelProps) {
-  if (!quick.length) return null;
-  return (
-    <div className="quick" role="group" aria-label={t('row.quick')}>
-      {quick.map((n) => (
-        <Button key={n} aria-pressed={shown.value === n} data-user-text onClick={() => acts.change({ value: n })}>
-          {numShort(card.version, n)}
-        </Button>
-      ))}
-    </div>
-  );
-}
+const Usual = ({ card, shown, quick, acts }: PanelProps) => (
+  <Quick
+    values={quick}
+    chosen={shown.value}
+    write={(n) => numShort(card.version, n)}
+    onPick={(n) => acts.change({ value: n })}
+  />
+);
 
 /** How full the goal is: a slim bar in its state's colour, or, for "stay between", a point along its zone. */
 function Going({ ring }: { ring: Ring }) {

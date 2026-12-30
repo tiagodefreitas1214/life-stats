@@ -14,6 +14,9 @@ menu, a sheet or a calendar of its own: it uses the part, or the part gets the n
   (`components/StatusMark.tsx`).
 - **How a goal is going has one place of 44 px** (`components/Ring.tsx`): the ring or a small drawing. Its length moves only under
   `data-live` (`useLive`).
+- **What answers a row of the Log answers a year goal too:** the button that opens it and the pill with "+1" (`AnswerButtons.tsx`), and in
+  the sunk box (`.openbox`) the number, − and +, the usual ones and "Done" (`Amount.tsx`). They only draw the words they are given:
+  a metric's are in `RowButton.tsx` and `log/answers.tsx`, a goal's in `timeline/goals/`.
 - **A number that changes under a finger stands in `components/Steady.tsx`**, as wide as the widest text it can show, so nothing beside
   it moves.
 

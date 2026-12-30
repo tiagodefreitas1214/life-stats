@@ -170,22 +170,11 @@
   justify-content: flex-end;
   min-width: 0;
 }
-/* What opens is a box sunk into the category's card, under a top that stays as it was. It reaches out a little to the
-   sides, and what is pressed in it stands out of it. */
+/* What opens is a box (parts.css) sunk into the category's card, under a top that stays as it was. It reaches out a little
+   to the sides. */
 .metric-panel {
   grid-area: panel;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
   margin: 10px -6px 2px;
-  padding: 16px;
-  border-radius: 20px;
-  background: var(--sunk);
-  box-shadow: var(--sunk-shadow);
-}
-.metric-panel p {
-  margin: 0;
 }
 .metric .question {
   min-width: 0;
@@ -194,14 +183,6 @@
   font-size: calc(13px * var(--text-scale));
   line-height: calc(20px * var(--text-scale));
   overflow-wrap: anywhere;
-}
-/* What ends an open number: Done, as wide as there is room, and beside it, once something is stored, Clear, outlined. */
-.row-ends {
-  display: flex;
-  gap: 10px;
-}
-.row-ends .row-done {
-  flex: 1;
 }
 .metric .btn.clear {
   min-height: 48px;
@@ -382,8 +363,7 @@ button.namebtn:focus-visible {
 }
 
 /* What answers a row. The buttons of a few choices share a line and wrap where there is no room. */
-.picks,
-.quick {
+.picks {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -404,16 +384,6 @@ button.namebtn:focus-visible {
   box-shadow: var(--lit-shadow);
   color: var(--on-main);
 }
-/* What is pressed inside an open row stands out of its box, in light and in dark. */
-.metric-panel :is(.btn-soft, .btn-icon) {
-  background: var(--card);
-  box-shadow: var(--stands);
-}
-.metric-panel .btn-soft[aria-pressed='true'] {
-  background: var(--chosen);
-  box-shadow: var(--stands-chosen);
-  color: var(--text);
-}
 /* What a day with nothing logged shows: a default, or the last value. */
 .btn.is-default {
   color: var(--quiet);
@@ -429,149 +399,9 @@ button.namebtn:focus-visible {
   font-size: calc(13px * var(--text-scale));
   text-decoration: underline dotted;
 }
-/* The usual values in equal parts, and a button for each value of a short rating. */
-.metric-panel :is(.quick, .picks:not(.tiles)) {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(64px * var(--text-scale)), 1fr));
-  gap: 8px;
-}
-/* Four of them where three fit would leave one alone. */
-@media (max-width: 420px) {
-  [data-text-size='large'] .metric-panel .quick:has(> :nth-child(4)) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-.metric-panel :is(.quick, .picks:not(.tiles)) .btn {
-  padding-inline: 4px;
-  border-radius: 14px;
-}
-/* The number of an open row, large. It is typed in place, in figures of one width, and ends where its unit starts, so
-   its digits grow away from it and nothing moves. `--room`: the letters of the widest it can be, which make it smaller
-   only where they wouldn't fit. */
-.bar-number,
-.figure {
-  container-type: inline-size;
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-:is(.bar-number, .figure) input {
-  --size: min(var(--most), 78cqw / (var(--room) * 0.62));
-  flex: 0 0 auto;
-  width: calc(var(--room) * 0.62em + 14px);
-  max-width: 100%;
-  min-width: 0;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--size);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  text-align: right;
-}
-.bar-number input {
-  --most: calc(42px * var(--text-scale));
-  height: calc(48px * var(--text-scale));
-}
-/* With no unit beside it, in the middle. */
-.bar-number:not(.has-unit) input {
-  text-align: center;
-}
-/* Nothing to say yet: a dash in the middle. */
-.bar-number input.is-open-ended:placeholder-shown {
-  text-align: center;
-}
-.btn.row-done {
-  min-height: 48px;
-  font-size: calc(16px * var(--text-scale));
-}
 /* What a number asks, over it. */
 :is([data-how='bar'], [data-how='typed'], [data-how='tap']) .question {
   text-align: center;
-}
-.bar-number .unit {
-  min-width: calc(56px * var(--text-scale));
-}
-.metric .bar-number .unit {
-  font-size: calc(18px * var(--text-scale));
-}
-.figure {
-  flex: 1;
-  align-items: center;
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1.5px var(--open-outline);
-}
-[data-mode='dark'] .figure {
-  background: var(--page);
-}
-.figure input {
-  --most: calc(38px * var(--text-scale));
-  height: calc(64px * var(--text-scale));
-}
-.figure:not(.has-unit) input {
-  flex: 1;
-  text-align: center;
-}
-.figure.has-unit input {
-  --size: min(var(--most), 58cqw / (var(--room) * 0.62));
-}
-.metric .unit {
-  min-width: 0;
-  color: var(--quiet);
-  font-size: calc(13px * var(--text-scale));
-  overflow-wrap: anywhere;
-}
-.metric .figure .unit {
-  padding-right: 8px;
-  font-size: calc(16px * var(--text-scale));
-}
-:is(.figure, .bar-number) input::placeholder {
-  color: var(--quiet);
-  opacity: 1;
-}
-.bar-number input:hover {
-  background: color-mix(in srgb, var(--main) 8%, transparent);
-}
-:is(.figure:has(input:focus-visible), .bar-number input:focus-visible) {
-  outline: 2px solid var(--main);
-  outline-offset: 0;
-}
-.figure input:focus-visible {
-  outline: none; /* the whole field has it, the unit inside */
-}
-/* − and + at the ends, as large as a finger needs without looking. */
-.typed-row,
-.bar-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.bar-row {
-  align-items: flex-start;
-}
-:is(.typed-row, .bar-row) > .btn-icon {
-  flex: none;
-  width: 48px;
-  height: 48px;
-}
-/* What − and + change the total of a +1 by, between them. */
-.typed-row > .by {
-  flex: 1;
-  min-width: 0;
-  color: var(--quiet);
-  font-size: calc(14px * var(--text-scale));
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.bar-row .slide {
-  flex: 1;
 }
 /* How full the goal of a typed amount is: a slim bar in its state's colour. The row's own line says it in words. */
 .goes-bar {
