@@ -1,5 +1,6 @@
 // The Timeline (step S3b.10): its one form, beside the events on a laptop and a sheet on a phone; an event deleted at
-// once with Undo; the search and the one row of tags; and a month's numbers, which open into the whole table.
+// once with Undo; the search and the one row of tags; the sheet of the tags; and a month's numbers, which open into the
+// whole table.
 import type { Page } from '@playwright/test';
 import { answer, expect, loaded, openView, question, selectedTab, test } from './fixtures';
 
@@ -43,14 +44,21 @@ test('on a laptop the form stands beside the events, which can still be read and
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
   test('the form is a sheet, opened and filled by finger, and closing it asks first', async ({ page }) => {
-    await openView(page, 'timeline');
+    // With a step of the page's own behind it: from the first one, Back leaves the page itself.
+    await openView(page, 'stats');
+    await page.goto('/#timeline');
     await page.getByRole('button', { name: 'New event' }).tap();
     await expect(page.locator('dialog.sheet[open]')).toBeVisible();
     await form(page).getByRole('textbox', { name: 'What happened' }).fill('Swimming');
     await form(page).getByRole('button', { name: 'Close' }).tap();
     await expect(question(page)).toBeVisible();
     await question(page).getByRole('button', { name: 'Keep editing' }).tap();
+    // The tags are the next page of the same sheet, and Back is the way to its first one.
+    await form(page).getByRole('button', { name: 'Choose tags' }).tap();
     await form(page).getByRole('button', { name: 'Health' }).tap();
+    await page.goBack();
+    await expect(form(page).getByRole('textbox', { name: 'What happened' })).toHaveValue('Swimming');
+    await expect(form(page).getByRole('group', { name: 'Tags' })).toContainText('Health');
     await form(page).getByRole('button', { name: 'Add', exact: true }).tap();
     await expect(event(page, 'Swimming')).toContainText('Health');
     expect(await sideways(page)).toBe(0);
@@ -99,6 +107,48 @@ test('the tags are one row at 390 px, which slides by itself and never moves the
   expect((await page.locator('article.event').first().boundingBox())!.y).toBeCloseTo(before, 0);
   await tags.getByRole('button', { name: 'All', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: / of / })).toHaveCount(0);
+});
+
+test('a tag of one’s own: made from the search, given another name, and deleted with Undo', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openView(page, 'timeline');
+  await page.getByRole('button', { name: 'New event' }).click();
+  const panel = page.getByRole('dialog', { name: 'New event' });
+  await panel.getByRole('textbox', { name: 'What happened' }).fill('Planted tomatoes');
+  await panel.getByRole('button', { name: 'Choose tags' }).click();
+  const tags = page.locator('dialog.sheet[open]'); // over the panel, which keeps what was typed
+  await tags.getByRole('searchbox').fill('Garden');
+  await tags.getByRole('radio', { name: 'Green' }).check({ force: true });
+  await tags.getByRole('button', { name: 'Create “Garden”' }).click();
+  await expect(tags.getByRole('button', { name: 'Garden', exact: true })).toBeFocused();
+  await expect(tags.getByRole('button', { name: 'Garden', exact: true })).toBeInViewport();
+
+  // Its menu is whole over the sheet, and Escape closes it alone.
+  await tags.getByRole('button', { name: 'Options for Garden' }).click();
+  await expect(page.locator('.menu-items')).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.menu-items')).toHaveCount(0);
+  await expect(tags).toBeVisible();
+  await tags.getByRole('button', { name: 'Options for Garden' }).click();
+  await page.getByRole('button', { name: 'Name and colour' }).click();
+  await tags.getByRole('textbox', { name: 'Name' }).fill('Allotment');
+  await tags.getByRole('button', { name: 'Save' }).click();
+  await expect(tags.getByRole('button', { name: 'Allotment', exact: true })).toBeFocused();
+  await tags.getByRole('button', { name: 'Close' }).click();
+  await expect(panel.getByRole('button', { name: 'Choose tags' })).toBeFocused();
+  await panel.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(event(page, 'Planted tomatoes')).toContainText('Allotment');
+
+  await page.getByRole('button', { name: 'New event' }).click();
+  await panel.getByRole('button', { name: 'Choose tags' }).click();
+  await tags.getByRole('button', { name: 'Options for Allotment' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(tags.getByText('Deleted Allotment. It came off 1 event.')).toBeVisible();
+  await expect(event(page, 'Planted tomatoes')).not.toContainText('Allotment');
+  await tags.getByRole('button', { name: /^Undo/ }).click();
+  await expect(tags.getByRole('button', { name: 'Allotment', exact: true })).toBeFocused();
+  await tags.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(event(page, 'Planted tomatoes')).toContainText('Allotment');
 });
 
 test('an event leads to its month in Stats', async ({ page }) => {

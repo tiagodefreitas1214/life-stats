@@ -186,9 +186,10 @@ After it is made, the page goes to its card, and a message offers Undo.
 
 One sheet for events and goals, “The same ones for your events and your goals”: a search, the 28 in their six groups, each with its dot, and the user's own in a last group, “Yours”. An event can have several, and a goal one.
 
-- **What is searched and isn't there can be made:** “Create ‘Garden’”, with a colour of the eight, or grey.
-- **One of the user's own has a “⋯”:** Name and colour, and Delete, at once with Undo. The message says from how many events and goals it came off.
-- The event's form shows the ones it has and “Choose tags”, in place of today's rows.
+- **What is searched and isn't there can be made:** “Create ‘Garden’”, with a colour of the eight, or grey, under what the search did find. It is chosen as it is made, and Enter makes it when nothing else was found. The search finds a built-in one by its name in either language, as neither can be another's.
+- **One of the user's own has a “⋯”:** Name and colour, on a page of its own, and Delete, at once with Undo. The message says from how many events and goals it came off, and Undo puts it back on them. Each has its own dot, as the group has no colour.
+- **An event has several,** and its sheet stays open while they are chosen. **A goal has one:** choosing it goes back, and a second press on it leaves the goal with none.
+- The event's form shows the ones it has and “Choose tags”, which opens the sheet over the form's panel, or as the next page where the form is a sheet already.
 
 ![The 28 tags](goals/tags.jpg)
 

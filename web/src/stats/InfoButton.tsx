@@ -127,7 +127,7 @@ function InfoPanel({ title, onClose, onBack, children, root, drawings }: PanelPr
     close.current = onClose;
   });
   const page = useRef<HTMLDivElement>(null);
-  usePageOf(heading, !!onBack, page);
+  usePageOf(heading, onBack ? 1 : 0, page);
   useLayoutEffect(() => {
     const again = () => {
       if (root.current && panel.current) place(root.current, panel.current);

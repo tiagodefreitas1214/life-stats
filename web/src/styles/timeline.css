@@ -98,6 +98,68 @@
   width: calc(16px * var(--text-scale));
   height: calc(16px * var(--text-scale));
 }
+/* The tags of an event in its form, and what opens the sheet to choose them. */
+.ev-tags {
+  gap: 8px;
+}
+.ev-tags .btn {
+  align-self: flex-start;
+}
+/* The sheet of the tags: a search, each group under its name, and what can be made of what was searched. */
+.tagsheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.field.tagsheet-search {
+  flex: none;
+  margin-bottom: 4px;
+}
+.field.tagsheet-search input {
+  padding-right: 8px;
+}
+.tagsheet h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 600;
+}
+.tagsheet .hint {
+  margin: 0;
+}
+.tagsheet .hint:empty {
+  display: none;
+}
+.tagsheet .chip-btn {
+  scroll-margin: 20px;
+  text-align: left;
+}
+.tagsheet .chip-btn > span {
+  overflow-wrap: anywhere;
+}
+.tagsheet-own {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.tagsheet-new {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.tagsheet-new legend {
+  padding: 0 0 7px;
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 600;
+}
+.tagsheet-new .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .ev-month {
   position: relative;
   gap: 14px;

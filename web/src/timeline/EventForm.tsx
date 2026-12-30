@@ -15,7 +15,9 @@ import { Sheet, SheetHead } from '../parts/Sheet';
 import type { EventDraft, TimelineEvent } from '../repository/types';
 import { messageOf } from './change';
 import { isChanged, problemsOf } from './events';
-import { offeredTags, TagPicker } from './tags';
+import { NoticeBar } from '../shell/NoticeBar';
+import { useTagPages } from './TagPages';
+import { tagsThere, TagWords } from './tags';
 import { setEventUnsaved } from './unsaved';
 
 /** What the page asks of the form that is open. */
@@ -58,7 +60,13 @@ export function EventForm({ ref, event, visible, onClose, onSaved }: EventFormPr
     return () => setEventUnsaved(false);
   }, [typed]);
 
-  const mayLeave = async () => !saving && (!typed || (await ask(discardTyped())));
+  const tags = useTagPages({
+    several: true,
+    selected: draft.tags,
+    onChange: (chosen) => change({ tags: chosen }),
+    kept: first.tags,
+  });
+  const mayLeave = async () => !saving && (!(typed || tags.typed) || (await ask(discardTyped())));
   const close = async () => {
     if (await mayLeave()) onClose();
   };
@@ -71,7 +79,8 @@ export function EventForm({ ref, event, visible, onClose, onSaved }: EventFormPr
     if (problems.title || problems.day) return focus(problems.title ? 'title' : 'day');
     setSaving(true);
     try {
-      const clean = { ...draft, title: draft.title.trim(), text: draft.text.trim() };
+      // One that was deleted meanwhile isn't there to put.
+      const clean = { ...draft, title: draft.title.trim(), text: draft.text.trim(), tags: tagsThere(draft.tags) };
       onSaved(await (event ? repository().updateEvent(event.id, clean) : repository().createEvent(clean)));
     } catch (e) {
       setSaving(false);
@@ -79,7 +88,7 @@ export function EventForm({ ref, event, visible, onClose, onSaved }: EventFormPr
     }
   };
 
-  const shown = {
+  const shown: Shown = {
     title: t(event ? 'timeline.editEvent' : 'timeline.new'),
     onClose: () => void close(),
     foot: (
@@ -117,17 +126,14 @@ export function EventForm({ ref, event, visible, onClose, onSaved }: EventFormPr
           max={today()}
           problem={tried ? problems.day : null}
         />
-        <div className="field">
+        <div className="field ev-tags" role="group" aria-labelledby={id + '-tags'}>
           <span className="field-label" id={id + '-tags'}>
             {t('timeline.tags')}
           </span>
-          <TagPicker
-            labelledBy={id + '-tags'}
-            // One the event came with that isn't offered any more can be taken off, and put back while the form is open.
-            tags={[...offeredTags(), ...first.tags.filter((k) => !offeredTags().includes(k))]}
-            selected={draft.tags}
-            onChange={(tags) => change({ tags })}
-          />
+          <TagWords tags={draft.tags} />
+          <Button icon="tag" aria-haspopup={wide ? 'dialog' : undefined} onClick={tags.open}>
+            {t('timeline.chooseTags')}
+          </Button>
         </div>
         <div className="field">
           <label htmlFor={id + '-text'}>{t('timeline.what')}</label>
@@ -142,11 +148,26 @@ export function EventForm({ ref, event, visible, onClose, onSaved }: EventFormPr
       </div>
     ),
   };
-  if (wide) return <SidePanel {...shown} />;
-  return visible ? <Sheet {...shown} /> : null;
+  // The tags are a sheet over the panel, and the next page of the form where it is a sheet already.
+  const page = tags.shown;
+  if (!wide) return visible ? <Sheet {...shown} {...page} message={page ? <NoticeBar inSheet /> : undefined} /> : null;
+  return (
+    <>
+      <SidePanel {...shown} />
+      {page && visible ? (
+        <Sheet
+          {...page}
+          onBack={page.page > 1 ? page.onBack : undefined}
+          onClose={() => void tags.leave()}
+          closesOutside={page.page === 1}
+          message={<NoticeBar inSheet />}
+        />
+      ) : null}
+    </>
+  );
 }
 
-interface SidePanelProps {
+interface Shown {
   title: string;
   onClose: () => void;
   foot: ReactNode;
@@ -154,7 +175,7 @@ interface SidePanelProps {
 }
 
 /** Beside the page and not over it: nothing behind it is off. Escape inside it closes it, as a sheet's. */
-function SidePanel({ title, onClose, foot, children }: SidePanelProps) {
+function SidePanel({ title, onClose, foot, children }: Shown) {
   const heading = useId();
   const panel = useRef<HTMLElement>(null);
   const [opener] = useState(() => document.activeElement);

@@ -147,10 +147,11 @@ export function useMenu(spec: MenuSpec | undefined, about?: RefObject<HTMLElemen
     const put = () => place(node, opener, about?.current ?? aboutOf(opener), open!);
     put();
     window.addEventListener('resize', put);
-    window.addEventListener('scroll', put, { passive: true });
+    // Heard of whatever scrolls: in a sheet it is the sheet, not the page.
+    window.addEventListener('scroll', put, { passive: true, capture: true });
     return () => {
       window.removeEventListener('resize', put);
-      window.removeEventListener('scroll', put);
+      window.removeEventListener('scroll', put, { capture: true });
     };
   });
   // Once the sheet is open, which is after it is drawn.

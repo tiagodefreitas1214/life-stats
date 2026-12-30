@@ -47,7 +47,9 @@
     "category_one": "{{n}} categoría",
     "category_other": "{{n}} categorías",
     "list_one": "{{n}} lista",
-    "list_other": "{{n}} listas"
+    "list_other": "{{n}} listas",
+    "goal_one": "{{n}} meta",
+    "goal_other": "{{n}} metas"
   },
   "weekday": {
     "on": {
@@ -1097,7 +1099,8 @@
     "undoLabel": "Deshacer: {{name}} vuelve a la cronología",
     "back": "{{name}} ha vuelto.",
     "hiddenNow": "{{name}} está guardado, pero la búsqueda o las etiquetas lo ocultan.",
-    "showAll": "Mostrar todo"
+    "showAll": "Mostrar todo",
+    "chooseTags": "Elegir etiquetas"
   },
   "yearGoals": {
     "of": "de {{asked}}",
@@ -1301,6 +1304,21 @@
     "people": "Personas",
     "leisure": "Tiempo libre",
     "life": "Vida"
+  },
+  "tagSheet": {
+    "one": "Etiqueta",
+    "same": "Las mismas para tus eventos y tus metas",
+    "search": "Busca o escribe una nueva",
+    "yours": "Tuyas",
+    "none": "Aún no hay ninguna etiqueta que se llame así.",
+    "create": "Crear «{{name}}»",
+    "grey": "Gris",
+    "nameAndColour": "Nombre y color",
+    "did": "{{name}}: eliminada.",
+    "didFrom": "{{name}}: eliminada. Se ha quitado de {{what}}.",
+    "both": "{{events}} y {{goals}}",
+    "back": "{{name}} ha vuelto.",
+    "undoLabel": "Deshacer: {{name}} vuelve a tus eventos y tus metas"
   },
   "calendar": {
     "today": "Hoy",

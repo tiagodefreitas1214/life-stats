@@ -12,8 +12,11 @@ guide, `goals/CLAUDE.md`.
 - **All that can be done with an event is in its "⋯"** (`EventCard.tsx`). A delete is done at once with Undo (`change.ts`): the row
   is marked, and Undo takes the mark back.
 - **Tags** (`tags.tsx`, on `model/tags.ts`): an event names a built-in one by its key, shown in the page's language and in the colour of
-  its group, and one of the user's own by its id. A log holds a row for a built-in one only once an event uses it. The form offers
-  `offeredTags()`; the row above, `tagsUsed()`. A tag that is no longer there is never drawn.
+  its group, and one of the user's own by its id. A log holds a row for a built-in one only once something uses it. The row above has
+  `tagsUsed()`. A tag that is no longer there is never drawn, hides nothing, and isn't saved (`tagsThere`).
+- **They are chosen in one sheet, for events and goals** (`TagPages.tsx`): `useTagPages()` gives its pages, and whoever asks draws the
+  `Sheet`, its own or the next page of the one that is open. Making, changing and deleting one are `tagChange.ts`, which reads the
+  events and the goals again when one goes or comes back.
 - **The numbers of a month are Stats' own** (`month.ts`): its range, its figures and its change. A month still running is compared
   with the same days of the month before. Never work one out here.
 - **Three metrics are in view**, which open into all of them, archived ones too. Each month is worked out as it comes near.

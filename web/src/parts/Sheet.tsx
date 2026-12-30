@@ -24,6 +24,8 @@ interface SheetProps {
   step?: boolean;
   /** The way back from a second page of it, before its title. Escape and the browser's Back take it too. */
   onBack?: () => void;
+  /** Which of its pages this is, where it has more than two: the first is 0. */
+  page?: number;
   /** A press beside it closes it too: only where there is nothing in it to lose. */
   closesOutside?: boolean;
   /** For something small on a phone, as the calendar: its title is only read out, it has no ✕, and a press beside it
@@ -44,6 +46,7 @@ export function Sheet({
   message,
   step = false,
   onBack,
+  page = onBack ? 1 : 0,
   bare = false,
   closesOutside = bare,
   question = false,
@@ -55,8 +58,8 @@ export function Sheet({
   const leave = onBack ?? onClose;
   useOver(leave, { enabled: !question, step: step && !onBack });
   useModal(dialog, heading);
-  const page = useRef<HTMLDivElement>(null);
-  usePageOf(heading, !!onBack, page);
+  const held = useRef<HTMLDivElement>(null);
+  usePageOf(heading, page, held);
   useEffect(() => {
     dialog.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
   }, []);
@@ -86,7 +89,7 @@ export function Sheet({
       ) : (
         <SheetHead id={heading} title={title} sign={sign} sub={sub} onClose={onClose} onBack={onBack} />
       )}
-      <div className="sheet-body" id={body} key={String(!!onBack)} ref={page}>
+      <div className="sheet-body" id={body} key={page} ref={held}>
         {children}
       </div>
       {message ? <div className="sheet-message">{message}</div> : null}
@@ -95,15 +98,15 @@ export function Sheet({
   );
 }
 
-/** A second page of what is open slides in, and is read from its title; so is the first one after going back. */
-export function usePageOf(heading: string, second: boolean, page: RefObject<Element | null>) {
-  useSlide(page, second ? 1 : 0);
-  const at = useRef(second);
+/** Another page of what is open slides in, and is read from its title; so is the one before after going back. */
+export function usePageOf(heading: string, page: number, held: RefObject<Element | null>) {
+  useSlide(held, page);
+  const at = useRef(page);
   useEffect(() => {
-    if (at.current === second) return;
-    at.current = second;
+    if (at.current === page) return;
+    at.current = page;
     document.getElementById(heading)?.focus();
-  }, [heading, second]);
+  }, [heading, page]);
 }
 
 /** The title and the ✕, and before it the way back: also of a panel that opens over a part of the page. */

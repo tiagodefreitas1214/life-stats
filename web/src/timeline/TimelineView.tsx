@@ -18,7 +18,7 @@ import { closeGoal, useOpened } from './goals/open';
 import { OpenGoal } from './goals/OpenGoal';
 import { shownGoals } from './goals/shown';
 import { showSide, SIDES, useSide, type Side } from './side';
-import { TagPicker, tagsUsed } from './tags';
+import { TagFilter, tagsUsed } from './tags';
 import { useEventForm } from './useEventForm';
 import { useFilter } from './useFilter';
 
@@ -148,7 +148,7 @@ export function TimelineView({ open }: { open: boolean }) {
           </div>
         ) : null}
         {words.used.length || tags.length ? (
-          <TagPicker label={words.filter} tags={words.used} selected={tags} onChange={setTags} all={words.all} />
+          <TagFilter label={words.filter} tags={words.used} selected={tags} onChange={setTags} all={words.all} />
         ) : null}
         <div className="ev-side" ref={body}>
           <div className="ev-side" hidden={side !== 'events'}>
