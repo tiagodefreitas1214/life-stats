@@ -51,6 +51,9 @@ The phase is called "Year goals", but a goal lasts what the user says, from days
 - **The last value** is the one of the latest day; of two on the same day, the one written last.
 - Entries can be changed and deleted, with Undo. A deleted entry is marked, as every row.
 - Each press of +1 is an entry of its own.
+- **A sum's total can be written too, in one save.** More is one entry of the difference, on the day and with the note given. Less takes
+  back what was written last, whatever its day, and the last entry it gets to may be left smaller. What was taken away ("−200") stays, and
+  a total is never below 0. Its Undo brings back exactly those entries, except one changed again since.
 - **Progress is always worked out from the entries, never stored.** Two devices that add offline then agree without anybody marking
   anything.
 

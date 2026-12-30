@@ -23,7 +23,7 @@ only thing that looks different is the tags of the Timeline.
 
 With pictures the user has approved, in [`docs/specs/design/goals.md`](../specs/design/goals.md).
 
-- [ ] **Y2.1** The ground (#381): the documents and the smallest text; an item without a position; a new total in one save
+- [x] **Y2.1** The ground (#381): the documents and the smallest text; an item without a position; a new total in one save
 - [ ] **Y2.2** The goals side, to look at (#382)
 - [ ] **Y2.3** Writing in a goal, on its card (#383)
 - [ ] **Y2.4** A goal, open (#384)

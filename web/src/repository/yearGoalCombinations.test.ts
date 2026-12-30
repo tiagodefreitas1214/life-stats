@@ -6,6 +6,7 @@ import { expect, test } from 'vitest';
 import { seeded } from '../demo/random';
 import { reachedOn } from '../goals/groups';
 import { inAlphabet } from '../goals/order';
+import { progressOf } from '../goals/progress';
 import { readYearGoal } from '../goals/reading';
 import { waitingGoals } from '../goals/reminders';
 import { addDays } from '../metrics/calendar';
@@ -16,7 +17,15 @@ import { REPOSITORIES, type Subject } from '../testing/repositories';
 import { randomYearGoal } from '../testing/yearGoals';
 import type { MetricRefused } from './edit';
 import { beginDay } from './newDay';
-import type { EventChoice, Repository, YearGoal, YearGoalDraft, YearGoalEffect, YearGoalStep } from './types';
+import type {
+  EventChoice,
+  Repository,
+  TotalUndo,
+  YearGoal,
+  YearGoalDraft,
+  YearGoalEffect,
+  YearGoalStep,
+} from './types';
 import { yearGoalDraftOf } from './yearGoals';
 
 /** What a step gave: "done", or why it was refused. */
@@ -44,6 +53,10 @@ function carryOut(repo: Repository, id: string, step: YearGoalStep, event?: Even
       return repo.deleteGoalEntry(step.id, event);
     case 'restoreEntry':
       return repo.restoreGoalEntry(step.id, event);
+    case 'setTotal':
+      return repo.setGoalTotal(id, step.total, event);
+    case 'undoTotal':
+      return repo.undoGoalTotal(step.undo, event);
     case 'tick':
       return repo.tickGoalItem(step.item, step.done);
     case 'untick':
@@ -68,11 +81,12 @@ function carryOut(repo: Repository, id: string, step: YearGoalStep, event?: Even
   }
 }
 
-/** One of the two, and the last entry deleted in it, which only an Undo knows. */
+/** One of the two, with the last entry deleted in it and the last new total, which only an Undo knows. */
 interface Side {
   subject: Subject;
   repo: Repository;
   gone: { goal: string; entry: string } | null;
+  total: TotalUndo | null;
 }
 
 /** What is done to a goal, each as often as it is here. */
@@ -103,14 +117,19 @@ async function stepFor(side: Side, goal: YearGoal, today: Day, u: readonly numbe
   switch (at(DO, which)!) {
     case 'add':
     case 'say done':
+      if (row.kind === 'once' && row.done_on && one < 0.8) return { do: 'unfinish' };
       if (row.kind === 'once') return { do: 'finish', done: { day, words: much < 0.5 ? 'Done!' : null } };
-      return item ? { do: 'tick', item: item.id, done: { day } } : { do: 'addEntry', entry };
+      if (item) return { do: 'tick', item: item.id, done: { day } };
+      if (row.kind !== 'sum' || one < 0.5) return { do: 'addEntry', entry };
+      // Beside "+1", its total: up or down.
+      return { do: 'setTotal', total: { total: Number((much * 1.5 * target).toFixed(row.decimals!)), day } };
     case 'change':
       return some ? { do: 'editEntry', id: some.id, entry } : null;
     case 'take':
     case 'unsay':
       if (row.kind === 'once') return { do: 'unfinish' };
       if (item) return { do: 'untick', item: item.id };
+      if (side.total?.goalId === row.id) return { do: 'undoTotal', undo: side.total };
       return some ? { do: 'deleteEntry', id: some.id } : null;
     case 'give back':
       return side.gone?.goal === row.id ? { do: 'restoreEntry', id: side.gone.entry } : null;
@@ -170,7 +189,7 @@ async function shown({ repo }: Side, today: Day) {
 /** How many times each step was carried out, in all the orders. */
 const seen: Record<string, number> = {};
 
-for (const seed of [1, 2, 3, 4, 5])
+for (const seed of [1, 2, 3, 4, 5, 6])
   test(`120 steps in a random order (${seed}): both repositories say the same, and every rule holds`, async () => {
     const random = seeded(2700 + seed);
     let today = '2027-06-01';
@@ -178,7 +197,7 @@ for (const seed of [1, 2, 3, 4, 5])
     const sides: Side[] = [];
     for (const [, make] of REPOSITORIES) {
       const subject = await make();
-      sides.push({ subject, repo: subject.repo, gone: null });
+      sides.push({ subject, repo: subject.repo, gone: null, total: null });
     }
     const both = async <T>(work: (side: Side) => Promise<T>): Promise<T> => {
       const [one, other] = [await work(sides[0]!), await work(sides[1]!)];
@@ -277,6 +296,21 @@ for (const seed of [1, 2, 3, 4, 5])
             const now = [...all.goals, ...all.deleted.map((d) => d.goal)].find((g) => g.goal.id === id)!;
             expect(readYearGoal(now, today), said + step.do).toEqual(effect.after);
             if (step.do === 'deleteEntry') s.gone = { goal: id, entry: step.id };
+            if (step.do === 'setTotal') {
+              expect(progressOf(now).now, said).toBe(step.total.total);
+              // What it said would go is what went, and nothing else.
+              const { gone, smaller } = effect.takes!;
+              const went = goal.entries.filter((e) => !now.entries.some((x) => x.id === e.id));
+              expect(went.map((e) => e.id).sort(), said).toEqual(gone.map((e) => e.id).sort());
+              if (smaller) expect(now.entries.find((e) => e.id === smaller.entry.id)?.amount).toBe(smaller.amount);
+              s.total = {
+                goalId: id,
+                added: now.entries.find((e) => !goal.entries.some((x) => x.id === e.id))?.id ?? null,
+                gone: gone.map((e) => e.id),
+                smaller: smaller && { id: smaller.entry.id, from: smaller.entry.amount, to: smaller.amount },
+              };
+            } else expect(effect.takes, said).toBeNull();
+            if (step.do === 'undoTotal') s.total = null;
           }
           return `${step.do}: ${result}`;
         });
@@ -307,7 +341,20 @@ for (const seed of [1, 2, 3, 4, 5])
 
 test('every step was tried, and carried out more than once', () => {
   const steps = ['addEntry', 'editEntry', 'deleteEntry', 'restoreEntry', 'tick', 'untick', 'finish', 'unfinish'];
-  steps.push('edit', 'undo', 'moreTime', 'abandon', 'takeUp', 'delete', 'create', 'restore', 'repeat', 'erased');
+  steps.push(
+    'setTotal',
+    'undoTotal',
+    'edit',
+    'undo',
+    'moreTime',
+    'abandon',
+    'takeUp',
+    'delete',
+    'create',
+    'restore',
+    'repeat',
+    'erased',
+  );
   steps.push('settled', 'event deleted', 'event moved', 'refused');
   expect(
     steps.filter((step) => (seen[step] ?? 0) < 2),

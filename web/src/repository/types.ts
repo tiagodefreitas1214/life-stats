@@ -4,6 +4,7 @@ import type { MetricDef } from '../metrics/defs';
 import type { LoggedTap, LoggedValue } from '../metrics/reading';
 import type { YearGoalDef } from '../goals/defs';
 import type { Effect } from '../goals/reading';
+import type { TakenBack } from '../goals/total';
 import type { CategoryDraft, NewCategory } from './categories';
 import type { ListDef, ListDraft } from './lists';
 import type { TagDraft } from './tags';
@@ -383,6 +384,21 @@ export interface GoalDone {
   words?: string | null;
 }
 
+/** A new total for a sum: more is one entry of what is missing, on `day`; less takes back what was written last. */
+export interface GoalTotal {
+  total: number;
+  day: Day;
+  note?: string;
+}
+
+/** What a new total did, for its Undo: the entry it added, or the ones it took back and the one it left smaller. */
+export interface TotalUndo {
+  goalId: string;
+  added: string | null;
+  gone: string[];
+  smaller: { id: string; from: number; to: number } | null;
+}
+
 /** The term of a goal done again, and what the user changes of it. */
 export interface YearGoalAgain {
   first_day: Day;
@@ -398,6 +414,8 @@ export type YearGoalStep =
   | { do: 'addEntry'; entry: GoalEntryDraft }
   | { do: 'editEntry'; id: string; entry: GoalEntryDraft }
   | { do: 'deleteEntry' | 'restoreEntry'; id: string }
+  | { do: 'setTotal'; total: GoalTotal }
+  | { do: 'undoTotal'; undo: TotalUndo }
   | { do: 'tick'; item: string; done: GoalTick }
   | { do: 'untick'; item: string }
   | { do: 'finish'; done: GoalDone }
@@ -414,6 +432,8 @@ export type EventChoice = 'keep' | 'remove';
 export interface YearGoalEffect extends Effect {
   /** It stops being reached and its event is on the Timeline: saving it needs an `EventChoice`. */
   asksEvent: boolean;
+  /** What a lower total takes back; null for any other step. */
+  takes: TakenBack | null;
 }
 
 export type YearGoalChangeKind =
@@ -530,6 +550,17 @@ export interface Repository {
   deleteGoalEntry(entryId: string, event?: EventChoice): Promise<YearGoal>;
   /** The Undo of a delete, as long as its day is still in the term. */
   restoreGoalEntry(entryId: string, event?: EventChoice): Promise<YearGoal>;
+  /**
+   * A new total for a sum, in one save: more is one entry of the difference, and less takes back what was written last, the
+   * last of them maybe left smaller (goals/total.ts). Answers with what `undoGoalTotal` needs, null when nothing changed.
+   */
+  setGoalTotal(
+    goalId: string,
+    total: GoalTotal,
+    event?: EventChoice,
+  ): Promise<{ goal: YearGoal; undo: TotalUndo | null }>;
+  /** The Undo of a new total: each entry as it was before, but for one that was changed again since. */
+  undoGoalTotal(undo: TotalUndo, event?: EventChoice): Promise<YearGoal>;
   /** An item ticked on the day it was done, with an optional note; on one already ticked, another day or note. */
   tickGoalItem(itemId: string, done: GoalTick): Promise<YearGoal>;
   untickGoalItem(itemId: string, event?: EventChoice): Promise<YearGoal>;

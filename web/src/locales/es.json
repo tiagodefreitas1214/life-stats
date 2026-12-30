@@ -1843,6 +1843,7 @@
     "yearGoalItems": "Una lista tiene de {{min}} a {{max}} puntos.",
     "yearGoalAsked": "Pide al menos 1 punto, y nunca más de los que hay.",
     "yearGoalZero": "Escribe un número distinto de 0.",
+    "yearGoalTotalBelow": "Un total no puede ser menor que 0.",
     "tagName": "Una etiqueta necesita un nombre.",
     "tagSameName": "Ya hay otra etiqueta llamada «{{name}}».",
     "yearGoalFixed": "Esto no se puede cambiar una vez creada la meta.",

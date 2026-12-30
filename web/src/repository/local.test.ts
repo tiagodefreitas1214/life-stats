@@ -120,6 +120,13 @@ async function failEachStatement(part: number, parts: number) {
   });
   const books = await repo.createYearGoal(sum);
   const { entry } = await repo.addGoalEntry(books.goal.id, { day: '2026-01-02', amount: 1 });
+  // A total that comes down over three entries, and the undo of one that did.
+  const total = await repo.createYearGoal(sum);
+  for (const amount of [2, 3, 1]) await repo.addGoalEntry(total.goal.id, { day: '2026-01-02', amount });
+  const again = await repo.createYearGoal(sum);
+  for (const amount of [2, 3, 1]) await repo.addGoalEntry(again.goal.id, { day: '2026-01-02', amount });
+  const { undo } = await repo.setGoalTotal(again.goal.id, { total: 1, day: '2026-01-05' });
+  const lowered = async () => undo!;
   // An average whose last day is over: its event is written as a day begins.
   fakeToday('2026-11-30');
   const course = yearGoal('average', { target: 8, direction: 'up', first_day: '2026-01-01', last_day: '2026-11-30' });
@@ -187,6 +194,11 @@ async function failEachStatement(part: number, parts: number) {
     ['editGoalEntry', () => repo.editGoalEntry(entry, { day: '2026-01-04', amount: 2 })],
     ['deleteGoalEntry', () => repo.deleteGoalEntry(entry)],
     ['restoreGoalEntry', () => repo.restoreGoalEntry(entry)],
+    [
+      'setGoalTotal, several entries and one left smaller',
+      () => repo.setGoalTotal(total.goal.id, { total: 1, day: '2026-01-05' }),
+    ],
+    ['undoGoalTotal, all of them back', async () => repo.undoGoalTotal(await lowered())],
     [
       'addGoalEntry, reached: with its event',
       () => repo.addGoalEntry(books.goal.id, { day: '2026-01-05', amount: 20 }),
