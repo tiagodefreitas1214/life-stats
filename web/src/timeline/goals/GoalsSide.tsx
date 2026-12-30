@@ -11,7 +11,8 @@ import { Empty } from '../../parts/surfaces';
 import type { YearGoal } from '../../repository/types';
 import { GoalCard } from './GoalCard';
 import { Abandoned, OutOfTime, Reached } from './GoalGroups';
-import { useSession, useSessionState } from './desk';
+import { goToGoal, useSession, useSessionState } from './desk';
+import { useOpened } from './open';
 import { activeSaid } from './say';
 import { lookOf } from './shown';
 
@@ -30,6 +31,7 @@ function Goals({ shown }: GoalsSideProps) {
   const today = todayNow();
   const { open, taps } = useSessionState();
   const stays = useSession().staying();
+  const inSheet = useOpened()?.id;
   if (!yearGoals().length)
     return (
       <Empty icon="flag" title={t('yearGoals.emptyTitle')}>
@@ -65,8 +67,9 @@ function Goals({ shown }: GoalsSideProps) {
                   <GoalCard
                     goal={goal}
                     today={today}
-                    open={open?.goal === goal.goal.id ? open : null}
+                    open={open?.goal === goal.goal.id && inSheet !== goal.goal.id ? open : null}
                     taps={taps[goal.goal.id] ?? 0}
+                    onOpen={goToGoal}
                     {...lookOf(goal)}
                   />
                 </CardBoundary>

@@ -30,9 +30,12 @@ export const itemSaid = (name: string, day: Day, today: Day): Piece[] =>
 /** What closing a box would lose, in words; null when nothing was written in it. A day alone is nothing. */
 export function lostSaid(def: YearGoalDef, first: Box, box: Box): string | null {
   if (box.kind === 'done') return first.kind === 'done' && box.words !== first.words ? t('yearGoals.yourWords') : null;
-  const way = box.kind === 'amount' ? box.way : 1;
-  if (box.n !== null && !(first.kind === box.kind && box.n === first.n)) return inSentence(def.goal, way * box.n);
-  return box.note.trim() ? t('yearGoals.yourNote') : null;
+  if (box.kind !== 'item' && box.n !== null) {
+    const way = box.kind === 'amount' ? box.way : 1;
+    if (first.kind !== box.kind || box.n !== first.n) return inSentence(def.goal, way * box.n);
+  }
+  const before = first.kind === 'done' ? '' : first.note;
+  return box.note.trim() !== before.trim() ? t('yearGoals.yourNote') : null;
 }
 
 // ------------------------------------------------------------ what "Done" will do

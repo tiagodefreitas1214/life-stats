@@ -227,7 +227,7 @@ test('Recover shows a goal that the search hides', async () => {
   await waitFor(() => expect(number('Save up').value).toBe('200'));
 });
 
-test('one that hasn’t started has nothing to press', () => {
+test('one that hasn’t started has nothing to press but its name, which opens it', () => {
   show();
-  expect(card('Starts later').queryAllByRole('button')).toEqual([]);
+  expect(card('Starts later').getAllByRole('button').map((b) => b.textContent)).toEqual(['Starts later']); // prettier-ignore
 });

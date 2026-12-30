@@ -12,7 +12,8 @@ import type { Day } from '../../model/types';
 import { Button } from '../../parts/Button';
 import type { YearGoal } from '../../repository/types';
 import { shortDate } from '../../util';
-import { GoalIcon } from './GoalCard';
+import { goToGoal } from './desk';
+import { GoalIcon, GoalName } from './GoalCard';
 import { endSaid } from './say';
 import { lookOf } from './shown';
 
@@ -45,8 +46,8 @@ function GoalLine({ goal, today, day }: { goal: YearGoal; today: Day; day?: stri
       <CardBoundary name="goal">
         <GoalIcon icon={icon} color={lookOf(goal).color} />
         <div className="goal-names">
-          <span className="goal-name" data-user-text data-about="">
-            {name}
+          <span className="goal-name">
+            <GoalName id={id} name={name} onOpen={goToGoal} />
           </span>
           {said ? (
             // The words of "I did it" are the user's.

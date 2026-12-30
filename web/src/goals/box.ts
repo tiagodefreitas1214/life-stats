@@ -13,13 +13,17 @@ import { BOX } from './numbers';
 /** A sum with "+1" or "Add", a value, a result of an average, "I did it", or a checklist's items. */
 export type WrittenWith = 'plus' | 'add' | 'value' | 'result' | 'once' | 'items';
 
+/** Whether something can be written in a goal today, or changed in it: never before it starts, nor in an abandoned one. */
+export const isWritable = (def: YearGoalDef, today: Day): boolean =>
+  today >= def.goal.first_day && standingOf(def, today).group !== 'abandoned';
+
 /**
  * How a goal is written in today; null when it isn't: before it starts, abandoned, or done already. Out of time, "+1" is
  * "Add": what was done then has a day of its own.
  */
 export function writtenWith(def: YearGoalDef, today: Day): WrittenWith | null {
   const { goal } = def;
-  if (today < goal.first_day || standingOf(def, today).group === 'abandoned') return null;
+  if (!isWritable(def, today)) return null;
   switch (goal.kind) {
     case 'sum':
       return isPlusOne(goal) && !isOver(def, today) ? 'plus' : 'add';

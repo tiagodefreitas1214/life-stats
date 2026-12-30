@@ -60,7 +60,8 @@ import { pageGoals } from './timeline/goals/desk';
 import { eventUnsaved } from './timeline/unsaved';
 import { VIEWS, isView, type View } from './shell/views';
 import { startStatsPlace, statsHashParts } from './stats/place';
-import { startTimeline, timelineHashParts } from './timeline/side';
+import { goalHashParts, startGoal } from './timeline/goals/open';
+import { sideHashParts, startTimeline } from './timeline/side';
 import { StatsView } from './stats/StatsView';
 import { useStore } from './useStore';
 import { Welcome } from './shell/Welcome';
@@ -159,6 +160,7 @@ export function App({ repo }: { repo: Repository }) {
       startCorr(at);
       if (pressed.current === null) startSettings(at);
       if (at.view === 'timeline') startTimeline(at);
+      startGoal(at);
       setDayUi({
         ask,
         present: (apply, way) => {
@@ -218,10 +220,10 @@ export function App({ repo }: { repo: Repository }) {
   );
 }
 
-/** What a view adds to the address: where Stats is, the open side of Timeline, or the open screen of Settings. */
+/** What a view adds to the address: where Stats is, the open side of Timeline and its open goal, or the open screen of Settings. */
 function partsOf(view: View): string[] {
   if (view === 'stats') return [...statsHashParts(), ...corrHashParts()];
-  if (view === 'timeline') return timelineHashParts();
+  if (view === 'timeline') return [...sideHashParts(), ...goalHashParts()];
   return view === 'settings' ? settingsHashParts() : [];
 }
 
@@ -251,7 +253,7 @@ function keepUnsavedWork(openView: () => View) {
  * Back and Forward, also the phone's: the view of the address they go to, with its range and metrics, and the Log at the
  * day and the place it was left; and in Settings, its screens and its first page. The day kept with the Log follows the
  * one open, so going forward and back again is right too. With a sheet or a question open they only close it, as Escape
- * does.
+ * does; a year goal's sheet is a step of its own, and they go to it or leave it.
  */
 function followTheHistory(openView: () => View, showView: ShowView, saveHash: () => void) {
   window.addEventListener('popstate', (e) => {
@@ -264,7 +266,11 @@ function followTheHistory(openView: () => View, showView: ShowView, saveHash: ()
       startStatsPlace(at);
       startCorr(at);
     }
-    if (at.view === 'timeline') startTimeline(at);
+    startGoal(at);
+    if (at.view === 'timeline') {
+      startTimeline(at);
+      if (openView() === 'timeline') return; // a goal that opened or closed over it
+    }
     if (at.view === 'settings') {
       startSettings(at);
       if (openView() === 'settings') return; // it is there already, and goes to its own place (SettingsView.tsx)

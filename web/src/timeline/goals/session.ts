@@ -3,9 +3,9 @@
 // the goal, open, draw this.
 //
 // Two things, never mixed, as on the Log (log/session.ts):
-// - The writes: "+1", a tick, a box's "Done", and the Undo of each. They go one at a time, in the order they were pressed, and
+// - The writes: "+1", a tick, a box's "Done" or "Delete", and the Undo of each. They go one at a time, in the order they were pressed, and
 //   the answer of each is in the store before the next one starts, so twenty quick presses are twenty.
-// - The open box: typing, stepping and picking only change what it shows. "Done" writes it; closing it any other way stores
+// - The open box: of the goal, or of something already written in it. Typing, stepping and picking only change what it shows. "Done" writes it; closing it any other way stores
 //   nothing, and says so when there was something to lose, with "Recover".
 //
 // What a write would do is asked before saving (`yearGoalEffect`): one that takes a goal back under its number while its event is
@@ -17,6 +17,7 @@ import type { Piece } from '../../editor/entries';
 import { issueText } from '../../editor/say';
 import { daysToWrite, lastValue, writtenWith } from '../../goals/box';
 import { live } from '../../goals/defs';
+import { waitingFor } from '../../goals/reminders';
 import { t } from '../../i18n';
 import type { Day } from '../../model/types';
 import { askWhich } from '../../parts/ask';
@@ -34,10 +35,17 @@ export type Box =
   /** The whole total of a sum with "+1". */
   | { kind: 'total'; n: number | null; day: string; note: string }
   /** "I did it", and what the Timeline will say. */
-  | { kind: 'done'; day: string; words: string };
+  | { kind: 'done'; day: string; words: string }
+  /** An item of a checklist: when it was done. */
+  | { kind: 'item'; day: string; note: string };
 
-export interface OpenBox {
+/** Whose box it is: a goal's own, or of something written in it: an entry, an item, or with the goal's id its "I did it". */
+export interface BoxOf {
   goal: string;
+  on: string | null;
+}
+
+export interface OpenBox extends BoxOf {
   /** As it opened, and as it is now. */
   first: Box;
   box: Box;
@@ -64,17 +72,22 @@ export interface Desk {
   put: (goal: YearGoal, reached: boolean) => Promise<void>;
   /** Says what was done, or why not. */
   say: (words: Piece[], undo?: Notice['undo']) => void;
-  /** Brings the goals to the screen, for a box to be opened again. */
-  show: () => Promise<void>;
+  /** Brings what a box is of to the screen, for it to be opened again. */
+  show: (box: BoxOf) => Promise<void>;
 }
 
 const NONE: ReadonlySet<string> = new Set();
 
 // ------------------------------------------------------------ what a box starts with, and what it would write
 
-/** What a goal's box opens with; null for one that is written with no box, or not at all. */
-export function startOf(goal: YearGoal, now: Day): Box | null {
+/** An entry of a goal's, or an item of its list, as it is now. */
+const entryOf = (goal: YearGoal, id: string) => live(goal.entries).find((e) => e.id === id);
+const itemOf = (goal: YearGoal, id: string) => live(goal.items).find((i) => i.id === id);
+
+/** What a box opens with; null for a goal that is written with no box, or not at all, and for what isn't there any more. */
+export function startOf(goal: YearGoal, now: Day, on: string | null = null): Box | null {
   const day = daysToWrite(goal.goal, now).max;
+  if (on !== null) return startOn(goal, on, day);
   switch (writtenWith(goal, now)) {
     case 'plus':
       return { kind: 'total', n: goalReading(goal).now, day, note: '' };
@@ -89,24 +102,56 @@ export function startOf(goal: YearGoal, now: Day): Box | null {
   }
 }
 
-/** The number a box saves: the one in it, or, for a value nobody touched, the last one, which shows in it. */
-export const numberIn = (goal: YearGoal, box: Exclude<Box, { kind: 'done' }>): number | null =>
-  box.n ?? (box.kind === 'amount' && goal.goal.kind === 'value' ? lastValue(goal) : null);
+/** The box of something already written, as it was written; of an item still to do, on the last day it can have been. */
+function startOn({ goal, entries, items }: YearGoal, on: string, day: Day): Box | null {
+  if (on === goal.id)
+    return goal.done_on ? { kind: 'done', day: goal.done_on, words: goal.done_words ?? goal.name } : null;
+  const entry = live(entries).find((e) => e.id === on);
+  if (entry) {
+    const { amount, note } = entry;
+    const way = goal.kind === 'sum' && amount < 0 ? -1 : 1;
+    return { kind: 'amount', way, n: way * amount, day: entry.day, note };
+  }
+  const item = live(items).find((i) => i.id === on);
+  return item ? { kind: 'item', day: item.done_on ?? day, note: item.note } : null;
+}
 
-/** What "Done" would write; null while something is missing, and for a total that is the same. */
-export function stepIn(goal: YearGoal, box: Box): YearGoalStep | null {
+/** A box with a number in it. */
+export type NumberBox = Box & { kind: 'amount' | 'total' };
+
+/** The number a box saves: the one in it, or, for a new value nobody touched, the last one, which shows in it. */
+export const numberIn = (goal: YearGoal, box: NumberBox, on: string | null): number | null =>
+  box.n ?? (box.kind === 'amount' && on === null && goal.goal.kind === 'value' ? lastValue(goal) : null);
+
+/** What "Done" would write; null while something is missing, and when it would change nothing. */
+export function stepIn(goal: YearGoal, box: Box, on: string | null = null): YearGoalStep | null {
   if (!isDay(box.day)) return null;
   const { day } = box;
   if (box.kind === 'done') {
-    const words = box.words.trim();
-    return { do: 'finish', done: { day, words: words && words !== goal.goal.name ? words : null } };
+    const words = box.words.trim() === goal.goal.name ? null : box.words.trim() || null;
+    const isSame = goal.goal.done_on === day && goal.goal.done_words === words;
+    return isSame ? null : { do: 'finish', done: { day, words } };
   }
-  const n = numberIn(goal, box);
-  if (n === null) return null;
   const { note } = box;
-  if (box.kind === 'amount') return { do: 'addEntry', entry: { day, amount: box.way * n, note } };
-  return n === goalReading(goal).now ? null : { do: 'setTotal', total: { total: n, day, note } };
+  if (box.kind === 'item') {
+    const item = on === null ? undefined : itemOf(goal, on);
+    const isSame = item?.done_on === day && item.note === note.trim();
+    return !item || isSame ? null : { do: 'tick', item: item.id, done: { day, note } };
+  }
+  const n = numberIn(goal, box, on);
+  if (n === null) return null;
+  if (box.kind === 'total')
+    return n === goalReading(goal).now ? null : { do: 'setTotal', total: { total: n, day, note } };
+  const entry = { day, amount: box.way * n, note };
+  if (on === null) return { do: 'addEntry', entry };
+  const was = entryOf(goal, on);
+  const isSame = was?.day === day && was.amount === entry.amount && was.note === note.trim();
+  return isSame ? null : { do: 'editEntry', id: on, entry };
 }
+
+/** What "Delete" in the box of something written would do. */
+const removalOf = (box: Box, { goal, on }: BoxOf): YearGoalStep | null =>
+  on === null || box.kind === 'item' ? null : on === goal ? { do: 'unfinish' } : { do: 'deleteEntry', id: on };
 
 // ------------------------------------------------------------ what is said
 
@@ -120,10 +165,15 @@ const sayProgress = (goal: YearGoal): Said => ({
   words: [{ text: progress(goal) }],
   undone: (now) => [{ text: t('yearGoals.undone', { said: progress(now) }) }],
 });
-const sayItem = (name: string, day: Day) => (): Said => ({
-  words: itemSaid(name, day, today()),
-  undone: () => named('yearGoals.toDoAgain', name),
-});
+/** An item, or with none a goal that is done or not: done on its day, or still to do. */
+const sayDone = (item: string | null) => (goal: YearGoal) => {
+  const words = (now: YearGoal): Piece[] => {
+    const of = item === null ? now.goal : itemOf(now, item);
+    if (!of) return [];
+    return of.done_on ? itemSaid(of.name, of.done_on, today()) : named('yearGoals.toDoAgain', of.name);
+  };
+  return { words: words(goal), undone: words };
+};
 
 /** Why something couldn't be written: every problem it has, or what went wrong. */
 const whyNot = (e: unknown): string =>
@@ -164,11 +214,26 @@ async function carryOut(
       const { goal: now, undo } = await repo.setGoalTotal(id, step.total, event);
       return { goal: now, back: undo && ((e) => repo.undoGoalTotal(undo, e)) };
     }
-    case 'tick': {
-      const was = live(goal.items).find((i) => i.id === step.item);
+    case 'editEntry': {
+      const was = entryOf(goal, step.id);
+      if (!was) throw new Error('no such entry');
+      const { day, amount, note } = was;
+      return {
+        goal: await repo.editGoalEntry(step.id, step.entry, event),
+        back: (e) => repo.editGoalEntry(step.id, { day, amount, note }, e),
+      };
+    }
+    case 'deleteEntry':
+      return { goal: await repo.deleteGoalEntry(step.id, event), back: (e) => repo.restoreGoalEntry(step.id, e) };
+    case 'tick':
+    case 'untick': {
+      const was = itemOf(goal, step.item);
       const day = was?.done_on;
       return {
-        goal: await repo.tickGoalItem(step.item, step.done),
+        goal:
+          step.do === 'tick'
+            ? await repo.tickGoalItem(step.item, step.done)
+            : await repo.untickGoalItem(step.item, event),
         back: (e) => (day ? repo.tickGoalItem(step.item, { day, note: was.note }) : repo.untickGoalItem(step.item, e)),
       };
     }
@@ -177,6 +242,11 @@ async function carryOut(
         goal: await repo.finishYearGoal(id, step.done),
         back: (e) =>
           done_on ? repo.finishYearGoal(id, { day: done_on, words: done_words }) : repo.unfinishYearGoal(id, e),
+      };
+    case 'unfinish':
+      return {
+        goal: await repo.unfinishYearGoal(id, event),
+        back: () => repo.finishYearGoal(id, { day: done_on!, words: done_words }),
       };
     default:
       throw new Error('no such write');
@@ -292,27 +362,37 @@ export function goalsSession(desk: Desk) {
 
   const ticking = new Set<string>();
 
-  /** An item done, today unless another day is said. A second press before it is written does nothing. */
-  async function tickItem(goal: string, item: string, done: { day: Day; note?: string } = { day: today() }) {
+  /** One press on an item: done today, or still to do. A second one before it is written does nothing. */
+  async function pressItem(goal: string, item: string, isDone: boolean) {
     if (ticking.has(item)) return;
     ticking.add(item);
     try {
-      const name = desk.find(goal)?.items.find((i) => i.id === item)?.name ?? '';
-      await inTurn(() => write(goal, { do: 'tick', item, done }, sayItem(name, done.day)));
+      const said = sayDone(item);
+      if (isDone) await inTurn(() => write(goal, { do: 'tick', item, done: { day: today() } }, said));
+      else await inTurn(() => asking(goal, { do: 'untick', item }, said));
     } catch (e) {
-      failed(e, { goal, run: () => tickItem(goal, item, done) });
+      failed(e, { goal, run: () => pressItem(goal, item, isDone) });
     } finally {
       ticking.delete(item);
     }
   }
+  const tickItem = (goal: string, item: string) => pressItem(goal, item, true);
+  const untickItem = (goal: string, item: string) => pressItem(goal, item, false);
+
+  /** The goal was opened, which is what checks it. What fails here is asked for again the next time. */
+  function see(id: string) {
+    const goal = desk.find(id);
+    if (!goal || !waitingFor(goal, today())) return;
+    void inTurn(async () => put(await desk.repository().seeYearGoal(id))).catch(() => {});
+  }
 
   // -------------------------------------------------- the box
-  /** Opens a goal's box, closing the one that was open; with what it held, still not stored ("Recover"). */
-  function openBox(id: string, held?: Box) {
+  /** Opens a box, closing the one that was open; with what it held, still not stored ("Recover"). */
+  function openBox(id: string, on: string | null = null, held?: Box) {
     closeBox();
     const goal = desk.find(id);
-    const first = goal && startOf(goal, today());
-    if (first) update({ open: { goal: id, first, box: held ?? first, problem: null, saving: false } });
+    const first = goal && startOf(goal, today(), on);
+    if (first) update({ open: { goal: id, on, first, box: held ?? first, problem: null, saving: false } });
   }
 
   /** Changes how the open box is. */
@@ -323,11 +403,11 @@ export function goalsSession(desk: Desk) {
   const changeBox = (box: Box) => mark({ box, problem: null });
 
   /** What closing the open box would lose, in words; null with nothing. */
-  function toLose(): { goal: YearGoal; box: Box; said: string } | null {
+  function toLose(): { goal: YearGoal; on: string | null; box: Box; said: string } | null {
     const { open } = state;
     const goal = open && !open.saving ? desk.find(open.goal) : undefined;
     const said = open && goal ? lostSaid(goal, open.first, open.box) : null;
-    return said === null ? null : { goal: goal!, box: open!.box, said };
+    return said === null ? null : { goal: goal!, on: open!.on, box: open!.box, said };
   }
 
   /** Closes the open box and stores nothing. What it held can be brought back. */
@@ -336,22 +416,22 @@ export function goalsSession(desk: Desk) {
     const lost = toLose();
     update({ open: null });
     if (!lost) return;
-    const { goal, box, said } = lost;
+    const { goal, on, box, said } = lost;
     const { id, name } = goal.goal;
     desk.say(named('log.notKept', name, { answer: said }), {
       word: t('log.recover'),
       label: t('log.recoverLabel', { answer: said, name }),
-      run: () => recover(id, box, said),
+      run: () => recover({ goal: id, on }, box, said),
     });
   }
 
   /** Back to the goals, with the box open and what it held in it, as it was left. */
-  async function recover(id: string, box: Box, said: string): Promise<void> {
+  async function recover({ goal: id, on }: BoxOf, box: Box, said: string): Promise<void> {
     const goal = desk.find(id);
-    if (!goal || startOf(goal, today())?.kind !== box.kind)
+    if (!goal || startOf(goal, today(), on)?.kind !== box.kind)
       return desk.say(named('yearGoals.cantRecover', goal?.goal.name ?? '', { answer: said }));
-    await desk.show();
-    openBox(id, box);
+    await desk.show({ goal: id, on });
+    openBox(id, on, box);
   }
 
   /** What a step would do to its goal; or why it would be refused. */
@@ -363,29 +443,42 @@ export function goalsSession(desk: Desk) {
     }
   }
 
+  /** Writes a step that may take its goal back, once the user says what becomes of its event. False: nothing was saved. */
+  async function asking(id: string, step: YearGoalStep, said: (goal: YearGoal) => Said): Promise<boolean> {
+    const { asksEvent } = await desk.repository().yearGoalEffect(id, step);
+    const event = asksEvent ? await askEvent(desk.find(id)!) : undefined;
+    if (event === null) return false;
+    await write(id, step, said, event);
+    return true;
+  }
+
   /** "Done": what the box holds is written, and it closes. What is missing or refused is said in it, and it stays. */
   async function saveBox(): Promise<void> {
     const { open } = state;
     const goal = open && desk.find(open.goal);
     if (!open || !goal || open.saving) return;
-    const { box } = open;
-    const step = stepIn(goal, box);
-    if (!step) {
-      if (box.kind !== 'done' && numberIn(goal, box) === null) mark({ problem: t('yearGoals.writeNumber') });
-      else if (isDay(box.day)) closeBox(); // the same total
-      return;
-    }
+    const { box, on } = open;
+    const step = stepIn(goal, box, on);
+    if (step) return carryOutBox(open, goal, step);
+    const isNumber = box.kind === 'amount' || box.kind === 'total';
+    if (isNumber && numberIn(goal, box, on) === null) mark({ problem: t('yearGoals.writeNumber') });
+    else if (isDay(box.day)) closeBox(); // nothing in it is new
+  }
+
+  /** "Delete", in the box of something already written. */
+  async function removeInBox(): Promise<void> {
+    const { open } = state;
+    const goal = open && desk.find(open.goal);
+    const step = open && removalOf(open.box, open);
+    if (goal && step && !open.saving) await carryOutBox(open, goal, step);
+  }
+
+  async function carryOutBox({ box, on }: OpenBox, { goal }: YearGoal, step: YearGoalStep): Promise<void> {
     mark({ saving: true, problem: null });
     const isOpen = () => state.open?.box === box;
+    const said = box.kind === 'item' ? sayDone(on) : box.kind === 'done' ? sayDone(null) : sayProgress;
     try {
-      const saved = await inTurn(async () => {
-        const { asksEvent } = await desk.repository().yearGoalEffect(open.goal, step);
-        const event = asksEvent ? await askEvent(goal) : undefined;
-        if (event === null) return false;
-        const said = box.kind === 'done' ? sayItem(goal.goal.name, box.day) : sayProgress;
-        await write(open.goal, step, said, event);
-        return true;
-      });
+      const saved = await inTurn(() => asking(goal.id, step, said));
       if (!isOpen()) return;
       if (saved) update({ open: null });
       else mark({ saving: false });
@@ -405,10 +498,13 @@ export function goalsSession(desk: Desk) {
     staying,
     plusOne,
     tickItem,
+    untickItem,
+    see,
     openBox,
     changeBox,
     closeBox,
     saveBox,
+    removeInBox,
     effectOf,
     /** Something is being written, or the open box holds something that isn't stored: leaving the page asks first. */
     isUnsaved: (): boolean => waiting > 0 || toLose() !== null,

@@ -10,12 +10,18 @@ import { useOver } from './useOver';
 
 interface SheetProps {
   title: ReactNode;
+  /** A sign before the title: a goal's icon. */
+  sign?: ReactNode;
   /** A quiet line under the title: whose it is, or the one thing to know before anything else. */
   sub?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   /** Its buttons, always in view at the bottom. */
   foot?: ReactNode;
+  /** A message over its content, just above its foot: the page's own is behind it. */
+  message?: ReactNode;
+  /** It is a step of its own in the browser's history, and Back leaves it (over.ts). */
+  step?: boolean;
   /** The way back from a second page of it, before its title. Escape and the browser's Back take it too. */
   onBack?: () => void;
   /** A press beside it closes it too: only where there is nothing in it to lose. */
@@ -30,10 +36,13 @@ interface SheetProps {
 /** The focus starts on its title, or where what it holds says with `data-first`. */
 export function Sheet({
   title,
+  sign,
   sub,
   onClose,
   children,
   foot,
+  message,
+  step = false,
   onBack,
   bare = false,
   closesOutside = bare,
@@ -44,7 +53,7 @@ export function Sheet({
   const body = useId();
   const startedOutside = useRef(false);
   const leave = onBack ?? onClose;
-  useOver(leave, { enabled: !question });
+  useOver(leave, { enabled: !question, step: step && !onBack });
   useModal(dialog, heading);
   const page = useRef<HTMLDivElement>(null);
   usePageOf(heading, !!onBack, page);
@@ -75,11 +84,12 @@ export function Sheet({
           {title}
         </h2>
       ) : (
-        <SheetHead id={heading} title={title} sub={sub} onClose={onClose} onBack={onBack} />
+        <SheetHead id={heading} title={title} sign={sign} sub={sub} onClose={onClose} onBack={onBack} />
       )}
       <div className="sheet-body" id={body} key={String(!!onBack)} ref={page}>
         {children}
       </div>
+      {message ? <div className="sheet-message">{message}</div> : null}
       {foot ? <div className="sheet-foot">{foot}</div> : null}
     </dialog>
   );
@@ -97,10 +107,11 @@ export function usePageOf(heading: string, second: boolean, page: RefObject<Elem
 }
 
 /** The title and the ✕, and before it the way back: also of a panel that opens over a part of the page. */
-export function SheetHead(p: { id: string } & Pick<SheetProps, 'title' | 'sub' | 'onClose' | 'onBack'>) {
+export function SheetHead(p: { id: string } & Pick<SheetProps, 'title' | 'sign' | 'sub' | 'onClose' | 'onBack'>) {
   return (
     <div className="sheet-head">
       {p.onBack ? <IconButton icon="arrow-left" label={t('editor.back')} onClick={p.onBack} /> : null}
+      {p.sign}
       <div className="sheet-title">
         <h2 id={p.id} tabIndex={-1}>
           {p.title}

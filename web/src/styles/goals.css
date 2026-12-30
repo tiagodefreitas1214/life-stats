@@ -79,9 +79,49 @@
 .surface.goal {
   content-visibility: auto;
   contain-intrinsic-height: auto calc(240px * var(--text-scale));
+  position: relative;
+  isolation: isolate;
   display: grid;
   min-width: 0;
   padding: 0;
+}
+/* Its name opens it, and so does a press on all of it that is nothing else's. */
+.goal-opener {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* It never shrinks as other buttons do under a press (motion.css): moved, it would hold only its own words, and a press on
+   the rest of the card would be let go on something else. */
+.goal-opener:not(:disabled):active {
+  scale: none;
+}
+.goal-opener:focus {
+  outline: none;
+}
+.goal-opener::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.goal-opener:focus-visible::after {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+.goal:has(.goal-opener:hover) {
+  border-color: var(--outline);
+}
+/* What is pressed in it for something else stands over that. */
+.goal :is(.goal-foot > :nth-child(2), .goal-box, .goal-ticks, .goal-rest) {
+  position: relative;
+  z-index: 2;
 }
 /* Open, it takes both rows; and what opens over it, as a calendar, isn't cut by it. */
 .surface.goal.is-open {
@@ -327,6 +367,17 @@ label.goal-note {
   outline: 2px solid var(--main);
   outline-offset: 2px;
 }
+/* The way to all of them, as the items beside it. */
+.goal-items > .goal-rest {
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-inline: 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+  background: var(--card);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+}
 .goal-itemnames {
   display: -webkit-box;
   overflow: hidden;
@@ -500,6 +551,10 @@ button.goal-grouphead:focus-visible {
   padding: 0;
   list-style: none;
 }
+.goal-row {
+  position: relative;
+  isolation: isolate;
+}
 .goal-rows .goal-row {
   display: flex;
   gap: 12px;
@@ -525,7 +580,6 @@ button.goal-grouphead:focus-visible {
 }
 /* The reached ones go down a line, one after another, each with a green ring. */
 .goal-path .goal-row {
-  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -553,6 +607,201 @@ button.goal-grouphead:focus-visible {
 }
 .goal-more {
   margin: 14px 0 -8px -14px;
+}
+
+/* ---------------------------------------------------------------- a goal, open: the same pieces, larger, down a sheet */
+.goal-open {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.goal-open > .goal-number > b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: calc(34px * var(--text-scale));
+  line-height: 1.1;
+}
+.goal-open > .goal-number {
+  font-size: calc(16px * var(--text-scale));
+}
+.goal-open .hint,
+.goal-open .goal-state {
+  font-size: calc(14px * var(--text-scale));
+}
+.goal-open .goal-state + .hint {
+  margin-top: 4px;
+}
+.goal-open > .goal-line {
+  padding-top: 40px;
+}
+.goal-open > .goal-line::before {
+  top: 17px;
+}
+.goal-open > .goal-line > .goal-dot {
+  top: 9px;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+}
+.goal-open > .goal-line > .goal-mark {
+  height: 34px;
+}
+.goal-open :focus:not(:focus-visible) {
+  outline: none;
+}
+.goal-writes > .goal-foot:not(:has(> :nth-child(2))) {
+  min-height: 0;
+}
+.goal-item > .btn-icon:not([aria-expanded='true'], :hover) {
+  background: none;
+}
+.goal-open .goal-box {
+  margin: 10px 0 0;
+}
+.goal-why {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.goal-part {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.goal-part h3 {
+  margin: 0;
+  outline: none;
+  font-size: calc(15px * var(--text-scale));
+}
+.goal-parthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 10px;
+}
+.goal-months > svg,
+.goal-way {
+  display: block;
+  overflow: visible;
+}
+/* The letter of each month, or its year, under its capsule. */
+.goal-under {
+  position: relative;
+  height: calc(20px * var(--text-scale));
+  margin-top: 6px;
+  color: var(--quiet);
+  font-size: calc(12px * var(--text-scale));
+}
+.goal-under > span {
+  position: absolute;
+  translate: -50%;
+}
+.goal-under > [data-here] {
+  color: var(--text);
+  font-weight: 600;
+}
+.goal-waydots {
+  fill: none;
+  stroke: var(--main);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+/* What was written, and the items: a line for each, and in it the box that opens. */
+.goal-list {
+  margin: 6px 0 0;
+  padding: 0;
+  outline: none;
+  list-style: none;
+}
+.goal-list > li {
+  border-top: var(--row-line);
+  outline: none;
+}
+.goal-list > li > .goal-box {
+  margin-block: 4px 14px;
+}
+.goal-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--text-scale));
+  text-align: left;
+}
+.goal-entry > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.goal-entry > b {
+  max-width: 50%;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.goal-entryday {
+  flex: none;
+  min-width: calc(56px * var(--text-scale));
+  color: var(--quiet);
+  font-size: calc(14px * var(--text-scale));
+}
+button.goal-entry,
+.goal-check {
+  cursor: pointer;
+}
+:is(button.goal-entry, .goal-check):focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+  border-radius: var(--radius-field);
+}
+.goal-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.goal-check,
+li.goal-item {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 11px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--text-scale));
+  text-align: left;
+}
+.goal-item .goal-day {
+  padding-top: 1px;
+}
+.goal-itemwords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.is-ticked .goal-tick-mark {
+  display: grid;
+  place-items: center;
+  border-color: var(--main);
+  background: var(--main);
+  color: var(--on-main);
+}
+.goal-tick-mark > .ui-icon {
+  width: calc(14px * var(--text-scale));
+  height: calc(14px * var(--text-scale));
 }
 @media (max-width: 999px) {
   .goal-cards {

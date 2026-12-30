@@ -139,15 +139,19 @@ A goal is written in as a metric is on the Log: the same parts, shadows and move
 
 A sheet, as every other: in the middle on a laptop, from the bottom edge on a phone. It opens from its card, from the Log's notice and from its event.
 **One sheet at a time:** what the goal opens (Edit, History, more time) closes it first, and what a form opens to choose from is a second page of its own sheet, with the arrow back.
-**Back closes the goal,** and with a question or the calendar over it, only that. Opened from the Log's notice, Back returns to the Log.
+**Back closes the goal,** and with a question, the calendar or its second page over it, only that. Opened from the Log's notice, Back returns to the Log, and the ✕ and Escape leave it on
+Timeline. The goal is in the address, so a reload comes back to it.
 
 - **From the top:** icon, name, tag and close; the number, large, with its percentage; the drawing; how it is going, and what it takes from now on: “5 and a half months to go. With 520 € a month you get
-  there”; the button that writes in it, **closed at first too**; the “why”, if there is one, in quiet text.
+  there”; the button that writes in it, **closed at first too**, beside until when; the “why”, if there is one, in quiet text. **Nothing is said twice:** where its state says what it takes
+  (“1 a month”) or how much is left, the next line only says how long there is.
 - **“Month by month”,** for a sum and a checklist: capsules, as Stats draws amounts, on `addedByMonth`. A month with nothing is a dot, never a gap. A long term scrolls or groups by year,
-  as the chart parts do.
+  as the chart parts do. Months while they fit, and then years; the months still to come have their letter, and an abandoned goal ends where it was left. A press on one says what it was.
 - **A value** has a small line of its values with the number to reach, and an **average** its line of dots, larger.
 - **“What you wrote”:** its entries, the latest first: the day, the note and the amount. A press on one opens it in place to change its day, amount or note, or to delete it, with Undo. A long one starts
-  with the last ten and “See all”.
+  with the last ten and “See all · 28”, a second page. **“I did it”** is one of them too, to change its day and its words or to take it back.
+- **A checklist** has its list in that place, before its months: it is what “See all” opened it for.
+- **What is saved in it is said in it,** over its content: the page's own message would be behind.
 - **At the foot,** “Edit” and “⋯”.
 - **Opening a goal is what checks it** (`seeYearGoal`).
 

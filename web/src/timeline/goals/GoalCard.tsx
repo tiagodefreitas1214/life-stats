@@ -28,6 +28,16 @@ export function GoalIcon({ icon, color }: { icon: string | null; color: string }
   );
 }
 
+/** A goal's tag, with its colour in a dot. */
+export function GoalTag({ tag, tagColor, own }: Pick<Look, 'tag' | 'tagColor' | 'own'>) {
+  return (
+    <span className="goal-tag" style={{ '--tag': tagColor } as CSSProperties}>
+      <span className="tag-dot" />
+      <span data-user-text={own ? true : undefined}>{tag}</span>
+    </span>
+  );
+}
+
 /** How it is going: the sign in the state's colour, its word, and the quiet part. */
 export function GoalState({ said }: { said: StateSaid }) {
   return (
@@ -42,6 +52,24 @@ export function GoalState({ said }: { said: StateSaid }) {
   );
 }
 
+/** Opens a goal, maybe already moved down to what is done of its list. */
+export type OpenIt = (id: string, how?: { atDone?: boolean }) => void;
+
+/** A goal's name: the button that opens it, which takes a press on all of the card that is nothing else's. */
+export function GoalName({ id, name, onOpen }: { id: string; name: string; onOpen: OpenIt | undefined }) {
+  const words = (
+    <span data-user-text data-about="">
+      {name}
+    </span>
+  );
+  if (!onOpen) return words;
+  return (
+    <button type="button" className="goal-opener" aria-haspopup="dialog" onClick={() => onOpen(id)}>
+      {words}
+    </button>
+  );
+}
+
 type GoalCardProps = {
   goal: YearGoal;
   today: Day;
@@ -49,11 +77,12 @@ type GoalCardProps = {
   open: OpenBox | null;
   /** The presses on "+1" still being written. */
   taps: number;
+  /** Opens the goal; none for a card that is only tried. */
+  onOpen?: OpenIt;
 } & Look;
 
-export const GoalCard = memo(function GoalCard({ goal, today, open, taps, ...look }: GoalCardProps) {
+export const GoalCard = memo(function GoalCard({ goal, today, open, taps, onOpen, ...look }: GoalCardProps) {
   useLanguage();
-  const { color, tag, tagColor, own } = look;
   const root = useRef<HTMLElement>(null);
   const keys = useOpenBox(root, open !== null);
   const { saveBox } = useSession();
@@ -73,17 +102,12 @@ export const GoalCard = memo(function GoalCard({ goal, today, open, taps, ...loo
     >
       <div className="goal-face">
         <div className="goal-head">
-          <GoalIcon icon={icon} color={color} />
+          <GoalIcon icon={icon} color={look.color} />
           <div className="goal-names">
-            <h4 className="goal-name" data-user-text data-about="">
-              {name}
+            <h4 className="goal-name">
+              <GoalName id={id} name={name} onOpen={onOpen} />
             </h4>
-            {tag ? (
-              <span className="goal-tag" style={{ '--tag': tagColor } as CSSProperties}>
-                <span className="tag-dot" />
-                <span data-user-text={own ? true : undefined}>{tag}</span>
-              </span>
-            ) : null}
+            {look.tag ? <GoalTag {...look} /> : null}
           </div>
         </div>
         <p className="goal-number">
@@ -95,7 +119,7 @@ export const GoalCard = memo(function GoalCard({ goal, today, open, taps, ...loo
         ) : kind === 'once' ? (
           <p className="hint">{t('yearGoals.notYetHint')}</p>
         ) : null}
-        {kind === 'checklist' ? <GoalItems goal={goal} today={today} /> : null}
+        {kind === 'checklist' ? <GoalItems goal={goal} today={today} onOpen={onOpen} /> : null}
         <div className="goal-foot">
           <p>{foot}</p>
           <GoalAnswer goal={goal} today={today} open={open !== null} taps={taps} />

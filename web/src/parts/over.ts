@@ -1,6 +1,7 @@
 // What stands open over the page: the sheets and the app's own questions (design.md, "The app's own questions"). Two
 // rules are kept here, with nothing drawn:
-// - The browser's Back with one open is its Escape: that one closes, and the page under it stays where it was.
+// - The browser's Back with one open is its Escape: that one closes, and the page under it stays where it was. One that is
+//   a step of its own in the browser's history (a year goal) is simply left.
 // - While a question is open nothing behind it changes, not the day, the view or the row. Who changes one of them asks
 //   `isAsking` first, and what comes by itself, as a new day, waits for the answer with `onceAnswered`.
 
@@ -9,6 +10,8 @@ interface Over {
   question: boolean;
   /** Its Escape: for a question, the safe answer. */
   close: () => void;
+  /** Whether it is a step of its own in the browser's history: its address closes it, and Back goes on to the one before. */
+  isStep?: () => boolean;
 }
 
 /** What is open, the last one on top. */
@@ -36,6 +39,7 @@ export function openedOver(over: Over): () => void {
 }
 
 export const isAsking = (): boolean => stack.some((over) => over.question);
+export const isSomethingOpen = (): boolean => stack.length > 0;
 
 /** Be told when something opens or closes (useSyncExternalStore's subscribe). */
 export function subscribeOver(listener: () => void): () => void {
@@ -58,11 +62,11 @@ function runWaiting() {
 
 /**
  * The browser went Back or Forward: with something open, that one closes in the safe way, the address is again the one
- * of the page under it, and this says true, so nobody follows the new one.
+ * of the page under it, and this says true, so nobody follows the new one. A step of its own is followed.
  */
 export function stayedUnder(): boolean {
   const top = stack.at(-1);
-  if (!top || !place) return false;
+  if (!top || !place || top.isStep?.()) return false;
   history.pushState(place.state, '', place.href);
   top.close();
   return true;

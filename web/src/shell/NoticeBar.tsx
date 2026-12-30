@@ -1,14 +1,14 @@
 // The message bar at the bottom of the page (notice.ts): drawn once by App, always there and empty when there is no
 // message, so a screen reader hears each new one (a polite live region; each view's own status is its "status"). Undo runs
 // what the message offers; the cross closes it. It goes on its own after a while, but never while the pointer or the
-// focus is on it.
+// focus is on it. A sheet that stays open after something is saved in it has one of its own, and then the page's is empty.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Words } from '../editor/Words';
 import { t } from '../i18n';
 import { Button, IconButton } from '../parts/Button';
 import { isMenuOpen } from '../parts/Menu';
 import { isAsking, subscribeOver } from '../parts/over';
-import { closeNotice, getNotice, NOTICE_MS, subscribeNotice } from './notice';
+import { closeNotice, getNotice, isInSheet, NOTICE_MS, shownInSheet, subscribeNotice } from './notice';
 
 /**
  * A message comes once the save ends, which on a slow computer is after the next press: a menu opened meanwhile would
@@ -17,8 +17,9 @@ import { closeNotice, getNotice, NOTICE_MS, subscribeNotice } from './notice';
 const isBusyElsewhere = (): boolean =>
   isMenuOpen() || (document.activeElement?.matches('input, textarea, select') ?? false);
 
-export function NoticeBar() {
-  const n = useSyncExternalStore(subscribeNotice, getNotice);
+export function NoticeBar({ inSheet = false }: { inSheet?: boolean }) {
+  const n = useSyncExternalStore(subscribeNotice, () => (inSheet || !isInSheet() ? getNotice() : null));
+  useEffect(() => (inSheet ? shownInSheet() : undefined), [inSheet]);
   const [held, setHeld] = useState(false);
   const [busy, setBusy] = useState(false);
   // Behind a question nobody can press Undo: its time doesn't run.
