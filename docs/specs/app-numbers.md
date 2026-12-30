@@ -47,6 +47,16 @@ word.** The steps between brackets are of the Redesign ([`docs/archive/redesign.
 | 3 months | A year goal's term up to this long is judged by weeks, and a longer one by months (Y1.2) |
 | 7 days | How long after a part of its term ends a year goal is judged by it (Y1.2) |
 | Twice the pace | “Far behind” in a year goal: what is left needs this from now on (Y1.2) |
+| 5 | The items in view on the card of a year goal's checklist (Y2) |
+| Up to 16 | The pieces of a year goal's drawing. Past it, or with decimals or a time, a bar (Y2) |
+| Up to 100 | The largest number of a sum with “+1”; past it, “Add” (Y2) |
+| 3 | The reached goals in view, before “See all” (Y2) |
+| 10 | The entries in view in a goal, before “See all” (Y2) |
+| 4 | The tags offered as a goal is made (Y2) |
+| 4 amounts, once 3 differ | The usual amounts of a sum, from everything written in it: a goal is written in too seldom for 30 days (Y2) |
+| 1; 0.1; 1 second or 1 minute | What − and + move as a goal is written in: a sum, also with decimals; a value or an average with decimals, and 1 without; a time. A sum whose number is below 1 moves by the least it can hold (Y2) |
+| 400 ms | How long the celebration waits after the last “+1”, so that every press counts (Y2) |
+| 70 pieces, 1.9 seconds | The confetti (Y2) |
 | 7 days, and the same day of the next month | “A week” and “A month” of a pause: the day it comes back. Its last day is the one before (S3b.12) |
 
 The 45 and 200 days of the cards also choose how an amount starts in the main chart over two picked dates, and up to

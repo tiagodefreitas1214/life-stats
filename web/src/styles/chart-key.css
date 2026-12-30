@@ -180,7 +180,7 @@ table.months tbody th[scope='row'] {
 }
 table.months tbody th .unit {
   display: block;
-  font-size: calc(11px * var(--text-scale));
+  font-size: calc(12px * var(--text-scale));
   color: var(--quiet);
 }
 table.months tr.catrow th {

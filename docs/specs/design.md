@@ -12,14 +12,15 @@ icons. Each screen has a file of its own in `design/`. **Changing a screen needs
 | Whether a goal was met over a week, a month, a year or two picked dates | [`design/judging.md`](design/judging.md) |
 | The cards of Stats and their records | [`design/stats-cards.md`](design/stats-cards.md) |
 | Months at a glance, By weekday, How your metrics move together | [`design/stats-patterns.md`](design/stats-patterns.md) |
-| Timeline | [`design/timeline.md`](design/timeline.md) |
+| Timeline: the events | [`design/timeline.md`](design/timeline.md) |
+| Timeline: the year goals, their creator, their celebration | [`design/goals.md`](design/goals.md), and the rules in [`year-goals.md`](year-goals.md) |
 | Settings and its screens | [`design/settings.md`](design/settings.md) |
 | The creator, the card that edits, History, deleting, pausing | [`design/creator.md`](design/creator.md), and the rules in [`metric-creator.md`](metric-creator.md) |
 | The welcome screen, the first days, the demo, a database of another version | [`design/welcome.md`](design/welcome.md) |
 | A number that the app chose, such as “3.5 standard errors” | [`app-numbers.md`](app-numbers.md) |
 
 - **The text wins over any picture or sketch.** Some were drawn before the last decisions. Among pictures, the newer wins: those of
-  [session 3b](design/session-3b/README.md), then [3a](design/session-3/README.md), then [2](design/session-2/README.md), then the
+  the [year goals](design/goals/README.md), then [session 3b](design/session-3b/README.md), then [3a](design/session-3/README.md), then [2](design/session-2/README.md), then the
   rest. The words of the “i” are in [`explanations.md`](design/session-3/explanations.md).
 - **Sketches** are in [`design/sketch/`](design/sketch/README.md), as code to read for exact sizes and colours. Their numbers for
   colours, shadows, sizes and times are the ones that were copied. Their calculations are only there to draw with: the right ones
@@ -150,7 +151,8 @@ Inter is the only family, for text and numbers. Its file and its licence (SIL Op
 | Row title, button | 15 / 20 px and 14 px, 500 |
 | Text | 15 / 20 px, 400 |
 | Hint, legend, date | 13 / 18 px, 400 |
-| Smallest, only for the bottom bar and axes | 12 px |
+| Smallest: the bottom bar, axes, units and marks | 12 px |
+| In the cards and the charts of Stats alone | 11 px |
 
 Every size keeps `calc(Npx * var(--text-scale))`, so the text size setting still works.
 
@@ -171,7 +173,7 @@ The order is fixed on every screen: **Log, Stats, Timeline, Profile, Settings**.
 - **The Windows app opens as large as fits on the screen without the taskbar,** up to 1280 × 860, and its smallest size shrinks with it.
 - **The top of each screen** holds its title and at most two actions, such as the day or the year.
 - **Later:** level, experience, badges and challenges fill Profile (plan, step 8.8), and the account joins them (Phase 9).
-- **Timeline has two sides,** events and year goals, with a switch at the top. They belong together in the plan already: they share their tags, and a reached goal writes its event on the Timeline. Until the Year goals phase builds them, there is no switch.
+- **Timeline has two sides,** events and year goals, with a switch at the top. They share their tags, and a reached goal writes its event on the Timeline ([`design/goals.md`](design/goals.md)).
 
 | Width | Log | Stats cards | Goals |
 | --- | --- | --- | --- |
@@ -418,7 +420,7 @@ Every name below exists in Lucide 1.96.0, the release the app uses. “Today”,
 ### Rules
 
 - **One set:** Lucide only, copied into the code as SVG files. Each is drawn on a 24 × 24 grid with a 2 px line and takes the colour of the text beside it.
-- **One meaning each:** an interface icon is never one of the 65 metric icons. That is why Edit is `square-pen` (not `pencil`) and Language is `globe` (not `languages`).
+- **One meaning each:** an interface icon is never one of the 65 metric icons, but for `trophy`, which is also the sign of a reached goal. That is why Edit is `square-pen` (not `pencil`) and Language is `globe` (not `languages`).
 - **Words stay:** an icon alone is only for signs everyone knows: `x`, `chevron-left`, `chevron-right`, `ellipsis`, `plus`, `minus`, `arrow-up`, `arrow-down`, `arrow-left-right`, `grip-vertical`. Every other icon has its word next to it.
 - **Always a name:** an icon alone still has a name for screen readers, in English and Spanish.
 - **Size:** 20 px in buttons and cards, 24 px in the bar. The area to tap is at least 44 × 44 px.
@@ -442,7 +444,7 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Profile | `user` |
 | Settings | `settings` |
 | Records, on the back of a card | `medal` |
-| Days to fill in, on the notice | `calendar-search` |
+| Days to fill in, on the notice; with only goals, `flag` | `calendar-days` |
 
 ### Moving around
 
@@ -469,7 +471,7 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Take away; the no of two words | − | `minus` |
 | Done, Yes, Saved | ✓ | `check` |
 | Skip a metric or a day | words | `skip-forward` |
-| Pause, Resume | words | `circle-pause`, `circle-play` |
+| Pause, Resume; abandon a goal, and take it up again | words | `circle-pause`, `circle-play` |
 | “Next: Journal”, after a habit | words | `corner-down-right` |
 | Saving… | words | `loader-circle` |
 | Edit; a metric’s name on the card that edits | words | `square-pen` |
@@ -477,7 +479,8 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Undo | words | `undo-2` |
 | Archive; “Use again” is its word alone | words | `archive` |
 | Delete | words | `trash-2` |
-| Restore a deleted one | words | `rotate-ccw` |
+| Restore a deleted one; do a goal again | words | `rotate-ccw` |
+| Give a goal more time, and its dates | words | `calendar-days` |
 
 ### Marks and states
 
@@ -488,7 +491,9 @@ Every interface icon, drawn from Lucide 1.96.0. The last group is for later phas
 | Goal met | ✓ | `circle-check` |
 | A limit that was passed (26 Dec, it was “Goal not reached” and nothing drew it), and in Stats “none at all” after a slip (27 Dec) | ↓ | `circle-exclamation-point` |
 | “Stay between”, not met (27 Dec) | ↓ | `minus` |
-| In progress | words | `hourglass` |
+| In progress; a goal that is out of time or has just started, and its reminders | words | `hourglass` |
+| A reached goal | none | `trophy` |
+| Abandoned goals | none | `circle-pause` |
 | Nothing logged | words | `circle-dashed` |
 | Streak | words | `flame` |
 
@@ -512,7 +517,9 @@ Important and Ideal shared a star and mean different things: Ideal keeps the sta
 | None at all | `ban` |
 | A metric’s goal, its line on the card that edits (27 Dec) | `crosshair` |
 
-The card that edits shows the answer with the icon of its kind, a day with nothing logged with `circle-dashed`, the category, icon and colour with `palette`, and “More” with `ellipsis`. The pictures of session 3b draw some of these with `pencil`, `target` and `star`: the first two belong to metrics, and the star is the ideal’s alone. `flag` is kept for Year goals.
+The card that edits shows the answer with the icon of its kind, a day with nothing logged with `circle-dashed`, the category, icon and colour with `palette`, and “More” with `ellipsis`. The pictures of session 3b draw some of these with `pencil`, `target` and `star`: the first two belong to metrics, and the star is the ideal’s alone. `flag` is for Year goals.
+
+The card that edits a goal has `crosshair` for its number, `calendar-days` for its dates, `hourglass` for its reminders, `palette` for its tag, icon and colour, `info` for why, `milestone` for the Timeline and `hash` for how it is measured.
 
 ### Stats, Timeline, Settings and messages
 
@@ -586,6 +593,3 @@ Each is made first and designed in its own phase, just before it is built, with 
 
 - **Still to try:** Green & amber gives a brownish shadow in light mode, so a lighter amber for the shadow only; and real phones, since
   corners, the turning card and the bottom bar have only been tried in a browser at a phone's size.
-- **Still open:** the smallest text above is 12 px, only for the bottom bar and the axes, and the app has 11 or 11.5 px in twelve
-  places: the letters under a card's drawing, the small calendars of a year, the label of the main chart's goal, and units and signs
-  in the tables of months. Either those grow, or the rule changes.

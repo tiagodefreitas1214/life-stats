@@ -21,7 +21,18 @@ only thing that looks different is the tags of the Timeline.
 
 ## Session 2: how they look
 
-With sketches the user has approved, and a document of its own.
+With pictures the user has approved, in [`docs/specs/design/goals.md`](../specs/design/goals.md).
+
+- [ ] **Y2.1** The ground (#381): the documents and the smallest text; an item without a position; a new total in one save
+- [ ] **Y2.2** The goals side, to look at (#382)
+- [ ] **Y2.3** Writing in a goal, on its card (#383)
+- [ ] **Y2.4** A goal, open (#384)
+- [ ] **Y2.5** The tags, one sheet for events and goals (#385)
+- [ ] **Y2.6** Making a goal (#386)
+- [ ] **Y2.7** Changing a goal, and its end (#387)
+- [ ] **Y2.8** The goals on the Log and on the Timeline (#388)
+- [ ] **Y2.9** The celebration (#389)
+- [ ] **Y2.10** All of it together (#390)
 
 ## Later, and built by neither
 
