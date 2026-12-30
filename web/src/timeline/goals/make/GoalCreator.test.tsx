@@ -122,7 +122,8 @@ test('an idea fills in what it knows and goes on, and what is measured another w
   expect(inSheet().getByRole<HTMLInputElement>('radio', { name: /^Reach a value/ }).checked).toBe(true);
   await next();
   expect(problems()).toHaveLength(2); // both numbers are missing
-  expect(document.activeElement).toBe(box('Now'));
+  // On the next frame, once what is wrong is drawn.
+  await waitFor(() => expect(document.activeElement).toBe(box('Now')));
   await pick(/^An average/);
   expect(problems()).toEqual([]);
   await pick(/^Reach a value/);
