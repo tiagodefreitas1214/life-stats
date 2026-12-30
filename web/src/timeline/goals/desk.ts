@@ -1,7 +1,7 @@
 // The page's own session of writing in the year goals (session.ts): on its store and its Repository, with what it does said in
 // the message bar. The cards get it through a context, so the creator can give them one that stores nothing.
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import { events, goalReading, putYearGoal, repository, setEvents, yearGoals } from '../../data';
+import { events, goalReading, putYearGoal, repository, setEvents, today, yearGoals } from '../../data';
 import { isOpenView, showView } from '../../nav';
 import { closeNotice, showNotice } from '../../shell/notice';
 import { showSide } from '../side';
@@ -12,6 +12,7 @@ import { goalsSession, type GoalsSession, type GoalsState } from './session';
 const find = (id: string) => yearGoals().find((g) => g.goal.id === id);
 
 export const pageGoals: GoalsSession = goalsSession({
+  today,
   find,
   repository,
   hasEvent: (id) => events.some((e) => e.goal === id),

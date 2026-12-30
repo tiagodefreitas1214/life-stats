@@ -31,7 +31,7 @@ export function GoalAnswer({ goal, today, open, taps }: GoalAnswerProps) {
   const how = writtenWith(goal, today);
   if (how === null || how === 'items') return null;
   if (how === 'plus' && !open) {
-    const now = goalReading(goal).now ?? 0;
+    const now = goalReading(goal, today).now ?? 0;
     // As wide as the longest total it will come to, so "+1" never moves under a finger that presses quickly.
     const widest = grouped(Math.max(now + 1, target ?? 0), 0).replace(/\d/g, '0');
     return (

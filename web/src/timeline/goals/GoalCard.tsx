@@ -87,7 +87,7 @@ export const GoalCard = memo(function GoalCard({ goal, today, open, taps, onOpen
   const keys = useOpenBox(root, open !== null);
   const { saveBox } = useSession();
   const { id, name, icon, kind } = goal.goal;
-  const reading = goalReading(goal);
+  const reading = goalReading(goal, today);
   const { big, small } = numberSaid(goal, reading, today);
   const state = stateSaid(goal, reading, today);
   const foot = footSaid(goal, reading, today);

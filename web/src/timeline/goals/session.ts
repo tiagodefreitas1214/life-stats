@@ -12,11 +12,13 @@
 // on the Timeline asks first whether the event stays. The Undo of what reached it doesn't ask: it leaves all as it was.
 //
 // Where it writes, and where it says what it did, is its desk's: the page's is desk.ts.
-import { goalReading, today } from '../../data';
+import { goalReading } from '../../data';
 import type { Piece } from '../../editor/entries';
 import { issueText } from '../../editor/say';
 import { daysToWrite, lastValue, writtenWith } from '../../goals/box';
 import { live } from '../../goals/defs';
+import { standingOf } from '../../goals/groups';
+import { progressOf } from '../../goals/progress';
 import { waitingFor } from '../../goals/reminders';
 import { t } from '../../i18n';
 import type { Day } from '../../model/types';
@@ -64,8 +66,10 @@ export interface GoalsState {
 
 /** Where a session writes: the goals it knows, the Repository, and what to do with each goal once it is written. */
 export interface Desk {
+  /** The user's day; a made-up one where nothing is stored. */
+  today: () => Day;
   find: (id: string) => YearGoal | undefined;
-  repository: () => Repository;
+  repository: () => GoalWriter;
   /** The goal has its event on the Timeline. */
   hasEvent: (id: string) => boolean;
   /** Puts a goal as it was just written where `find` looks; `reached`, before or after it. */
@@ -75,6 +79,23 @@ export interface Desk {
   /** Brings what a box is of to the screen, for it to be opened again. */
   show: (box: BoxOf) => Promise<void>;
 }
+
+/** What a session asks of the Repository. */
+export type GoalWriter = Pick<
+  Repository,
+  | 'addGoalEntry'
+  | 'editGoalEntry'
+  | 'deleteGoalEntry'
+  | 'restoreGoalEntry'
+  | 'setGoalTotal'
+  | 'undoGoalTotal'
+  | 'tickGoalItem'
+  | 'untickGoalItem'
+  | 'finishYearGoal'
+  | 'unfinishYearGoal'
+  | 'seeYearGoal'
+  | 'yearGoalEffect'
+>;
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -90,7 +111,7 @@ export function startOf(goal: YearGoal, now: Day, on: string | null = null): Box
   if (on !== null) return startOn(goal, on, day);
   switch (writtenWith(goal, now)) {
     case 'plus':
-      return { kind: 'total', n: goalReading(goal).now, day, note: '' };
+      return { kind: 'total', n: progressOf(goal).now, day, note: '' };
     case 'add':
     case 'value':
     case 'result':
@@ -141,7 +162,7 @@ export function stepIn(goal: YearGoal, box: Box, on: string | null = null): Year
   const n = numberIn(goal, box, on);
   if (n === null) return null;
   if (box.kind === 'total')
-    return n === goalReading(goal).now ? null : { do: 'setTotal', total: { total: n, day, note } };
+    return n === progressOf(goal).now ? null : { do: 'setTotal', total: { total: n, day, note } };
   const entry = { day, amount: box.way * n, note };
   if (on === null) return { do: 'addEntry', entry };
   const was = entryOf(goal, on);
@@ -158,22 +179,26 @@ const removalOf = (box: Box, { goal, on }: BoxOf): YearGoalStep | null =>
 /** What a write says once it is done, and what its Undo says. */
 interface Said {
   words: Piece[];
-  undone: (goal: YearGoal) => Piece[];
+  undone: (goal: YearGoal, today: Day) => Piece[];
 }
-const progress = (goal: YearGoal): string => progressSaid(goal, goalReading(goal), today());
-const sayProgress = (goal: YearGoal): Said => ({
-  words: [{ text: progress(goal) }],
-  undone: (now) => [{ text: t('yearGoals.undone', { said: progress(now) }) }],
+/** Says what a write did, on the day it is done. */
+type Says = (goal: YearGoal, today: Day) => Said;
+const progress = (goal: YearGoal, today: Day): string => progressSaid(goal, goalReading(goal, today), today);
+const sayProgress: Says = (goal, today) => ({
+  words: [{ text: progress(goal, today) }],
+  undone: (now, then) => [{ text: t('yearGoals.undone', { said: progress(now, then) }) }],
 });
 /** An item, or with none a goal that is done or not: done on its day, or still to do. */
-const sayDone = (item: string | null) => (goal: YearGoal) => {
-  const words = (now: YearGoal): Piece[] => {
-    const of = item === null ? now.goal : itemOf(now, item);
-    if (!of) return [];
-    return of.done_on ? itemSaid(of.name, of.done_on, today()) : named('yearGoals.toDoAgain', of.name);
+const sayDone =
+  (item: string | null): Says =>
+  (goal, today) => {
+    const words = (now: YearGoal, day: Day): Piece[] => {
+      const of = item === null ? now.goal : itemOf(now, item);
+      if (!of) return [];
+      return of.done_on ? itemSaid(of.name, of.done_on, day) : named('yearGoals.toDoAgain', of.name);
+    };
+    return { words: words(goal, today), undone: words };
   };
-  return { words: words(goal), undone: words };
-};
 
 /** Why something couldn't be written: every problem it has, or what went wrong. */
 const whyNot = (e: unknown): string =>
@@ -199,7 +224,7 @@ type Back = (event: EventChoice) => Promise<YearGoal>;
 
 /** Writes a step: the goal as it is then, and what takes it back; null when it changed nothing. */
 async function carryOut(
-  repo: Repository,
+  repo: GoalWriter,
   goal: YearGoal,
   step: YearGoalStep,
   event?: EventChoice,
@@ -258,6 +283,7 @@ async function carryOut(
 export type GoalsSession = ReturnType<typeof goalsSession>;
 
 export function goalsSession(desk: Desk) {
+  const { today } = desk;
   let state: GoalsState = { open: null, taps: {}, stays: { day: '', goals: NONE } };
   const listeners = new Set<() => void>();
   function update(change: Partial<GoalsState>) {
@@ -287,20 +313,20 @@ export function goalsSession(desk: Desk) {
   async function put(goal: YearGoal) {
     const { id } = goal.goal;
     const was = desk.find(id);
-    const [before, after] = [was ? goalReading(was).group : null, goalReading(goal).group];
+    const [before, after] = [was ? standingOf(was, today()).group : null, standingOf(goal, today()).group];
     if (before === 'active' && after === 'reached')
       update({ stays: { day: today(), goals: new Set([...staying(), id]) } });
     await desk.put(goal, before === 'reached' || after === 'reached');
   }
 
   /** Writes a step and says what it did, with its Undo. Called in its turn. */
-  async function write(goalId: string, step: YearGoalStep, said: (goal: YearGoal) => Said, event?: EventChoice) {
+  async function write(goalId: string, step: YearGoalStep, said: Says, event?: EventChoice) {
     const goal = desk.find(goalId);
     if (!goal) throw new Error('no such goal');
     const hadEvent = desk.hasEvent(goalId);
     const { goal: written, back } = await carryOut(desk.repository(), goal, step, event);
     await put(written);
-    const { words, undone } = said(written);
+    const { words, undone } = said(written, today());
     const undo = async () => {
       try {
         const now = await inTurn(async () => {
@@ -308,7 +334,7 @@ export function goalsSession(desk: Desk) {
           await put(taken);
           return taken;
         });
-        desk.say(undone(now));
+        desk.say(undone(now, today()));
       } catch (e) {
         failed(e);
       }
@@ -444,7 +470,7 @@ export function goalsSession(desk: Desk) {
   }
 
   /** Writes a step that may take its goal back, once the user says what becomes of its event. False: nothing was saved. */
-  async function asking(id: string, step: YearGoalStep, said: (goal: YearGoal) => Said): Promise<boolean> {
+  async function asking(id: string, step: YearGoalStep, said: Says): Promise<boolean> {
     const { asksEvent } = await desk.repository().yearGoalEffect(id, step);
     const event = asksEvent ? await askEvent(desk.find(id)!) : undefined;
     if (event === null) return false;

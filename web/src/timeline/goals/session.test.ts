@@ -1,7 +1,7 @@
 // Writing in the goals, on both repositories: quick presses, a tick, the box and what closing it loses, the Undo of each,
 // the question about the event of a goal that stops being reached, and what is said when something can't be saved.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { goalReading } from '../../data';
+import { goalReading, today } from '../../data';
 import type { Piece } from '../../editor/entries';
 import { live } from '../../goals/defs';
 import type { YearGoalKind } from '../../model/types';
@@ -55,6 +55,7 @@ for (const [name, makeRepository] of REPOSITORIES)
       said = [];
       show.mockClear();
       session = goalsSession({
+        today,
         find: (id) => goals.get(id),
         repository: () => repo,
         hasEvent: (id) => eventsOf.has(id),
