@@ -245,6 +245,10 @@ input[type='search']::-webkit-search-cancel-button {
     linear-gradient(-45deg, var(--cross)) center / 13px 13px no-repeat;
   cursor: pointer;
 }
+/* Nothing to empty: what it says of itself has all of the room. */
+input[type='search']:placeholder-shown::-webkit-search-cancel-button {
+  display: none;
+}
 .field p {
   margin: 0;
   font-size: calc(13px * var(--text-scale));
@@ -1048,7 +1052,7 @@ p.field-problem {
 .sheet.is-bare:has(.menu-items) {
   padding-bottom: 0;
 }
-.sheet .menu-items {
+.is-bare > .sheet-body > .menu-items {
   position: relative;
   inset: auto;
   z-index: auto;
@@ -1060,7 +1064,7 @@ p.field-problem {
   box-shadow: none;
   animation: none;
 }
-.sheet .menu-title {
+.is-bare > .sheet-body > .menu-items .menu-title {
   margin-inline: 0;
   outline: none;
 }

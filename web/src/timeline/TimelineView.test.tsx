@@ -90,6 +90,14 @@ function choose(text: string, choice: string) {
   fireEvent.click(within(card).getByRole('button', { name: /^Options for/ }));
   press(choice, card);
 }
+/** The tags of the form, on the next page of its sheet: presses these, and comes back to it. */
+function chooseTags(...names: string[]) {
+  press('Choose tags');
+  for (const name of names) press(name, form());
+  press('Back');
+}
+const chosenTags = () =>
+  [...screen.getByRole('group', { name: 'Tags' }).querySelectorAll('li')].map((li) => li.textContent);
 const said = () =>
   getNotice()
     ?.words.map((w) => w.text)
@@ -125,9 +133,8 @@ test('a new event: today, checked at its boxes, saved, and shown with the focus 
   expect(await repo.listEvents()).toHaveLength(3);
 
   typeDate(box('When'), 'yesterday');
-  const tags = screen.getByRole('group', { name: 'Tags' });
-  press('Music', tags);
-  expect(within(tags).getByRole('button', { name: 'Music' }).getAttribute('aria-pressed')).toBe('true');
+  chooseTags('Music');
+  expect(chosenTags()).toEqual(['Music']);
   fireEvent.change(box('How it affected you'), { target: { value: 'Lessons on Thursdays.' } });
   press('Add');
   await waitFor(() => expect(form()).toBeNull());
@@ -230,16 +237,11 @@ const words = (group: HTMLElement) =>
     .map((b) => b.textContent);
 const filter = () => screen.queryByRole('group', { name: 'Show events with these tags' });
 
-test('the form offers the 28 built-in tags and the user’s own; the filter, only those an event has', async () => {
+test('the filter has only the tags that an event has, in their order', async () => {
   render(<TimelineView open />);
   expect(words(filter()!)).toEqual(['All', 'Milestone', 'Doctor visits']);
   press('New event');
-  const offered = words(screen.getByRole('group', { name: 'Tags' }));
-  expect(offered).toHaveLength(29);
-  expect([offered.slice(0, 5), offered.at(-1)]).toEqual([['Health', 'Sport', 'Body', 'Food', 'Rest'], 'Doctor visits']);
-  expect(offered).not.toContain('Milestone');
-  // A tag given to an event is in the filter from then on, in the tags' order.
-  press('Nature', screen.getByRole('group', { name: 'Tags' }));
+  chooseTags('Nature');
   fireEvent.change(box('What happened'), { target: { value: 'Mushroom season' } });
   press('Add');
   await waitFor(() => expect(form()).toBeNull());
@@ -261,13 +263,10 @@ test('with no tag on any event there is no filter; the last one going while it i
 test('Milestone stays on an event that has it: taken off and put back in its form, and kept when saved', async () => {
   render(<TimelineView open />);
   choose('Ran my first 10 km.', 'Edit');
-  const tags = screen.getByRole('group', { name: 'Tags' });
-  const on = () => within(tags).getByRole('button', { name: 'Milestone' }).getAttribute('aria-pressed');
-  expect(on()).toBe('true');
-  press('Milestone', tags);
-  expect(on()).toBe('false');
-  press('Milestone', tags);
-  press('Sport', tags);
+  expect(chosenTags()).toEqual(['Milestone']);
+  chooseTags('Milestone');
+  expect(chosenTags()).toEqual([]);
+  chooseTags('Milestone', 'Sport');
   press('Save');
   await waitFor(() => expect(form()).toBeNull());
   expect((await repo.listEvents()).find((e) => e.id === '3')!.tags).toEqual(['sport', 'milestone']);

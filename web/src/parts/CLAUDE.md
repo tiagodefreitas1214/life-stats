@@ -31,7 +31,8 @@ menu, a sheet or a calendar of its own: it uses the part, or the part gets the n
 - **Every `<dialog>` opens and closes through `components/useModal.ts`**, which gives the focus back to what opened it; a row's menu
   makes its own button that.
 - A question is `ask.ts` (yes or no, or which of two ways to go on, `askWhich`), or a `QuestionSheet.tsx` of its own when it holds more than words. Never `window.confirm`.
-- A sheet's second page has its way back, which Esc and the browser's Back take too.
+- A sheet's second page has its way back (`onBack`), which Esc and the browser's Back take too; with more than two, it says which one it is
+  (`page`).
 
 ## Lists, dates and dragging
 

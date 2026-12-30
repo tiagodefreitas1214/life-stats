@@ -232,6 +232,26 @@ async function goalsOpen(page: Page, stop: Stop) {
   }
 }
 
+/** The sheet of the tags, from the form of an event: one is made, and its menu and its page. Its form is as it was after. */
+async function tagsOf(page: Page, stop: Stop) {
+  await page.getByRole('button', { name: 'Choose tags' }).click();
+  const sheet = page.locator('dialog.sheet[open]:not(.is-bare)');
+  await sheet.getByRole('button', { name: 'Reading', exact: true }).click();
+  await stop('the tags', 'dialog[open]');
+  await sheet.getByRole('searchbox').fill('Garden');
+  await stop('a tag that isn’t there yet', 'dialog[open]');
+  await sheet.getByRole('button', { name: 'Create “Garden”' }).click();
+  await sheet.getByRole('button', { name: 'Options for Garden' }).click();
+  await stop("a tag's menu", '.menu-items');
+  await page.getByRole('button', { name: 'Name and colour' }).click();
+  await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('Garden');
+  await stop('the name and colour of a tag', 'dialog[open]');
+  await sheet.getByRole('button', { name: 'Back' }).click();
+  await expect(sheet.getByRole('searchbox')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet.getByRole('searchbox')).toHaveCount(0);
+}
+
 /** The Log's days to fill in, its menus and its calendar. */
 async function aroundTheRows(page: Page, stop: Stop) {
   await page.locator('#fill-head').click();
@@ -407,6 +427,7 @@ export async function walkDialogs(page: Page, stop: Stop) {
   await expect(dialog).toBeVisible();
   await dialog.getByRole('textbox', { name: 'What happened' }).fill('A walk');
   await stop('a new event', '.ev-panel, dialog.sheet[open]', 'form');
+  await tagsOf(page, stop);
   await close(true);
   await page
     .getByRole('button', { name: /^Options for / })

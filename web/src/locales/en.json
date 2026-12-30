@@ -47,7 +47,9 @@
     "category_one": "{{n}} category",
     "category_other": "{{n}} categories",
     "list_one": "{{n}} list",
-    "list_other": "{{n}} lists"
+    "list_other": "{{n}} lists",
+    "goal_one": "{{n}} goal",
+    "goal_other": "{{n}} goals"
   },
   "weekday": {
     "on": {
@@ -1097,7 +1099,8 @@
     "undoLabel": "Undo: {{name}} back on the timeline",
     "back": "{{name}} is back.",
     "hiddenNow": "{{name}} is saved, but the search or the tags hide it.",
-    "showAll": "Show all"
+    "showAll": "Show all",
+    "chooseTags": "Choose tags"
   },
   "yearGoals": {
     "of": "of {{asked}}",
@@ -1301,6 +1304,21 @@
     "people": "People",
     "leisure": "Free time",
     "life": "Life"
+  },
+  "tagSheet": {
+    "one": "Tag",
+    "same": "The same ones for your events and your goals",
+    "search": "Search, or write a new one",
+    "yours": "Yours",
+    "none": "No tag is called that yet.",
+    "create": "Create “{{name}}”",
+    "grey": "Grey",
+    "nameAndColour": "Name and colour",
+    "did": "Deleted {{name}}.",
+    "didFrom": "Deleted {{name}}. It came off {{what}}.",
+    "both": "{{events}} and {{goals}}",
+    "back": "{{name}} is back.",
+    "undoLabel": "Undo: {{name}} back on your events and goals"
   },
   "calendar": {
     "today": "Today",

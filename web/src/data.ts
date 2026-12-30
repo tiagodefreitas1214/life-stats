@@ -196,6 +196,13 @@ export function putCategories(categories: Definitions['categories']) {
   rowsChanged();
 }
 
+/** The tags as just read: the events and the goals that name one are drawn again, and nothing else is worked out. */
+export function putTags(tags: Definitions['tags']) {
+  if (!RAW) return;
+  setRaw({ ...RAW, tags });
+  rowsChanged();
+}
+
 /** The groups, all and active, and each metric's category, from DEFS. */
 function regroup() {
   CAT_BY_ID = DEFS ? categoriesById(DEFS) : new Map();
