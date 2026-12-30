@@ -96,7 +96,7 @@ export function rowsChanged(
 const UNSAID = new Set(['tag_id', 'reminders_from', 'abandoned_on', 'deleted_at']);
 
 /** What changed from one state to another in words: the goal's columns, its tag, and a checklist's items as a list. */
-function fieldsOf(before: YearGoalDef, next: YearGoalDef, tags: readonly TagRow[]): FieldChange[] {
+export function goalFields(before: YearGoalDef, next: YearGoalDef, tags: readonly TagRow[]): FieldChange[] {
   const fields: FieldChange[] = [];
   const say = (field: string, a: unknown, b: unknown) =>
     JSON.stringify(a) === JSON.stringify(b) ? undefined : void fields.push({ field, before: a, after: b });
@@ -126,7 +126,7 @@ export function changeRow(
   { was, is, undoes }: { was: RowDiff; is: RowDiff; undoes: string | null },
   tags: readonly TagRow[],
 ): GoalChangeRow {
-  const after: KeptAfter = { rows: is, undoes, fields: before ? fieldsOf(before, next, tags) : [] };
+  const after: KeptAfter = { rows: is, undoes, fields: before ? goalFields(before, next, tags) : [] };
   return rows.goalChange(next.goal.id, deviceId, kind, {
     before: JSON.stringify({ rows: was } satisfies Kept),
     after: JSON.stringify(after),

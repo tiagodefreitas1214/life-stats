@@ -10,6 +10,9 @@ change ("Goals", "When nothing is logged", "Changing a metric", "Checks before s
 
 - **The creator and the card that edits share the form and its screens** (`form.ts`, `useMetricForm.ts`, `made.ts`), so a field
   is changed once and shows in both.
+- **What a year goal shares with a metric:** the dialog of a form (`FormFrame.tsx`), the card that edits with its lines (`CardFrame.tsx`,
+  and `parts.ts`, which parts were touched), and the sheet of a History (`HistorySheet.tsx`). They draw the words they are given; a goal's
+  are in `timeline/goals/edit/`.
 - **What has steps has one frame** (`CreatorFrame.tsx`, on `useSteps` of `steps.ts`): a metric's creator and a year goal's. What a step opens
   to choose from is a page of the same dialog (`over`), never a dialog over it.
 - **The form keeps what it doesn't show.** A template's or the metric's own answer (`answerFrom`) goes into the draft as it

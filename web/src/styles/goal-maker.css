@@ -113,6 +113,15 @@
 .mk-items .btn-icon {
   flex: none;
 }
+/* One that is done can't be taken out: its check is where the rest have their ✕. */
+.mk-done {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--met);
+}
 .cr-details > .mk-add {
   margin: -6px 0 -6px -16px;
 }
@@ -266,7 +275,7 @@
 .mk-why input.text {
   text-overflow: ellipsis;
 }
-.mk-why {
+.mk-why:not(:first-child) {
   padding-top: 16px;
   border-top: 1px solid var(--edge);
 }

@@ -209,8 +209,11 @@ One sheet for events and goals, “The same ones for your events and your goals�
   One function decides them, wherever the menu opens.
 - **Edit** is one card, as a metric's: Name, Number, Dates, Reminders, Tag, icon and colour, Why and Timeline, each with what it holds now, and each opening only that part. A checklist has its items in place of the number. A last line says how it is measured, and that it doesn't change.
   “Number” says the least it can be: “12 books · 7 so far, 8 at least”. One “Save” at the end. What is refused says why at its field.
-- **History** is a metric's sheet: each change with its day, before and after in words, and Undo.
-- **Abandon** and **Take it up again** are done at once, with Undo.
+  A reached goal keeps its number and its days: their lines don't open, and one line says so. In a number's part only its unit and decimals can still change. In its items, one that is done has a green check in the place of ✕. The name of the goal is read whole in the title, on two lines when it needs them.
+- **Nothing is only behind a “⋯”:** under the lines of the card, History and Abandon, or Delete for a reached goal, as buttons. A goal, open, has Edit beside its “⋯”; an abandoned one, Take it up again and Delete. Edit and History close the open goal first, and what is done at once leaves it open.
+- **After Save,** the goal comes into view with the focus on it, and every goal is shown again if the search or the tags would hide it. Closing the card with something changed asks first; so does going on to the History, Abandon or Delete.
+- **History** is a metric's sheet: each change with its day, before and after in words, and Undo, which says first what it will do, or why it can't be. What was written in the goal isn't there, and a line says so.
+- **Abandon** and **Take it up again** are done at once, with Undo and the focus on it. One taken up when its term is over says how it is now: “Its last day is over”, or “and it is reached”.
 - **Out of time,** each line says how far it got, without a party and without a reproach: “Got to 8 of 10 · ended on 30 June”, with “Give it more time” and “Do it again”. One of yes or no asks: “Ended on 30 June. Did you do it?”, with “Yes, I did” and “Give it more time”.
 - **More time** is a small sheet: the new last day, “One more month”, “3 more months”, “End of the year”, and what is kept: “you keep the 8”.
 - **Do it again** opens the Date step alone, with the number, and the start of a value when it needs one.

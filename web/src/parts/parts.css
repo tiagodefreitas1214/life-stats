@@ -546,6 +546,13 @@ p.field-problem {
 .openrow:hover .openrow-icon {
   background: var(--main-soft);
 }
+.openrow.is-still {
+  cursor: auto;
+}
+.openrow.is-still .openrow-icon {
+  background: var(--control);
+  color: var(--quiet);
+}
 .openrow-words {
   display: flex;
   flex: 1;

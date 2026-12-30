@@ -13,8 +13,10 @@ import { Button } from '../../parts/Button';
 import type { YearGoal } from '../../repository/types';
 import { shortDate } from '../../util';
 import { goToGoal } from './desk';
+import { GoalMenu } from './edit/GoalMenu';
 import { GoalIcon, GoalName } from './GoalCard';
 import { endSaid } from './say';
+import { cardId } from './showCard';
 import { lookOf } from './shown';
 
 const ICONS: Record<Exclude<Group, 'active'>, UiIconName> = {
@@ -42,7 +44,7 @@ function GoalLine({ goal, today, day }: { goal: YearGoal; today: Day; day?: stri
   const { id, name, icon } = goal.goal;
   const said = endSaid(goal, goalReading(goal), today);
   return (
-    <li className="goal-row" id={'goal-' + id} data-moves={'goal-' + id}>
+    <li className="goal-row" id={cardId(id)} data-moves={cardId(id)} tabIndex={-1}>
       <CardBoundary name="goal">
         <GoalIcon icon={icon} color={lookOf(goal).color} />
         <div className="goal-names">
@@ -57,6 +59,7 @@ function GoalLine({ goal, today, day }: { goal: YearGoal; today: Day; day?: stri
           ) : null}
         </div>
         {day ? <span className="hint goal-day">{day}</span> : null}
+        <GoalMenu goal={goal} />
       </CardBoundary>
     </li>
   );

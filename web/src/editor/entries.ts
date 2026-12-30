@@ -19,7 +19,7 @@ import { draftOf, fieldsChanged, goalColumns, MetricRefused } from '../repositor
 import type { EditChoices, EditContext, FieldChange, GoalDraft, LevelDraft, MetricChange } from '../repository/types';
 import { planUndo } from '../repository/undo';
 import { goalWords, shownOf } from '../stats';
-import { fmt, fmtClock, fmtTime, localDayOf, shortDate } from '../util';
+import { capital, fmt, fmtClock, fmtTime, localDayOf, shortDate } from '../util';
 import { blankDayWords } from './blankWords';
 import { effectsOf, type Effect } from './effects';
 import { contextOf } from './preview';
@@ -29,6 +29,10 @@ export interface Piece {
   text: string;
   user?: true;
 }
+
+/** The app's own words start a line in a capital; a name of the user's stays as it is. */
+export const asLine = (said: readonly Piece[]): Piece[] =>
+  said.map((p, i) => (i || p.user ? p : { ...p, text: capital(p.text) }));
 
 /** One field an entry changed: its name as the editor shows it, and what it said before and after. */
 export interface FieldLine {

@@ -2,27 +2,23 @@
 // stores nothing (trial.ts); its icon, chosen by the name; why, if there is something to say; and whether it goes to the
 // Timeline once it is reached. What is wrong in an earlier step is said at the end, with the way there.
 import { useRef, useState } from 'react';
-import { Field, inputId, SwitchField, TextBox } from '../../../editor/fields';
 import { IconField } from '../../../editor/IconField';
 import type { Step } from '../../../editor/steps';
 import { entriesOf } from '../../../goals/done';
 import { progressOf } from '../../../goals/progress';
 import { t } from '../../../i18n';
-import { UiIcon } from '../../../icons/UiIcon';
-import { MAX_TEXT } from '../../../model/limits';
 import type { Day } from '../../../model/types';
 import { useLive } from '../../../motion';
 import { Button } from '../../../parts/Button';
 import type { YearGoal } from '../../../repository/types';
-import { fmtDate } from '../../../util';
-import { tagLabel } from '../../tags';
 import { amountText } from '../amounts';
 import { useSessionState, WrittenIn } from '../desk';
 import { answerWord } from '../GoalAnswer';
 import { GoalCard } from '../GoalCard';
 import { inSentence } from '../say';
 import { lookOf } from '../shown';
-import { iconOf, tagOf } from './form';
+import { TimelineField, WhyField } from './fields';
+import { iconOf } from './form';
 import type { StepProps } from './step';
 import { trialOf } from './trial';
 
@@ -40,7 +36,6 @@ interface SaveProps extends StepProps {
 export function SaveStep({ form, change, problems, today, goal, blockers, onGo }: SaveProps) {
   // How it is measured and its days are of the steps before, so what is tried here holds until one of them is open again.
   const [tried] = useState(goal);
-  const tag = tagOf(form);
   const icon = iconOf(form);
   return (
     <>
@@ -65,46 +60,12 @@ export function SaveStep({ form, change, problems, today, goal, blockers, onGo }
           <IconField name={form.name} value={icon} onChange={(to) => change({ icon: to })} problems={problems} />
           {icon !== null && form.icon === undefined ? <p className="hint">{t('goalMaker.iconHint')}</p> : null}
         </div>
-        <Field
-          field="why"
-          label={
-            <>
-              {t('goalMaker.why')} <span className="mk-optional">{t('goalMaker.optional')}</span>
-            </>
-          }
-          problems={problems}
-          className="mk-why"
-        >
-          <TextBox
-            field="why"
-            value={form.why}
-            onChange={(why) => change({ why })}
-            problems={problems}
-            maxLength={MAX_TEXT}
-            placeholder={whyHolder(goal ?? tried)}
-            userText
-          />
-        </Field>
+        <WhyField {...{ form, change, problems }} goal={goal ?? tried} />
       </section>
-      <section className="surface cr-details mk-timeline" aria-labelledby={inputId('on_timeline') + '-label'}>
-        <UiIcon name="milestone" />
-        <SwitchField
-          field="on_timeline"
-          on={form.onTimeline}
-          label={t('goalMaker.timeline')}
-          hint={tag === null ? t('goalMaker.timelineHint') : t('goalMaker.timelineTag', { tag: tagLabel(tag) })}
-          onChange={(onTimeline) => change({ onTimeline })}
-        />
-      </section>
+      <TimelineField {...{ form, change }} />
     </>
   );
 }
-
-/** Why it is wanted is read when it ends: the box names that month. */
-const whyHolder = (goal: YearGoal | null): string =>
-  goal?.goal.last_day
-    ? t('goalMaker.whyHolder', { month: fmtDate(goal.goal.last_day, { month: 'long' }) })
-    : t('goalMaker.whyHolderNoEnd');
 
 // ------------------------------------------------------------ the card to try
 

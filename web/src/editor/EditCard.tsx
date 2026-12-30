@@ -3,10 +3,8 @@
 // the end. Under the lines, "Before saving" says what the edit will do and asks from when it applies; then History,
 // Archive and Delete. A mistake is said on its line, and at its field once open. It is the creator's form and its
 // screens (form.ts), and the edit goes through the repository's own planner, as the save will.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { colorVar, isColor } from '../colors';
-import { Named } from '../components/Named';
-import { closesWith, useModal } from '../components/useModal';
 import {
   categoryColor,
   categoryLabel,
@@ -22,9 +20,8 @@ import { RowDrawing } from '../log/MetricRow';
 import type { MetricDef } from '../metrics/defs';
 import type { MetricLog } from '../metrics/reading';
 import type { Day } from '../model/types';
-import { useSlide } from '../motion';
-import { Button, IconButton } from '../parts/Button';
-import { OpenRow, OpenRows } from '../parts/OpenRow';
+import { Button } from '../parts/Button';
+import { OpenRows } from '../parts/OpenRow';
 import { isDay } from '../parts/readDate';
 import { draftOf, fieldsChanged } from '../repository/edit';
 import type { EditChoices, MetricDraft } from '../repository/types';
@@ -45,10 +42,11 @@ import {
   withoutParts,
 } from './card';
 import type { Part } from './card';
+import { CardFrame, CardLine } from './CardFrame';
 import { CategoryField } from './CategoryField';
 import { ColorField } from './ColorField';
 import { effectsOf, isDated, type Effect } from './effects';
-import type { FieldLine, Piece } from './entries';
+import type { Piece } from './entries';
 import { Field, inputId, NotesContext, TextBox } from './fields';
 import { formOfDraft, withChange, type Form } from './form';
 import { goalPreview } from './goalPreview';
@@ -63,7 +61,6 @@ import { goalSaid, previewEdit, statsLine } from './preview';
 import { categoryOf, issueText, say } from './say';
 import type { ScreenProps } from './screen';
 import { useMetricForm } from './useMetricForm';
-import { BeforeAfter, Words } from './Words';
 import { MAX_NAME } from '../metrics/validate';
 
 export function EditCard({ context, def: before }: Editing & { def: MetricDef }) {
@@ -73,10 +70,6 @@ export function EditCard({ context, def: before }: Editing & { def: MetricDef })
   const [form, setForm] = useState(opened);
   const [choices, setChoices] = useState<EditChoices>({ from: today });
   const [part, setPart] = useState<Part | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const shown = useRef<HTMLDivElement>(null);
-  useSlide(shown, part ? 1 : 0);
   const log = metricLog(before.metric.id);
 
   // ---------------------------------------------------------- what the form makes, through the planner
@@ -135,12 +128,7 @@ export function EditCard({ context, def: before }: Editing & { def: MetricDef })
   const oldGoal = goalSaid(was, today);
 
   // ---------------------------------------------------------- moving about
-  /** The line that opened the part on screen: the focus goes back to it. */
-  const from = useRef<Part | null>(null);
-  const back = () => {
-    from.current = part;
-    setPart(null);
-  };
+  const back = () => setPart(null);
   const {
     saving,
     failed,
@@ -153,16 +141,6 @@ export function EditCard({ context, def: before }: Editing & { def: MetricDef })
     typed: touched.length > 0,
     escape: part && back,
   });
-  useModal(dialog, heading);
-  /** The part whose heading had the focus last. Kept, not whether this ran before: StrictMode runs it twice. */
-  const focused = useRef(part);
-  useEffect(() => {
-    if (focused.current === part) return;
-    focused.current = part;
-    if (part) heading.current?.focus();
-    else document.getElementById('edit-' + from.current)?.focus();
-  }, [part]);
-
   const change = (patch: Partial<Form>) => {
     setForm((f) => withChange(f, patch));
     setFailed('');
@@ -211,114 +189,77 @@ export function EditCard({ context, def: before }: Editing & { def: MetricDef })
   for (const e of effects) note(e.field, say(e.key, e.values));
 
   return (
-    <dialog ref={dialog} className="creator" aria-labelledby="ed-title" {...closesWith(escape)}>
-      <div className="cr-head">
-        <div className="cr-title" id="ed-title">
-          <Named text={t('editor.card.title', { name: was.metric.name })} names={[was.metric.name]} />
-        </div>
-        <IconButton icon="x" label={t('editor.close')} onClick={() => void close()} />
-      </div>
-      <NotesContext.Provider value={notes}>
-        {/* Each part starts from its top. */}
-        <div className="cr-body ed-body" key={part} ref={shown}>
-          {part ? (
-            <>
-              <h2 id="ed-heading" tabIndex={-1} ref={heading}>
-                {t('editor.card.' + part)}
-              </h2>
-              {partShown(part)}
-            </>
-          ) : (
-            <>
-              <h2 id="ed-heading" className="vh" tabIndex={-1} ref={heading}>
-                {t('editor.card.all')}
-              </h2>
-              <Now def={now} log={log} today={today} color={color} />
-              <OpenRows>
-                {PARTS.map((p) => (
-                  <OpenRow
-                    key={p}
-                    id={'edit-' + p}
-                    icon={iconOf(p, now)}
-                    name={t('editor.card.' + p)}
-                    data-changed={changed.includes(p) || undefined}
-                    onClick={() => setPart(p)}
-                  >
-                    <PartSays
-                      problems={[...problems].flatMap(([field, said]) => (partOfField(field) === p ? said : []))}
-                      lines={lines.get(p)}
-                      waits={waiting.has(p) && touched.includes(p)}
-                      now={nowSaid(p, now, today, inCategory)}
-                    />
-                  </OpenRow>
-                ))}
-              </OpenRows>
-              <BeforeSaving
-                edit={edit}
-                today={today}
-                problems={problems}
-                dated={dated && !wrong.size}
-                firstDay={form.firstDay}
-                pastKeeps={
-                  !goalEdited
-                    ? t('editor.edit.pastStays')
-                    : oldGoal
-                      ? t('editor.edit.pastKeeps', { goal: oldGoal })
-                      : t('editor.edit.pastNone')
-                }
-                pastToo={goalEdited && !wrong.size ? pastToo() : null}
-                effects={effects.map((e) => ({ text: say(e.key, e.values), startToday: e.startToday }))}
-                warnings={warnings.map(issueText)}
-                goal={whole && goalPreview(before, whole, log, today)}
-              />
-              <div className="cr-question-ways">
-                <Button icon="rotate-ccw-clock" onClick={() => void leaveTo('history')}>
-                  {t('history.open')}
-                </Button>
-                {before.metric.state === 'active' ? (
-                  <>
-                    <Button icon="archive" onClick={() => void leaveTo('archive')}>
-                      {t('lifecycle.archive')}
-                    </Button>
-                    <Button kind="danger" icon="trash" onClick={() => void leaveTo('delete')}>
-                      {t('menu.delete')}
-                    </Button>
-                  </>
-                ) : null}
-              </div>
-            </>
-          )}
-        </div>
-      </NotesContext.Provider>
-      <div className="cr-foot">
-        {failed || problems.has('save') ? (
-          <div className="ed-problem" role="alert">
-            {failed || problems.get('save')!.join(' ')}
-          </div>
-        ) : null}
+    <NotesContext.Provider value={notes}>
+      <CardFrame
+        name={was.metric.name}
+        part={part && { id: part, heading: t('editor.card.' + part) }}
+        onBack={back}
+        onClose={() => void close()}
+        onEscape={escape}
+        failed={failed || (problems.get('save') ?? []).join(' ')}
+        changed={changed.length}
+        saving={saving}
+        onSave={onSave}
+      >
         {part ? (
-          <>
-            <Button kind="line" onClick={back}>
-              {t('editor.back')}
-            </Button>
-            <p className="hint">{t('editor.card.foot')}</p>
-          </>
+          partShown(part)
         ) : (
           <>
-            <Button kind="line" onClick={() => void close()}>
-              {t('editor.discard.action')}
-            </Button>
-            <Button kind="main" saving={saving} disabled={!changed.length} onClick={onSave}>
-              {saving
-                ? t('common.saving')
-                : changed.length
-                  ? t('editor.card.save', { count: changed.length })
-                  : t('common.save')}
-            </Button>
+            <Now def={now} log={log} today={today} color={color} />
+            <OpenRows>
+              {PARTS.map((p) => (
+                <CardLine
+                  key={p}
+                  part={p}
+                  icon={iconOf(p, now)}
+                  name={t('editor.card.' + p)}
+                  problems={[...problems].flatMap(([field, said]) => (partOfField(field) === p ? said : []))}
+                  lines={lines.get(p)}
+                  isWhole={isWhole}
+                  // It changed, and shows once the answer it is measured in is right.
+                  waits={waiting.has(p) && touched.includes(p) ? t('editor.goal.lookWaits') : null}
+                  now={nowSaid(p, now, today, inCategory)}
+                  onOpen={() => setPart(p)}
+                />
+              ))}
+            </OpenRows>
+            <BeforeSaving
+              edit={edit}
+              today={today}
+              problems={problems}
+              dated={dated && !wrong.size}
+              firstDay={form.firstDay}
+              pastKeeps={
+                !goalEdited
+                  ? t('editor.edit.pastStays')
+                  : oldGoal
+                    ? t('editor.edit.pastKeeps', { goal: oldGoal })
+                    : t('editor.edit.pastNone')
+              }
+              pastToo={goalEdited && !wrong.size ? pastToo() : null}
+              effects={effects.map((e) => ({ text: say(e.key, e.values), startToday: e.startToday }))}
+              warnings={warnings.map(issueText)}
+              goal={whole && goalPreview(before, whole, log, today)}
+            />
+            <div className="cr-question-ways">
+              <Button icon="rotate-ccw-clock" onClick={() => void leaveTo('history')}>
+                {t('history.open')}
+              </Button>
+              {before.metric.state === 'active' ? (
+                <>
+                  <Button icon="archive" onClick={() => void leaveTo('archive')}>
+                    {t('lifecycle.archive')}
+                  </Button>
+                  <Button kind="danger" icon="trash" onClick={() => void leaveTo('delete')}>
+                    {t('menu.delete')}
+                  </Button>
+                </>
+              ) : null}
+            </div>
           </>
         )}
-      </div>
-    </dialog>
+      </CardFrame>
+    </NotesContext.Provider>
   );
 
   /** One part of the form alone, as the creator asks it. */
@@ -387,30 +328,4 @@ function Now({ def, log, today, color }: { def: MetricDef; log: MetricLog; today
       <p className="hint">{statsLine(def, log, today)}</p>
     </section>
   );
-}
-
-interface PartSaysProps {
-  problems: readonly string[];
-  lines: readonly FieldLine[] | undefined;
-  /** It changed, and shows once the answer it is measured in is right. */
-  waits: boolean;
-  now: readonly Piece[];
-}
-
-/** Under a line's name: what is wrong in it, else what changes, before and after, else what it is now. */
-function PartSays({ problems, lines, waits, now }: PartSaysProps) {
-  if (problems.length)
-    return problems.map((text) => (
-      <span key={text} className="ed-problem">
-        {text}
-      </span>
-    ));
-  if (lines)
-    return lines.map((l) => (
-      <span key={l.field} className="card-change">
-        {isWhole(l.field) ? null : l.label + ': '}
-        <BeforeAfter line={l} was={t('editor.card.was')} is={t('editor.card.is')} />
-      </span>
-    ));
-  return <span>{waits ? t('editor.goal.lookWaits') : <Words pieces={now} />}</span>;
 }

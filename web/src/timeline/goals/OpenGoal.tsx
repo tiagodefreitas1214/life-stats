@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CardBoundary } from '../../components/CardBoundary';
 import { goalReading, today as todayNow } from '../../data';
+import { nearActs } from '../../goals/acts';
 import { writtenWith } from '../../goals/box';
 import { t, useLanguage } from '../../i18n';
 import { UiIcon } from '../../icons/UiIcon';
@@ -21,6 +22,8 @@ import { GoalList } from './GoalList';
 import { GoalMonths } from './GoalMonths';
 import { GoalWay } from './GoalWay';
 import { useSession, useSessionState } from './desk';
+import { doAct } from './edit/acts';
+import { ActButtons, GoalMenu } from './edit/GoalMenu';
 import { closeGoal } from './open';
 import { aheadSaid, footSaid, numberSaid, percentSaid, stateSaid } from './say';
 import { lookOf } from './shown';
@@ -70,6 +73,16 @@ export function OpenGoal({ goal, atDone }: OpenGoalProps) {
           : undefined
       }
       message={<NoticeBar inSheet />}
+      foot={
+        isAll ? undefined : (
+          <>
+            <span className="at-start goal-acts">
+              <ActButtons acts={nearActs(goalReading(goal).group)} onPress={(act) => void doAct(act, id)} />
+            </span>
+            <GoalMenu goal={goal} />
+          </>
+        )
+      }
       step
     >
       <CardBoundary name="goal">

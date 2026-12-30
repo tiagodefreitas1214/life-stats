@@ -50,5 +50,18 @@ in `web/src/repository/yearGoals.ts`. Here is only what the user sees and presse
 - **An idea** (`make/ideas.ts`) has its kind, its icon and its tag, and never a number or a unit.
 - **The card to try is the real one, on a real session** (`make/trial.ts`): each press runs the Repository's own plan on made-up progress
   (`goals/sample.ts`), and nothing is stored, said or asked. A new write of the session is added there too.
+- **The fields of a step are of their own** (`make/fields.tsx`, `make/ListFields.tsx`, `make/DateStep.tsx`), because the card that edits asks
+  them too.
 - The frame, its steps and their problems are the metric creator's (`editor/CreatorFrame.tsx`, `editor/steps.ts`), and every tag is a page
   of the same dialog.
+
+## Changing one, and its end
+
+- **What each goal offers is `goals/acts.ts`**, and what it does, `edit/acts.ts`: a new one goes in both, and its words in
+  `goalEdit.act`. Whatever a menu does waits first for what was pressed on the card to be written.
+- **One dialog is open for a goal at a time** (`edit/open.ts`), and the open goal closes before it. `closeGoal()` ends once the browser went
+  back, so wait for it before opening anything.
+- **The card that edits is the creator's form, filled in** (`formOf` of `make/form.ts`): an opened and untouched one must change nothing,
+  which `edit/form.test.ts` checks on goals made up by the hundred.
+- **A change is said in one place** (`edit/changeSay.ts`), for the card and for the History.
+- After any change, `showGoalCard()` of `showCard.ts` brings the goal into view, with the focus on it.
