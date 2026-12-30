@@ -1179,7 +1179,69 @@
     "noMatch": "Ninguna meta coincide con la búsqueda o las etiquetas.",
     "emptyTitle": "¿Adónde quieres llegar?",
     "empty": "Un libro al mes, un viaje, un número. Lo que tú decidas, con la fecha que tú pongas.",
-    "noActive": "Ahora mismo no tienes ninguna meta activa."
+    "noActive": "Ahora mismo no tienes ninguna meta activa.",
+    "add": "Añadir",
+    "write": "Escribir",
+    "result": "Resultado",
+    "didIt": "¡Lo logré!",
+    "ways": "Sumar o quitar",
+    "wayAdd": "Sumar",
+    "wayTake": "Quitar",
+    "pickDay": "Cuándo lo hiciste",
+    "onDayPressed": "{{day}}, cuándo lo hiciste",
+    "note": "Nota",
+    "noteOf": "Nota de {{name}}",
+    "timelineSays": "Así lo dirá tu Cronología",
+    "writeNumber": "Escribe un número.",
+    "will": {
+      "have": "Llevarás {{n}}",
+      "left_one": "Faltará {{n}}",
+      "left_other": "Faltarán {{n}}",
+      "meet": "Con esto llegas a {{n}}",
+      "averageGoes": "La media pasará de {{from}} a {{to}}",
+      "averageStays": "La media sigue en {{n}}",
+      "averageIs": "La media será {{n}}",
+      "starts": "Con esto la logras.",
+      "stops": "Deja de estar lograda."
+    },
+    "last": {
+      "noted": "Lo último: {{name}}, {{day}}",
+      "plain": "Lo último: {{day}}"
+    },
+    "goes": {
+      "noted": "Se quita {{name}}, {{day}}",
+      "plain": "Se quita lo del {{day}}",
+      "notedMore": "Se quitan {{name}}, {{day}}, y {{more}} más",
+      "plainMore": "Se quitan lo del {{day}} y {{more}} más"
+    },
+    "smaller": {
+      "noted": "{{name}}, {{day}}, se queda en {{n}}",
+      "plain": "Lo del {{day}} se queda en {{n}}"
+    },
+    "doneToday": "{{name}}, hecho hoy",
+    "doneOn": "{{name}}, hecho el {{day}}",
+    "toDoAgain": "{{name}}, otra vez por hacer",
+    "undone": "Deshecho: {{said}}",
+    "undoLabel": "Deshacer lo último que se escribió en {{name}}",
+    "retryLabel": "Volver a intentar guardarlo en {{name}}",
+    "yourNote": "tu nota",
+    "yourWords": "lo que escribiste",
+    "cantRecover": "{{answer}} ya no se puede recuperar en {{name}}: la meta ha cambiado",
+    "event": {
+      "title": "Deja de estar lograda",
+      "text": "{{name}} deja de estar lograda. ¿Su evento se queda en tu Cronología?",
+      "keep": "Que se quede",
+      "remove": "Quitarlo"
+    },
+    "items": {
+      "toGo_one": "Falta {{count}}",
+      "toGo_other": "Faltan {{count}}",
+      "some_one": "Falta {{count}} de estos {{all}}",
+      "some_other": "Faltan {{count}} de estos {{all}}",
+      "more_one": "{{count}} más, si quieres",
+      "more_other": "{{count}} más, si quieres",
+      "in": "Lo que falta en {{name}}"
+    }
   },
   "tags": {
     "health": "Salud",

@@ -16,6 +16,12 @@ export interface TakenBack {
 const byWritten = (a: GoalEntryRow, b: GoalEntryRow) =>
   a.created_at > b.created_at || (a.created_at === b.created_at && a.id > b.id) ? -1 : 1;
 
+/** What was added last, as it was written: the first that a lower total would take back. */
+export const lastAdded = (def: YearGoalDef): GoalEntryRow | null =>
+  entriesOf(def)
+    .sort(byWritten)
+    .find((e) => e.amount > 0) ?? null;
+
 /**
  * What goes for a sum to come down to `total`, 0 or more: what was written last, until it is enough. What was taken away
  * ("−200") stays, or taking it back would make the sum go up. Nothing goes for a total that isn't lower.

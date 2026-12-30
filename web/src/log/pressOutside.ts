@@ -7,8 +7,8 @@ import { isAsking } from '../parts/over';
 /** The messages at the foot of the page belong to the row that was closed or to the save: pressing one isn't outside. */
 const NOT_OUTSIDE = '.noticebar, .savefail';
 
-/** Calls `close` on a press outside `row`, or on Esc with the focus out of it; returns how to stop. */
-export function onPressOutside(row: () => HTMLElement | null, close: () => void): () => void {
+/** Calls `close` on a press outside `row`, with what was pressed, or on Esc with the focus out of it; returns how to stop. */
+export function onPressOutside(row: () => HTMLElement | null, close: (pressed?: Element) => void): () => void {
   let startedInside = false;
   const isInside = (target: EventTarget | null) => {
     if (!(target instanceof Element)) return false;
@@ -22,7 +22,7 @@ export function onPressOutside(row: () => HTMLElement | null, close: () => void)
     // (detail 0) started nowhere.
     const drag = startedInside && e.detail !== 0;
     startedInside = false;
-    if (!drag && !isInside(e.target) && !isAsking()) close();
+    if (!drag && !isInside(e.target) && !isAsking()) close(e.target instanceof Element ? e.target : undefined);
   };
   const escape = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && !e.defaultPrevented && !isAsking()) close();

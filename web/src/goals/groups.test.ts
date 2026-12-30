@@ -272,3 +272,19 @@ test('each group in its order, and a tie by which was made first', () => {
     abandoned: ['left in April', 'left in January'],
   });
 });
+
+test('a goal that was just reached can stay among the active ones, in its place, and not with the reached ones', () => {
+  const next = goalRows();
+  const make = (name: string, over: Partial<YearGoalRow>) => yearGoal('once', { name, ...over }, [], next);
+  const goals = [
+    make('ends in June', { last_day: '2027-06-30' }),
+    make('just done', { last_day: '2027-05-31', done_on: '2027-04-15' }),
+    make('done before', { last_day: '2027-05-31', done_on: '2027-04-15' }),
+  ];
+  const stays = new Set([goals[1]!.goal.id]);
+  const { active, reached } = goalsByGroup(goals, '2027-04-15', stays);
+  expect(active.map((d) => d.goal.name)).toEqual(['just done', 'ends in June']);
+  expect(reached.map((d) => d.goal.name)).toEqual(['done before']);
+  // One that stops being reached, or runs out of time meanwhile, is where any other is.
+  expect(goalsByGroup(goals, '2027-07-01', new Set(goals.map((d) => d.goal.id))).out_of_time).toHaveLength(1);
+});

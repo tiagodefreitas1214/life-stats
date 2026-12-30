@@ -25,7 +25,7 @@ With pictures the user has approved, in [`docs/specs/design/goals.md`](../specs/
 
 - [x] **Y2.1** The ground (#381): the documents and the smallest text; an item without a position; a new total in one save
 - [x] **Y2.2** The goals side, to look at (#382): the store and the sentences; the switch, the cards and the groups
-- [ ] **Y2.3** Writing in a goal, on its card (#383)
+- [x] **Y2.3** Writing in a goal, on its card (#383): the parts shared with the Log; the box, “+1”, the checklist and Undo
 - [ ] **Y2.4** A goal, open (#384)
 - [ ] **Y2.5** The tags, one sheet for events and goals (#385)
 - [ ] **Y2.6** Making a goal (#386)

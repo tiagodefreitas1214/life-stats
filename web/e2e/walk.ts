@@ -180,6 +180,31 @@ async function openRows(page: Page, stop: Stop) {
   }
 }
 
+/** The box of a year goal of each kind, opened in its card, with what it can hold. */
+async function openGoals(page: Page, stop: Stop) {
+  const goals = [
+    'Read 24 books',
+    'Save €3,000',
+    'Weigh 75 kg',
+    'Finish the language course with 8',
+    'See the northern lights',
+  ];
+  for (const name of goals) {
+    const one = page.locator('article.goal').filter({ has: page.getByRole('heading', { name, exact: true }) });
+    await one.locator('.goal-foot [aria-expanded="false"]').click();
+    await expect(one).toHaveClass(/is-open/);
+    if (name === 'Save €3,000') {
+      await one.getByRole('button', { name: 'Increase Save €3,000' }).click();
+      await one.locator('button.goal-note').click();
+      await expect(one.locator('.goal-will')).not.toBeEmpty();
+    }
+    await stop('the goal ' + name, `[id="${await one.getAttribute('id')}"]`);
+    await one.locator('.goal-foot [aria-expanded="true"]').click();
+    // What it held can be brought back: the message says so, and stays in the language it was said in.
+    if (name === 'Save €3,000') await page.locator('.noticebar').getByRole('button', { name: 'Close' }).click();
+  }
+}
+
 /** The Log's days to fill in, its menus and its calendar. */
 async function aroundTheRows(page: Page, stop: Stop) {
   await page.locator('#fill-head').click();
@@ -221,6 +246,7 @@ export async function walkViews(page: Page, stop: Stop) {
       await page.getByRole('button', { name: /^Abandoned/ }).click();
       await page.getByRole('button', { name: 'Search goals' }).click();
       await stop('the year goals', '#view-timeline');
+      await openGoals(page, stop);
     }
     if (view === 'settings') {
       for (const screen of SCREENS) {

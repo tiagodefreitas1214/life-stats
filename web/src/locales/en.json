@@ -1179,7 +1179,69 @@
     "noMatch": "No goal matches the search or the tags.",
     "emptyTitle": "Where do you want to get to?",
     "empty": "A book a month, a trip, a number. Whatever you decide, by the day you choose.",
-    "noActive": "You have no active goals right now."
+    "noActive": "You have no active goals right now.",
+    "add": "Add",
+    "write": "Write",
+    "result": "Result",
+    "didIt": "I did it!",
+    "ways": "Add or take away",
+    "wayAdd": "Add",
+    "wayTake": "Take away",
+    "pickDay": "When you did it",
+    "onDayPressed": "{{day}}, when you did it",
+    "note": "Note",
+    "noteOf": "Note for {{name}}",
+    "timelineSays": "This is how your Timeline will say it",
+    "writeNumber": "Write a number.",
+    "will": {
+      "have": "You will have {{n}}",
+      "left_one": "{{n}} to go",
+      "left_other": "{{n}} to go",
+      "meet": "With this you get to {{n}}",
+      "averageGoes": "The average will go from {{from}} to {{to}}",
+      "averageStays": "The average stays at {{n}}",
+      "averageIs": "The average will be {{n}}",
+      "starts": "With this you reach it.",
+      "stops": "It stops being reached."
+    },
+    "last": {
+      "noted": "Latest: {{name}}, {{day}}",
+      "plain": "Latest: {{day}}"
+    },
+    "goes": {
+      "noted": "{{name}}, {{day}}, goes",
+      "plain": "The one from {{day}} goes",
+      "notedMore": "{{name}}, {{day}}, and {{more}} more go",
+      "plainMore": "The one from {{day}} and {{more}} more go"
+    },
+    "smaller": {
+      "noted": "{{name}}, {{day}}, stays at {{n}}",
+      "plain": "The one from {{day}} stays at {{n}}"
+    },
+    "doneToday": "{{name}}, done today",
+    "doneOn": "{{name}}, done on {{day}}",
+    "toDoAgain": "{{name}}, still to do",
+    "undone": "Undone: {{said}}",
+    "undoLabel": "Undo what was written last in {{name}}",
+    "retryLabel": "Try again to save it in {{name}}",
+    "yourNote": "your note",
+    "yourWords": "what you wrote",
+    "cantRecover": "{{answer}} can’t go back in {{name}}: the goal changed since",
+    "event": {
+      "title": "It stops being reached",
+      "text": "{{name}} goes back under its number. Does its event stay on your Timeline?",
+      "keep": "Keep it",
+      "remove": "Take it off"
+    },
+    "items": {
+      "toGo_one": "{{count}} to go",
+      "toGo_other": "{{count}} to go",
+      "some_one": "{{count}} of these {{all}} to go",
+      "some_other": "{{count}} of these {{all}} to go",
+      "more_one": "{{count}} more, if you like",
+      "more_other": "{{count}} more, if you like",
+      "in": "What is left in {{name}}"
+    }
   },
   "tags": {
     "health": "Health",

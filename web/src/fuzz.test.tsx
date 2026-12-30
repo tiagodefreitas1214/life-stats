@@ -561,6 +561,37 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
     startTimeline({ view: 'timeline' });
   });
 
+  // A few of each kind: what a box says of any of them is in timeline/goals/boxSay.test.ts.
+  test('the box of a year goal, open, with its number stepped, its day and its note', async () => {
+    const next = goalRows('2026-01-01T08:00:00.000Z');
+    const goals = Array.from({ length: 240 }, () => ({ ...randomYearGoal(() => r.next(), next), tag: null }));
+    setRepository(memoryRepository(undefined, [], undefined, goals));
+    setYearGoals({ goals, deleted: [] });
+    startTimeline({ view: 'timeline', side: 'goals' });
+    fakeToday('2028-03-15');
+    render(<TimelineView open={true} />);
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {}); // jsdom has none
+    const opened: Record<string, number> = {};
+    let said = 0;
+    for (const { goal } of goals) {
+      const card = document.getElementById('goal-' + goal.id);
+      const opener = [...(card?.querySelectorAll<HTMLElement>('.goal-foot button') ?? [])].find(
+        (b) => !b.matches('.tap-add'),
+      );
+      if (!opener || opened[goal.kind]! > 5) continue;
+      opened[goal.kind] = (opened[goal.kind] ?? 0) + 1;
+      await act(async () => fireEvent.click(opener));
+      const box = card!.querySelector('.goal-box')!;
+      for (const button of box.querySelectorAll('.typed-row button, .quick button, .goal-note, .goal-ways button'))
+        await act(async () => fireEvent.click(button));
+      expect(box.isConnected, goal.name).toBe(true);
+      if (goal.kind !== 'once' && box.querySelector('.goal-will')!.textContent) said++;
+    }
+    expect(Object.keys(opened).sort()).toEqual(['average', 'once', 'sum', 'value']);
+    expect(said, 'boxes that say what will happen').toBeGreaterThan(10);
+    startTimeline({ view: 'timeline' });
+  });
+
   test('the creator’s preview of each metric (its card, its Stats line, its goal and how it will look), and Settings → Metrics', () => {
     for (const def of DEFS!.metrics) {
       render(

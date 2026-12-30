@@ -11,6 +11,7 @@ import { Empty } from '../../parts/surfaces';
 import type { YearGoal } from '../../repository/types';
 import { GoalCard } from './GoalCard';
 import { Abandoned, OutOfTime, Reached } from './GoalGroups';
+import { useSession, useSessionState } from './desk';
 import { activeSaid } from './say';
 import { lookOf } from './shown';
 
@@ -27,6 +28,8 @@ function Goals({ shown }: GoalsSideProps) {
   useLanguage();
   const phone = usePhone();
   const today = todayNow();
+  const { open, taps } = useSessionState();
+  const stays = useSession().staying();
   if (!yearGoals().length)
     return (
       <Empty icon="flag" title={t('yearGoals.emptyTitle')}>
@@ -35,8 +38,11 @@ function Goals({ shown }: GoalsSideProps) {
     );
   if (!shown.length) return <div className="empty">{t('yearGoals.noMatch')}</div>;
 
-  const { active, out_of_time, reached, abandoned } = goalsByGroup(shown, today);
-  const states = active.map((goal) => stateOf(goal, goalReading(goal), today));
+  const { active, out_of_time, reached, abandoned } = goalsByGroup(shown, today, stays);
+  // One that was just reached is still here, but it isn't one of the active ones any more.
+  const states = active
+    .filter((goal) => goalReading(goal).group === 'active')
+    .map((goal) => stateOf(goal, goalReading(goal), today));
   const groups = [
     out_of_time.length ? <OutOfTime key="out" goals={out_of_time} today={today} /> : null,
     reached.length ? <Reached key="reached" goals={reached} today={today} /> : null,
@@ -54,9 +60,17 @@ function Goals({ shown }: GoalsSideProps) {
           </div>
           <div className="goal-cards">
             {active.map((goal) => (
-              <CardBoundary key={goal.goal.id} name="goal">
-                <GoalCard goal={goal} today={today} {...lookOf(goal)} />
-              </CardBoundary>
+              <div key={goal.goal.id} className="goal-place">
+                <CardBoundary name="goal">
+                  <GoalCard
+                    goal={goal}
+                    today={today}
+                    open={open?.goal === goal.goal.id ? open : null}
+                    taps={taps[goal.goal.id] ?? 0}
+                    {...lookOf(goal)}
+                  />
+                </CardBoundary>
+              </div>
             ))}
           </div>
         </section>

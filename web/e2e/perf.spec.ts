@@ -314,3 +314,28 @@ test('a change on the Log, and its save', async ({ page }, testInfo) => {
   }
   await report(testInfo, 'Log', samples);
 });
+
+test('“+1” on a year goal, and its save', async ({ page }, testInfo) => {
+  await open(page, '#timeline&side=goals', 'article.goal');
+  const total = page.getByRole('button', { name: /: Visit 30 countries$/ }).first();
+  const samples: Record<string, Sample[]> = { 'Countries +1, with the save': [], 'Countries, its box': [] };
+  for (let i = 0; i < RUNS; i++) {
+    const before = Number(await total.textContent());
+    samples['Countries +1, with the save']!.push(
+      await timed(
+        page,
+        { css: 'button[aria-label="Add 1: Visit 30 countries"]' },
+        { css: `button[aria-label="${before + 1}, change it: Visit 30 countries"]` },
+        1500,
+      ),
+    );
+    await page.waitForTimeout(300);
+  }
+  for (let i = 0; i < RUNS; i++) {
+    const box = { css: '.goal-box input' };
+    samples['Countries, its box']!.push(await timed(page, { css: 'button[aria-label$=": Visit 30 countries"]' }, box));
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.goal-box')).toHaveCount(0);
+  }
+  await report(testInfo, 'Goals', samples);
+});

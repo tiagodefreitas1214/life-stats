@@ -23,12 +23,14 @@ interface NumberInputProps {
 }
 
 /**
- * A number to type. While it has the focus it keeps what was typed ("7,5", "3h45"); leaving it shows the value as it would
- * be stored ("7.5", "3 h 45").
+ * A number to type. While it has the focus it keeps what was typed ("7,5", "3h45"); leaving it, or changing the number by
+ * another way, shows the value as it would be stored ("7.5", "3 h 45").
  */
 export function NumberInput(p: NumberInputProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const { hint = null, nothing = '' } = p;
+  // A button that changed it may not take the focus (Safari's never do).
+  const isTyped = typed !== null && p.read(typed) === p.value;
   return (
     <input
       className={hint === null && nothing ? 'is-open-ended' : undefined}
@@ -39,7 +41,7 @@ export function NumberInput(p: NumberInputProps) {
       aria-label={p.label}
       aria-describedby={p.describedBy}
       data-user-text
-      value={typed ?? (p.value === null ? '' : p.write(p.value))}
+      value={isTyped ? typed : p.value === null ? '' : p.write(p.value)}
       onFocus={(e) => e.currentTarget.select()}
       onChange={(e) => {
         const raw = e.currentTarget.value;

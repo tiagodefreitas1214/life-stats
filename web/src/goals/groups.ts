@@ -46,15 +46,20 @@ const byMade = (a: YearGoalDef, b: YearGoalDef) => {
 
 /**
  * The goals of each group in their order: active, the nearest last day first and those without one after them; the rest,
- * the latest day first.
+ * the latest day first. One that was just reached can stay where it was, among the active ones: `stays` has their ids.
  */
-export function goalsByGroup<G extends YearGoalDef>(defs: readonly G[], today: Day): Record<Group, G[]> {
+export function goalsByGroup<G extends YearGoalDef>(
+  defs: readonly G[],
+  today: Day,
+  stays: ReadonlySet<string> = new Set(),
+): Record<Group, G[]> {
   const out: Record<Group, G[]> = { active: [], out_of_time: [], reached: [], abandoned: [] };
   const day = new Map<YearGoalDef, Day>();
   for (const def of defs) {
     const at = standingOf(def, today);
-    out[at.group].push(def);
-    day.set(def, at.day ?? def.goal.last_day ?? '9999-99-99');
+    const stay = at.group === 'reached' && stays.has(def.goal.id);
+    out[stay ? 'active' : at.group].push(def);
+    day.set(def, (stay ? null : at.day) ?? def.goal.last_day ?? '9999-99-99');
   }
   const compare = (a: YearGoalDef, b: YearGoalDef) => {
     const [x, y] = [day.get(a)!, day.get(b)!];

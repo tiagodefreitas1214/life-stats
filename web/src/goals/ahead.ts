@@ -15,9 +15,13 @@ export function leftOf(def: YearGoalDef): number | null {
   if (goal.kind === 'sum') return fromUnits(def, Math.max(0, toUnits(def, goal.target) - sumUnits(def)));
   if (goal.kind !== 'value') return null;
   const now = valueOf(def)?.amount ?? goal.start_value;
-  if (now === null) return null;
-  const units = toUnits(def, goal.target) - toUnits(def, now);
-  return fromUnits(def, Math.max(0, goal.direction === 'down' ? -units : units));
+  return now === null ? null : leftFrom(def, now);
+}
+
+/** What is left for a value from `now` to its number, never below 0. */
+export function leftFrom(def: YearGoalDef, now: number): number {
+  const units = toUnits(def, def.goal.target ?? 0) - toUnits(def, now);
+  return fromUnits(def, Math.max(0, def.goal.direction === 'down' ? -units : units));
 }
 
 /** What is left, spread over the parts that are left. */

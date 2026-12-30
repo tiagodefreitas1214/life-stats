@@ -213,7 +213,7 @@ test('two quick presses ask once, and the first answer decides', async () => {
   const moves = [goDay('2026-12-07'), goDay('2026-12-06')];
   await vi.advanceTimersByTimeAsync(0);
   expect(getQuestion()?.title).toBe('Discard what isn’t saved?');
-  answer(true);
+  answer('yes');
   expect(await Promise.all(moves)).toEqual([true, false]);
   expect(getQuestion()).toBeNull();
   expect(getDayState()).toMatchObject({ day: '2026-12-07', writes: [] });
@@ -233,7 +233,7 @@ test('a move that was waiting to save when a question opened leaves the day as i
   finish(logged('2026-12-07', { sleep: 7, gym: 1 }));
   expect(await move).toBe(false);
   expect(getDayState().day).toBe('2026-12-07');
-  answer(true);
+  answer('yes');
   await gone;
   // The day asked about, and no other.
   expect(getDayState()).toMatchObject({ day: '2026-12-07', status: { kind: 'deleted' } });

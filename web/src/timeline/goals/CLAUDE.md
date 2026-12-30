@@ -6,7 +6,7 @@ in `web/src/repository/yearGoals.ts`. Here is only what the user sees and presse
 **How it looks and behaves:** `docs/specs/design/goals.md`, which wins over its pictures, with `docs/specs/design.md`.
 
 - **The page works nothing out.** A number or a state that is missing goes in `web/src/goals/`, pure and with its test.
-- **Every sentence of a goal is in `say.ts`**, from those numbers, so a card, the goal, open, and the Log say the same. No sentence
+- **Every sentence of a goal is in `say.ts`**, and what is said of something written in one in `boxSay.ts`, from those numbers, so a card, the goal, open, and the Log say the same. No sentence
   depends on what the user wrote ("1 a month", never "one book a month"), the unit goes after the number, and no goal is ever called
   failed.
 - **In Spanish a goal has its own words** ("Lograda", "Va bien", "Atrasada"), which aren't the metrics'. They are all in `yearGoals.*`.
@@ -15,3 +15,19 @@ in `web/src/repository/yearGoals.ts`. Here is only what the user sees and presse
   looks change (`memo`, with `lookOf` of `shown.ts` in plain texts), and one out of view takes no time (`content-visibility`). With 200
   goals the side opens as fast as the Log: `npm run perf` measures it.
 - `GoalCard.tsx` is an active goal, `GoalDrawing.tsx` what it draws, and `GoalGroups.tsx` the other three groups.
+
+## Writing in a goal
+
+- **What is pressed goes through a session** (`session.ts`, as `log/session.ts` does it): the writes one at a time, in the order they were
+  pressed, and the one box that is open, which stores nothing until "Done". It has no DOM and no store: a `Desk` says where it writes. The
+  page's is in `desk.ts`, and `useSession()` gives the one around, so the creator can put a real card on one that stores nothing.
+- **What a write will do is asked of `yearGoalEffect`** before it is saved, also whether the event of the goal has to be asked about.
+  Every write gives back what undoes it (`carryOut`); a new step goes there.
+- **A goal reached from its card stays a card** (`staying`) until `leave()`, when the user goes to the other side or to another section, or until
+  another day. Meanwhile it isn't in "Reached" nor in the heading's count.
+- **What each goal is written with, and what its box starts from,** is `goals/box.ts`; its number as it is typed, `amounts.ts`.
+- **The cards of a line share their two rows** (subgrid, in `styles/goals.css`): the face and the box. So a card that opens leaves the ones beside
+  it as high as they were. `content-visibility` would turn that off, so the open one hasn't got it, and the rows are taken by `.goal-place`,
+  round each card.
+- **An open card's focus, keys and press outside** are `useOpenBox.ts`.
+- **The second press of a double one never ticks the next item**, which has just taken its place (`GoalItems.tsx`).

@@ -461,7 +461,10 @@ export function setYearGoals(all: YearGoals) {
   rowsChanged();
 }
 
-/** One goal as just made, changed or restored. What stands around it moves only when it changes of group. */
+/**
+ * One goal as just made, changed or restored. What stands around it moves only when it changes of group, and a checklist
+ * shows other items.
+ */
 export function putYearGoal(goal: YearGoal) {
   const { goals, deleted } = YEAR_GOALS;
   const { id } = goal.goal;
@@ -470,7 +473,8 @@ export function putYearGoal(goal: YearGoal) {
     goals: was ? goals.map((g) => (g === was ? goal : g)) : [...goals, goal].sort(byMade),
     deleted: deleted.filter((d) => d.goal.goal.id !== id),
   };
-  const moves = !was || standingOf(was, today()).group !== standingOf(goal, today()).group;
+  const moves =
+    !was || goal.goal.kind === 'checklist' || standingOf(was, today()).group !== standingOf(goal, today()).group;
   if (moves) rowsChanged();
   else changed();
 }

@@ -3,6 +3,7 @@
 // No DOM.
 import { sameMeasurement, versionOn, type MetricDef } from '../metrics/defs';
 import type { Reading } from '../metrics/reading';
+import { mostUsed, type Written } from '../metrics/usual';
 import type { Day } from '../model/types';
 import { addDays } from '../util';
 
@@ -14,18 +15,11 @@ export function quickValues(def: MetricDef, readings: readonly Reading[], day: D
   const ref = versionOn(def, day);
   if (!ref) return [];
   const from = addDays(now, 1 - QUICK.days);
-  const times = new Map<number, { count: number; last: Day }>();
+  const written: Written[] = [];
   for (let i = readings.length - 1; i >= 0 && readings[i]!.day >= from; i--) {
     const r = readings[i]!;
     if (r.kind !== 'logged' || r.value === null || !r.version || !sameMeasurement(r.version, ref)) continue;
-    const seen = times.get(r.value);
-    if (seen) seen.count++;
-    else times.set(r.value, { count: 1, last: r.day });
+    written.push({ n: r.value, at: r.day });
   }
-  if (times.size < QUICK.different) return [];
-  return [...times]
-    .sort(([, a], [, b]) => b.count - a.count || (a.last < b.last ? 1 : -1))
-    .slice(0, QUICK.count)
-    .map(([value]) => value)
-    .sort((a, b) => a - b);
+  return mostUsed(written, QUICK);
 }

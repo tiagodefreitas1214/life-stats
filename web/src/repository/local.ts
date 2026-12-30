@@ -132,6 +132,20 @@ export interface LocalOptions {
   originIfNew?: Origin;
 }
 
+/** The steps that write in a goal, and need nothing of the others. */
+const WRITES_IN: ReadonlySet<YearGoalStep['do']> = new Set([
+  'addEntry',
+  'editEntry',
+  'deleteEntry',
+  'restoreEntry',
+  'setTotal',
+  'undoTotal',
+  'tick',
+  'untick',
+  'finish',
+  'unfinish',
+]);
+
 export class LocalRepository implements Repository {
   private last = 0;
 
@@ -398,14 +412,20 @@ export class LocalRepository implements Repository {
 
   // ------------------------------------------------------------------ events and tags
 
-  /** Every row of a table, deleted ones too. */
-  private async all<K extends TableName>(table: K): Promise<Rows[K][]> {
-    return (await this.db.query(`SELECT * FROM ${table}`)) as unknown as Rows[K][];
+  /** Every row of a table, deleted ones too; or, with an `id`, only those `where` finds for it. */
+  private async all<K extends TableName>(table: K, where?: string, id?: string): Promise<Rows[K][]> {
+    const some = where && id !== undefined;
+    const rows = await this.db.query(`SELECT * FROM ${table}${some ? ' WHERE ' + where : ''}`, some ? [id] : []);
+    return rows as unknown as Rows[K][];
   }
 
-  /** What an event's or a tag's plan reads: every event, tag and link. */
-  private async timeline(): Promise<EventWorld> {
-    const [events, tags, links] = await Promise.all([this.all('events'), this.all('tags'), this.all('event_tags')]);
+  /** What an event's or a tag's plan reads: every event, tag and link; or, of a year goal's, only its own event. */
+  private async timeline(goal?: string): Promise<EventWorld> {
+    const [events, tags, links] = await Promise.all([
+      this.all('events', 'goal_id = ?', goal),
+      this.all('tags'),
+      this.all('event_tags', 'event_id IN (SELECT id FROM events WHERE goal_id = ?)', goal),
+    ]);
     return { events, tags, links };
   }
 
@@ -467,14 +487,14 @@ export class LocalRepository implements Repository {
 
   // ------------------------------------------------------------------ year goals
 
-  /** What a goal's plan reads: every goal with all that is written in it, and the Timeline. */
-  private async goalWorld(): Promise<YearGoalWorld> {
+  /** What a goal's plan reads: every goal with all that is written in it, and the Timeline; or `only` what is one goal's. */
+  private async goalWorld(only?: string): Promise<YearGoalWorld> {
     const [timeline, goals, entries, items, changes, requests, today] = await Promise.all([
-      this.timeline(),
-      this.all('year_goals'),
-      this.all('goal_entries'),
-      this.all('goal_items'),
-      this.all('goal_changes'),
+      this.timeline(only),
+      this.all('year_goals', 'id = ?', only),
+      this.all('goal_entries', 'goal_id = ?', only),
+      this.all('goal_items', 'goal_id = ?', only),
+      this.all('goal_changes', 'goal_id = ?', only),
       this.requests(),
       this.today(),
     ]);
@@ -498,21 +518,33 @@ export class LocalRepository implements Repository {
   }
 
   async getYearGoalHistory(id: string) {
-    const w = await this.goalWorld();
+    const w = await this.goalWorld(id);
     goalIn(w, id);
     return yearGoalHistoryOf(w.changes, id);
   }
 
+  /**
+   * What a step reads. Writing in a goal needs that goal alone, so it takes as long with one as with hundreds; what changes the
+   * goal itself reads them all.
+   */
+  private async worldOf(step: YearGoalStep, goalId?: string): Promise<YearGoalWorld> {
+    if (!WRITES_IN.has(step.do)) return this.goalWorld();
+    if (goalId !== undefined) return this.goalWorld(goalId);
+    const [table, id] = 'item' in step ? ['goal_items', step.item] : ['goal_entries', 'id' in step ? step.id : ''];
+    const [row] = await this.db.query<{ goal_id: string }>(`SELECT goal_id FROM ${table} WHERE id = ?`, [id]);
+    return this.goalWorld(row?.goal_id ?? '');
+  }
+
   /** A step of a goal, in one transaction: `goalId`, or the one its entry or item belongs to. */
   private async goalStep(step: YearGoalStep, goalId?: string, event?: EventChoice) {
-    const w = await this.goalWorld();
+    const w = await this.worldOf(step, goalId);
     const { writes, next } = planStep(goalId ?? goalOf(w, step), step, w, event);
     await this.write(writes);
     return this.yearGoal(next.goal.id);
   }
 
   async addGoalEntry(goalId: string, entry: GoalEntryDraft, event?: EventChoice) {
-    const { writes, next } = planStep(goalId, { do: 'addEntry', entry }, await this.goalWorld(), event);
+    const { writes, next } = planStep(goalId, { do: 'addEntry', entry }, await this.goalWorld(goalId), event);
     await this.write(writes);
     return { goal: await this.yearGoal(goalId), entry: next.entries.at(-1)!.id };
   }
@@ -530,7 +562,7 @@ export class LocalRepository implements Repository {
   }
 
   async setGoalTotal(goalId: string, total: GoalTotal, event?: EventChoice) {
-    const w = await this.goalWorld();
+    const w = await this.goalWorld(goalId);
     const { writes, next } = planStep(goalId, { do: 'setTotal', total }, w, event);
     await this.write(writes);
     return { goal: await this.yearGoal(goalId), undo: totalUndo(goalIn(w, goalId), next) };
@@ -580,12 +612,12 @@ export class LocalRepository implements Repository {
   }
 
   async seeYearGoal(goalId: string) {
-    await this.write(planSee(goalId, await this.goalWorld()).writes);
+    await this.write(planSee(goalId, await this.goalWorld(goalId)).writes);
     return this.yearGoal(goalId);
   }
 
   async yearGoalEffect(goalId: string, step: YearGoalStep) {
-    return effectOfStep(goalId, step, await this.goalWorld());
+    return effectOfStep(goalId, step, await this.worldOf(step, goalId));
   }
 
   async settleYearGoals() {
@@ -602,7 +634,7 @@ export class LocalRepository implements Repository {
   }
 
   private async yearGoal(id: string): Promise<YearGoal> {
-    return yearGoalOf(await this.goalWorld(), id);
+    return yearGoalOf(await this.goalWorld(id), id);
   }
 
   // ------------------------------------------------------------------ skipped values

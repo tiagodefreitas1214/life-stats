@@ -1,8 +1,8 @@
 // What a goal's card draws of how far it is (docs/specs/design/goals.md, "A card"): pieces, a bar, a bar with a point, or a
 // line of dots, all as shares of the drawing from 0 to 1. And how its numbers are said without a rounding telling a lie.
 import type { YearGoalRow } from '../model/types';
-import type { YearGoalDef } from './defs';
-import { averageMeets, averageOf, entriesOf } from './done';
+import { meets, type YearGoalDef } from './defs';
+import { averageOf, entriesOf } from './done';
 import { CARD } from './numbers';
 import { progressOf } from './progress';
 import type { GoalReading } from './reading';
@@ -70,18 +70,22 @@ export interface AverageShown {
   digits: number;
 }
 
-/**
- * The average of a goal's results, rounded; but one that doesn't meet the number is never written as if it did: 7.996 is
- * 7.99 for an 8, and 5.004 is 5.01 where less is better. Null with no result.
- */
+/** The average of a goal's results as it is written; null with no result. */
 export function averageShown(def: YearGoalDef): AverageShown | null {
   const average = averageOf(def);
-  const { target, direction, decimals } = def.goal;
-  if (average === null) return null;
+  return average === null ? null : averageRounded(def.goal, average);
+}
+
+/**
+ * An average of a goal's, rounded; but one that doesn't meet the number is never written as if it did: 7.996 is 7.99 for an
+ * 8, and 5.004 is 5.01 where less is better.
+ */
+export function averageRounded(goal: YearGoalRow, average: number): AverageShown {
+  const { target, direction, decimals } = goal;
   const digits = Math.max(2, decimals ?? 0);
   const k = 10 ** digits;
   let n = Math.round(average * k) / k;
-  if (target !== null && !averageMeets(def)) {
+  if (target !== null && !meets(goal, average)) {
     if (direction === 'down' ? n <= target : n >= target)
       n = Math.round(target * k + (direction === 'down' ? 1 : -1)) / k;
   }

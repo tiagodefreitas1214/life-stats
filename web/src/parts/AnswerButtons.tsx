@@ -5,12 +5,14 @@ import type { ComponentProps } from 'react';
 import { Steady } from '../components/Steady';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
+import type { UiIconName } from '../icons/interface';
 
 interface OpenButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
   /** Its whole name, for a screen reader: the user's words are in it. */
   label: string;
-  /** What it asks for, with a plus, while there is no answer. */
+  /** What it asks for, with a plus or another sign, while there is no answer. */
   ask: string;
+  sign?: UiIconName;
   /** The answer in words, with a pen. */
   answer?: string | null;
   /** What shows with no answer, in quiet text. */
@@ -20,7 +22,7 @@ interface OpenButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
 }
 
 export function OpenButton(props: OpenButtonProps) {
-  const { label, ask, answer = null, shows = null, open = false, className, ...rest } = props;
+  const { label, ask, sign = 'plus', answer = null, shows = null, open = false, className, ...rest } = props;
   const words = open ? null : (answer ?? shows);
   const quiet = answer === null && !!shows && !open;
   return (
@@ -32,7 +34,7 @@ export function OpenButton(props: OpenButtonProps) {
       data-user-text
       {...rest}
     >
-      {words === null && !open ? <UiIcon name="plus" className="plus" /> : null}
+      {words === null && !open ? <UiIcon name={sign} className="plus" /> : null}
       <span>{open ? t('row.close') : (words ?? ask)}</span>
       {open ? <UiIcon name="chevron-down" className="shut" /> : null}
       {answer !== null && !open ? <UiIcon name="square-pen" className="pen" /> : null}

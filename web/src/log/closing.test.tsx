@@ -115,7 +115,7 @@ test('one of the app’s own questions over the page leaves the row and its chan
   ]) {
     act(() => void ask({ title: 'Delete this event?', text: 'It goes.', action: 'Delete' }));
     await settle(way);
-    act(() => answer(false));
+    act(() => answer(null));
     expect(isOpen('Sleep')).toBe(true);
     expect(box('Sleep').value).toBe('6.25');
     expect(message()).toBeNull();
