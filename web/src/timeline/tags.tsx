@@ -5,7 +5,7 @@ import { DEFS } from '../data';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { colorVar, isColor } from '../colors';
-import { BUILT_IN_TAGS, builtInColor, builtInNames, MILESTONE, TAG_GROUPS } from '../model/tags';
+import { BUILT_IN_TAGS, builtInColor, builtInNames, MILESTONE, OFFERED_TAGS, TAG_GROUPS } from '../model/tags';
 import type { TagRow } from '../model/types';
 import { Chip } from '../parts/choices';
 import { searchable } from '../text';
@@ -17,6 +17,9 @@ export const ownTag = (key: string) => ownTags().find((x) => x.id === key);
 
 /** Every tag there is, in the order events have them: the built-in ones, then the user's own. */
 const allTags = (): string[] => [...BUILT_IN_TAGS, ...ownTags().map((x) => x.id)];
+
+/** How many there are to choose from: Milestone isn't offered any more. */
+export const countTags = (): number => OFFERED_TAGS.length + ownTags().length;
 
 /** Those of `keys` that are there, once each and in order: the tags that something has are the only ones worth a filter. */
 export function tagsUsed(keys: readonly string[]): string[] {

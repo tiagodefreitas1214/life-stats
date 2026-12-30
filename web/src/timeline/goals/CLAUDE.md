@@ -41,3 +41,14 @@ in `web/src/repository/yearGoals.ts`. Here is only what the user sees and presse
   the goal's own id for "I did it"), and then it has "Delete".
 - **What is written in a goal is changed only in its sheet.** So "Recover" of one of them opens the goal, on its second page if it is there.
 - **The two parts of a list are the ones there were as it opened** (`GoalList.tsx`): what is pressed never moves.
+
+## Making one
+
+- **`make/form.ts` is what was typed, as it was typed,** and `madeOf` the goal it says, on the planner the Repository saves with: what may be
+  saved is never decided here, only what can't be read and what nobody has chosen. A new problem needs its field, its step (`stepOf`) and
+  its place on screen (`ORDER`).
+- **An idea** (`make/ideas.ts`) has its kind, its icon and its tag, and never a number or a unit.
+- **The card to try is the real one, on a real session** (`make/trial.ts`): each press runs the Repository's own plan on made-up progress
+  (`goals/sample.ts`), and nothing is stored, said or asked. A new write of the session is added there too.
+- The frame, its steps and their problems are the metric creator's (`editor/CreatorFrame.tsx`, `editor/steps.ts`), and every tag is a page
+  of the same dialog.

@@ -19,7 +19,7 @@ export const CARD = {
 export const BOX = {
   /** The usual amounts of a sum on offer, once this many different ones were written. */
   usual: { count: 4, different: 3 },
-  /** What − and + move a value or an average by, in a goal with decimals; any other number moves by 1. */
+  /** What − and + move a value or an average by, once a number in use has decimals; any other number moves by 1. */
   step: 0.1,
 };
 

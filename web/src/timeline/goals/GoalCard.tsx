@@ -9,6 +9,7 @@ import { isIcon } from '../../icons/icons';
 import { UiIcon } from '../../icons/UiIcon';
 import type { Day } from '../../model/types';
 import type { YearGoal } from '../../repository/types';
+import { scrollToView } from '../../util';
 import { GoalAnswer } from './GoalAnswer';
 import { GoalBox } from './GoalBox';
 import { GoalDrawing } from './GoalDrawing';
@@ -70,6 +71,17 @@ export function GoalName({ id, name, onOpen }: { id: string; name: string; onOpe
   );
 }
 
+const cardId = (id: string) => 'goal-' + id;
+/** Brings a goal's card into view, with the focus on it: once it is drawn. */
+export function showGoalCard(id: string) {
+  requestAnimationFrame(() => {
+    const card = document.getElementById(cardId(id));
+    if (!card) return;
+    card.focus({ preventScroll: true });
+    scrollToView(card, 'center');
+  });
+}
+
 type GoalCardProps = {
   goal: YearGoal;
   today: Day;
@@ -95,7 +107,7 @@ export const GoalCard = memo(function GoalCard({ goal, today, open, taps, onOpen
     <article
       ref={root}
       className={'goal surface' + (open ? ' is-open' : '')}
-      id={'goal-' + id}
+      id={cardId(id)}
       data-moves={'goal-' + id}
       tabIndex={-1}
       onKeyDown={keys}

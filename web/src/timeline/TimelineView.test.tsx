@@ -19,7 +19,7 @@ import { answering } from '../testing/questions';
 import { yearGoal } from '../testing/yearGoals';
 import { yearGoalDraftOf } from '../repository/yearGoals';
 import { TimelineView } from './TimelineView';
-import { eventUnsaved } from './unsaved';
+import { timelineUnsaved } from './unsaved';
 
 const DEFS: TestDefs = {
   start: '2026-01-01',
@@ -289,14 +289,14 @@ test('with something typed every way out asks first; with nothing changed none d
   render(<TimelineView open />);
   choose('Flu', 'Edit');
   fireEvent.change(box('What happened'), { target: { value: 'Flu ' } });
-  expect(eventUnsaved()).toBe(false); // a space at the end isn't saved, so it isn't lost
+  expect(timelineUnsaved()).toBe(false); // a space at the end isn't saved, so it isn't lost
   press('Close');
   await waitFor(() => expect(form()).toBeNull());
   expect(ask).not.toHaveBeenCalled();
 
   press('New event');
   fireEvent.change(box('How it affected you'), { target: { value: 'Draft words' } });
-  expect(eventUnsaved()).toBe(true);
+  expect(timelineUnsaved()).toBe(true);
   const ways = [() => press('Close'), () => fireEvent(form()!, new Event('cancel', { cancelable: true }))];
   for (const [i, way] of ways.entries()) {
     way();
@@ -307,7 +307,7 @@ test('with something typed every way out asks first; with nothing changed none d
   ask.mockReturnValue(true);
   press('Close');
   await waitFor(() => expect(form()).toBeNull());
-  await waitFor(() => expect(eventUnsaved()).toBe(false)); // cleared just after the form is gone
+  await waitFor(() => expect(timelineUnsaved()).toBe(false)); // cleared just after the form is gone
   expect(await repo.listEvents()).toHaveLength(3);
 });
 

@@ -57,7 +57,7 @@ import { Panel } from './shell/Panel';
 import { panelId, Tabs } from './shell/Tabs';
 import { TimelineView } from './timeline/TimelineView';
 import { pageGoals } from './timeline/goals/desk';
-import { eventUnsaved } from './timeline/unsaved';
+import { timelineUnsaved } from './timeline/unsaved';
 import { VIEWS, isView, type View } from './shell/views';
 import { startStatsPlace, statsHashParts } from './stats/place';
 import { goalHashParts, startGoal } from './timeline/goals/open';
@@ -242,7 +242,7 @@ function keepUnsavedWork(openView: () => View) {
   });
   window.addEventListener('beforeunload', (e) => {
     if (isDirty()) void flushSave();
-    if (isDirty() || isSaving() || isRowChanged() || editorUnsaved() || eventUnsaved() || pageGoals.isUnsaved()) {
+    if (isDirty() || isSaving() || isRowChanged() || editorUnsaved() || timelineUnsaved() || pageGoals.isUnsaved()) {
       e.preventDefault();
       e.returnValue = ''; // what older browsers look for
     }

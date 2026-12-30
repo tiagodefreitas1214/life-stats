@@ -162,7 +162,16 @@ export const LIKELY_ICONS = 8;
  * a longer one also by how it starts: "reading" finds "read".
  */
 export function likelyIcons(metric: string, chosen: string | null): IconName[] {
-  const typed = searchable(metric)
+  const first = isIcon(chosen) ? [chosen] : [];
+  return [...new Set([...first, ...iconsOf(metric), ...ICONS])].slice(0, LIKELY_ICONS);
+}
+
+/** The icon that fits a name best; null when none does. */
+export const fittingIcon = (name: string): IconName | null => iconsOf(name)[0] ?? null;
+
+/** The icons that the words of a name find: first those called so, then those that have the word. */
+function iconsOf(name: string): IconName[] {
+  const typed = searchable(name)
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
   const all = words();
@@ -173,8 +182,7 @@ export function likelyIcons(metric: string, chosen: string | null): IconName[] {
       w.length < 4 ? said.includes(w) : single.some((s) => s.startsWith(w) || w.startsWith(s)),
     );
   };
-  const first = isIcon(chosen) ? [chosen] : [];
-  const named = ICONS.filter((name) => says(iconLabel(name, 'en') + ', ' + iconLabel(name, 'es')));
-  const found = ICONS.filter((name) => says(all.get(name)!));
-  return [...new Set([...first, ...named, ...found, ...ICONS])].slice(0, LIKELY_ICONS);
+  const named = ICONS.filter((icon) => says(iconLabel(icon, 'en') + ', ' + iconLabel(icon, 'es')));
+  const found = ICONS.filter((icon) => says(all.get(icon)!));
+  return [...named, ...found];
 }

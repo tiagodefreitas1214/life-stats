@@ -7,6 +7,7 @@ import { goalReading, today as todayNow, yearGoals } from '../../data';
 import { goalsByGroup } from '../../goals/groups';
 import { stateOf } from '../../goals/state';
 import { t, useLanguage } from '../../i18n';
+import { Button } from '../../parts/Button';
 import { Empty } from '../../parts/surfaces';
 import type { YearGoal } from '../../repository/types';
 import { GoalCard } from './GoalCard';
@@ -19,13 +20,15 @@ import { lookOf } from './shown';
 interface GoalsSideProps {
   /** The goals that the search and the tags let through. */
   shown: readonly YearGoal[];
+  /** Opens the creator. */
+  onNew: () => void;
   /** Something else is on screen: it stays as it was drawn. */
   skip: boolean;
 }
 
 export const GoalsSide = memo(Goals, (_, { skip }) => skip);
 
-function Goals({ shown }: GoalsSideProps) {
+function Goals({ shown, onNew }: GoalsSideProps) {
   useLanguage();
   const phone = usePhone();
   const today = todayNow();
@@ -34,7 +37,15 @@ function Goals({ shown }: GoalsSideProps) {
   const inSheet = useOpened()?.id;
   if (!yearGoals().length)
     return (
-      <Empty icon="flag" title={t('yearGoals.emptyTitle')}>
+      <Empty
+        icon="flag"
+        title={t('yearGoals.emptyTitle')}
+        actions={
+          <Button kind="main" icon="plus" onClick={onNew}>
+            {t('goalMaker.newFirst')}
+          </Button>
+        }
+      >
         {t('yearGoals.empty')}
       </Empty>
     );
@@ -78,7 +89,16 @@ function Goals({ shown }: GoalsSideProps) {
           </div>
         </section>
       ) : shown.length === yearGoals().length ? (
-        <Empty icon="flag">{t('yearGoals.noActive')}</Empty>
+        <Empty
+          icon="flag"
+          actions={
+            <Button kind="main" icon="plus" onClick={onNew}>
+              {t('goalMaker.new')}
+            </Button>
+          }
+        >
+          {t('yearGoals.noActive')}
+        </Empty>
       ) : null}
       {groups.some(Boolean) ? <div className={'goal-groups' + (split ? ' is-split' : '')}>{groups}</div> : null}
     </>

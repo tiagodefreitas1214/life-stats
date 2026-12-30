@@ -252,6 +252,41 @@ async function tagsOf(page: Page, stop: Stop) {
   await expect(sheet.getByRole('searchbox')).toHaveCount(0);
 }
 
+/** Making a year goal: its four steps, every tag, three ways of measuring with all they can ask, and the card to try. */
+async function goalMade(page: Page, seen: (what: string) => Promise<void>) {
+  const d = page.getByRole('dialog');
+  const next = () => d.getByRole('button', { name: 'Next', exact: true }).click();
+  await openView(page, 'timeline&side=goals');
+  await page.getByRole('button', { name: 'New goal' }).click();
+  await d.getByRole('textbox', { name: 'What do you want to achieve?' }).fill('Swim 200 lengths');
+  await seen('making a goal, its name');
+  await d.getByRole('button', { name: /^See all/ }).click();
+  await seen('making a goal, every tag');
+  await d.getByRole('button', { name: 'Entertainment' }).click();
+  await next();
+  await d.getByRole('radio', { name: /^A list/ }).check();
+  await d.getByRole('textbox', { name: 'Item 1' }).fill('Breaststroke');
+  await d.getByRole('radio', { name: 'Only some' }).check();
+  await seen('making a goal, a list');
+  await d.getByRole('radio', { name: /^Reach a value/ }).check();
+  await d.getByRole('radio', { name: /^Reach it once/ }).check();
+  await seen('making a goal, a value');
+  await d.getByRole('radio', { name: /^Add up to a number/ }).check();
+  await d.getByRole('textbox', { name: 'Number' }).fill('200');
+  await d.getByRole('button', { name: 'Decimals and time' }).click();
+  await seen('making a goal, a sum');
+  await next();
+  await d.getByRole('button', { name: 'In 6 months' }).click();
+  await d.getByRole('button', { name: 'Change the first day' }).click();
+  await d.getByRole('radio', { name: /^Quarters/ }).check();
+  await seen('making a goal, its days');
+  await next();
+  await d.getByRole('button', { name: 'Add: Swim 200 lengths' }).click();
+  await expect(d.locator('.goal-box')).toBeVisible();
+  await seen('making a goal, its card to try');
+  await d.locator('.goal-foot [aria-expanded="true"]').click();
+}
+
 /** The Log's days to fill in, its menus and its calendar. */
 async function aroundTheRows(page: Page, stop: Stop) {
   await page.locator('#fill-head').click();
@@ -420,6 +455,9 @@ export async function walkDialogs(page: Page, stop: Stop) {
   await page.getByRole('button', { name: 'Change name and colour' }).click();
   await seen('the name and colour of a category');
   await close();
+
+  await goalMade(page, seen);
+  await close(true);
 
   // An event's form: a panel beside the events on a laptop, a sheet on anything narrower. And its menu.
   await openView(page, 'timeline');

@@ -20,7 +20,7 @@ import { answering } from '../testing/questions';
 import { yearGoal } from '../testing/yearGoals';
 import { useTagPages } from './TagPages';
 import { TimelineView } from './TimelineView';
-import { eventUnsaved } from './unsaved';
+import { timelineUnsaved } from './unsaved';
 
 const GARDEN = tagId('garden');
 const TAGS: TestDefs = {
@@ -205,7 +205,7 @@ test('only the user’s own have a “⋯”; their name and colour are changed 
   expect(within(sheet()).getByRole('heading', { level: 2 }).textContent).toBe('Name and colour');
   const ask = answering().mockReturnValue(false);
   fireEvent.change(within(sheet()).getByRole('textbox', { name: 'Name' }), { target: { value: 'Allotment' } });
-  expect(eventUnsaved()).toBe(true);
+  expect(timelineUnsaved()).toBe(true);
   press('Back');
   await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
   expect(within(sheet()).getByRole('textbox', { name: 'Name' })).toBeTruthy(); // still there
@@ -213,7 +213,7 @@ test('only the user’s own have a “⋯”; their name and colour are changed 
   press('Save');
   await waitFor(() => expect(inGroup('Yours')).toEqual(['Allotment', 'Doctor visits']));
   await waitFor(() => expect(document.activeElement).toBe(button('Allotment')));
-  expect(eventUnsaved()).toBe(false);
+  expect(timelineUnsaved()).toBe(false);
   // Its events and its goal say it at once.
   const dots = [...document.querySelectorAll<HTMLElement>('.event .tag-dot')].map((d) => [
     d.parentElement!.textContent,

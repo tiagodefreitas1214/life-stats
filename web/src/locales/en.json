@@ -1264,7 +1264,167 @@
     "rowOf": "{{day}}, {{n}}, change it",
     "rowNoted": "{{day}}, {{note}}, {{n}}, change it",
     "everything": "See all · {{count}}",
-    "whatIsDone": "See what’s done · {{count}}"
+    "whatIsDone": "See what’s done · {{count}}",
+    "inTime": "{{n}} in {{time}}"
+  },
+  "goalMaker": {
+    "new": "New goal",
+    "newFirst": "Make my first goal",
+    "step": {
+      "1": "Name",
+      "2": "Measure",
+      "3": "Date",
+      "4": "Save"
+    },
+    "title": {
+      "1": "What do you want to achieve?",
+      "2": "How will you know you got there?",
+      "3": "When does it end?",
+      "4": "This is how it will look"
+    },
+    "nameHolder": "Something you want to do",
+    "tag": "Tag",
+    "allTags": "See all {{count}}",
+    "ideas": "Or start with an idea",
+    "idea": {
+      "save": "Save up",
+      "race": "Run a race",
+      "places": "Visit places",
+      "weight": "Reach a weight",
+      "language": "Learn a language",
+      "mark": "Get a good mark"
+    },
+    "is": {
+      "sum": "A number",
+      "value": "A value",
+      "average": "An average",
+      "checklist": "A list",
+      "once": "Yes or no"
+    },
+    "nameFoot": "You can change anything later, except how it is measured.",
+    "kind": {
+      "sum": "Add up to a number",
+      "value": "Reach a value",
+      "average": "An average",
+      "checklist": "A list",
+      "once": "Yes or no"
+    },
+    "kindHint": {
+      "sum": "Books, money, kilometres",
+      "value": "A weight, a personal best, a time",
+      "average": "The mark of a course",
+      "checklist": "Countries, titles, steps",
+      "once": "I did it, or I didn’t"
+    },
+    "number": "Number",
+    "unit": "Unit",
+    "optional": "Optional",
+    "sumHint": "You can add one at a time, several at once, or take away.",
+    "now": "Now",
+    "wanted": "Wanted",
+    "counts": "When it counts",
+    "count": {
+      "end": "End with that value",
+      "any": "Reach it once"
+    },
+    "countHint": {
+      "end": "What you write at the end counts",
+      "any": "Reached as soon as you touch it"
+    },
+    "valueHint": "It works going up or down. Also for times, such as 24:30.",
+    "which": "Which way is better?",
+    "way": {
+      "up": "Up",
+      "down": "Down"
+    },
+    "averageWanted": "Average you want",
+    "better": {
+      "up": "Better when higher",
+      "down": "Better when lower"
+    },
+    "betterHint": {
+      "up": "Like a 9 out of 10",
+      "down": "Like a 1.3 in Germany"
+    },
+    "averageHint": "It is decided on the last day, with all the results.",
+    "item": "Item {{n}}",
+    "itemOut": "Take out {{name}}",
+    "addItem": "Add another",
+    "asked": "How many of them",
+    "askedAll": "All of them",
+    "askedSome": "Only some",
+    "howMany": "How many",
+    "ofItems_one": "of {{count}}",
+    "ofItems_other": "of {{count}}",
+    "listHint": "Doesn’t matter which ones? Choose “Add up to a number”. The list puts itself in alphabetical order.",
+    "once": "There is nothing to fill in. The day you do it, press {{didIt}} and it goes to your Timeline.",
+    "onceHint": "No pace and no reminders.",
+    "more": "Decimals and time",
+    "moreUnit": "Unit, decimals and time",
+    "decimals": "Decimals",
+    "time": "Is it a time?",
+    "timeIs": {
+      "none": "No",
+      "ms": "Min and s",
+      "hm": "h and min"
+    },
+    "timeHint": {
+      "ms": "Written as 24:30, or 1:02:30.",
+      "hm": "Written as 3 h 45 min, or 3:45."
+    },
+    "fixed": "This can’t be changed later. The number, the date and the tag can.",
+    "inMonths": "In {{count}} months",
+    "endOfYear": "End of {{year}}",
+    "startsToday": "Starts today",
+    "starts": "Starts on {{day}}",
+    "began": "Started on {{day}}",
+    "change": "Change",
+    "changeFirst": "Change the first day",
+    "first": "First day",
+    "firstHint": "Today, a day to come or one that is over.",
+    "remind": "Shall we remind you?",
+    "remindHint": "Your Log will say “Check your goal”.",
+    "reminders": {
+      "none": "No",
+      "half": "Half",
+      "thirds": "Thirds",
+      "quarters": "Quarters"
+    },
+    "times_zero": "no reminders",
+    "times_one": "{{count}} reminder",
+    "times_other": "{{count}} reminders",
+    "remindDays": "The days it reminds you",
+    "remindOver": "The ones already over won’t remind you.",
+    "takes": "To get there: {{what}}",
+    "try": "An example with {{n}}. Press {{word}} to try it.",
+    "tryEmpty": "It starts like this. Press {{word}} to try it.",
+    "tryItem": "It starts like this. Press an item to try it.",
+    "iconHint": "We chose it by the name. Change it if you like.",
+    "why": "Why do you want it?",
+    "whyHolder": "You’ll be glad to read it in {{month}}",
+    "whyHolderNoEnd": "You’ll be glad to read it one day",
+    "timeline": "Add it to the Timeline when I reach it",
+    "timelineHint": "On that day",
+    "timelineTag": "On that day, with the tag {{tag}}",
+    "before": "Before making it",
+    "create": "Make goal",
+    "made": "{{name}} is one of your goals now.",
+    "undoLabel": "Undo: take out {{name}}",
+    "unmade": "{{name}} is not one of your goals any more.",
+    "problem": {
+      "kind": "Choose one of the five.",
+      "time": "Write a time, such as 24:30.",
+      "howMany": "Write how many of them you want.",
+      "first": "Choose the first day.",
+      "last": "Choose the last day.",
+      "lastOrNone": "Choose a last day, or “Until I reach it”.",
+      "items": "Write at least one item.",
+      "name": "Write what you want to achieve."
+    },
+    "tryItems_one": "An example with {{count}} done. Press another one to try it.",
+    "tryItems_other": "An example with {{count}} done. Press another one to try it.",
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results"
   },
   "tags": {
     "health": "Health",

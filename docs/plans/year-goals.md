@@ -28,7 +28,7 @@ With pictures the user has approved, in [`docs/specs/design/goals.md`](../specs/
 - [x] **Y2.3** Writing in a goal, on its card (#383): the parts shared with the Log; the box, “+1”, the checklist and Undo
 - [x] **Y2.4** A goal, open (#384): its sheet and Back, month by month, what was written and changing it, the whole list
 - [x] **Y2.5** The tags, one sheet for events and goals (#385)
-- [ ] **Y2.6** Making a goal (#386)
+- [x] **Y2.6** Making a goal (#386): the four steps, the six ideas, the reminders and the real card to try
 - [ ] **Y2.7** Changing a goal, and its end (#387)
 - [ ] **Y2.8** The goals on the Log and on the Timeline (#388)
 - [ ] **Y2.9** The celebration (#389)

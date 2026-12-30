@@ -48,20 +48,23 @@ export const daysToWrite = (goal: Pick<YearGoalRow, 'first_day' | 'last_day'>, t
 export const lastValue = (def: YearGoalDef): number | null => entriesOf(def).at(-1)?.amount ?? null;
 
 /**
- * What − and + move by: 1 for a sum, or the least it can hold when its number is under 1; 0.1 for a value or an average with
- * decimals, whatever they are; and 1 for the rest, a second or a minute of a time.
+ * What − and + move by: 1 for a sum, or the least it can hold when its number is under 1; a second or a minute of a time; and
+ * for a value or an average, what the numbers in use say, never the decimals it admits: 1 while where it starts, what is
+ * wanted and all that was written are whole, and 0.1 once one of them isn't.
  */
-export function stepOf(goal: YearGoalRow): number {
+export function stepOf(def: YearGoalDef): number {
+  const { goal } = def;
   if (goal.time_format) return 1;
   if (goal.kind === 'sum') return (goal.target ?? 1) < 1 ? 10 ** -(goal.decimals ?? 0) : 1;
-  return goal.decimals ? BOX.step : 1;
+  const used = [goal.start_value, goal.target, ...entriesOf(def).map((e) => e.amount)];
+  return used.every((n) => n === null || Number.isInteger(n)) ? 1 : BOX.step;
 }
 
 /** One step from the number in the box; from an empty one, from where the goal is. A sum and a time never go below 0. */
 export function stepped(def: YearGoalDef, from: number | null, dir: 1 | -1): number {
   const { goal } = def;
   const start = goal.kind === 'sum' ? 0 : (lastValue(def) ?? goal.start_value ?? goal.target ?? 0);
-  const next = fromUnits(def, toUnits(def, from ?? start) + dir * toUnits(def, stepOf(goal)));
+  const next = fromUnits(def, toUnits(def, from ?? start) + dir * toUnits(def, stepOf(def)));
   const least = goal.kind === 'sum' || goal.time_format ? 0 : -MAX_AMOUNT;
   return Math.min(MAX_AMOUNT, Math.max(least, next));
 }

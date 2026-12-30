@@ -17,6 +17,12 @@ const ASKS: Record<Exclude<WrittenWith, 'items'>, string> = {
   once: 'yearGoals.didIt',
 };
 
+/** The word on what a goal is written in with: "+1", "Write", "I did it!"; null for a list, whose items are pressed. */
+export function answerWord(goal: YearGoal, today: Day): string | null {
+  const how = writtenWith(goal, today);
+  return how === null || how === 'items' ? null : how === 'plus' ? '+1' : t(ASKS[how]);
+}
+
 interface GoalAnswerProps {
   goal: YearGoal;
   today: Day;

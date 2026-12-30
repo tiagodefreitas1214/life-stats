@@ -14,6 +14,7 @@ import { countText, shownEvents } from './events';
 import { EventsSide } from './EventsSide';
 import { pageGoals } from './goals/desk';
 import { GoalsSide } from './goals/GoalsSide';
+import { useGoalMaker } from './goals/make/useGoalMaker';
 import { closeGoal, useOpened } from './goals/open';
 import { OpenGoal } from './goals/OpenGoal';
 import { shownGoals } from './goals/shown';
@@ -29,6 +30,7 @@ export function TimelineView({ open }: { open: boolean }) {
   const side = useSide();
   const filters = { events: useFilter(), goals: useFilter() };
   const form = useEventForm(filters.events);
+  const maker = useGoalMaker(filters.goals);
   const search = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLDivElement>(null);
   useSlide(body, SIDES.indexOf(side));
@@ -128,6 +130,11 @@ export function TimelineView({ open }: { open: boolean }) {
               <span>{t('timeline.new')}</span>
             </Button>
           ) : null}
+          {side === 'goals' && goals.length ? (
+            <Button kind="main" icon="plus" className="ev-new" title={t('goalMaker.new')} onClick={maker.open}>
+              <span>{t('goalMaker.new')}</span>
+            </Button>
+          ) : null}
         </div>
         {searching ? (
           <div className="field ev-search">
@@ -156,12 +163,13 @@ export function TimelineView({ open }: { open: boolean }) {
           </div>
           {seen ? (
             <div className="ev-side" hidden={side !== 'goals'}>
-              <GoalsSide shown={shown.goals} skip={!open || side !== 'goals'} />
+              <GoalsSide shown={shown.goals} onNew={maker.open} skip={!open || side !== 'goals'} />
             </div>
           ) : null}
         </div>
       </div>
       {form.draw(open && side === 'events')}
+      {open ? maker.draw() : null}
       {open && goal ? <OpenGoal key={goal.goal.id} goal={goal} atDone={opened!.atDone} /> : null}
     </div>
   );
