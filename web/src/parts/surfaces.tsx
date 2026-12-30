@@ -37,16 +37,19 @@ export function Message({ tone, icon = TONE_ICONS[tone], children, actions }: Me
 
 interface EmptyProps {
   icon: UiIconName;
+  /** What it asks or says first, larger, where one line isn't enough. */
+  title?: string;
   children: ReactNode;
   /** What to do about it, where that is done from here: the main button, and at most one more before it. */
   actions?: ReactNode;
 }
 
 /** In place of a whole screen that has nothing in it: one line, and the button that gets it going. Not a warning. */
-export function Empty({ icon, children, actions }: EmptyProps) {
+export function Empty({ icon, title, children, actions }: EmptyProps) {
   return (
-    <div className="surface nothingyet">
+    <div className={'surface nothingyet' + (title ? ' has-title' : '')}>
       <UiIcon name={icon} />
+      {title ? <h3>{title}</h3> : null}
       <p>{children}</p>
       {actions ? <div className="nothingyet-actions">{actions}</div> : null}
     </div>

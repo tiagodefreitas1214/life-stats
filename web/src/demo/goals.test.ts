@@ -39,7 +39,7 @@ describe('the demo’s goals', () => {
         day,
       ).toEqual([['5 km under 25 minutes', 'reminder']]);
       const names = (test: (goal: (typeof w.goals)[number]) => boolean) => w.goals.filter(test).map((g) => g.name);
-      expect(names((g) => g.last_day === null)).toEqual(['Visit 30 countries']);
+      expect(names((g) => g.last_day === null)).toEqual(['See the northern lights', 'Visit 30 countries']);
       expect(names((g) => g.first_day > day)).toEqual(['Swim 40 km']);
       expect(names((g) => g.last_day !== null && daysFrom(g.first_day, g.last_day) > 800)).toEqual(['Pay off the car']);
       // An event for each reached one, on its day.
@@ -63,13 +63,23 @@ describe('the demo’s goals', () => {
       ['Finish the language course with 8', 'active', 8.175, 8, 'well'],
       ['Finish the photography course with 7', 'reached', 7.375, 7, null],
       ['Cook 5 new dishes', 'reached', 6, 5, null],
+      ['Cook a dish from 12 countries', 'active', 5, 12, 'well'],
       ['Paint every room', 'out_of_time', 3, 5, null],
       ['Run a half marathon', 'reached', null, null, null],
+      ['See the northern lights', 'active', null, null, null],
       ['Learn 1,000 words of Italian', 'abandoned', 65, 1000, null],
       ['Visit 30 countries', 'active', 12, 30, null],
       ['Pay off the car', 'active', 1000, 9000, 'well'],
       ['Swim 40 km', 'active', 0, 40, null],
     ]);
+  });
+
+  test('for the speed tests there are as many as asked, the same ones under numbered names', () => {
+    const info = newInfo('demo', evening('2026-12-14'));
+    const w = written(goalWorld([], '2026-12-15'), goalWrites('2026-12-15', 150, info, [], 40));
+    expect(new Set(w.goals.map((g) => g.name)).size).toBe(40);
+    expect(w.goals.map((g) => g.name)).toContain('Read 24 books 3');
+    expect(w.goals.map((g) => goalIn(w, g.id)).flatMap(validateYearGoal)).toEqual([]);
   });
 
   test('one made before the demo’s first day is left out, and every icon is one there is', () => {

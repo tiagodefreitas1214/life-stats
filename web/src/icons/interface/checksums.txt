@@ -67,6 +67,7 @@ e8cb0edf34a96758d0cdffb42f1c1ecbc163cbd5 trash.svg
 2ec045a07053474948f660e3f9ae969a415f23de trending-down.svg
 2ff1fb20265edb386d781dfa742e1d16a124c798 trending-up.svg
 3232fb062dc26463279016cd7483677de9ef9bbd triangle-exclamation-point.svg
+8e97a429e047c98ad8ae35eab93dc9935c841334 trophy.svg
 b38d9e1350ae48ec1e5614c144392f4df4bbc514 undo-2.svg
 ce355073f92b8947dd9e439c6ff67e6a13b837ae upload.svg
 8e61592bbf912f26d2e6583dffd9b1e8ebec0193 user.svg

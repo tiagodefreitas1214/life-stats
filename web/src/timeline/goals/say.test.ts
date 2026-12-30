@@ -133,7 +133,8 @@ describe('how it is going', () => {
   test('what isn’t judged says why', () => {
     expect(state(books(0), '2027-01-20')).toEqual(['hourglass', 'Just started']);
     expect(state(course([]))).toEqual(['hourglass', 'Nothing written yet']);
-    expect(state(books(0), '2026-12-30')).toEqual(['calendar-days', 'Starts on 1 January 2027']);
+    expect(state(books(0), '2026-12-30')).toEqual(['calendar-days', 'Starts on 1 January']);
+    expect(state(books(0), '2025-12-30')).toEqual(['calendar-days', 'Starts on 1 January 2027']);
     expect(state(euros(2150, { last_day: null }))).toEqual([null, '43%, at your own pace']);
     expect(state(weight([['2027-07-10', 80]], { start_value: null, counts: 'any' }))).toEqual([
       null,
@@ -157,7 +158,7 @@ describe('how it is going', () => {
     expect(state(books(11), '2027-08-17')).toEqual(['arrow-up', 'Va bien · queda 1 y 4 meses y medio']);
     expect(state(course([8.5]))).toEqual(['arrow-up', 'Cumple por ahora · se decide el último día']);
     expect(state(books(0), '2027-01-20')).toEqual(['hourglass', 'Acaba de empezar']);
-    expect(state(books(0), '2026-12-30')).toEqual(['calendar-days', 'Empieza el 1 de enero de 2027']);
+    expect(state(books(0), '2026-12-30')).toEqual(['calendar-days', 'Empieza el 1 de enero']);
     expect(state(euros(2150, { last_day: null }))).toEqual([null, '43 %, a tu ritmo']);
     expect(state(sum(12, 12, {}, '2027-10-02'), '2027-10-05')).toEqual(['circle-check', 'Lograda · el 2 de octubre']);
   });
@@ -171,7 +172,7 @@ test('until when, at the foot', () => {
   expect(foot(books(14, { last_day: null }))).toBe('You can go on');
   expect(foot(yearGoal('once', { done_on: '2027-02-01' }))).toBeNull();
   expect(foot(books(0), '2027-01-01')).toBe('Until 31 Dec');
-  expect(foot(books(0), '2026-12-30')).toBe('1 Jan 2027 to 31 Dec 2027');
+  expect(foot(books(0), '2026-12-30')).toBe('1 Jan to 31 Dec 2027');
   setLanguage('es');
   expect(foot(books(14))).toBe('Puedes seguir hasta el 31 dic');
   expect(foot(books(7, { last_day: null }))).toBe('Hasta que lo consiga');

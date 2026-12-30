@@ -110,6 +110,12 @@ function pairs(mode: 'light' | 'dark', colors: string[]): [string, string, numbe
     all([face], [v('card')], GRAPHIC);
   }
   all([v('notice')], [v('card')], TEXT);
+  // A year goal's card: its icon on a tint of its colour, grey when it has none; what is done and what is past the number, on
+  // the empty pieces too; the mark of where it would be by now, across the bar. And the sign of a screen with nothing yet.
+  for (const color of [...colors.map((c) => v('color-' + c)), v('quiet')])
+    all([color], [mix(color, 13, v('card'))], GRAPHIC);
+  all([v('tone-middle'), v('met'), v('text')], [v('card'), v('track')], GRAPHIC);
+  all([v('main')], [v('main-soft')], GRAPHIC);
   // A pair of metrics: the words on the half with more of the first (.pr-half in styles/correlations.css), where it is strongest and
   // where it ends, and the dot of each day.
   all(

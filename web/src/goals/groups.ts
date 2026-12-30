@@ -48,8 +48,8 @@ const byMade = (a: YearGoalDef, b: YearGoalDef) => {
  * The goals of each group in their order: active, the nearest last day first and those without one after them; the rest,
  * the latest day first.
  */
-export function goalsByGroup(defs: readonly YearGoalDef[], today: Day): Record<Group, YearGoalDef[]> {
-  const out: Record<Group, YearGoalDef[]> = { active: [], out_of_time: [], reached: [], abandoned: [] };
+export function goalsByGroup<G extends YearGoalDef>(defs: readonly G[], today: Day): Record<Group, G[]> {
+  const out: Record<Group, G[]> = { active: [], out_of_time: [], reached: [], abandoned: [] };
   const day = new Map<YearGoalDef, Day>();
   for (const def of defs) {
     const at = standingOf(def, today);

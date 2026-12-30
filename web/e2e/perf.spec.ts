@@ -1,6 +1,7 @@
 // How fast the page is on a long log: five years of the demo's made-up days (playwright.perf.config.ts), which the
 // page makes in the test's new database when the address asks for them (?demo-days=1825; PERF_DAYS and PERF_METRICS
-// ask for another, as ?demo-days=365&demo-metrics=200, the demo's metrics repeated under numbered names). Each test
+// ask for another, as ?demo-days=365&demo-metrics=200, the demo's metrics repeated under numbered names), with 200 year
+// goals in it (PERF_GOALS). Each test
 // repeats its actions, PERF_RUNS times (default 5), and reports the median: the time from the click, or from the start of
 // the load, until the result shows and two frames have passed, and the long tasks (over 50 ms) in that time. test/perf-reporter.mjs prints them
 // as one table and saves test-results/perf.json. Run only through `npm run perf`, on this computer: never in CI.
@@ -13,6 +14,7 @@ const RUNS = Number(env.PERF_RUNS) || 5;
 /** Five years of the demo; PERF_DAYS and PERF_METRICS ask for another log (365 days of 200 metrics, say). */
 const DAYS = Number(env.PERF_DAYS) || 1825;
 const METRICS = Number(env.PERF_METRICS) || 0;
+const GOALS = Number(env.PERF_GOALS) || 200;
 
 test.use({ demoDays: null }); // its own demo, below
 
@@ -126,7 +128,7 @@ const shown = (view: string): Target => ({ css: `#view-${view}:not([hidden]) > *
 
 test.beforeEach(async ({ page }) => {
   // The five years are made on the first load, before anything is timed.
-  await page.goto('/?demo-days=' + DAYS + (METRICS ? '&demo-metrics=' + METRICS : ''));
+  await page.goto('/?demo-days=' + DAYS + (METRICS ? '&demo-metrics=' + METRICS : '') + '&demo-goals=' + GOALS);
   await page.locator(FIRST.log!).first().waitFor({ state: 'attached', timeout: 120_000 });
   await useLook(page, 'blue-violet', 'light');
   await page.addInitScript(watch, FIRST);
@@ -165,6 +167,27 @@ test('switching tabs', async ({ page }, testInfo) => {
     }
   }
   await report(testInfo, 'Tab', samples);
+});
+
+test('the two sides of Timeline', async ({ page }, testInfo) => {
+  await open(page, '#timeline', '.ev-sides label');
+  const side = (name: string): Target => ({ css: '.ev-sides label', text: name });
+  const samples: Record<string, Sample[]> = {
+    'its goals, the first time': [],
+    Goals: [],
+    Events: [],
+    'back on Goals': [],
+  };
+  for (let i = 0; i < RUNS; i++) {
+    await open(page, '#timeline', '.ev-sides label');
+    await page.waitForTimeout(700);
+    samples['its goals, the first time']!.push(await timed(page, side('Goals'), { css: '.ev-side:not([hidden]) > .goal-active' })); // prettier-ignore
+    samples.Events!.push(await timed(page, side('Events'), { css: '.ev-side:not([hidden]) > .ev-month' }));
+    samples.Goals!.push(await timed(page, side('Goals'), { css: '.ev-side:not([hidden]) > .goal-active' }));
+    await timed(page, tab('today'), shown('today'), 700);
+    samples['back on Goals']!.push(await timed(page, tab('timeline'), shown('timeline'), 400));
+  }
+  await report(testInfo, 'Timeline', samples);
 });
 
 test('Stats: ranges and grouping', async ({ page }, testInfo) => {

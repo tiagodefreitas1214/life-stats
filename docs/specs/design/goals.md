@@ -20,7 +20,7 @@ decided when it was compared with the code, on the 30th, is already in it.
   isn't among the reached ones too, nor counted in the heading. After that it is in Reached, and it is written in from the goal, open.
 - **Then the other three groups,** each in one card, and not there while it is empty:
   - **Out of time** (`hourglass`): a line for each, with its two buttons.
-  - **Reached** (`trophy`): the last three, by year, and “See all 14”, which opens the rest in place, a heading for each year. Under its name, how it ended; for one of yes or no, the words of
+  - **Reached** (`trophy`): the last three, by year, and “See all 14”, which opens the rest in place, a heading for each year, and turns into “See fewer”. Under its name, how it ended; for one of yes or no, the words of
     “I did it” if they aren't its name.
   - **Abandoned** (`circle-pause`): folded to one line, with how many.
 - The order inside each group is `goals/groups.ts`'s. From 1000 px, Out of time and Abandoned stand beside Reached.
@@ -63,7 +63,7 @@ A sign in the colour of the goal's state, the word in text colour, and a quiet p
 | Far behind                            | `chevrons-down` “Far behind · 7 to go in 3 months”                                                                                        |
 | An average                            | “On target for now” or “Off target for now”, “· decided on the last day”                                                                  |
 | Nothing judged yet                    | `hourglass` “Just started”, in quiet text                                                                                                 |
-| Not started                           | `calendar-days` “Starts on 1 January”, and no button                                                                                      |
+| Not started                           | `calendar-days` “Starts on 1 January”, with the year when it is a year away or more, and no button                                        |
 | No last day, or a value at some point | Its percentage alone, “43%, at your own pace”, when it has one                                                                            |
 | Reached                               | `circle-check` “Reached · on 2 October”, and at the foot “You can go on until 31 Dec”, with its button                                    |
 

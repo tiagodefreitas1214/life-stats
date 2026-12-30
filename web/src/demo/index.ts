@@ -42,6 +42,8 @@ export interface DemoOptions {
    * names ("Sleep 2"), each logged as its original. Left out, the demo's 23.
    */
   metrics?: number;
+  /** The same with the year goals, `?demo-goals=200`. */
+  goals?: number;
   seed?: number;
 }
 
@@ -76,7 +78,7 @@ export function demoDatabase(options: DemoOptions): { info: DatabaseInfoRow; sta
 export type DemoWrite = { [K in TableName]: { table: K; insert: Rows[K] } }[TableName] | RowWrite | GoalWrite;
 
 /** The demo as rows, in the order they are written: what the database above holds, and the demo in memory too. */
-export function demoRows({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: DemoOptions): {
+export function demoRows({ today, days = DEMO_DAYS, metrics: count, goals, seed = 7 }: DemoOptions): {
   info: DatabaseInfoRow;
   writes: DemoWrite[];
 } {
@@ -201,7 +203,7 @@ export function demoRows({ today, days = DEMO_DAYS, metrics: count, seed = 7 }: 
     for (const tag of tags) out.push({ table: 'event_tags', insert: rows.eventTag(event.id, tagIds.get(tag) ?? '') });
   }
   const tags = out.flatMap((w) => (w.table === 'tags' && 'insert' in w ? [w.insert] : []));
-  out.push(...goalWrites(today, days, info, tags));
+  out.push(...goalWrites(today, days, info, tags, goals));
   return { info, writes: out };
 }
 

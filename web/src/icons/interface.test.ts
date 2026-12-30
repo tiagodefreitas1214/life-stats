@@ -33,10 +33,10 @@ test.each([
   expect(ids).toEqual(listed(sums));
 });
 
-test('every interface icon has its file, every file is one, and none is also a metric icon', () => {
+test('every interface icon has its file, every file is one, and only the trophy is also a metric icon', () => {
   expect(uiIconFiles().sort()).toEqual([...UI_ICONS].sort());
   expect(new Set(UI_ICONS).size).toBe(UI_ICONS.length);
-  expect(UI_ICONS.filter((name) => (ICONS as readonly string[]).includes(name))).toEqual([]);
+  expect(UI_ICONS.filter((name) => (ICONS as readonly string[]).includes(name))).toEqual(['trophy']);
 });
 
 test('each file is a line drawing in the text’s colour, with nothing but shapes', () => {

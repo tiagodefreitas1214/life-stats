@@ -1,6 +1,6 @@
 // The interface's own icons (step R.3a, ADR 0017): Lucide's SVG files, copied unchanged into interface/ and drawn by
 // UiIcon.tsx. Each has one meaning in the whole app (the tables under "Icons" in docs/specs/design.md), so none is ever
-// one of the metric icons a person picks from (icons.ts). They carry no words of their own: the word beside one, or
+// one of the metric icons a person picks from (icons.ts), but for the trophy of a reached year goal. They carry no words of their own: the word beside one, or
 // the name of its button, says what it is.
 import { shapesOf, type Shape } from './icons';
 
@@ -50,6 +50,7 @@ export const UI_ICONS = [
   'pin', // important
   'star', // the ideal, and only the ideal
   'circle-check', // goal met
+  'trophy', // a year goal reached
   'circle-exclamation-point', // a limit that was passed
   'hourglass', // in progress
   'circle-dashed', // nothing logged

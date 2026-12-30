@@ -59,6 +59,7 @@ import { TimelineView } from './timeline/TimelineView';
 import { eventUnsaved } from './timeline/unsaved';
 import { VIEWS, isView, type View } from './shell/views';
 import { startStatsPlace, statsHashParts } from './stats/place';
+import { startTimeline, timelineHashParts } from './timeline/side';
 import { StatsView } from './stats/StatsView';
 import { useStore } from './useStore';
 import { Welcome } from './shell/Welcome';
@@ -156,6 +157,7 @@ export function App({ repo }: { repo: Repository }) {
       startStatsPlace(at);
       startCorr(at);
       if (pressed.current === null) startSettings(at);
+      if (at.view === 'timeline') startTimeline(at);
       setDayUi({
         ask,
         present: (apply, way) => {
@@ -215,9 +217,10 @@ export function App({ repo }: { repo: Repository }) {
   );
 }
 
-/** What a view adds to the address: where Stats is, or the open screen of Settings. */
+/** What a view adds to the address: where Stats is, the open side of Timeline, or the open screen of Settings. */
 function partsOf(view: View): string[] {
   if (view === 'stats') return [...statsHashParts(), ...corrHashParts()];
+  if (view === 'timeline') return timelineHashParts();
   return view === 'settings' ? settingsHashParts() : [];
 }
 
@@ -260,6 +263,7 @@ function followTheHistory(openView: () => View, showView: ShowView, saveHash: ()
       startStatsPlace(at);
       startCorr(at);
     }
+    if (at.view === 'timeline') startTimeline(at);
     if (at.view === 'settings') {
       startSettings(at);
       if (openView() === 'settings') return; // it is there already, and goes to its own place (SettingsView.tsx)

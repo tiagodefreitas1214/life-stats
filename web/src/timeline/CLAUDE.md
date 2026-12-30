@@ -1,18 +1,19 @@
 # timeline/: life events and the months in numbers
 
-`TimelineView.tsx` has the events by month, newest first, the search behind its button and one row of tags. The rules of what may
-be saved, found and grouped are in `events.ts`.
+`TimelineView.tsx` is what its two sides share: the title, the switch (`side.ts`, which keeps the side in the address), the search
+behind its button and one row of tags, each side with its own (`useFilter.ts`). `EventsSide.tsx` has the events by month, newest
+first. The rules of what may be saved, found and grouped are in `events.ts`.
 
 **How it looks and behaves:** `docs/specs/design.md` and `docs/specs/design/timeline.md`. Its other side, the year goals, has its own
 guide, `goals/CLAUDE.md`.
 
-- **There is one form, new or edit** (`EventForm.tsx`): a panel beside the events from 1000 px wide, else a sheet. It is kept while
-  another section is open or the window changes size, and what is typed in it is known to `unsaved.ts`, so leaving asks first.
+- **There is one form, new or edit** (`EventForm.tsx`, held by `useEventForm.tsx`): a panel beside the events from 1000 px wide, else a sheet. It is kept while
+  the other side or another section is open or the window changes size, and what is typed in it is known to `unsaved.ts`, so leaving asks first.
 - **All that can be done with an event is in its "⋯"** (`EventCard.tsx`). A delete is done at once with Undo (`change.ts`): the row
   is marked, and Undo takes the mark back.
 - **Tags** (`tags.tsx`, on `model/tags.ts`): an event names a built-in one by its key, shown in the page's language and in the colour of
   its group, and one of the user's own by its id. A log holds a row for a built-in one only once an event uses it. The form offers
-  `offeredTags()`; the row above, `tagsInUse()`. A tag that is no longer there is never drawn.
+  `offeredTags()`; the row above, `tagsUsed()`. A tag that is no longer there is never drawn.
 - **The numbers of a month are Stats' own** (`month.ts`): its range, its figures and its change. A month still running is compared
   with the same days of the month before. Never work one out here.
 - **Three metrics are in view**, which open into all of them, archived ones too. Each month is worked out as it comes near.
