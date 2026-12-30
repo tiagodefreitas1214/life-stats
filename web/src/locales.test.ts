@@ -42,6 +42,12 @@ test('every text is written, and counted words have both plural forms', () => {
   }
 });
 
+test('in Spanish a year goal has its own words, never those of the metrics', () => {
+  const said = [...ES].filter(([key]) => /^(yearGoals\.|issue\.yearGoal)/.test(key));
+  expect(said.length).toBeGreaterThan(20);
+  expect(said.filter(([, text]) => /alcanzad|por detrás/i.test(text))).toEqual([]);
+});
+
 // ------------------------------------------------------------ the keys the code uses
 const SOURCES = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.{ts,tsx}', '!./**/fixtures.ts'], {
   query: '?raw',

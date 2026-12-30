@@ -66,7 +66,9 @@ for (const [name, makeRepository] of REPOSITORIES) {
       set(next);
       return repo.editYearGoal(goal.goal.id, next);
     };
-    const names = (goal: YearGoal | null) => goal?.items.map((i) => i.name);
+    /** The names of its items, which come in no order that means anything. */
+    const names = (goal: YearGoal | null) => goal?.items.map((i) => i.name).sort();
+    const idOf = (goal: YearGoal, name: string) => goal.items.find((i) => i.name === name)!.id;
     const only = async () => (await repo.getYearGoals()).goals[0]!;
 
     test('a goal of each kind is made as its form says, and they come back the first made first', async () => {
@@ -95,12 +97,8 @@ for (const [name, makeRepository] of REPOSITORIES) {
         expect(g.entries).toEqual([]);
         expect((await repo.getYearGoalHistory(g.goal.id)).map((c) => [c.kind, c.fields])).toEqual([['create', []]]);
       }
-      expect(names(goals[4]!)).toEqual(['Paella', 'Ramen', 'Curry']);
-      expect(goals[4]!.items.map((i) => [i.position, i.done_on])).toEqual([
-        [0, null],
-        [1, null],
-        [2, null],
-      ]);
+      expect(names(goals[4]!)).toEqual(['Curry', 'Paella', 'Ramen']);
+      expect(goals[4]!.items.map((i) => i.done_on)).toEqual([null, null, null]);
     });
 
     test('the first day can be past or still to come, the last one is today at the earliest', async () => {
@@ -169,18 +167,22 @@ for (const [name, makeRepository] of REPOSITORIES) {
       expect(await only()).toEqual(next);
     });
 
-    test('its items are added, renamed, moved and taken out in one edit, and the Undo brings them back', async () => {
+    test('its items are added, renamed and taken out in one edit, and the Undo brings them back', async () => {
       const made = await repo.createYearGoal(draft('checklist', 'Dishes', {}, ['Paella', 'Ramen', 'Curry']));
       const next = await edit(made, (d) => {
-        const [paella, ramen] = d.items as [{ id: string; name: string }, { id: string; name: string }];
-        d.items = [{ ...ramen, name: 'Miso ramen' }, { id: crypto.randomUUID(), name: 'Pizza' }, paella];
+        const [paella, ramen] = ['Paella', 'Ramen'].map((name) => d.items.find((i) => i.name === name)!);
+        d.items = [{ ...ramen!, name: 'Miso ramen' }, { id: crypto.randomUUID(), name: 'Pizza' }, paella!];
       });
-      expect(names(next)).toEqual(['Miso ramen', 'Pizza', 'Paella']);
-      expect(next.items[2]!.id).toBe(made.items[0]!.id);
+      expect(names(next)).toEqual(['Miso ramen', 'Paella', 'Pizza']);
+      expect(idOf(next, 'Paella')).toBe(idOf(made, 'Paella'));
+      expect(idOf(next, 'Miso ramen')).toBe(idOf(made, 'Ramen'));
       const [change] = await repo.getYearGoalHistory(made.goal.id);
       expect(change!.fields).toEqual([
-        { field: 'items', before: ['Paella', 'Ramen', 'Curry'], after: ['Miso ramen', 'Pizza', 'Paella'] },
+        { field: 'items', before: ['Curry', 'Paella', 'Ramen'], after: ['Miso ramen', 'Paella', 'Pizza'] },
       ]);
+      // The same items in another order are the same list: they have no place of their own (ADR 0027).
+      expect(await edit(next, (d) => void d.items.reverse())).toEqual(next);
+      expect((await repo.getYearGoalHistory(made.goal.id)).map((c) => c.kind)).toEqual(['edit', 'create']);
       const back = await repo.undoYearGoalChange(change!.id);
       expect(back!.items.map((i) => [i.id, i.name])).toEqual(made.items.map((i) => [i.id, i.name]));
       const again = await repo.undoYearGoalChange((await repo.getYearGoalHistory(made.goal.id))[0]!.id);

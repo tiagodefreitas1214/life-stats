@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { memoryDriver } from '../db/memory';
 import { isUuid } from './ids';
 import { OtherSchema, createStatements, newInfo, openDatabase, readInfo } from './database';
-import { insert } from './schema';
+import { insert, SCHEMA_VERSION } from './schema';
 import { makeRows } from './rows';
 
 test('the profile id is made once, when the database is made, and every later open reuses it', async () => {
@@ -42,9 +42,9 @@ test('the demo marks its database demo in the same transaction as its rows, or n
 
 test('a database of another schema version is refused, with what to do, and the user’s is told nothing changed', async () => {
   for (const [origin, version] of [
-    ['user', 4],
-    ['user', 6],
-    ['demo', 4],
+    ['user', SCHEMA_VERSION - 1],
+    ['user', SCHEMA_VERSION + 1],
+    ['demo', SCHEMA_VERSION - 1],
   ] as const) {
     const db = await memoryDriver();
     await openDatabase(db, origin);
@@ -52,7 +52,7 @@ test('a database of another schema version is refused, with what to do, and the 
     const refused = openDatabase(db, origin);
     await expect(refused).rejects.toBeInstanceOf(OtherSchema);
     await expect(refused).rejects.toThrow(
-      new RegExp(`schema version ${version}, and this app reads version 5.*start again`),
+      new RegExp(`schema version ${version}, and this app reads version ${SCHEMA_VERSION}.*start again`),
     );
     if (origin === 'user') await expect(refused).rejects.toThrow('It holds your own data, so nothing was changed');
   }

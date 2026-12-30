@@ -174,7 +174,7 @@ describe('a checklist', () => {
       ['Ramen', null],
     ]),
   ];
-  test('items are added, moved, and taken out unless they are ticked', () => {
+  test('items are added, and taken out unless they are ticked', () => {
     expect(refusal(edit(some, {}, ['Curry', 'Paella', 'Ramen', 'Pizza']))).toBeNull();
     expect(refusal(edit(some, {}, ['Paella', 'Curry']))).toBeNull();
     expect(refusal(edit(some, {}, ['Ramen', 'Curry']))).toEqual([['items', 'yearGoalItemTicked']]);

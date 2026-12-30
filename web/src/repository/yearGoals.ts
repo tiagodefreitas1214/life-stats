@@ -12,7 +12,6 @@ import { byWhenDone, metOn } from '../goals/done';
 import { isOver, reachedOn } from '../goals/groups';
 import { validateYearGoal } from '../goals/validate';
 import { isUuid } from '../model/ids';
-import { inOrder } from '../model/positions';
 import { makeRows, type RowMaker } from '../model/rows';
 import { tagKey } from '../model/tags';
 import type {
@@ -106,9 +105,13 @@ export function goalIn(w: YearGoalWorld, id: string, deleted = false): YearGoalD
   return {
     goal,
     entries: w.entries.filter((e) => e.goal_id === id),
-    items: inOrder(w.items.filter((i) => i.goal_id === id)),
+    items: w.items.filter((i) => i.goal_id === id).sort(byWhenMade),
   };
 }
+
+/** The first made first, then by id: always the same on every device, and never an order to show (goals/order.ts). */
+const byWhenMade = (a: GoalItemRow, b: GoalItemRow) =>
+  a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id) ? -1 : 1;
 
 /** How a goal names its tag, as an event does; null with none, or with one that was deleted. */
 const tagOf = (goal: YearGoalRow, tags: readonly TagRow[]): string | null => {
@@ -168,7 +171,7 @@ const clean = ({ goal, tag, items }: YearGoalDraft): YearGoalDraft => ({
 });
 
 /**
- * A checklist's items as `draft` lists them, in that order: new ones made with the id the page gave them, those left out
+ * A checklist's items as `draft` lists them, in any order: new ones made with the id the page gave them, those left out
  * deleted. An item taken out before comes back with its id.
  */
 function itemsAs(def: YearGoalDef, draft: YearGoalDraft, w: YearGoalWorld, rows: RowMaker): GoalItemRow[] {
@@ -177,9 +180,9 @@ function itemsAs(def: YearGoalDef, draft: YearGoalDraft, w: YearGoalWorld, rows:
   if (new Set(ids).size !== ids.length) throw new Error('an item is in a list once');
   if (w.items.some((i) => ids.includes(i.id) && i.goal_id !== def.goal.id))
     throw new Error('an item belongs to one goal');
-  const kept = draft.items.map(({ id, name }, position): GoalItemRow => {
+  const kept = draft.items.map(({ id, name }): GoalItemRow => {
     const had = def.items.find((i) => i.id === id);
-    return had ? { ...had, name, position, deleted_at: null } : rows.goalItem(def.goal.id, name, position, { id });
+    return had ? { ...had, name, deleted_at: null } : rows.goalItem(def.goal.id, name, { id });
   });
   const gone = def.items.filter((i) => !ids.includes(i.id));
   return [...kept, ...gone.map((i) => (i.deleted_at === null ? { ...i, deleted_at: w.now } : i))];

@@ -434,13 +434,12 @@ CREATE TABLE goal_entries (
 );
 CREATE INDEX goal_entries_goal ON goal_entries (goal_id);
 
--- A checklist goal's items.
+-- A checklist goal's items. They have no place of their own: the page shows them in alphabetical order (ADR 0027).
 CREATE TABLE goal_items (
   id          TEXT NOT NULL PRIMARY KEY,
   user_id     TEXT NOT NULL,
   goal_id     TEXT NOT NULL,
   name        TEXT NOT NULL,
-  position    REAL NOT NULL,
   done_on     TEXT,                          -- day; null: not done yet
   note        TEXT NOT NULL DEFAULT '',
   created_at  TEXT NOT NULL,

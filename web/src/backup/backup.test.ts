@@ -155,8 +155,8 @@ async function everyKindOfRow(): Promise<TestModel> {
     ['goal_entries', r.goalEntry(goalSum.id, '2026-02-14', 1, { deleted_at: DELETED })],
     ['goal_entries', r.goalEntry(goalValue.id, '2026-05-03', 1500)],
     ['goal_entries', r.goalEntry(goalAverage.id, '2026-02-10', 1.7)],
-    ['goal_items', r.goalItem(goalList.id, 'Spain', 0, { done_on: '2026-04-10', note: 'Two weeks' })],
-    ['goal_items', r.goalItem(goalList.id, 'Japan', 0.5)],
+    ['goal_items', r.goalItem(goalList.id, 'Spain', { done_on: '2026-04-10', note: 'Two weeks' })],
+    ['goal_items', r.goalItem(goalList.id, 'Japan')],
     [
       'goal_changes',
       r.goalChange(goalSum.id, m.info.device_id, 'edit', { before: '{"target":20}', after: '{"target":30}' }),
@@ -280,7 +280,7 @@ describe('an export imported into an empty database exports as the same file', (
       );
     }
     const info = (await readInfo(copy))!;
-    expect(info).toMatchObject({ origin: 'user', profile_id: m.info.profile_id, schema_version: 5 });
+    expect(info).toMatchObject({ origin: 'user', profile_id: m.info.profile_id, schema_version: 6 });
     expect(info.device_id, 'the device id stays with the device').not.toBe(m.info.device_id);
   });
 });
@@ -301,7 +301,7 @@ describe('the file', () => {
     const backup = await exportBackup(m.db, new Date(NOW));
     const text = backupJson(backup);
     expect(JSON.parse(text)).toEqual(backup);
-    expect(backup).toMatchObject({ format: 'life-stats', schema_version: 5, origin: 'user', exported_at: NOW });
+    expect(backup).toMatchObject({ format: 'life-stats', schema_version: 6, origin: 'user', exported_at: NOW });
     expect(backup.profile_id).toBe(m.info.profile_id);
     expect(Object.keys(backup.tables)).toEqual(EXPORTED);
     expect(Object.keys(backup.tables)).not.toContain('database_info');
@@ -410,7 +410,7 @@ describe('a file the import refuses before writing anything', () => {
   });
 
   test.each([
-    ['another schema version', (d) => (d.schema_version = 1), 'schema version 1, and this app reads version 5'],
+    ['another schema version', (d) => (d.schema_version = 1), 'schema version 1, and this app reads version 6'],
     ['no origin', (d) => delete d.origin, 'demo or a log'],
     ['a profile id that is not a UUID', (d) => (d.profile_id = 'me'), 'profile id'],
     ['no tables', (d) => Reflect.deleteProperty(d, 'tables'), 'no tables'],

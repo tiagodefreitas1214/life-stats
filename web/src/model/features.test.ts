@@ -259,8 +259,8 @@ describe('Year goals', () => {
       ['goal_entries', r.goalEntry(run.id, '2026-04-01', 3120)],
       ['goal_entries', r.goalEntry(run.id, '2026-05-01', 2940)],
       ['goal_entries', r.goalEntry(course.id, '2026-02-10', 7)],
-      ['goal_items', r.goalItem(trips.id, 'Spain', 0, { done_on: '2026-04-10' })],
-      ['goal_items', r.goalItem(trips.id, 'Japan', 1)],
+      ['goal_items', r.goalItem(trips.id, 'Spain', { done_on: '2026-04-10' })],
+      ['goal_items', r.goalItem(trips.id, 'Japan')],
     );
     await m.run({
       sql: "UPDATE year_goals SET done_on = '2026-09-01', done_words = 'My book is out' WHERE id = ?",
@@ -276,7 +276,7 @@ describe('Year goals', () => {
       { name: 'Run 10 km under 50:00', total: 6060, best: 2940 },
       { name: 'Weigh 75 kg', total: 159, best: 79 },
     ]);
-    expect(await m.db.query('SELECT name, done_on FROM goal_items ORDER BY position')).toEqual([
+    expect(await m.db.query('SELECT name, done_on FROM goal_items ORDER BY name DESC')).toEqual([
       { name: 'Spain', done_on: '2026-04-10' },
       { name: 'Japan', done_on: null },
     ]);

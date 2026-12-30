@@ -94,5 +94,5 @@ test('every position column is REAL', async () => {
       found++;
     }
   }
-  expect(found).toBe(7);
+  expect(found).toBe(6);
 });
