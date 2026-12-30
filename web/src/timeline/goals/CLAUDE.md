@@ -14,6 +14,8 @@ in `web/src/repository/yearGoals.ts`. Here is only what the user sees and presse
 - **What isn't on screen isn't drawn again** (`skip` in `GoalsSide.tsx` and `timeline/EventsSide.tsx`), a card only when its goal, the day or its
   looks change (`memo`, with `lookOf` of `shown.ts` in plain texts), and one out of view takes no time (`content-visibility`). With 200
   goals the side opens as fast as the Log: `npm run perf` measures it.
+- **The longest names and the largest numbers** are `web/src/testing/goalExtremes.ts`: `e2e/goal-extremes.spec.ts` draws them at 320 px with the largest
+  text and finds any letter that is cut. A new thing a goal can hold is added there.
 - `GoalCard.tsx` is an active goal, `GoalDrawing.tsx` what it draws, and `GoalGroups.tsx` the other three groups.
 
 ## Writing in a goal

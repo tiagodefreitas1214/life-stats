@@ -160,7 +160,7 @@ Timeline. The goal is in the address, so a reload comes back to it.
 
 ## Making a goal
 
-“New goal”, beside the search, opens it, and so does the button of a page with no goals (“Make my first goal”) or with no active ones. It is
+“New goal”, beside the search, opens it, and so does the button of a page with no goals (“Create my first goal”) or with no active ones. It is
 the metric creator's frame: the same size from step to step, its bar of steps, “Back” and “Next”, and it asks before closing with something typed. Four steps: Name, Measure, Date, Save.
 
 1. **Name.** “What do you want to achieve?”, the name, and one tag: four offered, the ones the user has most, then the first of the other groups, and “See all 28”, which opens the tags. Below, “Or start with an idea”: six, each with its kind,
@@ -207,7 +207,7 @@ One sheet for events and goals, “The same ones for your events and your goals�
 
 - **“⋯” of an active goal:** Edit, History, Abandon. **Out of time:** Edit, Give it more time, Do it again, History, Abandon. **Reached:** See it on the Timeline (while its event is there), Do it again, Edit, History, Delete…. **Abandoned:** Take it up again, History, Delete….
   One function decides them, wherever the menu opens.
-- **Edit** is one card, as a metric's: Name, Number, Dates, Reminders, Tag, icon and colour, Why and Timeline, each with what it holds now, and each opening only that part. A checklist has its items in place of the number. A last line says how it is measured, and that it doesn't change.
+- **Edit** is one card, as a metric's: Name, Number, Dates, Reminders, Tag, icon and colour, Why and Timeline, each with what it holds now (of a long why, its first three lines), and each opening only that part. A checklist has its items in place of the number. A last line says how it is measured, and that it doesn't change.
   “Number” says the least it can be: “12 books · 7 so far, 8 at least”. One “Save” at the end. What is refused says why at its field.
   A reached goal keeps its number and its days: their lines don't open, and one line says so. In a number's part only its unit and decimals can still change. In its items, one that is done has a green check in the place of ✕. The name of the goal is read whole in the title, on two lines when it needs them.
 - **Nothing is only behind a “⋯”:** a goal, open, has Edit beside it; out of time also Give it more time, and reached also Do it again; an abandoned one, Take it up again and Delete. Under the lines of the card that edits stands the rest of the menu, as buttons. Whatever opens closes the open goal first, and what is done at once leaves it open.
@@ -262,7 +262,9 @@ Each has its line in [`app-numbers.md`](../app-numbers.md), with the user's word
 | 3                   | The reached goals in view                                                 |
 | 10                  | The entries in view in a goal, before “See all”                           |
 | 4                   | The tags offered in the creator                                           |
+| 3 and 6 months      | The last days offered as a goal is made, with the end of the year         |
 | 1 and 3 months      | The new last days offered out of time, with the end of the year           |
+| 3 and 2 decimals    | Those of a value and of an average while the user chooses none            |
 | 4, once 3 differ    | The usual amounts of a sum, from everything written in it                 |
 | 1, 0.1, 1 s, 1 min  | What − and + move in the box                                              |
 | 400 ms              | How long the celebration waits after the last “+1”                        |

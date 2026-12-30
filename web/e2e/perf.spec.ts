@@ -305,10 +305,17 @@ test('opening the creator, a metric’s card and the calendar', async ({ page },
 test('a change on the Log, and its save', async ({ page }, testInfo) => {
   await open(page, '', FIRST.log!);
   const samples: Record<string, Sample[]> = { 'Coffee +1, with the save': [] };
+  const total = page.locator('button.tap-total[aria-label*="Coffee"]');
   for (let i = 0; i < RUNS; i++) {
-    // 1.5 s: a tap is written at once, but the window stays the one of the measures before it, so the rows compare
+    const before = await total.getAttribute('aria-label');
+    // Until the new total is there, as a year goal's below. 1.5 s: the window of long tasks stays the one of the measures before.
     samples['Coffee +1, with the save']!.push(
-      await timed(page, { css: 'button[aria-label="Add 1: Coffee"]' }, { css: 'body' }, 1500),
+      await timed(
+        page,
+        { css: 'button[aria-label="Add 1: Coffee"]' },
+        { css: `button.tap-total[aria-label*="Coffee"]:not([aria-label="${before}"])` },
+        1500,
+      ),
     );
     await page.waitForTimeout(300);
   }

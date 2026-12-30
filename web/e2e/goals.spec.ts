@@ -556,6 +556,53 @@ test('from a goal, open: Edit closes it first, and Back leaves the part, then as
   await expect(page.getByRole('button', { name: 'Read 24 books', exact: true })).toBeFocused();
 });
 
+test('Back closes whatever a goal’s menu opened, one page at a time, and leaves the goals as they were', async ({
+  page,
+}) => {
+  await openView(page, 'stats');
+  await page.goto('/#timeline&side=goals');
+  const d = page.getByRole('dialog');
+  const here = async () => {
+    await expect(d).toHaveCount(0);
+    await expect(page).toHaveURL(/#timeline&side=goals$/);
+  };
+  // The History: first the question of an Undo, then the History.
+  await pick(page, 'Options for Read 24 books', 'Edit');
+  await inPart(d, 'Why', () => d.getByRole('textbox').fill('To rest'));
+  await saveChanges(d);
+  await pick(page, 'Options for Read 24 books', 'History');
+  await d
+    .getByRole('button', { name: /^Undo the change of/ })
+    .first()
+    .click();
+  await expect(d.getByRole('heading', { name: 'Undo this change?' })).toBeVisible();
+  await page.goBack();
+  await expect(d.getByRole('heading', { name: 'Undo this change?' })).toHaveCount(0);
+  await expect(d).toBeVisible();
+  await page.goBack();
+  await here();
+  // More time, with nothing changed: at once.
+  await pick(page, 'Options for Paint every room', 'Give it more time');
+  await expect(d.getByText('you keep the 3')).toBeVisible();
+  await page.goBack();
+  await here();
+  // Doing it again, with a day chosen: it asks.
+  await pick(page, 'Options for Paint every room', 'Do it again');
+  await d.getByRole('button', { name: 'In 3 months' }).click();
+  await page.goBack();
+  await answer(page, 'Discard');
+  await here();
+  // The question of a delete: nothing is deleted.
+  await pick(page, 'Options for Cook 5 new dishes', 'Delete…');
+  await expect(question(page)).toBeVisible();
+  await page.goBack();
+  await here();
+  await expect(page.locator('.goal-row', { hasText: 'Cook 5 new dishes' })).toBeVisible();
+  // And no step was left behind them.
+  await page.goBack();
+  await expect(page.locator('#view-stats')).toBeVisible();
+});
+
 test('a goal is abandoned and brought back with the keyboard, and a deleted one comes back with its Undo', async ({
   page,
 }) => {
@@ -664,4 +711,55 @@ test('the event of a reached goal says how it went, and its menu opens the goal 
   await page.goBack();
   await expect(sheet(page)).toHaveCount(0);
   await expect(event).toBeInViewport();
+});
+
+// ------------------------------------------------------------ a new day with the page open
+
+test('a new day with the page open: the reached one goes to its group, and the ones whose term is over ask', async ({
+  page,
+}) => {
+  await openView(page, 'timeline&side=goals');
+  const group = (name: string) =>
+    page.locator('.goal-group', { has: page.getByRole('heading', { name, exact: true }) });
+  const newDay = async (inDays: number) => {
+    await page.clock.setFixedTime(new Date(daysAgo(-inDays) + 'T10:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  };
+  // Reached today, it stays where it was.
+  await openBox(page, 'Read 24 books');
+  await page.keyboard.type('24');
+  await page.keyboard.press('Enter');
+  const party = page.getByRole('dialog', { name: 'Goal reached: Read 24 books' });
+  await party.getByRole('button', { name: 'Great!' }).click();
+  await expect(card(page, 'Read 24 books')).toBeVisible();
+  await expect(group('Reached').getByText('Read 24 books')).toHaveCount(0);
+
+  // Something typed and not stored is still there on the new day.
+  const box = await openBox(page, 'Run 300 km');
+  await page.keyboard.type('12');
+  await newDay(1);
+  await expect(card(page, 'Read 24 books')).toHaveCount(0);
+  await expect(group('Reached').getByText('Read 24 books')).toBeVisible();
+  await expect(box.getByRole('textbox', { name: 'Run 300 km', exact: true })).toHaveValue('12');
+  await done(box);
+  await expect(card(page, 'Run 300 km').locator('.goal-number')).toContainText('42 km of 300 km');
+
+  // Months later two of them are over, with nobody having asked, and the goal that is open says so too.
+  const open = await openGoal(page, 'Run 300 km');
+  await newDay(70);
+  await expect(open.getByRole('button', { name: 'Give it more time' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card(page, 'Run 300 km')).toHaveCount(0);
+  await expect(group('Out of time').getByText(/^Got to 42 of 300 km/)).toBeVisible();
+  await expect(group('Out of time').getByText('5 km under 25 minutes')).toBeVisible();
+  // It ended while it was open, which isn't opening it: the Log asks about both, until each is opened.
+  await openTab(page, 'Log');
+  await page.locator('#fill-head').click();
+  const waits = (name: string) => page.locator('.fill-goal', { hasText: name });
+  await expect(waits('5 km under 25 minutes')).toContainText('The time is up.');
+  await waits('Run 300 km').click();
+  await expect(open.getByRole('button', { name: 'Give it more time' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await openTab(page, 'Log');
+  await expect(waits('Run 300 km')).toHaveCount(0);
 });

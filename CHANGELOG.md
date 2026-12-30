@@ -86,7 +86,19 @@ Every notable change to Life Stats, newest first. The format follows
   With "reduce motion" on, nothing moves.
 
 ### Added
+- **Year goals,** the second side of the Timeline: something big to reach by a day you choose, or with no last day. Five kinds: a
+  sum, a value, an average, a list, and done or not. Each has its card, with how it is going, what it takes from now on and the
+  button that writes in it.
+  - They are made in four steps, from one of six ideas if you want, and tried on their own card before they are saved.
+  - Open, a goal shows its months, its values or its list, and everything you wrote, to change it or delete it.
+  - Reminders, and the end of their time, show on the Log's notice beside the days to fill in.
+  - More time, doing one again, abandoning it, its History with Undo, and a Restore for 7 days once it is deleted.
+  - A goal reached is celebrated, and goes on the Timeline as an event.
+- Tags of your own, with a colour, for events and goals, in one sheet with a search.
 - An "i" on four parts of Stats says how to read what is drawn there, with a small made-up example.
+
+### Fixed
+- A quick press on "+1" that began just as the one before it was saved is no longer lost.
 
 ### Removed
 - The range "12 months", as "Year" stays, and the "Undo +1" button.

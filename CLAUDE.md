@@ -1,7 +1,8 @@
 # Life Stats
 
 A private, local log of daily numbers (sleep, habits, mood, anything the user defines) with stats, records,
-streaks and a timeline of life events, on the user's own computer. The Redesign is built and the user has checked it.
+streaks and a timeline of life events, on the user's own computer. The Redesign is built and the user has checked it; the
+year goals are built, and wait for that check (`docs/plans/year-goals.md`).
 
 This file is the map. The rules of each folder are in its own `CLAUDE.md`, which loads when you work there.
 

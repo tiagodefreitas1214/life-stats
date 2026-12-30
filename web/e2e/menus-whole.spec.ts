@@ -1,4 +1,4 @@
-// A menu is always seen whole (step S3b.16; design.md, "Menus"). Every menu of the Log, of Timeline and of Settings is
+// A menu is always seen whole (step S3b.16; design.md, "Menus"). Every menu of the Log, of Timeline, of the year goals and of Settings is
 // opened with its row at the top, in the middle and at the bottom of the window, in six windows: every choice is inside
 // it, nothing stands over one, and on a laptop the menu is never over the name of what it is about. Then the last choice
 // of a row in the middle is pressed with a real mouse or a finger. In a window lower than the menu itself, the last choice
@@ -56,9 +56,9 @@ const everyMenu = (page: Page) =>
 
     /** The name as it is written: its box can be as wide as the row. */
     function nameOf(opener: HTMLElement): DOMRect {
-      const row = opener.closest('.metric, .cathead, .dayhead, .event, .set-row')!;
+      const row = opener.closest('.metric, .cathead, .dayhead, .event, .goal, .goal-row, .set-row')!;
       const written = document.createRange();
-      written.selectNodeContents(row.querySelector('.name, h2, h3, .ev-title, .ev-text, b')!);
+      written.selectNodeContents(row.querySelector('.name, .goal-name, h2, h3, .ev-title, .ev-text, b')!);
       return written.getBoundingClientRect();
     }
   });
@@ -83,6 +83,28 @@ test('every menu of the Log, wherever its row is: each metric’s, each category
 test('every menu of Timeline', async ({ page }) => {
   await openView(page, 'timeline');
   await inEveryWindow(page, 5, () => expect(page.locator('.event').first()).toBeVisible());
+});
+
+test('every menu of the year goals, of each group; and the one of a goal, open', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openView(page, 'timeline&side=goals');
+  await page.getByRole('button', { name: /^Abandoned/ }).click();
+  await inEveryWindow(page, 16, () => expect(page.locator('.goal-row').last()).toBeVisible());
+  for (const name of ['Read 24 books', 'Paint every room', 'Cook 5 new dishes', 'Learn 1,000 words of Italian']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const sheet = page.getByRole('dialog', { name });
+    for (const [width, height] of WINDOWS) {
+      await page.setViewportSize({ width, height });
+      await sheet.getByRole('button', { name: 'Options for ' + name }).click();
+      const choices = sheet.locator('.menu-items button');
+      for (const choice of await choices.all()) await expect(choice).toBeInViewport({ ratio: 1 });
+      expect(await choices.count(), name).toBeGreaterThan(1);
+      await page.keyboard.press('Escape');
+      await expect(choices).toHaveCount(0);
+    }
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+  }
 });
 
 test('every menu of Settings: metrics, categories, lists and what is archived', async ({ page }) => {

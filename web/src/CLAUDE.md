@@ -94,7 +94,7 @@ the short name a phone shows (`settings.palette.<value>Short`). A new setting al
 - **What `testing/` has, before writing your own:** `seedStore()`, `logged()`, `defOf()`, `fakeToday()`, `localRepository()`;
   a Log row opened and read (`rows.ts`), a choice of a "⋯" (`menus.ts`), a date typed or picked (`dates.ts`), the room of a
   card's drawing (`room.ts`), an answer to the app's own question (`questions.ts`), every goal the model accepts
-  (`goals.ts`), a profile at the limits of what the app allows (`extremes.ts`). The tests' metrics are in the model's own
+  (`goals.ts`), a profile at the limits of what the app allows (`extremes.ts`, `goalExtremes.ts`). The tests' metrics are in the model's own
   form, with ids derived from their keys.
 - **`fuzz.test.tsx`** draws every view on random definitions the validator accepts (a fixed seed), with values that fit and
   values that don't: nothing may throw, and no `CardBoundary` may show.

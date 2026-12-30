@@ -6,6 +6,7 @@ import { seeded } from '../demo/random';
 import en from '../locales/en.json';
 import es from '../locales/es.json';
 import type { YearGoalKind, YearGoalRow } from '../model/types';
+import { goalExtremes } from '../testing/goalExtremes';
 import { goalRows, randomYearGoal, yearGoal } from '../testing/yearGoals';
 import type { YearGoalDef } from './defs';
 import { fitsDecimals, validateYearGoal } from './validate';
@@ -67,6 +68,11 @@ test('thousands of made-up goals are accepted', () => {
   expect([...kinds].sort()).toEqual(
     ['average', 'checklist', 'checklist open', 'once', 'once open', 'sum', 'sum open', 'valueany', 'valueany open', 'valueend'], // prettier-ignore
   );
+});
+
+test('the ones at the limits, which the browser tests draw, are accepted too', () => {
+  for (const day of ['2026-12-26', '2028-02-29'])
+    for (const def of goalExtremes(day)) expect(validateYearGoal(def), JSON.stringify(def.goal)).toEqual([]);
 });
 
 describe('what is refused', () => {

@@ -228,6 +228,27 @@ test.describe('a press in the middle of a movement', () => {
     await expect(page.locator('.moving-away, .moving-face')).toHaveCount(0, { timeout: 10_000 });
   });
 
+  test('the box of a goal: another goal’s “+1” counts while it opens, and its own button closes it on the way', async ({
+    page,
+  }) => {
+    await slowly(page);
+    await openView(page, 'timeline&side=goals');
+    const goal = (name: string) => page.locator('article.goal').filter({ has: page.getByRole('heading', { name }) });
+    const opener = goal('Run 300 km').locator('.goal-foot [aria-expanded]');
+    await press(page, opener);
+    await expect(opener).toHaveAttribute('aria-expanded', 'true');
+    await inTheMiddle(page);
+    await press(page, opener);
+    await expect(opener).toHaveAttribute('aria-expanded', 'false');
+    await press(page, opener);
+    await inTheMiddle(page);
+    const plus = goal('Read 24 books').getByRole('button', { name: 'Add 1: Read 24 books' });
+    await plus.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await press(page, plus);
+    await expect(goal('Read 24 books').locator('.goal-number')).toContainText('12 of 24');
+    await expect(opener).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('a row dragged is where the pointer is, and settles from where it was dropped', async ({ page }) => {
     await slowly(page);
     await openView(page, 'settings&screen=metrics');
@@ -311,6 +332,39 @@ test.describe('with “reduce motion” on', () => {
     await openTab(page, 'Timeline');
     await page.getByRole('button', { name: 'New event' }).click();
     await still('the Timeline and its form');
+
+    // The other side: a press on “+1”, a box, an item, a goal, open, its card to edit, and the four steps of a new one.
+    await page.keyboard.press('Escape');
+    await page.getByRole('radio', { name: 'Goals', exact: true }).check();
+    const goal = (name: string) => page.locator('article.goal').filter({ has: page.getByRole('heading', { name }) });
+    await goal('Read 24 books').getByRole('button', { name: 'Add 1: Read 24 books' }).click();
+    await goal('Run 300 km').locator('.goal-foot [aria-expanded="false"]').click();
+    await page.keyboard.type('5');
+    await page.keyboard.press('Enter');
+    await expect(goal('Run 300 km').locator('.goal-box')).toHaveCount(0);
+    await goal('Cook a dish from 12 countries').getByRole('checkbox').first().click();
+    await pick(page, 'Options for Pay off the car', 'Abandon');
+    await page.getByRole('button', { name: /^Undo/ }).click();
+    await expect(goal('Pay off the car')).toBeVisible();
+    await still('the goals, and writing in them');
+    await page.getByRole('button', { name: 'Read 24 books', exact: true }).click();
+    await d.getByRole('button', { name: 'Edit', exact: true }).click();
+    await d.getByRole('button', { name: /^Why/ }).click();
+    await d.getByRole('button', { name: 'Back', exact: true }).click();
+    await d.getByRole('button', { name: 'Close', exact: true }).click();
+    await still('a goal, open, and the card that edits it');
+    await page.getByRole('button', { name: 'New goal' }).click();
+    await page.keyboard.type('Paddle');
+    await d.getByRole('button', { name: 'Next', exact: true }).click();
+    await d.getByRole('radio', { name: /^Add up to a number/ }).check();
+    await d.getByRole('textbox', { name: 'Number' }).fill('20');
+    await d.getByRole('button', { name: 'Next', exact: true }).click();
+    await d.getByRole('button', { name: 'In 6 months' }).click();
+    await d.getByRole('button', { name: 'Next', exact: true }).click();
+    await d.getByRole('button', { name: 'Add 1: Paddle' }).click();
+    await d.getByRole('button', { name: 'Make goal' }).click();
+    await expect(goal('Paddle')).toBeVisible();
+    await still('making a goal');
 
     for (const screen of ['metrics', 'lists', 'paused', 'archived', 'deleted', 'export', 'import'] as const)
       await openScreen(page, screen);

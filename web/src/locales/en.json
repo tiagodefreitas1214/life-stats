@@ -1303,7 +1303,7 @@
   },
   "goalMaker": {
     "new": "New goal",
-    "newFirst": "Make my first goal",
+    "newFirst": "Create my first goal",
     "step": {
       "1": "Name",
       "2": "Measure",
