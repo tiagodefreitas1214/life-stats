@@ -16,7 +16,13 @@ const env = (globalThis as { process?: { env: Record<string, string | undefined>
 const windows = env?.platform === 'win32';
 const PORT = 8790; // not the dev server's 5173, so a page you are working on keeps running
 const DEV_PORT = 8792; // the dev server of dev.spec.ts, not yours either
-const DEV_SPECS = ['dev.spec.ts', 'parts.spec.ts', 'other-version.spec.ts', 'everywhere.spec.ts'];
+const DEV_SPECS = [
+  'dev.spec.ts',
+  'parts.spec.ts',
+  'other-version.spec.ts',
+  'everywhere.spec.ts',
+  'goal-extremes.spec.ts',
+];
 /** Serve the built page on a port, for this config and the speed check's. */
 export const preview = (port: number) => ({
   command: `npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,

@@ -42,6 +42,10 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
 - **Timeline** — the events and circumstances that explain your numbers: a new job, a move, an illness, a
   trip. Tagged, searchable, and shown on the charts, so a dip makes sense years later. Under each month are three of
   its numbers, with the change from the month before; a press opens all of them. An event deleted can be undone.
+- **Year goals**, the second side of the Timeline: something big to reach by a day you choose, or with no last day, apart
+  from the daily metrics. A sum (12 books, 5,000 €), a value to reach (75 kg), an average (an 8 in a course), a list of
+  things to tick, or something that is done or not. Each has a card that says how it is going and what it takes from
+  now on ("1 a month"), and you write in it right there. A goal reached is celebrated, and put on your Timeline.
 - **Settings** — one look in four palettes (Blue & violet, Coral & indigo, Green & amber, Ink & mint), each light and
   dark, with text that stays readable in all eight (WCAG AA contrast); the text's size (small, normal or large);
   English or Spanish (Español), or whichever of the two your system prefers. Under them, a line for each list says what it
@@ -50,6 +54,10 @@ It runs on your own computer. Your log stays in one folder on your disk: no acco
 | Log | Timeline |
 |---|---|
 | ![Log: a row per metric with its goal's ring, and Sleep open to type its hours](docs/log.png) | ![Timeline](docs/timeline.png) |
+
+| Year goals | One of them, open |
+|---|---|
+| ![Year goals: a card for each, with how it is going, and the ones reached under them](docs/goals.png) | ![A goal open: what it takes from now on, month by month, and what was written](docs/goal.png) |
 
 | How your metrics move together | Settings |
 |---|---|
@@ -251,6 +259,22 @@ value you logged.
   - Archive, Use again, Delete and Restore are each an entry in the metric's History ("with its category Mood" when
     the category took it).
 
+- **A year goal,** on the Goals side of the Timeline: "New goal", in four steps, and it can start from one of six ideas (Save up,
+  Run a race, Visit places, Reach a weight, Learn a language, Get a good mark), which bring no number of ours.
+  - **How it is measured** is chosen once and doesn't change: add up to a number, reach a value (to end with it, or to get there
+    once), an average, a list (all of it, or only some), or yes or no. A number typed as a time ("24:30", "100 h") makes it a time.
+  - **Its days:** in 3 or 6 months, at the end of the year, any other, or until you reach it. It can have begun already.
+    **Reminders** at the half, the thirds or the quarters of the way ask you on the Log to check it.
+  - **Write in it** on its card: "+1", "Add", "Write", "Result" or "I did it!", each with its day and a note if you want. Quick
+    presses on "+1" all count. Nothing is stored until "Done", and "Recover" brings back what was left without it. An item of
+    a list is one press. Every one of them has an Undo.
+  - **Press the card** to open it: what it takes from now on, month by month, and what you wrote, to change it or delete it.
+  - **Edit** changes its name, number, days, reminders, tag, icon, colour, why, and whether it goes on the Timeline. **History**
+    has each change with its Undo. **Abandon** takes nothing away, and "Take it up again" brings it back.
+  - **When its time is over,** give it more time, or do it again as a new goal. A reached or an abandoned one can be deleted, and
+    **Restore**, in Settings → Deleted, brings it back within 7 days with all that was in it.
+  - **A goal can have one tag,** and an event several: 28 in six groups, and any of your own, with its colour.
+
 ## How the numbers work
 
 - **Where the data starts** is worked out from the data: the earliest first day of any metric, or the earliest day
@@ -335,6 +359,12 @@ value you logged.
   levels. While the range lies inside one period of the goal, its ring is the Log's; over
   more of them, it is what was reached of what was asked, and it closes only when the goal was met. The last card,
   Logging, counts the days fully logged: every required answer there, or skipped on purpose.
+- **Year goals** are judged by the months of their term, or by its weeks when it is three months or less, each one 7 days after
+  it ends: **going well** while you have at least what they ask for, **behind** under it, and **far behind** once what is left
+  takes twice the pace it began with. A new one says "Just started" until there is something to judge. An average is decided on
+  the last day, and until then says whether it is on target. A goal without a last day has only its percentage. What it takes
+  from now on is what is left, shared among the time that is left and rounded up, so doing it gets you there. No goal is ever
+  called failed, and none counts for the days to fill in or for the logging streak.
 - **Records** are behind each card: press it and it turns, and stays turned until you press it again. A small card has
   its best and worst day and its goal's streak; **All 9** (as many as it has) widens it with every one, for all time or
   one year, and **Chart it** sends the metric to the main chart. A metric without records yet says what its first one
@@ -349,7 +379,8 @@ value you logged.
   doesn't end a streak. Weeks are calendar weeks, Monday to Sunday, and months calendar months, so they compare like for like. A week's average needs 5 of its days, a month's 20. Of equal
   records the most recent is shown, with how often it was reached. "Best" and "worst" appear where the metric says
   which way is better; otherwise it's "highest" and "lowest".
-- **Days to fill in** is one line at the top of the Log while there are any ("3 days to fill in"); a press opens the
+- **Days to fill in** is one line at the top of the Log while there are any ("3 days to fill in"), with the year goals that ask
+  to be checked or whose time is over ("3 days to fill in and 2 goals"); a press opens the
   list. First the days with a required answer left, newest first: **Fill in** goes to that day, and **Skip** leaves one
   answer, or all of them, blank on purpose. Then the days with nothing logged at all, in runs ("4 Dec to 6 Dec, 3
   days"), from where your data starts to yesterday: **Nothing to add** skips a run whole. Each is done at once, with

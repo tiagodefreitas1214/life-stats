@@ -50,7 +50,7 @@ const show = () =>
       <NoticeBar />
     </StrictMode>,
   );
-const start = async (name = 'Make my first goal') => {
+const start = async (name = 'Create my first goal') => {
   show();
   await act(async () => void fireEvent.click(screen.getByRole('button', { name })));
 };
@@ -300,7 +300,7 @@ test('closing asks only with something typed, and Esc is the same', async () => 
   await press('Close');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(asked).not.toHaveBeenCalled();
-  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Make my first goal' })));
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Create my first goal' })));
   expect(timelineUnsaved()).toBe(false);
   await type('What do you want to achieve?', 'Read');
   expect(timelineUnsaved()).toBe(true);
@@ -312,7 +312,7 @@ test('closing asks only with something typed, and Esc is the same', async () => 
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(timelineUnsaved()).toBe(false);
   // The next one starts anew.
-  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Make my first goal' })));
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Create my first goal' })));
   expect(box('What do you want to achieve?').value).toBe('');
 });
 
@@ -357,7 +357,7 @@ test('Undo takes the goal out again, unless something was written in it, and the
   expect(message()).toContain('Paint is not one of your goals any more.');
   expect((await repo.getYearGoals()).goals).toEqual([]);
 
-  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Make my first goal' })));
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Create my first goal' })));
   await paint();
   await repo.addGoalEntry(made().goal.id, { day: '2026-12-26', amount: 1 });
   await undo();

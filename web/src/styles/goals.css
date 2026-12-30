@@ -274,6 +274,15 @@
 .goal-box .figure[data-under] input {
   text-align: center;
 }
+/* The usual amounts are as wide as each other while they fit, and a long one takes the line it needs. */
+.goal-box.openbox .quick[role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+}
+.goal-box.openbox .quick[role='group'] .btn {
+  flex: 1 1 calc(64px * var(--text-scale));
+  min-width: min-content;
+}
 .goal-ways {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -392,6 +401,13 @@ label.goal-note {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
+}
+/* On the card that edits, a long "why" says how it begins: its line opens the whole of it. */
+#edit-why .openrow-words > span:not(.card-change, .ed-problem) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 /* How far it is. */
@@ -626,6 +642,22 @@ button.goal-grouphead:focus-visible {
   padding-top: 3px;
   white-space: nowrap;
 }
+/* With little room, the day goes under the words, so that a name isn't broken inside its words. */
+.goal-path {
+  container-type: inline-size;
+  font-size: calc(16px * var(--text-scale));
+}
+@container (max-width: 17em) {
+  .goal-path .goal-row {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .goal-path .goal-day {
+    flex-basis: 100%;
+    order: 1;
+    padding-left: calc(44px * var(--text-scale) + 14px);
+  }
+}
 .goal-more {
   margin: 14px 0 -8px -14px;
 }
@@ -762,7 +794,7 @@ button.goal-grouphead:focus-visible {
   overflow-wrap: anywhere;
 }
 .goal-entry > b {
-  max-width: 50%;
+  max-width: 62%; /* a billion with its decimals, whole on the narrowest phone */
   font-weight: 600;
   text-align: right;
   overflow-wrap: anywhere;
