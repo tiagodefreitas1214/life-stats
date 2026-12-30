@@ -14,10 +14,12 @@ import { fakeToday } from '../testing/clock';
 import { typeDate } from '../testing/dates';
 import type { TestDefs } from '../testing/definitions';
 import { logged, memoryRepository, seedStore } from '../testing/fixtures';
+import { offered } from '../testing/menus';
 import { tagId } from '../testing/local';
 import { answering } from '../testing/questions';
 import { yearGoal } from '../testing/yearGoals';
 import { yearGoalDraftOf } from '../repository/yearGoals';
+import { closeGoal, openedGoal } from './goals/open';
 import { TimelineView } from './TimelineView';
 import { timelineUnsaved } from './unsaved';
 
@@ -517,4 +519,32 @@ test('deleting the event of a year goal turns the goal’s switch off in the pag
   await act(() => getNotice()!.undo!.run());
   expect(yearGoals()[0]?.goal.on_timeline).toBe(1);
   expect(events.at(-1)).toMatchObject({ title: 'Run a marathon', goal: goal.id });
+});
+
+test('the event of a reached goal says so, with how it went while the goal exists, and goes to it', async () => {
+  const run = yearGoal('sum', {
+    name: 'Run 300 km',
+    target: 300,
+    unit: 'km',
+    first_day: '2026-01-01',
+    last_day: '2026-12-31',
+  });
+  const { goal } = await repo.createYearGoal(yearGoalDraftOf({ ...run, tag: null }));
+  await repo.addGoalEntry(goal.id, { day: '2026-05-31', amount: 340, note: '' });
+  setEvents(await repo.listEvents());
+  setYearGoals(await repo.getYearGoals());
+  render(<TimelineView open />);
+  const card = () => screen.getByText('Run 300 km').closest('article')!;
+  const words = () => [...card().querySelectorAll('.ev-body > *')].map((x) => x.textContent).slice(0, 3);
+  expect(words()).toEqual(['Goal reached', 'Run 300 km', 'In 5 months. You are at 340 km now.']);
+  expect(card().classList.contains('is-goal')).toBe(true);
+  expect(events.find((e) => e.goal === goal.id)).toMatchObject({ title: 'Run 300 km', text: '' }); // what is drawn is never stored
+  choose('Run 300 km', 'See the goal');
+  expect(openedGoal()).toBe(goal.id);
+  act(() => void closeGoal());
+
+  // Its goal deleted, it stays, and says only what it is.
+  act(() => setYearGoals({ goals: [], deleted: [] }));
+  expect(words()).toEqual(['Goal reached', 'Run 300 km']);
+  expect(offered('Options for Run 300 km')).not.toContain('See the goal');
 });

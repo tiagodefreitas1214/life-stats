@@ -53,6 +53,7 @@ nothing logged at all, when the user wasn't there.
 - **“Days to fill in” counts days,** and a day with nothing logged at all is said once, in its run, not again metric by
   metric. The first day that is over is there the next morning.
 - **Each answer can be skipped alone** as well as all together, as the old page did.
+- **The year goals that wait to be checked** are on the same notice, before the days and counted apart: [`goals.md`](goals.md#on-the-log).
 
 ## From the ring to Stats
 

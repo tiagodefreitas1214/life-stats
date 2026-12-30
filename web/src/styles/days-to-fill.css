@@ -36,6 +36,29 @@
   font-size: calc(15px * var(--text-scale));
   font-weight: 600;
 }
+/* A year goal that waits: all of its card opens it. */
+.fill-goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 16px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fill-goalwords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fill-goalwords b {
+  font-weight: 600;
+}
 .fill-metrics {
   display: flex;
   flex-direction: column;

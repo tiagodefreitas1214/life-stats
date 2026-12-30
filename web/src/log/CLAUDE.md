@@ -54,8 +54,8 @@
   is at the Log's foot, and with a list open it says "Skip the whole day". A logged value always wins over a skip.
 - **A paused row** says until when and has Resume only while the pause covers today.
 - **Pressing the ring or the drawing** opens the metric in Stats on the days around the open one (`toStats.ts`, `rangeAround`).
-  It is the one change of view that adds a step to the browser's history: Back returns to the day and the place kept in that
-  entry (`shell/logPlace.ts`).
+  With a year goal pressed on the notice, it is the only change of view that adds a step to the browser's history: Back returns to the
+  day and the place kept in that entry (`shell/logPlace.ts`).
 
 ## The days to fill in (`missing/`)
 
@@ -64,5 +64,8 @@
 - **The dots of the Log's calendar read `toFill` too**, for the month on screen only.
 - **`nothingLoggedIn` counts by itself**, for Stats' line under the main chart and the incomplete months of Months at a glance.
   When what counts as a day with nothing logged changes, change both together.
+- **The year goals that wait to be checked are on it too** (`GoalsToCheck.tsx`), first and counted apart: they are never a day to fill in,
+  so no count of days, no dot and no streak looks at them. Which ones wait is `waitingGoals` of `goals/reminders.ts`, and what they say
+  `waitingSaid` of `timeline/goals/say.ts`. `openWaiting` (`toGoal.ts`) goes to one, and opening it there is what checks it.
 - **It opens from four places** (`panel.ts`): the line on the Log, the day's menu, Stats' line, and the old address of Missing
   data.

@@ -1100,7 +1100,9 @@
     "back": "{{name}} is back.",
     "hiddenNow": "{{name}} is saved, but the search or the tags hide it.",
     "showAll": "Show all",
-    "chooseTags": "Choose tags"
+    "chooseTags": "Choose tags",
+    "goalReached": "Goal reached",
+    "seeGoal": "See the goal"
   },
   "yearGoals": {
     "of": "of {{asked}}",
@@ -1271,6 +1273,19 @@
       "the_other": "you keep the {{n}}",
       "amount": "you keep {{n}}",
       "wrote": "you keep what you wrote"
+    },
+    "went": {
+      "took": "In {{time}}.",
+      "ended": "You ended with {{n}}.",
+      "now": "You are at {{n}} now."
+    },
+    "waits": {
+      "check": "Check your goal",
+      "didYou": "The time is up. Did you do it?",
+      "gotTo": "The time is up. Got to {{n}}",
+      "nothing": "The time is up. Nothing written",
+      "seeHow": "The time is up. See how it ended",
+      "endedOn": "Ended on {{day}}"
     }
   },
   "goalMaker": {
@@ -1642,7 +1657,11 @@
     "fillInLabel": "Fill in {{date}}",
     "skipBoth": "Skip both",
     "skipAllLabel": "Skip all of {{date}}",
-    "askOneAgainLabel": "Ask for {{name}} again on {{date}}"
+    "askOneAgainLabel": "Ask for {{name}} again on {{date}}",
+    "toCheck_one": "{{count}} goal to check",
+    "toCheck_other": "{{count}} goals to check",
+    "andGoals_one": "{{days}} and {{count}} goal",
+    "andGoals_other": "{{days}} and {{count}} goals"
   },
   "settings": {
     "heading": "Settings",

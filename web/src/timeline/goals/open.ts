@@ -40,11 +40,14 @@ const partOf = (id: string) => 'goal=' + encodeURIComponent(id);
 /** Its part of the address. */
 export const goalHashParts = (): string[] => (opened ? [partOf(opened.id)] : []);
 
-/** A goal pressed on Timeline, or its "See what's done". Over another one, it takes its place. */
-export function openGoal(id: string, { atDone = false } = {}) {
+/**
+ * A goal pressed on Timeline, or its "See what's done". Over another one, it takes its place; and so it does over Timeline when
+ * that was opened only to show it (`isStep` false), so Back goes on to what was before.
+ */
+export function openGoal(id: string, { atDone = false, isStep = true } = {}) {
   if (opened?.id === id) return;
   const address = hashFor('timeline', [...sideHashParts(), partOf(id)]);
-  if (opened) history.replaceState(history.state, '', address);
+  if (opened || !isStep) history.replaceState(history.state, '', address);
   else history.pushState(FROM_TIMELINE, '', address);
   show({ id, atDone });
 }

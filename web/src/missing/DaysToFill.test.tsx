@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // The days to fill in, on the Log, as the user meets them: one line that opens, the days with an answer left (each
 // metric skipped alone, or all at once) and the days with nothing logged at all, in runs; each done at once with Undo;
-// and what was skipped, asked for again. LogView.test.tsx covers the Log it sits on.
+// and what was skipped, asked for again. The year goals that wait are on it too, counted apart. LogView.test.tsx covers the
+// Log it sits on.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
-import { putLogDay, putMetric, setLog } from '../data';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { putLogDay, putMetric, setLog, setYearGoals, yearGoals } from '../data';
 import { getDayState, loadDay, setDayUi } from '../log/session';
-import { registerNav } from '../nav';
+import { registerNav, type Showing } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
 import { closeNotice } from '../shell/notice';
 import { NoticeBar } from '../shell/NoticeBar';
@@ -14,9 +15,11 @@ import { fakeToday } from '../testing/clock';
 import type { TestDefs } from '../testing/definitions';
 import { logged, memoryRepository, seedStore, versionOf, type EditableRows } from '../testing/fixtures';
 import { metricId } from '../testing/local';
+import { yearGoal } from '../testing/yearGoals';
 import { longDate } from '../util';
 import { DaysToFill } from './DaysToFill';
 import { setFillOpen } from './panel';
+import { openedGoal } from '../timeline/goals/open';
 
 const DEFS: TestDefs = {
   start: '2026-12-04',
@@ -194,4 +197,66 @@ test('a day of another year says which', () => {
   draw();
   expect(runs()[0]).toMatch(/^6 Dec to 4 Jan, 30 days$/);
   expect(days()[0]![0]).toBe(longDate('2026-12-05'));
+});
+
+describe('the year goals that wait to be checked', () => {
+  const term = { first_day: '2026-01-01', checked_on: '2026-01-01' };
+  const over = { ...term, last_day: '2026-11-30' };
+  const read = yearGoal('sum', {
+    ...term,
+    name: 'Read 12 books',
+    target: 12,
+    last_day: '2026-12-31',
+    reminders: 'half',
+  });
+  const cook = yearGoal('once', { ...over, name: 'Learn to cook' });
+  const wait = (...goals: (typeof read)[]) =>
+    setYearGoals({ goals: goals.map((g) => ({ ...g, tag: null })), deleted: [] });
+  const logAll = () => setLog(['2026-12-04', '2026-12-05', '2026-12-06'].map((d) => logged(d, { sleep: 7, gym: 0 })));
+  const cards = () => all('#missing-goals .fill-goal').map((c) => c.textContent);
+
+  test('counted apart from the days, and first once it is open', () => {
+    wait(read, cook);
+    render(<DaysToFill />);
+    expect(head().textContent).toBe('3 days to fill in and 2 goals');
+    fireEvent.click(head());
+    expect(cards()).toEqual([
+      'Check your goal Read 12 books 0 of 12 · far behind',
+      'The time is up. Did you do it? Learn to cook Ended on 30 November',
+    ]);
+    const list = all('.fill-list > .fill-cards').map((x) => x.id);
+    expect(list).toEqual(['missing-goals', 'missing-some', 'missing-nothing']);
+  });
+
+  test('with only goals it says so, with nothing about days; and with one that doesn’t wait it isn’t there', () => {
+    logAll();
+    wait(cook);
+    const { unmount } = render(<DaysToFill />);
+    expect(head().textContent).toBe('1 goal to check');
+    fireEvent.click(head());
+    expect(cards()).toHaveLength(1);
+    expect(screen.queryByText(/^Fill them in/)).toBeNull();
+    unmount();
+    setFillOpen(false);
+    wait(yearGoal('sum', { ...term, target: 12, last_day: null }));
+    expect(render(<DaysToFill />).container.textContent).toBe('');
+  });
+
+  test('a press opens it in Timeline, as a step from this place of the Log', async () => {
+    loadDay('2026-12-07');
+    const shown: [string, Showing | undefined][] = [];
+    let view = 'today';
+    registerNav({
+      showView: (to, how) => void (shown.push([to, how]), (view = to)),
+      saveHash: () => {},
+      openView: () => view,
+    });
+    wait(cook);
+    draw();
+    fireEvent.click(document.querySelector('.fill-goal')!);
+    const id = yearGoals()[0]!.goal.id;
+    await waitFor(() => expect(openedGoal()).toBe(id));
+    expect(shown).toEqual([['timeline', { from: { day: '2026-12-07', y: window.scrollY, goal: id } }]]);
+    expect(location.hash).toBe(`#timeline&side=goals&goal=${id}`);
+  });
 });

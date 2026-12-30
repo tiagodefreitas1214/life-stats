@@ -1100,7 +1100,9 @@
     "back": "{{name}} ha vuelto.",
     "hiddenNow": "{{name}} está guardado, pero la búsqueda o las etiquetas lo ocultan.",
     "showAll": "Mostrar todo",
-    "chooseTags": "Elegir etiquetas"
+    "chooseTags": "Elegir etiquetas",
+    "goalReached": "Meta lograda",
+    "seeGoal": "Ver la meta"
   },
   "yearGoals": {
     "of": "de {{asked}}",
@@ -1271,6 +1273,19 @@
       "the_other": "conservas los {{n}}",
       "amount": "conservas {{n}}",
       "wrote": "conservas lo que has apuntado"
+    },
+    "went": {
+      "took": "En {{time}}.",
+      "ended": "Terminaste con {{n}}.",
+      "now": "Ya vas por {{n}}."
+    },
+    "waits": {
+      "check": "Revisa tu meta",
+      "didYou": "Se acabó el plazo. ¿La lograste?",
+      "gotTo": "Se acabó el plazo. Llegó a {{n}}",
+      "nothing": "Se acabó el plazo. Sin nada escrito",
+      "seeHow": "Se acabó el plazo. Mira cómo terminó",
+      "endedOn": "Terminó el {{day}}"
     }
   },
   "goalMaker": {
@@ -1642,7 +1657,11 @@
     "fillInLabel": "Rellenar {{date}}",
     "skipBoth": "Omitir las dos",
     "skipAllLabel": "Omitir todo el {{date}}",
-    "askOneAgainLabel": "Volver a pedir {{name}} el {{date}}"
+    "askOneAgainLabel": "Volver a pedir {{name}} el {{date}}",
+    "toCheck_one": "{{count}} meta por revisar",
+    "toCheck_other": "{{count}} metas por revisar",
+    "andGoals_one": "{{days}} y {{count}} meta",
+    "andGoals_other": "{{days}} y {{count}} metas"
   },
   "settings": {
     "heading": "Ajustes",

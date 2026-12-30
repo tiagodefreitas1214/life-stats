@@ -9,12 +9,13 @@ import { eachPart, leftOf, timeLeft, type TimeLeft } from '../../goals/ahead';
 import { isJudgedAtTheEnd, type YearGoalDef } from '../../goals/defs';
 import { entriesOf, valueOf } from '../../goals/done';
 import { averageShown, isPlusOne } from '../../goals/drawing';
-import { percentOf } from '../../goals/progress';
+import { pastAsked, percentOf } from '../../goals/progress';
 import type { GoalReading } from '../../goals/reading';
+import type { Waiting } from '../../goals/reminders';
 import { stateOf, type GoalState } from '../../goals/state';
 import { daysFrom } from '../../metrics/calendar';
 import type { Day, YearGoalRow } from '../../model/types';
-import { capital, fmtDate, plural } from '../../util';
+import { capital, fmtDate, plural, uncapital } from '../../util';
 import { amountText, grouped } from './amounts';
 
 // ------------------------------------------------------------ numbers in a sentence, and days
@@ -299,6 +300,57 @@ export function endSaid(def: YearGoalDef, reading: GoalReading, today: Day): str
   const asked = goal.kind === 'value' || goal.kind === 'average';
   const goalIs = asked ? t('yearGoals.goalIs', { n: amountText(goal, goal.target ?? 0) }) : null;
   return [got, goalIs, when].filter(Boolean).join(' · ');
+}
+
+/**
+ * How a goal that was reached went, for its event on the Timeline: "In 5 months. You ended with 340 km"; while its term goes on,
+ * where it is now. Null while it isn't reached.
+ */
+export function wentSaid(def: YearGoalDef, reading: GoalReading, today: Day): string | null {
+  const { goal } = def;
+  if (reading.group !== 'reached' || reading.day === null) return null;
+  const took = t('yearGoals.went.took', { time: durationText(timeLeft(goal.first_day, reading.day)) });
+  if (pastAsked(def) === null) return took;
+  // An average says that it is one, with its number.
+  const average = goal.kind === 'average' ? resultSaid(def, reading) : null;
+  const n = average ?? inSentence(goal, reading.now!);
+  const isOver = goal.last_day !== null && today > goal.last_day;
+  return took + ' ' + t(isOver ? 'yearGoals.went.ended' : 'yearGoals.went.now', { n });
+}
+
+// ------------------------------------------------------------ the ones that wait to be checked
+
+/** A goal on the Log's notice: what is asked of the user, over its name, and how it is, under it. */
+export interface WaitingSaid {
+  asks: string;
+  how: string;
+}
+
+export function waitingSaid(def: YearGoalDef, reading: GoalReading, why: Waiting['why'], today: Day): WaitingSaid {
+  const { goal } = def;
+  const isOnce = goal.kind === 'once';
+  const result = resultSaid(def, reading);
+  const joined = (...parts: (string | null)[]) =>
+    parts
+      .filter((x) => x !== null)
+      .map((x, i) => (i ? uncapital(x) : capital(x)))
+      .join(' · ');
+  if (why === 'reminder') {
+    const state = stateSaid(def, reading, today);
+    const how = isOnce
+      ? joined(t('yearGoals.notYet'), footSaid(def, reading, today))
+      : joined(result, state && (state.word ?? state.more));
+    return { asks: t('yearGoals.waits.check'), how };
+  }
+  const ended = t('yearGoals.waits.endedOn', { day: fullDay(goal.last_day!, today) });
+  if (reading.group === 'reached') return { asks: t('yearGoals.waits.seeHow'), how: ended };
+  if (isOnce) return { asks: t('yearGoals.waits.didYou'), how: ended };
+  // A value or an average doesn't say its number by itself.
+  const asked = goal.kind === 'value' || goal.kind === 'average';
+  return {
+    asks: result ? t('yearGoals.waits.gotTo', { n: result }) : t('yearGoals.waits.nothing'),
+    how: joined(asked ? t('yearGoals.goalIs', { n: amountText(goal, goal.target ?? 0) }) : null, ended),
+  };
 }
 
 /** What a goal that is given more time keeps: "you keep the 8", "you keep 2,150 €"; null with nothing done. */

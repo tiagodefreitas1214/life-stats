@@ -1,7 +1,8 @@
 // The year goals, the second side of Timeline (docs/specs/design/goals.md): the switch and the address, how many columns
 // of cards there are at each width, the groups after them, the tags and the search, writing in a goal on its card, a goal,
 // open: its address, Back, what was written in it and its whole list; making one, from its name to its card; and changing one:
-// its menu, the card that edits it, its History, and its end: more time, doing it again, its event, and Settings' Restore.
+// its menu, the card that edits it, its History, and its end: more time, doing it again, its event, and Settings' Restore; and the
+// ones that wait to be checked, on the Log.
 import type { Locator, Page } from '@playwright/test';
 import {
   answer,
@@ -597,4 +598,53 @@ test('a reached goal, open, goes to its event; deleted, it is restored in Settin
   await expect(page.getByText(/^Nothing is deleted/)).toBeVisible();
   await openView(page, 'timeline&side=goals');
   await expect(page.locator('.goal-row', { hasText: 'Cook 5 new dishes' })).toBeVisible();
+});
+
+for (const width of [390, 1280])
+  test(`at ${width} px, a goal that waits is on the Log’s notice; it opens in Timeline, which checks it, and Back returns to the same place`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openView(page, 'today');
+    const head = page.locator('#fill-head');
+    const waiting = page.locator('.fill-goal');
+    await expect(head).toHaveText(/^\d+ days? to fill in and 1 goal$/);
+    const days = (await head.textContent())!.replace(' and 1 goal', '');
+    await head.click();
+    await expect(waiting).toHaveText(/^Check your goal 5 km under 25 minutes 26:01 · \d+%, at your own pace$/);
+    // First on the list, and some way down the page.
+    await expect(page.locator('.fill-list > .fill-cards').first()).toHaveId('missing-goals');
+    await page.evaluate(() => scrollTo(0, 60));
+    await waiting.click();
+    await expect(sheet(page)).toBeVisible();
+    await expect(page).toHaveURL(/#timeline&side=goals&goal=/);
+    await page.goBack();
+    await expect(page).toHaveURL(/#today$/);
+    await expect(sheet(page)).toHaveCount(0);
+    // Checked: the days are all that is left, on the same list and at the same place, with the focus on it.
+    await expect(head).toHaveText(days);
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(waiting).toHaveCount(0);
+    await expect(head).toBeFocused();
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(60);
+    // Forward, the goal again; its ✕ stays in Timeline, and Back still leads to the Log.
+    await page.goForward();
+    await sheet(page).getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(side(page, 'Goals')).toBeChecked();
+    await page.goBack();
+    await expect(page.locator('#view-today')).toBeVisible();
+  });
+
+test('the event of a reached goal says how it went, and its menu opens the goal over the events', async ({ page }) => {
+  await openView(page, 'timeline');
+  const event = page.locator('article.event', { hasText: 'Cook 5 new dishes' });
+  await expect(event.locator('.ev-body')).toContainText('Goal reached');
+  await expect(event.locator('.ev-body')).toContainText(/In 3 months\. You are at 6 now\./);
+  await event.getByRole('button', { name: /^Options for/ }).click();
+  await page.locator('.menu-items').getByRole('button', { name: 'See the goal' }).click();
+  await expect(sheet(page)).toBeVisible();
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(event).toBeInViewport();
 });

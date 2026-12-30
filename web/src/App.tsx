@@ -37,6 +37,7 @@ import {
 import { focusRing } from './log/showCard';
 import { SaveStatus } from './log/SaveStatus';
 import { setFillOpen } from './missing/panel';
+import { focusWaiting } from './missing/toGoal';
 import { useWide } from './components/useWide';
 import { comeIn, drawMoving } from './motion';
 import { isGoingBack, registerNav, wentBack, type Showing, type ShowView } from './nav';
@@ -96,7 +97,7 @@ export function App({ repo }: { repo: Repository }) {
 
   /**
    * Switch tabs. What the new tab reads is saved and loaded first, so it fades in complete. A tab takes the place of the
-   * last one in the browser's history; only a ring on the Log makes a step of its own (`from`), and Back undoes it
+   * last one in the browser's history; only a ring or a goal on the Log makes a step of its own (`from`), and Back undoes it
    * (`back`). While a question is open, nothing behind it changes: a tab pressed just before it opened stays closed.
    */
   const showView = useCallback(
@@ -106,7 +107,10 @@ export function App({ repo }: { repo: Repository }) {
       if (v !== 'today') {
         closeRow();
         await flushSave(); // these views read saved data; each save is in the store already
-      } else if (back) await goDay(back.day);
+      } else if (back) {
+        if ('goal' in back) setFillOpen(true); // the goal was on its list
+        await goDay(back.day);
+      }
       if (isAsking()) return;
       const show = () => {
         if (from) {
@@ -118,7 +122,8 @@ export function App({ repo }: { repo: Repository }) {
         flushSync(() => setOpen(v));
         if (back) {
           window.scrollTo(0, back.y);
-          focusRing(back.metric);
+          if ('goal' in back) focusWaiting(back.goal);
+          else focusRing(back.metric);
         } else if (window.scrollY > 0) window.scrollTo(0, 0); // a new tab starts at its top
         saveHash();
       };

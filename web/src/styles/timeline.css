@@ -203,6 +203,27 @@
   border-radius: 1px;
   background: color-mix(in srgb, var(--outline) 40%, var(--page));
 }
+/* The one of a reached goal has a cup in its place. */
+.event.is-goal::before {
+  content: none;
+}
+.ev-cup {
+  position: absolute;
+  left: -31px;
+  top: 19px;
+  width: 22px;
+  height: 22px;
+  color: var(--met);
+}
+.event.is-goal::after {
+  top: 46px;
+}
+.ev-kind {
+  margin: 0 0 -4px;
+  color: var(--met);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+}
 .ev-date {
   display: flex;
   flex-direction: column;
