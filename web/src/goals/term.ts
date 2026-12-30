@@ -35,9 +35,12 @@ export function addMonths(day: Day, n: number): Day {
 export const partStart = (first: Day, unit: PartUnit, n: number): Day =>
   unit === 'week' ? addDays(first, 7 * n) : addMonths(first, n);
 
-/** The parts of a term, both days included. */
-export function partsOf(first: Day, last: Day): Parts {
-  const unit: PartUnit = last < addMonths(first, PACE.weeksUpTo) ? 'week' : 'month';
+/** The parts of a term, both days included: weeks up to three months, months when it is longer. */
+export const partsOf = (first: Day, last: Day): Parts =>
+  partsIn(first, last, last < addMonths(first, PACE.weeksUpTo) ? 'week' : 'month');
+
+/** How many weeks or months there are from one day to another, both included. */
+export function partsIn(first: Day, last: Day, unit: PartUnit): Parts {
   let whole = 0;
   while (addDays(partStart(first, unit, whole + 1), -1) <= last) whole++;
   const start = partStart(first, unit, whole);

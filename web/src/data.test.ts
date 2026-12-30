@@ -3,12 +3,15 @@ import { beforeEach, expect, test } from 'vitest';
 import {
   DEFS,
   dataStartDay,
+  deletedYearGoals,
   events,
+  goalReading,
   judgedOf,
   loggedDay,
   loggedDays,
   putLogDay,
   putMetric,
+  putYearGoal,
   readingOn,
   readingsIn,
   readingsOf,
@@ -16,13 +19,16 @@ import {
   setEvents,
   setLog,
   setSkipped,
+  setYearGoals,
   storeVersion,
   subscribe,
+  yearGoals,
 } from './data';
 import { fakeToday } from './testing/clock';
 import { defOf, logged, seedMetrics, seedStore } from './testing/fixtures';
 import { metricId } from './testing/local';
 import { TestMetric, loggedOn, typed } from './testing/metric';
+import { goalRows, yearGoal } from './testing/yearGoals';
 
 beforeEach(() => seedStore());
 
@@ -36,11 +42,12 @@ test('every setter tells subscribers, and stopping a subscription stops it', () 
   putLogDay('2026-11-03', null);
   setEvents([]);
   setSkipped([]);
-  expect(told).toBe(6);
-  expect(storeVersion()).toBe(before + 6);
+  setYearGoals({ goals: [], deleted: [] });
+  expect(told).toBe(7);
+  expect(storeVersion()).toBe(before + 7);
   stop();
   setEvents([]);
-  expect(told).toBe(6);
+  expect(told).toBe(7);
 });
 
 test('a saved day and a deleted day change the logged days, and the readings of what they changed', () => {
@@ -162,4 +169,42 @@ test('events and skipped values are replaced whole', () => {
   expect(readingOn(defOf('sleep'), '2026-11-02').kind).toBe('skipped');
   setSkipped([]);
   expect(readingOn(defOf('sleep'), '2026-11-02').kind).toBe('unanswered');
+});
+
+// ------------------------------------------------------------ the year goals
+
+test('what a year goal says is worked out once, and again only for the one that changed or on another day', () => {
+  fakeToday('2027-07-17');
+  const next = goalRows();
+  const books = yearGoal('sum', { name: 'Books', target: 12 }, [], next);
+  const km = yearGoal('sum', { name: 'Km', target: 300 }, [], next);
+  seedStore({ yearGoals: [books, km] });
+  const [a, b] = yearGoals();
+  const [readA, readB] = [goalReading(a!), goalReading(b!)];
+  expect(readA).toMatchObject({ now: 0, asked: 12, group: 'active' });
+  expect(goalReading(a!)).toBe(readA);
+  const more = yearGoal('sum', {}, [['2027-07-17', 1]]).entries.map((e) => ({ ...e, goal_id: a!.goal.id }));
+  putYearGoal({ ...a!, entries: more });
+  expect(yearGoals().map((g) => [g.goal.name, goalReading(g).now])).toEqual([
+    ['Books', 1],
+    ['Km', 0],
+  ]);
+  expect(goalReading(yearGoals()[1]!)).toBe(readB);
+  // A new day is another thing said of the same rows: these are behind by then.
+  fakeToday('2027-07-18');
+  expect(goalReading(yearGoals()[1]!)).not.toBe(readB);
+});
+
+test('a goal just made goes in its place, and a restored one leaves the deleted ones', () => {
+  const next = goalRows();
+  const [first, second] = [yearGoal('once', {}, [], next), yearGoal('once', {}, [], next)];
+  seedStore({ yearGoals: [second] });
+  setYearGoals({
+    goals: [...yearGoals()],
+    deleted: [{ goal: { ...first, tag: null }, deletedAt: '2027-02-01T08:00:00.000Z', eraseDueAt: null }],
+  });
+  expect(deletedYearGoals()).toHaveLength(1);
+  putYearGoal({ ...first, tag: null });
+  expect(yearGoals().map((g) => g.goal.id)).toEqual([first.goal.id, second.goal.id]);
+  expect(deletedYearGoals()).toEqual([]);
 });

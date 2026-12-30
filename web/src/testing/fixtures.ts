@@ -9,7 +9,10 @@ import {
   setRepository,
   setSameDayLogs,
   setSkipped,
+  setYearGoals,
+  today,
 } from '../data';
+import type { YearGoalDef } from '../goals/defs';
 import type { MetricDef } from '../metrics/defs';
 import { makeRows } from '../model/rows';
 import { tagKey } from '../model/tags';
@@ -17,11 +20,13 @@ import type { Day, EventRow, EventTagRow } from '../model/types';
 import { definitionsOf } from '../repository/definitions';
 import { MemoryRepository, type DefinitionRows } from '../repository/memory';
 import type { LoggedDay, Repository, Skip, TimelineEvent } from '../repository/types';
+import { yearGoalsOf } from '../repository/yearGoals';
 import { SETTING_OPTIONS } from '../settings/options';
 import { TEST_DEFS, type TestDefs } from './definitions';
 import { definitionRows, levelId, metricId, versionId } from './local';
 import type { TestMetric } from './metric';
 import { NOW } from './model';
+import { goalWorld } from './yearGoals';
 
 /** The rows that describe the metrics, open to change: what a test's `define` edits in place. */
 export type EditableRows = { -readonly [K in keyof DefinitionRows]: DefinitionRows[K][number][] };
@@ -59,11 +64,12 @@ function eventRows(events: readonly TimelineEvent[], { tags }: DefinitionRows) {
   return out;
 }
 
-/** A new fake repository on `defs`, every setting at its default, with `events` already saved. */
+/** A new fake repository on `defs`, every setting at its default, with `events` and `goals` already saved. */
 export const memoryRepository = (
   defs: TestDefs = TEST_DEFS,
   events: TimelineEvent[] = [],
   define?: (rows: EditableRows) => void,
+  goals: readonly YearGoalDef[] = [],
 ) => {
   const definitions = testRows(defs, define);
   return new MemoryRepository({
@@ -71,6 +77,9 @@ export const memoryRepository = (
     settings: DEFAULT_SETTINGS,
     settingOptions: SETTING_OPTIONS,
     profileId: TEST_PROFILE,
+    yearGoals: goals.map((g) => g.goal),
+    goalEntries: goals.flatMap((g) => g.entries),
+    goalItems: goals.flatMap((g) => g.items),
     ...eventRows(events, definitions),
   });
 };
@@ -115,6 +124,8 @@ export interface Seed {
   /** Logged days by metric id (see logged()). */
   log?: LoggedDay[];
   events?: TimelineEvent[];
+  /** Year goals as rows (testing/yearGoals.ts), for the store and the fake repository alike. */
+  yearGoals?: readonly YearGoalDef[];
   skipped?: Skip[];
   /** The days on which something was logged that same day: the streak's. */
   sameDay?: Day[];
@@ -140,6 +151,7 @@ export function seedMetrics(metrics: readonly TestMetric[], log: LoggedDay[] = [
   setLog(log);
   setSameDayLogs([]);
   setEvents([]);
+  setYearGoals({ goals: [], deleted: [] });
   setLogList('all');
 }
 
@@ -152,7 +164,7 @@ export function wordlessLevels(rows: EditableRows, key: string, names: readonly 
 export const ANGER_FACES = ['😶', '🙂', '😠', '🤬'] as const;
 
 /**
- * Put a whole log in the store: the definitions, the days, the events, the skipped values, the repository. Every
+ * Put a whole log in the store: the definitions, the days, the events, the year goals, the skipped values, the repository. Every
  * part is set, so nothing an earlier test left in the store is still there.
  */
 export function seedStore({
@@ -160,15 +172,18 @@ export function seedStore({
   define,
   log = [],
   events = [],
+  yearGoals = [],
   skipped = [],
   sameDay = [],
   repository,
 }: Seed = {}) {
-  setRepository(repository ?? memoryRepository(defs, events, define));
-  setDefinitions(definitionsOf(testRows(defs, define)));
+  const rows = testRows(defs, define);
+  setRepository(repository ?? memoryRepository(defs, events, define, yearGoals));
+  setDefinitions(definitionsOf(rows));
   setSkipped(skipped);
   setLog(log);
   setSameDayLogs(sameDay);
   setEvents(events);
+  setYearGoals(yearGoalsOf({ ...goalWorld(yearGoals, today()), tags: rows.tags }));
   setLogList('all');
 }

@@ -88,6 +88,7 @@ before a merge. Every suite and the tools on this PC: `docs/dev-setup.md`.
 | `web/src/stats`, `records` | Stats, its cards and their records | `web/src/stats/CLAUDE.md` |
 | `web/src/correlations` | How your metrics move together | `web/src/correlations/CLAUDE.md` |
 | `web/src/timeline` | Life events and the months in numbers | `web/src/timeline/CLAUDE.md` |
+| `web/src/timeline/goals` | The year goals on the page: what they say, and their screens | `web/src/timeline/goals/CLAUDE.md` |
 | `web/src/settings` | Settings and its screens | `web/src/settings/CLAUDE.md` |
 | `web/src/shell` | The frame: header, bar, address, messages, movement | `web/src/shell/CLAUDE.md` |
 | `web/src/parts`, `components`, `icons` | What every screen is made of | `web/src/parts/CLAUDE.md` |

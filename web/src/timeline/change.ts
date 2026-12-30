@@ -1,6 +1,6 @@
 // What the Timeline does with an event at once: deleting it, said in a message with Undo, which brings it back as it was.
 // The store follows each. No DOM.
-import { events, repository, setEvents, today } from '../data';
+import { events, repository, setEvents, setYearGoals, today } from '../data';
 import type { Piece } from '../editor/entries';
 import { t } from '../i18n';
 import type { TimelineEvent } from '../repository/types';
@@ -20,12 +20,18 @@ export const aboutEvent = (key: string, ev: TimelineEvent): Piece[] =>
 /** An event in the store, new or changed, in its place. */
 export const putEvent = (ev: TimelineEvent) => setEvents([...events.filter((e) => e.id !== ev.id), ev].sort(byDay));
 
+/** A year goal's event turns the goal's switch off with it, and on as it comes back: the goals are read again. */
+const goalFollows = async (ev: TimelineEvent) => {
+  if (ev.goal) setYearGoals(await repository().getYearGoals());
+};
+
 /** `afterUndo` runs once it is back. */
 export async function deleteEventNow(ev: TimelineEvent, afterUndo: () => void): Promise<void> {
   const failed = (e: unknown) => showNotice([{ text: t('lifecycle.notChanged', { message: messageOf(e) }) }]);
   try {
     await repository().deleteEvent(ev.id);
     setEvents(events.filter((e) => e.id !== ev.id));
+    await goalFollows(ev);
   } catch (e) {
     return failed(e);
   }
@@ -34,6 +40,7 @@ export async function deleteEventNow(ev: TimelineEvent, afterUndo: () => void): 
     run: async () => {
       try {
         putEvent(await repository().restoreEvent(ev.id));
+        await goalFollows(ev);
         showNotice(aboutEvent('timeline.back', ev));
         afterUndo();
       } catch (e) {

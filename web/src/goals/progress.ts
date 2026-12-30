@@ -35,6 +35,19 @@ export function progressOf(def: YearGoalDef): Progress {
   }
 }
 
+/**
+ * The share of the way as a whole percentage, rounded down, so 99.9% never says it is all of it; a sum and a checklist can go
+ * past 100. Null for a kind that has none, and for a value with no start.
+ */
+export function percentOf(def: YearGoalDef): number | null {
+  const whole = (done: number, all: number) => (all > 0 ? Math.floor((100 * Math.max(0, done)) / all) : null);
+  const { kind, target } = def.goal;
+  if (kind === 'sum') return target === null ? null : whole(sumUnits(def), toUnits(def, target));
+  if (kind === 'checklist') return whole(tickedOf(def).length, askedOf(def));
+  const way = kind === 'value' ? wayOf(def) : null;
+  return way && whole(way.gone, way.all);
+}
+
 /** How much of the way from its start a value has gone, from 0 to 1; null with no start to count from. */
 function shareOfWay(def: YearGoalDef): number | null {
   const way = wayOf(def);

@@ -3,8 +3,11 @@
    setters, which tell subscribers: the views read the store with useSyncExternalStore(subscribe, storeVersion),
    through useStore.ts. Each metric's readings (metrics/reading.ts) and its goal judged on them (metrics/goals.ts
    and slips.ts) are worked out when first asked for and kept: a save, a skip or a metric created or changed drops
-   only that metric, a new week start only the judgements, a new day or a new start everything. */
+   only that metric, a new week start only the judgements, a new day or a new start everything. What a year goal says
+   (goals/reading.ts) is kept the same way, until that goal changes or a day begins. */
 import { COLORS, colorVar, isColor, type ColorName } from './colors';
+import { standingOf } from './goals/groups';
+import { readYearGoal, type GoalReading } from './goals/reading';
 import { language, onLanguageChanged, t } from './i18n';
 import { addDays, daysFrom } from './metrics/calendar';
 import type { MetricDef } from './metrics/defs';
@@ -16,7 +19,16 @@ import { OTHER_KEY } from './model/schema';
 import type { CategoryRow, Day, Origin } from './model/types';
 import type { ListDef } from './repository/lists';
 import { ALL_LISTS, categoryKey } from './repository/rules';
-import type { DeletedMetric, Definitions, LoggedDay, Repository, Skip, TimelineEvent } from './repository/types';
+import type {
+  DeletedMetric,
+  Definitions,
+  LoggedDay,
+  Repository,
+  Skip,
+  TimelineEvent,
+  YearGoal,
+  YearGoals,
+} from './repository/types';
 import { asShown } from './templates/names';
 import { isTemplateGroup } from './templates/templates';
 
@@ -432,6 +444,49 @@ export function setEvents(list: TimelineEvent[]) {
   events = list;
   rowsChanged();
 }
+
+// ------------------------------------------------------------ the year goals
+let YEAR_GOALS: YearGoals = { goals: [], deleted: [] };
+/** What each goal says on a day. A goal that changes is another object, so nothing has to be dropped here. */
+const GOAL_SAYS = new WeakMap<YearGoal, { day: Day; reading: GoalReading }>();
+
+/** Every goal, the first made first. */
+export const yearGoals = (): readonly YearGoal[] => YEAR_GOALS.goals;
+/** The deleted ones that can still be restored, the latest first. */
+export const deletedYearGoals = (): YearGoals['deleted'] => YEAR_GOALS.deleted;
+
+/** Every goal as just read: as the page starts, and after what can change many at once (a day, a tag, an event). */
+export function setYearGoals(all: YearGoals) {
+  YEAR_GOALS = all;
+  rowsChanged();
+}
+
+/** One goal as just made, changed or restored. What stands around it moves only when it changes of group. */
+export function putYearGoal(goal: YearGoal) {
+  const { goals, deleted } = YEAR_GOALS;
+  const { id } = goal.goal;
+  const was = goals.find((g) => g.goal.id === id);
+  YEAR_GOALS = {
+    goals: was ? goals.map((g) => (g === was ? goal : g)) : [...goals, goal].sort(byMade),
+    deleted: deleted.filter((d) => d.goal.goal.id !== id),
+  };
+  const moves = !was || standingOf(was, today()).group !== standingOf(goal, today()).group;
+  if (moves) rowsChanged();
+  else changed();
+}
+const byMade = (a: YearGoal, b: YearGoal) => {
+  const [x, y] = [a.goal.created_at + a.goal.id, b.goal.created_at + b.goal.id];
+  return x < y ? -1 : x > y ? 1 : 0;
+};
+
+/** All that a goal says today, worked out once. */
+export function goalReading(goal: YearGoal): GoalReading {
+  const day = today();
+  let kept = GOAL_SAYS.get(goal);
+  if (kept?.day !== day) GOAL_SAYS.set(goal, (kept = { day, reading: readYearGoal(goal, day) }));
+  return kept!.reading;
+}
+
 export function setSkipped(list: Skip[]) {
   const next = new Set(list.filter((s) => s.metric !== null).map((s) => s.day + '|' + s.metric));
   const nextWhole = new Set(list.filter((s) => s.metric === null).map((s) => s.day));

@@ -4,7 +4,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from './App';
-import { DEFS, events, setRepository } from './data';
+import { DEFS, events, goalReading, setRepository, yearGoals } from './data';
 import { yearGoalDraftOf } from './repository/yearGoals';
 import { fakeToday } from './testing/clock';
 import { memoryRepository } from './testing/fixtures';
@@ -23,6 +23,7 @@ test('the page left open into a new day erases what is due, and shows the event 
   render(<App repo={repo} />);
   expect(await screen.findByText('Not logged yet')).toBeTruthy();
   expect([DEFS!.deleted.length, events.length]).toEqual([1, 0]);
+  expect(yearGoals().map((g) => goalReading(g).group)).toEqual(['active']);
 
   const order: string[] = [];
   const [erase, settle] = [repo.eraseDue.bind(repo), repo.settleYearGoals.bind(repo)];
@@ -40,4 +41,5 @@ test('the page left open into a new day erases what is due, and shows the event 
   expect(order).toEqual(['erase', 'settle']);
   expect(events.map((e) => [e.day, e.title, e.goal])).toEqual([['2027-06-30', 'The course', goal.id]]);
   expect(DEFS!.deleted).toEqual([]);
+  expect(yearGoals().map((g) => goalReading(g).group)).toEqual(['reached']);
 });
