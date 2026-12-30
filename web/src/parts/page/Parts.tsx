@@ -10,7 +10,7 @@ import { ask, type Question } from '../ask';
 import { Bar } from '../Bar';
 import { Button, IconButton } from '../Button';
 import { Calendar, type Dots, type Two } from '../Calendar';
-import { Celebration } from '../Celebration';
+import { Celebration, CelebrationLine } from '../Celebration';
 import { Chip, Choice, Options, Switch, Tick, TickLine } from '../choices';
 import { DateField } from '../DateField';
 import { Field } from '../Field';
@@ -467,7 +467,9 @@ export function Parts() {
           done="Great!"
           onClose={() => setParty(false)}
         >
-          <Button kind="calm">Something to do with it</Button>
+          <CelebrationLine icon="milestone" action={<Button kind="text">See</Button>}>
+            It is on your Timeline, today
+          </CelebrationLine>
         </Celebration>
       ) : null}
       <Questions />

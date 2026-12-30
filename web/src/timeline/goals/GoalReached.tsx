@@ -4,9 +4,8 @@
 import { useSyncExternalStore } from 'react';
 import { events, goalReading, today as todayNow, yearGoals } from '../../data';
 import { t, useLanguage } from '../../i18n';
-import { UiIcon } from '../../icons/UiIcon';
 import { Button } from '../../parts/Button';
-import { Celebration } from '../../parts/Celebration';
+import { Celebration, CelebrationLine } from '../../parts/Celebration';
 import { useStore } from '../../useStore';
 import { isOpenView } from '../../nav';
 import { goToEvent } from '../toEvent';
@@ -51,24 +50,25 @@ export function GoalReached() {
       onClose={close}
     >
       {event ? (
-        <div className="party-where">
-          <UiIcon name="milestone" />
-          <span>
-            {event.day === today
-              ? t('yearGoals.party.isToday')
-              : t('yearGoals.party.isOn', { day: fullDay(event.day, today) })}
-          </span>
-          <Button
-            kind="text"
-            aria-label={t('goalEdit.act.see_event')}
-            onClick={() => {
-              pageParty.close();
-              void goToEvent(event.id);
-            }}
-          >
-            {t('yearGoals.party.see')}
-          </Button>
-        </div>
+        <CelebrationLine
+          icon="milestone"
+          action={
+            <Button
+              kind="text"
+              aria-label={t('goalEdit.act.see_event')}
+              onClick={() => {
+                pageParty.close();
+                void goToEvent(event.id);
+              }}
+            >
+              {t('yearGoals.party.see')}
+            </Button>
+          }
+        >
+          {event.day === today
+            ? t('yearGoals.party.isToday')
+            : t('yearGoals.party.isOn', { day: fullDay(event.day, today) })}
+        </CelebrationLine>
       ) : null}
     </Celebration>
   );

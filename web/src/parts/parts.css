@@ -1559,7 +1559,7 @@ p.field-problem {
   margin-top: 12px;
   padding: 6px 6px 6px 14px;
   border-radius: 18px;
-  background: var(--control);
+  background: color-mix(in srgb, var(--control) 65%, var(--card)); /* the palette's colour is read on it */
   text-align: left;
 }
 .party-where > .ui-icon {

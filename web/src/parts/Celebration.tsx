@@ -62,6 +62,25 @@ export function Celebration({ what, sign, name, icon, color, line, children, aft
   );
 }
 
+/** Where it is now, on a line of its own, and what goes there. */
+export function CelebrationLine({
+  icon,
+  action,
+  children,
+}: {
+  icon: UiIconName;
+  action: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="party-where">
+      <UiIcon name={icon} />
+      <span>{children}</span>
+      {action}
+    </div>
+  );
+}
+
 /** One burst from behind the ring, as it is drawn; gone from the page once it is over. */
 function Confetti() {
   const [pieces] = useState(() =>
