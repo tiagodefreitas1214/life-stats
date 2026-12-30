@@ -11,7 +11,7 @@ import { hasWords } from '../metrics/validate';
 import type { Reading } from '../metrics/reading';
 import type { Day, MetricLevelRow, MetricVersionRow } from '../model/types';
 import type { Answer } from '../repository/types';
-import type { Widest } from '../parts/RowButton';
+import type { Widest } from '../parts/AnswerButtons';
 import type { TileSign } from '../parts/Tile';
 import { tidy } from '../repository/save';
 import { daysInclusive, decimalsNeeded, fmtFixed, fmtTime, isHM, numShort, shortDate } from '../util';

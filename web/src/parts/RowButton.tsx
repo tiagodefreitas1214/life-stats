@@ -2,16 +2,12 @@
 // colour. Its words come from how the metric is answered (rowAsk). Once there is an answer it shows it, with a pen; a
 // default or a kept last value shows in quiet text, alone; and while the row is open it only closes it. A metric
 // counted with +1 has one pill with two numbers (design/log.md): the day's total, which opens the row to correct it,
-// and a raised piece with what one press adds.
+// and a raised piece with what one press adds. How both are drawn is in AnswerButtons.tsx.
 import type { ComponentProps } from 'react';
-import { Steady } from '../components/Steady';
 import { t } from '../i18n';
-import { UiIcon } from '../icons/UiIcon';
 import type { MetricVersionRow } from '../model/types';
 import { fmt, isHM, numShort, numText } from '../util';
-
-/** The widest texts a number can come to, so nothing beside it moves (Steady). */
-export type Widest = readonly [string] | readonly [string, string];
+import { OpenButton, PlusPill, type PlusPillProps } from './AnswerButtons';
 
 /** What one press of a +1 metric adds, as its pill says it: "+1", "+0.25", "+30 min". Its unit is said aloud only. */
 export function stepShown(v: MetricVersionRow): string {
@@ -51,71 +47,22 @@ function nameOf({ metric, version, answer, shows, spoken, open }: RowButtonProps
   return t('row.named', { word: rowAsk(version), metric });
 }
 
-export function RowButton(props: RowButtonProps) {
-  const { metric, spoken, version, answer, shows, open = false, className, ...rest } = props;
-  const words = open ? null : (answer ?? shows ?? null);
-  const quiet = answer === null && !!shows && !open;
-  return (
-    <button
-      type="button"
-      className={'btn btn-soft btn-row' + (quiet ? ' is-default' : '') + (className ? ' ' + className : '')}
-      aria-label={nameOf({ metric, version, answer, shows, spoken, open })}
-      aria-expanded={open}
-      data-user-text
-      {...rest}
-    >
-      {words === null && !open ? <UiIcon name="plus" className="plus" /> : null}
-      <span>{open ? t('row.close') : (words ?? rowAsk(version))}</span>
-      {open ? <UiIcon name="chevron-down" className="shut" /> : null}
-      {answer !== null && !open ? <UiIcon name="square-pen" className="pen" /> : null}
-    </button>
-  );
+export function RowButton({ metric, version, spoken, ...rest }: RowButtonProps) {
+  return <OpenButton {...rest} label={nameOf({ metric, version, spoken, ...rest })} ask={rowAsk(version)} />;
 }
 
-interface TapButtonsProps {
+interface TapButtonsProps extends Omit<PlusPillProps, 'totalLabel' | 'add' | 'addLabel'> {
   metric: string;
   version: MetricVersionRow;
-  /** The day's total in words, and whether it was logged or is only the default. */
-  total: string;
-  logged: boolean;
-  /** The widest the total can get, so +1 never moves under a finger tapping quickly. */
-  widest: Widest;
-  onTotal: () => void;
-  onAdd: () => void;
-  /** At the metric's highest value one more can't be added: what to say. Still focusable, so a run of taps keeps it. */
-  full?: string | null;
-  /** Taps still being saved: what to say, with a turning circle in place of the words once it lasts. */
-  saving?: string | null;
 }
 
-export function TapButtons(p: TapButtonsProps) {
+export function TapButtons({ metric, version, ...pill }: TapButtonsProps) {
   return (
-    <span className="tapbtns">
-      <button
-        type="button"
-        className={'btn tap-total' + (p.logged ? '' : ' is-default')}
-        aria-label={t('row.change', { answer: p.total, metric: p.metric })}
-        aria-expanded={false}
-        data-user-text
-        onClick={p.onTotal}
-      >
-        <Steady widest={p.widest}>{p.total}</Steady>
-      </button>
-      <button
-        type="button"
-        className="btn tap-add"
-        aria-label={t('row.addStep', { step: rowAsk(p.version), metric: p.metric })}
-        aria-disabled={!!p.full || undefined}
-        title={p.full ?? p.saving ?? undefined}
-        data-user-text
-        onClick={p.onAdd}
-      >
-        {/* Another total starts the wait again, so pressing quickly never shows the circle, however long it all saves. */}
-        <span key={p.total} className={'tap-face' + (p.saving ? ' is-saving' : '')}>
-          <span className="tap-word">{stepShown(p.version)}</span>
-          {p.saving ? <UiIcon name="loader-circle" className="turning" /> : null}
-        </span>
-      </button>
-    </span>
+    <PlusPill
+      {...pill}
+      totalLabel={t('row.change', { answer: pill.total, metric })}
+      add={stepShown(version)}
+      addLabel={t('row.addStep', { step: rowAsk(version), metric })}
+    />
   );
 }

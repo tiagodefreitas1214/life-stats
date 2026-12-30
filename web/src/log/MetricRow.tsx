@@ -191,7 +191,7 @@ export function MetricRow(p: MetricRowProps) {
         <RowEnd {...answers} />
       </div>
       {open ? (
-        <div className="metric-panel">
+        <div className="metric-panel openbox">
           {m.hint ? (
             <p className="question" data-user-text>
               {m.hint}

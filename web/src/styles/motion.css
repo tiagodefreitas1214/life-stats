@@ -36,8 +36,8 @@ body {
   pointer-events: none;
 }
 
-/* An open row and the Timeline's form come out of where they were opened. */
-.metric-panel,
+/* The box of an open row and the Timeline's form come out of where they were opened. */
+.openbox,
 .ev-panel {
   animation: panel-open 0.3s var(--ease);
 }
