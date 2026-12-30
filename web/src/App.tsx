@@ -12,6 +12,7 @@ import {
   setLog,
   setSameDayLogs,
   setSkipped,
+  setYearGoals,
   today,
 } from './data';
 import { EditorHost } from './editor/EditorHost';
@@ -130,18 +131,20 @@ export function App({ repo }: { repo: Repository }) {
     started = true;
     void (async () => {
       try {
-        const [defs, log, list, skips, sameDay] = await Promise.all([
+        const [defs, log, list, skips, sameDay, goals] = await Promise.all([
           repo.getDefinitions(),
           repo.getLog(),
           repo.listEvents(),
           repo.listSkipped(),
           repo.getSameDayLogs(),
+          repo.getYearGoals(),
         ]);
         setDefinitions(defs);
         setSkipped(skips);
         setSameDayLogs(sameDay);
         setLog(log);
         setEvents(list);
+        setYearGoals(goals);
         setDrawMoving(drawMoving); // from now on: until all of it is here nothing is drawn, so nothing can move
       } catch (e) {
         setProblem(t('app.cantRead', { message: e instanceof Error ? e.message : String(e) }));
@@ -272,12 +275,14 @@ function followTheHistory(openView: () => View, showView: ShowView, saveHash: ()
 
 /**
  * What a new day changes in the data (newDay.ts), and the page read again where it did. The log isn't: an answer may be on its
- * way to it, and the values of an erased metric have nothing left that shows them.
+ * way to it, and the values of an erased metric have nothing left that shows them. The goals always are: what they say is
+ * another thing each day, and one can have been erased.
  */
 async function beginDayHere(repo: Repository) {
   const { erased, settled } = await beginDay(repo);
   if (erased.length) setDefinitions(await repo.getDefinitions());
   if (erased.length || settled.length) setEvents(await repo.listEvents());
+  setYearGoals(await repo.getYearGoals());
 }
 
 /** If the page stays open past midnight (well, past 4 am), move on to the new day: once an open question is answered. */

@@ -10,11 +10,14 @@ reads a metric.
 | Its group, the day it was reached, and the order of each group                | `groups.ts`                                                     |
 | How far it is, and what each month added                                      | `progress.ts`                                                   |
 | Whether it is going well                                                      | `pace.ts`, on the parts of `term.ts`                            |
+| How it is going, as one state for the page to say                             | `state.ts` (`stateOf`)                                          |
+| What it takes from today: left, each month or week, how long                  | `ahead.ts`                                                      |
+| What a card draws: pieces, a bar, a way or dots                               | `drawing.ts` (`drawingOf`)                                      |
 | When it asks to be checked, and which goals wait                              | `reminders.ts`                                                  |
 | The sums, values and ticks under all of them                                  | `done.ts`                                                       |
 | The order a checklist's items are shown in, the only one                      | `order.ts` (`inAlphabet`)                                       |
 | Which entries a lower total takes back                                        | `total.ts` (`takenBack`)                                        |
-| The app's three numbers                                                       | `numbers.ts`, each with its line in `docs/specs/app-numbers.md` |
+| The app's numbers for every goal                                              | `numbers.ts`, each with its line in `docs/specs/app-numbers.md` |
 
 ## What must stay true
 

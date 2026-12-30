@@ -26,7 +26,8 @@ Read it before changing something in the folder. The folders without one of thei
   `imports.test.ts`.
 - **`data.ts` is the store**, read by the views through `useStore.ts`. Readings and judgements are kept, so say what
   changed and no more: a save, a skip or `putMetric` drops only that metric; `putCategories` and `putLists` redraw and
-  work nothing out again; a new day or a moved start drops everything.
+  work nothing out again; a new day or a moved start drops everything. What a year goal says (`goalReading`) is kept by its
+  object: `putYearGoal` a new one, never change it in place.
 - **A reading is found by its day** (`readingsIn`, `readingOn`), never by its place in the list alone.
 - **Where the data starts is derived** (`dataStartDay`: the earliest first day or logged day), never a setting.
 - **Three questions that sound alike:** `everLogged(id)`, something logged for that metric, ever; `loggedAtAll(day)`, a

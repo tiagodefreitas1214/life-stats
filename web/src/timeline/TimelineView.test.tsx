@@ -3,7 +3,7 @@
 // panel on a laptop, a sheet on a narrower window), deleting with Undo, and each month's numbers.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { events, setEvents } from '../data';
+import { events, setEvents, setYearGoals, yearGoals } from '../data';
 import { setLanguage } from '../i18n';
 import { registerNav } from '../nav';
 import type { MemoryRepository } from '../repository/memory';
@@ -16,6 +16,8 @@ import type { TestDefs } from '../testing/definitions';
 import { logged, memoryRepository, seedStore } from '../testing/fixtures';
 import { tagId } from '../testing/local';
 import { answering } from '../testing/questions';
+import { yearGoal } from '../testing/yearGoals';
+import { yearGoalDraftOf } from '../repository/yearGoals';
 import { TimelineView } from './TimelineView';
 import { eventUnsaved } from './unsaved';
 
@@ -342,7 +344,7 @@ test('on a laptop the form is beside the events: another one asks before it take
   await waitFor(() => expect(box('What happened').value).toBe('Moved to Lisbon'));
   fireEvent.keyDown(box('What happened'), { key: 'Escape' });
   await waitFor(() => expect(form()).toBeNull());
-  expect(cardOf('Moved to Lisbon').contains(document.activeElement)).toBe(true); // back on what opened it
+  await waitFor(() => expect(cardOf('Moved to Lisbon').contains(document.activeElement)).toBe(true)); // on what opened it
 });
 
 test('a save that fails says so in the form, which keeps everything; two presses save one event', async () => {
@@ -501,4 +503,19 @@ test("with no metrics at all a month's numbers say nothing was logged", () => {
   seedStore({ defs: { metrics: [] }, events: EVENTS });
   render(<TimelineView open />);
   expect(screen.getAllByText('Nothing logged this month.')).toHaveLength(2);
+});
+
+test('deleting the event of a year goal turns the goal’s switch off in the page too, and Undo turns it on', async () => {
+  const marathon = yearGoal('once', { name: 'Run a marathon', first_day: '2026-01-01', last_day: '2026-12-31' });
+  const { goal } = await repo.createYearGoal(yearGoalDraftOf({ ...marathon, tag: null }));
+  await repo.finishYearGoal(goal.id, { day: '2026-12-06', words: 'Run a marathon' });
+  setEvents(await repo.listEvents());
+  setYearGoals(await repo.getYearGoals());
+  render(<TimelineView open />);
+  choose('Run a marathon', 'Delete');
+  await waitFor(() => expect(yearGoals()[0]?.goal.on_timeline).toBe(0));
+  expect(said()).toBe('Deleted Run a marathon.');
+  await act(() => getNotice()!.undo!.run());
+  expect(yearGoals()[0]?.goal.on_timeline).toBe(1);
+  expect(events.at(-1)).toMatchObject({ title: 'Run a marathon', goal: goal.id });
 });

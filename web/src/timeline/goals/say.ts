@@ -1,0 +1,279 @@
+// What the page says of a year goal, in words (docs/specs/design/goals.md): its number, how it is going, until when, and how
+// it ended. Every number comes from goals/, and here it is only written, in the page's language and with the unit after it.
+//
+// No sentence depends on what the user wrote: "1 a month", never "one book a month", which changes with the gender of the
+// word in Spanish.
+import { t } from '../../i18n';
+import type { UiIconName } from '../../icons/interface';
+import { eachPart, leftOf, timeLeft, type TimeLeft } from '../../goals/ahead';
+import { isJudgedAtTheEnd, type YearGoalDef } from '../../goals/defs';
+import { entriesOf, valueOf } from '../../goals/done';
+import { averageShown, isPlusOne } from '../../goals/drawing';
+import type { GoalReading } from '../../goals/reading';
+import { stateOf, type GoalState } from '../../goals/state';
+import type { Day, YearGoalRow } from '../../model/types';
+import { capital, fmtDate, numberFormat, plural } from '../../util';
+
+// ------------------------------------------------------------ numbers and days
+
+/** A number with its thousands grouped always, as the pictures have it, and at most `digits` decimals. */
+const grouped = (n: number, digits: number): string =>
+  numberFormat('goal ' + digits, { maximumFractionDigits: digits, useGrouping: true }).format(n + 0); // -0 is 0
+
+/** A time: seconds as "24:30" or "1:02:30", minutes as "3 h 45 min". */
+function clockText(n: number, format: 'ms' | 'hm'): string {
+  const all = Math.abs(Math.round(n));
+  const two = (x: number) => String(x).padStart(2, '0');
+  const sign = n < 0 ? '-' : '';
+  const [high, low] = [Math.floor(all / 60), all % 60];
+  if (format === 'hm') return sign + (high ? `${grouped(high, 0)} h${low ? ` ${low} min` : ''}` : `${low} min`);
+  if (high < 60) return `${sign}${high}:${two(low)}`;
+  return `${sign}${Math.floor(high / 60)}:${two(high % 60)}:${two(low)}`;
+}
+
+type Spelt = Pick<YearGoalRow, 'time_format' | 'decimals' | 'unit'>;
+
+/** A number of a goal's, with its unit after it unless `bare`. */
+export function amountText(goal: Spelt, n: number, { bare = false, digits = goal.decimals ?? 0 } = {}): string {
+  if (goal.time_format) return clockText(n, goal.time_format);
+  return grouped(n, digits) + (goal.unit && !bare ? ' ' + goal.unit : '');
+}
+
+/**
+ * The same in a sentence of the page's. What is counted one by one goes without its unit there: "1 a month", and never
+ * "1 books a month".
+ */
+const inSentence = (goal: YearGoalRow, n: number): string => amountText(goal, n, { bare: isPlusOne(goal) });
+
+/** A text with a number in it, singular only for exactly 1; `count` alone would ask Spanish for a third form at a million. */
+const counted = (key: string, n: number, words: Record<string, string>): string =>
+  t(key, { count: n === 1 ? 1 : 2, ...words });
+
+const sameYear = (day: Day, today: Day) => day.slice(0, 4) === today.slice(0, 4);
+/** "31 Dec", with its year when it isn't this one. */
+export const shortDay = (day: Day, today: Day): string =>
+  fmtDate(day, { day: 'numeric', month: 'short', ...(sameYear(day, today) ? {} : { year: 'numeric' }) });
+/** "10 July", with its year when it isn't this one. */
+export const fullDay = (day: Day, today: Day): string =>
+  fmtDate(day, { day: 'numeric', month: 'long', ...(sameYear(day, today) ? {} : { year: 'numeric' }) });
+
+/** "5 and a half months", "3 weeks", "1 day". */
+export function durationText({ n, unit }: TimeLeft): string {
+  return Number.isInteger(n) ? plural(n, unit) : t('yearGoals.monthsHalf', { count: Math.floor(n), n: Math.floor(n) });
+}
+
+// ------------------------------------------------------------ the number of a card
+
+export interface NumberSaid {
+  /** Large: "7", "2,150 €", "8.2", "Not yet". */
+  big: string;
+  /** Beside it: "of 12 books", "2.6 kg to go". */
+  small: string | null;
+}
+
+export function numberSaid(def: YearGoalDef, reading: GoalReading, today: Day): NumberSaid {
+  const { goal } = def;
+  const target = goal.target ?? 0;
+  const isGoal = { big: amountText(goal, target), small: t('yearGoals.isGoal') };
+  const begun = today >= goal.first_day;
+  switch (goal.kind) {
+    case 'sum': {
+      const plus = isPlusOne(goal);
+      // Of one that hasn't started, only what it asks for: "12 books".
+      if (!begun) return { big: amountText(goal, target, { bare: plus }), small: plus ? goal.unit : null };
+      return {
+        big: amountText(goal, reading.now ?? 0, { bare: plus }),
+        small: t('yearGoals.of', { asked: amountText(goal, target) }),
+      };
+    }
+    case 'checklist':
+      if (!begun) return { big: grouped(reading.asked ?? 0, 0), small: t('yearGoals.toDo') };
+      return {
+        big: grouped(reading.now ?? 0, 0),
+        small: t('yearGoals.of', { asked: grouped(reading.asked ?? 0, 0) }),
+      };
+    case 'value': {
+      const left = leftOf(def);
+      const now = reading.now ?? goal.start_value;
+      if (now === null || left === null) return isGoal;
+      return {
+        big: amountText(goal, now),
+        small:
+          left > 0
+            ? counted('yearGoals.toGo', left, { n: amountText(goal, left) })
+            : t('yearGoals.goalIs', { n: amountText(goal, target) }),
+      };
+    }
+    case 'average': {
+      const shown = averageShown(def);
+      if (!shown) return isGoal;
+      return {
+        big: amountText(goal, shown.n, { digits: shown.digits }),
+        small: t('yearGoals.average', { count: entriesOf(def).length }),
+      };
+    }
+    case 'once':
+      return { big: t(goal.done_on ? 'yearGoals.done' : 'yearGoals.notYet'), small: null };
+  }
+}
+
+// ------------------------------------------------------------ how it is going
+
+export interface StateSaid {
+  /** Its sign, in the colour of the state; none for a goal at its own pace. */
+  icon: UiIconName | null;
+  tone: 'going' | 'behind' | 'far' | 'met' | 'quiet';
+  /** The word of the state, in text colour. */
+  word: string | null;
+  /** The quiet part after it, or all of it. */
+  more: string | null;
+}
+
+const SIGNS: Record<Exclude<GoalState['is'], 'own_pace' | 'not_yet'>, [UiIconName, StateSaid['tone']]> = {
+  well: ['arrow-up', 'going'],
+  behind: ['arrow-down', 'behind'],
+  far_behind: ['chevrons-down', 'far'],
+  on_target: ['arrow-up', 'going'],
+  off_target: ['arrow-down', 'behind'],
+  just_started: ['hourglass', 'quiet'],
+  nothing_written: ['hourglass', 'quiet'],
+  not_started: ['calendar-days', 'quiet'],
+  reached: ['circle-check', 'met'],
+  out_of_time: ['hourglass', 'quiet'],
+  abandoned: ['circle-pause', 'quiet'],
+};
+
+/** How a goal is going; null for done or not while it isn't, which says so with its number. */
+export function stateSaid(def: YearGoalDef, reading: GoalReading, today: Day): StateSaid | null {
+  const state = stateOf(def, reading, today);
+  if (state.is === 'not_yet') return null;
+  if (state.is === 'own_pace') {
+    const { percent } = state;
+    const more = percent === null ? t('yearGoals.state.ownPaceAlone') : t('yearGoals.state.own_pace', { percent });
+    return { icon: null, tone: 'quiet', word: null, more };
+  }
+  const [icon, tone] = SIGNS[state.is];
+  if (state.is === 'not_started')
+    return { icon, tone, word: null, more: t('yearGoals.state.not_started', { day: fullDay(state.day, today) }) };
+  const word = t('yearGoals.state.' + state.is);
+  if (state.is === 'just_started' || state.is === 'nothing_written') return { icon, tone, word: null, more: word };
+  return { icon, tone, word, more: moreOf(def, state, reading, today) };
+}
+
+function moreOf(def: YearGoalDef, state: GoalState, reading: GoalReading, today: Day): string | null {
+  const { goal } = def;
+  switch (state.is) {
+    case 'reached':
+    case 'abandoned':
+      return t('yearGoals.onDay', { day: fullDay(state.day, today) });
+    case 'out_of_time':
+      return t('yearGoals.endedOn', { day: fullDay(state.day, today) });
+    case 'on_target':
+    case 'off_target':
+      return t('yearGoals.decidedLast');
+    case 'behind': {
+      const asked = reading.pace?.asked ?? null;
+      if (asked === null) return writtenOn(def, today);
+      return counted('yearGoals.byNow', asked, { n: inSentence(goal, asked) });
+    }
+    case 'far_behind':
+      return leftIn(def, today);
+    case 'well': {
+      if (goal.kind === 'value') return writtenOn(def, today);
+      const each = eachPart(def, today);
+      return each ? t('yearGoals.each.' + each.unit, { n: inSentence(goal, each.amount) }) : leftIn(def, today);
+    }
+    default:
+      return null;
+  }
+}
+
+/** The day a value was written: the one it is judged on. */
+const writtenOn = (def: YearGoalDef, today: Day): string | null => {
+  const value = valueOf(def);
+  return value && t('yearGoals.writtenOn', { day: fullDay(value.day, today) });
+};
+
+/** "7 to go in 3 months". */
+function leftIn(def: YearGoalDef, today: Day): string | null {
+  const left = leftOf(def);
+  if (left === null || def.goal.last_day === null) return null;
+  return counted('yearGoals.leftIn', left, {
+    n: inSentence(def.goal, left),
+    time: durationText(timeLeft(today, def.goal.last_day)),
+  });
+}
+
+/** Until when, at the foot of a card. */
+export function footSaid(def: YearGoalDef, reading: GoalReading, today: Day): string | null {
+  const { goal } = def;
+  const last = goal.last_day && shortDay(goal.last_day, today);
+  if (reading.group === 'reached') {
+    // What is done once is done, and what its last day decided has nothing more to add.
+    if (goal.kind === 'once' || isJudgedAtTheEnd(goal)) return null;
+    return last ? t('yearGoals.goOnUntil', { day: last }) : t('yearGoals.goOn');
+  }
+  if (!last) return t('yearGoals.untilReached');
+  if (today < goal.first_day) return t('yearGoals.span', { from: shortDay(goal.first_day, today), to: last });
+  return t('yearGoals.until', { day: last });
+}
+
+// ------------------------------------------------------------ how it ended
+
+/** How far a goal got: "8 of 10", "340 of 300 km", "8.1 on average"; null for done or not, or with nothing written. */
+export function resultSaid(def: YearGoalDef, reading: GoalReading): string | null {
+  const { goal } = def;
+  switch (goal.kind) {
+    case 'sum': {
+      const asked = t('yearGoals.of', { asked: amountText(goal, goal.target ?? 0) });
+      return amountText(goal, reading.now ?? 0, { bare: true }) + ' ' + asked;
+    }
+    case 'checklist':
+      return `${grouped(reading.now ?? 0, 0)} ${t('yearGoals.of', { asked: grouped(reading.asked ?? 0, 0) })}`;
+    case 'value':
+      return reading.now === null ? null : amountText(goal, reading.now);
+    case 'average': {
+      const shown = averageShown(def);
+      return shown && t('yearGoals.averageAlone', { n: amountText(goal, shown.n, { digits: shown.digits }) });
+    }
+    case 'once':
+      return null;
+  }
+}
+
+/** The line under the name of a goal that isn't active: how far it got, and the day it ended or was abandoned. */
+export function endSaid(def: YearGoalDef, reading: GoalReading, today: Day): string | null {
+  const { goal } = def;
+  const result = resultSaid(def, reading);
+  const day = fullDay(reading.day!, today);
+  if (reading.group === 'reached') {
+    // Of done or not, the words of "I did it", when they aren't its name.
+    if (goal.kind === 'once') return goal.done_words && goal.done_words !== goal.name ? goal.done_words : null;
+    return result;
+  }
+  if (reading.group === 'out_of_time' && goal.kind === 'once') return t('yearGoals.didYou', { day });
+  const when = t(reading.group === 'abandoned' ? 'yearGoals.abandonedOn' : 'yearGoals.endedOn', { day });
+  if (goal.kind === 'once') return capital(when);
+  const got = result ? t('yearGoals.gotTo', { n: result }) : t('yearGoals.nothingWritten');
+  // A value or an average doesn't say its number by itself.
+  const asked = goal.kind === 'value' || goal.kind === 'average';
+  const goalIs = asked ? t('yearGoals.goalIs', { n: amountText(goal, goal.target ?? 0) }) : null;
+  return [got, goalIs, when].filter(Boolean).join(' · ');
+}
+
+// ------------------------------------------------------------ the heading of the active ones
+
+/**
+ * How the active goals go: "6 goals · 4 going well, 1 behind". Only what is judged is counted there, an average as it is for
+ * now, and far behind as behind; `short`, only how many goals there are.
+ */
+export function activeSaid(states: readonly GoalState[], short: boolean): string {
+  const all = t('yearGoals.count', { count: states.length });
+  const many = (...what: GoalState['is'][]) => states.filter((s) => what.includes(s.is)).length;
+  const [well, behind] = [many('well', 'on_target'), many('behind', 'far_behind', 'off_target')];
+  const said = [
+    well ? t('yearGoals.going', { count: well }) : null,
+    behind ? t('yearGoals.behind', { count: behind }) : null,
+  ].filter(Boolean);
+  return short || !said.length ? all : `${all} · ${said.join(', ')}`;
+}
