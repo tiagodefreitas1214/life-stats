@@ -29,7 +29,10 @@ const PHRASES = ENGLISH.filter((x) => x.fixed === x.text && x.text.length >= 15)
 const shownTexts = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
-    const mine = (el: Element) => !el.closest('[data-user-text]');
+    // A message keeps the words it was said in, and nobody can change the language with something open over it.
+    const over = document.querySelector('dialog[open]');
+    const isBehind = (el: Element) => over !== null && !over.contains(el) && el.closest('.noticebar') !== null;
+    const mine = (el: Element) => !el.closest('[data-user-text]') && !isBehind(el);
     const seen = (el: Element) => el.tagName === 'OPTION' || el.checkVisibility();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {

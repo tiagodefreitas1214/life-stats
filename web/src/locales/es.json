@@ -1286,6 +1286,19 @@
       "nothing": "Se acabó el plazo. Sin nada escrito",
       "seeHow": "Se acabó el plazo. Mira cómo terminó",
       "endedOn": "Terminó el {{day}}"
+    },
+    "party": {
+      "since": "Era tu meta desde {{month}}",
+      "in": "{{what}} en {{time}}",
+      "early": "{{what}} en {{time}}, {{early}} antes de tu fecha",
+      "isToday": "Ya está en tu Cronología, hoy",
+      "isOn": "Ya está en tu Cronología, {{day}}",
+      "see": "Ver",
+      "great": "¡Genial!",
+      "add": "Puedes seguir sumando.",
+      "addUntil": "Puedes seguir sumando hasta el {{day}}.",
+      "goOn": "Puedes seguir.",
+      "goOnUntil": "Puedes seguir hasta el {{day}}."
     }
   },
   "goalMaker": {

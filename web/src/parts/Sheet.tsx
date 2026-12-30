@@ -31,6 +31,8 @@ interface SheetProps {
   /** For something small on a phone, as the calendar: its title is only read out, it has no ✕, and a press beside it
    * closes it. */
   bare?: boolean;
+  /** Drawn behind what it holds and never cut by its edge: the confetti of a celebration. */
+  behind?: ReactNode;
   /** One of the app's own questions: QuestionSheet.tsx draws it, and says itself that it is open. */
   question?: boolean;
 }
@@ -49,6 +51,7 @@ export function Sheet({
   page = onBack ? 1 : 0,
   bare = false,
   closesOutside = bare,
+  behind,
   question = false,
 }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -89,6 +92,7 @@ export function Sheet({
       ) : (
         <SheetHead id={heading} title={title} sign={sign} sub={sub} onClose={onClose} onBack={onBack} />
       )}
+      {behind}
       <div className="sheet-body" id={body} key={page} ref={held}>
         {children}
       </div>

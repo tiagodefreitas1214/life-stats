@@ -3,15 +3,24 @@
 // that don't (outside the limits, under another metric's version, a level that isn't there, a number that isn't one,
 // +1 taps of either), skips and events; then every view draws them: the Log on many days, Stats in every range with
 // every metric charted alone and compared, every card turned and the correlations with pairs opened, the
-// Timeline with every month's numbers open, the year goals and each one open (made up by the hundred, testing/yearGoals.ts), and
-// the days to fill in. Nothing may throw, no card's boundary may show and
-// nothing may be logged as an error. The seed is fixed, so a failure comes back on every run: change SEED to look
-// at other definitions.
+// Timeline with every month's numbers open, the year goals, each one open and celebrated (made up by the thousand,
+// testing/yearGoals.ts), and the days to fill in. Nothing may throw, no card's boundary may show and nothing may be logged
+// as an error. The seed is fixed, so a failure comes back on every run: change SEED to look at other definitions.
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { chooseLag, pickPair } from './correlations/selection';
 import { CardBoundary } from './components/CardBoundary';
-import { DEFS, metricLog, setDefinitions, setEvents, setLog, setRepository, setSkipped, setYearGoals } from './data';
+import {
+  DEFS,
+  metricLog,
+  setDefinitions,
+  setEvents,
+  setLog,
+  setRepository,
+  setSkipped,
+  setYearGoals,
+  yearGoals,
+} from './data';
 import { effectsOf } from './editor/effects';
 import { draftOfForm, formOfDraft } from './editor/form';
 import { goalLook } from './editor/goalLook';
@@ -19,6 +28,7 @@ import { lineText } from './log/line';
 import { goalLine, previewEdit, statsLine } from './editor/preview';
 import { TryRow } from './editor/TryRow';
 import { seeded } from './demo/random';
+import { goalsByGroup } from './goals/groups';
 import { LogView } from './log/LogView';
 import { loadDay, setDayUi } from './log/session';
 import { addDays } from './metrics/calendar';
@@ -47,10 +57,13 @@ import { templateOf, TEMPLATES } from './templates/templates';
 import { NOW } from './testing/model';
 import { goalRows, randomYearGoal } from './testing/yearGoals';
 import { closeNotice } from './shell/notice';
-import { pageGoals } from './timeline/goals/desk';
-import { startGoal } from './timeline/goals/open';
+import { pageGoals, pageParty } from './timeline/goals/desk';
+import { GoalReached } from './timeline/goals/GoalReached';
+import { openedGoal, startGoal } from './timeline/goals/open';
+import { OpenGoal } from './timeline/goals/OpenGoal';
 import { startTimeline } from './timeline/side';
 import { TimelineView } from './timeline/TimelineView';
+import { useStore } from './useStore';
 
 const SEED = 503;
 const TODAY = '2026-12-08';
@@ -401,6 +414,13 @@ afterEach(() => {
   expect(logged, 'errors logged while drawing').toEqual([]);
 });
 
+/** The goal that is open, and nothing else of Timeline. */
+function Opened() {
+  useStore();
+  const goal = yearGoals().find((g) => g.goal.id === openedGoal());
+  return goal ? <OpenGoal key={goal.goal.id} goal={goal} atDone={false} /> : null;
+}
+
 describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => {
   test('they cover every answer, input and kind of goal, levels in use and retired, versions and pauses', () => {
     expect(metrics).toHaveLength(METRICS);
@@ -567,11 +587,17 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
   // A few of each kind: what a box says of any of them is in timeline/goals/boxSay.test.ts.
   test('the box of a year goal, open, with its number stepped, its day and its note', async () => {
     const next = goalRows('2026-01-01T08:00:00.000Z');
-    const goals = Array.from({ length: 240 }, () => ({ ...randomYearGoal(() => r.next(), next), tag: null }));
+    const DAY = '2028-03-15';
+    const made = Array.from({ length: 240 }, () => ({ ...randomYearGoal(() => r.next(), next), tag: null }));
+    // Six of each kind that can be written in on that day: every press draws all the others too.
+    const { active } = goalsByGroup(made, DAY);
+    const goals = (['sum', 'value', 'average', 'once'] as const).flatMap((kind) =>
+      active.filter(({ goal }) => goal.kind === kind && goal.first_day <= DAY).slice(0, 6),
+    );
     setRepository(memoryRepository(undefined, [], undefined, goals));
     setYearGoals({ goals, deleted: [] });
     startTimeline({ view: 'timeline', side: 'goals' });
-    fakeToday('2028-03-15');
+    fakeToday(DAY);
     render(<TimelineView open={true} />);
     vi.spyOn(window, 'scrollBy').mockImplementation(() => {}); // jsdom has none
     const opened: Record<string, number> = {};
@@ -581,7 +607,7 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
       const opener = [...(card?.querySelectorAll<HTMLElement>('.goal-foot button') ?? [])].find(
         (b) => !b.matches('.tap-add'),
       );
-      if (!opener || opened[goal.kind]! > 5) continue;
+      if (!opener) continue;
       opened[goal.kind] = (opened[goal.kind] ?? 0) + 1;
       await act(async () => fireEvent.click(opener));
       const box = card!.querySelector('.goal-box')!;
@@ -596,45 +622,79 @@ describe(`seed ${SEED}: ${METRICS} random metrics the validator accepts`, () => 
   });
 
   // Every one of them drawn open, on a day of each part of its life; and in a few, what was written opened and changed.
-  test('each year goal, open, with its months, its line, its list and what was written', async () => {
+  test.each([1, 2, 3, 4])(
+    'each year goal, open, with its months, its line, its list and what was written (%i of 4)',
+    async () => {
+      const next = goalRows('2026-01-01T08:00:00.000Z');
+      const goals = Array.from({ length: 250 }, () => ({
+        ...randomYearGoal(() => r.next(), next),
+        tag: r.pick([null, 'reading', 'a-tag-that-is-gone']),
+      }));
+      setRepository(memoryRepository(undefined, [], undefined, goals));
+      vi.spyOn(window, 'scrollBy').mockImplementation(() => {}); // jsdom has none
+      Element.prototype.scrollBy ??= () => {};
+      startTimeline({ view: 'timeline' });
+      const drawn: Record<string, number> = {};
+      let rows = 0;
+      for (const [i, { goal }] of goals.entries()) {
+        const day = r.pick([goal.first_day, goal.last_day ?? '2028-03-15', '2028-03-15', '2032-01-01']);
+        fakeToday(day);
+        goal.checked_on = day; // seen already: one that its end met would close, to be celebrated
+        setYearGoals({ goals, deleted: [] });
+        startGoal({ view: 'timeline', goal: goal.id });
+        render(<Opened />); // without the page under it, drawn above and as many times too slow
+        const sheet = document.querySelector('dialog[open]')!;
+        expect(sheet.querySelector('.goal-number')!.textContent, goal.kind).not.toBe('');
+        for (const part of ['.goal-months', '.goal-way', '.goal-line', '.goal-entry', '.goal-check'])
+          if (sheet.querySelector(part)) drawn[part] = (drawn[part] ?? 0) + 1;
+        if (i % 12 === 0)
+          for (const selector of ['button.goal-entry', '.goal-item [data-opens]', '.goal-foot [aria-expanded]']) {
+            const opener = sheet.querySelector<HTMLElement>(selector);
+            if (!opener) continue;
+            await act(async () => fireEvent.click(opener));
+            rows++;
+            const box = sheet.querySelector('.goal-box')!;
+            for (const button of box.querySelectorAll('.typed-row button, .goal-note'))
+              await act(async () => fireEvent.click(button));
+            expect(box.isConnected, goal.kind).toBe(true);
+          }
+        cleanup();
+        pageGoals.leave();
+        closeNotice();
+      }
+      expect(Object.values(drawn).filter((n) => n > 5)).toHaveLength(5);
+      expect(rows).toBeGreaterThan(15);
+      startGoal({ view: 'timeline' });
+    },
+  );
+
+  // Whatever was reached, and whenever it was: its name, how it went and until when it can go on.
+  test('the celebration of every year goal that is reached', async () => {
     const next = goalRows('2026-01-01T08:00:00.000Z');
-    const goals = Array.from({ length: 160 }, () => ({
-      ...randomYearGoal(() => r.next(), next),
-      tag: r.pick([null, 'reading', 'a-tag-that-is-gone']),
-    }));
-    setRepository(memoryRepository(undefined, [], undefined, goals));
-    vi.spyOn(window, 'scrollBy').mockImplementation(() => {}); // jsdom has none
-    Element.prototype.scrollBy ??= () => {};
-    startTimeline({ view: 'timeline' });
-    const drawn: Record<string, number> = {};
-    let rows = 0;
-    for (const [i, { goal }] of goals.entries()) {
-      fakeToday(r.pick([goal.first_day, goal.last_day ?? '2028-03-15', '2028-03-15', '2032-01-01']));
-      setYearGoals({ goals, deleted: [] });
-      startGoal({ view: 'timeline', goal: goal.id });
-      render(<TimelineView open={true} />);
-      const sheet = document.querySelector('dialog[open]')!;
-      expect(sheet.querySelector('.goal-number')!.textContent, goal.kind).not.toBe('');
-      for (const part of ['.goal-months', '.goal-way', '.goal-line', '.goal-entry', '.goal-check'])
-        if (sheet.querySelector(part)) drawn[part] = (drawn[part] ?? 0) + 1;
-      if (i % 4 === 0)
-        for (const selector of ['button.goal-entry', '.goal-item [data-opens]', '.goal-foot [aria-expanded]']) {
-          const opener = sheet.querySelector<HTMLElement>(selector);
-          if (!opener) continue;
-          await act(async () => fireEvent.click(opener));
-          rows++;
-          const box = sheet.querySelector('.goal-box')!;
-          for (const button of box.querySelectorAll('.typed-row button, .goal-note'))
-            await act(async () => fireEvent.click(button));
-          expect(box.isConnected, goal.kind).toBe(true);
-        }
-      cleanup();
-      pageGoals.leave();
-      closeNotice();
+    const goals = Array.from({ length: 1000 }, () => {
+      const def = randomYearGoal(() => r.next(), next);
+      def.goal.name = r.pick([...NAMES, 'x'.repeat(60)]);
+      return { ...def, tag: null };
+    });
+    render(<GoalReached />);
+    const lines = new Set<string>();
+    let drawn = 0;
+    for (const day of ['2027-07-17', '2031-01-01']) {
+      fakeToday(day);
+      act(() => setYearGoals({ goals, deleted: [] }));
+      for (const { goal } of goalsByGroup(goals, day).reached) {
+        await act(async () => pageParty.reached(goal.id, { byTap: false }));
+        const party = document.querySelector('.party');
+        if (!party) continue; // it had its own on the other day
+        drawn++;
+        expect(party.querySelector('.party-name')!.textContent).toBe(goal.done_words ?? goal.name);
+        lines.add(party.querySelector('.party-line')!.textContent);
+        await act(async () => pageParty.close());
+      }
     }
-    expect(Object.values(drawn).filter((n) => n > 5)).toHaveLength(5);
-    expect(rows).toBeGreaterThan(20);
-    startGoal({ view: 'timeline' });
+    expect(drawn).toBeGreaterThan(200);
+    for (const line of lines) expect(line).toMatch(/ in (\d|a )|^It was your goal since /);
+    expect([...lines].join()).not.toMatch(/undefined|NaN|null|yearGoals\.|\{\{/);
   });
 
   test('the creator’s preview of each metric (its card, its Stats line, its goal and how it will look), and Settings → Metrics', () => {

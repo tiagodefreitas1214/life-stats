@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 // The message bar: a sentence with the user's own name marked as theirs, Undo running what the message offers, ✕
 // closing it, and closing on its own after a while, but never while the focus is on it.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Menu } from '../parts/Menu';
+import { Sheet } from '../parts/Sheet';
 import { closeNotice, named, NOTICE_MS, showNotice } from './notice';
 import { NoticeBar } from './NoticeBar';
 
@@ -78,4 +79,38 @@ test('it closes on its own after a while, but not while the focus is on it', () 
   act(() => screen.getByRole('button', { name: 'Undo' }).blur());
   act(() => vi.advanceTimersByTime(NOTICE_MS));
   expect(bar.textContent).toBe('');
+});
+
+test('its time stops while something is open over the page, so its Undo is still there after it; a sheet’s own runs', () => {
+  vi.useFakeTimers();
+  const Page = ({ over }: { over: boolean }) => (
+    <>
+      <NoticeBar />
+      {over ? (
+        <Sheet title="Goal reached" onClose={() => {}}>
+          Great!
+        </Sheet>
+      ) : null}
+    </>
+  );
+  const { rerender } = render(<Page over={false} />);
+  const bar = document.querySelector('.noticebar')!;
+  act(() => showNotice([{ text: 'Done.' }], { label: 'Undo', run: async () => {} }));
+  rerender(<Page over />);
+  act(() => vi.advanceTimersByTime(NOTICE_MS * 3));
+  expect(bar.textContent).toContain('Done.');
+  rerender(<Page over={false} />);
+  act(() => vi.advanceTimersByTime(NOTICE_MS));
+  expect(bar.textContent).toBe('');
+
+  cleanup();
+  render(
+    <Sheet title="The goal" onClose={() => {}}>
+      <NoticeBar inSheet />
+    </Sheet>,
+  );
+  act(() => showNotice([{ text: 'Saved.' }]));
+  expect(document.querySelector('.noticebar')!.textContent).toContain('Saved.');
+  act(() => vi.advanceTimersByTime(NOTICE_MS));
+  expect(document.querySelector('.noticebar')!.textContent).toBe('');
 });

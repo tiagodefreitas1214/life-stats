@@ -10,6 +10,7 @@ import { ask, type Question } from '../ask';
 import { Bar } from '../Bar';
 import { Button, IconButton } from '../Button';
 import { Calendar, type Dots, type Two } from '../Calendar';
+import { Celebration, CelebrationLine } from '../Celebration';
 import { Chip, Choice, Options, Switch, Tick, TickLine } from '../choices';
 import { DateField } from '../DateField';
 import { Field } from '../Field';
@@ -107,6 +108,7 @@ export function Parts() {
   const [value, setValue] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
   const [second, setSecond] = useState(false);
+  const [party, setParty] = useState(false);
   const [day, setDay] = useState('2026-12-22');
   const [late, setLate] = useState('28/12/2026');
   const say = (unit: string) => (n: number) => n + unit;
@@ -374,11 +376,12 @@ export function Parts() {
             <MenuItems title={WHOSE} items={MENU} />
           </div>
         </State>
-        <State name="A menu and a sheet">
+        <State name="A menu, a sheet, a question and a celebration">
           <span className="pair">
             <Menu label="Options for Mind & learning" title={WHOSE} items={() => MENU} />
             <Button onClick={() => (setSecond(false), setSheet(true))}>Open the sheet</Button>
             <Button onClick={() => void ask(QUESTION)}>Ask a question</Button>
+            <Button onClick={() => setParty(true)}>Celebrate</Button>
           </span>
         </State>
       </Group>
@@ -451,6 +454,23 @@ export function Parts() {
             </>
           )}
         </Sheet>
+      ) : null}
+      {party ? (
+        <Celebration
+          what="Goal reached"
+          sign="trophy"
+          name="Read 24 books"
+          icon={<Icon name="book-open" />}
+          color="var(--color-violet)"
+          line="24 books in 10 months, 2 before your day"
+          after="You can go on adding until 31 December."
+          done="Great!"
+          onClose={() => setParty(false)}
+        >
+          <CelebrationLine icon="milestone" action={<Button kind="text">See</Button>}>
+            It is on your Timeline, today
+          </CelebrationLine>
+        </Celebration>
       ) : null}
       <Questions />
     </>

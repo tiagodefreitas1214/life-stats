@@ -21,14 +21,16 @@ import { cardId } from './showCard';
 import type { Look } from './shown';
 import { useOpenBox } from './useOpenBox';
 
-/** A goal's icon in a circle of its colour; with none of its own, the sign of every goal. */
-export function GoalIcon({ icon, color }: { icon: string | null; color: string }) {
-  return (
-    <span className="goal-icon" style={{ '--tag': color } as CSSProperties}>
-      {isIcon(icon) ? <Icon name={icon} /> : <UiIcon name="flag" />}
-    </span>
-  );
-}
+/** A goal's icon; with none of its own, the sign of every goal. */
+export const GoalSign = ({ icon }: { icon: string | null }) =>
+  isIcon(icon) ? <Icon name={icon} /> : <UiIcon name="flag" />;
+
+/** A goal's icon in a circle of its colour. */
+export const GoalIcon = ({ icon, color }: { icon: string | null; color: string }) => (
+  <span className="goal-icon" style={{ '--tag': color } as CSSProperties}>
+    <GoalSign icon={icon} />
+  </span>
+);
 
 /** A goal's tag, with its colour in a dot. */
 export function GoalTag({ tag, tagColor, own }: Pick<Look, 'tag' | 'tagColor' | 'own'>) {

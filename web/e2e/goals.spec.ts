@@ -155,6 +155,8 @@ test('each kind of goal is written in with its own box, which says what will hap
   box = await openBox(page, 'See the northern lights');
   await box.getByRole('textbox', { name: 'This is how your Timeline will say it' }).fill('We saw the northern lights');
   await box.getByText('I did it!', { exact: true }).click();
+  const party = page.getByRole('dialog', { name: 'Goal reached: We saw the northern lights' });
+  await party.getByRole('button', { name: 'Great!' }).click();
   await expect(card(page, 'See the northern lights').locator('.goal-number')).toHaveText('Done!');
   await expect(message(page)).toContainText('See the northern lights, done today');
   // It stays where it was until one goes elsewhere: then it is with the reached ones, and on the Timeline.
@@ -181,6 +183,17 @@ test('twenty quick presses on “+1” are twenty, and nothing moves under the f
     expect(Math.abs(after.y - before.y), `at ${width}`).toBeLessThan(1);
     expect([after.x, after.width], `at ${width}`).toEqual([before.x, before.width]);
   }
+  // One that is down while the one before it is saved, and the total drawn again under it, counts too.
+  const trips = card(page, 'Visit 30 countries');
+  const plus = trips.getByRole('button', { name: 'Add 1: Visit 30 countries' });
+  const start = Number(await trips.locator('.goal-number b').textContent());
+  await plus.focus();
+  await plus.hover();
+  await page.mouse.down();
+  await page.keyboard.press('Enter');
+  await expect(trips.locator('.goal-number b')).toHaveText(String(start + 1));
+  await page.mouse.up();
+  await expect(trips.locator('.goal-number b')).toHaveText(String(start + 2));
   // As quick as a computer can: each press before the one before it is saved.
   const books = card(page, 'Read 24 books');
   await books.getByRole('button', { name: 'Add 1: Read 24 books' }).evaluate((plus: HTMLElement) => {
@@ -233,6 +246,10 @@ test('a goal taken back under its number asks what becomes of its event', async 
   };
   await total('24');
   await expect(books.locator('.goal-number')).toContainText('24 of 24');
+  await page
+    .getByRole('dialog', { name: 'Goal reached: Read 24 books' })
+    .getByRole('button', { name: 'Great!' })
+    .click();
   await total('23');
   const box = books.locator('.goal-box');
   // Closed without an answer, nothing is saved and the box stays as it was.

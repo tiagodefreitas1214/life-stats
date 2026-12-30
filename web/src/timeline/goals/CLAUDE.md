@@ -32,6 +32,13 @@ in `web/src/repository/yearGoals.ts`. Here is only what the user sees and presse
 - **An open card's focus, keys and press outside** are `useOpenBox.ts`.
 - **The second press of a double one never ticks the next item**, which has just taken its place (`GoalItems.tsx`).
 
+## The celebration
+
+- **When it comes is `celebrate.ts`,** with no DOM and no goals: a `Scene` says what is on screen, and the page's is in `desk.ts` (`pageParty`).
+  A session says what it reached (`Desk.celebrate`), only where the user wrote it: never an Undo, a restore, an import or the creator's card.
+- **One that its term's end met is celebrated by `see()`,** which reads that it was waiting before the Repository writes that it was seen.
+- `GoalReached.tsx` draws it once, from `App.tsx`, over whatever section is open. What it says is `feat` and `goesOnSaid` of `say.ts`.
+
 ## A goal, open
 
 - **Which one is open is in `open.ts`** and in the address (`&goal=…`), as a step of its own in the browser's history: `goToGoal()` of

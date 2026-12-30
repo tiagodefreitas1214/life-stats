@@ -29,6 +29,7 @@ import type { EventChoice, Repository, YearGoal, YearGoalEffect, YearGoalStep } 
 import { named, type Notice } from '../../shell/notice';
 import { messageOf } from '../change';
 import { itemSaid, lostSaid, progressSaid } from './boxSay';
+import type { Celebrations } from './celebrate';
 
 /** What a box holds. Its day is a day or what was typed and isn't one; a number is null while there is none. */
 export type Box =
@@ -78,6 +79,8 @@ export interface Desk {
   say: (words: Piece[], undo?: Notice['undo']) => void;
   /** Brings what a box is of to the screen, for it to be opened again. */
   show: (box: BoxOf) => Promise<void>;
+  /** What the user's writing says to whoever celebrates a goal (celebrate.ts); none where nothing is stored. */
+  celebrate?: Pick<Celebrations, 'reached' | 'tapped' | 'calm'>;
 }
 
 /** What a session asks of the Repository. */
@@ -319,15 +322,19 @@ export function goalsSession(desk: Desk) {
     await desk.put(goal, before === 'reached' || after === 'reached');
   }
 
-  /** Writes a step and says what it did, with its Undo. Called in its turn. */
-  async function write(goalId: string, step: YearGoalStep, said: Says, event?: EventChoice) {
+  const isReached = (goal: YearGoal) => standingOf(goal, today()).group === 'reached';
+
+  /** Writes a step and says what it did, with its Undo, and celebrates what it reached. Called in its turn. */
+  async function write(goalId: string, step: YearGoalStep, said: Says, event?: EventChoice, byTap = false) {
     const goal = desk.find(goalId);
     if (!goal) throw new Error('no such goal');
     const hadEvent = desk.hasEvent(goalId);
+    const wasReached = isReached(goal);
     const { goal: written, back } = await carryOut(desk.repository(), goal, step, event);
     await put(written);
     const { words, undone } = said(written, today());
     const undo = async () => {
+      desk.celebrate?.calm(goalId);
       try {
         const now = await inTurn(async () => {
           const taken = await back!(hadEvent ? 'keep' : 'remove');
@@ -340,6 +347,7 @@ export function goalsSession(desk: Desk) {
       }
     };
     desk.say(words, back && { label: t('yearGoals.undoLabel', { name: goal.goal.name }), run: undo });
+    if (!wasReached && isReached(written)) desk.celebrate?.reached(goalId, { byTap });
   }
 
   /** Says that something couldn't be written, with a way to try again. */
@@ -357,6 +365,7 @@ export function goalsSession(desk: Desk) {
   /** One more, today, written after everything pressed before it. */
   function plusOne(goal: string) {
     update({ taps: { ...state.taps, [goal]: (state.taps[goal] ?? 0) + 1 } });
+    desk.celebrate?.tapped();
     void writeTaps();
   }
 
@@ -366,7 +375,9 @@ export function goalsSession(desk: Desk) {
     try {
       for (let goal; (goal = Object.keys(state.taps)[0]) !== undefined;) {
         const id = goal;
-        await inTurn(() => write(id, { do: 'addEntry', entry: { day: today(), amount: 1 } }, sayProgress));
+        const step: YearGoalStep = { do: 'addEntry', entry: { day: today(), amount: 1 } };
+        await inTurn(() => write(id, step, sayProgress, undefined, true));
+        desk.celebrate?.tapped();
         const { [id]: left = 1, ...others } = state.taps;
         update({ taps: left > 1 ? { ...others, [id]: left - 1 } : others });
       }
@@ -405,10 +416,15 @@ export function goalsSession(desk: Desk) {
   const tickItem = (goal: string, item: string) => pressItem(goal, item, true);
   const untickItem = (goal: string, item: string) => pressItem(goal, item, false);
 
-  /** The goal was opened, which is what checks it. What fails here is asked for again the next time. */
+  /**
+   * The goal was opened, which is what checks it. What fails here is asked for again the next time. One that waited because its
+   * term ended with it reached is celebrated now: nobody had seen it yet, and once it is checked nothing says so any more.
+   */
   function see(id: string) {
     const goal = desk.find(id);
-    if (!goal || !waitingFor(goal, today())) return;
+    const waits = goal && waitingFor(goal, today());
+    if (!waits) return;
+    if (waits.why === 'ended' && isReached(goal)) desk.celebrate?.reached(id, { byTap: false });
     void inTurn(async () => put(await desk.repository().seeYearGoal(id))).catch(() => {});
   }
 

@@ -252,6 +252,7 @@ There is one version of each part, seen together on one page that only developer
 | Ring | The six goal states, and empty |
 | Card, sheet, menu | Resting; a menu’s row pointed at |
 | Message | Notice, all done, done with Undo, not saved with Recover |
+| Celebration | A sheet with its sign, its icon in a full green ring, its name, how it went and one button; the confetti, while it falls ([`design/goals.md`](design/goals.md), “A reached goal”) |
 | List that opens | The app’s own look: round corners, the category’s dot where there is one, a check on the chosen one. It is the browser’s own `select`; where the browser can’t draw it, its own list stays |
 | Bar | With a value, before it is touched, keyboard focus, off |
 
@@ -297,6 +298,7 @@ Movement shows where something came from or what just changed. It never delays t
 | “All 9” of a card in Stats | The card widens and its neighbours make room | 300 ms |
 | A row dragged | It follows the finger or the mouse, and settles where it is dropped. A line shows where it would land, with a dot on each side of the row, which covers the rest | 220 ms |
 | A row that goes, or comes back with Undo | It fades and its room closes, or opens | 220 ms |
+| Confetti of a celebration | It bursts from behind the ring, falls and fades. No piece takes a press | 1.9 s |
 | A screen of Settings, a step of the creator | It slides in the way it was gone: forward from the right, back from the left | 220 ms |
 
 - The curve is `cubic-bezier(.22, .8, .3, 1)`: quick at first, soft at the end.
@@ -409,7 +411,7 @@ Decided 27 Dec, built in S3b.6. Nothing asks with a dialog of the system. The ap
 - **A new day that begins behind a question waits for the answer.** “Delete this day” then deletes the day it named, and the
   new one opens.
 - **The second press of a double one never answers** the question that the first one opened.
-- **A message with Undo doesn't run out** while a question is open over it.
+- **A message with Undo doesn't run out** while a sheet or a question is open over it. One said inside a sheet runs, and waits only for a question.
 - **While the creator is saving, nothing closes it:** “Discard” over a save already on its way would say something untrue.
 - **Each question says what is lost** under its title, and the ones that can't be undone say so.
 

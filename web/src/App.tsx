@@ -58,6 +58,7 @@ import { Panel } from './shell/Panel';
 import { panelId, Tabs } from './shell/Tabs';
 import { TimelineView } from './timeline/TimelineView';
 import { pageGoals } from './timeline/goals/desk';
+import { GoalReached } from './timeline/goals/GoalReached';
 import { timelineUnsaved } from './timeline/unsaved';
 import { VIEWS, isView, type View } from './shell/views';
 import { startStatsPlace, statsHashParts } from './stats/place';
@@ -219,6 +220,7 @@ export function App({ repo }: { repo: Repository }) {
         })}
       </main>
       <EditorHost />
+      <GoalReached />
       <NoticeBar />
       <Questions />
     </>

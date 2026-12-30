@@ -37,6 +37,12 @@ export const MAKING = {
   averageDecimals: 2,
 } as const;
 
+/** The celebration of a goal just reached. */
+export const CELEBRATION = {
+  /** How long it waits after the last "+1", in ms: every press counts, and none falls on its sheet. */
+  afterTap: 400,
+} as const;
+
 export const PACE = {
   /** A term of up to this many months is divided in weeks, and a longer one in months. */
   weeksUpTo: 3,

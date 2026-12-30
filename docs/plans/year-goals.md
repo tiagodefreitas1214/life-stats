@@ -31,7 +31,7 @@ With pictures the user has approved, in [`docs/specs/design/goals.md`](../specs/
 - [x] **Y2.6** Making a goal (#386): the four steps, the six ideas, the reminders and the real card to try
 - [x] **Y2.7** Changing a goal, and its end (#387): the menus, the card that edits and the History; more time, doing it again, and Settings
 - [x] **Y2.8** The goals on the Log and on the Timeline (#388): the notice, the way to a goal and back, and the event of a reached one
-- [ ] **Y2.9** The celebration (#389)
+- [x] **Y2.9** The celebration (#389): its sheet and the confetti, as a part of its own, and when it comes
 - [ ] **Y2.10** All of it together (#390)
 
 ## Later, and built by neither
