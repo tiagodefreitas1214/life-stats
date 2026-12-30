@@ -81,6 +81,10 @@ test('every colour outside the token blocks is a token, and every token used is 
     '--letters',
     '--least',
     '--left',
+    '--ms',
+    '--x',
+    '--y',
+    '--turn',
   ].concat(['place', 'words', 'answer'].map((part) => `--${part}-top`));
   const declared = new Set([...inline, ...[...css.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]!)]);
   const code = Object.values(sources).join('\n');

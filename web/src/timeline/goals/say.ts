@@ -378,9 +378,11 @@ export function goesOnSaid(def: YearGoalDef, reading: GoalReading, today: Day): 
   const { goal } = def;
   const isAll = goal.kind === 'checklist' && live(def.items).every((i) => i.done_on !== null);
   if (isAll || footSaid(def, reading, today) === null) return null;
-  const key = goal.kind === 'sum' ? 'yearGoals.party.add' : 'yearGoals.party.goOn';
-  if (goal.last_day === null) return t(key);
-  return today > goal.last_day ? null : t(key + 'Until', { day: fullDay(goal.last_day, today) });
+  const isSum = goal.kind === 'sum';
+  if (goal.last_day === null) return t(isSum ? 'yearGoals.party.add' : 'yearGoals.party.goOn');
+  if (today > goal.last_day) return null;
+  const day = fullDay(goal.last_day, today);
+  return t(isSum ? 'yearGoals.party.addUntil' : 'yearGoals.party.goOnUntil', { day });
 }
 
 /** What a goal that is given more time keeps: "you keep the 8", "you keep 2,150 €"; null with nothing done. */
