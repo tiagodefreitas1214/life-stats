@@ -3,9 +3,11 @@ import { expect, test } from 'vitest';
 import { placeIn, stateOf } from './logPlace';
 
 const at = { day: '2026-12-08', y: 640, metric: 'm1' };
+const fromGoal = { day: '2026-12-08', y: 0, goal: 'g1' };
 
 test('a place comes back from the state it was kept in', () => {
   expect(placeIn(stateOf(at))).toEqual(at);
+  expect(placeIn(stateOf(fromGoal))).toEqual(fromGoal);
   expect(placeIn(structuredClone(stateOf(at)))).toEqual(at); // as the browser keeps it
 });
 

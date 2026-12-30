@@ -65,6 +65,18 @@ export function wayOf(def: YearGoalDef): { gone: number; all: number } | null {
   return { gone: Math.min(all, Math.max(0, sign * (toUnits(def, now) - toUnits(def, start)))), all };
 }
 
+/**
+ * What a goal has once it is past the number asked for, or an average, which hardly ever ends on it; null when there is nothing
+ * more to say than that it was reached.
+ */
+export function pastAsked(def: YearGoalDef): number | null {
+  const { kind, direction } = def.goal;
+  const { now, asked } = progressOf(def);
+  if (now === null || asked === null) return null;
+  const isPast = direction === 'down' ? now < asked : now > asked;
+  return isPast || (kind === 'average' && now !== asked) ? now : null;
+}
+
 /** What a month added: the sum of its entries, or how many items were ticked in it. */
 export interface MonthAdded {
   /** 'YYYY-MM'. */

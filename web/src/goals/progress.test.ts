@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import type { YearGoalRow } from '../model/types';
 import { yearGoal } from '../testing/yearGoals';
-import { addedByMonth, progressOf } from './progress';
+import { addedByMonth, pastAsked, progressOf } from './progress';
 import { effectOf } from './reading';
 
 describe('the share of the way', () => {
@@ -110,4 +110,19 @@ test('what a change would do, before saving: it is reached, it stops being, the 
     );
   const { before, after } = effectOf(marks(8, 8.4, 8, 8.4), marks(8, 8.4, 8, 8.4, 7.5), '2027-03-01');
   expect([before.now, after.now]).toEqual([8.2, 8.06]);
+});
+
+test('what it has past the number asked for, and nothing when it is just that', () => {
+  const run = (n: number) => pastAsked(yearGoal('sum', { target: 300, unit: 'km' }, [['2027-02-01', n]]));
+  expect([run(299), run(300), run(340)]).toEqual([null, null, 340]);
+  const weight = { target: 75, start_value: 82, direction: 'down', counts: 'end', decimals: 1 } as const;
+  const weighs = (n: number) => pastAsked(yearGoal('value', weight, [['2027-02-01', n]]));
+  expect([weighs(75.1), weighs(75), weighs(74.5)]).toEqual([null, null, 74.5]);
+  // An average says its number unless it is the one asked for, and so does a list with more done than it asked.
+  const marks = (n: number) => pastAsked(yearGoal('average', { target: 8, direction: 'up' }, [['2027-02-01', n]]));
+  expect([marks(8), marks(9)]).toEqual([null, 9]);
+  const items = ['A', 'B', 'C'].map((name) => [name, '2027-02-01'] as const);
+  expect(pastAsked(yearGoal('checklist', { target: 2 }, items))).toBe(3);
+  expect(pastAsked(yearGoal('checklist', {}, items))).toBeNull();
+  expect(pastAsked(yearGoal('once', { done_on: '2027-02-01' }))).toBeNull();
 });

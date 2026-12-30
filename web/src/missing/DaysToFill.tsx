@@ -3,10 +3,13 @@
 // answer missing, each to fill in or skip, and the days with nothing logged at all, in runs, skipped whole with
 // "Nothing to add". At its end, what was skipped on purpose, to ask for it again. With nothing to fill in it isn't
 // there, unless it was opened from the day's menu.
+//
+// The year goals that wait to be checked are on it too, before the days and counted apart (design/goals.md, "On the Log").
 import { useMemo, useRef } from 'react';
 import { ImportantMark } from '../components/ImportantMark';
 import { Summary } from '../components/Summary';
-import { today } from '../data';
+import { today, yearGoals } from '../data';
+import { waitingGoals } from '../goals/reminders';
 import { t } from '../i18n';
 import { UiIcon } from '../icons/UiIcon';
 import { goDay } from '../log/session';
@@ -16,23 +19,40 @@ import { Card } from '../parts/surfaces';
 import { useStore } from '../useStore';
 import { dayDate, listDays, longDate, plural, shortDate } from '../util';
 import { skippedDays, skippedWhole, toFill, type BlankDay, type BlankMetric, type DayRun } from './days';
+import { GoalsToCheck, type ToCheck } from './GoalsToCheck';
 import { setFillOpen, useFillOpen } from './panel';
 
 /** What the list holds, and what was skipped, to ask for it again. */
 function listed() {
   const { some, runs } = toFill();
   const count = some.length + runs.reduce((n, r) => n + r.days, 0);
-  return { some, runs, count, skipped: skippedDays(), whole: skippedWhole() };
+  return { some, runs, count, skipped: skippedDays(), whole: skippedWhole(), goals: goalsToCheck() };
+}
+
+function goalsToCheck(): ToCheck[] {
+  const goals = yearGoals();
+  return waitingGoals(goals, today()).map(({ goalId, why }) => ({
+    goal: goals.find((g) => g.goal.id === goalId)!,
+    why,
+  }));
+}
+
+/** "2 days to fill in and 2 goals", or the only ones there are. */
+function headSaid(days: number, goals: number): string {
+  if (!days) return goals ? t('missing.toCheck', { count: goals }) : t('missing.caughtUp');
+  const toFill = t('missing.toFill', { count: days });
+  return goals ? t('missing.andGoals', { count: goals, days: toFill }) : toFill;
 }
 
 export function DaysToFill() {
   const version = useStore();
   const now = today();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the store's version stands for what it holds
-  const { some, runs, count, skipped, whole } = useMemo(() => listed(), [version, now]);
+  const { some, runs, count, skipped, whole, goals } = useMemo(() => listed(), [version, now]);
   const open = useFillOpen();
   const head = useRef<HTMLButtonElement>(null);
-  if (!count && !open) return null;
+  const waits = count > 0 || goals.length > 0;
+  if (!waits && !open) return null;
 
   /** What was pressed goes with its day, and the focus with it: back to the line. */
   const after = (done: Promise<unknown>) => void done.then(() => head.current?.focus({ preventScroll: true }));
@@ -49,17 +69,18 @@ export function DaysToFill() {
         ref={head}
         type="button"
         id="fill-head"
-        className={'message ' + (count ? 'message-notice' : 'message-done')}
+        className={'message ' + (waits ? 'message-notice' : 'message-done')}
         aria-expanded={open}
         onClick={() => setFillOpen(!open)}
       >
-        <UiIcon name={count ? 'calendar-days' : 'check'} />
-        <span className="message-words">{count ? t('missing.toFill', { count }) : t('missing.caughtUp')}</span>
+        <UiIcon name={count ? 'calendar-days' : waits ? 'flag' : 'check'} />
+        <span className="message-words">{headSaid(count, goals.length)}</span>
         <UiIcon name="chevron-down" className="fill-chevron" />
       </button>
       {open ? (
         <div className="fill-list">
           {count ? <p className="hint">{t('missing.intro')}</p> : null}
+          {goals.length ? <GoalsToCheck goals={goals} today={now} /> : null}
           {some.length ? (
             <div className="fill-cards" id="missing-some">
               {some.map((x) => (

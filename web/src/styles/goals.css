@@ -853,3 +853,11 @@ li.goal-item {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* What is near at hand at its foot, with its "⋯" always at the other end. */
+.goal-acts {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}

@@ -230,13 +230,14 @@ One sheet for events and goals, “The same ones for your events and your goals�
 
 - **The goals that wait join the notice that is already there:** “2 days to fill in and 2 goals”, or only the goals. The days and the goals are counted apart, and goals never count for the streak nor for the days to fill in.
 - **Open, the goals come first,** a card for each: “Check your goal”, its name, “4 of 12 · going well”; or “The time is up. Did you do it?” for yes or no; “The time is up. Got to 8 of 10”; “The time is up. See how it ended” when it was reached at its end.
-- A press opens the goal in Timeline. That checks it, with no other button, and Back returns to the Log, to the same place.
+- **With only goals** the notice says “2 goals to check”, with `flag`, and there is no line about the days. A goal with nothing written says so, and one of yes or no, until when: “Not yet · until 31 Dec”. Of a value or an average that ended, its number too: “Goal 75 kg · ended on 30 June”.
+- A press opens the goal in Timeline. That checks it, with no other button, and Back returns to the Log, to the same place: the list open, and the focus on the notice, since the goal isn't on it any more. ✕ stays in Timeline.
 
 ![The notice, closed and open](goals/log.jpg)
 
 ## A reached goal
 
-- **On the Timeline** its event looks like the others, with “Goal reached” over its words. Where the line of dots is drawn beside the events, it has `trophy` in green in the place of its dot. While the goal exists, a line says how it went, “In 5 months. You ended with 340”: it is drawn, never stored. Its menu has “See the goal” too.
+- **On the Timeline** its event looks like the others, with “Goal reached” over its words. Where the line of dots is drawn beside the events, it has `trophy` in green in the place of its dot. While the goal exists, a line says how it went, “In 5 months. You ended with 340”: it is drawn, never stored. The number is only there when it is past the one asked for, and while the term goes on it says “You are at 340 km now”. Deleted, the goal takes that line with it, and the event stays. Its menu has “See the goal” too, which opens it over the events.
 - **It is celebrated:** a sheet with the goal's icon in a full green ring, “Goal reached”, its name (or the words of “I did it”), how long it took, “It is on your Timeline, today” with “See”, and “Great!”. With the switch off, the line of the Timeline isn't there. Over it, confetti.
 - **The confetti:** 70 pieces, dots, capsules and rings, as the app's own drawings, in the palette's main and second colours, a lighter one of each, and gold. They burst from behind the ring, fall and go in 1.9 seconds. It is our own code: no library.
 - **When:** something the user does makes the goal reached. An entry of the box, a tick and “I did it” open it at once. **After “+1” it waits 400 ms since the last press,** so every press counts and none falls on the

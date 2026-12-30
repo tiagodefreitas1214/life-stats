@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { seeded } from '../../demo/random';
 import type { YearGoalDef } from '../../goals/defs';
 import { readYearGoal } from '../../goals/reading';
+import { waitingFor } from '../../goals/reminders';
 import { stateOf } from '../../goals/state';
 import { setLanguage } from '../../i18n';
 import { addDays } from '../../metrics/calendar';
@@ -21,6 +22,8 @@ import {
   stateSaid,
   takesSaid,
   toGoSaid,
+  waitingSaid,
+  wentSaid,
 } from './say';
 
 afterEach(() => setLanguage('en'));
@@ -263,6 +266,57 @@ test('how it ended, with no party and no reproach', () => {
   setLanguage('es');
   expect(end(books(8), after)).toBe('Llegó a 8 de 12 books · acabó el 31 de diciembre de 2027');
   expect(end(yearGoal('once'), after)).toBe('Acabó el 31 de diciembre de 2027. ¿La lograste?');
+});
+
+test('how a reached one went, for its event: how long it took, and what it has past its number', () => {
+  const went = (def: YearGoalDef, today = JULY) => wentSaid(def, readYearGoal(def, today), today);
+  const run = (n: number, over: Partial<YearGoalRow> = {}) => sum(300, n, { unit: 'km', ...over }, '2027-05-31');
+  expect(went(run(340), '2028-01-05')).toBe('In 5 months. You ended with 340 km.');
+  expect(went(run(340))).toBe('In 5 months. You are at 340 km now.');
+  expect(went(run(300))).toBe('In 5 months.');
+  expect(went(run(340, { last_day: null }))).toBe('In 5 months. You are at 340 km now.');
+  // Counted one by one, without its unit, as every sentence with it.
+  expect(went(books(14, {}), '2028-01-05')).toBe('In 2 days. You ended with 14.');
+  expect(went(list(3, 3, { target: 2 }), '2028-01-05')).toBe('In 1 month. You ended with 3.');
+  expect(went(weight([['2027-07-10', 74.5]]), '2028-01-05')).toBe('In 12 months. You ended with 74.5 kg.');
+  expect(went(course([8.1]), '2028-01-05')).toBe('In 12 months. You ended with 8.1 on average.');
+  expect(went(yearGoal('once', { done_on: '2027-01-01' }))).toBe('In 1 day.');
+  // One that isn't reached any more, and kept its event, has nothing to say.
+  expect(went(run(200))).toBeNull();
+  setLanguage('es');
+  expect(went(run(340), '2028-01-05')).toBe('En 5 meses. Terminaste con 340 km.');
+  expect(went(run(340))).toBe('En 5 meses. Ya vas por 340 km.');
+});
+
+test('one that waits, on the Log: what is asked over its name, and how it is under it', () => {
+  const waits = (def: YearGoalDef, today = '2027-07-17') => {
+    const { asks, how } = waitingSaid(def, readYearGoal(def, today), waitingFor(def, today)!.why, today);
+    return [asks, how];
+  };
+  const CHECK = { reminders: 'half', checked_on: '2027-01-01' } as const;
+  const check = (how: string) => ['Check your goal', how];
+  expect(waits(books(7, CHECK))).toEqual(check('7 of 12 books · going well'));
+  expect(waits(weight([['2027-07-10', 77.6]], CHECK))).toEqual(check('77.6 kg · going well'));
+  expect(waits(weight([], CHECK))).toEqual(check('Nothing written yet'));
+  expect(waits(course([8.1], CHECK))).toEqual(check('8.1 on average · on target for now'));
+  expect(waits(list(5, 1, CHECK))).toEqual(check('1 of 5 · behind'));
+  expect(waits(yearGoal('once', CHECK))).toEqual(check('Not yet · until 31 Dec'));
+  const after = '2028-01-05';
+  const ended = 'Ended on 31 December 2027';
+  expect(waits(books(8), after)).toEqual(['The time is up. Got to 8 of 12 books', ended]);
+  expect(waits(yearGoal('once'), after)).toEqual(['The time is up. Did you do it?', ended]);
+  expect(waits(weight([['2027-07-10', 77.6]]), after)).toEqual([
+    'The time is up. Got to 77.6 kg',
+    'Goal 75 kg · ended on 31 December 2027',
+  ]);
+  expect(waits(course([]), after)).toEqual(['The time is up. Nothing written', 'Goal 8 · ended on 31 December 2027']);
+  expect(waits(course([8.1]), after)).toEqual(['The time is up. See how it ended', ended]);
+  setLanguage('es');
+  expect(waits(books(7, CHECK))).toEqual(['Revisa tu meta', '7 de 12 books · va bien']);
+  expect(waits(yearGoal('once'), after)).toEqual([
+    'Se acabó el plazo. ¿La lograste?',
+    'Terminó el 31 de diciembre de 2027',
+  ]);
 });
 
 test('a number has no zeros it wasn’t written with, whatever decimals its goal admits', () => {
