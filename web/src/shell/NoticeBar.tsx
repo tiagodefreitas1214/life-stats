@@ -1,13 +1,14 @@
 // The message bar at the bottom of the page (notice.ts): drawn once by App, always there and empty when there is no
 // message, so a screen reader hears each new one (a polite live region; each view's own status is its "status"). Undo runs
 // what the message offers; the cross closes it. It goes on its own after a while, but never while the pointer or the
-// focus is on it. A sheet that stays open after something is saved in it has one of its own, and then the page's is empty.
+// focus is on it, nor behind something open over the page. A sheet that stays open after something is saved in it has one of
+// its own, and then the page's is empty.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Words } from '../editor/Words';
 import { t } from '../i18n';
 import { Button, IconButton } from '../parts/Button';
 import { isMenuOpen } from '../parts/Menu';
-import { isAsking, subscribeOver } from '../parts/over';
+import { isAsking, isSomethingOpen, subscribeOver } from '../parts/over';
 import { closeNotice, getNotice, isInSheet, NOTICE_MS, shownInSheet, subscribeNotice } from './notice';
 
 /**
@@ -22,8 +23,8 @@ export function NoticeBar({ inSheet = false }: { inSheet?: boolean }) {
   useEffect(() => (inSheet ? shownInSheet() : undefined), [inSheet]);
   const [held, setHeld] = useState(false);
   const [busy, setBusy] = useState(false);
-  // Behind a question nobody can press Undo: its time doesn't run.
-  const asking = useSyncExternalStore(subscribeOver, isAsking);
+  // Behind a question or a sheet nobody can press Undo: its time doesn't run.
+  const behind = useSyncExternalStore(subscribeOver, inSheet ? isAsking : isSomethingOpen);
   const undo = useRef<HTMLButtonElement>(null);
   const id = n?.id;
   const focus = n?.focus ?? false;
@@ -32,10 +33,10 @@ export function NoticeBar({ inSheet = false }: { inSheet?: boolean }) {
     if (id !== undefined && focus && !isBusyElsewhere()) undo.current?.focus();
   }, [id, focus]);
   useEffect(() => {
-    if (id === undefined || held || busy || asking) return;
+    if (id === undefined || held || busy || behind) return;
     const timer = setTimeout(() => closeNotice(id), NOTICE_MS);
     return () => clearTimeout(timer);
-  }, [id, held, busy, asking]);
+  }, [id, held, busy, behind]);
 
   return (
     <div

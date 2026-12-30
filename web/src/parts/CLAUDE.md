@@ -10,6 +10,8 @@ menu, a sheet or a calendar of its own: it uses the part, or the part gets the n
 - **A new part or state goes on the developers' page too** (`parts/page/`, at `/parts.html` under `npm run dev`;
   `?palette=ink-mint&mode=dark` for one look), in English only. `e2e/parts.spec.ts` reads its contrast and size there, in every look.
   The built app doesn't have that page.
+- **What a button shows and may be drawn again while a finger is on it takes no press of its own** (`pointer-events: none`, as the face of
+  "+1"): the browser gives no click when what the finger went down on is gone.
 - **What can be pressed is 44 px high at least.** Colour is never the only sign of anything: a state has its sign and its word
   (`components/StatusMark.tsx`).
 - **How a goal is going has one place of 44 px** (`components/Ring.tsx`): the ring or a small drawing. Its length moves only under
@@ -30,6 +32,8 @@ menu, a sheet or a calendar of its own: it uses the part, or the part gets the n
   a page is, and what stands over it still closes first.
 - **Every `<dialog>` opens and closes through `components/useModal.ts`**, which gives the focus back to what opened it; a row's menu
   makes its own button that.
+- **What is worth celebrating is one part** (`Celebration.tsx`, its confetti in `confetti.ts`): it is given its words, its icon and its colour, and
+  knows nothing of what is celebrated, nor when. Who does decides that (`timeline/goals/celebrate.ts`).
 - A question is `ask.ts` (yes or no, or which of two ways to go on, `askWhich`), or a `QuestionSheet.tsx` of its own when it holds more than words. Never `window.confirm`.
 - A sheet's second page has its way back (`onBack`), which Esc and the browser's Back take too; with more than two, it says which one it is
   (`page`).

@@ -239,12 +239,14 @@ One sheet for events and goals, “The same ones for your events and your goals�
 
 - **On the Timeline** its event looks like the others, with “Goal reached” over its words. Where the line of dots is drawn beside the events, it has `trophy` in green in the place of its dot. While the goal exists, a line says how it went, “In 5 months. You ended with 340”: it is drawn, never stored. The number is only there when it is past the one asked for, and while the term goes on it says “You are at 340 km now”. Deleted, the goal takes that line with it, and the event stays. Its menu has “See the goal” too, which opens it over the events.
 - **It is celebrated:** a sheet with the goal's icon in a full green ring, “Goal reached”, its name (or the words of “I did it”), how long it took, “It is on your Timeline, today” with “See”, and “Great!”. With the switch off, the line of the Timeline isn't there. Over it, confetti.
+  - Under its name, what was done and how long it took, and how long before its day: “12 books in 10 months, 2 before your day”. On its last day or past it, with no last day, and for what its end decides, only the first part. Of a goal of yes or no, since when: “It was your goal since March”.
+  - Under its button, while there is still something to add and time for it: “You can go on adding until 31 December.”
 - **The confetti:** 70 pieces, dots, capsules and rings, as the app's own drawings, in the palette's main and second colours, a lighter one of each, and gold. They burst from behind the ring, fall and go in 1.9 seconds. It is our own code: no library.
 - **When:** something the user does makes the goal reached. An entry of the box, a tick and “I did it” open it at once. **After “+1” it waits 400 ms since the last press,** so every press counts and none falls on the
   sheet; meanwhile the last piece fills. Undo in that time, and there is none. With another sheet, a box or a question open, it waits until that closes. In another section, it opens there. What is reached because its term ended is celebrated when it is opened from the Log's notice or from its line for the first time, never by itself as the app starts.
 - **When not:** an Undo, a restore, an import, the demo as it is made, or the second time in the same session that the same goal is reached. Nothing is stored for this.
 - **It never holds the user up.** “Great!”, Esc, Back and a press outside work from the first frame. Under “reduce motion” there is no confetti, only the sheet. A screen reader hears “Goal reached” and the name, and never the pieces.
-- It never stands over another sheet: the goal's own closes first. Closed, the focus goes back to the card.
+- It never stands over another sheet: the goal's own closes first. Closed, the focus goes back to what was pressed, or else to the goal's card or line, brought into view. The message of what was saved waits behind it with its Undo, and its time doesn't run.
 
 ![Reaching a goal, in light and in dark](goals/reached.jpg)
 

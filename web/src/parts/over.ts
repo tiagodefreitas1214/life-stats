@@ -40,6 +40,7 @@ export function openedOver(over: Over): () => void {
 
 export const isAsking = (): boolean => stack.some((over) => over.question);
 export const isSomethingOpen = (): boolean => stack.length > 0;
+export const howManyOpen = (): number => stack.length;
 
 /** Be told when something opens or closes (useSyncExternalStore's subscribe). */
 export function subscribeOver(listener: () => void): () => void {

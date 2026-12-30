@@ -1286,6 +1286,19 @@
       "nothing": "The time is up. Nothing written",
       "seeHow": "The time is up. See how it ended",
       "endedOn": "Ended on {{day}}"
+    },
+    "party": {
+      "since": "It was your goal since {{month}}",
+      "in": "{{what}} in {{time}}",
+      "early": "{{what}} in {{time}}, {{early}} before your day",
+      "isToday": "It is on your Timeline, today",
+      "isOn": "It is on your Timeline, {{day}}",
+      "see": "See",
+      "great": "Great!",
+      "add": "You can go on adding.",
+      "addUntil": "You can go on adding until {{day}}.",
+      "goOn": "You can go on.",
+      "goOnUntil": "You can go on until {{day}}."
     }
   },
   "goalMaker": {

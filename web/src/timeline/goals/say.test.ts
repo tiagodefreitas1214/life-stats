@@ -15,7 +15,9 @@ import {
   activeSaid,
   aheadSaid,
   endSaid,
+  feat,
   footSaid,
+  goesOnSaid,
   numberSaid,
   percentSaid,
   signed,
@@ -286,6 +288,48 @@ test('how a reached one went, for its event: how long it took, and what it has p
   setLanguage('es');
   expect(went(run(340), '2028-01-05')).toBe('En 5 meses. Terminaste con 340 km.');
   expect(went(run(340))).toBe('En 5 meses. Ya vas por 340 km.');
+});
+
+test('one just reached: what was done and how long it took, how long before its day, and until when it can go on', () => {
+  const party = (def: YearGoalDef, today = JULY) => {
+    const reading = readYearGoal(def, today);
+    expect(reading.day).not.toBeNull();
+    return [feat(def, reading, today), goesOnSaid(def, reading, today)];
+  };
+  const on = (day: string, over: Partial<YearGoalRow> = {}) => sum(12, 12, { unit: 'books', ...over }, day);
+  const until = 'You can go on adding until 31 December.';
+  // The same unit is said once, a different one both times.
+  expect(party(on('2027-10-31'), '2027-10-31')).toEqual(['12 books in 10 months, 2 before your day', until]);
+  expect(party(on('2027-07-15'))).toEqual([
+    '12 books in 6 and a half months, 5 and a half months before your day',
+    until,
+  ]);
+  expect(party(on('2027-01-01'), '2027-01-01')).toEqual(['12 books in 1 day, 12 months before your day', until]);
+  // On its last day, with none, and once its term is over.
+  expect(party(on('2027-12-31'), '2027-12-31')).toEqual(['12 books in 12 months', until]);
+  expect(party(on('2027-05-31', { last_day: null }))).toEqual(['12 books in 5 months', 'You can go on adding.']);
+  expect(party(on('2027-10-31'), '2028-01-05')[1]).toBeNull();
+  // More than was asked for, a list with some left and one with none, a value on the way, and what its end decides.
+  expect(party(sum(300, 340, { unit: 'km' }, '2027-05-31'))[0]).toBe('340 km in 5 months, 7 before your day');
+  expect(party(list(5, 3, { target: 3 }))).toEqual([
+    '3 of 3 in 1 month, 11 before your day',
+    'You can go on until 31 December.',
+  ]);
+  expect(party(list(3, 3))[1]).toBeNull();
+  const down = weight([['2027-05-31', 74.5]], { counts: 'any' });
+  expect(party(down)[0]).toBe('74.5 kg in 5 months, 7 before your day');
+  expect(party(weight([['2027-05-31', 74.5]]), '2028-01-05')).toEqual(['74.5 kg in 12 months', null]);
+  expect(party(course([8.1]), '2028-01-05')).toEqual(['8.1 on average in 12 months', null]);
+  // Yes or no: since when it was a goal.
+  const done = { done_on: '2027-07-07' };
+  expect(party(yearGoal('once', done))).toEqual(['It was your goal since January', null]);
+  expect(party(yearGoal('once', { ...done, first_day: '2026-03-02' }))[0]).toBe('It was your goal since March 2026');
+  setLanguage('es');
+  expect(party(on('2027-10-31'), '2027-10-31')).toEqual([
+    '12 books en 10 meses, 2 antes de tu fecha',
+    'Puedes seguir sumando hasta el 31 de diciembre.',
+  ]);
+  expect(party(yearGoal('once', done))[0]).toBe('Era tu meta desde enero');
 });
 
 test('one that waits, on the Log: what is asked over its name, and how it is under it', () => {

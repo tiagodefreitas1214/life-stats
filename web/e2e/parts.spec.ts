@@ -20,6 +20,31 @@ GROUPS.push(
 GROUPS.push('Goal ring: states', 'Goal ring: kinds of goal', 'Without a goal', 'Extremes');
 GROUPS.push("A metric's row: open", "A metric's row: extremes", 'How to read a chart');
 
+test('a celebration can be read in every look, and what is pressed in it is 44 px', async ({ page }) => {
+  for (const palette of PALETTES) {
+    for (const mode of MODES) {
+      await page.goto(`/parts.html?palette=${palette}&mode=${mode}`);
+      await page.getByRole('button', { name: 'Celebrate' }).click();
+      const party = page.getByRole('dialog', { name: 'Goal reached: Read 24 books' });
+      await expect(party).toBeVisible();
+      await expect(party.locator('.confetti > i')).toHaveCount(70);
+      await expect(party.locator('.confetti')).toHaveCount(0); // it has fallen
+      const { read, faint } = await tooFaint(party);
+      expect(read).toBeGreaterThan(5);
+      expect(faint, `${palette} ${mode}`).toEqual([]);
+      // Its ring is a colour of its own on the card.
+      const [ring, card] = [await token(party, '--met'), await token(party, '--card')];
+      expect(contrast(ring!, card!)).toBeGreaterThanOrEqual(GRAPHIC);
+      const heights = await party
+        .locator('button')
+        .evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight));
+      expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+      await party.getByRole('button', { name: 'Great!' }).click();
+      await expect(party).toHaveCount(0);
+    }
+  }
+});
+
 test('the page shows the eight looks, each with every part', async ({ page }) => {
   await page.goto('/parts.html');
   await expect(page.locator('.look')).toHaveCount(8);

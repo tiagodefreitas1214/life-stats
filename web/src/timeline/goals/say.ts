@@ -6,14 +6,14 @@
 import { t } from '../../i18n';
 import type { UiIconName } from '../../icons/interface';
 import { eachPart, leftOf, timeLeft, type TimeLeft } from '../../goals/ahead';
-import { isJudgedAtTheEnd, type YearGoalDef } from '../../goals/defs';
+import { isJudgedAtTheEnd, live, type YearGoalDef } from '../../goals/defs';
 import { entriesOf, valueOf } from '../../goals/done';
 import { averageShown, isPlusOne } from '../../goals/drawing';
 import { pastAsked, percentOf } from '../../goals/progress';
 import type { GoalReading } from '../../goals/reading';
 import type { Waiting } from '../../goals/reminders';
 import { stateOf, type GoalState } from '../../goals/state';
-import { daysFrom } from '../../metrics/calendar';
+import { addDays, daysFrom } from '../../metrics/calendar';
 import type { Day, YearGoalRow } from '../../model/types';
 import { capital, fmtDate, plural, uncapital } from '../../util';
 import { amountText, grouped } from './amounts';
@@ -351,6 +351,36 @@ export function waitingSaid(def: YearGoalDef, reading: GoalReading, why: Waiting
     asks: result ? t('yearGoals.waits.gotTo', { n: result }) : t('yearGoals.waits.nothing'),
     how: joined(asked ? t('yearGoals.goalIs', { n: amountText(goal, goal.target ?? 0) }) : null, ended),
   };
+}
+
+/** What is said of a goal just reached, under its name: "12 books in 10 months, 2 before your day". */
+export function feat(def: YearGoalDef, reading: GoalReading, today: Day): string {
+  const { goal } = def;
+  if (goal.kind === 'once') {
+    const isThisYear = sameYear(goal.first_day, today);
+    const month = fmtDate(goal.first_day, { month: 'long', ...(isThisYear ? {} : { year: 'numeric' }) });
+    return t('yearGoals.party.since', { month });
+  }
+  const isCount = goal.kind === 'checklist' || goal.kind === 'average';
+  const what = (isCount ? resultSaid(def, reading) : null) ?? amountText(goal, reading.now ?? 0);
+  const took = timeLeft(goal.first_day, reading.day!);
+  const time = durationText(took);
+  if (goal.last_day === null || reading.day! >= goal.last_day || isJudgedAtTheEnd(goal))
+    return t('yearGoals.party.in', { what, time });
+  const early = timeLeft(addDays(reading.day!, 1), goal.last_day);
+  // "10 months, 2 before": the same unit isn't said twice.
+  const isSame = early.unit === took.unit && Number.isInteger(early.n) && Number.isInteger(took.n);
+  return t('yearGoals.party.early', { what, time, early: isSame ? String(early.n) : durationText(early) });
+}
+
+/** That what was just reached can still go on: "You can go on adding until 31 December." Null when there is nothing to add. */
+export function goesOnSaid(def: YearGoalDef, reading: GoalReading, today: Day): string | null {
+  const { goal } = def;
+  const isAll = goal.kind === 'checklist' && live(def.items).every((i) => i.done_on !== null);
+  if (isAll || footSaid(def, reading, today) === null) return null;
+  const key = goal.kind === 'sum' ? 'yearGoals.party.add' : 'yearGoals.party.goOn';
+  if (goal.last_day === null) return t(key);
+  return today > goal.last_day ? null : t(key + 'Until', { day: fullDay(goal.last_day, today) });
 }
 
 /** What a goal that is given more time keeps: "you keep the 8", "you keep 2,150 €"; null with nothing done. */

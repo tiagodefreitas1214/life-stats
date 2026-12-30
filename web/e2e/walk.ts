@@ -288,7 +288,8 @@ async function goalMade(page: Page, seen: (what: string) => Promise<void>) {
   await d.locator('.goal-foot [aria-expanded="true"]').click();
 }
 
-/** Changing a year goal: the menu of one in each group, each part of the card that edits, a list's, its History, more time and doing it again. */
+/** Changing a year goal: the menu of one in each group, each part of the card that edits, a list's, its History, more time and doing it again;
+ * and one reached, celebrated. */
 async function goalChanged(
   page: Page,
   stop: Stop,
@@ -343,6 +344,13 @@ async function goalChanged(
   await expect(d.getByRole('button', { name: 'Cancel' })).toBeVisible();
   await seen("a goal's History, asking before an Undo");
   await d.getByRole('button', { name: 'Cancel' }).click();
+  await close();
+
+  const lights = page.locator('article.goal').filter({ hasText: 'See the northern lights' });
+  await lights.locator('.goal-foot [aria-expanded="false"]').click();
+  await lights.locator('.goal-box').getByText('I did it!', { exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Goal reached: See the northern lights' })).toBeVisible();
+  await stop('a goal reached, celebrated', 'dialog[open]');
   await close();
 }
 
