@@ -155,11 +155,14 @@ test('twenty quick presses on “+1” are twenty, and nothing moves under the f
     const plus = trips.getByRole('button', { name: 'Add 1: Visit 30 countries' });
     await plus.scrollIntoViewIfNeeded();
     const start = Number(await trips.locator('.goal-number b').textContent());
-    const place = () => plus.boundingBox();
+    // In whole pixels, and one of them is nothing: a page scrolled part of one draws the same place a little higher.
+    const place = async () => (await plus.boundingBox())!;
     const before = await place();
     for (let i = 0; i < 6; i++) await plus.click();
     await expect(trips.locator('.goal-number b')).toHaveText(String(start + 6));
-    expect(await place(), `at ${width}`).toEqual(before);
+    const after = await place();
+    expect(Math.abs(after.y - before.y), `at ${width}`).toBeLessThan(1);
+    expect([after.x, after.width], `at ${width}`).toEqual([before.x, before.width]);
   }
   // As quick as a computer can: each press before the one before it is saved.
   const books = card(page, 'Read 24 books');

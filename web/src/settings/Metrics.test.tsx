@@ -252,10 +252,10 @@ test('closed with something typed, it asks first; discarded, everything is as it
   expect(screen.queryByRole('dialog')).toBeNull(); // nothing typed, nothing asked
   await pick('Options for the category Body', CHANGE);
   fireEvent.change(nameBox(CHANGE), { target: { value: 'Nope' } });
-  answer.mockResolvedValueOnce(false);
+  answer.mockReturnValueOnce(false);
   await act(async () => fireEvent.click(sheet(CHANGE).getByRole('button', { name: 'Cancel' })));
   expect(nameBox(CHANGE).value).toBe('Nope');
-  answer.mockResolvedValueOnce(true);
+  answer.mockReturnValueOnce(true);
   await act(async () => fireEvent.click(sheet(CHANGE).getByRole('button', { name: 'Cancel' })));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(categoryNames()).toEqual(['Body', 'Mood', 'Other']);
