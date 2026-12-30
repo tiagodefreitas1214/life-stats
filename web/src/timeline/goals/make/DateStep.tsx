@@ -29,42 +29,9 @@ export function DateStep({ form, change, problems, today, goal }: StepProps) {
   const takes = goal && takesSaid(goal, today);
   return (
     <>
-      <div className="mk-last">
-        <DateBox
-          id={inputId('last')}
-          label={t('goalMaker.title.3')}
-          value={form.last ?? ''}
-          onChange={(last) => change({ last })}
-          today={today}
-          min={first > today ? first : today}
-          toCome
-          placeholder={form.last === null ? t('yearGoals.untilReached') : undefined}
-          problem={problems.get('last')?.[0]}
-        />
-        <div className="tagpick">
-          {lastDays(first, today).map((d) => (
-            <Chip key={lastText(d)} on={form.last === d.day} onClick={() => change({ last: d.day })}>
-              {lastText(d)}
-            </Chip>
-          ))}
-          {needsLast(form) ? null : (
-            <Chip on={form.last === null} onClick={() => change({ last: null })}>
-              {t('yearGoals.untilReached')}
-            </Chip>
-          )}
-        </div>
-      </div>
+      <LastDay {...{ form, change, problems, today }} label={t('goalMaker.title.3')} />
       {changing ? (
-        <DateField
-          id={inputId('first')}
-          label={t('goalMaker.first')}
-          hint={t('goalMaker.firstHint')}
-          value={form.first ?? today}
-          onChange={(day) => change({ first: day === today ? null : day })}
-          today={today}
-          max={form.last && isDay(form.last) ? form.last : undefined}
-          problem={problems.get('first')?.[0]}
-        />
+        <FirstDay {...{ form, change, problems, today }} hint={t('goalMaker.firstHint')} />
       ) : (
         <div className="mk-first">
           <UiIcon name="flag" />
@@ -83,6 +50,67 @@ export function DateStep({ form, change, problems, today, goal }: StepProps) {
         </p>
       ) : null}
     </>
+  );
+}
+
+type DayProps = Pick<StepProps, 'form' | 'change' | 'problems' | 'today'>;
+
+/** The day it ends, typed or picked, with the ones most goals end on one press away. `isShown`: what it is, over it too. */
+export function LastDay({
+  form,
+  change,
+  problems,
+  today,
+  label,
+  isShown,
+}: DayProps & { label: string; isShown?: boolean }) {
+  const first = firstOf(form, today);
+  return (
+    <div className="mk-last">
+      {isShown ? (
+        <label className="ed-label" htmlFor={inputId('last')}>
+          {label}
+        </label>
+      ) : null}
+      <DateBox
+        id={inputId('last')}
+        label={label}
+        value={form.last ?? ''}
+        onChange={(last) => change({ last })}
+        today={today}
+        min={first > today ? first : today}
+        toCome
+        placeholder={form.last === null ? t('yearGoals.untilReached') : undefined}
+        problem={problems.get('last')?.[0]}
+      />
+      <div className="tagpick">
+        {lastDays(first, today).map((d) => (
+          <Chip key={lastText(d)} on={form.last === d.day} onClick={() => change({ last: d.day })}>
+            {lastText(d)}
+          </Chip>
+        ))}
+        {needsLast(form) ? null : (
+          <Chip on={form.last === null} onClick={() => change({ last: null })}>
+            {t('yearGoals.untilReached')}
+          </Chip>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function FirstDay({ form, change, problems, today, hint }: DayProps & { hint?: string }) {
+  return (
+    <DateField
+      id={inputId('first')}
+      label={t('goalMaker.first')}
+      hint={hint}
+      value={form.first ?? today}
+      onChange={(day) => change({ first: day === today ? null : day })}
+      today={today}
+      max={form.last && isDay(form.last) ? form.last : undefined}
+      problem={problems.get('first')?.[0]}
+    />
   );
 }
 
@@ -111,7 +139,7 @@ function First({ day, today }: { day: Day; today: Day }) {
 const daysWith = (goal: YearGoal | null, reminders: YearGoalReminders): Day[] =>
   goal ? reminderDays({ ...goal, goal: { ...goal.goal, reminders } }) : [];
 
-function Reminders({ form, change, problems, today, goal }: Omit<StepProps, 'onNext'>) {
+export function Reminders({ form, change, problems, today, goal }: Omit<StepProps, 'onNext'>) {
   const days = daysWith(goal, form.reminders);
   return (
     <section className="surface cr-details mk-remind" aria-labelledby="mk-remind">

@@ -13,6 +13,7 @@ import { useStore } from '../useStore';
 import { countText, shownEvents } from './events';
 import { EventsSide } from './EventsSide';
 import { pageGoals } from './goals/desk';
+import { useGoalDialogs } from './goals/edit/useGoalDialogs';
 import { GoalsSide } from './goals/GoalsSide';
 import { useGoalMaker } from './goals/make/useGoalMaker';
 import { closeGoal, useOpened } from './goals/open';
@@ -31,6 +32,7 @@ export function TimelineView({ open }: { open: boolean }) {
   const filters = { events: useFilter(), goals: useFilter() };
   const form = useEventForm(filters.events);
   const maker = useGoalMaker(filters.goals);
+  const dialog = useGoalDialogs(filters.goals);
   const search = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLDivElement>(null);
   useSlide(body, SIDES.indexOf(side));
@@ -47,7 +49,7 @@ export function TimelineView({ open }: { open: boolean }) {
   // An address of a goal that isn't there any more is Timeline's.
   const isGone = DEFS !== null && opened !== null && !goal;
   useEffect(() => {
-    if (isGone) closeGoal();
+    if (isGone) void closeGoal();
   }, [isGone]);
   const boxOf = useSyncExternalStore(pageGoals.subscribe, () => pageGoals.get().open?.goal);
   // Only its button takes the focus to the search: coming to a side where it was left open doesn't.
@@ -170,6 +172,7 @@ export function TimelineView({ open }: { open: boolean }) {
       </div>
       {form.draw(open && side === 'events')}
       {open ? maker.draw() : null}
+      {open ? dialog : null}
       {open && goal ? <OpenGoal key={goal.goal.id} goal={goal} atDone={opened!.atDone} /> : null}
     </div>
   );

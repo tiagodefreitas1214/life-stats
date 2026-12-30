@@ -1,8 +1,10 @@
-// The form of a year goal being made (docs/specs/design/goals.md, "Making a goal"): what was typed, as it was typed, and the
-// goal it says. What the user wrote for one way of measuring stays while they look at another. What may be saved is the
-// Repository's to say, on the planner it saves with; here is only what can't be read, and what nobody has chosen yet. No DOM.
-import { isJudgedAtTheEnd, isNumberKind, type NumberKind } from '../../../goals/defs';
-import { t } from '../../../i18n';
+// The form of a year goal, being made or changed (docs/specs/design/goals.md, "Making a goal" and "Changing a goal, and its
+// end"): what was typed, as it was typed, and the goal it says. What the user wrote for one way of measuring stays while they
+// look at another. What may be saved is the Repository's to say, on the planner it saves with; here is only what can't be
+// read, and what nobody has chosen yet. No DOM.
+import { isJudgedAtTheEnd, isNumberKind, live, type NumberKind, type YearGoalDef } from '../../../goals/defs';
+import { inAlphabet } from '../../../goals/order';
+import { language, t } from '../../../i18n';
 import { fittingIcon } from '../../../icons/icons';
 import type { Problems } from '../../../editor/fields';
 import type { Step } from '../../../editor/steps';
@@ -13,9 +15,14 @@ import { newId } from '../../../model/ids';
 import type { Day, YearGoalReminders, YearGoalRow } from '../../../model/types';
 import { dateProblem, isDay } from '../../../parts/readDate';
 import type { YearGoal, YearGoalDraft } from '../../../repository/types';
-import { planCreateYearGoal, YearGoalRefused, type YearGoalWorld } from '../../../repository/yearGoals';
+import {
+  planCreateYearGoal,
+  planEditYearGoal,
+  YearGoalRefused,
+  type YearGoalWorld,
+} from '../../../repository/yearGoals';
 import { decimalsNeeded } from '../../../util';
-import { readAmount } from '../amounts';
+import { amountTyped, readAmount } from '../amounts';
 import { tagLabel, tagsThere } from '../../tags';
 import { IDEAS, type IdeaKey } from './ideas';
 
@@ -28,6 +35,8 @@ export interface NumberForm {
   unit: string;
   /** Null while the app decides, from what was typed. */
   decimals: number | null;
+  /** Those that a goal being changed has: it keeps them, or takes more for what is typed. */
+  had?: number | null;
   time: TimeFormat;
 }
 export interface ValueForm extends NumberForm {
@@ -64,6 +73,8 @@ export interface GoalForm {
   reminders: YearGoalReminders;
   /** Undefined while the app chooses it by the name. */
   icon: string | null | undefined;
+  /** Null for its tag's. */
+  color: string | null;
   why: string;
   onTimeline: boolean;
 }
@@ -85,9 +96,41 @@ export const newGoalForm = (): GoalForm => ({
   last: '',
   reminders: 'none',
   icon: undefined,
+  color: null,
   why: '',
   onTimeline: true,
 });
+
+/** The form of a goal there is, as it is now. The items are in the order they are shown in. */
+export function formOf({ goal, items, tag }: YearGoal): GoalForm {
+  const typed = (n: number | null) => (n === null ? '' : amountTyped(goal, n));
+  const number: NumberForm = {
+    target: typed(goal.target),
+    unit: goal.unit ?? '',
+    decimals: null,
+    had: goal.decimals,
+    time: goal.time_format,
+  };
+  const { kind, direction: way, counts } = goal;
+  return {
+    ...newGoalForm(),
+    name: goal.name,
+    tag,
+    kind,
+    ...(kind === 'sum' ? { sum: number } : {}),
+    ...(kind === 'value' ? { value: { ...number, start: typed(goal.start_value), counts: counts ?? 'end', way } } : {}),
+    ...(kind === 'average' ? { average: { ...number, way: way ?? 'up' } } : {}),
+    items: inAlphabet(live(items), language()).map(({ id, name }) => ({ id, name })),
+    only: kind === 'checklist' && goal.target !== null ? String(goal.target) : null,
+    first: goal.first_day,
+    last: goal.last_day,
+    reminders: goal.reminders,
+    icon: goal.icon,
+    color: goal.color,
+    why: goal.why,
+    onTimeline: goal.on_timeline === 1,
+  };
+}
 
 // ------------------------------------------------------------ changes that bring others
 
@@ -107,7 +150,8 @@ const numbersOf = (form: NumberForm & { start?: string }): string[] =>
 /** A number typed as a time is one: "24:30" of a value is minutes and seconds, "100 h" of a sum is hours. */
 export function withNumbers<K extends NumberKind>(form: GoalForm, kind: K, patch: Partial<GoalForm[K]>): GoalForm {
   const next = { ...form[kind], ...patch };
-  if (next.time === null && ('target' in patch || 'start' in patch)) {
+  // A goal there is keeps how it is written.
+  if (next.had === undefined && next.time === null && ('target' in patch || 'start' in patch)) {
     const typed = numbersOf(next).join(' ').toLowerCase();
     if (/\d\s*h/.test(typed)) next.time = 'hm';
     else if (/\d:/.test(typed)) next.time = kind === 'sum' ? 'hm' : 'ms';
@@ -121,7 +165,7 @@ export function decimalsOf(form: GoalForm, kind: NumberKind): number {
   if (f.time !== null) return 0;
   if (f.decimals !== null) return f.decimals;
   const typed = numbersOf(f).map((text) => decimalsNeeded(readAmount(text, { ...f, time_format: null }) ?? 0));
-  const least = kind === 'value' ? MAKING.valueDecimals : kind === 'average' ? MAKING.averageDecimals : 0;
+  const least = f.had ?? (kind === 'value' ? MAKING.valueDecimals : kind === 'average' ? MAKING.averageDecimals : 0);
   return Math.min(MAX_DECIMALS, Math.max(least, ...typed));
 }
 
@@ -179,6 +223,9 @@ const fieldOf = ({ field, table, id }: Issue, form: GoalForm): string => {
   return FIELDS[field] ?? field;
 };
 
+/** What a goal is made with and keeps, whatever its numbers say now. */
+const kept = ({ kind, direction, counts, time_format }: YearGoalRow) => ({ kind, direction, counts, time_format });
+
 /** The fields of a step that has several, in their order on screen: the first one wrong takes the focus. */
 const ORDER = ['start', 'target', 'unit', 'way', 'more', 'items', 'only', 'last', 'first', 'reminders'];
 
@@ -195,30 +242,36 @@ const STEP_OF: Record<string, Step> = {
 /** The step a field is on: how it is measured has all the rest. */
 export const stepOf = (field: string): Step => STEP_OF[field] ?? 2;
 
-export function madeOf(form: GoalForm, today: Day): MadeGoal {
+/** `was`: the goal that is being changed; none for a new one. */
+export function madeOf(form: GoalForm, today: Day, was: YearGoal | null = null): MadeGoal {
   const problems = new Map<string, string[]>();
   const wrong = (field: string, text: string) => {
     if (!problems.has(field)) problems.set(field, [text]);
   };
   const draft = draftOf(form, today, wrong);
+  if (was) Object.assign(draft.goal, kept(was.goal));
   let goal: YearGoal | null = null;
   try {
-    const { next } = planCreateYearGoal(draft, NOTHING_YET(today));
-    goal = { goal: next.goal, entries: [], items: [...next.items], tag: tagOf(form) };
+    const world = worldOf(today, was);
+    const { next } = was ? planEditYearGoal(was.goal.id, draft, world) : planCreateYearGoal(draft, world);
+    goal = { goal: next.goal, entries: was?.entries ?? [], items: live(next.items), tag: tagOf(form) };
   } catch (e) {
     if (!(e instanceof YearGoalRefused)) throw e;
+    // A new number past where the goal starts is wrong itself, not the start nobody touched.
+    const isTarget = (issue: Issue) =>
+      issue.code === 'issue.yearGoalStartPast' && draft.goal.start_value === was?.goal.start_value;
     // What the form itself found says it better, and comes first.
-    for (const issue of e.issues) wrong(fieldOf(issue, form), issueText(issue));
+    for (const issue of e.issues) wrong(isTarget(issue) ? 'target' : fieldOf(issue, form), issueText(issue));
   }
   const inOrder = [...problems].sort(([a], [b]) => ORDER.indexOf(a) - ORDER.indexOf(b));
   return { draft: { ...draft, tag: tagOf(form) }, goal: problems.size ? null : goal, problems: new Map(inOrder) };
 }
 
-/** A log with no goals, for the planner that saves them to check one. */
-const NOTHING_YET = (today: Day): YearGoalWorld => ({
-  goals: [],
-  entries: [],
-  items: [],
+/** A log with no other goal than `was`, for the planner that saves them to check one. */
+const worldOf = (today: Day, was: YearGoalDef | null): YearGoalWorld => ({
+  goals: was ? [was.goal] : [],
+  entries: was?.entries ?? [],
+  items: was?.items ?? [],
   changes: [],
   requests: [],
   events: [],
@@ -243,7 +296,7 @@ function draftOf(form: GoalForm, today: Day, wrong: (field: string, text: string
       name: form.name,
       why: form.why,
       icon: iconOf(form),
-      color: null,
+      color: form.color,
       kind: kind ?? 'once',
       first_day: first,
       last_day: last,

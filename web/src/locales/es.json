@@ -1426,6 +1426,107 @@
     "results_one": "{{count}} resultado",
     "results_other": "{{count}} resultados"
   },
+  "goalEdit": {
+    "options": "Opciones de {{name}}",
+    "act": {
+      "edit": "Editar",
+      "history": "Historial",
+      "abandon": "Abandonar",
+      "take_up": "Retomar",
+      "delete": "Eliminar…"
+    },
+    "part": {
+      "name": "Nombre",
+      "number": "Número",
+      "items": "Puntos",
+      "dates": "Fecha",
+      "reminders": "Recordatorios",
+      "looks": "Etiqueta, icono y color",
+      "why": "Por qué",
+      "timeline": "Cronología"
+    },
+    "measured": "Cómo se mide",
+    "fixed": "{{how}}. No se cambia.",
+    "kept": "Una meta lograda conserva su número y sus días.",
+    "keptDays": "Una meta lograda conserva sus días.",
+    "started": "Empezó en",
+    "lastDay": "Último día",
+    "listHint": "Se ordena sola, por orden alfabético.",
+    "nothing": "nada",
+    "noTag": "sin etiqueta",
+    "noIcon": "sin icono",
+    "tagColour": "el de la etiqueta",
+    "noLast": "hasta que la logres",
+    "noWhy": "Nada escrito",
+    "onTimeline": "Sale en la Cronología al lograrla",
+    "offTimeline": "No sale en la Cronología",
+    "items_one": "{{count}} punto",
+    "items_other": "{{count}} puntos",
+    "itemsAsked_one": "{{n}} de {{count}} punto",
+    "itemsAsked_other": "{{n}} de {{count}} puntos",
+    "itemsDone_one": "{{count}} hecho",
+    "itemsDone_other": "{{count}} hechos",
+    "fromTo": "de {{from}} a {{to}}",
+    "soFar": "llevas {{n}}",
+    "valueNow": "ahora {{n}}",
+    "least": "mínimo {{n}}",
+    "most": "máximo {{n}}",
+    "fromOn": "Desde el {{day}}, hasta que la logres",
+    "field": {
+      "name": "Nombre",
+      "why": "Por qué",
+      "icon": "Icono",
+      "color": "Color",
+      "tag": "Etiqueta",
+      "target": "Número",
+      "start_value": "Empezó en",
+      "unit": "Unidad",
+      "decimals": "Decimales",
+      "first_day": "Primer día",
+      "last_day": "Último día",
+      "reminders": "Recordatorios",
+      "on_timeline": "Sale en la Cronología",
+      "items": "Puntos"
+    },
+    "kind": {
+      "create": "Creada",
+      "more_time": "Más tiempo",
+      "abandon": "Abandonada",
+      "take_up": "Retomada",
+      "delete": "Eliminada",
+      "restore": "Restaurada"
+    },
+    "historyFoot": "Lo que has apuntado en la meta no está aquí: ningún cambio lo toca.",
+    "undo": {
+      "reached": "La meta quedará lograda.",
+      "out_of_time": "La meta quedará fuera de plazo.",
+      "active": "La meta volverá a estar activa.",
+      "event": "Su evento saldrá de tu Cronología.",
+      "eventBack": "Su evento estará en tu Cronología."
+    },
+    "unsaved": {
+      "abandon": "Descartar y abandonarla"
+    },
+    "did": {
+      "abandon": "Has abandonado {{name}}. Todo lo suyo se queda.",
+      "delete": "{{name}} eliminada: se borra para siempre el {{day}}, salvo que la restaures en Ajustes → Eliminadas.",
+      "restore": "{{name}} ha vuelto, con todo lo suyo.",
+      "takeUp": {
+        "active": "Has retomado {{name}}.",
+        "out_of_time": "Has retomado {{name}}. Su último día ya pasó.",
+        "reached": "Has retomado {{name}}, y está lograda."
+      }
+    },
+    "delete": {
+      "title": "¿Eliminar esta meta?",
+      "text": "Se va {{name}}, con todo lo que tiene escrito. Durante {{days}} días puedes restaurarla en Ajustes → Eliminadas.",
+      "textEvent": "Se va {{name}}, con todo lo que tiene escrito. Durante {{days}} días puedes restaurarla en Ajustes → Eliminadas. Su evento se queda en tu Cronología.",
+      "action": "Eliminar"
+    },
+    "colorOfTag": "El de la etiqueta",
+    "isOnTimeline": "Está en tu Cronología",
+    "showOnTimeline": "Que salga en la Cronología"
+  },
   "tags": {
     "health": "Salud",
     "sport": "Deporte",

@@ -19,6 +19,8 @@ reads a metric.
 | The order a checklist's items are shown in, the only one                      | `order.ts` (`inAlphabet`)                                       |
 | Which entries a lower total takes back                                        | `total.ts` (`takenBack`)                                        |
 | How a goal is written in: its button, its days, − and +, the usual amounts    | `box.ts`                                                        |
+| What can be done with a goal, wherever its menu opens                         | `acts.ts`                                                       |
+| How far its number can come down, or up, as it is changed                     | `least.ts` (`leastTarget`)                                      |
 | What a checklist shows on its card, and its two parts                         | `items.ts`                                                      |
 | What is offered as one is made: the last days, the tags                       | `making.ts`                                                     |
 | A goal not saved yet with made-up progress, for its card to be tried          | `sample.ts` (`sampleOf`)                                        |

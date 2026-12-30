@@ -9,14 +9,15 @@ import { isIcon } from '../../icons/icons';
 import { UiIcon } from '../../icons/UiIcon';
 import type { Day } from '../../model/types';
 import type { YearGoal } from '../../repository/types';
-import { scrollToView } from '../../util';
 import { GoalAnswer } from './GoalAnswer';
+import { GoalMenu } from './edit/GoalMenu';
 import { GoalBox } from './GoalBox';
 import { GoalDrawing } from './GoalDrawing';
 import { GoalItems } from './GoalItems';
 import { useSession } from './desk';
 import { footSaid, numberSaid, stateSaid, type StateSaid } from './say';
 import type { OpenBox } from './session';
+import { cardId } from './showCard';
 import type { Look } from './shown';
 import { useOpenBox } from './useOpenBox';
 
@@ -71,17 +72,6 @@ export function GoalName({ id, name, onOpen }: { id: string; name: string; onOpe
   );
 }
 
-const cardId = (id: string) => 'goal-' + id;
-/** Brings a goal's card into view, with the focus on it: once it is drawn. */
-export function showGoalCard(id: string) {
-  requestAnimationFrame(() => {
-    const card = document.getElementById(cardId(id));
-    if (!card) return;
-    card.focus({ preventScroll: true });
-    scrollToView(card, 'center');
-  });
-}
-
 type GoalCardProps = {
   goal: YearGoal;
   today: Day;
@@ -89,7 +79,7 @@ type GoalCardProps = {
   open: OpenBox | null;
   /** The presses on "+1" still being written. */
   taps: number;
-  /** Opens the goal; none for a card that is only tried. */
+  /** Opens the goal; none for a card that is only tried, which has no menu either. */
   onOpen?: OpenIt;
 } & Look;
 
@@ -121,6 +111,7 @@ export const GoalCard = memo(function GoalCard({ goal, today, open, taps, onOpen
             </h4>
             {look.tag ? <GoalTag {...look} /> : null}
           </div>
+          {onOpen ? <GoalMenu goal={goal} /> : null}
         </div>
         <p className="goal-number">
           <b>{big}</b> {small ? <span>{small}</span> : null}

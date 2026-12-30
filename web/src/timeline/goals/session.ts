@@ -532,6 +532,8 @@ export function goalsSession(desk: Desk) {
     saveBox,
     removeInBox,
     effectOf,
+    /** Once all that was pressed is written. */
+    settled: () => last,
     /** Something is being written, or the open box holds something that isn't stored: leaving the page asks first. */
     isUnsaved: (): boolean => waiting > 0 || toLose() !== null,
     /** The user went to the other side or to another section: the box closes, and what was just reached goes to its group. */

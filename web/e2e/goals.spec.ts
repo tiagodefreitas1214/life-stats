@@ -1,8 +1,23 @@
 // The year goals, the second side of Timeline (docs/specs/design/goals.md): the switch and the address, how many columns
 // of cards there are at each width, the groups after them, the tags and the search, writing in a goal on its card, a goal,
-// open: its address, Back, what was written in it and its whole list; and making one, from its name to its card.
+// open: its address, Back, what was written in it and its whole list; making one, from its name to its card; and changing one:
+// its menu, the card that edits it, its History, and its end.
 import type { Locator, Page } from '@playwright/test';
-import { answer, daysAgo, expect, loaded, openTab, openView, pressDay, question, settled, test } from './fixtures';
+import {
+  answer,
+  daysAgo,
+  expect,
+  inPart,
+  loaded,
+  openTab,
+  openView,
+  pick,
+  pressDay,
+  question,
+  saveChanges,
+  settled,
+  test,
+} from './fixtures';
 
 const side = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
 const card = (page: Page, name: string) =>
@@ -468,4 +483,75 @@ test('Back leaves the page of the tags, then asks before losing what was typed',
   await answer(page, 'Discard');
   await expect(d).toHaveCount(0);
   await expect(page).toHaveURL(/#timeline&side=goals$/);
+});
+
+// ------------------------------------------------------------ changing one, and its end
+
+test('a goal is changed from its menu, one part at a time, and its History undoes it', async ({ page }) => {
+  await openView(page, 'timeline&side=goals');
+  const books = card(page, 'Read 24 books');
+  await pick(page, 'Options for Read 24 books', 'Edit');
+  const d = creator(page);
+  await inPart(d, 'Number', async () => {
+    await d.getByRole('textbox', { name: 'Number', exact: true }).fill('1');
+    await expect(d.getByText('This is already done')).toBeVisible();
+    await d.getByRole('textbox', { name: 'Number', exact: true }).fill('30');
+  });
+  await inPart(d, 'Why', () => d.getByRole('textbox').fill('To look at a screen less'));
+  await saveChanges(d, 2);
+  await expect(books.locator('.goal-number')).toHaveText(/of 30 books$/);
+  await expect(books).toBeInViewport();
+
+  await pick(page, 'Options for Read 24 books', 'History');
+  const change = d.locator('.hist > li').first();
+  await expect(change).toContainText('2 changes');
+  await expect(change).toContainText('30 books');
+  await change.getByRole('button', { name: /^Undo/ }).click();
+  await d.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(d.getByRole('status')).toHaveText(/^Undone/);
+  await d.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(d).toHaveCount(0);
+  await expect(books.locator('.goal-number')).toHaveText(/of 24 books$/);
+  await page.reload();
+  await loaded(page);
+  await expect(books.locator('.goal-number')).toHaveText(/of 24 books$/);
+});
+
+test('from a goal, open: Edit closes it first, and Back leaves the part, then asks, then the card', async ({
+  page,
+}) => {
+  await openView(page, 'stats');
+  await page.goto('/#timeline&side=goals');
+  const open = await openGoal(page, 'Read 24 books');
+  await open.getByRole('button', { name: 'Edit', exact: true }).click();
+  const d = creator(page);
+  await expect(d.getByText('How it is measured')).toBeVisible();
+  await expect(page).toHaveURL(/#timeline&side=goals$/);
+  await d.getByRole('button', { name: /^Name/ }).click();
+  await d.getByRole('textbox', { name: 'Name' }).fill('Read more');
+  await page.goBack();
+  await expect(d.getByRole('button', { name: /^Name/ })).toContainText('Read more');
+  await page.goBack();
+  await answer(page, 'Discard');
+  await expect(d).toHaveCount(0);
+  await expect(page).toHaveURL(/#timeline&side=goals$/);
+  await expect(page.getByRole('button', { name: 'Read 24 books', exact: true })).toBeFocused();
+});
+
+test('a goal is abandoned and brought back with the keyboard, and a deleted one comes back with its Undo', async ({
+  page,
+}) => {
+  await openView(page, 'timeline&side=goals');
+  await pick(page, 'Options for Read 24 books', 'Abandon');
+  await expect(card(page, 'Read 24 books')).toHaveCount(0);
+  await expect(message(page)).toContainText('You have abandoned Read 24 books.');
+  await page.keyboard.press('Enter'); // the focus is on Undo
+  await expect(card(page, 'Read 24 books')).toBeFocused();
+
+  const ran = page.locator('.goal-row', { hasText: 'Run a half marathon' });
+  await pick(page, 'Options for Run a half marathon', 'Delete…');
+  expect(await answer(page, 'Delete')).toContain('Its event stays on your Timeline.');
+  await expect(ran).toHaveCount(0);
+  await message(page).getByRole('button', { name: /^Undo/ }).click();
+  await expect(ran).toBeVisible();
 });

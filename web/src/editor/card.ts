@@ -9,11 +9,12 @@ import { blankDayOf } from '../metrics/blank';
 import { cueOf, firstDay, isImportant, levelsOn, liveVersions, type MetricDef } from '../metrics/defs';
 import type { Day } from '../model/types';
 import { stepShown } from '../parts/RowButton';
-import { fmt, plural, shortDate } from '../util';
+import { capital, fmt, plural, shortDate } from '../util';
 import { countsAs } from './blankWords';
-import { answerIcon, changedLines, metricName, type FieldLine, type Piece } from './entries';
+import { answerIcon, asLine, changedLines, metricName, type FieldLine, type Piece } from './entries';
 import { blankDay, screenOf, type Form } from './form';
 import type { GoalPreview, GoalSide } from './goalPreview';
+import { partsOfForm } from './parts';
 import { goalSaid } from './preview';
 
 /** The card's lines, in their order; each opens that part of the form alone. */
@@ -77,17 +78,16 @@ const FORM_OF: Readonly<Record<Part, readonly (keyof Form)[]>> = {
   more: ['important', 'after', 'better', 'summary', 'firstDay', 'shortName', 'hint'],
 };
 
+const parts = partsOfForm<Part, Form>(FORM_OF);
+
 /** The parts the form says otherwise than it did when the card opened; one typed back as it was isn't there. */
-export function touchedParts(form: Form, opened: Form): Part[] {
-  const same = (key: keyof Form) => JSON.stringify(form[key]) === JSON.stringify(opened[key]);
-  return PARTS.filter((part) => (part === 'blank' ? blankDay(form) !== blankDay(opened) : !FORM_OF[part].every(same)));
-}
+export const touchedParts = (form: Form, opened: Form): Part[] => {
+  const touched = parts.touched(form, opened);
+  return PARTS.filter((part) => (part === 'blank' ? blankDay(form) !== blankDay(opened) : touched.includes(part)));
+};
 
 /** The form with some parts as they were when the card opened: what the rest makes while those have a mistake. */
-export function withoutParts(form: Form, opened: Form, parts: ReadonlySet<Part>): Form {
-  const keys = [...parts].flatMap((part) => FORM_OF[part]);
-  return { ...form, ...Object.fromEntries(keys.map((key) => [key, opened[key]])) };
-}
+export const withoutParts = parts.without;
 
 /** The part a field of the form is in; null for what the card itself asks (from when) or says (the save). */
 export function partOfField(field: string): Part | null {
@@ -214,11 +214,6 @@ function answerSaid(def: MetricDef, today: Day): Piece[] {
   const own = [v.yes_label, v.no_label].map((w) => w?.trim()).filter((w): w is string => !!w);
   return own.length ? marked(t('editor.card.words', { kind, words: own.join(' / ') }), own) : plain(kind);
 }
-
-const capital = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
-/** The app's own words start a line in a capital; a name of the user's stays as it is. */
-const asLine = (said: readonly Piece[]): Piece[] =>
-  said.map((p, i) => (i || p.user ? p : { ...p, text: capital(p.text) }));
 
 // ------------------------------------------------------------ the past too
 

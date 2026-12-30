@@ -13,6 +13,7 @@ import {
   inPart,
   openView,
   question,
+  saveChanges,
   unfoldAll,
 } from './fixtures';
 
@@ -287,6 +288,53 @@ async function goalMade(page: Page, seen: (what: string) => Promise<void>) {
   await d.locator('.goal-foot [aria-expanded="true"]').click();
 }
 
+/** Changing a year goal: the menu of one in each group, each part of the card that edits, a list's, and its History. */
+async function goalChanged(
+  page: Page,
+  stop: Stop,
+  seen: (what: string) => Promise<void>,
+  close: (asks?: boolean) => Promise<void>,
+) {
+  const d = page.getByRole('dialog');
+  await openView(page, 'timeline&side=goals');
+  await page.getByRole('button', { name: /^Abandoned/ }).click();
+  const menu = (name: string) => page.getByRole('button', { name: 'Options for ' + name, exact: true });
+  const act = (name: string) => page.locator('.menu-items').getByRole('button', { name, exact: true });
+  for (const name of ['Learn 1,000 words of Italian', 'Paint every room', 'Run a half marathon', 'Read 24 books']) {
+    await menu(name).click();
+    await expect(page.locator('.menu-items')).toBeVisible();
+    await stop('the menu of the goal ' + name, '.menu-items');
+    if (name === 'Read 24 books') continue;
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.menu-items')).toHaveCount(0);
+  }
+  await act('Edit').click();
+  await expect(d.getByText('How it is measured')).toBeVisible();
+  await seen('the card that edits a goal');
+  for (const part of ['Name', 'Number', 'Dates', 'Reminders', 'Tag, icon and colour', 'Why', 'Timeline'] as const)
+    await inPart(d, part, async () => {
+      if (part === 'Number') await d.getByRole('textbox', { name: 'Number', exact: true }).fill('1');
+      await seen('the card that edits a goal: ' + part);
+    });
+  await seen('the card that edits a goal, with a mistake');
+  await inPart(d, 'Number', () => d.getByRole('textbox', { name: 'Number', exact: true }).fill('30'));
+  await saveChanges(d);
+
+  await menu('Paint every room').click();
+  await act('Edit').click();
+  await inPart(d, 'Items', () => seen("the card that edits a goal: a list's items"));
+  await close();
+  await menu('Read 24 books').click();
+  await act('History').click();
+  await expect(d.locator('.hist')).toBeVisible();
+  await seen("a goal's History");
+  await d.getByRole('button', { name: /^Undo the change of/ }).click();
+  await expect(d.getByRole('button', { name: 'Cancel' })).toBeVisible();
+  await seen("a goal's History, asking before an Undo");
+  await d.getByRole('button', { name: 'Cancel' }).click();
+  await close();
+}
+
 /** The Log's days to fill in, its menus and its calendar. */
 async function aroundTheRows(page: Page, stop: Stop) {
   await page.locator('#fill-head').click();
@@ -458,6 +506,7 @@ export async function walkDialogs(page: Page, stop: Stop) {
 
   await goalMade(page, seen);
   await close(true);
+  await goalChanged(page, stop, seen, close);
 
   // An event's form: a panel beside the events on a laptop, a sheet on anything narrower. And its menu.
   await openView(page, 'timeline');

@@ -1426,6 +1426,107 @@
     "results_one": "{{count}} result",
     "results_other": "{{count}} results"
   },
+  "goalEdit": {
+    "options": "Options for {{name}}",
+    "act": {
+      "edit": "Edit",
+      "history": "History",
+      "abandon": "Abandon",
+      "take_up": "Take it up again",
+      "delete": "Delete…"
+    },
+    "part": {
+      "name": "Name",
+      "number": "Number",
+      "items": "Items",
+      "dates": "Dates",
+      "reminders": "Reminders",
+      "looks": "Tag, icon and colour",
+      "why": "Why",
+      "timeline": "Timeline"
+    },
+    "measured": "How it is measured",
+    "fixed": "{{how}}. It doesn’t change.",
+    "kept": "A reached goal keeps its number and its days.",
+    "keptDays": "A reached goal keeps its days.",
+    "started": "Started at",
+    "lastDay": "Last day",
+    "listHint": "The list puts itself in alphabetical order.",
+    "nothing": "nothing",
+    "noTag": "no tag",
+    "noIcon": "no icon",
+    "tagColour": "the tag’s",
+    "noLast": "until you reach it",
+    "noWhy": "Nothing written",
+    "onTimeline": "It goes to the Timeline when you reach it",
+    "offTimeline": "It doesn’t go to the Timeline",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "itemsAsked_one": "{{n}} of {{count}} item",
+    "itemsAsked_other": "{{n}} of {{count}} items",
+    "itemsDone_one": "{{count}} done",
+    "itemsDone_other": "{{count}} done",
+    "fromTo": "from {{from}} to {{to}}",
+    "soFar": "{{n}} so far",
+    "valueNow": "now {{n}}",
+    "least": "{{n}} at least",
+    "most": "{{n}} at most",
+    "fromOn": "From {{day}}, until you reach it",
+    "field": {
+      "name": "Name",
+      "why": "Why",
+      "icon": "Icon",
+      "color": "Colour",
+      "tag": "Tag",
+      "target": "Number",
+      "start_value": "It started at",
+      "unit": "Unit",
+      "decimals": "Decimals",
+      "first_day": "First day",
+      "last_day": "Last day",
+      "reminders": "Reminders",
+      "on_timeline": "Goes to the Timeline",
+      "items": "Items"
+    },
+    "kind": {
+      "create": "Made",
+      "more_time": "More time",
+      "abandon": "Abandoned",
+      "take_up": "Taken up again",
+      "delete": "Deleted",
+      "restore": "Restored"
+    },
+    "historyFoot": "What you wrote in the goal isn’t here: no change touches it.",
+    "undo": {
+      "reached": "The goal will be reached.",
+      "out_of_time": "The goal will be out of time.",
+      "active": "The goal will be active again.",
+      "event": "Its event will leave your Timeline.",
+      "eventBack": "Its event will be on your Timeline."
+    },
+    "unsaved": {
+      "abandon": "Discard and abandon it"
+    },
+    "did": {
+      "abandon": "You have abandoned {{name}}. Everything in it stays.",
+      "delete": "Deleted {{name}}: erased for good on {{day}}, unless you restore it in Settings → Deleted.",
+      "restore": "{{name}} is back, with all it had.",
+      "takeUp": {
+        "active": "You have taken up {{name}} again.",
+        "out_of_time": "You have taken up {{name}} again. Its last day is over.",
+        "reached": "You have taken up {{name}} again, and it is reached."
+      }
+    },
+    "delete": {
+      "title": "Delete this goal?",
+      "text": "{{name}} goes, with all that is written in it. For {{days}} days you can restore it in Settings → Deleted.",
+      "textEvent": "{{name}} goes, with all that is written in it. For {{days}} days you can restore it in Settings → Deleted. Its event stays on your Timeline.",
+      "action": "Delete"
+    },
+    "colorOfTag": "The tag’s",
+    "isOnTimeline": "It is on your Timeline",
+    "showOnTimeline": "Show it on the Timeline"
+  },
   "tags": {
     "health": "Health",
     "sport": "Sport",

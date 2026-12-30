@@ -14,7 +14,7 @@ import { Chip, Choice, Options, Switch, Tick, TickLine } from '../choices';
 import { DateField } from '../DateField';
 import { Field } from '../Field';
 import { Menu, MenuItems, type MenuTitle } from '../Menu';
-import { OpenRow, OpenRows } from '../OpenRow';
+import { OpenRow, OpenRows, StillRow } from '../OpenRow';
 import { Questions } from '../QuestionSheet';
 import { RowButton, TapButtons } from '../RowButton';
 import { Option, Select } from '../Select';
@@ -364,6 +364,9 @@ export function Parts() {
               <span>3 or fewer a day, every day</span>
             </OpenRow>
             <OpenRow icon="list" name="Lists" />
+            <StillRow icon="hash" name="How it is measured">
+              <span>Add up to a number. It doesn’t change.</span>
+            </StillRow>
           </OpenRows>
         </State>
         <State name="What a menu holds" wide>

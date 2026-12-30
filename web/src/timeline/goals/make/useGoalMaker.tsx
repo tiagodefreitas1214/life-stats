@@ -7,7 +7,7 @@ import { t } from '../../../i18n';
 import type { YearGoal } from '../../../repository/types';
 import { named, showNotice } from '../../../shell/notice';
 import type { Filter } from '../../useFilter';
-import { showGoalCard } from '../GoalCard';
+import { showGoalCard } from '../showCard';
 import { shownGoals } from '../shown';
 import { GoalCreator } from './GoalCreator';
 

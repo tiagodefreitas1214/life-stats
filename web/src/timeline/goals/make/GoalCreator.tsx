@@ -89,6 +89,7 @@ export function GoalCreator({ onClose, onMade }: GoalCreatorProps) {
     <CreatorFrame
       title={called || t('goalMaker.new')}
       own={!!called}
+      whole
       steps={steps}
       nameOf={(n) => t('goalMaker.step.' + n)}
       heading={t('goalMaker.title.' + at)}

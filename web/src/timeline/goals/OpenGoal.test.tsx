@@ -213,7 +213,7 @@ test('“I did it” is a row to change; nothing can be written in an abandoned 
   await press(inSheet().getByRole('button', { name: 'Close' }));
   await open('Swim');
   expect(rows()).toEqual(['1 Feb+3']);
-  expect(inSheet().getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Close']); // prettier-ignore
+  expect(inSheet().getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Close', 'Take it up again', 'Delete…', 'Options for Swim']); // prettier-ignore
 });
 
 test('an address opens its goal, and one that isn’t there any more is Timeline’s', async () => {

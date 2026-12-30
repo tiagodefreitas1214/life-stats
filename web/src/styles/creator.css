@@ -34,6 +34,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cr-title.is-whole {
+  align-self: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .cr-head > nav {
   grid-column: 1 / -1;
 }

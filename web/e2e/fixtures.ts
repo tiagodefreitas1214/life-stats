@@ -282,9 +282,23 @@ export async function loaded(page: Page, view = 'today') {
   await expect(page.locator('#view-' + view)).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 });
 }
 
-type EditPart = 'Name' | 'Answer' | 'Goal' | 'A day with nothing logged' | 'Category, icon and colour' | 'More';
+type EditPart =
+  | 'Name'
+  | 'Answer'
+  | 'Goal'
+  | 'A day with nothing logged'
+  | 'Category, icon and colour'
+  | 'More'
+  // A year goal's.
+  | 'Number'
+  | 'Items'
+  | 'Dates'
+  | 'Reminders'
+  | 'Tag, icon and colour'
+  | 'Why'
+  | 'Timeline';
 
-/** On the card that edits a metric: open one of its parts, change something there, and come back to the card. */
+/** On the card that edits a metric or a year goal: open one of its parts, change something there, and come back to the card. */
 export async function inPart(d: Locator, part: EditPart, change: () => Promise<unknown>) {
   await d.getByRole('button', { name: new RegExp('^' + part) }).click();
   await expect(d.getByRole('heading', { level: 2 })).toBeFocused();

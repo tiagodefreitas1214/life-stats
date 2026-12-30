@@ -49,12 +49,17 @@ export function openGoal(id: string, { atDone = false } = {}) {
   show({ id, atDone });
 }
 
-/** Its ✕, or Escape: the browser's own Back when Timeline is what it leads to, so Forward works too. */
-export function closeGoal() {
+/**
+ * Its ✕, or Escape: the browser's own Back when Timeline is what it leads to, so Forward works too. It ends once the browser
+ * has gone back: something else that opens over the page keeps its place there.
+ */
+export async function closeGoal(): Promise<void> {
   if (!opened) return;
   // Shown at once, not once the browser has gone back.
   const step = isFromTimeline(history.state);
   show(null);
-  if (step) stepBack();
-  else saveHash();
+  if (!step) return saveHash();
+  const back = new Promise((resolve) => window.addEventListener('popstate', () => setTimeout(resolve), { once: true }));
+  stepBack();
+  await back;
 }
