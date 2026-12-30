@@ -338,11 +338,14 @@ export interface YearGoalDraft {
   goal: YearGoalFields;
   /** Its tag, named as an event names one: a built-in one's key, or the id of one of the user's own. */
   tag: string | null;
-  /** A checklist's items, in their order; a new one carries an id the page made (newId). None for the other kinds. */
+  /** A checklist's items, in any order; a new one carries an id the page made (newId). None for the other kinds. */
   items: { id: string; name: string }[];
 }
 
-/** A year goal as the page has it: its live rows, the entries by when each was done. What it says is in goals/reading.ts. */
+/**
+ * A year goal as the page has it: its live rows, the entries by when each was done, and the items in no order that means
+ * anything (goals/order.ts gives them the page's). What it says is in goals/reading.ts.
+ */
 export interface YearGoal extends YearGoalDef {
   tag: string | null;
 }
@@ -416,7 +419,7 @@ export interface YearGoalEffect extends Effect {
 export type YearGoalChangeKind =
   'create' | 'edit' | 'undo' | 'more_time' | 'abandon' | 'take_up' | 'delete' | 'restore';
 
-/** One entry of a year goal's History. The field 'tag' holds tags as an event names them; 'items', a list of names. */
+/** One entry of a year goal's History. The field 'tag' holds tags as an event names them; 'items', names in no order. */
 export interface YearGoalChange {
   id: string;
   at: Instant;

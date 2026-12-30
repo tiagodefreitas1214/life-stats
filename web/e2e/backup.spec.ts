@@ -55,7 +55,7 @@ test('three exports download, and the page says they are not encrypted', async (
   const json = await exportFile(page, 'Everything (JSON)');
   expect(json.download.suggestedFilename()).toMatch(/^life-stats-\d{4}-\d{2}-\d{2}\.json$/);
   const backup = JSON.parse(json.text) as Exported;
-  expect(backup).toMatchObject({ format: 'life-stats', schema_version: 5, origin: 'demo' });
+  expect(backup).toMatchObject({ format: 'life-stats', schema_version: 6, origin: 'demo' });
   expect(backup.tables.metric_values!.length).toBeGreaterThan(100);
   await expect(page.locator('#settings-status')).toHaveText(/^Exported life-stats-/);
 

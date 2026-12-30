@@ -64,7 +64,7 @@ export function yearGoal(
   const entries: GoalEntryRow[] = [];
   const items: GoalItemRow[] = [];
   for (const [what, much] of written) {
-    if (kind === 'checklist') items.push(next().goalItem(goal.id, what, items.length, { done_on: much as Day | null }));
+    if (kind === 'checklist') items.push(next().goalItem(goal.id, what, { done_on: much as Day | null }));
     else entries.push(next().goalEntry(goal.id, what, much as number));
   }
   return { goal, entries, items };

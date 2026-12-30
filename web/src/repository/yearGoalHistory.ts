@@ -107,10 +107,11 @@ function fieldsOf(before: YearGoalDef, next: YearGoalDef, tags: readonly TagRow[
     return row ? tagKey(row) : null;
   };
   say('tag', tag(before.goal), tag(next.goal));
+  // As a set, so the same names in another order are no change: the page puts them in its own.
   const items = (def: YearGoalDef) =>
     live(def.items)
-      .sort((a, b) => a.position - b.position)
-      .map((i) => i.name);
+      .map((i) => i.name)
+      .sort();
   say('items', items(before), items(next));
   return fields;
 }

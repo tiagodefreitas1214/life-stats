@@ -2,6 +2,7 @@
 // are checked after each test: more time, do it again, abandon, take up, delete, restore, and the erase 7 days later.
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { standingOf } from '../goals/groups';
+import { inAlphabet } from '../goals/order';
 import { waitingFor } from '../goals/reminders';
 import type { YearGoalKind } from '../model/types';
 import { fakeToday } from '../testing/clock';
@@ -248,7 +249,7 @@ for (const [name, makeRepository] of REPOSITORIES) {
       const done = await repo.tickGoalItem(dishes.items[1]!.id, { day: '2027-06-01', note: 'With Ana' });
       const term = { first_day: TODAY, last_day: null };
       const next = await repo.repeatYearGoal(dishes.goal.id, term);
-      expect(next.items.map((i) => [i.name, i.done_on, i.note])).toEqual([
+      expect(inAlphabet(next.items, 'en').map((i) => [i.name, i.done_on, i.note])).toEqual([
         ['Item 1', null, ''],
         ['Item 2', null, ''],
         ['Item 3', null, ''],

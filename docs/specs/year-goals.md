@@ -2,7 +2,7 @@
 
 The rules of the phase "Year goals", from the engineering plan (29 December 2026), with what the user decided when they were
 compared with the code that same day. They are complete. Why the data is as it is: [ADR 0026](../adr/0026-year-goals-and-schema-version-5.md).
-How the goals look comes in the phase's second session, with its own document.
+How the goals look: [`design/goals.md`](design/goals.md).
 
 A year goal is something big the user wants to reach by a day they choose: "read 12 books", "save €5,000". It is apart from the
 daily metrics: it is updated when something happens, not every day, and it never shows in Stats, records, correlations, streaks or
@@ -156,7 +156,8 @@ These answers were worked out apart from the app. They are tests:
   done while its term runs, so its number can change until it ends.
 - **The first day** can't go after an entry. **The last day** can't go before today, nor before an entry.
 - **A reached goal** keeps its number and its days. Whoever wants more does it again.
-- **A checklist:** items can be added, renamed, moved, and taken out unless they are ticked. At least one stays, and never fewer than the
+- **A checklist:** items can be added, renamed, and taken out unless they are ticked. They have no order of their own: the page shows them
+  in alphabetical order, in its language ([ADR 0027](../adr/0027-a-checklist-with-no-positions.md)). At least one stays, and never fewer than the
   user asked for. Taking an item out never makes the goal reached: when it is the last one not ticked of "every item", it is refused.
   Nor does adding one take a reached goal back: that is refused too, except in a "5 of these 8", where it changes nothing.
 - Each change is one entry in the goal's own History, with Undo, as a metric's (ADR 0016), but simpler: a goal has no versions. An Undo

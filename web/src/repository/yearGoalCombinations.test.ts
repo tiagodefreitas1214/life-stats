@@ -5,6 +5,7 @@
 import { expect, test } from 'vitest';
 import { seeded } from '../demo/random';
 import { reachedOn } from '../goals/groups';
+import { inAlphabet } from '../goals/order';
 import { readYearGoal } from '../goals/reading';
 import { waitingGoals } from '../goals/reminders';
 import { addDays } from '../metrics/calendar';
@@ -85,7 +86,9 @@ const DO = [
 async function stepFor(side: Side, goal: YearGoal, today: Day, u: readonly number[]): Promise<YearGoalStep | null> {
   const [which, when, one, much] = u as [number, number, number, number];
   const at = <T>(list: readonly T[], n: number): T | undefined => list[Math.floor(n * list.length)];
-  const { goal: row, entries, items } = goal;
+  const { goal: row, entries } = goal;
+  // By name: the ids are each repository's own, and so is the order it gives them in.
+  const items = inAlphabet(goal.items, 'en');
   const day = addDays(today, 1 - Math.floor(when * 50)); // now and then a day still to come, or before the goal began
   const target = row.target ?? 1;
   const amount = Number(
@@ -124,7 +127,7 @@ async function stepFor(side: Side, goal: YearGoal, today: Day, u: readonly numbe
       return change({}, { tag: at(['reading', 'sport', null], much)! });
     case 'items': {
       if (!item) return null;
-      const kept = yearGoalDraftOf(goal).items;
+      const kept = inAlphabet(yearGoalDraftOf(goal).items, 'en');
       return change(
         {},
         { items: much < 0.5 ? kept.slice(1) : [...kept, { id: newId(), name: `More ${kept.length}` }] },
@@ -153,7 +156,7 @@ async function shown({ repo }: Side, today: Day) {
       g.tag,
       g.goal.on_timeline,
       readYearGoal(g, today),
-      g.items.map((i) => [i.name, i.done_on]),
+      inAlphabet(g.items, 'en').map((i) => [i.name, i.done_on]),
     ]),
     deleted: deleted.map((d) => [d.goal.goal.name, d.eraseDueAt?.slice(0, 16)]),
     waiting: waitingGoals(goals, today).map((w) => [names.get(w.goalId), w.why, w.day]),

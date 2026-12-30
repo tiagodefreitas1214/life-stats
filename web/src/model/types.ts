@@ -292,7 +292,6 @@ export interface GoalEntryRow extends Deletable {
 export interface GoalItemRow extends Deletable {
   goal_id: string;
   name: string;
-  position: number;
   done_on: Day | null;
   note: string;
 }

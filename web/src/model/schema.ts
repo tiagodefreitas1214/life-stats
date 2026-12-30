@@ -15,7 +15,7 @@ import type { Rows, TableName } from './types';
  * Until 0.7.0 the schema changes freely with no migration: an older demo database is rebuilt, and an older one of
  * the user's is refused (repository/start.ts).
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** schema.sql as statements, one per CREATE (a driver runs one statement at a time). */
 export function schemaStatements(): Statement[] {

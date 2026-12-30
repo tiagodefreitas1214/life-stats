@@ -268,11 +268,10 @@ export function makeRows(profileId: string, now: T.Instant) {
       note: '',
       ...p,
     }),
-    goalItem: (goalId: string, name: string, position: number, p: Parts<T.GoalItemRow> = {}): T.GoalItemRow => ({
+    goalItem: (goalId: string, name: string, p: Parts<T.GoalItemRow> = {}): T.GoalItemRow => ({
       ...base(),
       goal_id: goalId,
       name,
-      position,
       done_on: null,
       note: '',
       ...p,

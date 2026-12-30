@@ -1,7 +1,7 @@
 # goals/: what a year goal says, with no DOM
 
 A year goal is something to reach by a day the user chooses, apart from the metrics. Its rules, all of them, are in
-`docs/specs/year-goals.md`, and why the data is as it is in ADR 0026. A metric's own goals are in `metrics/`, and nothing here
+`docs/specs/year-goals.md`, and why the data is as it is in ADR 0026 and 0027. A metric's own goals are in `metrics/`, and nothing here
 reads a metric.
 
 | What it says                                                                  | Where                                                           |
@@ -12,6 +12,7 @@ reads a metric.
 | Whether it is going well                                                      | `pace.ts`, on the parts of `term.ts`                            |
 | When it asks to be checked, and which goals wait                              | `reminders.ts`                                                  |
 | The sums, values and ticks under all of them                                  | `done.ts`                                                       |
+| The order a checklist's items are shown in, the only one                      | `order.ts` (`inAlphabet`)                                       |
 | The app's three numbers                                                       | `numbers.ts`, each with its line in `docs/specs/app-numbers.md` |
 
 ## What must stay true

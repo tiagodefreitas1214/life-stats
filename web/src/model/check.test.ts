@@ -29,7 +29,7 @@ test('a clean model has no problems', async () => {
   await m.write(
     ['metric_values', m.rows.value(metric.id, '2026-03-01', version.id, 7.5)],
     ['year_goals', goal],
-    ['goal_items', m.rows.goalItem(goal.id, 'Spain', 0)],
+    ['goal_items', m.rows.goalItem(goal.id, 'Spain')],
     ['user_settings', m.rows.userSetting('language', 'en')],
   );
   expect(await problems()).toEqual([]);

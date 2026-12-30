@@ -55,7 +55,7 @@ function samples(): { [K in TableName]: Rows[K] } {
     event_tags: r.eventTag(event.id, tag.id),
     year_goals: goal,
     goal_entries: r.goalEntry(goal.id, '2026-03-01', 2),
-    goal_items: r.goalItem(goal.id, 'Spain', 0),
+    goal_items: r.goalItem(goal.id, 'Spain'),
     goal_changes: r.goalChange(goal.id, m.info.device_id, 'create'),
     user_settings: r.userSetting('language', 'en'),
     erase_requests: r.eraseRequest('metric', metric.id),
@@ -71,7 +71,7 @@ test('schema.sql makes exactly the declared tables, at version 5', async () => {
   expect(tables.map((t) => t.name)).toEqual([...TABLE_NAMES].sort());
   expect(schemaStatements().filter((s) => s.sql.startsWith('CREATE TABLE'))).toHaveLength(TABLE_NAMES.length);
   expect(m.info.schema_version).toBe(SCHEMA_VERSION);
-  expect(SCHEMA_VERSION).toBe(5);
+  expect(SCHEMA_VERSION).toBe(6);
 });
 
 test('each table has the columns of its TypeScript row type, no more and no fewer', () => {
