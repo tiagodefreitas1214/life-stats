@@ -2,13 +2,13 @@
 // (docs/specs/design/goals.md, "Changing a goal, and its end"). What a goal offers is goals/acts.ts's to say.
 import type { CSSProperties } from 'react';
 import { goalReading } from '../../../data';
-import { actsOf, type GoalAct } from '../../../goals/acts';
+import { actsOf, actsOnLine, type GoalAct } from '../../../goals/acts';
 import { t } from '../../../i18n';
 import { Button } from '../../../parts/Button';
 import { Menu } from '../../../parts/Menu';
 import type { YearGoal } from '../../../repository/types';
 import { lookOf } from '../shown';
-import { ACT_ICONS, doAct } from './acts';
+import { ACT_ICONS, doAct, eventOf, sayDidIt } from './acts';
 
 export function GoalMenu({ goal }: { goal: YearGoal }) {
   const { id, name } = goal.goal;
@@ -21,7 +21,7 @@ export function GoalMenu({ goal }: { goal: YearGoal }) {
         own: true,
       }}
       items={() =>
-        actsOf(goalReading(goal).group).map((act) => ({
+        actsOf(goalReading(goal).group, !!eventOf(id)).map((act) => ({
           icon: ACT_ICONS[act],
           text: t('goalEdit.act.' + act),
           danger: act === 'delete',
@@ -44,3 +44,21 @@ export const ActButtons = ({ acts, onPress }: ActButtonsProps) =>
       {t('goalEdit.act.' + act)}
     </Button>
   ));
+
+/** On the line of a goal that is out of time: what most would do next. */
+export function LineButtons({ goal: { goal } }: { goal: YearGoal }) {
+  const { id, name, kind } = goal;
+  return actsOnLine(kind === 'once').map((act, i) => {
+    const word = t(act === 'did_it' ? 'goalEdit.didIt' : 'goalEdit.act.' + act);
+    return (
+      <Button
+        key={act}
+        kind={i ? 'soft' : 'main'}
+        aria-label={t('row.named', { word, metric: name })}
+        onClick={() => (act === 'did_it' ? sayDidIt(id) : void doAct(act, id))}
+      >
+        {word}
+      </Button>
+    );
+  });
+}

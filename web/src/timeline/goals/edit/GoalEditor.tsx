@@ -39,6 +39,7 @@ import {
   withoutParts,
   type Part,
 } from './card';
+import { eventOf } from './acts';
 import { ActButtons } from './GoalMenu';
 import { NumberPart } from './NumberPart';
 
@@ -165,7 +166,7 @@ export function GoalEditor({ goal, onClose, onSaved, onAct }: GoalEditorProps) {
           </OpenRows>
           {isReached ? <p className="hint">{t(form.kind === 'once' ? 'goalEdit.keptDays' : 'goalEdit.kept')}</p> : null}
           <div className="cr-question-ways">
-            <ActButtons acts={actsUnder(group)} onPress={(act) => void leaveTo(act)} />
+            <ActButtons acts={actsUnder(group, !!eventOf(goal.goal.id))} onPress={(act) => void leaveTo(act)} />
           </div>
         </>
       )}
@@ -220,6 +221,8 @@ export function GoalEditor({ goal, onClose, onSaved, onAct }: GoalEditorProps) {
 /** What leaves the card with changes not saved is called. */
 const UNSAVED: Readonly<Partial<Record<GoalAct, string>>> = {
   history: 'editor.save.historyUnsaved',
+  again: 'goalEdit.unsaved.again',
+  see_event: 'goalEdit.unsaved.see_event',
   abandon: 'goalEdit.unsaved.abandon',
   delete: 'editor.save.deleteUnsaved',
 };

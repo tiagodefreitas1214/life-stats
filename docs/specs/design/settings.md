@@ -6,7 +6,7 @@ A short first page, and each long list on a screen of its own.
 - **Each line opens a screen of its own,** with the way back, an address (`#settings&screen=metrics`) and the browser’s Back. On a phone, Archived and Deleted share a line and a screen.
 - **Metrics and categories:** a search, “New metric” and “New category”, a card per category, a line per metric with its goal in words. The order changes by dragging the handle, or with Move up and Move down in “⋯”. Everything else is in “⋯”.
 - **Lists:** each with its metrics in words, and “⋯” with Edit, Move up, Move down and Delete (at once, with Undo). Editing one is a sheet: its name, then the metrics, the chosen ones first and in their order.
-- **Paused** has Resume, until when, and “Pause everything…”. **Archived** has “Use again”, and “⋯” with History and Delete…. **Deleted** has the day each is erased, and Restore; a deleted category keeps its metrics under it.
+- **Paused** has Resume, until when, and “Pause everything…”. **Archived** has “Use again”, and “⋯” with History and Delete…. **Deleted** has the day each is erased, and Restore; a deleted category keeps its metrics under it, and the year goals have a card of their own.
 - **The lines between rows** are 1.5 px, in one colour, `--row-line`, on every list of the app.
 
 ## The first page and its screens

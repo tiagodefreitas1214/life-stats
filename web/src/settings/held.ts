@@ -5,6 +5,7 @@ import {
   archivedCategories,
   categoryList,
   DEFS,
+  deletedYearGoals,
   isArchived,
   isOther,
   listsOf,
@@ -25,9 +26,13 @@ export const dayWords = (day: Day): string =>
     ? dayMonth(day)
     : fmtDate(day, { day: 'numeric', month: 'long', year: 'numeric' });
 
-/** "1 category, 3 metrics", without what there is none of; "None" with neither. */
-function holds(categories: number, metrics: number): string {
-  const parts = [categories ? plural(categories, 'category') : '', metrics ? plural(metrics, 'metric') : ''];
+/** "1 category, 3 metrics, 2 goals", without what there is none of; "None" with nothing. */
+function holds(categories: number, metrics: number, goals = 0): string {
+  const parts = [
+    categories ? plural(categories, 'category') : '',
+    metrics ? plural(metrics, 'metric') : '',
+    goals ? plural(goals, 'goal') : '',
+  ];
   return parts.filter(Boolean).join(', ') || t('settings.home.none');
 }
 
@@ -70,9 +75,9 @@ export function loggedText(def: MetricDef): string {
   return t('settings.archived.logged', { count, n: fmt(count), day: dayWords(last.day) });
 }
 
-/** The day each deleted category or metric is erased, the next one first. */
+/** The day each deleted category, metric or goal is erased, the next one first. */
 function eraseDays(): Day[] {
-  const all = [...(DEFS?.deleted ?? []), ...(DEFS?.deletedCategories ?? [])];
+  const all = [...(DEFS?.deleted ?? []), ...(DEFS?.deletedCategories ?? []), ...deletedYearGoals()];
   return all.flatMap((d) => (d.eraseDueAt ? [localDayOf(d.eraseDueAt)] : [])).sort();
 }
 
@@ -85,7 +90,8 @@ function erasedText(): string {
   return ', ' + words;
 }
 
-const deletedHeld = () => holds(DEFS?.deletedCategories.length ?? 0, DEFS?.deleted.length ?? 0);
+const deletedHeld = () =>
+  holds(DEFS?.deletedCategories.length ?? 0, DEFS?.deleted.length ?? 0, deletedYearGoals().length);
 
 /** "1 metric, erased on 3 January". */
 export const deletedText = (): string => deletedHeld() + erasedText();

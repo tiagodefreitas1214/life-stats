@@ -83,8 +83,9 @@ export function planRestoreYearGoal(id: string, w: YearGoalWorld): YearGoalPlan 
  */
 export function draftAgain(goal: YearGoal, again: YearGoalAgain): YearGoalDraft {
   const { goal: fields, tag, items } = yearGoalDraftOf(goal);
-  const { first_day, last_day, target = fields.target } = again;
-  const next = { ...fields, first_day, last_day, target };
+  const { first_day, last_day } = again;
+  const { target = fields.target, decimals = fields.decimals, reminders = fields.reminders } = again;
+  const next = { ...fields, first_day, last_day, target, decimals, reminders };
   if (last_day === null) next.reminders = 'none';
   if (again.start_value !== undefined) next.start_value = again.start_value;
   else if (next.kind === 'value') {

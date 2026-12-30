@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // What can be done with a goal besides writing in it, by pressing: its menu in each group, the card that edits it, with what is
-// refused at its field, its History with Undo, and abandoning, taking up and deleting, each with its Undo.
+// refused at its field, its History with Undo, and abandoning, taking up and deleting, each with its Undo; more time, doing it
+// again, "Yes, I did", and the way to its event.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -81,8 +82,8 @@ test('each goal’s menu has what can be done with it', async () => {
   show();
   await abandoned();
   expect(offered(menu('Read books'))).toEqual(['Edit', 'History', 'Abandon']);
-  expect(offered(menu('Paint'))).toEqual(['Edit', 'History', 'Abandon']);
-  expect(offered(menu('Run'))).toEqual(['Edit', 'History', 'Delete…']);
+  expect(offered(menu('Paint'))).toEqual(['Edit', 'Give it more time', 'Do it again', 'History', 'Abandon']);
+  expect(offered(menu('Run'))).toEqual(['See it on the Timeline', 'Do it again', 'Edit', 'History', 'Delete…']);
   expect(offered(menu('Swim'))).toEqual(['Take it up again', 'History', 'Delete…']);
 });
 
@@ -294,4 +295,89 @@ test('open, a goal has Edit beside its menu: it closes first, and what is done a
   await press(within(await waitFor(question)).getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(openedGoal()).toBeNull());
   saveHash();
+});
+
+// ------------------------------------------------------------ out of time, and after the end
+
+test('out of time, it is given more time from its line, with Undo', async () => {
+  show();
+  await press(screen.getByRole('button', { name: 'Give it more time: Paint' }));
+  await waitFor(dialog);
+  expect(dialog().textContent).toContain('Paint · you keep the 8');
+  const day = () => card().getByRole<HTMLInputElement>('textbox', { name: 'New last day' });
+  expect(day().value).toBe('16 Aug 2027');
+  await press(card().getByRole('button', { name: '3 more months' }));
+  expect(day().value).toBe('16 Oct 2027');
+  // A day already over is refused at its field.
+  await type(day(), '30 June 2027');
+  await act(async () => void fireEvent.blur(day()));
+  expect(card().getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true);
+  await press(card().getByRole('button', { name: 'End of the year' }));
+  await act(async () => void fireEvent.submit(dialog().querySelector('form')!));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(find('Paint')!.goal.last_day).toBe('2027-12-31');
+  expect(messages()[0]).toContain('Paint has until 31 December.');
+  expect(screen.getByRole('button', { name: 'Add 1: Paint' })).toBeTruthy();
+  await undo();
+  await waitFor(() => expect(messages()[0]).toContain('Paint is out of time again.'));
+  expect(find('Paint')!.goal.last_day).toBe('2027-06-30');
+  expect(screen.getByRole('button', { name: 'Give it more time: Paint' })).toBeTruthy();
+});
+
+test('done again: another goal like it, with another number, and the one before stays; Undo takes it out', async () => {
+  show();
+  await pick(menu('Run'), 'Do it again');
+  await waitFor(dialog);
+  await press(card().getByRole('button', { name: 'Make goal' }));
+  expect(card().getByText('Choose a last day, or “Until I reach it”.')).toBeTruthy();
+  await press(card().getByRole('button', { name: 'End of 2027' }));
+  await type(card().getByRole('textbox', { name: /^Number/ }), '400');
+  await press(card().getByRole('button', { name: 'Make goal' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  const runs = () => yearGoals().filter((g) => g.goal.name === 'Run');
+  expect(runs().map((g) => [g.goal.target, g.goal.first_day, g.goal.last_day, g.entries.length])).toEqual([
+    [300, '2027-01-01', '2027-12-31', 1],
+    [400, '2027-07-17', '2027-12-31', 0],
+  ]);
+  await waitFor(() => expect(document.activeElement!.id).toBe('goal-' + runs()[1]!.goal.id));
+  await undo();
+  await waitFor(() => expect(runs()).toHaveLength(1));
+});
+
+test('done again, closing it with something changed asks first', async () => {
+  show();
+  await press(screen.getByRole('button', { name: 'Do it again: Paint' }));
+  await waitFor(dialog);
+  await press(card().getByRole('button', { name: 'End of 2027' }));
+  await press(card().getByRole('button', { name: 'Cancel' }));
+  await press(within(await waitFor(question)).getByRole('button', { name: 'Discard' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(yearGoals().filter((g) => g.goal.name === 'Paint')).toHaveLength(1);
+});
+
+test('one of yes or no that is out of time asks whether it was done, and “Yes, I did” opens it to say the day', async () => {
+  const cook = goal('once', 'Learn to cook', { last_day: '2027-06-30' });
+  seedStore({ yearGoals: [cook] });
+  show();
+  expect(screen.getByText('Ended on 30 June. Did you do it?')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Give it more time: Learn to cook' })).toBeTruthy();
+  await press(screen.getByRole('button', { name: 'Yes, I did: Learn to cook' }));
+  await waitFor(() => expect(dialog().querySelector('.goal-box')).toBeTruthy());
+  expect(openedGoal()).toBe(cook.goal.id);
+  await press(card().getByRole('button', { name: 'I did it!: Learn to cook' }));
+  await waitFor(() => expect(find('Learn to cook')!.goal.done_on).toBe('2027-06-30'));
+});
+
+test('a reached goal goes to its event, even one that the search hides', async () => {
+  show();
+  // The other side has its own search, which hides it.
+  await press(screen.getByRole('radio', { name: 'Events' }));
+  await press(screen.getByRole('button', { name: 'Search events' }));
+  await type(screen.getByRole('searchbox'), 'nothing like it');
+  expect(document.querySelector('.event')).toBeNull();
+  await press(screen.getByRole('radio', { name: 'Goals' }));
+  await pick(menu('Run'), 'See it on the Timeline');
+  await waitFor(() => expect(document.querySelector('.event')?.textContent).toContain('Run'));
+  await focused('Options for Run');
+  expect(location.hash).toBe('#timeline');
 });

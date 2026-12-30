@@ -288,7 +288,7 @@ async function goalMade(page: Page, seen: (what: string) => Promise<void>) {
   await d.locator('.goal-foot [aria-expanded="true"]').click();
 }
 
-/** Changing a year goal: the menu of one in each group, each part of the card that edits, a list's, and its History. */
+/** Changing a year goal: the menu of one in each group, each part of the card that edits, a list's, its History, more time and doing it again. */
 async function goalChanged(
   page: Page,
   stop: Stop,
@@ -324,6 +324,17 @@ async function goalChanged(
   await act('Edit').click();
   await inPart(d, 'Items', () => seen("the card that edits a goal: a list's items"));
   await close();
+  await menu('Paint every room').click();
+  await act('Give it more time').click();
+  await seen('more time for a goal');
+  await close();
+  await menu('Finish the photography course with 7').click();
+  await act('Do it again').click();
+  await d.getByRole('button', { name: 'Make goal' }).click();
+  await seen('doing a goal again, with nothing chosen');
+  await d.getByRole('button', { name: 'In 6 months' }).click();
+  await seen('doing a goal again');
+  await close(true);
   await menu('Read 24 books').click();
   await act('History').click();
   await expect(d.locator('.hist')).toBeVisible();

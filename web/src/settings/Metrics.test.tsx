@@ -16,7 +16,7 @@ import { categoryId, metricId } from '../testing/local';
 import { focused, nextFrame, offered, pick } from '../testing/menus';
 import { answering } from '../testing/questions';
 import { ArchivedMetrics } from './Archived';
-import { DeletedMetrics } from './DeletedMetrics';
+import { Deleted } from './Deleted';
 import { Metrics } from './Metrics';
 
 let repo: MemoryRepository;
@@ -39,7 +39,7 @@ const AllThree = () => (
   <>
     <Metrics />
     <ArchivedMetrics />
-    <DeletedMetrics />
+    <Deleted />
     <EditorHost />
     <NoticeBar />
   </>

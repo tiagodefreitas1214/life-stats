@@ -10,6 +10,7 @@ import { useSlide } from '../motion';
 import { Button, IconButton } from '../parts/Button';
 import { Choice } from '../parts/choices';
 import { useStore } from '../useStore';
+import { showEvent } from './EventCard';
 import { countText, shownEvents } from './events';
 import { EventsSide } from './EventsSide';
 import { pageGoals } from './goals/desk';
@@ -21,6 +22,7 @@ import { OpenGoal } from './goals/OpenGoal';
 import { shownGoals } from './goals/shown';
 import { showSide, SIDES, useSide, type Side } from './side';
 import { TagFilter, tagsUsed } from './tags';
+import { shown as shownEvent, useAskedEvent } from './toEvent';
 import { useEventForm } from './useEventForm';
 import { useFilter } from './useFilter';
 
@@ -52,6 +54,15 @@ export function TimelineView({ open }: { open: boolean }) {
     if (isGone) void closeGoal();
   }, [isGone]);
   const boxOf = useSyncExternalStore(pageGoals.subscribe, () => pageGoals.get().open?.goal);
+  // An event asked for from its goal: every event is shown, and then it comes into view.
+  const asksEvent = useAskedEvent();
+  const { showAll } = filters.events;
+  useEffect(() => {
+    if (asksEvent === null || !open) return;
+    if (!shownEvents(events, filters.events.query, filters.events.tags).some((e) => e.id === asksEvent)) showAll();
+    showEvent(asksEvent);
+    shownEvent();
+  });
   // Only its button takes the focus to the search: coming to a side where it was left open doesn't.
   const [asked, setAsked] = useState(false);
 

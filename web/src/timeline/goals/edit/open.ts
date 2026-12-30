@@ -1,11 +1,11 @@
-// Which of a year goal's dialogs is open over Timeline, the card that edits it or its History: one at a time, and never over the
-// goal, open, which closes first (acts.ts). No DOM.
+// Which of a year goal's dialogs is open over Timeline, the card that edits it, its History, more time or doing it again: one at
+// a time, and never over the goal, open, which closes first (acts.ts). No DOM.
 import { useSyncExternalStore } from 'react';
 import { repository } from '../../../data';
 import type { YearGoalChange } from '../../../repository/types';
 
 export interface GoalDialog {
-  is: 'edit' | 'history';
+  is: 'edit' | 'history' | 'more_time' | 'again';
   goal: string;
   /** Its History's entries, newest first. */
   changes: YearGoalChange[];

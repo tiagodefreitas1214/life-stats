@@ -19,17 +19,20 @@ import type { StepProps } from './step';
 
 const REMINDERS: readonly YearGoalReminders[] = ['none', 'half', 'thirds', 'quarters'];
 
+type DateStepProps = Omit<StepProps, 'onNext'> & { isShown?: boolean };
+
 const lastText = (d: LastDay) =>
   d.is === 'months' ? t('goalMaker.inMonths', { count: d.months }) : t('goalMaker.endOfYear', { year: d.year });
 
-export function DateStep({ form, change, problems, today, goal }: StepProps) {
+/** `isShown`: what the last day is, over it too, where the heading says something else. */
+export function DateStep({ form, change, problems, today, goal, isShown }: DateStepProps) {
   const first = firstOf(form, today);
   const [changing, setChanging] = useState(form.first !== null && !isDay(form.first));
   if (problems.has('first') && !changing) setChanging(true);
   const takes = goal && takesSaid(goal, today);
   return (
     <>
-      <LastDay {...{ form, change, problems, today }} label={t('goalMaker.title.3')} />
+      <LastDay {...{ form, change, problems, today, isShown }} label={t('goalMaker.title.3')} />
       {changing ? (
         <FirstDay {...{ form, change, problems, today }} hint={t('goalMaker.firstHint')} />
       ) : (

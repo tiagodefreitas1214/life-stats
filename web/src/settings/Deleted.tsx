@@ -1,14 +1,18 @@
 // "Deleted" in Settings (step 5.9b): a card for each deleted category with the metrics deleted with it under it, then the
-// metrics deleted on their own, each with the day it is erased for good and Restore. Restoring a category brings back
-// exactly the metrics deleted with it; one of them restored alone comes back in "Other", and the rest still goes. Erasing
-// needs nothing here: deleting asked for it (ADR 0019).
+// metrics deleted on their own, and a card with the year goals, each with the day it is erased for good and Restore. Restoring
+// a category brings back exactly the metrics deleted with it; one of them restored alone comes back in "Other", and the rest
+// still goes. Erasing needs nothing here: deleting asked for it (ADR 0019).
+import type { CSSProperties } from 'react';
 import { CatDot } from '../components/CatDot';
-import { categoryOfId, catVars, DEFS, metricVars } from '../data';
+import { categoryOfId, catVars, DEFS, deletedYearGoals, metricVars } from '../data';
 import { changeCategoryNow, changeNow } from '../editor/lifecycle';
 import { t } from '../i18n';
 import { Icon } from '../icons/Icon';
+import { UiIcon } from '../icons/UiIcon';
 import { Empty } from '../parts/surfaces';
-import type { DeletedCategory, DeletedMetric } from '../repository/types';
+import type { DeletedCategory, DeletedMetric, DeletedYearGoal } from '../repository/types';
+import { changeNow as changeGoalNow } from '../timeline/goals/edit/acts';
+import { lookOf } from '../timeline/goals/shown';
 import { useStore } from '../useStore';
 import { localDayOf } from '../util';
 import { dayMonth, dayWords } from './held';
@@ -23,11 +27,13 @@ const whenText = (deletedAt: string, eraseDueAt: string | null) =>
 /** The focus back on Restore, once an Undo has deleted it again. */
 const back = (row: string) => () => document.getElementById(row)?.querySelector<HTMLElement>('[data-state]')?.focus();
 
-export function DeletedMetrics() {
+export function Deleted() {
   useStore();
   const deleted = DEFS?.deleted ?? [];
   const categories = DEFS?.deletedCategories ?? [];
-  if (!deleted.length && !categories.length) return <Empty icon="trash">{t('settings.deleted.none')}</Empty>;
+  const goals = deletedYearGoals();
+  if (!deleted.length && !categories.length && !goals.length)
+    return <Empty icon="trash">{t('settings.deleted.none')}</Empty>;
   const withACategory = new Set(categories.flatMap((c) => c.metrics));
   const alone = deleted.filter((d) => !withACategory.has(d.def.metric.id));
   return (
@@ -47,9 +53,48 @@ export function DeletedMetrics() {
             ))}
           </ul>
         ) : null}
+        {goals.length ? <DeletedGoals goals={goals} /> : null}
       </div>
-      <p className="hint">{t('lifecycle.deletedHelp')}</p>
+      {deleted.length || categories.length ? <p className="hint">{t('lifecycle.deletedHelp')}</p> : null}
     </>
+  );
+}
+
+function DeletedGoals({ goals }: { goals: readonly DeletedYearGoal[] }) {
+  const head = 'set-delgoals';
+  return (
+    <section className="surface set-rows set-cat" {...namedBy(head)}>
+      <CardHead
+        id={head}
+        mark={<UiIcon name="flag" />}
+        name={t('settings.deleted.goals')}
+        own={false}
+        count={goals.length}
+        line={t('settings.deleted.goalsHelp')}
+      />
+      <ul>
+        {goals.map(({ goal, deletedAt, eraseDueAt }) => {
+          const { id, name, icon } = goal.goal;
+          const row = 'set-goal-' + id;
+          return (
+            <Row
+              key={id}
+              id={row}
+              style={{ '--cat': lookOf(goal).color } as CSSProperties}
+              mark={icon ? <Icon name={icon} /> : <UiIcon name="flag" />}
+              name={name}
+              line={whenText(deletedAt, eraseDueAt)}
+            >
+              <BackButton
+                action="restore"
+                label={t('lifecycle.restoreLabel', { name })}
+                onClick={() => void changeGoalNow(id, 'restore', { name, focusAfterUndo: back(row) })}
+              />
+            </Row>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

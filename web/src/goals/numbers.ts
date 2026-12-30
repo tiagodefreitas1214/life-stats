@@ -29,6 +29,8 @@ export const MAKING = {
   tags: 4,
   /** The last days: this many months on, and the end of the year. */
   months: [3, 6],
+  /** And the ones a goal that is out of time is given more time to. */
+  moreMonths: [1, 3],
   /** The decimals of a value that says none: all that a number can have, so whatever is measured can be written. */
   valueDecimals: MAX_DECIMALS,
   /** Those of an average that says none: the ones it is written with (`averageRounded`). */

@@ -19,8 +19,8 @@ A short first page (`SettingsView.tsx`): how the app looks and reads, then a lin
 - **Categories and lists** save through the repository and then read again only their own part of the store (`categories.ts`,
   `lists.ts`): neither changes a reading. A list never changes a metric.
 - **"Other"** is here as any category, renamed, coloured and moved, but never archived or deleted.
-- **Archived, Deleted and Paused** (`Archived.tsx`, `DeletedMetrics.tsx`, `Paused.tsx`): a deleted category has its metrics under it,
-  each with its own Restore; each thing deleted says the day it is erased for good.
+- **Archived, Deleted and Paused** (`Archived.tsx`, `Deleted.tsx`, `Paused.tsx`): a deleted category has its metrics under it, each with
+  its own Restore, and the year goals have a card of theirs; each thing deleted says the day it is erased for good.
 - **An empty screen is the same card everywhere:** an icon, a line and its button.
 - **Export and Import** (`YourData.tsx`) are `backup/`'s, whose rules are in `web/src/model/CLAUDE.md`. The page says that the files
   aren't encrypted.
